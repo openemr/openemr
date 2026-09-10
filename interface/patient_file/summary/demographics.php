@@ -1210,7 +1210,8 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         'scrollLongList' => OEGlobalsBag::getInstance()->getBoolean('gbl_dashboard_scroll_long_lists'),
                         'auth' => true,
                         'btnLabel' => 'Edit',
-                        'btnLink' => "return load_location('" . OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_file/summary/stats_full.php?active=all&category=medication')"
+                        'btnLink' => "return load_location('" . OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_file/summary/stats_full.php?active=all&category=medication')",
+                        'printHref' => OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_file/summary/active_medications_print.php",
                     ];
                     echo "<div class=\"$col\">";
                     echo $t->render('patient/card/medication.html.twig', $viewArgs);
