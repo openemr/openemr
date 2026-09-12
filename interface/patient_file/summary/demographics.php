@@ -1208,7 +1208,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         'initiallyCollapsed' => UserSettingsService::getUserSetting($id) == 0,
                         'linkMethod' => "javascript",
                         'list' => $activeMeds,
-                        'inactive' => $medListService->getInactiveList((int) $pid, $activeMeds),
+                        'inactiveCount' => count($medListService->getInactiveList((int) $pid, $activeMeds)),
                         'listTouched' => (is_int($pid) || is_string($pid)) && PatientIssuesService::getListTouch($pid, 'medication') !== null,
                         'scrollLongList' => OEGlobalsBag::getInstance()->getBoolean('gbl_dashboard_scroll_long_lists'),
                         'auth' => true,
