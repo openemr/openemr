@@ -21,7 +21,7 @@
   "main": "server.js",
   "name": "oe-cqm-service",
   "scripts": {
-    "start": "node server.js"
+    "start": "node init && node server.js"
   },
   "version": "7.0.4"
 }

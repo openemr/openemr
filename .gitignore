@@ -2,7 +2,6 @@
 /logs
 
 # environment vars
-.env
 
 # vendor and assets
 node_modules
@@ -23,7 +22,6 @@ ccdaservice/node_modules
 
 # dev editor configs
 /.idea/*
-/.vscode/*
 /.vscode-oss/*
 /nbproject/*
 .DS_Store
@@ -53,3 +51,4 @@ docker/development-easy-redis/docker-compose.override.yml
 compose.override.yml
 tmp/
 .webpack-cache/
+config.bat
