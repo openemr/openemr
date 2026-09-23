@@ -749,8 +749,9 @@ The OpenEMR development docker environment has a very rich advanced feature set.
 
 If you contribute with the help of AI coding agents (Claude Code, Codex, and
 similar), you may want a sandboxed environment that lets agents work against
-OpenEMR — each in its own git worktree with its own Docker stack — without
-exposing your host filesystem or host Docker daemon to the agent.
+OpenEMR — each in its own git worktree with its own Docker stack — while
+keeping the rest of your host filesystem and host Docker daemon inaccessible
+to the agent. The directory you mount remains shared with the agent.
 
 The repository's [`AGENTS.md`](AGENTS.md) documents the universal rules every
 agent environment must satisfy: required tools, the git directory layout, and
