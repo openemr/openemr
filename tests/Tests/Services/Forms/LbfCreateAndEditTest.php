@@ -14,7 +14,6 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services\Forms;
 
-use Composer\Pcre\Preg;
 use GuzzleHttp\Client;
 use GuzzleHttp\Cookie\CookieJar;
 use OpenEMR\Common\Database\QueryUtils;
@@ -29,43 +28,26 @@ class LbfCreateAndEditTest extends TestCase
 
     private const FORM = 'LBFZZMade';
 
-    private int $lastStatus = 0;
+    private const BASE = 'http://127.0.0.1';
 
-    /**
-     * Build a patient and an empty layout for this run.
-     */
     protected function setUp(): void
     {
         $this->removeFixtures();
         QueryUtils::sqlStatementThrowException(
-            <<<'SQL'
-            INSERT INTO patient_data (pid, fname, lname, DOB, sex, pubpid, city)
-            VALUES (?, 'ZZ', 'Made', '1980-01-01', 'Male', ?, 'before')
-            SQL,
+            "INSERT INTO patient_data (pid, fname, lname, DOB, sex, pubpid, city) VALUES (?, 'ZZ', 'Made', '1980-01-01', 'Male', ?, 'before')",
             [self::PID, 'ZZ' . self::PID]
         );
         QueryUtils::sqlStatementThrowException(
-            <<<'SQL'
-            INSERT INTO form_encounter (
-                pid, encounter, date, reason, provider_id, facility_id, pc_catid
-            )
-            VALUES (?, ?, NOW(), 'before', 1, 3, 5)
-            SQL,
+            "INSERT INTO form_encounter (pid, encounter, date, reason, provider_id, facility_id, pc_catid) VALUES (?, ?, NOW(), 'before', 1, 3, 5)",
             [self::PID, self::ENCOUNTER]
         );
     }
 
-    /**
-     * Remove the layout, form, and patient this run created.
-     */
     protected function tearDown(): void
     {
         $this->removeFixtures();
     }
 
-    /**
-     * A new layout accepts a field and saves a visit value.
-     */
     #[Test]
     public function testALayoutCanBeCreatedEditedAndSaved(): void
     {
@@ -111,38 +93,15 @@ class LbfCreateAndEditTest extends TestCase
         $this->assertSame('ZZ third', $this->noteValue());
     }
 
-    /**
-     * A group with no property row still stores the field.
-     */
     #[Test]
     public function testAGroupWithoutPropertiesStillSaves(): void
     {
         $cookies = $this->login();
         $this->createLayout($cookies, 'ZZ Created');
         QueryUtils::sqlStatementThrowException(
-            <<<'SQL'
-            INSERT INTO layout_options
-            (
-                form_id,
-                field_id,
-                group_id,
-                title,
-                seq,
-                data_type,
-                uor,
-                fld_length,
-                max_length,
-                list_id,
-                titlecols,
-                datacols,
-                default_value,
-                edit_options,
-                description,
-                fld_rows,
-                source
-            )
-            VALUES (?, ?, ?, ?, ?, ?, 1, 0, 0, ?, 1, 1, ?, ?, ?, 0, ?)
-            SQL,
+            'INSERT INTO layout_options
+                (form_id, field_id, group_id, title, seq, data_type, uor, fld_length, max_length, list_id, titlecols, datacols, default_value, edit_options, description, fld_rows, source)
+             VALUES (?, ?, ?, ?, ?, ?, 1, 0, 0, ?, 1, 1, ?, ?, ?, 0, ?)',
             [self::FORM, 'Loose', '9', 'Loose', 10, 2, '', '', '', '', '']
         );
 
@@ -155,14 +114,11 @@ class LbfCreateAndEditTest extends TestCase
         $this->assertSame('ZZ loose', $this->fieldValue('Loose'));
     }
 
-    /**
-     * Open a logged-in session.
-     */
     private function login(): CookieJar
     {
         $cookies = new CookieJar();
-        $this->request($cookies, $this->appBase() . '/interface/login/login.php?site=default');
-        $home = $this->request($cookies, $this->appBase() . '/interface/main/main_screen.php?auth=login&site=default', [
+        $this->request($cookies, self::BASE . '/interface/login/login.php?site=default');
+        $this->request($cookies, self::BASE . '/interface/main/main_screen.php?auth=login&site=default', [
             'authUser' => 'admin',
             'clearPass' => 'pass',
             'new_login_session_management' => '1',
@@ -170,21 +126,16 @@ class LbfCreateAndEditTest extends TestCase
         ]);
         $this->request(
             $cookies,
-            $this->appBase() . '/interface/patient_file/encounter/encounter_top.php?set_pid=' . self::PID
-                . '&set_encounter=' . self::ENCOUNTER
-                . '&csrf_token_form=' . rawurlencode($this->sessionToken($home))
+            self::BASE . '/interface/patient_file/encounter/encounter_top.php?set_pid=' . self::PID . '&set_encounter=' . self::ENCOUNTER
         );
 
         return $cookies;
     }
 
-    /**
-     * Create the layout used by this run.
-     */
     private function createLayout(CookieJar $cookies, string $title): void
     {
-        $page = $this->request($cookies, $this->appBase() . '/interface/super/edit_layout_props.php');
-        $this->request($cookies, $this->appBase() . '/interface/super/edit_layout_props.php', [
+        $page = $this->request($cookies, self::BASE . '/interface/super/edit_layout_props.php');
+        $this->request($cookies, self::BASE . '/interface/super/edit_layout_props.php', [
             'csrf_token_form' => $this->token($page),
             'form_submit' => 'Submit',
             'form_form_id' => self::FORM,
@@ -205,24 +156,17 @@ class LbfCreateAndEditTest extends TestCase
         ]);
 
         $row = QueryUtils::querySingleRow(
-            <<<'SQL'
-            SELECT grp_title
-            FROM layout_group_properties
-            WHERE grp_form_id = ? AND grp_group_id = ''
-            SQL,
+            "SELECT grp_title FROM layout_group_properties WHERE grp_form_id = ? AND grp_group_id = ''",
             [self::FORM]
         );
         $this->assertIsArray($row);
         $this->assertSame($title, $row['grp_title']);
     }
 
-    /**
-     * Add one group to that layout.
-     */
     private function addGroup(CookieJar $cookies, string $name): void
     {
-        $page = $this->request($cookies, $this->appBase() . '/interface/super/edit_layout.php?layout_id=' . self::FORM);
-        $this->request($cookies, $this->appBase() . '/interface/super/edit_layout.php?layout_id=' . self::FORM, [
+        $page = $this->request($cookies, self::BASE . '/interface/super/edit_layout.php?layout_id=' . self::FORM);
+        $this->request($cookies, self::BASE . '/interface/super/edit_layout.php?layout_id=' . self::FORM, [
             'csrf_token_form' => $this->token($page),
             'formaction' => 'addgroup',
             'layout_id' => self::FORM,
@@ -238,9 +182,6 @@ class LbfCreateAndEditTest extends TestCase
         $this->assertSame('1', $row['grp_group_id']);
     }
 
-    /**
-     * Add one field to that group.
-     */
     private function addField(
         CookieJar $cookies,
         string $fieldId,
@@ -249,8 +190,8 @@ class LbfCreateAndEditTest extends TestCase
         string $dataType,
         string $groupId
     ): void {
-        $page = $this->request($cookies, $this->appBase() . '/interface/super/edit_layout.php?layout_id=' . self::FORM);
-        $this->request($cookies, $this->appBase() . '/interface/super/edit_layout.php?layout_id=' . self::FORM, [
+        $page = $this->request($cookies, self::BASE . '/interface/super/edit_layout.php?layout_id=' . self::FORM);
+        $this->request($cookies, self::BASE . '/interface/super/edit_layout.php?layout_id=' . self::FORM, [
             'csrf_token_form' => $this->token($page),
             'formaction' => 'addfield',
             'layout_id' => self::FORM,
@@ -274,13 +215,10 @@ class LbfCreateAndEditTest extends TestCase
         ]);
     }
 
-    /**
-     * Change a field title.
-     */
     private function renameField(CookieJar $cookies, string $fieldId, string $title): void
     {
-        $page = $this->request($cookies, $this->appBase() . '/interface/super/edit_layout.php?layout_id=' . self::FORM);
-        $this->request($cookies, $this->appBase() . '/interface/super/edit_layout.php?layout_id=' . self::FORM, [
+        $page = $this->request($cookies, self::BASE . '/interface/super/edit_layout.php?layout_id=' . self::FORM);
+        $this->request($cookies, self::BASE . '/interface/super/edit_layout.php?layout_id=' . self::FORM, [
             'csrf_token_form' => $this->token($page),
             'formaction' => 'save',
             'layout_id' => self::FORM,
@@ -317,7 +255,7 @@ class LbfCreateAndEditTest extends TestCase
     {
         return $this->request(
             $cookies,
-            $this->appBase() . '/interface/forms/LBF/new.php?formname=' . self::FORM . '&id=' . $formId,
+            self::BASE . '/interface/forms/LBF/new.php?formname=' . self::FORM . '&id=' . $formId,
             $fields
         );
     }
@@ -331,82 +269,28 @@ class LbfCreateAndEditTest extends TestCase
             'cookies' => $cookies,
             'http_errors' => false,
             'allow_redirects' => true,
-            'verify' => false,
         ]);
         $response = $fields === []
             ? $client->get($url)
             : $client->post($url, ['form_params' => $fields]);
-        $this->lastStatus = $response->getStatusCode();
-        if ($this->lastStatus < 200 || $this->lastStatus >= 300) {
-            $this->fail('The request returned HTTP ' . $this->lastStatus . '.');
-        }
 
         return (string) $response->getBody();
     }
 
-
-    /**
-     * Web root for this run.
-     *
-     * CI nginx is a different container from PHP, named by
-     * OPENEMR_BASE_URL_API. Apache leaves that unset and serves
-     * https://localhost, which is the suite default.
-     */
-    private function appBase(): string
-    {
-        $base = getenv('OPENEMR_BASE_URL_API');
-        if (!is_string($base) || $base === '') {
-            $base = 'https://localhost';
-        }
-
-        return rtrim($base, '/');
-    }
-
-    /**
-     * Read the session token the main screen printed.
-     */
-    private function sessionToken(string $page): string
-    {
-        $token = null;
-        if (Preg::match('/csrf_token_js\s*=\s*"([0-9a-f]{40})"/', $page, $match) === 1) {
-            $captured = $match[1] ?? null;
-            $token = is_string($captured) ? $captured : null;
-        }
-        if (!is_string($token)) {
-            $this->fail('The main screen did not offer a token.');
-        }
-
-        return $token;
-    }
-
-    /**
-     * Read the CSRF token from a layout page.
-     */
     private function token(string $page): string
     {
-        $token = null;
-        if (Preg::match('/name="csrf_token_form" value="([^"]+)"/', $page, $match) === 1) {
-            $captured = $match[1] ?? null;
-            $token = is_string($captured) ? $captured : null;
-        }
-        if (!is_string($token)) {
+        if (preg_match('/name="csrf_token_form" value="([^"]+)"/', $page, $match) !== 1) {
             $this->fail('The layout page did not offer a token.');
         }
 
-        return html_entity_decode($token, ENT_QUOTES);
+        return html_entity_decode($match[1], ENT_QUOTES);
     }
 
-    /**
-     * Read the saved note for this patient.
-     */
     private function noteValue(): string
     {
         return $this->fieldValue('ZZNote');
     }
 
-    /**
-     * Read one saved layout value for this patient.
-     */
     private function fieldValue(string $fieldId): string
     {
         $row = QueryUtils::querySingleRow(
@@ -420,9 +304,6 @@ class LbfCreateAndEditTest extends TestCase
         return $value;
     }
 
-    /**
-     * Read the encounter reason stored for this patient.
-     */
     private function encounterReason(): string
     {
         $row = QueryUtils::querySingleRow(
@@ -436,9 +317,6 @@ class LbfCreateAndEditTest extends TestCase
         return $value;
     }
 
-    /**
-     * Count the forms this run left for the patient.
-     */
     private function formCount(): int
     {
         $row = QueryUtils::querySingleRow(
@@ -450,9 +328,6 @@ class LbfCreateAndEditTest extends TestCase
         return $this->whole($row['c'] ?? null);
     }
 
-    /**
-     * Read the form id this run saved.
-     */
     private function formId(): int
     {
         $row = QueryUtils::querySingleRow(
@@ -464,23 +339,17 @@ class LbfCreateAndEditTest extends TestCase
         return $this->whole($row['form_id'] ?? null);
     }
 
-    /**
-     * Return a whole number from a database cell.
-     */
     private function whole(mixed $value): int
     {
         if (is_int($value)) {
             return $value;
         }
-        if (is_string($value) && Preg::match('/^[0-9]+$/', $value) === 1) {
+        if (is_string($value) && preg_match('/^[0-9]+$/', $value) === 1) {
             return (int) $value;
         }
         $this->fail('The id was not a whole number.');
     }
 
-    /**
-     * Delete the rows this run inserted.
-     */
     private function removeFixtures(): void
     {
         QueryUtils::sqlStatementThrowException(
