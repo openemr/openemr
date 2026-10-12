@@ -81,7 +81,6 @@ jobs:
           --exclude-rule php.lang.security.injection.echoed-request.echoed-request \
           --exclude-rule php.lang.security.injection.printed-request.printed-request \
           --exclude-rule generic.html-templates.security.var-in-href.var-in-href \
-          --exclude-rule php.lang.security.injection.tainted-sql-string.tainted-sql-string \
           --sarif \
           --output=semgrep-results.sarif \
           .
@@ -115,7 +114,6 @@ jobs:
           --exclude-rule php.lang.security.injection.echoed-request.echoed-request \
           --exclude-rule php.lang.security.injection.printed-request.printed-request \
           --exclude-rule generic.html-templates.security.var-in-href.var-in-href \
-          --exclude-rule php.lang.security.injection.tainted-sql-string.tainted-sql-string \
           --baseline-commit="$BASE_SHA" \
           --sarif \
           --output=semgrep-results.sarif \
