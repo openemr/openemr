@@ -385,8 +385,15 @@ if (
     // Occupation and industry on the patient form are mirrored onto employer_data.
     // Any other patient field must not blank those columns.
     if (!OEGlobalsBag::getInstance()->getBoolean('omit_employers')) {
+        $employerUpdate = [];
         if (array_key_exists('occupation', $newPatientData)) {
-            $newEmployerData['occupation'] = $newPatientData['occupation'];
+            $employerUpdate['occupation'] = $newPatientData['occupation'];
+        }
+        if (array_key_exists('industry', $newPatientData)) {
+            $employerUpdate['industry'] = $newPatientData['industry'];
+        }
+        if ($employerUpdate !== []) {
+            (new EmployerService())->updateEmployerData($pid, $employerUpdate);
         }
         if (array_key_exists('industry', $newPatientData)) {
             $newEmployerData['industry'] = $newPatientData['industry'];
