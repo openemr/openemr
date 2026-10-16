@@ -1,0 +1,32 @@
+{#
+ * Database character-set audit warnings.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
+{% if auditFailed %}
+    <div class="alert alert-warning" role="alert">
+        {{ "The database character-set audit could not be completed. The upgrade will continue; review the database charset manually."|xlt }}
+    </div>
+{% endif %}
+{% if tablesByCharacterSet is not empty %}
+    <div class="alert alert-warning" role="alert">
+        <p>{{ "Some database tables or columns are not using utf8mb4. Writes of four-byte characters to these fields may be replaced with question marks."|xlt }}</p>
+        <p>
+            {{ "Review the affected tables and follow the backup-first instructions before making any charset changes."|xlt }}
+            <a href="Documentation/DATABASE_CHARSET_UPGRADE.md">{{ "Database character-set upgrade guide"|xlt }}</a>.
+        </p>
+        <details>
+            <summary>{{ "Affected tables by character set"|xlt }}</summary>
+            {% for characterSet, tables in tablesByCharacterSet %}
+                <p><strong>{{ characterSet|text }} ({{ tables|length }})</strong></p>
+                <ul>
+                    {% for tableName in tables %}
+                        <li>{{ tableName|text }}</li>
+                    {% endfor %}
+                </ul>
+            {% endfor %}
+        </details>
+    </div>
+{% endif %}
