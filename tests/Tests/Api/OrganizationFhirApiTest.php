@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Api;
 
 use OpenEMR\Tests\Fixtures\FacilityFixtureManager;
+use OpenEMR\Tests\Support\Fixtures\UuidRegistryCleanup;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Symfony\Component\HttpFoundation\Response;
@@ -26,9 +27,7 @@ use Symfony\Component\HttpFoundation\Response;
  *   GET  /fhir/Organization/:uuid    (read one -> returns a single Organization)
  *   PUT  /fhir/Organization/:uuid    (update -> 200)
  *
- * Each test seeds its own organization through POST. FacilityFixtureManager::removeFixtures()
- * removes it in tearDown: every fixture name starts with "test-fixture-", and the
- * cleanup matches on that prefix, so the updated name in the PUT test keeps it too.
+ * Each test seeds its own organization through POST and removes that exact facility UUID.
  *
  * OpenEMR vs FHIR conventions (tests pin current server behavior, not the spec):
  * - Search bundles use type "collection" (FhirResourcesService), not FHIR's "searchset".
@@ -45,11 +44,13 @@ final class OrganizationFhirApiTest extends TestCase
     /** Search bundles are typed "collection" by FhirResourcesService::createBundle(). */
     private const BUNDLE_TYPE = "collection";
 
-    /** Name of the seeded fixture; the prefix is what FacilityFixtureManager cleans up on. */
+    /** Name of the seeded fixture used by the search assertions. */
     private const SEEDED_NAME = "test-fixture-Health Level Seven International";
 
     private ApiTestClient $testClient;
     private FacilityFixtureManager $fixtureManager;
+    /** @var list<string> */
+    private array $createdFacilityUuids = [];
 
     /**
      * The second FHIR facility fixture (Health Level Seven International, NPI 1039294177,
@@ -78,10 +79,13 @@ final class OrganizationFhirApiTest extends TestCase
     }
 
     /**
-     * Remove every facility the test created (name LIKE "test-fixture%") and revoke the token.
+     * Remove facilities created by this test and revoke the token.
      */
     protected function tearDown(): void
     {
+        foreach ($this->createdFacilityUuids as $uuid) {
+            UuidRegistryCleanup::deleteRowAndUuidEntry('facility', $uuid);
+        }
         $this->fixtureManager->removeFixtures();
         $this->testClient->cleanupRevokeAuth();
         $this->testClient->cleanupClient();
@@ -98,9 +102,9 @@ final class OrganizationFhirApiTest extends TestCase
     public function testPostReturnsCreatedAndResourceIsReadable(): void
     {
         $result = $this->testClient->post(self::ENDPOINT, $this->fhirFixture);
-        $this->assertSame(Response::HTTP_CREATED, $result->getStatusCode(), "POST should return 201 Created");
-
         $row = $this->decodeJsonArray($result);
+        $this->trackCreatedFacilityUuid($row);
+        $this->assertSame(Response::HTTP_CREATED, $result->getStatusCode(), "POST should return 201 Created");
         $this->assertArrayHasKey('uuid', $row, "POST should answer with the stored row including its uuid");
         $this->assertIsString($row['uuid']);
         $this->assertArrayNotHasKey('validationErrors', $row);
@@ -322,10 +326,22 @@ final class OrganizationFhirApiTest extends TestCase
     private function createOrganization(): string
     {
         $result = $this->testClient->post(self::ENDPOINT, $this->fhirFixture);
-        $this->assertSame(Response::HTTP_CREATED, $result->getStatusCode(), "Seeding organization should return 201");
         $row = $this->decodeJsonArray($result);
+        $this->trackCreatedFacilityUuid($row);
+        $this->assertSame(Response::HTTP_CREATED, $result->getStatusCode(), "Seeding organization should return 201");
         $this->assertIsString($row['uuid'] ?? null, "Seeding organization should return its uuid");
         return $row['uuid'];
+    }
+
+    /**
+     * @param array<array-key, mixed> $row
+     */
+    private function trackCreatedFacilityUuid(array $row): void
+    {
+        $uuid = $row['uuid'] ?? null;
+        if (is_string($uuid)) {
+            $this->createdFacilityUuids[] = $uuid;
+        }
     }
 
     /**

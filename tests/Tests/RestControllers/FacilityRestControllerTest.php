@@ -5,6 +5,7 @@ namespace OpenEMR\Tests\RestControllers;
 use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\RestControllers\FacilityRestController;
 use OpenEMR\Tests\Fixtures\FacilityFixtureManager;
+use OpenEMR\Tests\Support\Fixtures\UuidRegistryCleanup;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\ParameterBag;
@@ -27,6 +28,9 @@ final class FacilityRestControllerTest extends TestCase
     private FacilityRestController $facilityController;
 
     private FacilityFixtureManager $fixtureManager;
+
+    /** @var list<string> */
+    private array $createdFacilityUuids = [];
 
     protected function setUp(): void
     {
@@ -72,13 +76,16 @@ final class FacilityRestControllerTest extends TestCase
 
     protected function tearDown(): void
     {
+        foreach ($this->createdFacilityUuids as $uuid) {
+            UuidRegistryCleanup::deleteRowAndUuidEntry('facility', $uuid);
+        }
         $this->fixtureManager->removeFixtures();
     }
 
     public function testPostInvalidData(): void
     {
         unset($this->facilityData["name"]);
-        $response = $this->facilityController->post($this->facilityData, $this->createMock(HttpRestRequest::class));
+        $response = $this->postFacility();
         $this->assertEquals(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
         $actualResult = json_decode($response->getBody(), true);
         $this->assertEquals(1, count($actualResult["validationErrors"]));
@@ -88,7 +95,7 @@ final class FacilityRestControllerTest extends TestCase
 
     public function testPost(): void
     {
-        $response = $this->facilityController->post($this->facilityData, $this->createMock(HttpRestRequest::class));
+        $response = $this->postFacility();
         $this->assertEquals(Response::HTTP_CREATED, $response->getStatusCode());
         $actualResult = json_decode($response->getBody(), true);
         $this->assertEquals(0, count($actualResult["validationErrors"]));
@@ -102,7 +109,7 @@ final class FacilityRestControllerTest extends TestCase
 
     public function testPatchInvalidData(): void
     {
-        $response = $this->facilityController->post($this->facilityData, $this->createMock(HttpRestRequest::class));
+        $response = $this->postFacility();
         $this->assertEquals(Response::HTTP_CREATED, $response->getStatusCode());
         $actualResult = json_decode($response->getBody(), true);
         $this->assertEquals(2, count($actualResult["data"]));
@@ -120,7 +127,7 @@ final class FacilityRestControllerTest extends TestCase
 
     public function testPatch(): void
     {
-        $response = $this->facilityController->post($this->facilityData, $this->createMock(HttpRestRequest::class));
+        $response = $this->postFacility();
         $this->assertEquals(Response::HTTP_CREATED, $response->getStatusCode());
         $actualResult = json_decode($response->getBody(), true);
         $this->assertEquals(2, count($actualResult["data"]));
@@ -153,7 +160,7 @@ final class FacilityRestControllerTest extends TestCase
     public function testGetOne(): void
     {
         // create a record
-        $response = $this->facilityController->post($this->facilityData, $this->createMock(HttpRestRequest::class));
+        $response = $this->postFacility();
         $this->assertEquals(Response::HTTP_CREATED, $response->getStatusCode());
         $postResult = json_decode($response->getBody(), true);
         $postedUuid = $postResult["data"]["uuid"];
@@ -185,5 +192,19 @@ final class FacilityRestControllerTest extends TestCase
         foreach ($searchResult["data"] as $searchResult) {
             $this->assertEquals("0123456789", $searchResult["facility_npi"]);
         }
+    }
+
+    private function postFacility(): Response
+    {
+        $response = $this->facilityController->post(
+            $this->facilityData,
+            $this->createMock(HttpRestRequest::class)
+        );
+        $result = json_decode($response->getBody(), true);
+        $data = is_array($result) ? ($result['data'] ?? null) : null;
+        if (is_array($data) && is_string($data['uuid'] ?? null)) {
+            $this->createdFacilityUuids[] = $data['uuid'];
+        }
+        return $response;
     }
 }

@@ -16,6 +16,7 @@ namespace OpenEMR\Tests\Fixtures;
 
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
+use OpenEMR\Tests\Support\Fixtures\UuidRegistryCleanup;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -71,6 +72,11 @@ final class ProcedureOrderFixtureManagerTest extends TestCase
         // Any fixture rows left behind by an earlier failure would corrupt the
         // counts asserted below, so start every test from a known-clean table set.
         $this->fixtureManager->removeFixtures();
+        UuidRegistryCleanup::sweepRowsAndUuidEntries(
+            'procedure_providers',
+            'name LIKE ?',
+            [self::FIXTURE_LIKE]
+        );
         // The manager only removes practitioners it installed itself, so clear any
         // strays here rather than relying on that ownership check.
         $this->practitionerFixtureManager->removePractitionerFixtures();
@@ -459,7 +465,11 @@ final class ProcedureOrderFixtureManagerTest extends TestCase
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('Procedure order fixtures require a patient fixture');
 
-        $manager->installFixtures();
+        try {
+            $manager->installFixtures();
+        } finally {
+            $manager->removeFixtures();
+        }
     }
 
     public function testInstallFixturesRequiresAnEncounterFixture(): void
@@ -486,7 +496,11 @@ final class ProcedureOrderFixtureManagerTest extends TestCase
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('Procedure order fixtures require an encounter fixture');
 
-        $manager->installFixtures();
+        try {
+            $manager->installFixtures();
+        } finally {
+            $manager->removeFixtures();
+        }
     }
 
     private function countOrders(): int

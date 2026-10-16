@@ -5,6 +5,7 @@ namespace OpenEMR\Tests\RestControllers\FHIR;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIROrganization;
 use OpenEMR\RestControllers\FHIR\FhirOrganizationRestController;
 use OpenEMR\Tests\Fixtures\FacilityFixtureManager;
+use OpenEMR\Tests\Support\Fixtures\UuidRegistryCleanup;
 use OpenEMR\Tests\RestControllers\FHIR\Trait\FhirResponseAssertionTrait;
 use OpenEMR\Tests\RestControllers\FHIR\Trait\JsonResponseHandlerTrait;
 use PHPUnit\Framework\TestCase;
@@ -32,6 +33,9 @@ final class FhirOrganizationRestControllerTest extends TestCase
 
     private array $fhirFixture;
 
+    /** @var list<string> */
+    private array $createdFacilityUuids = [];
+
     protected function setUp(): void
     {
         $this->fhirOrganizationController = new FhirOrganizationRestController();
@@ -46,12 +50,15 @@ final class FhirOrganizationRestControllerTest extends TestCase
 
     protected function tearDown(): void
     {
+        foreach ($this->createdFacilityUuids as $uuid) {
+            UuidRegistryCleanup::deleteRowAndUuidEntry('facility', $uuid);
+        }
         $this->fixtureManager->removeFixtures();
     }
 
     public function testPost(): void
     {
-        $actualResult = $this->fhirOrganizationController->post($this->fhirFixture);
+        $actualResult = $this->postOrganization();
         $this->assertEquals(Response::HTTP_CREATED, $actualResult->getStatusCode());
         $contents = $this->getJsonContents($actualResult);
         $this->assertArrayHasKey('uuid', $contents);
@@ -62,7 +69,7 @@ final class FhirOrganizationRestControllerTest extends TestCase
     {
         unset($this->fhirFixture['name']);
 
-        $actualResult = $this->fhirOrganizationController->post($this->fhirFixture);
+        $actualResult = $this->postOrganization();
         $this->assertEquals(Response::HTTP_BAD_REQUEST, $actualResult->getStatusCode());
         $contents = $this->getJsonContents($actualResult);
         $this->assertGreaterThan(0, count($contents['validationErrors']));
@@ -70,7 +77,7 @@ final class FhirOrganizationRestControllerTest extends TestCase
 
     public function testPatch(): void
     {
-        $actualResult = $this->fhirOrganizationController->post($this->fhirFixture);
+        $actualResult = $this->postOrganization();
         $contents = $this->getJsonContents($actualResult);
         $fhirId = $contents['uuid'];
 
@@ -83,7 +90,7 @@ final class FhirOrganizationRestControllerTest extends TestCase
 
     public function testInvalidPatch(): void
     {
-        $this->fhirOrganizationController->post($this->fhirFixture);
+        $this->postOrganization();
 
         $this->fhirFixture['name'] = 'Smithers Clinic';
         $actualResult = $this->fhirOrganizationController->patch('bad-uuid', $this->fhirFixture);
@@ -95,7 +102,7 @@ final class FhirOrganizationRestControllerTest extends TestCase
 
     public function testGetOne(): void
     {
-        $actualResult = $this->fhirOrganizationController->post($this->fhirFixture);
+        $actualResult = $this->postOrganization();
         $contents = $this->getJsonContents($actualResult);
         $fhirId = $contents['uuid'];
 
@@ -108,7 +115,7 @@ final class FhirOrganizationRestControllerTest extends TestCase
 
     public function testGetOneNoMatch(): void
     {
-        $this->fhirOrganizationController->post($this->fhirFixture);
+        $this->postOrganization();
 
         $actualResult = $this->fhirOrganizationController->getOne("not-a-matching-uuid");
         $this->assertEquals(Response::HTTP_BAD_REQUEST, $actualResult->getStatusCode());
@@ -118,11 +125,21 @@ final class FhirOrganizationRestControllerTest extends TestCase
 
     public function testGetAll(): void
     {
-        $this->fhirOrganizationController->post($this->fhirFixture);
+        $this->postOrganization();
 
         $searchParams = ['address-state' => 'MA'];
         $actualResults = $this->fhirOrganizationController->getAll($searchParams);
         $fhirOrganization = new FHIROrganization();
         $this->assertFhirBundleResponse($actualResults, Response::HTTP_OK, $fhirOrganization->get_fhirElementName());
+    }
+
+    private function postOrganization(): Response
+    {
+        $response = $this->fhirOrganizationController->post($this->fhirFixture);
+        $contents = $this->getJsonContents($response);
+        if (is_string($contents['uuid'] ?? null)) {
+            $this->createdFacilityUuids[] = $contents['uuid'];
+        }
+        return $response;
     }
 }

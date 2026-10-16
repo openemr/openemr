@@ -3,6 +3,7 @@
 namespace OpenEMR\Tests\Api;
 
 use OpenEMR\Tests\Fixtures\FacilityFixtureManager;
+use OpenEMR\Tests\Support\Fixtures\UuidRegistryCleanup;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
@@ -24,6 +25,8 @@ final class FacilityApiTest extends TestCase
     /** @var array<string, mixed> */
     private array $facilityRecord;
     private FacilityFixtureManager $fixtureManager;
+    /** @var list<string> */
+    private array $createdFacilityUuids = [];
 
     protected function setUp(): void
     {
@@ -39,6 +42,9 @@ final class FacilityApiTest extends TestCase
 
     protected function tearDown(): void
     {
+        foreach ($this->createdFacilityUuids as $uuid) {
+            UuidRegistryCleanup::deleteRowAndUuidEntry('facility', $uuid);
+        }
         $this->fixtureManager->removeFixtures();
     }
 
@@ -61,9 +67,10 @@ final class FacilityApiTest extends TestCase
     {
         $actualResponse = $this->testClient->post(self::FACILITY_API_ENDPOINT, $this->facilityRecord);
 
-        $this->assertEquals(Response::HTTP_CREATED, $actualResponse->getStatusCode());
         /** @var array<string, mixed> $responseBody */
         $responseBody = json_decode((string) $actualResponse->getBody(), true);
+        $this->trackFacilityUuid($responseBody);
+        $this->assertEquals(Response::HTTP_CREATED, $actualResponse->getStatusCode());
         $this->assertEquals(0, count($responseBody["validationErrors"]));
         $this->assertEquals(0, count($responseBody["internalErrors"]));
 
@@ -79,6 +86,9 @@ final class FacilityApiTest extends TestCase
     public function testInvalidPut(): void
     {
         $actualResponse = $this->testClient->post(self::FACILITY_API_ENDPOINT, $this->facilityRecord);
+        /** @var array<string, mixed> $createdResponseBody */
+        $createdResponseBody = json_decode((string) $actualResponse->getBody(), true);
+        $this->trackFacilityUuid($createdResponseBody);
         $this->assertEquals(201, $actualResponse->getStatusCode());
 
         $this->facilityRecord["email"] = "help@pennfirm.com";
@@ -100,9 +110,10 @@ final class FacilityApiTest extends TestCase
     public function testPut(): void
     {
         $actualResponse = $this->testClient->post(self::FACILITY_API_ENDPOINT, $this->facilityRecord);
-        $this->assertEquals(201, $actualResponse->getStatusCode());
         /** @var array<string, mixed> $responseBody */
         $responseBody = json_decode((string) $actualResponse->getBody(), true);
+        $this->trackFacilityUuid($responseBody);
+        $this->assertEquals(201, $actualResponse->getStatusCode());
 
         $facilityUuid = $responseBody["data"]["uuid"];
         self::assertIsString($facilityUuid);
@@ -138,10 +149,10 @@ final class FacilityApiTest extends TestCase
     public function testGetOne(): void
     {
         $actualResponse = $this->testClient->post(self::FACILITY_API_ENDPOINT, $this->facilityRecord);
-        $this->assertEquals(201, $actualResponse->getStatusCode());
-
         /** @var array<string, mixed> $responseBody */
         $responseBody = json_decode((string) $actualResponse->getBody(), true);
+        $this->trackFacilityUuid($responseBody);
+        $this->assertEquals(201, $actualResponse->getStatusCode());
         $facilityUuid = $responseBody["data"]["uuid"];
         self::assertIsString($facilityUuid);
         $facilityId = $responseBody["data"]["id"];
@@ -175,6 +186,17 @@ final class FacilityApiTest extends TestCase
 
         foreach ($searchResults as $searchResult) {
             $this->assertEquals("0123456789", $searchResult["facility_npi"]);
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $responseBody
+     */
+    private function trackFacilityUuid(array $responseBody): void
+    {
+        $data = $responseBody['data'] ?? null;
+        if (is_array($data) && is_string($data['uuid'] ?? null)) {
+            $this->createdFacilityUuids[] = $data['uuid'];
         }
     }
 }
