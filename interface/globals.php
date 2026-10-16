@@ -37,6 +37,7 @@ use OpenEMR\Core\ModulesApplication;
 use OpenEMR\Core\OEEnvBag;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Core\VersionFile;
+use OpenEMR\Services\LBF\Bootstrap;
 
 // Set up autoloader as early as possible
 require_once __DIR__ . '/../vendor/autoload.php';
@@ -798,7 +799,10 @@ $globalsBag->set('eventDispatcher', $eventDispatcher ?? null);
 const OPENEMR_GLOBALS_LOADED = true;
 
 // Core event subscribers: always-on behaviour, registered in src/Core/CoreEventSubscribers.php.
-(new CoreEventSubscribers())->register($globalsBag->getKernel()->getEventDispatcher());
+\$coreDispatcher = \$globalsBag->getKernel()->getEventDispatcher();
+(new CoreEventSubscribers())->register(\$coreDispatcher);
+// Layout statements are always on, so they register with the other core listeners.
+Bootstrap::instantiate(\$coreDispatcher, \$globalsBag->getKernel());
 
 // Module configurations run after OPENEMR_GLOBALS_LOADED is defined, so module classes with direct-access
 // guards autoload without tripping them, and before auth.inc.php, so modules can handle its sign-in events.
