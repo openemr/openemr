@@ -455,6 +455,12 @@ final class EventAuditLoggerTest extends TestCase
      *
      * @param list<Event> $events
      */
+    /**
+     * A logger with patient-record and security-administration events on that
+     * appends every recorded event to $events.
+     *
+     * @param list<Event> $events
+     */
     private function patientRecordLogger(array &$events, mixed $sessionPid): EventAuditLogger
     {
         $this->session->method('get')->willReturnCallback(

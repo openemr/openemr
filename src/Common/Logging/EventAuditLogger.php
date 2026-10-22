@@ -218,6 +218,7 @@ class EventAuditLogger implements AuditLoggerInterface
         private readonly ?LoggerInterface $failureLogger = null,
         private readonly ?Audit\SinkInterface $forwarder = null,
     ) {
+        $this->pendingSelects = new SelectRequestSummary();
     }
 
     /** @var ?positive-int */
@@ -620,6 +621,8 @@ class EventAuditLogger implements AuditLoggerInterface
             || (stripos($statement, "FROM `log` ") !== false)       // avoid infinite loop
             || (str_contains($statement, "sequences"))          // Don't log sequences - to avoid the affect due to GenID calls
             || (stripos($statement, "SELECT count(") === 0)         // Skip SELECT count() statements.
+            || (stripos($statement, "log_comment_encrypt") !== false) // the checksum row for this event
+            || (stripos($statement, "log_chain_anchor") !== false)  // the chain tip for this event
         ) {
             return;
         }
