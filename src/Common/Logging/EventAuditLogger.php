@@ -688,7 +688,8 @@ class EventAuditLogger implements AuditLoggerInterface
                 $category = $this->eventCategoryFinder($comments, $eventCategory->value, $table);
                 $matchedTable = $table;
                 break;
-            } elseif (str_contains($truncated_sql, "form_")) {
+            } elseif (preg_match('/\b(form_[a-z0-9_]+)/i', $truncated_sql, $formMatch) === 1) {
+                $matchedTable = strtolower($formMatch[1]);
                 $eventCategory = EventCategory::PatientRecord;
                 $category = $this->eventCategoryFinder($comments, $eventCategory->value, $table);
                 $matchedTable = '';
