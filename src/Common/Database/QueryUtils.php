@@ -532,10 +532,8 @@ class QueryUtils
     public static function inTransaction(callable $action): mixed
     {
         self::startTransaction();
-
         try {
             $return = $action();
-
             self::commitTransaction();
             return $return;
         } catch (Throwable $e) {
