@@ -696,6 +696,12 @@ class EventAuditLogger implements AuditLoggerInterface
                 break;
             }
         }
+        // A form table counts only when the statement names no known table.
+        if ($matchedTable === '' && preg_match('/\b(form_[a-z0-9_]+)/i', $truncated_sql, $formMatch) === 1) {
+            $matchedTable = strtolower($formMatch[1]);
+            $eventCategory = EventCategory::PatientRecord;
+            $category = $this->eventCategoryFinder($comments, $eventCategory->value, $matchedTable);
+        }
 
         // Flush any buffered read summary before evaluating a write, even when
         // the write's own category is disabled, so reads before and after a write
