@@ -671,3 +671,20 @@ INSERT INTO `globals` (`gl_name`, `gl_index`, `gl_value`)
 SELECT 'addrbook_require_npi', 0, '0' FROM DUAL
 WHERE EXISTS (SELECT 1 FROM `globals` WHERE `gl_name` = 'language_default');
 #EndIf
+
+-- v_database 613: repair contact_address columns and the procedure order specimen-type index.
+#IfMissingColumn contact_address created_by
+ALTER TABLE `contact_address` ADD COLUMN `created_by` bigint(20) DEFAULT NULL COMMENT 'fk to users.id';
+#EndIf
+
+#IfMissingColumn contact_address updated_date
+ALTER TABLE `contact_address` ADD COLUMN `updated_date` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP;
+#EndIf
+
+#IfMissingColumn contact_address updated_by
+ALTER TABLE `contact_address` ADD COLUMN `updated_by` bigint(20) DEFAULT NULL COMMENT 'fk to users.id';
+#EndIf
+
+#IfNotIndex procedure_order idx_specimen_type
+ALTER TABLE `procedure_order` ADD INDEX `idx_specimen_type` (`specimen_type`);
+#EndIf
