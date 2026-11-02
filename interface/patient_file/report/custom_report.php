@@ -31,6 +31,7 @@ require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getProjectDir() . "/cont
 use ESign\Api;
 use Mpdf\Mpdf;
 use Mpdf\MpdfException;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Forms\FormReportRenderer;
@@ -46,6 +47,7 @@ use OpenEMR\Documents\ReportImageUrl;
 use OpenEMR\MedicalDevice\MedicalDevice;
 use OpenEMR\Pdf\ConfigMpdf;
 use OpenEMR\Services\ActiveMedicationListService;
+use OpenEMR\Services\ActiveMedicationSectionView;
 use OpenEMR\Services\EmployerService;
 use OpenEMR\Services\FacilityService;
 use Symfony\Component\Filesystem\Filesystem;
@@ -449,19 +451,18 @@ function getContent()
                                 $d,
                                 static fn (string $raw) => oeFormatShortDate($raw)
                             );
-                            echo ActiveMedicationListService::sectionHtml(
+                            $medSection = new ActiveMedicationSectionView(ServiceContainer::getTwig());
+                            echo $medSection->render(
                                 'Active',
                                 $activeMeds,
                                 xl(...),
-                                'text',
                                 $medDate,
                                 'table table-sm'
                             );
-                            echo ActiveMedicationListService::sectionHtml(
+                            echo $medSection->render(
                                 'Inactive',
                                 $inactiveMeds,
                                 xl(...),
-                                'text',
                                 $medDate,
                                 'table table-sm'
                             );
