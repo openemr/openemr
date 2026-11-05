@@ -660,6 +660,13 @@ ALTER TABLE `x12_remote_received` ADD `worked_at` datetime DEFAULT NULL COMMENT 
 -- carries the billing facility's CLIA number (837P loop 2300 REF*X4) for any payer; Medicare Part B always does.
 #IfNotRow2D list_options list_id superbill option_id laboratory
 INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`) VALUES ('superbill', 'laboratory', 'Laboratory', 20);
+-- Address Book NPI requirement. NPI is US-only (CMS/NPPES). New installs use
+-- the globals.inc.php default of on. Upgrades insert the flag off and leave
+-- it off. Units for Visit Forms is not a country, so this upgrade does not
+-- turn the setting on. A site that wants it enables it explicitly. The insert
+-- stays inside #IfNotRow so a later run does not add the row again.
+#IfNotRow globals gl_name addrbook_require_npi
+INSERT INTO `globals` (`gl_name`, `gl_index`, `gl_value`) VALUES ('addrbook_require_npi', 0, '0');
 #EndIf
 
 -- v_database 587: a provider can hold more than one taxonomy code; users.taxonomy stays the primary one.
