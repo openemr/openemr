@@ -1019,7 +1019,6 @@ final class EventAuditLoggerTest extends TestCase
      */
     public function testANestedFromStaysOnTheOuterPatient(): void
     {
-        $captured = [];
         $sink = $this->createMock(SinkInterface::class);
         $sink->expects($this->once())
             ->method('record')
