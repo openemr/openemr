@@ -1,17 +1,25 @@
 {#
 The Medication card for the patient dashboard: the patient's active medications. With Scroll Long
 Dashboard Lists on (scrollLongList), a long list scrolls inside the card, which can then take
-focus and is named, so a keyboard can scroll it.
+focus and is named, so a keyboard can scroll it. The card can print that list.
 
-@package OpenEMR
+@package   OpenEMR
 @subpackage Patient
-@link https://www.open-emr.org
-@author Robert Down <robertdown@live.com>
-@author Jerry Padgett <sjpadgett@gmail.com>
+@link      https://www.open-emr.org
+@author    Robert Down <robertdown@live.com>
+@author    Simon Quigley <squigley@altispeed.com>
+@author    Brady Miller <brady.g.miller@gmail.com>
+@author    Jerry Padgett <sjpadgett@gmail.com>
+@copyright Copyright (c) 2021 Robert Down <robertdown@live.com>
+@copyright Copyright (c) 2022 Simon Quigley <squigley@altispeed.com>
+@copyright Copyright (c) 2022 Brady Miller <brady.g.miller@gmail.com>
 @copyright Copyright (c) 2023 Robert Down <robertdown@live.com>
+@copyright Copyright (c) 2023 Jerry Padgett <sjpadgett@gmail.com>
 @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
-@license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+@copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
+@license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
 #}
+
 {% extends "patient/card/card_base.html.twig" %}
 
 {% block content %}
