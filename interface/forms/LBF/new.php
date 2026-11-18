@@ -27,6 +27,7 @@ use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Http\QueryString;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Layouts\LayoutsUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -47,8 +48,9 @@ if ($patientPortalSession) {
 }
 
 require_once "../../globals.php";
-if (isset($_GET['statement']) && is_string($_GET['statement']) && $_GET['statement'] !== '') {
-    \OpenEMR\Services\LBF\StatementEntry::dispatch($_GET['statement']);
+$statement = CurrentRequest::get()->query->getString('statement');
+if ($statement !== '') {
+    \OpenEMR\Services\LBF\StatementEntry::dispatch($statement);
     exit;
 }
 require_once "$srcdir/options.inc.php";
