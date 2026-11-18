@@ -625,8 +625,16 @@ class EventAuditLogger implements AuditLoggerInterface
             || (stripos($statement, "FROM `log` ") !== false)       // avoid infinite loop
             || (str_contains($statement, "sequences"))          // Don't log sequences - to avoid the affect due to GenID calls
             || (stripos($statement, "SELECT count(") === 0)         // Skip SELECT count() statements.
-            || (stripos($statement, "log_comment_encrypt") !== false) // the checksum row for this event
-            || (stripos($statement, "log_chain_anchor") !== false)  // the chain tip for this event
+        ) {
+            return;
+        }
+
+        // Reads of the chain tables would record the check itself. A statement
+        // that changes those tables still has to be recorded.
+        if (
+            (stripos($statement, "log_comment_encrypt") !== false
+                || stripos($statement, "log_chain_anchor") !== false)
+            && self::readsWithoutWriting($statement)
         ) {
             return;
         }
