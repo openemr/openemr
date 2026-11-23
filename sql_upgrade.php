@@ -567,6 +567,13 @@ header('Content-type: text/html; charset=utf-8');
         <div id='processDetails' class='card card-body pb-2 h-50 overflow-auto collapse show'>
             <div class='col-md bg-light text-dark'>
                 <?php
+
+
+                $form_old_version = $cliFromVersion ?? $requestedStartVersion;
+                if ($isCli && is_string($cliFromVersion) && !array_key_exists($cliFromVersion, $versions)) {
+                    fwrite(STDERR, xlt("Choose a version this upgrade offers.") . PHP_EOL);
+                    exit(1);
+                }
                 if ($form_old_version !== null) {
                     foreach ($versions as $version => $filename) {
                         if (strcmp($version, $form_old_version) < 0) {
