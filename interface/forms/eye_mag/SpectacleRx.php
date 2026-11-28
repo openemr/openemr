@@ -505,16 +505,28 @@ if ($refType !== null) {
                 return implode(' ', $parts);
             };
             $orSphCyl = static function ($sph, $cyl, $axis, $dSph, $dCyl, $dAxis) use ($round025): array {
+                $sphRaw = trim((string)($sph ?? ''));
+                $cylRaw = trim((string)($cyl ?? ''));
                 $dSphRaw = trim((string)($dSph ?? ''));
-                if ($dSphRaw === '' || !is_numeric($dSphRaw)) {
+                $dCylRaw = trim((string)($dCyl ?? ''));
+                $dAxisRaw = trim((string)($dAxis ?? ''));
+                if ($sphRaw === '' && $cylRaw === '' && $dSphRaw === '' && $dCylRaw === '' && $dAxisRaw === '') {
                     return ['', '', '', false];
                 }
-                $sph = is_numeric($sph) ? (float)$sph : 0.0;
-                $cyl = is_numeric($cyl) ? (float)$cyl : 0.0;
+                $dCylIsDelta = ($dCylRaw !== '' && is_numeric($dCylRaw));
+                if (($dSphRaw === '' || !is_numeric($dSphRaw)) && !$dCylIsDelta) {
+                    // No sphere or cylinder change: axis/prism/add-only over-refractions
+                    // keep the wear refraction instead of perturbing the cylinder vector.
+                    return [$sphRaw, $cylRaw, $axisRaw, false];
+                }
+                $sph = is_numeric($sphRaw) ? (float)$sphRaw : 0.0;
+                $cyl = is_numeric($cylRaw) ? (float)$cylRaw : 0.0;
                 $axis = is_numeric($axis) ? (float)$axis : 0.0;
-                $dSph = (float)$dSphRaw;
-                $dCyl = is_numeric($dCyl) ? (float)$dCyl : 0.0;
-                $dAxis = is_numeric($dAxis) ? (float)$dAxis : $axis;
+                // A blank OR sphere means no sphere delta; cylinder/axis-only
+                // over-refractions still process against the wear values.
+                $dSph = ($dSphRaw === '') ? 0.0 : (float)$dSphRaw;
+                $dCyl = is_numeric($dCylRaw) ? (float)$dCylRaw : 0.0;
+                $dAxis = is_numeric($dAxisRaw) ? (float)$dAxisRaw : $axis;
                 $sameAxis = (abs(fmod(abs($axis - $dAxis), 180.0)) < 0.00001);
                 $axisChanged = false;
                 if ($sameAxis) {
@@ -572,23 +584,25 @@ if ($refType !== null) {
                 }
                 return [$fmt($S), $cStr, $aStr, $axisChanged];
             };
-            $orOdSphRaw = trim((string)($wearing['ORODSPH'] ?? ''));
-            $orOsSphRaw = trim((string)($wearing['OROSSPH'] ?? ''));
+            $orHasAny = static function (string $side) use ($wearing): bool {
+                foreach (['SPH','CYL','AXIS','ADD','MIDADD','PRISM','VA','NEARVA'] as $suffix) {
+                    if (trim((string)($wearing['OR' . $side . $suffix] ?? '')) !== '') {
+                        return true;
+                    }
+                }
+                return false;
+            };
+            $orOdHas = $orHasAny('OD');
+            $orOsHas = $orHasAny('OS');
             [$ODSPH,$ODCYL,$ODAXIS,$orAxisChangeOD] = $orSphCyl($ODSPH,$ODCYL,$ODAXIS,$wearing['ORODSPH']??'',$wearing['ORODCYL']??'',$wearing['ORODAXIS']??'');
             [$OSSPH,$OSCYL,$OSAXIS,$orAxisChangeOS] = $orSphCyl($OSSPH,$OSCYL,$OSAXIS,$wearing['OROSSPH']??'',$wearing['OROSCYL']??'',$wearing['OROSAXIS']??'');
-            if ($orOdSphRaw !== '' && is_numeric($orOdSphRaw)) {
+            if ($orOdHas) {
                 $ODADD2 = $orAdd($ODADD2, $wearing['ORODADD'] ?? '');
                 $ODMIDADD = $orAdd($ODMIDADD, $wearing['ORODMIDADD'] ?? '');
-            } else {
-                $ODADD2 = '';
-                $ODMIDADD = '';
             }
-            if ($orOsSphRaw !== '' && is_numeric($orOsSphRaw)) {
+            if ($orOsHas) {
                 $OSADD2 = $orAdd($OSADD2, $wearing['OROSADD'] ?? '');
                 $OSMIDADD = $orAdd($OSMIDADD, $wearing['OROSMIDADD'] ?? '');
-            } else {
-                $OSADD2 = '';
-                $OSMIDADD = '';
             }
             $COMMENTS = trim((string)($wearing['ORCOMMENTS'] ?? '')) !== '' ? $wearing['ORCOMMENTS'] : $COMMENTS;
         }
@@ -609,15 +623,11 @@ if ($refType !== null) {
         if ($refType === RefType::OR) {
             $orOdPrism = trim((string)($wearing['ORODPRISM'] ?? ''));
             $orOsPrism = trim((string)($wearing['OROSPRISM'] ?? ''));
-            if ($orOdSphRaw !== '' && is_numeric($orOdSphRaw)) {
-                if ($orOdPrism !== '') { $ODPRISM = $orAddPrism($ODPRISM ?? '', $orOdPrism); }
-            } else {
-                $ODPRISM = '';
+            if ($orOdHas && $orOdPrism !== '') {
+                $ODPRISM = $orAddPrism($ODPRISM ?? '', $orOdPrism);
             }
-            if ($orOsSphRaw !== '' && is_numeric($orOsSphRaw)) {
-                if ($orOsPrism !== '') { $OSPRISM = $orAddPrism($OSPRISM ?? '', $orOsPrism); }
-            } else {
-                $OSPRISM = '';
+            if ($orOsHas && $orOsPrism !== '') {
+                $OSPRISM = $orAddPrism($OSPRISM ?? '', $orOsPrism);
             }
         }
         $ODMPDD = $wearing['ODMPDD'] ?? '';

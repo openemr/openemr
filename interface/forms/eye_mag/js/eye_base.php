@@ -3708,8 +3708,13 @@ $(function () {
                                                                      } else {
                                                                          var group = this.name.replace("AXIS", "CYL");
                                                                      }
-                                                                     var cyl = $("#"+group).val();
-                                                                     if ( (cyl > '') && (cyl != 'SPH') ) {
+                                                                     var $cyl = $("#"+group);
+                                                                     if (!$cyl.length && group) { $cyl = $("input[name='"+group+"']"); }
+                                                                     var cyl = $cyl.val() || '';
+                                                                     // OR axis is legitimate even with a blank OR cylinder: tabbing out
+                                                                     // must not erase it just because no cylinder delta was entered.
+                                                                     var isOrAxis = /^OR(OD|OS)AXIS_\d+$/.test(this.name || '');
+                                                                     if ( ((cyl > '') && (cyl != 'SPH')) || isOrAxis ) {
                                                                      if (!axis.match(/\d\d\d/)) {
                                                                      if (!axis.match(/\d\d/)) {
                                                                      if (!axis.match(/\d/)) {
@@ -3730,16 +3735,22 @@ $(function () {
                                                                      });
                   $("input[class^='cylinder'],input[name$='CYL']").on("blur", function() {
                                                                         var mid = $(this).val() || '';
-                                                                        var group = this.name ? this.name.replace("CYL", "SPH") : '';
-                                                                        var sphere = group ? ($("#"+group).val() || '') : '';
-                                                                        if (((mid.length == 0) && (sphere.length >  0))||(mid.match(/sph/i))) {
+                                                                        var name = this.name || '';
+                                                                        var isOrCyl = /^OR(OD|OS)CYL_\d+$/.test(name);
+                                                                        var group = name ? name.replace("CYL", "SPH") : '';
+                                                                        if (/^OROSCYL_/.test(name)) { group = name.replace("OROSCYL_", "OROSSPH_"); }
+                                                                        var $sphere = group ? $("#"+group) : $();
+                                                                        if (!$sphere.length && group) { $sphere = $("input[name='"+group+"']"); }
+                                                                        var sphere = $sphere.val() || '';
+                                                                        // OR cylinder is a delta: blank stays blank and never becomes SPH.
+                                                                        if (!isOrCyl && (((mid.length == 0) && (sphere.length >  0))||(mid.match(/sph/i)))) {
                                                                         $(this).val('SPH');
                                                                         if (sphere.match(/plano/i)) $(this).val('');
                                                                         var axis = this.name.replace("CYL", "AXIS");
                                                                         $("#"+axis).val('');
                                                                         submit_form($(this));
                                                                         return;
-                                                                        } else if (sphere.length >  0) {
+                                                                        } else if (isOrCyl || sphere.length >  0) {
                                                                         if (mid.match(/^[\+\-]?\d{1}$/)) {
                                                                         mid = mid+".00";
                                                                         }
@@ -5434,6 +5445,13 @@ $("body").on("click","[name^='old_canvas']", function() {
                   function eyeMagOrNum(v) { var n = parseFloat((v || '').toString().replace(/[^0-9.+-]/g, '')); return isFinite(n) ? n : 0; }
                   function eyeMagOrHas(v) { return /[0-9]/.test((v || '').toString()); }
                   function eyeMagOrSphCyl(sph,cyl,axis,dSph,dCyl,dAxis) {
+                      // No sphere or cylinder delta means keep the wear refraction as-is.
+                      // Axis/prism/add alone must not run the cylinder through vector math.
+                      if (!eyeMagOrHas(dSph) && !eyeMagOrHas(dCyl)) {
+                          var keep = function(v) { return eyeMagOrHas(v) ? eyeMagOrFmt(v) : ((v || '').toString()); };
+                          var keepAxis = function(v) { return eyeMagOrHas(v) ? String(Math.round(eyeMagOrNum(v))).padStart(3, '0') : ((v || '').toString()); };
+                          return {S:keep(sph), C:keep(cyl), A:keepAxis(axis)};
+                      }
                       sph=eyeMagOrNum(sph); cyl=eyeMagOrNum(cyl); axis=eyeMagOrNum(axis);
                       dSph=eyeMagOrNum(dSph); dCyl=eyeMagOrNum(dCyl); dAxis=eyeMagOrHas(dAxis)?eyeMagOrNum(dAxis):axis;
                       var sameAxis = Math.abs(((Math.abs(axis-dAxis)%180)+180)%180) < 0.00001;
@@ -5528,7 +5546,9 @@ $("body").on("click","[name^='old_canvas']", function() {
                           var add=$('#'+side+'ADD_'+rx).val(), prism=$('#'+side+'PRISM_'+rx).val();
                           var oSph=$("input[name='OR"+side+"SPH_"+rx+"']").val(), oCyl=$("input[name='OR"+side+"CYL_"+rx+"']").val(), oAxis=$("input[name='OR"+side+"AXIS_"+rx+"']").val();
                           var oAdd=$("input[name='OR"+side+"ADD_"+rx+"']").val(), oPrism=$("input[name='OR"+side+"PRISM_"+rx+"']").val();
-                          if (!eyeMagOrHas(oSph)) {
+                          // A blank OR sphere means "no sphere change", not "no over-refraction":
+                          // cylinder, axis, add or prism alone must still calculate.
+                          if (![oSph,oCyl,oAxis,oAdd,oPrism].some(eyeMagOrHas)) {
                               $('#ORFINAL_'+side+'SPH_'+rx).text('');
                               $('#ORFINAL_'+side+'CYL_'+rx).text('');
                               $('#ORFINAL_'+side+'AXIS_'+rx).text('');
