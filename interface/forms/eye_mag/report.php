@@ -432,7 +432,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full', ?Mpdf $m
         .eye-report .rpt-vitals { border: 1px solid #cddbdd !important; border-radius: 4px !important; box-shadow: none !important; margin: 12px 0; table-layout: fixed; width: 100% !important; }
         .eye-report .rpt-vitals > tbody > tr > td { float: none; padding: 6px 4px !important; vertical-align: top; }
         .eye-report .report_vitals { float: none; }
-        .eye-report .refraction_tables { border-collapse: collapse; font-size: 13px; margin: 12px 0; width: 100%; }
+        .eye-report .refraction_tables { border-collapse: collapse; font-size: 13px; margin: 12px auto; width: auto; }
         .eye-report .refraction_tables td { font-size: 13px !important; padding: 4px; }
         .eye-report-print-pdf { background: #356b77; border: 0; border-radius: 3px; color: #fff; cursor: pointer; margin: 6px 0; padding: 8px 12px; }
         .eye-report-materials { font-size: 13px; margin: 12px 0; max-width: 1100px; }
@@ -1222,7 +1222,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full', ?Mpdf $m
             <?php
             if ((bool) ($reportRefractions)) { ?>
                 <br/>
-                <table class="refraction_tables" style="width:100%;<?php echo $PDF_OUTPUT ? 'page-break-inside:avoid;' : ''; ?>">
+                <table class="refraction_tables" style="margin:0 auto;<?php echo $PDF_OUTPUT ? 'page-break-inside:avoid;' : ''; ?>">
                 <tr<?php echo $PDF_OUTPUT ? ' style="page-break-after:avoid;"' : ''; ?>>
                     <td colspan="10" style="text-align:left;">
                         <?php ReportRenderer::zoneHeading(xl('Refractive States'), (bool) $PDF_OUTPUT); ?>

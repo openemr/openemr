@@ -176,7 +176,8 @@ if ($LENS_MATERIAL === '' || $LENS_TREATMENTS === '') {
 }
 // POSTed dispense values (including save_pdf print flow) should override defaults.
 $postedLensMaterial = CurrentRequest::get()->request->get('LENS_MATERIAL', CurrentRequest::get()->query->get('LENS_MATERIAL'));
-if (is_string($postedLensMaterial) && $postedLensMaterial !== '') {
+$hasPostedLensMaterial = is_string($postedLensMaterial) && $postedLensMaterial !== '';
+if ($hasPostedLensMaterial) {
     $LENS_MATERIAL = $postedLensMaterial;
 }
 $postedTreatPicked = [];
@@ -207,6 +208,7 @@ if (!empty($postedTreatPicked)) {
         if ($hasTreatField) { $LENS_TREATMENTS = ''; }
     }
 }
+$hasPostedLensTreatments = !empty($postedTreatPicked) || CurrentRequest::get()->request->has('LENS_TREATMENTS');
 // Pull PD values from Wear Rx rows so non-Wear dispense (MR/CR/AR/CTL etc.)
 // can use the highest recorded PD, including Wear-only PDs.
 $wearPdRows = QueryUtils::fetchRecords(
@@ -405,6 +407,14 @@ if ($refType !== null) {
     $Bifocal = RxType::Bifocal->checkedAttribute($rxType);
     $Trifocal = RxType::Trifocal->checkedAttribute($rxType);
     $Progressive = RxType::Progressive->checkedAttribute($rxType);
+    // mPDF cannot show which radio is checked; the printed Rx needs the
+    // selected lens type as plain text.
+    $rxTypeLabel = match ($rxType) {
+        RxType::Single => xlt('Single'),
+        RxType::Bifocal => xlt('Bifocal'),
+        RxType::Trifocal => xlt('Trifocal'),
+        RxType::Progressive => xlt('Prog.{{Progressive lenses}}'),
+    };
 
     $id = CurrentRequest::get()->request->get('id', CurrentRequest::get()->query->get('id')) ?? null;
     $table_name = "form_eye_mag";
@@ -655,9 +665,15 @@ if ($refType !== null) {
 
         // Lens material/treatments travel with the duplicate dispense from the
         // SAME wear row (selected by rx_number above) — never row 1. The
-        // generic Wear fallback earlier only covers non-W paths.
-        $LENS_MATERIAL = $wearing['LENS_MATERIAL'] ?? '';
-        $LENS_TREATMENTS = $wearing['LENS_TREATMENTS'] ?? '';
+        // generic Wear fallback earlier only covers non-W paths. Values picked
+        // in this dialog and posted with the print request must win over the
+        // stored wear row, or the saved PDF loses the selections.
+        if (!$hasPostedLensMaterial) {
+            $LENS_MATERIAL = $wearing['LENS_MATERIAL'] ?? '';
+        }
+        if (!$hasPostedLensTreatments) {
+            $LENS_TREATMENTS = $wearing['LENS_TREATMENTS'] ?? '';
+        }
 
     } else {
         // Every refraction stores the same eight measurements on the joined
@@ -1654,6 +1670,9 @@ if ($refType?->isContactLens()) {
                                     <td rowspan="5" class="text-right align-middle font-weight-bold" colspan="1" >
                                         <span class="font-weight-bold underline"><?php echo xlt('Rx Type'); ?></span>
                                         <br/><br/>
+                                        <?php if ($isPdfRequest) { ?>
+                                            <?php echo text($rxTypeLabel); ?>
+                                        <?php } else { ?>
                                         <span id="SingleVision_span" name="SingleVision_span">
                                             <label for="RXTYPE_Single"><?php echo xlt('Single'); ?></label>
                                             <input type="radio"
@@ -1687,6 +1706,7 @@ if ($refType?->isContactLens()) {
                                                    name="RXTYPE" <?php echo attr($Progressive); ?>>
                                         </span>
                                         <br/>
+                                        <?php } ?>
                                     </td>
                                 </tr>
                                 <?php $orAxisChangeOD = $orAxisChangeOD ?? false; $orAxisChangeOS = $orAxisChangeOS ?? false; ?>
