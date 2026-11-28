@@ -2300,13 +2300,13 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full', ?Mpdf $m
     //end choice !== 'TEXT' -- include this in summary mouseover report.
     ?>
     <!-- start of IMPPLAN exam -->
-    <table class="report_exam_group" style="width:100%;max-width:none;">
-    <tr<?php echo $PDF_OUTPUT ? ' style="page-break-after:avoid;"' : ''; ?>><td colspan="2"><?php ReportRenderer::zoneHeading(xl('Impression/Plan'), (bool) $PDF_OUTPUT); ?></td></tr>
-    <tr>
-    <td style="text-align:left;padding:1px;vertical-align:top;width:480px;">
-    <table style="">
-    <tr>
-    <td style="padding:5px;text-align: left;text-align:justify;width:475px;">
+    <?php
+    // Blocks, not table cells: mPDF can't break a table row across pages, so it shrank a
+    // plan longer than a page until it fit on one, leaving the text too small to read.
+    ?>
+    <div class="report_exam_group" style="font-size:11px;text-align:left;padding:1px;">
+    <div<?php echo $PDF_OUTPUT ? ' style="break-after:avoid;page-break-after:avoid;"' : ''; ?>><?php ReportRenderer::zoneHeading(xl('Impression/Plan'), (bool) $PDF_OUTPUT); ?></div>
+    <div style="padding:5px;text-align:justify;">
     <?php
     /**
      *  Retrieve and Display the IMPPLAN_items for the Impression/Plan zone.
@@ -2375,45 +2375,40 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full', ?Mpdf $m
         }
     }
     ?>
-            </td>
-            </tr>
-            </table>
-                <?php
-                if ((bool) ($IMPPLAN_items ?? null)) {
-                    echo '<div class="eye-report-signature" style="text-align:left;margin-top:12px;">';
-                    $providerSignature = ProviderSignature::fromGlobals(OEGlobalsBag::getInstance());
-                    $signature = $providerSignature->path(EyeFormData::integer($providerID));
-                    if (file_exists($signature)) {
-                        $signatureSource = $PDF_OUTPUT ? $signature : $providerSignature->url(EyeFormData::integer($providerID));
-                        echo "<img style='width:50mm;' src='" . attr($signatureSource) . "'><hr style='width:40mm;margin-left:0;' />";
-                    } else {
-                        echo "<br /><br />";
-                    }
-                    echo "<br /><i style='font-size:9px;'>" . xlt('electronically signed on') . " " . oeFormatShortDate() . "</i>";
-
-                    ?>
-                <br/>
-                <span><?php echo text($providerNAME); ?></span>
-                    <?php
-                    echo '</div>';
-                }
-                ?>
-            </td>
-            <td style="text-align:center;vertical-align:top;padding:1px;">
-                <?php
-                if ((bool) ($IMPPLAN_items ?? null)) {
-                    ob_start();
-                    display_draw_image('IMPPLAN', $encounter, $pid);
-                    $planDrawing = trim(EyeFormData::text(ob_get_clean()));
-                    if ($planDrawing !== '') {
-                        echo '<div class="eye-plan-drawing"><b>' . xlt('Impression/Plan Drawing') . '</b><br />' . $planDrawing . '</div>';
-                    }
-                }
-                ?>
-            </td>
-            </tr>
-            </table>
-            </div>
+    </div>
+    <div style="text-align:center;padding:1px;">
+        <?php
+        if ((bool) ($IMPPLAN_items ?? null)) {
+            ob_start();
+            display_draw_image('IMPPLAN', $encounter, $pid);
+            $planDrawing = trim(EyeFormData::text(ob_get_clean()));
+            if ($planDrawing !== '') {
+                echo '<div class="eye-plan-drawing"><b>' . xlt('Impression/Plan Drawing') . '</b><br />' . $planDrawing . '</div>';
+            }
+        }
+        ?>
+    </div>
+    <?php
+    if ((bool) ($IMPPLAN_items ?? null)) {
+        echo '<div class="eye-report-signature" style="text-align:left;margin-top:12px;break-inside:avoid;page-break-inside:avoid;">';
+        $providerSignature = ProviderSignature::fromGlobals(OEGlobalsBag::getInstance());
+        $signature = $providerSignature->path(EyeFormData::integer($providerID));
+        if (file_exists($signature)) {
+            $signatureSource = $PDF_OUTPUT ? $signature : $providerSignature->url(EyeFormData::integer($providerID));
+            echo "<img style='width:50mm;' src='" . attr($signatureSource) . "'><hr style='width:40mm;margin-left:0;' />";
+        } else {
+            echo "<br /><br />";
+        }
+        echo "<br /><i style='font-size:9px;'>" . xlt('electronically signed on') . " " . oeFormatShortDate() . "</i>";
+        ?>
+    <br/>
+    <span><?php echo text($providerNAME); ?></span>
+        <?php
+        echo '</div>';
+    }
+    ?>
+    </div>
+    </div>
             <?php
             $patientId = EyeFormData::integer($pid);
             $eyeFormId = EyeFormData::integer($form_id);
