@@ -116,46 +116,35 @@ $motilityDisplay = eye_mag_motility_display_preference();
 $motilityCsrfToken = EyeFormData::text(CsrfUtils::collectCsrfToken($session));
 
 
+// Older encounters can be missing one or more form_eye_* child rows. Use LEFT JOIN
+// so the form still loads; the defaults below fill any columns that are absent.
 $query10 = "select  *,form_encounter.date as encounter_date
 
-               from forms,form_encounter,form_eye_base,
-                form_eye_hpi,form_eye_ros,form_eye_vitals,
-                form_eye_acuity,form_eye_refraction,form_eye_biometrics,
-                form_eye_external, form_eye_antseg,form_eye_postseg,
-                form_eye_neuro,form_eye_locking
+               from forms
+               left join form_encounter on forms.encounter=form_encounter.encounter and forms.pid=form_encounter.pid
+               left join form_eye_base on forms.form_id=form_eye_base.id and forms.pid=form_eye_base.pid
+               left join form_eye_hpi on forms.form_id=form_eye_hpi.id and forms.pid=form_eye_hpi.pid
+               left join form_eye_ros on forms.form_id=form_eye_ros.id and forms.pid=form_eye_ros.pid
+               left join form_eye_vitals on forms.form_id=form_eye_vitals.id and forms.pid=form_eye_vitals.pid
+               left join form_eye_acuity on forms.form_id=form_eye_acuity.id and forms.pid=form_eye_acuity.pid
+               left join form_eye_refraction on forms.form_id=form_eye_refraction.id and forms.pid=form_eye_refraction.pid
+               left join form_eye_biometrics on forms.form_id=form_eye_biometrics.id and forms.pid=form_eye_biometrics.pid
+               left join form_eye_external on forms.form_id=form_eye_external.id and forms.pid=form_eye_external.pid
+               left join form_eye_antseg on forms.form_id=form_eye_antseg.id and forms.pid=form_eye_antseg.pid
+               left join form_eye_postseg on forms.form_id=form_eye_postseg.id and forms.pid=form_eye_postseg.pid
+               left join form_eye_neuro on forms.form_id=form_eye_neuro.id and forms.pid=form_eye_neuro.pid
+               left join form_eye_locking on forms.form_id=form_eye_locking.id and forms.pid=form_eye_locking.pid
                     where
                     forms.deleted != '1'  and
                     forms.formdir='eye_mag' and
-                    forms.encounter=form_encounter.encounter  and
-                    forms.form_id=form_eye_base.id and
-                    forms.form_id=form_eye_hpi.id and
-                    forms.form_id=form_eye_ros.id and
-                    forms.form_id=form_eye_vitals.id and
-                    forms.form_id=form_eye_acuity.id and
-                    forms.form_id=form_eye_refraction.id and
-                    forms.form_id=form_eye_biometrics.id and
-                    forms.form_id=form_eye_external.id and
-                    forms.form_id=form_eye_antseg.id and
-                    forms.form_id=form_eye_postseg.id and
-                    forms.form_id=form_eye_neuro.id and
-                    forms.form_id=form_eye_locking.id and
-                    forms.pid=form_eye_base.pid and
-                    forms.pid=form_eye_hpi.pid and
-                    forms.pid=form_eye_ros.pid and
-                    forms.pid=form_eye_vitals.pid and
-                    forms.pid=form_eye_acuity.pid and
-                    forms.pid=form_eye_refraction.pid and
-                    forms.pid=form_eye_biometrics.pid and
-                    forms.pid=form_eye_external.pid and
-                    forms.pid=form_eye_antseg.pid and
-                    forms.pid=form_eye_postseg.pid and
-                    forms.pid=form_eye_neuro.pid and
-                    forms.pid=form_eye_locking.pid and
                     forms.form_id =? and
                     forms.pid =? and
                     forms.encounter =? ";
 
 $encounter_data = sqlQuery($query10, [$id, $pid, $encounter]);
+if (!is_array($encounter_data)) {
+    $encounter_data = [];
+}
 @extract($encounter_data);
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $iopMethodOptions = eye_mag_iop_method_options();
