@@ -65,6 +65,10 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
         $this->encounters = [];
         $pids = QueryUtils::fetchTableColumn('SELECT `pid` FROM `patient_data` WHERE `pubpid` = ?', 'pid', [self::PUBPID]);
         foreach ($pids as $pid) {
+            QueryUtils::sqlStatementThrowException(
+                'DELETE FROM `uuid_mapping` WHERE `target_uuid` IN (SELECT `uuid` FROM `form_vitals` WHERE `pid` = ?)',
+                [$pid]
+            );
             foreach (['form_observation', 'form_vitals', 'forms', 'form_questionnaire_assessments'] as $table) {
                 QueryUtils::sqlStatementThrowException('DELETE FROM `' . $table . '` WHERE `pid` = ?', [$pid]);
             }
@@ -110,10 +114,67 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
         $rows = array_column($this->observations($responseId), null, 'ob_code');
         $this->assertCount(2, $rows, 'no rows added');
         $this->assertSame($before['44261-6'], $rows['44261-6']['id'], 'the same row, updated');
-        $this->assertSame(['9', 'final', '1'], [$rows['44261-6']['ob_value'], $rows['44261-6']['ob_status'], $rows['44261-6']['activity']]);
-        $this->assertSame(['entered-in-error', '0'], [$rows['44255-8']['ob_status'], $rows['44255-8']['activity']]);
+        $this->assertSame(['9', 'final', '1'], [$rows['44261-6']['ob_value'], $rows['44261-6']['ob_status'], self::text($rows['44261-6']['activity'])]);
+        $this->assertSame(['entered-in-error', '0'], [$rows['44255-8']['ob_status'], self::text($rows['44255-8']['activity'])]);
         $vitalsId = self::id(QueryUtils::fetchSingleValue('SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', 'id', [$responseId]));
         $this->assertSame([0, 1], $this->form('vitals', $vitalsId), 'the vitals form, left empty, is deleted');
+    }
+
+    public function testARepeatedVitalSignAndANestedPanelAreRecordedWholeAndTheVitalsReachFhir(): void
+    {
+        $responseId = $this->response('completed', 0, []);
+        $flag = ['url' => ObservationExtractionRules::EXTRACT_URL, 'valueBoolean' => true];
+        $loinc = static fn(string $code): array => [['system' => 'http://loinc.org', 'code' => $code]];
+        $questionnaire = [
+            'resourceType' => 'Questionnaire',
+            'extension' => [$flag, [
+                'url' => ObservationExtractionRules::CATEGORY_URL,
+                'valueCodeableConcept' => ['coding' => [['code' => 'vital-signs']]],
+            ]],
+            'item' => [
+                ['linkId' => 'weighing', 'type' => 'group', 'repeats' => true, 'item' => [
+                    ['linkId' => 'weight', 'type' => 'decimal', 'code' => $loinc('29463-7'), 'extension' => [
+                        ['url' => ObservationExtractionRules::UNIT_URL, 'valueCoding' => ['code' => 'kg']],
+                    ]],
+                ]],
+                ['linkId' => 'outer', 'type' => 'group', 'code' => $loinc('85353-1'), 'extension' => [$flag], 'item' => [
+                    ['linkId' => 'inner', 'type' => 'group', 'code' => $loinc('85354-9'), 'extension' => [$flag], 'item' => [
+                        ['linkId' => 'glucose', 'type' => 'integer', 'code' => $loinc('2339-0')],
+                    ]],
+                ]],
+            ],
+        ];
+        $answers = ['resourceType' => 'QuestionnaireResponse', 'authored' => '2026-11-20T09:30:00Z', 'item' => [
+            ['linkId' => 'weighing', 'item' => [['linkId' => 'weight', 'answer' => [['valueDecimal' => 70]]]]],
+            ['linkId' => 'weighing', 'item' => [['linkId' => 'weight', 'answer' => [['valueDecimal' => 71]]]]],
+            ['linkId' => 'outer', 'item' => [['linkId' => 'inner', 'item' => [['linkId' => 'glucose', 'answer' => [['valueInteger' => 105]]]]]]],
+        ]];
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE `questionnaire_response` SET `questionnaire` = ?, `questionnaire_response` = ? WHERE `id` = ?',
+            [json_encode($questionnaire), json_encode($answers), $responseId]
+        );
+
+        $count = QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
+
+        $this->assertSame(5, $count, 'one vital sign, the second weight, two panels and the glucose');
+        $rows = array_column(QueryUtils::fetchRecords(
+            'SELECT `id`, `ob_code`, `ob_value`, `ob_unit`, `parent_observation_id` FROM `form_observation` WHERE `questionnaire_response_id` = ?',
+            [$responseId]
+        ), null, 'ob_code');
+        $this->assertSame(['2339-0', '29463-7', '85353-1', '85354-9'], self::sorted(array_keys($rows)));
+        $this->assertSame(['71', 'kg'], [$rows['29463-7']['ob_value'], $rows['29463-7']['ob_unit']], 'the second weight is an observation');
+        $this->assertSame(self::text($rows['85353-1']['id']), self::text($rows['85354-9']['parent_observation_id']));
+        $this->assertSame(self::text($rows['85354-9']['id']), self::text($rows['2339-0']['parent_observation_id']), 'the inner panel keeps its member');
+
+        $vitals = QueryUtils::querySingleRow('SELECT `uuid`, `weight` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', [$responseId]);
+        $this->assertIsArray($vitals);
+        $this->assertEqualsWithDelta(154.323584, (float) self::text($vitals['weight']), 0.000001, 'the first weight is in Vitals');
+        $mapped = QueryUtils::fetchSingleValue(
+            "SELECT COUNT(*) AS `mapped` FROM `uuid_mapping` WHERE `target_uuid` = ? AND `resource` = 'Observation' AND `resource_path` = ?",
+            'mapped',
+            [$vitals['uuid'], 'category=vital-signs&code=29463-7']
+        );
+        $this->assertSame('1', self::text($mapped), 'FHIR can list the weight');
     }
 
     public function testAResponseNotCompletedRecordsNothing(): void
@@ -272,6 +333,23 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
         $this->assertIsArray($row, 'the ' . $formdir . ' form');
 
         return [self::id($row['encounter'] ?? null), self::id($row['deleted'] ?? null)];
+    }
+
+    /**
+     * @param list<array-key> $values
+     * @return list<string>
+     */
+    private static function sorted(array $values): array
+    {
+        $texts = array_map(fn(int|string $value): string => (string) $value, $values);
+        sort($texts);
+
+        return $texts;
+    }
+
+    private static function text(mixed $value): string
+    {
+        return is_scalar($value) ? (string) $value : '';
     }
 
     private static function id(mixed $value): ?int

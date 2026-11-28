@@ -42,11 +42,12 @@ final readonly class QuestionnaireObservationExtraction
      */
     public function record(int $responseId, int $pid, string $recordedBy): int
     {
+        // Locked until the caller's transaction ends, so the answers and encounter recorded are
+        // the latest: a save or filing of the same response waits rather than interleaving.
         $row = QueryUtils::querySingleRow(
-            'SELECT r.`id`, r.`response_id`, r.`encounter`, r.`status`, r.`questionnaire`, r.`questionnaire_response`,'
-            . ' r.`questionnaire_foreign_id`, r.`questionnaire_name`, r.`create_time`, u.`username` AS `answered_by`'
-            . ' FROM `questionnaire_response` AS r LEFT JOIN `users` AS u ON u.`id` = r.`creator_user_id`'
-            . ' WHERE r.`id` = ? AND r.`patient_id` = ?',
+            'SELECT `id`, `response_id`, `encounter`, `status`, `questionnaire`, `questionnaire_response`,'
+            . ' `questionnaire_foreign_id`, `questionnaire_name`, `create_time`, `creator_user_id`'
+            . ' FROM `questionnaire_response` WHERE `id` = ? AND `patient_id` = ? FOR UPDATE',
             [$responseId, $pid]
         );
         if (!is_array($row)) {
@@ -60,7 +61,12 @@ final readonly class QuestionnaireObservationExtraction
         $observations = $status === 'entered-in-error'
             ? []
             : ObservationExtractor::extract($this->questionnaire($row), $answers);
-        $answeredBy = self::text($row['answered_by'] ?? null);
+        $creator = self::int($row['creator_user_id'] ?? null);
+        $answeredBy = $creator === null ? '' : self::text(QueryUtils::fetchSingleValue(
+            'SELECT `username` FROM `users` WHERE `id` = ?',
+            'username',
+            [$creator]
+        ));
         $name = self::text($row['questionnaire_name'] ?? null);
         $response = new RecordedResponse(
             id: $responseId,

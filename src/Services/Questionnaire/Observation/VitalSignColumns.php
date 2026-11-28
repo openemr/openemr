@@ -4,8 +4,8 @@
  * Which form_vitals column a vital sign recorded from an answer goes in, and its value in the
  * units form_vitals stores (pounds, inches, degrees Fahrenheit).
  *
- * Only a quantity in the vital-signs category with a LOINC code below goes there. A weight,
- * length or temperature in a unit that cannot be converted stays an observation instead.
+ * Only a quantity in the vital-signs category with a LOINC code below goes there, in a unit that
+ * is the column's or converts to it. One in any other unit, or with none, stays an observation.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -24,13 +24,13 @@ final readonly class VitalSignColumns
 
     /** LOINC code => [form_vitals column, what is measured] */
     private const COLUMNS = [
-        '8480-6' => ['bps', 'any'],
-        '8462-4' => ['bpd', 'any'],
-        '8867-4' => ['pulse', 'any'],
-        '9279-1' => ['respiration', 'any'],
-        '59408-5' => ['oxygen_saturation', 'any'],
-        '2708-6' => ['oxygen_saturation', 'any'],
-        '39156-5' => ['BMI', 'any'],
+        '8480-6' => ['bps', 'pressure'],
+        '8462-4' => ['bpd', 'pressure'],
+        '8867-4' => ['pulse', 'rate'],
+        '9279-1' => ['respiration', 'rate'],
+        '59408-5' => ['oxygen_saturation', 'percent'],
+        '2708-6' => ['oxygen_saturation', 'percent'],
+        '39156-5' => ['BMI', 'bmi'],
         '29463-7' => ['weight', 'mass'],
         '8302-2' => ['height', 'length'],
         '8280-0' => ['waist_circ', 'length'],
@@ -43,6 +43,16 @@ final readonly class VitalSignColumns
 
     /** UCUM unit => factor to inches */
     private const LENGTH = ['[in_i]' => 1.0, 'in' => 1.0, '[ft_i]' => 12.0, 'cm' => 0.393700787402, 'mm' => 0.0393700787402, 'm' => 39.3700787402];
+
+    /** what is measured => UCUM unit => factor to the column's unit */
+    private const FACTORS = [
+        'mass' => self::MASS,
+        'length' => self::LENGTH,
+        'pressure' => ['mm[Hg]' => 1.0, 'mmHg' => 1.0, 'kPa' => 7.50061682704],
+        'rate' => ['/min' => 1.0, '{beats}/min' => 1.0, '{beat}/min' => 1.0, '{breaths}/min' => 1.0, '{breath}/min' => 1.0],
+        'percent' => ['%' => 1.0],
+        'bmi' => ['kg/m2' => 1.0, 'kg/m^2' => 1.0],
+    ];
 
     /**
      * Every form_vitals column a recorded vital sign can go in.
@@ -73,16 +83,16 @@ final readonly class VitalSignColumns
         [$column, $measured] = self::COLUMNS[$rule->code];
         $value = (float) $observation->value;
         $unit = $observation->unit ?? '';
-        $converted = match ($measured) {
-            'mass' => isset(self::MASS[$unit]) ? $value * self::MASS[$unit] : null,
-            'length' => isset(self::LENGTH[$unit]) ? $value * self::LENGTH[$unit] : null,
-            'temperature' => match ($unit) {
+        if ($measured === 'temperature') {
+            $converted = match ($unit) {
                 '[degF]', 'degF' => $value,
                 'Cel' => $value * 9 / 5 + 32,
                 default => null,
-            },
-            default => $value,
-        };
+            };
+        } else {
+            $factor = self::FACTORS[$measured][$unit] ?? null;
+            $converted = $factor === null ? null : $value * $factor;
+        }
 
         return $converted === null ? null : [$column, self::format($converted)];
     }

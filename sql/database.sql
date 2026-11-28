@@ -13076,7 +13076,7 @@ CREATE TABLE `form_observation` (
    `category` varchar(64) DEFAULT NULL COMMENT 'FK to list_options.option_id for observation category (SDOH, Functional, Cognitive, Physical, etc)',
    `questionnaire_response_id` bigint(21) DEFAULT NULL COMMENT 'FK to questionnaire_response table',
    `ob_value_code_description` VARCHAR(255) DEFAULT NULL,
-   `questionnaire_item_link_id` varchar(255) DEFAULT NULL COMMENT 'linkId of the questionnaire item an observation was recorded from',
+   `questionnaire_item_link_id` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL COMMENT 'linkId of the questionnaire item an observation was recorded from; compared case-sensitively, as FHIR linkIds are',
    `answer_index` int(11) DEFAULT NULL COMMENT 'which answer to that item, from 0, in response order',
    PRIMARY KEY (`id`),
    UNIQUE KEY `questionnaire_answer` (`questionnaire_response_id`, `questionnaire_item_link_id`, `answer_index`),

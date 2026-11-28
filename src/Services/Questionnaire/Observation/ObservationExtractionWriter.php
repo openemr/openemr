@@ -24,8 +24,10 @@ declare(strict_types=1);
 namespace OpenEMR\Services\Questionnaire\Observation;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Uuid\UuidMapping;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Services\CodeTypesService;
+use OpenEMR\Services\FHIR\Observation\FhirObservationVitalsService;
 
 final readonly class ObservationExtractionWriter
 {
@@ -78,26 +80,27 @@ final readonly class ObservationExtractionWriter
      * when all of them are.
      *
      * @param list<ExtractedObservation> $observations
+     * @param array<string, string> $vitals the columns already filled, by column
      * @return array{array<string, string>, list<ExtractedObservation>}
      */
-    private static function splitVitals(array $observations): array
+    private static function splitVitals(array $observations, array $vitals = []): array
     {
-        $vitals = [];
         $others = [];
         foreach ($observations as $observation) {
-            if ($observation->valueType !== ExtractedValueType::Panel) {
-                $vital = VitalSignColumns::columnFor($observation);
-                if ($vital === null) {
-                    $others[] = $observation;
-                } else {
-                    $vitals[$vital[0]] ??= $vital[1];
+            if ($observation->valueType === ExtractedValueType::Panel) {
+                [$vitals, $members] = self::splitVitals($observation->members, $vitals);
+                if ($members !== []) {
+                    $others[] = $observation->withMembers($members);
                 }
                 continue;
             }
-            [$memberVitals, $members] = self::splitVitals($observation->members);
-            $vitals += $memberVitals;
-            if ($members !== []) {
-                $others[] = $observation->withMembers($members);
+            $vital = VitalSignColumns::columnFor($observation);
+            if ($vital === null || isset($vitals[$vital[0]])) {
+                // Not one Vitals holds, or a further answer for a column the first one filled:
+                // recorded as an observation, so no measurement is lost.
+                $others[] = $observation;
+            } else {
+                $vitals[$vital[0]] = $vital[1];
             }
         }
 
@@ -134,17 +137,7 @@ final readonly class ObservationExtractionWriter
                 $formId = $this->nextFormId();
                 $this->addForm($response, $formId, self::OBSERVATION_FORMDIR, 'Observations from ' . $response->questionnaireName);
             }
-            $parentId = $this->saveObservation($response, $formId, $observation, null, $rowIds);
-            if ($parentId === null) {
-                continue;
-            }
-            $kept[$parentId] = true;
-            foreach ($observation->members as $member) {
-                $memberId = $this->saveObservation($response, $formId, $member, $parentId, $rowIds);
-                if ($memberId !== null) {
-                    $kept[$memberId] = true;
-                }
-            }
+            $this->saveWithMembers($response, $formId, $observation, null, $rowIds, $kept);
         }
 
         foreach ($existing as $row) {
@@ -161,6 +154,24 @@ final readonly class ObservationExtractionWriter
         }
 
         return count($kept);
+    }
+
+    /**
+     * Saves the observation and, under it, each of its members, at any depth.
+     *
+     * @param array<string, int> $rowIds existing row ids by key()
+     * @param array<int, true> $kept the ids of the rows saved, added to
+     */
+    private function saveWithMembers(RecordedResponse $response, int $formId, ExtractedObservation $observation, ?int $parentId, array $rowIds, array &$kept): void
+    {
+        $id = $this->saveObservation($response, $formId, $observation, $parentId, $rowIds);
+        if ($id === null) {
+            return;
+        }
+        $kept[$id] = true;
+        foreach ($observation->members as $member) {
+            $this->saveWithMembers($response, $formId, $member, $id, $rowIds, $kept);
+        }
     }
 
     /**
@@ -287,19 +298,30 @@ final readonly class ObservationExtractionWriter
             );
             $this->updateForm($response, $id, self::VITALS_FORMDIR, true);
         } else {
+            $uuid = (new UuidRegistry(['table_name' => 'form_vitals']))->createUuid();
             $id = QueryUtils::sqlInsert(
                 'INSERT INTO `form_vitals` SET `uuid` = ?, `pid` = ?, `questionnaire_response_id` = ?, ' . $set,
-                [
-                    (new UuidRegistry(['table_name' => 'form_vitals']))->createUuid(),
-                    $response->pid,
-                    $response->id,
-                    ...array_values($columns),
-                ]
+                [$uuid, $response->pid, $response->id, ...array_values($columns)]
             );
             $this->addForm($response, $id, self::VITALS_FORMDIR, 'Vitals');
+            $this->mapVitalsForFhir($uuid);
         }
 
         return count($vitals);
+    }
+
+    /**
+     * The FHIR Observation ids for a new form_vitals row, one per vital sign code, as a
+     * VitalsService save creates them; FHIR lists no vital sign without one. The writer does
+     * not save through VitalsService, whose constructor commits the caller's transaction.
+     */
+    private function mapVitalsForFhir(string $uuid): void
+    {
+        $paths = [];
+        foreach (FhirObservationVitalsService::COLUMN_MAPPINGS as $mapping) {
+            $paths[] = 'category=' . FhirObservationVitalsService::CATEGORY . '&code=' . $mapping['code'];
+        }
+        UuidMapping::createMappingRecordForResourcePaths($uuid, 'Observation', 'form_vitals', array_values(array_unique($paths)));
     }
 
     private function addForm(RecordedResponse $response, int $formId, string $formdir, string $name): void

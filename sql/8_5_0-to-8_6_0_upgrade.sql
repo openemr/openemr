@@ -659,7 +659,7 @@ ALTER TABLE `x12_remote_received` ADD `worked_at` datetime DEFAULT NULL COMMENT 
 -- v_database 586: observations and vitals recorded from a questionnaire's answers name the item
 -- and answer they came from, so recording them again updates them instead of adding more.
 #IfMissingColumn form_observation questionnaire_item_link_id
-ALTER TABLE `form_observation` ADD `questionnaire_item_link_id` varchar(255) DEFAULT NULL COMMENT 'linkId of the questionnaire item an observation was recorded from';
+ALTER TABLE `form_observation` ADD `questionnaire_item_link_id` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL COMMENT 'linkId of the questionnaire item an observation was recorded from; compared case-sensitively, as FHIR linkIds are';
 #EndIf
 
 #IfMissingColumn form_observation answer_index

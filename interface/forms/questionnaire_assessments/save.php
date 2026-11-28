@@ -283,7 +283,7 @@ if ($formid === 0) {
 // save records nothing until staff audit it.
 $savedResponseId = is_array($savedResponse ?? null) ? $nonNegativeInt($savedResponse['id'] ?? null) : null;
 if (!$isPortal && $savedResponseId !== null && $savedResponseId > 0) {
-    $recordedPid = $auditForm !== null ? $auditForm->pid : ($nonNegativeInt($pid) ?? 0);
+    $recordedPid = $auditForm->pid ?? $nonNegativeInt($pid) ?? 0;
     $recordedBy = $session->get('authUser');
     try {
         QueryUtils::inTransaction(fn(): int => (new QuestionnaireObservationExtraction())

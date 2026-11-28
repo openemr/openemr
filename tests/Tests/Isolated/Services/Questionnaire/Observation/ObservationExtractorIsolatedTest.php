@@ -115,6 +115,37 @@ class ObservationExtractorIsolatedTest extends TestCase
         $this->assertNull(VitalSignColumns::columnFor($observations[0]));
     }
 
+    public function testPressureRateAndSaturationGoToVitalsOnlyInTheirOwnUnits(): void
+    {
+        $item = static fn(string $linkId, string $code, ?string $unit): array => [
+            'linkId' => $linkId,
+            'type' => 'decimal',
+            'code' => [self::loinc($code)],
+            'extension' => $unit === null ? [] : [['url' => ObservationExtractionRules::UNIT_URL, 'valueCoding' => ['code' => $unit]]],
+        ];
+        $questionnaire = self::homeVitals();
+        $questionnaire['item'] = [
+            $item('systolic-kpa', '8480-6', 'kPa'),
+            $item('pulse', '8867-4', '/min'),
+            $item('pulse-hz', '8867-4', 'Hz'),
+            $item('saturation', '59408-5', null),
+        ];
+        $answer = static fn(string $linkId, float $value): array => ['linkId' => $linkId, 'answer' => [['valueDecimal' => $value]]];
+
+        $observations = ObservationExtractor::extract($questionnaire, ['item' => [
+            $answer('systolic-kpa', 16),
+            $answer('pulse', 72),
+            $answer('pulse-hz', 1.2),
+            $answer('saturation', 97),
+        ]]);
+
+        $this->assertCount(4, $observations);
+        $this->assertSame(['bps', '120.009869'], VitalSignColumns::columnFor($observations[0]), 'kilopascals in mmHg');
+        $this->assertSame(['pulse', '72'], VitalSignColumns::columnFor($observations[1]));
+        $this->assertNull(VitalSignColumns::columnFor($observations[2]), 'a rate in another unit stays an observation');
+        $this->assertNull(VitalSignColumns::columnFor($observations[3]), 'a saturation with no unit stays an observation');
+    }
+
     public function testEachAnswerIsIndexedInResponseOrderAcrossRepeatedGroups(): void
     {
         $questionnaire = [
