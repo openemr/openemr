@@ -111,8 +111,14 @@ function fill_QP_field(PEZONE, ODOSOU, LOCATION_text, selection, fill_action, Co
  * It doesn't unlock a form to change ownership/provide write privileges.  This is done via the unlock() function.
  */
 var _submitting = false;
+var _submitQueued = false;
 function submit_form(action) {
-    if (_submitting) return;
+    if (_submitting) {
+        // A blur on the next field arrives while the previous save is still in
+        // flight. Queue one follow-up so its values are not silently discarded.
+        _submitQueued = true;
+        return;
+    }
     _submitting = true;
     var url = "../../forms/eye_mag/save.php?sub=1&mode=update&id=" + $("#form_id").val();
     if ($("#COPY_SECTION").value == "READONLY") { _submitting = false; return; }
@@ -149,7 +155,13 @@ formData = $("form#eye_mag").serialize();
                        //List these findings in the IMP_PLAN Builder
                        if (action !='1') {populate_form(result);}
                    }
+                   })
+           .always(function() {
                    _submitting = false;
+                   if (_submitQueued) {
+                       _submitQueued = false;
+                       submit_form(action);
+                   }
                    });
 };
 
@@ -5390,6 +5402,7 @@ $("body").on("click","[name^='old_canvas']", function() {
                   $(document).on('click', '.or-toggle', function () {
                       var rx = $(this).data('rx');
                       $('#LayerVision_OR_' + rx).toggleClass('nodisplay');
+                      syncORWearing(rx);
                       updateORFinal(rx);
                   });
                   $(document).on('blur', "input[name^='ORODCYL_'],input[name^='OROSCYL_']", function () {
@@ -5494,6 +5507,21 @@ $("body").on("click","[name^='old_canvas']", function() {
                       if (Math.abs(vv) > 0.00001) parts.push(eyeMagOrFmtPrismAmount(vv) + ' ' + (vv>0 ? 'BU' : 'BD'));
                       return parts.join(' ');
                   }
+                  function eyeMagOrWearValue(side, field, rx) {
+                      var selector = '#' + side + field + '_' + rx;
+                      var $field = $(selector);
+                      if (!$field.length) {
+                          $field = $("input[name='" + side + field + '_' + rx + "']");
+                      }
+                      return ($field.val() || '').toString();
+                  }
+                  function syncORWearing(rx) {
+                      ['OD','OS'].forEach(function(side){
+                          ['SPH','CYL','AXIS','ADD','PRISM'].forEach(function(field){
+                              $('#ORWEAR_' + side + field + '_' + rx).text(eyeMagOrWearValue(side, field, rx));
+                          });
+                      });
+                  }
                   function updateORFinal(rx) {
                       ['OD','OS'].forEach(function(side){
                           var sph=$('#'+side+'SPH_'+rx).val(), cyl=$('#'+side+'CYL_'+rx).val(), axis=$('#'+side+'AXIS_'+rx).val();
@@ -5523,9 +5551,12 @@ $("body").on("click","[name^='old_canvas']", function() {
                   $(document).on('input change blur', "[id$='_1'],[id$='_2'],[id$='_3'],[id$='_4'],[id$='_5']", function(){
                       var id = this.id || '';
                       var m = id.match(/^(OD|OS)(SPH|CYL|AXIS|ADD|PRISM)_(\d+)$/);
-                      if (m) updateORFinal(m[3]);
+                      if (m) {
+                          syncORWearing(m[3]);
+                          updateORFinal(m[3]);
+                      }
                   });
-                  [1,2,3,4,5].forEach(function(rx){ updateORFinal(rx); });
+                  [1,2,3,4,5].forEach(function(rx){ syncORWearing(rx); updateORFinal(rx); });
                   $("[name='reverseme']").on('click', function() {
                                                 var target = this.id;
                                                 reverse_cylinder(target);
