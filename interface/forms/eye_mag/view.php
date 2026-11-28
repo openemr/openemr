@@ -1808,7 +1808,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                           <td><input type="text" name="ORODADD_1" id="ORODADD_1" value="<?php echo attr($wearValues[1]['ORODADD'] ?? ''); ?>" style="width:60px;"></td>
                           <td><input type="text" name="ORODPRISM_1" id="ORODPRISM_1" value="<?php echo attr($wearValues[1]['ORODPRISM'] ?? ''); ?>" style="width:80px;"></td></tr>
                         <tr><td><b><?php echo xlt('OR OS'); ?></b></td>
-                          <td><input type="text" class="sphere" name="OROSPH_1" id="OROSPH_1" value="<?php echo attr($wearValues[1]['OROSPH'] ?? ''); ?>" style="width:60px;"></td>
+                          <td><input type="text" class="sphere" name="OROSSPH_1" id="OROSSPH_1" value="<?php echo attr($wearValues[1]['OROSSPH'] ?? ''); ?>" style="width:60px;"></td>
                           <td><input type="text" class="cylinder" name="OROSCYL_1" id="OROSCYL_1" value="<?php echo attr($wearValues[1]['OROSCYL'] ?? ''); ?>" style="width:60px;"></td>
                           <td><input type="text" class="axis" name="OROSAXIS_1" id="OROSAXIS_1" value="<?php echo attr($wearValues[1]['OROSAXIS'] ?? ''); ?>" style="width:60px;"></td>
                           <td><input type="text" name="OROSADD_1" id="OROSADD_1" value="<?php echo attr($wearValues[1]['OROSADD'] ?? ''); ?>" style="width:60px;"></td>
@@ -2051,126 +2051,39 @@ if ($adjustedLabel !== '') {
                                   <!--  Pull from CTL data from list_options which user populates the usual way -->
                                     <?php
                                                       //build manufacturer list from list_options::list_id::CTLManufacturer
-                                    $query = "select * from list_options where list_id like 'CTLManufacturer' order by seq";
-                                    $CTLMANUFACTURER_data = sqlStatement($query);
+                                    $CTLMANUFACTURER_list_OD = '';
+                                    $CTLMANUFACTURER_list_OS = '';
+                                    $query = "select * from list_options where list_id = ? order by seq";
+                                    $CTLMANUFACTURER_data = sqlStatement($query, ['CTLManufacturer']);
                                     while ($row = sqlFetchArray($CTLMANUFACTURER_data)) {
-                                        if (!empty($CTLMANUFACTURER_list_OD)) {
-                                            $CTLMANUFACTURER_list_OD .= '<option value="' . attr($row['option_id']) . '"';
-                                            if ($CTLMANUFACTUREROD == $row['option_id']) {
-                                                $CTLMANUFACTURER_list_OD .= "selected";
-                                            }
-
-                                            $CTLMANUFACTURER_list_OD .= '>' . text(substr((string) $row['title'], 0, 12)) . '</option>
-                                        ' ;
-                                        } else {
-                                            $CTLMANUFACTURER_list_OD = '<option value="' . attr($row['option_id']) . '"';
-                                            if ($CTLMANUFACTUREROD == $row['option_id']) {
-                                                $CTLMANUFACTURER_list_OD = "selected";
-                                            }
-
-                                            $CTLMANUFACTURER_list_OD = '>' . text(substr((string) $row['title'], 0, 12)) . '</option>
-                                        ' ;
-                                        }
-
-                                        if (!empty($CTLMANUFACTURER_list_OS)) {
-                                            $CTLMANUFACTURER_list_OS .= '<option value="' . attr($row['option_id']) . '"';
-                                            if ($CTLMANUFACTUREROS == $row['option_id']) {
-                                                $CTLMANUFACTURER_list_OS .= "selected";
-                                            }
-
-                                            $CTLMANUFACTURER_list_OS .= '>' . text(substr((string) $row['title'], 0, 12)) . '</option>
-                                        ' ;
-                                        } else {
-                                            $CTLMANUFACTURER_list_OS = '<option value="' . attr($row['option_id']) . '"';
-                                            if ($CTLMANUFACTUREROS == $row['option_id']) {
-                                                $CTLMANUFACTURER_list_OS = "selected";
-                                            }
-
-                                            $CTLMANUFACTURER_list_OS = '>' . text(substr((string) $row['title'], 0, 12)) . '</option>
-                                        ' ;
-                                        }
+                                        $optionId = (string)($row['option_id'] ?? '');
+                                        $title = text(substr((string)($row['title'] ?? ''), 0, 12));
+                                        $CTLMANUFACTURER_list_OD .= '<option value="' . attr($optionId) . '"' . ((string)$CTLMANUFACTUREROD === $optionId ? ' selected' : '') . '>' . $title . '</option>' . "\n";
+                                        $CTLMANUFACTURER_list_OS .= '<option value="' . attr($optionId) . '"' . ((string)$CTLMANUFACTUREROS === $optionId ? ' selected' : '') . '>' . $title . '</option>' . "\n";
                                     }
 
                                                       //build supplier list from list_options::list_id::CTLSupplier
-                                    $query = "select * from list_options where list_id like 'CTLSupplier' order by seq";
-                                    $CTLSUPPLIER_data = sqlStatement($query);
+                                    $CTLSUPPLIER_list_OD = '';
+                                    $CTLSUPPLIER_list_OS = '';
+                                    $query = "select * from list_options where list_id = ? order by seq";
+                                    $CTLSUPPLIER_data = sqlStatement($query, ['CTLSupplier']);
                                     while ($row = sqlFetchArray($CTLSUPPLIER_data)) {
-                                        if (!empty($CTLSUPPLIER_list_OD)) {
-                                            $CTLSUPPLIER_list_OD .= '<option value="' . attr($row['option_id']) . '"';
-                                            if ($CTLSUPPLIEROD == $row['option_id']) {
-                                                $CTLSUPPLIER_list_OD .= "selected";
-                                            }
-
-                                            $CTLSUPPLIER_list_OD .= '>' . text(substr((string) $row['title'], 0, 10)) . '</option>
-                                        ' ;
-                                        } else {
-                                            $CTLSUPPLIER_list_OD = '<option value="' . attr($row['option_id']) . '"';
-                                            if ($CTLSUPPLIEROD == $row['option_id']) {
-                                                $CTLSUPPLIER_list_OD = "selected";
-                                            }
-
-                                            $CTLSUPPLIER_list_OD = '>' . text(substr((string) $row['title'], 0, 10)) . '</option>
-                                        ' ;
-                                        }
-
-                                        if (!empty($CTLSUPPLIER_list_OS)) {
-                                            $CTLSUPPLIER_list_OS .= '<option value="' . attr($row['option_id']) . '"';
-                                            if ($CTLSUPPLIEROS == $row['option_id']) {
-                                                $CTLSUPPLIER_list_OS .= "selected";
-                                            }
-
-                                            $CTLSUPPLIER_list_OS .= '>' . text(substr((string) $row['title'], 0, 10)) . '</option>
-                                        ' ;
-                                        } else {
-                                            $CTLSUPPLIER_list_OS = '<option value="' . attr($row['option_id']) . '"';
-                                            if ($CTLSUPPLIEROS == $row['option_id']) {
-                                                $CTLSUPPLIER_list_OS = "selected";
-                                            }
-
-                                            $CTLSUPPLIER_list_OS = '>' . text(substr((string) $row['title'], 0, 10)) . '</option>
-                                        ' ;
-                                        }
+                                        $optionId = (string)($row['option_id'] ?? '');
+                                        $title = text(substr((string)($row['title'] ?? ''), 0, 10));
+                                        $CTLSUPPLIER_list_OD .= '<option value="' . attr($optionId) . '"' . ((string)$CTLSUPPLIEROD === $optionId ? ' selected' : '') . '>' . $title . '</option>' . "\n";
+                                        $CTLSUPPLIER_list_OS .= '<option value="' . attr($optionId) . '"' . ((string)$CTLSUPPLIEROS === $optionId ? ' selected' : '') . '>' . $title . '</option>' . "\n";
                                     }
 
-                                                      //build manufacturer list from list_options::list_id::CTLManufacturer
-                                    $query = "select * from list_options where list_id like 'CTLBrand' order by seq";
-                                    $CTLBRAND_data = sqlStatement($query);
+                                                      //build brand list from list_options::list_id::CTLBrand
+                                    $CTLBRAND_list_OD = '';
+                                    $CTLBRAND_list_OS = '';
+                                    $query = "select * from list_options where list_id = ? order by seq";
+                                    $CTLBRAND_data = sqlStatement($query, ['CTLBrand']);
                                     while ($row = sqlFetchArray($CTLBRAND_data)) {
-                                        if (!empty($CTLSBRAND_list_OD)) {
-                                            $CTLBRAND_list_OD .= '<option value="' . attr($row['option_id']) . '"';
-                                            if ($CTLBRANDOD == $row['option_id']) {
-                                                $CTLBRAND_list_OD .= "selected";
-                                            }
-
-                                            $CTLBRAND_list_OD .= '>' . text(substr((string) $row['title'], 0, 15)) . '</option>
-                                        ' ;
-                                        } else {
-                                            $CTLBRAND_list_OD = '<option value="' . attr($row['option_id']) . '"';
-                                            if ($CTLBRANDOD == $row['option_id']) {
-                                                $CTLBRAND_list_OD = "selected";
-                                            }
-
-                                            $CTLBRAND_list_OD = '>' . text(substr((string) $row['title'], 0, 15)) . '</option>
-                                        ' ;
-                                        }
-
-                                        if (!empty($CTLSBRAN_list_OS)) {
-                                            $CTLBRAND_list_OS .= '<option value="' . attr($row['option_id']) . '"';
-                                            if ($CTLBRANDOS == $row['option_id']) {
-                                                $CTLBRAND_list_OS .= "selected";
-                                            }
-
-                                            $CTLBRAND_list_OS .= '>' . text(substr((string) $row['title'], 0, 15)) . '</option>
-                                        ' ;
-                                        } else {
-                                            $CTLBRAND_list_OS = '<option value="' . attr($row['option_id']) . '"';
-                                            if ($CTLBRANDOS == $row['option_id']) {
-                                                $CTLBRAND_list_OS = "selected";
-                                            }
-
-                                            $CTLBRAND_list_OS = '>' . text(substr((string) $row['title'], 0, 15)) . '</option>
-                                        ' ;
-                                        }
+                                        $optionId = (string)($row['option_id'] ?? '');
+                                        $title = text(substr((string)($row['title'] ?? ''), 0, 15));
+                                        $CTLBRAND_list_OD .= '<option value="' . attr($optionId) . '"' . ((string)$CTLBRANDOD === $optionId ? ' selected' : '') . '>' . $title . '</option>' . "\n";
+                                        $CTLBRAND_list_OS .= '<option value="' . attr($optionId) . '"' . ((string)$CTLBRANDOS === $optionId ? ' selected' : '') . '>' . $title . '</option>' . "\n";
                                     }
                                     ?>
                                   <select id="CTLMANUFACTUREROD" name="CTLMANUFACTUREROD" tabindex="10230">

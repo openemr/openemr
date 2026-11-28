@@ -1603,7 +1603,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             `ODMPDD`,`ODMPDN`,`OSMPDD`,`OSMPDN`,`BPDD`,`BPDN`,`LENS_MATERIAL`,
             `LENS_TREATMENTS`,`ODPRISM`,`OSPRISM`,
             `ORODSPH`,`ORODCYL`,`ORODAXIS`,`ORODADD`,`ORODMIDADD`,`ORODPRISM`,`ORODVA`,`ORODNEARVA`,
-            `OROSPH`,`OROSCYL`,`OROSAXIS`,`OROSADD`,`OROSMIDADD`,`OROSPRISM`,`OROSVA`,`OROSNEARVA`,`ORCOMMENTS`
+            `OROSSPH`,`OROSCYL`,`OROSAXIS`,`OROSADD`,`OROSMIDADD`,`OROSPRISM`,`OROSVA`,`OROSNEARVA`,`ORCOMMENTS`
             ) VALUES (" . implode(',', array_fill(0, 59, '?')) . ")";
             $LENS_TREATMENTS_1 = implode("|", $_POST['LENS_TREATMENTS_1'] ?? []);
             sqlQuery($query, [$encounter, $form_id, $pid, $rx_number, $_POST['ODSPH_1'], $_POST['ODCYL_1'], $_POST['ODAXIS_1'],
@@ -1615,7 +1615,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
                 $_POST['ODMPDD_1'], $_POST['ODMPDN_1'], $_POST['OSMPDD_1'], $_POST['OSMPDN_1'], $_POST['BPDD_1'], $_POST['BPDN_1'], $_POST['LENS_MATERIAL_1'],
                 $LENS_TREATMENTS_1, $posted['ODPRISM_1'] ?? '', $posted['OSPRISM_1'] ?? '',
             $_POST['ORODSPH_1'] ?? '', $_POST['ORODCYL_1'] ?? '', $_POST['ORODAXIS_1'] ?? '', $_POST['ORODADD_1'] ?? '', $_POST['ORODMIDADD_1'] ?? '', $posted['ORODPRISM_1'] ?? '', $_POST['ORODVA_1'] ?? '', $_POST['ORODNEARVA_1'] ?? '',
-            $_POST['OROSPH_1'] ?? '', $_POST['OROSCYL_1'] ?? '', $_POST['OROSAXIS_1'] ?? '', $_POST['OROSADD_1'] ?? '', $_POST['OROSMIDADD_1'] ?? '', $posted['OROSPRISM_1'] ?? '', $_POST['OROSVA_1'] ?? '', $_POST['OROSNEARVA_1'] ?? '', $_POST['ORCOMMENTS_1'] ?? '']);
+            $_POST['OROSSPH_1'] ?? '', $_POST['OROSCYL_1'] ?? '', $_POST['OROSAXIS_1'] ?? '', $_POST['OROSADD_1'] ?? '', $_POST['OROSMIDADD_1'] ?? '', $posted['OROSPRISM_1'] ?? '', $_POST['OROSVA_1'] ?? '', $_POST['OROSNEARVA_1'] ?? '', $_POST['ORCOMMENTS_1'] ?? '']);
             $rx_number++;
     } else {
         $query = "DELETE FROM form_eye_mag_wearing where ENCOUNTER=? and PID=? and FORM_ID=? and RX_NUMBER=?";
@@ -1632,7 +1632,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
         `ODMPDD`,`ODMPDN`,`OSMPDD`,`OSMPDN`,`BPDD`,`BPDN`,`LENS_MATERIAL`,
         `LENS_TREATMENTS`,`ODPRISM`,`OSPRISM`,
             `ORODSPH`,`ORODCYL`,`ORODAXIS`,`ORODADD`,`ORODMIDADD`,`ORODPRISM`,`ORODVA`,`ORODNEARVA`,
-            `OROSPH`,`OROSCYL`,`OROSAXIS`,`OROSADD`,`OROSMIDADD`,`OROSPRISM`,`OROSVA`,`OROSNEARVA`,`ORCOMMENTS`
+            `OROSSPH`,`OROSCYL`,`OROSAXIS`,`OROSADD`,`OROSMIDADD`,`OROSPRISM`,`OROSVA`,`OROSNEARVA`,`ORCOMMENTS`
         ) VALUES (" . implode(',', array_fill(0, 59, '?')) . ")";
         $LENS_TREATMENTS_2 = implode("|", $_POST['LENS_TREATMENTS_2'] ?? []);
         sqlQuery($query, [$encounter, $form_id, $pid, $rx_number, $_POST['ODSPH_2'], $_POST['ODCYL_2'], $_POST['ODAXIS_2'],
@@ -1644,7 +1644,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             $_POST['ODMPDD_2'], $_POST['ODMPDN_2'], $_POST['OSMPDD_2'], $_POST['OSMPDN_2'], $_POST['BPDD_2'], $_POST['BPDN_2'], $_POST['LENS_MATERIAL_2'],
             $LENS_TREATMENTS_2, $posted['ODPRISM_2'] ?? '', $posted['OSPRISM_2'] ?? '',
             $_POST['ORODSPH_2'] ?? '', $_POST['ORODCYL_2'] ?? '', $_POST['ORODAXIS_2'] ?? '', $_POST['ORODADD_2'] ?? '', $_POST['ORODMIDADD_2'] ?? '', $posted['ORODPRISM_2'] ?? '', $_POST['ORODVA_2'] ?? '', $_POST['ORODNEARVA_2'] ?? '',
-            $_POST['OROSPH_2'] ?? '', $_POST['OROSCYL_2'] ?? '', $_POST['OROSAXIS_2'] ?? '', $_POST['OROSADD_2'] ?? '', $_POST['OROSMIDADD_2'] ?? '', $posted['OROSPRISM_2'] ?? '', $_POST['OROSVA_2'] ?? '', $_POST['OROSNEARVA_2'] ?? '', $_POST['ORCOMMENTS_2'] ?? '']);
+            $_POST['OROSSPH_2'] ?? '', $_POST['OROSCYL_2'] ?? '', $_POST['OROSAXIS_2'] ?? '', $_POST['OROSADD_2'] ?? '', $_POST['OROSMIDADD_2'] ?? '', $posted['OROSPRISM_2'] ?? '', $_POST['OROSVA_2'] ?? '', $_POST['OROSNEARVA_2'] ?? '', $_POST['ORCOMMENTS_2'] ?? '']);
         $rx_number++;
     } else {
         $query = "DELETE FROM form_eye_mag_wearing where ENCOUNTER=? and PID=? and FORM_ID=? and RX_NUMBER=?";
@@ -1661,7 +1661,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
         `ODMPDD`,`ODMPDN`,`OSMPDD`,`OSMPDN`,`BPDD`,`BPDN`,`LENS_MATERIAL`,
         `LENS_TREATMENTS`,`ODPRISM`,`OSPRISM`,
             `ORODSPH`,`ORODCYL`,`ORODAXIS`,`ORODADD`,`ORODMIDADD`,`ORODPRISM`,`ORODVA`,`ORODNEARVA`,
-            `OROSPH`,`OROSCYL`,`OROSAXIS`,`OROSADD`,`OROSMIDADD`,`OROSPRISM`,`OROSVA`,`OROSNEARVA`,`ORCOMMENTS`
+            `OROSSPH`,`OROSCYL`,`OROSAXIS`,`OROSADD`,`OROSMIDADD`,`OROSPRISM`,`OROSVA`,`OROSNEARVA`,`ORCOMMENTS`
         ) VALUES (" . implode(',', array_fill(0, 59, '?')) . ")";
         $LENS_TREATMENTS_3 = implode("|", $_POST['LENS_TREATMENTS_3'] ?? []);
         sqlQuery($query, [$encounter, $form_id, $pid, $rx_number, $_POST['ODSPH_3'], $_POST['ODCYL_3'], $_POST['ODAXIS_3'],
@@ -1673,7 +1673,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             $_POST['ODMPDD_3'], $_POST['ODMPDN_3'], $_POST['OSMPDD_3'], $_POST['OSMPDN_3'], $_POST['BPDD_3'], $_POST['BPDN_3'], $_POST['LENS_MATERIAL_3'],
             $LENS_TREATMENTS_3, $posted['ODPRISM_3'] ?? '', $posted['OSPRISM_3'] ?? '',
             $_POST['ORODSPH_3'] ?? '', $_POST['ORODCYL_3'] ?? '', $_POST['ORODAXIS_3'] ?? '', $_POST['ORODADD_3'] ?? '', $_POST['ORODMIDADD_3'] ?? '', $posted['ORODPRISM_3'] ?? '', $_POST['ORODVA_3'] ?? '', $_POST['ORODNEARVA_3'] ?? '',
-            $_POST['OROSPH_3'] ?? '', $_POST['OROSCYL_3'] ?? '', $_POST['OROSAXIS_3'] ?? '', $_POST['OROSADD_3'] ?? '', $_POST['OROSMIDADD_3'] ?? '', $posted['OROSPRISM_3'] ?? '', $_POST['OROSVA_3'] ?? '', $_POST['OROSNEARVA_3'] ?? '', $_POST['ORCOMMENTS_3'] ?? '']);
+            $_POST['OROSSPH_3'] ?? '', $_POST['OROSCYL_3'] ?? '', $_POST['OROSAXIS_3'] ?? '', $_POST['OROSADD_3'] ?? '', $_POST['OROSMIDADD_3'] ?? '', $posted['OROSPRISM_3'] ?? '', $_POST['OROSVA_3'] ?? '', $_POST['OROSNEARVA_3'] ?? '', $_POST['ORCOMMENTS_3'] ?? '']);
         $rx_number++;
     } else {
         $query = "DELETE FROM form_eye_mag_wearing where ENCOUNTER=? and PID=? and FORM_ID=? and RX_NUMBER=?";
@@ -1690,7 +1690,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
         `ODMPDD`,`ODMPDN`,`OSMPDD`,`OSMPDN`,`BPDD`,`BPDN`,`LENS_MATERIAL`,
         `LENS_TREATMENTS`,`ODPRISM`,`OSPRISM`,
             `ORODSPH`,`ORODCYL`,`ORODAXIS`,`ORODADD`,`ORODMIDADD`,`ORODPRISM`,`ORODVA`,`ORODNEARVA`,
-            `OROSPH`,`OROSCYL`,`OROSAXIS`,`OROSADD`,`OROSMIDADD`,`OROSPRISM`,`OROSVA`,`OROSNEARVA`,`ORCOMMENTS`
+            `OROSSPH`,`OROSCYL`,`OROSAXIS`,`OROSADD`,`OROSMIDADD`,`OROSPRISM`,`OROSVA`,`OROSNEARVA`,`ORCOMMENTS`
         ) VALUES (" . implode(',', array_fill(0, 59, '?')) . ")";
         $LENS_TREATMENTS_4 = implode("|", $_POST['LENS_TREATMENTS_4'] ?? []);
         sqlQuery($query, [$encounter, $form_id, $pid, $rx_number, $_POST['ODSPH_4'], $_POST['ODCYL_4'], $_POST['ODAXIS_4'],
@@ -1702,7 +1702,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             $_POST['ODMPDD_4'], $_POST['ODMPDN_4'], $_POST['OSMPDD_4'], $_POST['OSMPDN_4'], $_POST['BPDD_4'], $_POST['BPDN_4'], $_POST['LENS_MATERIAL_4'],
             $LENS_TREATMENTS_4, $posted['ODPRISM_4'] ?? '', $posted['OSPRISM_4'] ?? '',
             $_POST['ORODSPH_4'] ?? '', $_POST['ORODCYL_4'] ?? '', $_POST['ORODAXIS_4'] ?? '', $_POST['ORODADD_4'] ?? '', $_POST['ORODMIDADD_4'] ?? '', $posted['ORODPRISM_4'] ?? '', $_POST['ORODVA_4'] ?? '', $_POST['ORODNEARVA_4'] ?? '',
-            $_POST['OROSPH_4'] ?? '', $_POST['OROSCYL_4'] ?? '', $_POST['OROSAXIS_4'] ?? '', $_POST['OROSADD_4'] ?? '', $_POST['OROSMIDADD_4'] ?? '', $posted['OROSPRISM_4'] ?? '', $_POST['OROSVA_4'] ?? '', $_POST['OROSNEARVA_4'] ?? '', $_POST['ORCOMMENTS_4'] ?? '']);
+            $_POST['OROSSPH_4'] ?? '', $_POST['OROSCYL_4'] ?? '', $_POST['OROSAXIS_4'] ?? '', $_POST['OROSADD_4'] ?? '', $_POST['OROSMIDADD_4'] ?? '', $posted['OROSPRISM_4'] ?? '', $_POST['OROSVA_4'] ?? '', $_POST['OROSNEARVA_4'] ?? '', $_POST['ORCOMMENTS_4'] ?? '']);
         $rx_number++;
     } else {
         $query = "DELETE FROM form_eye_mag_wearing where ENCOUNTER=? and PID=? and FORM_ID=? and RX_NUMBER=?";
@@ -1719,7 +1719,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
         `ODMPDD`,`ODMPDN`,`OSMPDD`,`OSMPDN`,`BPDD`,`BPDN`,`LENS_MATERIAL`,
         `LENS_TREATMENTS`,`ODPRISM`,`OSPRISM`,
             `ORODSPH`,`ORODCYL`,`ORODAXIS`,`ORODADD`,`ORODMIDADD`,`ORODPRISM`,`ORODVA`,`ORODNEARVA`,
-            `OROSPH`,`OROSCYL`,`OROSAXIS`,`OROSADD`,`OROSMIDADD`,`OROSPRISM`,`OROSVA`,`OROSNEARVA`,`ORCOMMENTS`
+            `OROSSPH`,`OROSCYL`,`OROSAXIS`,`OROSADD`,`OROSMIDADD`,`OROSPRISM`,`OROSVA`,`OROSNEARVA`,`ORCOMMENTS`
         ) VALUES (" . implode(',', array_fill(0, 59, '?')) . ")";
         $LENS_TREATMENTS_5 = implode("|", array_map(EyeFormData::text(...), is_array($posted['LENS_TREATMENTS_5'] ?? null) ? $posted['LENS_TREATMENTS_5'] : []));
         QueryUtils::querySingleRow($query, [$encounter, $form_id, $pid, $rx_number, $posted['ODSPH_5'] ?? '', $posted['ODCYL_5'] ?? '', $posted['ODAXIS_5'] ?? '',
@@ -1731,7 +1731,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             $posted['ODMPDD_5'] ?? '', $posted['ODMPDN_5'] ?? '', $posted['OSMPDD_5'] ?? '', $posted['OSMPDN_5'] ?? '', $posted['BPDD_5'] ?? '', $posted['BPDN_5'] ?? '', $posted['LENS_MATERIAL_5'] ?? '',
             $LENS_TREATMENTS_5, $posted['ODPRISM_5'] ?? '', $posted['OSPRISM_5'] ?? '',
             $_POST['ORODSPH_5'] ?? '', $_POST['ORODCYL_5'] ?? '', $_POST['ORODAXIS_5'] ?? '', $_POST['ORODADD_5'] ?? '', $_POST['ORODMIDADD_5'] ?? '', $posted['ORODPRISM_5'] ?? '', $_POST['ORODVA_5'] ?? '', $_POST['ORODNEARVA_5'] ?? '',
-            $_POST['OROSPH_5'] ?? '', $_POST['OROSCYL_5'] ?? '', $_POST['OROSAXIS_5'] ?? '', $_POST['OROSADD_5'] ?? '', $_POST['OROSMIDADD_5'] ?? '', $posted['OROSPRISM_5'] ?? '', $_POST['OROSVA_5'] ?? '', $_POST['OROSNEARVA_5'] ?? '', $_POST['ORCOMMENTS_5'] ?? '']);
+            $_POST['OROSSPH_5'] ?? '', $_POST['OROSCYL_5'] ?? '', $_POST['OROSAXIS_5'] ?? '', $_POST['OROSADD_5'] ?? '', $_POST['OROSMIDADD_5'] ?? '', $posted['OROSPRISM_5'] ?? '', $_POST['OROSVA_5'] ?? '', $_POST['OROSNEARVA_5'] ?? '', $_POST['ORCOMMENTS_5'] ?? '']);
         $rx_number++;
     } else {
         $query = "DELETE FROM form_eye_mag_wearing where ENCOUNTER=? and PID=? and FORM_ID=? and RX_NUMBER=?";

@@ -1416,11 +1416,11 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full', ?Mpdf $m
                     <td></td>
                     <td></td>
                     <td colspan="3" style="font-weight:400;font-size:10px;text-align:left;"><?php echo xlt('Brand'); ?>
-                        :<?php echo(text($CTLBRANDOD) ?: "-"); ?></td>
+                        :<?php echo(text(getListItemTitle('CTLBrand', $CTLBRANDOD)) ?: "-"); ?></td>
                     <td colspan="3"
-                        style="font-weight:400;font-size:10px;text-align:left;"><?php echo xlt('by{{made by/manufacturer}}'); ?><?php echo(text($CTLMANUFACTUREROD) ?: "-"); ?></td>
+                        style="font-weight:400;font-size:10px;text-align:left;"><?php echo xlt('by{{made by/manufacturer}}'); ?><?php echo(text(getListItemTitle('CTLManufacturer', $CTLMANUFACTUREROD)) ?: "-"); ?></td>
                     <td colspan="3"
-                        style="font-weight:400;font-size:10px;text-align:left;"><?php echo xlt('via{{shipped by/supplier}}'); ?><?php echo(text($CTLSUPPLIEROD) ?: "-"); ?></td>
+                        style="font-weight:400;font-size:10px;text-align:left;"><?php echo xlt('via{{shipped by/supplier}}'); ?><?php echo(text(getListItemTitle('CTLSupplier', $CTLSUPPLIEROD)) ?: "-"); ?></td>
 
                 </tr>
                 <tr>
@@ -1438,11 +1438,11 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full', ?Mpdf $m
                     <td></td>
                     <td></td>
                     <td colspan="3" style="font-weight:400;font-size:10px;text-align:left;"><?php echo xlt('Brand'); ?>
-                        : <?php echo(text($CTLBRANDOS) ?: "-"); ?></td>
+                        : <?php echo(text(getListItemTitle('CTLBrand', $CTLBRANDOS)) ?: "-"); ?></td>
                     <td colspan="3"
-                        style="font-weight:400;font-size:10px;text-align:left;"><?php echo xlt('by{{made by/manufacturer}}'); ?><?php echo(text($CTLMANUFACTUREROS) ?: "-"); ?></td>
+                        style="font-weight:400;font-size:10px;text-align:left;"><?php echo xlt('by{{made by/manufacturer}}'); ?><?php echo(text(getListItemTitle('CTLManufacturer', $CTLMANUFACTUREROS)) ?: "-"); ?></td>
                     <td colspan="3"
-                        style="font-weight:400;font-size:10px;text-align:left;"><?php echo xlt('via{{shipped by/supplier}}'); ?><?php echo(text($CTLSUPPLIEROS) ?: "-"); ?></td>
+                        style="font-weight:400;font-size:10px;text-align:left;"><?php echo xlt('via{{shipped by/supplier}}'); ?><?php echo(text(getListItemTitle('CTLSupplier', $CTLSUPPLIEROS)) ?: "-"); ?></td>
                 </tr>
 
                 <?php

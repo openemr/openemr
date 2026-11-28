@@ -5402,7 +5402,7 @@ function generate_specRx($W)
           <td><input type="text" name="ORODADD_<?php echo attr($W); ?>" value="<?php echo attr($wear['ORODADD'] ?? ''); ?>" style="width:60px;"></td>
           <td><input type="text" name="ORODPRISM_<?php echo attr($W); ?>" value="<?php echo attr($wear['ORODPRISM'] ?? ''); ?>" style="width:80px;"></td></tr>
         <tr><td><b><?php echo xlt('OR OS'); ?></b></td>
-          <td><input type="text" class="sphere" name="OROSPH_<?php echo attr($W); ?>" value="<?php echo attr($wear['OROSPH'] ?? ''); ?>" style="width:60px;"></td>
+          <td><input type="text" class="sphere" name="OROSSPH_<?php echo attr($W); ?>" value="<?php echo attr($wear['OROSSPH'] ?? ''); ?>" style="width:60px;"></td>
           <td><input type="text" class="cylinder" name="OROSCYL_<?php echo attr($W); ?>" value="<?php echo attr($wear['OROSCYL'] ?? ''); ?>" style="width:60px;"></td>
           <td><input type="text" class="axis" name="OROSAXIS_<?php echo attr($W); ?>" value="<?php echo attr($wear['OROSAXIS'] ?? ''); ?>" style="width:60px;"></td>
           <td><input type="text" name="OROSADD_<?php echo attr($W); ?>" value="<?php echo attr($wear['OROSADD'] ?? ''); ?>" style="width:60px;"></td>
@@ -5690,9 +5690,9 @@ function display_refractive_data($encounter_data): void
                     <?php } ?>
                    <tr style="font-size:0.6em;">
                        <td></td>
-                       <td colspan="3" class="bold text-left" style="font-size:10px;"><?php echo xlt('Brand'); ?>:<?php echo (text($CTLBRANDOD) ?: "-");  ?></td>
-                       <td colspan="2" class="bold text-left" style="font-size:10px;"><?php echo xlt('by{{made by/manufacturer}}'); ?> <?php echo (text($CTLMANUFACTUREROD) ?: "-");  ?></td>
-                       <td colspan="3" class="bold text-left" style="font-size:10px;"><?php echo xlt('via{{shipped by/supplier}}'); ?> <?php echo (text($CTLSUPPLIEROD) ?: "-");  ?></td>
+                       <td colspan="3" class="bold text-left" style="font-size:10px;"><?php echo xlt('Brand'); ?>:<?php echo (text(getListItemTitle('CTLBrand', $CTLBRANDOD)) ?: "-");  ?></td>
+                       <td colspan="2" class="bold text-left" style="font-size:10px;"><?php echo xlt('by{{made by/manufacturer}}'); ?> <?php echo (text(getListItemTitle('CTLManufacturer', $CTLMANUFACTUREROD)) ?: "-");  ?></td>
+                       <td colspan="3" class="bold text-left" style="font-size:10px;"><?php echo xlt('via{{shipped by/supplier}}'); ?> <?php echo (text(getListItemTitle('CTLSupplier', $CTLSUPPLIEROD)) ?: "-");  ?></td>
 
                    </tr>
                    <tr>
@@ -5709,9 +5709,9 @@ function display_refractive_data($encounter_data): void
                    </tr>
                    <tr style="font-size:9px;">
                        <td></td>
-                       <td colspan="3" class="bold text-left" style="font-size:10px;"><?php echo xlt('Brand'); ?>: <?php echo (text($CTLBRANDOS) ?: "-");  ?></td>
-                       <td colspan="2" class="bold text-left" style="font-size:10px;"><?php echo xlt('by{{made by/manufacturer}}'); ?> <?php echo (text($CTLMANUFACTUREROS) ?: "-");  ?></td>
-                       <td colspan="3" class="bold text-left" style="font-size:10px;"><?php echo xlt('via{{shipped by/supplier}}'); ?> <?php echo (text($CTLSUPPLIEROS) ?: "-");  ?></td>
+                       <td colspan="3" class="bold text-left" style="font-size:10px;"><?php echo xlt('Brand'); ?>: <?php echo (text(getListItemTitle('CTLBrand', $CTLBRANDOS)) ?: "-");  ?></td>
+                       <td colspan="2" class="bold text-left" style="font-size:10px;"><?php echo xlt('by{{made by/manufacturer}}'); ?> <?php echo (text(getListItemTitle('CTLManufacturer', $CTLMANUFACTUREROS)) ?: "-");  ?></td>
+                       <td colspan="3" class="bold text-left" style="font-size:10px;"><?php echo xlt('via{{shipped by/supplier}}'); ?> <?php echo (text(getListItemTitle('CTLSupplier', $CTLSUPPLIEROS)) ?: "-");  ?></td>
                    </tr>
                     <?php if (!empty($CTLOSQUANTITY)) { ?>
                         <tr>
