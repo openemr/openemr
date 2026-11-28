@@ -885,8 +885,8 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full', ?Mpdf $m
                     <table cellspacing="2" style="margin:2px;text-align:center;">
                         <tr style="font-weight:bold;">
                             <td style="text-align:center;font-weight:bold;"></td>
-                            <td style="text-align:center;text-decoration:underline;"><?php echo xlt('OD'); ?></td>
-                            <td style="text-align:center;text-decoration:underline;"><?php echo xlt('OS'); ?></td>
+                            <td style="font-weight:bold;text-align:center;text-decoration:underline;"><?php echo xlt('OD'); ?></td>
+                            <td style="font-weight:bold;text-align:center;text-decoration:underline;"><?php echo xlt('OS'); ?></td>
                         </tr>
                         <?php
                         $iopMethodLabels = eye_mag_iop_method_labels();
@@ -1049,8 +1049,8 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full', ?Mpdf $m
                         ?>
                             <table cellspacing="0" style="margin:1px auto;text-align:center;table-layout:fixed;width:100%;">
                                 <tr style="font-weight:bold;">
-                                    <td style="text-align:center;text-decoration:underline;"><?php echo xlt('OD'); ?></td>
-                                    <td style="text-align:center;text-decoration:underline;"><?php echo xlt('OS'); ?></td>
+                                    <td style="font-weight:bold;text-align:center;text-decoration:underline;"><?php echo xlt('OD'); ?></td>
+                                    <td style="font-weight:bold;text-align:center;text-decoration:underline;"><?php echo xlt('OS'); ?></td>
                                 </tr>
                                 <tr>
                                     <td style="text-align:center;padding:0;"><?php echo ReportRenderer::motilityDiagram($motilityDisplay, $rightMotility, (bool) $PDF_OUTPUT); ?></td>
@@ -1188,9 +1188,9 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full', ?Mpdf $m
                             ?>
                             <table style="font-size:10px;">
                                 <tr style="font-weight:bold;">
-                                    <td style="text-align:center;text-decoration:underline;"><?php echo xlt('OD'); ?></td>
+                                    <td style="font-weight:bold;text-align:center;text-decoration:underline;"><?php echo xlt('OD'); ?></td>
                                     <td></td>
-                                    <td style="text-align:center;text-decoration:underline;"><?php echo xlt('OS'); ?></td>
+                                    <td style="font-weight:bold;text-align:center;text-decoration:underline;"><?php echo xlt('OS'); ?></td>
                                 </tr>
 
                                 <tr>
