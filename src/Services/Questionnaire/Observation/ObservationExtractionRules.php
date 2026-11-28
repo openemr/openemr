@@ -1,0 +1,187 @@
+<?php
+
+/**
+ * Reads which items of a Questionnaire are recorded as observations, from its SDC
+ * Observation-based extraction flags.
+ *
+ * An item is recorded when it has a code and is flagged with sdc-questionnaire-observationExtract,
+ * on itself, on a group it is in, or on the Questionnaire. The nearest flag wins, so an item can
+ * turn off a flag it inherits. A group is recorded as a panel only when it has a code and is
+ * flagged itself. The category comes from sdc-questionnaire-observationExtractCategory, the
+ * nearest one again, and is survey when none is given; the unit comes from questionnaire-unit.
+ * Display items are never recorded.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Services\Questionnaire\Observation;
+
+final readonly class ObservationExtractionRules
+{
+    public const EXTRACT_URL = 'http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-observationExtract';
+    public const CATEGORY_URL = 'http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-observationExtractCategory';
+    public const UNIT_URL = 'http://hl7.org/fhir/StructureDefinition/questionnaire-unit';
+    public const CALCULATED_URL = 'http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-calculatedExpression';
+
+    private const DEFAULT_CATEGORY = 'survey';
+
+    /**
+     * The rules for the items the Questionnaire records, by linkId.
+     *
+     * @param array<array-key, mixed> $questionnaire
+     * @return array<string, ExtractionRule>
+     */
+    public static function fromQuestionnaire(array $questionnaire): array
+    {
+        $rules = [];
+        self::collect(
+            self::list($questionnaire['item'] ?? null),
+            self::flag($questionnaire) ?? false,
+            self::category($questionnaire) ?? self::DEFAULT_CATEGORY,
+            $rules
+        );
+
+        return $rules;
+    }
+
+    /**
+     * @param list<array<array-key, mixed>> $items
+     * @param array<string, ExtractionRule> $rules
+     */
+    private static function collect(array $items, bool $inheritedFlag, string $inheritedCategory, array &$rules): void
+    {
+        foreach ($items as $item) {
+            $linkId = self::string($item['linkId'] ?? null);
+            $type = self::string($item['type'] ?? null);
+            if ($linkId === '' || $type === 'display') {
+                continue;
+            }
+            $ownFlag = self::flag($item);
+            $flag = $ownFlag ?? $inheritedFlag;
+            $category = self::category($item) ?? $inheritedCategory;
+            $isGroup = $type === 'group';
+            $coding = self::firstCoding($item['code'] ?? null);
+            $recorded = $isGroup ? $ownFlag === true : $flag;
+            if ($recorded && $coding !== null && !isset($rules[$linkId])) {
+                $rules[$linkId] = new ExtractionRule(
+                    linkId: $linkId,
+                    codeSystem: $coding['system'],
+                    code: $coding['code'],
+                    display: $coding['display'] !== '' ? $coding['display'] : self::string($item['text'] ?? null),
+                    category: $category,
+                    unit: self::unit($item),
+                    isScore: self::extension($item, self::CALCULATED_URL) !== null,
+                    flaggedOnItem: $ownFlag === true,
+                    isGroup: $isGroup,
+                );
+            }
+            self::collect(self::list($item['item'] ?? null), $flag, $category, $rules);
+        }
+    }
+
+    /**
+     * The element's own observationExtract flag; null when it has none.
+     *
+     * @param array<array-key, mixed> $element
+     */
+    private static function flag(array $element): ?bool
+    {
+        $extension = self::extension($element, self::EXTRACT_URL);
+
+        return $extension !== null && is_bool($extension['valueBoolean'] ?? null) ? $extension['valueBoolean'] : null;
+    }
+
+    /**
+     * The element's own observationExtractCategory code; null when it has none.
+     *
+     * @param array<array-key, mixed> $element
+     */
+    private static function category(array $element): ?string
+    {
+        $extension = self::extension($element, self::CATEGORY_URL);
+        if ($extension === null) {
+            return null;
+        }
+        $concept = $extension['valueCodeableConcept'] ?? null;
+        $coding = self::firstCoding(is_array($concept) ? ($concept['coding'] ?? null) : null);
+
+        return $coding !== null ? $coding['code'] : null;
+    }
+
+    /**
+     * @param array<array-key, mixed> $item
+     */
+    private static function unit(array $item): ?string
+    {
+        $extension = self::extension($item, self::UNIT_URL);
+        $coding = $extension !== null ? ($extension['valueCoding'] ?? null) : null;
+        if (!is_array($coding)) {
+            return null;
+        }
+        $unit = self::string($coding['code'] ?? null);
+        if ($unit === '') {
+            $unit = self::string($coding['display'] ?? null);
+        }
+
+        return $unit !== '' ? $unit : null;
+    }
+
+    /**
+     * The first coding with a code.
+     *
+     * @return ?array{system: string, code: string, display: string}
+     */
+    private static function firstCoding(mixed $codings): ?array
+    {
+        foreach (self::list($codings) as $coding) {
+            $code = self::string($coding['code'] ?? null);
+            if ($code !== '') {
+                return [
+                    'system' => self::string($coding['system'] ?? null),
+                    'code' => $code,
+                    'display' => self::string($coding['display'] ?? null),
+                ];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The element's first extension with the url.
+     *
+     * @param array<array-key, mixed> $element
+     * @return ?array<array-key, mixed>
+     */
+    private static function extension(array $element, string $url): ?array
+    {
+        foreach (self::list($element['extension'] ?? null) as $extension) {
+            if (($extension['url'] ?? null) === $url) {
+                return $extension;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The arrays in a JSON array; anything else is empty.
+     *
+     * @return list<array<array-key, mixed>>
+     */
+    public static function list(mixed $value): array
+    {
+        return is_array($value) ? array_values(array_filter($value, is_array(...))) : [];
+    }
+
+    public static function string(mixed $value): string
+    {
+        return is_string($value) ? $value : '';
+    }
+}

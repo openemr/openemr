@@ -21,6 +21,7 @@ namespace OpenEMR\Services\Questionnaire;
 
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
+use OpenEMR\Services\Questionnaire\Observation\QuestionnaireObservationExtraction;
 
 final readonly class QuestionnaireEncounterFiling
 {
@@ -78,7 +79,8 @@ final readonly class QuestionnaireEncounterFiling
 
     /**
      * Files the patient's Questionnaire Assessment form, which is in no encounter, and the
-     * response it shows into one of the patient's encounters. Both change or neither does.
+     * response it shows into one of the patient's encounters, with the observations recorded
+     * from the response. All change or none do.
      *
      * @param int $formId form_questionnaire_assessments.id
      * @param int $encounter form_encounter.encounter
@@ -114,6 +116,7 @@ final readonly class QuestionnaireEncounterFiling
                     'UPDATE `questionnaire_response` SET `encounter` = ? WHERE `response_id` = ? AND `patient_id` = ?',
                     [$encounter, $responseId, $pid]
                 );
+                (new QuestionnaireObservationExtraction())->moveToEncounter($responseId, $pid, $encounter);
             }
         });
     }

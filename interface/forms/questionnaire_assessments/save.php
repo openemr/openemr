@@ -14,6 +14,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\CoreFormToPortalUtility;
 use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Forms\FormQuestionnaireAssessment;
@@ -23,6 +24,7 @@ use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FormService;
+use OpenEMR\Services\Questionnaire\Observation\QuestionnaireObservationExtraction;
 use OpenEMR\Services\Questionnaire\QuestionnaireAvailabilityService;
 use OpenEMR\Services\Questionnaire\QuestionnaireEncounterFiling;
 use OpenEMR\Services\Questionnaire\QuestionnaireSurface;
@@ -273,6 +275,25 @@ if ($formid === 0) {
         // to the global error handler to log.
         (new QuestionnaireEncounterFiling())->fileForm($formid, $auditForm->pid, $fileInEncounter);
         $encounter = $fileInEncounter;
+    }
+}
+
+// Staff saving answers, or charting or auditing a portal questionnaire, accept them into the
+// chart, so the observations the questionnaire asks for are recorded. A patient's own portal
+// save records nothing until staff audit it.
+$savedResponseId = is_array($savedResponse ?? null) ? $nonNegativeInt($savedResponse['id'] ?? null) : null;
+if (!$isPortal && $savedResponseId !== null && $savedResponseId > 0) {
+    $recordedPid = $auditForm !== null ? $auditForm->pid : ($nonNegativeInt($pid) ?? 0);
+    $recordedBy = $session->get('authUser');
+    try {
+        QueryUtils::inTransaction(fn(): int => (new QuestionnaireObservationExtraction())
+            ->record($savedResponseId, $recordedPid, is_string($recordedBy) ? $recordedBy : ''));
+    } catch (\RuntimeException $e) {
+        // The answers are saved; what they record can be recorded again later.
+        ServiceContainer::getLogger()->error(
+            'Recording observations from a questionnaire response failed.',
+            ['exception' => $e]
+        );
     }
 }
 

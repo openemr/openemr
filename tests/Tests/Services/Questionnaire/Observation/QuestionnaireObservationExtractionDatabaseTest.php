@@ -1,0 +1,281 @@
+<?php
+
+/**
+ * Database tests for recording the observations and vital signs a QuestionnaireResponse's
+ * Questionnaire asks for.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Tests\Services\Questionnaire\Observation;
+
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Uuid\UuidRegistry;
+use OpenEMR\Services\PatientService;
+use OpenEMR\Services\Questionnaire\Observation\ObservationExtractionRules;
+use OpenEMR\Services\Questionnaire\Observation\QuestionnaireObservationExtraction;
+use OpenEMR\Services\Questionnaire\QuestionnaireEncounterFiling;
+use PHPUnit\Framework\TestCase;
+
+class QuestionnaireObservationExtractionDatabaseTest extends TestCase
+{
+    private const PUBPID = 'phpunit-questionnaire-observations';
+
+    private int $pid;
+    private QuestionnaireObservationExtraction $extraction;
+
+    /** @var list<int> */
+    private array $encounters = [];
+
+    protected function setUp(): void
+    {
+        $this->removeTestRows();
+        $patient = (new PatientService())->insert([
+            'DOB' => '1970-02-03',
+            'fname' => 'Recorded',
+            'lname' => 'Observations',
+            'sex' => 'Female',
+            'pubpid' => self::PUBPID,
+        ]);
+        $this->assertTrue($patient->isValid(), 'test patient');
+        $ids = $patient->getFirstDataResult();
+        $this->assertIsArray($ids);
+        $pid = self::id($ids['pid'] ?? null);
+        $this->assertNotNull($pid, 'test patient pid');
+        $this->pid = $pid;
+        $this->extraction = new QuestionnaireObservationExtraction();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->removeTestRows();
+    }
+
+    private function removeTestRows(): void
+    {
+        foreach ($this->encounters as $encounter) {
+            QueryUtils::sqlStatementThrowException('DELETE FROM `form_encounter` WHERE `encounter` = ?', [$encounter]);
+        }
+        $this->encounters = [];
+        $pids = QueryUtils::fetchTableColumn('SELECT `pid` FROM `patient_data` WHERE `pubpid` = ?', 'pid', [self::PUBPID]);
+        foreach ($pids as $pid) {
+            foreach (['form_observation', 'form_vitals', 'forms', 'form_questionnaire_assessments'] as $table) {
+                QueryUtils::sqlStatementThrowException('DELETE FROM `' . $table . '` WHERE `pid` = ?', [$pid]);
+            }
+            QueryUtils::sqlStatementThrowException('DELETE FROM `questionnaire_response` WHERE `patient_id` = ?', [$pid]);
+            QueryUtils::sqlStatementThrowException('DELETE FROM `patient_data` WHERE `pid` = ?', [$pid]);
+        }
+    }
+
+    public function testACompletedResponseRecordsItsObservationsAndVitalSigns(): void
+    {
+        $visit = $this->encounter();
+        $responseId = $this->response('completed', $visit, ['phq9-total' => 14, 'mood' => 'LA6569-3', 'weight' => 70]);
+
+        $count = QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
+
+        $this->assertSame(3, $count);
+        $rows = $this->observations($responseId);
+        $this->assertSame(['44261-6', '44255-8'], array_column($rows, 'ob_code'));
+        $this->assertSame(['14', 'LOINC:LA6569-3'], array_column($rows, 'ob_value'));
+        $this->assertSame([null, 'Several days'], array_column($rows, 'ob_value_code_description'));
+        $this->assertSame(['final', 'final'], array_column($rows, 'ob_status'));
+        $this->assertSame(['survey', 'survey'], array_column($rows, 'ob_type'));
+        $this->assertSame((string) $visit, $rows[0]['encounter']);
+        $this->assertSame([$visit, 0], $this->form('observation', self::id($rows[0]['form_id'])));
+
+        $vitals = QueryUtils::querySingleRow('SELECT `id`, `weight` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', [$responseId]);
+        $this->assertIsArray($vitals);
+        $this->assertIsNumeric($vitals['weight']);
+        $this->assertEqualsWithDelta(154.323584, (float) $vitals['weight'], 0.000001, 'kilograms stored as pounds');
+        $this->assertSame([$visit, 0], $this->form('vitals', self::id($vitals['id'])));
+    }
+
+    public function testRecordingAgainUpdatesInPlaceAndMarksARemovedAnswerEnteredInError(): void
+    {
+        $responseId = $this->response('completed', 0, ['phq9-total' => 14, 'mood' => 'LA6569-3', 'weight' => 70]);
+        QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
+        $before = array_column($this->observations($responseId), 'id', 'ob_code');
+
+        $this->replaceAnswers($responseId, ['phq9-total' => 9]);
+        $count = QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
+
+        $this->assertSame(1, $count);
+        $rows = array_column($this->observations($responseId), null, 'ob_code');
+        $this->assertCount(2, $rows, 'no rows added');
+        $this->assertSame($before['44261-6'], $rows['44261-6']['id'], 'the same row, updated');
+        $this->assertSame(['9', 'final', '1'], [$rows['44261-6']['ob_value'], $rows['44261-6']['ob_status'], $rows['44261-6']['activity']]);
+        $this->assertSame(['entered-in-error', '0'], [$rows['44255-8']['ob_status'], $rows['44255-8']['activity']]);
+        $vitalsId = self::id(QueryUtils::fetchSingleValue('SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', 'id', [$responseId]));
+        $this->assertSame([0, 1], $this->form('vitals', $vitalsId), 'the vitals form, left empty, is deleted');
+    }
+
+    public function testAResponseNotCompletedRecordsNothing(): void
+    {
+        $responseId = $this->response('in-progress', 0, ['phq9-total' => 14]);
+
+        $this->assertSame(0, $this->extraction->record($responseId, $this->pid, 'admin'));
+        $this->assertSame([], $this->observations($responseId));
+    }
+
+    public function testAFailureUndoesWhatWasRecorded(): void
+    {
+        $responseId = $this->response('completed', 0, ['phq9-total' => 14, 'weight' => 70]);
+
+        $failure = null;
+        try {
+            QueryUtils::inTransaction(function () use ($responseId): void {
+                $this->extraction->record($responseId, $this->pid, 'admin');
+                throw new \RuntimeException('the approval fails after recording');
+            });
+        } catch (\RuntimeException $e) {
+            $failure = $e->getMessage();
+        }
+
+        $this->assertSame('the approval fails after recording', $failure);
+
+        $this->assertSame([], $this->observations($responseId));
+        $this->assertNull(QueryUtils::fetchSingleValue('SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', 'id', [$responseId]));
+    }
+
+    public function testFilingTheFormMovesWhatWasRecordedIntoTheEncounter(): void
+    {
+        $visit = $this->encounter();
+        $responseId = $this->response('completed', 0, ['phq9-total' => 14, 'weight' => 70]);
+        QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
+        $formId = QueryUtils::sqlInsert(
+            "INSERT INTO `form_questionnaire_assessments` (`response_id`, `pid`, `form_name`) VALUES (?, ?, 'PHPUnit observations')",
+            [self::responseUuid($responseId), $this->pid]
+        );
+        QueryUtils::sqlInsert(
+            "INSERT INTO `forms` (`date`, `encounter`, `form_name`, `form_id`, `pid`, `user`, `formdir`, `deleted`)"
+            . " VALUES (NOW(), 0, 'PHPUnit observations', ?, ?, 'admin', 'questionnaire_assessments', 0)",
+            [$formId, $this->pid]
+        );
+
+        (new QuestionnaireEncounterFiling())->fileForm($formId, $this->pid, $visit);
+
+        $rows = $this->observations($responseId);
+        $this->assertSame([(string) $visit], array_column($rows, 'encounter'));
+        $this->assertSame($visit, $this->form('observation', self::id($rows[0]['form_id']))[0]);
+        $vitalsId = self::id(QueryUtils::fetchSingleValue('SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', 'id', [$responseId]));
+        $this->assertSame($visit, $this->form('vitals', $vitalsId)[0]);
+    }
+
+    private function encounter(): int
+    {
+        $encounter = QueryUtils::generateId();
+        QueryUtils::sqlInsert(
+            "INSERT INTO `form_encounter` (`uuid`, `date`, `reason`, `pid`, `encounter`) VALUES (?, NOW(), 'PHPUnit visit', ?, ?)",
+            [(new UuidRegistry(['table_name' => 'form_encounter']))->createUuid(), $this->pid, $encounter]
+        );
+        $this->encounters[] = $encounter;
+
+        return $encounter;
+    }
+
+    /**
+     * A stored response to a questionnaire that records a PHQ-9 total, one PHQ-9 item and a weight.
+     *
+     * @param array<string, int|string> $answers by linkId
+     * @return int questionnaire_response.id
+     */
+    private function response(string $status, int $encounter, array $answers): int
+    {
+        $id = QueryUtils::sqlInsert(
+            'INSERT INTO `questionnaire_response` (`uuid`, `response_id`, `questionnaire_name`, `patient_id`, `encounter`, `status`, `questionnaire`, `questionnaire_response`)'
+            . " VALUES (?, '', 'PHPUnit observations', ?, ?, ?, ?, '')",
+            [(new UuidRegistry(['table_name' => 'questionnaire_response']))->createUuid(), $this->pid, $encounter, $status, json_encode(self::questionnaire())]
+        );
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE `questionnaire_response` SET `response_id` = ? WHERE `id` = ?',
+            ['phpunit-observations-' . $id, $id]
+        );
+        $this->replaceAnswers($id, $answers);
+
+        return $id;
+    }
+
+    /**
+     * @param array<string, int|string> $answers by linkId
+     */
+    private function replaceAnswers(int $responseId, array $answers): void
+    {
+        $items = [];
+        foreach ($answers as $linkId => $answer) {
+            $items[] = ['linkId' => $linkId, 'answer' => [match ($linkId) {
+                'mood' => ['valueCoding' => ['system' => 'http://loinc.org', 'code' => $answer, 'display' => 'Several days']],
+                'weight' => ['valueQuantity' => ['value' => $answer, 'code' => 'kg']],
+                default => ['valueInteger' => $answer],
+            }]];
+        }
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE `questionnaire_response` SET `questionnaire_response` = ? WHERE `id` = ?',
+            [json_encode(['resourceType' => 'QuestionnaireResponse', 'authored' => '2026-11-20T09:30:00Z', 'item' => $items]), $responseId]
+        );
+    }
+
+    /**
+     * @return array<array-key, mixed>
+     */
+    private static function questionnaire(): array
+    {
+        $flag = ['url' => ObservationExtractionRules::EXTRACT_URL, 'valueBoolean' => true];
+        $vitalSigns = [
+            'url' => ObservationExtractionRules::CATEGORY_URL,
+            'valueCodeableConcept' => ['coding' => [['code' => 'vital-signs']]],
+        ];
+
+        return [
+            'resourceType' => 'Questionnaire',
+            'extension' => [$flag],
+            'item' => [
+                ['linkId' => 'phq9-total', 'type' => 'integer', 'code' => [['system' => 'http://loinc.org', 'code' => '44261-6', 'display' => 'PHQ-9 total']]],
+                ['linkId' => 'mood', 'type' => 'choice', 'code' => [['system' => 'http://loinc.org', 'code' => '44255-8']]],
+                ['linkId' => 'weight', 'type' => 'quantity', 'code' => [['system' => 'http://loinc.org', 'code' => '29463-7']], 'extension' => [$vitalSigns]],
+            ],
+        ];
+    }
+
+    private static function responseUuid(int $responseId): string
+    {
+        return 'phpunit-observations-' . $responseId;
+    }
+
+    /**
+     * @return list<array<mixed>>
+     */
+    private function observations(int $responseId): array
+    {
+        return QueryUtils::fetchRecords(
+            'SELECT `id`, `form_id`, `encounter`, `ob_code`, `ob_value`, `ob_value_code_description`, `ob_status`, `ob_type`, `activity`'
+            . ' FROM `form_observation` WHERE `questionnaire_response_id` = ? AND `pid` = ? ORDER BY `answer_index`, `id`',
+            [$responseId, $this->pid]
+        );
+    }
+
+    /**
+     * @return array{?int, ?int} the form's encounter and whether it is deleted
+     */
+    private function form(string $formdir, ?int $formId): array
+    {
+        $row = QueryUtils::querySingleRow(
+            'SELECT `encounter`, `deleted` FROM `forms` WHERE `formdir` = ? AND `form_id` = ? AND `pid` = ?',
+            [$formdir, $formId, $this->pid]
+        );
+        $this->assertIsArray($row, 'the ' . $formdir . ' form');
+
+        return [self::id($row['encounter'] ?? null), self::id($row['deleted'] ?? null)];
+    }
+
+    private static function id(mixed $value): ?int
+    {
+        return is_int($value) ? $value : (is_string($value) && ctype_digit($value) ? intval($value) : null);
+    }
+}

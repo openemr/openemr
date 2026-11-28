@@ -637,3 +637,25 @@ ALTER TABLE `facility` ADD `mammography_cert_number` varchar(30) DEFAULT NULL CO
 #IfNotRow2D list_options list_id superbill option_id quality_measures
 INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`) VALUES ('superbill', 'quality_measures', 'Quality Measures', 10);
 #EndIf
+
+-- v_database 585: observations and vitals recorded from a questionnaire's answers name the item
+-- and answer they came from, so recording them again updates them instead of adding more.
+#IfMissingColumn form_observation questionnaire_item_link_id
+ALTER TABLE `form_observation` ADD `questionnaire_item_link_id` varchar(255) DEFAULT NULL COMMENT 'linkId of the questionnaire item an observation was recorded from';
+#EndIf
+
+#IfMissingColumn form_observation answer_index
+ALTER TABLE `form_observation` ADD `answer_index` int(11) DEFAULT NULL COMMENT 'which answer to that item, from 0, in response order';
+#EndIf
+
+#IfNotIndex form_observation questionnaire_answer
+ALTER TABLE `form_observation` ADD UNIQUE KEY `questionnaire_answer` (`questionnaire_response_id`, `questionnaire_item_link_id`, `answer_index`);
+#EndIf
+
+#IfMissingColumn form_vitals questionnaire_response_id
+ALTER TABLE `form_vitals` ADD `questionnaire_response_id` bigint(21) DEFAULT NULL COMMENT 'questionnaire_response.id the vitals were recorded from';
+#EndIf
+
+#IfNotIndex form_vitals questionnaire_response
+ALTER TABLE `form_vitals` ADD KEY `questionnaire_response` (`questionnaire_response_id`);
+#EndIf

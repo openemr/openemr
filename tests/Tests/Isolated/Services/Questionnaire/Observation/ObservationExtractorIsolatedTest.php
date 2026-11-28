@@ -1,0 +1,247 @@
+<?php
+
+/**
+ * Isolated tests for turning QuestionnaireResponse answers into the observations their
+ * Questionnaire's SDC flags ask for, and for where vital signs among them are stored.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Tests\Isolated\Services\Questionnaire\Observation;
+
+use OpenEMR\Services\Questionnaire\Observation\ExtractedObservation;
+use OpenEMR\Services\Questionnaire\Observation\ExtractedValueType;
+use OpenEMR\Services\Questionnaire\Observation\ObservationExtractionRules;
+use OpenEMR\Services\Questionnaire\Observation\ObservationExtractor;
+use OpenEMR\Services\Questionnaire\Observation\VitalSignColumns;
+use PHPUnit\Framework\TestCase;
+
+class ObservationExtractorIsolatedTest extends TestCase
+{
+    private const DATA = __DIR__ . '/../../../../data/Services/FHIR/QuestionnaireResponse/';
+
+    public function testAQuestionnaireWithoutTheSdcFlagRecordsNothing(): void
+    {
+        $this->assertSame([], ObservationExtractor::extract(self::phq9(), self::phq9Response()));
+    }
+
+    public function testAFlaggedPhq9RecordsEachCodedAnswerAndTheTotal(): void
+    {
+        $questionnaire = self::phq9();
+        $questionnaire['extension'] = [self::flag(true)];
+
+        $observations = ObservationExtractor::extract($questionnaire, self::phq9Response());
+
+        $this->assertCount(11, $observations);
+        $first = $observations[0];
+        $this->assertSame('44250-9', $first->rule->code);
+        $this->assertSame('http://loinc.org', $first->rule->codeSystem);
+        $this->assertSame('survey', $first->rule->category);
+        $this->assertSame(ExtractedValueType::Coding, $first->valueType);
+        $this->assertSame(['LA6570-1', 'http://loinc.org', 'More than half the days'], [$first->value, $first->valueSystem, $first->valueDisplay]);
+        $total = self::byCode($observations, '44261-6');
+        $this->assertSame(ExtractedValueType::Quantity, $total->valueType);
+        $this->assertSame('12', $total->value);
+        $this->assertSame(0, $total->answerIndex);
+    }
+
+    public function testAnItemTurnsOffTheFlagItInheritsAndACalculatedTotalIsAScore(): void
+    {
+        $questionnaire = self::phq9();
+        $questionnaire['extension'] = [self::flag(true)];
+        $items = ObservationExtractionRules::list($questionnaire['item']);
+        foreach ($items as $index => $item) {
+            if ($item['linkId'] === '/69722-7') {
+                $items[$index]['extension'] = [self::flag(false)];
+            }
+            if ($item['linkId'] === '/44261-6') {
+                $items[$index]['extension'] = [[
+                    'url' => ObservationExtractionRules::CALCULATED_URL,
+                    'valueExpression' => ['language' => 'text/fhirpath', 'expression' => 'sum'],
+                ]];
+            }
+        }
+        $questionnaire['item'] = $items;
+
+        $observations = ObservationExtractor::extract($questionnaire, self::phq9Response());
+
+        $this->assertCount(10, $observations);
+        $this->assertNotContains('69722-7', array_map(fn(ExtractedObservation $o): string => $o->rule->code, $observations));
+        $this->assertSame('{score}', self::byCode($observations, '44261-6')->unit);
+    }
+
+    public function testAGroupFlaggedItselfIsAPanelAndItsVitalSignsGoToVitalsColumns(): void
+    {
+        $observations = ObservationExtractor::extract(self::homeVitals(), [
+            'item' => [
+                ['linkId' => 'bp', 'item' => [
+                    ['linkId' => 'systolic', 'answer' => [['valueInteger' => 120]]],
+                    ['linkId' => 'diastolic', 'answer' => [['valueInteger' => 80]]],
+                ]],
+                ['linkId' => 'weight', 'answer' => [['valueQuantity' => ['value' => 70, 'code' => 'kg']]]],
+                ['linkId' => 'temperature', 'answer' => [['valueDecimal' => 37]]],
+                ['linkId' => 'height', 'answer' => [['valueDecimal' => 180]]],
+                ['linkId' => 'glucose', 'answer' => [['valueInteger' => 105]]],
+            ],
+        ]);
+
+        $this->assertCount(5, $observations);
+        $panel = $observations[0];
+        $this->assertSame(ExtractedValueType::Panel, $panel->valueType);
+        $this->assertSame('85354-9', $panel->rule->code);
+        $this->assertSame(['8480-6', '8462-4'], array_map(fn(ExtractedObservation $o): string => $o->rule->code, $panel->members));
+        $this->assertSame(['bps', '120'], VitalSignColumns::columnFor($panel->members[0]));
+        $this->assertSame(['bpd', '80'], VitalSignColumns::columnFor($panel->members[1]));
+        $this->assertSame(['weight', '154.323584'], VitalSignColumns::columnFor($observations[1]), 'kilograms in pounds');
+        $this->assertSame(['temperature', '98.6'], VitalSignColumns::columnFor($observations[2]), 'Celsius in Fahrenheit');
+        $this->assertSame(['height', '70.866142'], VitalSignColumns::columnFor($observations[3]), 'centimeters in inches');
+        $this->assertNull(VitalSignColumns::columnFor($observations[4]), 'glucose has no vitals column');
+        $this->assertSame('mg/dL', $observations[4]->unit);
+    }
+
+    public function testAVitalSignInAUnitThatCannotBeConvertedStaysAnObservation(): void
+    {
+        $observations = ObservationExtractor::extract(self::homeVitals(), [
+            'item' => [['linkId' => 'weight', 'answer' => [['valueQuantity' => ['value' => 11, 'code' => '[stone_av]']]]]],
+        ]);
+
+        $this->assertCount(1, $observations);
+        $this->assertNull(VitalSignColumns::columnFor($observations[0]));
+    }
+
+    public function testEachAnswerIsIndexedInResponseOrderAcrossRepeatedGroups(): void
+    {
+        $questionnaire = [
+            'extension' => [self::flag(true)],
+            'item' => [['linkId' => 'visit', 'type' => 'group', 'repeats' => true, 'item' => [
+                ['linkId' => 'pain', 'type' => 'integer', 'code' => [self::loinc('72514-3')]],
+            ]]],
+        ];
+        $response = ['item' => [
+            ['linkId' => 'visit', 'item' => [['linkId' => 'pain', 'answer' => [['valueInteger' => 4]]]]],
+            ['linkId' => 'visit', 'item' => [['linkId' => 'pain', 'answer' => [['valueInteger' => 0]]]]],
+        ]];
+
+        $observations = ObservationExtractor::extract($questionnaire, $response);
+
+        $this->assertSame([[0, '4'], [1, '0']], array_map(fn(ExtractedObservation $o): array => [$o->answerIndex, $o->value], $observations));
+    }
+
+    public function testTextIsRecordedOnlyFromAnItemFlaggedItselfAndYesNoIsCoded(): void
+    {
+        $questionnaire = [
+            'extension' => [self::flag(true)],
+            'item' => [
+                ['linkId' => 'smokes', 'type' => 'boolean', 'code' => [self::loinc('63581-3')]],
+                ['linkId' => 'inherited', 'type' => 'string', 'code' => [self::loinc('11111-1')]],
+                ['linkId' => 'own', 'type' => 'string', 'code' => [self::loinc('22222-2')], 'extension' => [self::flag(true)]],
+                ['linkId' => 'uncoded', 'type' => 'integer'],
+                ['linkId' => 'note', 'type' => 'display', 'code' => [self::loinc('33333-3')]],
+            ],
+        ];
+        $response = ['item' => [
+            ['linkId' => 'smokes', 'answer' => [['valueBoolean' => false]]],
+            ['linkId' => 'inherited', 'answer' => [['valueString' => 'not recorded']]],
+            ['linkId' => 'own', 'answer' => [['valueString' => 'recorded']]],
+            ['linkId' => 'uncoded', 'answer' => [['valueInteger' => 3]]],
+        ]];
+
+        $observations = ObservationExtractor::extract($questionnaire, $response);
+
+        $this->assertCount(2, $observations);
+        $this->assertSame([ExtractedValueType::Coding, 'LA32-8', 'No'], [$observations[0]->valueType, $observations[0]->value, $observations[0]->valueDisplay]);
+        $this->assertSame([ExtractedValueType::Text, 'recorded'], [$observations[1]->valueType, $observations[1]->value]);
+    }
+
+    /**
+     * @return array<array-key, mixed>
+     */
+    private static function homeVitals(): array
+    {
+        $quantity = static fn(string $linkId, string $type, string $code, string $unit): array => [
+            'linkId' => $linkId,
+            'type' => $type,
+            'code' => [self::loinc($code)],
+            'extension' => [['url' => ObservationExtractionRules::UNIT_URL, 'valueCoding' => ['system' => 'http://unitsofmeasure.org', 'code' => $unit]]],
+        ];
+
+        return [
+            'extension' => [self::flag(true), [
+                'url' => ObservationExtractionRules::CATEGORY_URL,
+                'valueCodeableConcept' => ['coding' => [['system' => 'http://terminology.hl7.org/CodeSystem/observation-category', 'code' => 'vital-signs']]],
+            ]],
+            'item' => [
+                ['linkId' => 'bp', 'type' => 'group', 'code' => [self::loinc('85354-9')], 'extension' => [self::flag(true)], 'item' => [
+                    $quantity('systolic', 'integer', '8480-6', 'mm[Hg]'),
+                    $quantity('diastolic', 'integer', '8462-4', 'mm[Hg]'),
+                ]],
+                $quantity('weight', 'quantity', '29463-7', 'kg'),
+                $quantity('temperature', 'decimal', '8310-5', 'Cel'),
+                $quantity('height', 'decimal', '8302-2', 'cm'),
+                $quantity('glucose', 'integer', '2339-0', 'mg/dL'),
+            ],
+        ];
+    }
+
+    /**
+     * @return array{url: string, valueBoolean: bool}
+     */
+    private static function flag(bool $on): array
+    {
+        return ['url' => ObservationExtractionRules::EXTRACT_URL, 'valueBoolean' => $on];
+    }
+
+    /**
+     * @return array{system: string, code: string}
+     */
+    private static function loinc(string $code): array
+    {
+        return ['system' => 'http://loinc.org', 'code' => $code];
+    }
+
+    /**
+     * @param list<ExtractedObservation> $observations
+     */
+    private static function byCode(array $observations, string $code): ExtractedObservation
+    {
+        foreach ($observations as $observation) {
+            if ($observation->rule->code === $code) {
+                return $observation;
+            }
+        }
+        self::fail('No observation with code ' . $code);
+    }
+
+    /**
+     * @return array<array-key, mixed>
+     */
+    private static function phq9(): array
+    {
+        return self::json('Questionnaire-phq-9-example.json');
+    }
+
+    /**
+     * @return array<array-key, mixed>
+     */
+    private static function phq9Response(): array
+    {
+        return self::json('QuestionnaireResponse-phq-9-example.json');
+    }
+
+    /**
+     * @return array<array-key, mixed>
+     */
+    private static function json(string $file): array
+    {
+        $decoded = json_decode((string) file_get_contents(self::DATA . $file), true);
+        self::assertIsArray($decoded);
+
+        return $decoded;
+    }
+}

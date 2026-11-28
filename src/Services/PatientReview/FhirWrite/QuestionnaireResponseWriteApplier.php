@@ -8,7 +8,8 @@
  * created under the issued id and with the patient, not the approver, as the one who answered.
  *
  * A response that names one of the patient's encounters, or that staff file under one when
- * approving, is also added to that encounter as a Questionnaire Assessment form.
+ * approving, is also added to that encounter as a Questionnaire Assessment form. The observations
+ * its Questionnaire asks for are recorded with it, in the same approval.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -27,6 +28,7 @@ use OpenEMR\Services\FHIR\FhirRelatedPersonService;
 use OpenEMR\Services\FHIR\QuestionnaireResponse\FhirQuestionnaireResponseFormService;
 use OpenEMR\Services\PatientReview\ReviewActor;
 use OpenEMR\Services\PatientReview\ReviewRequest;
+use OpenEMR\Services\Questionnaire\Observation\QuestionnaireObservationExtraction;
 
 final readonly class QuestionnaireResponseWriteApplier implements PatientWriteApplierInterface
 {
@@ -34,6 +36,7 @@ final readonly class QuestionnaireResponseWriteApplier implements PatientWriteAp
         private FhirQuestionnaireResponseFormService $service,
         private FhirRelatedPersonService $relatedPersons,
         private QuestionnaireResponseEncounterForm $encounterForm,
+        private QuestionnaireObservationExtraction $observations = new QuestionnaireObservationExtraction(),
     ) {
     }
 
@@ -62,8 +65,8 @@ final readonly class QuestionnaireResponseWriteApplier implements PatientWriteAp
     }
 
     /**
-     * Parses the held response and saves it under the request uuid, then adds it to its
-     * encounter, if it has one; any failure throws and nothing is written.
+     * Parses the held response and saves it under the request uuid, records its observations,
+     * then adds it to its encounter, if it has one; any failure throws and nothing is written.
      *
      * @return ?string "Filed in encounter <n>" when it was added to an encounter
      */
@@ -96,6 +99,7 @@ final readonly class QuestionnaireResponseWriteApplier implements PatientWriteAp
         if ($result->hasErrors()) {
             throw new \RuntimeException('The held QuestionnaireResponse could not be written to the chart');
         }
+        $this->observations->recordByResponseId($request->uuid, $request->pid, $reviewer->name);
         $saved = $result->getFirstDataResult();
         $encounter = is_array($saved) ? ($saved['encounter'] ?? null) : null;
         if (!is_int($encounter) || $encounter <= 0) {
