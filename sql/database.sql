@@ -13040,6 +13040,19 @@ CREATE TABLE `form_functional_cognitive_status` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `form_observation_sequence`
+--
+
+DROP TABLE IF EXISTS `form_observation_sequence`;
+CREATE TABLE `form_observation_sequence` (
+  `id` bigint(20) unsigned NOT NULL DEFAULT 0 COMMENT 'the last form_id given to an Observation form; one row'
+) ENGINE=InnoDB COMMENT='Hands out form_observation.form_id, through the ObservationFormIds service';
+
+INSERT INTO `form_observation_sequence` (`id`) VALUES (0);
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `form_observation`
 --
 

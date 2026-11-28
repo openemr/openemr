@@ -33,7 +33,8 @@ final readonly class VitalSignColumns
         '39156-5' => ['BMI', 'bmi'],
         '29463-7' => ['weight', 'mass'],
         '8302-2' => ['height', 'length'],
-        '8280-0' => ['waist_circ', 'length'],
+        // Not waist circumference (8280-0): FHIR reads no waist_circ from form_vitals, so it
+        // stays an observation, which FHIR does read.
         '9843-4' => ['head_circ', 'length'],
         '8310-5' => ['temperature', 'temperature'],
     ];

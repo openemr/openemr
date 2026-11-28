@@ -28,6 +28,7 @@ use OpenEMR\Common\Uuid\UuidMapping;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Services\CodeTypesService;
 use OpenEMR\Services\FHIR\Observation\FhirObservationVitalsService;
+use OpenEMR\Services\ObservationFormIds;
 
 final readonly class ObservationExtractionWriter
 {
@@ -38,6 +39,7 @@ final readonly class ObservationExtractionWriter
 
     public function __construct(
         private CodeTypesService $codeTypes = new CodeTypesService(),
+        private ObservationFormIds $formIds = new ObservationFormIds(),
     ) {
     }
 
@@ -134,7 +136,7 @@ final readonly class ObservationExtractionWriter
         $kept = [];
         foreach ($observations as $observation) {
             if ($formId === null) {
-                $formId = $this->nextFormId();
+                $formId = $this->formIds->next();
                 $this->addForm($response, $formId, self::OBSERVATION_FORMDIR, 'Observations from ' . $response->questionnaireName);
             }
             $this->saveWithMembers($response, $formId, $observation, null, $rowIds, $kept);
@@ -157,7 +159,9 @@ final readonly class ObservationExtractionWriter
     }
 
     /**
-     * Saves the observation and, under it, each of its members, at any depth.
+     * Saves the observation and, under it, each of its members, at any depth. A panel whose
+     * code system has no code type here is not saved, but its members still are, under the
+     * nearest panel that was.
      *
      * @param array<string, int> $rowIds existing row ids by key()
      * @param array<int, true> $kept the ids of the rows saved, added to
@@ -165,12 +169,11 @@ final readonly class ObservationExtractionWriter
     private function saveWithMembers(RecordedResponse $response, int $formId, ExtractedObservation $observation, ?int $parentId, array $rowIds, array &$kept): void
     {
         $id = $this->saveObservation($response, $formId, $observation, $parentId, $rowIds);
-        if ($id === null) {
-            return;
+        if ($id !== null) {
+            $kept[$id] = true;
         }
-        $kept[$id] = true;
         foreach ($observation->members as $member) {
-            $this->saveWithMembers($response, $formId, $member, $id, $rowIds, $kept);
+            $this->saveWithMembers($response, $formId, $member, $id ?? $parentId, $rowIds, $kept);
         }
     }
 
@@ -282,9 +285,11 @@ final readonly class ObservationExtractionWriter
         // Every column a vital sign can go in is set, so one no longer answered is cleared.
         $columns = [
             'date' => $response->authored,
-            'user' => $response->recordedBy,
+            // Who measured them, as for observations: the staff member who answered, or no one
+            // for a patient's answers, never the reviewer who accepted them.
+            'user' => $response->answeredBy ?? '',
             'groupname' => 'Default',
-            'authorized' => 1,
+            'authorized' => $response->answeredBy !== null ? 1 : 0,
             'activity' => 1,
         ];
         foreach (VitalSignColumns::all() as $column) {
@@ -339,19 +344,6 @@ final readonly class ObservationExtractionWriter
             'UPDATE `forms` SET `encounter` = ?, `deleted` = ? WHERE `formdir` = ? AND `form_id` = ? AND `pid` = ?',
             [$response->encounter, $hasRows ? 0 : 1, $formdir, $formId, $response->pid]
         );
-    }
-
-    /**
-     * An Observation form's id, which its rows share; the same choice the observation form makes.
-     */
-    private function nextFormId(): int
-    {
-        $max = QueryUtils::fetchSingleValue(
-            'SELECT GREATEST(COALESCE(MAX(`id`), 0), COALESCE(MAX(`form_id`), 0)) AS `largest` FROM `form_observation`',
-            'largest'
-        );
-
-        return (self::int($max) ?? 0) + 1;
     }
 
     private static function key(string $linkId, int $answerIndex): string

@@ -421,12 +421,7 @@ class ObservationService extends BaseService
      */
     public function getNextFormId(): int
     {
-        $getMaxid = QueryUtils::fetchSingleValue("SELECT MAX(id) as largestId FROM `form_observation`", 'largestId');
-        if ($getMaxid != null) {
-            return intval($getMaxid) + 1;
-        }
-
-        return 1;
+        return (new ObservationFormIds())->next();
     }
 
     /**

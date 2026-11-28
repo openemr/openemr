@@ -677,3 +677,12 @@ ALTER TABLE `form_vitals` ADD `questionnaire_response_id` bigint(21) DEFAULT NUL
 #IfNotIndex form_vitals questionnaire_response
 ALTER TABLE `form_vitals` ADD KEY `questionnaire_response` (`questionnaire_response_id`);
 #EndIf
+
+-- v_database 586: Observation form ids come from one sequence row, so two saves at once can no
+-- longer both take MAX + 1. It starts at the largest id or form_id already used.
+#IfNotTable form_observation_sequence
+CREATE TABLE `form_observation_sequence` (
+  `id` bigint(20) unsigned NOT NULL DEFAULT 0 COMMENT 'the last form_id given to an Observation form; one row'
+) ENGINE=InnoDB COMMENT='Hands out form_observation.form_id, through the ObservationFormIds service';
+INSERT INTO `form_observation_sequence` (`id`) SELECT GREATEST(COALESCE(MAX(`id`), 0), COALESCE(MAX(`form_id`), 0)) FROM `form_observation`;
+#EndIf

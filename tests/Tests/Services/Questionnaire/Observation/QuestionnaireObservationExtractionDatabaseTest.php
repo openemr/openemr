@@ -137,7 +137,9 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
                         ['url' => ObservationExtractionRules::UNIT_URL, 'valueCoding' => ['code' => 'kg']],
                     ]],
                 ]],
-                ['linkId' => 'outer', 'type' => 'group', 'code' => $loinc('85353-1'), 'extension' => [$flag], 'item' => [
+                // A panel in a local code system, which has no code type here: not stored, but
+                // what is under it still is.
+                ['linkId' => 'outer', 'type' => 'group', 'code' => [['system' => 'http://example.org/local-panels', 'code' => 'home']], 'extension' => [$flag], 'item' => [
                     ['linkId' => 'inner', 'type' => 'group', 'code' => $loinc('85354-9'), 'extension' => [$flag], 'item' => [
                         ['linkId' => 'glucose', 'type' => 'integer', 'code' => $loinc('2339-0')],
                     ]],
@@ -156,19 +158,20 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
 
         $count = QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
 
-        $this->assertSame(5, $count, 'one vital sign, the second weight, two panels and the glucose');
+        $this->assertSame(4, $count, 'one vital sign, the second weight, the inner panel and the glucose');
         $rows = array_column(QueryUtils::fetchRecords(
             'SELECT `id`, `ob_code`, `ob_value`, `ob_unit`, `parent_observation_id` FROM `form_observation` WHERE `questionnaire_response_id` = ?',
             [$responseId]
         ), null, 'ob_code');
-        $this->assertSame(['2339-0', '29463-7', '85353-1', '85354-9'], self::sorted(array_keys($rows)));
+        $this->assertSame(['2339-0', '29463-7', '85354-9'], self::sorted(array_keys($rows)));
         $this->assertSame(['71', 'kg'], [$rows['29463-7']['ob_value'], $rows['29463-7']['ob_unit']], 'the second weight is an observation');
-        $this->assertSame(self::text($rows['85353-1']['id']), self::text($rows['85354-9']['parent_observation_id']));
+        $this->assertNull($rows['85354-9']['parent_observation_id'], 'the panel it was under was not stored');
         $this->assertSame(self::text($rows['85354-9']['id']), self::text($rows['2339-0']['parent_observation_id']), 'the inner panel keeps its member');
 
-        $vitals = QueryUtils::querySingleRow('SELECT `uuid`, `weight` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', [$responseId]);
+        $vitals = QueryUtils::querySingleRow('SELECT `uuid`, `weight`, `user`, `authorized` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', [$responseId]);
         $this->assertIsArray($vitals);
         $this->assertEqualsWithDelta(154.323584, (float) self::text($vitals['weight']), 0.000001, 'the first weight is in Vitals');
+        $this->assertSame(['', '0'], [self::text($vitals['user']), self::text($vitals['authorized'])], 'a patient answered: no one is named, not the reviewer');
         $mapped = QueryUtils::fetchSingleValue(
             "SELECT COUNT(*) AS `mapped` FROM `uuid_mapping` WHERE `target_uuid` = ? AND `resource` = 'Observation' AND `resource_path` = ?",
             'mapped',
