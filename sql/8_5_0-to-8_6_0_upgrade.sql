@@ -533,6 +533,10 @@ ALTER TABLE `form_eye_refraction` ADD `CRODPRISM` varchar(255) NOT NULL DEFAULT 
 ALTER TABLE `form_eye_refraction` ADD `CROSPRISM` varchar(255) NOT NULL DEFAULT '';
 #EndIf
 
+#IfMissingColumn form_eye_refraction CTLBRANDOS
+ALTER TABLE `form_eye_refraction` ADD `CTLBRANDOS` varchar(50) DEFAULT NULL;
+#EndIf
+
 #IfMissingColumn form_eye_biometrics BPDD
 ALTER TABLE `form_eye_biometrics` ADD `BPDD` varchar(20) NOT NULL DEFAULT '';
 #EndIf

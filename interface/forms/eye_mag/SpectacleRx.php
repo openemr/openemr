@@ -375,6 +375,9 @@ $CTLMANUFACTUREROS = '';
 $CTLSUPPLIEROD = '';
 $CTLSUPPLIEROS = '';
 $insert_this_id = null;
+// The print/save-PDF pass renders a plain-text copy of the lens options below;
+// the interactive dialog keeps its editable selects and checkboxes.
+$isPdfRequest = (string) (CurrentRequest::get()->request->get('save_pdf', CurrentRequest::get()->query->get('save_pdf')) ?? '') === '1';
 
 // Parsed once here; $REFTYPE stays a string because the form posts it back verbatim.
 // Anything that is not a string (REFTYPE[]=W) is treated as absent rather than
@@ -686,8 +689,8 @@ if ($refType !== null) {
             $CTLMANUFACTUREROS  = getListItemTitle('CTLManufacturer', $data[$prefix . 'MANUFACTUREROS']);
             $CTLSUPPLIEROD      = getListItemTitle('CTLSupplier', $data[$prefix . 'SUPPLIEROD']);
             $CTLSUPPLIEROS      = getListItemTitle('CTLSupplier', $data[$prefix . 'SUPPLIEROS']);
-            $CTLBRANDOD         = getListItemTitle('CTLBrand', $data[$prefix . 'BRANDOD']);
-            $CTLBRANDOS         = getListItemTitle('CTLBrand', $data[$prefix . 'BRANDOS']);
+            $CTLBRANDOD         = getListItemTitle('CTLBrand', $data[$prefix . 'BRANDOD'] ?? '');
+            $CTLBRANDOS         = getListItemTitle('CTLBrand', $data[$prefix . 'BRANDOS'] ?? '');
         }
     }
 
@@ -1817,13 +1820,39 @@ if ($refType?->isContactLens()) {
                                 // treatments only when indicated. Screen editing kept.
                                 $matPrint = trim(EyeFormData::text($LENS_MATERIAL)) !== '';
                                 $treatPrint = false;
+                                $treatTitles = [];
                                 foreach (explode('|', EyeFormData::text($LENS_TREATMENTS)) as $treatOne) {
-                                    if (trim($treatOne) !== '') {
-                                        $treatPrint = true;
-                                        break;
+                                    $treatOne = trim($treatOne);
+                                    if ($treatOne === '') {
+                                        continue;
                                     }
+                                    $treatPrint = true;
+                                    $treatTitle = getListItemTitle('Eye_Lens_Treatments', $treatOne);
+                                    $treatTitles[] = ($treatTitle !== '' && $treatTitle !== null) ? $treatTitle : $treatOne;
+                                }
+                                $matTitle = getListItemTitle('Eye_Lens_Material', $LENS_MATERIAL);
+                                if ($matTitle === '' || $matTitle === null) {
+                                    $matTitle = $LENS_MATERIAL;
                                 }
                                 ?>
+                                <?php if ($isPdfRequest) { ?>
+                                    <?php if ($matPrint) { ?>
+                                    <tr class="dispense_data" style="font-weight:bold;text-align:center;">
+                                        <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>"><?php echo xlt('Lens Material'); ?>:</td>
+                                    </tr>
+                                    <tr>
+                                        <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>" style="text-align:center;"><?php echo text($matTitle); ?></td>
+                                    </tr>
+                                    <?php } ?>
+                                    <?php if ($treatPrint) { ?>
+                                    <tr style="font-weight:bold;text-align:center;">
+                                        <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>"><?php echo xlt('Lens Treatments'); ?>:</td>
+                                    </tr>
+                                    <tr>
+                                        <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>" style="text-align:center;"><?php echo text(implode(', ', $treatTitles)); ?></td>
+                                    </tr>
+                                    <?php } ?>
+                                <?php } else { ?>
                                 <tr class="dispense_data<?php echo $matPrint ? '' : ' no-print'; ?>" style="font-weight:bold;text-align:center;">
                                     <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>"><?php echo xlt('Lens Material'); ?>:</td>
                                 </tr>
@@ -1846,6 +1875,7 @@ if ($refType?->isContactLens()) {
                                         </div>
                                     </td>
                                 </tr>
+                                <?php } ?>
                             </table>&nbsp;<br/><br/><br/>
                             <?php
                     } else {
