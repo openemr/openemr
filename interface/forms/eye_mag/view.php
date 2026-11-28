@@ -5086,7 +5086,8 @@ if ($adjustedLabel !== '') {
             // AI-generated code (GitHub Copilot) - Refactored to use URLSearchParams
             const searchParams = new URLSearchParams({
                 search_term: term,
-                codetype: <?php echo js_escape(collect_codetypes("medical_problem", "csv")); ?>
+                codetype: <?php echo js_escape(collect_codetypes("medical_problem", "csv")); ?>,
+                default: 'ICD10'
             });
             dlgopen('<?php echo OEGlobalsBag::getInstance()->get('rootdir') ?>/patient_file/encounter/find_code_popup.php?' + searchParams.toString(), '_blank', 600, 400,'', <?php echo xlj('Code Search'); ?>);
                             <?php
@@ -5095,7 +5096,8 @@ if ($adjustedLabel !== '') {
                         // AI-generated code (GitHub Copilot) - Refactored to use URLSearchParams
                         const searchParams = new URLSearchParams({
                             search_term: term,
-                            codetype: <?php echo js_escape(collect_codetypes("diagnosis", "csv")); ?>
+                            codetype: <?php echo js_escape(collect_codetypes("diagnosis", "csv")); ?>,
+                            default: 'ICD10'
                         });
                         dlgopen('<?php echo OEGlobalsBag::getInstance()->get('rootdir') ?>/patient_file/encounter/find_code_popup.php?' + searchParams.toString(), '_blank', 600, 400, '', <?php echo xlj('Code Search'); ?>);
                             <?php

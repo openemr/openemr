@@ -1202,8 +1202,13 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
     }
 
     if (($_REQUEST['action'] ?? '') == 'code_PMSFH') {
+        $parts = array_map(
+            static fn($part) => eye_mag_normalize_code_string($part),
+            explode(';', EyeFormData::text($_POST['code'] ?? ''))
+        );
+        $diagnosis = implode(';', array_filter($parts, static fn($part) => $part !== ''));
         $query = "UPDATE lists SET diagnosis = ? WHERE id = ?";
-        sqlStatement($query, [$_POST['code'], $_POST['issue']]);
+        sqlStatement($query, [$diagnosis, $_POST['issue']]);
         exit;
     }
 
@@ -1247,6 +1252,17 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             // Same code row, price, units, NDC and modifier the fee sheet would use for this code.
                     $codeType = is_string($item['codetype'] ?? null) ? $item['codetype'] : '';
                     $code = is_string($item['code'] ?? null) ? $item['code'] : '';
+                    $codedesc = is_string($item['codedesc'] ?? null) ? $item['codedesc'] : '';
+                    $resolvedType = eye_mag_resolve_code_type($codeType, $code, $codedesc);
+                    if ($resolvedType !== $codeType) {
+                        $codeType = $resolvedType;
+                        $item['codetype'] = $codeType;
+                        $item['codetext'] = preg_replace(
+                            '/^VALUESET:/i',
+                            $codeType . ':',
+                            is_string($item['codetext'] ?? null) ? $item['codetext'] : ''
+                        );
+                    }
                     $ndc_info = '';
                     $patientId = filter_var($pid, FILTER_VALIDATE_INT);
                     $charge = is_int($patientId) ? (new FeeSheetChargeLookup())->find($codeType, $code, $patientId) : null;

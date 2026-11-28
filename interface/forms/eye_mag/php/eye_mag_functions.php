@@ -773,6 +773,70 @@ function send_json_values($PMSFH = ""): void
 }
 
 /**
+ * Resolve a code saved with the CQM VALUESET code type to the code set that owns it.
+ *
+ * The code finder searches several diagnosis code sets at once. Some popup
+ * versions label every result in a mixed search VALUESET, but billing must use
+ * the owning code type (ICD10, SNOMED, etc.). Older issues saved that way are
+ * normalized here when Eye Form reads them, instead of putting "VALUESET" rows
+ * on the fee sheet.
+ *
+ * @param string $codetype Code type stored with the code.
+ * @param string $code Billing code.
+ * @param string $codedesc Description saved with the code, used to prefer an exact match.
+ * @return string The owning code type, or the original type when it cannot be resolved.
+ */
+function eye_mag_resolve_code_type($codetype, $code, $codedesc = '')
+{
+    $codetype = trim((string) $codetype);
+    $code = trim((string) $code);
+    if ($codetype === '' || stripos($codetype, 'VALUESET') === false || $code === '') {
+        return $codetype;
+    }
+
+    global $code_types;
+    if (!is_array($code_types)) {
+        return $codetype;
+    }
+
+    $candidates = [];
+    foreach ($code_types as $type => $meta) {
+        if (empty($meta['active']) || $type === 'VALUESET' || $type === 'OID') {
+            continue;
+        }
+        $description = trim(lookup_code_descriptions($type . ':' . $code));
+        if ($description !== '') {
+            $candidates[] = ['type' => $type, 'description' => $description];
+        }
+    }
+
+    $wanted = trim((string) $codedesc);
+    if ($wanted !== '') {
+        foreach ($candidates as $candidate) {
+            if (strcasecmp($candidate['description'], $wanted) === 0) {
+                return $candidate['type'];
+            }
+        }
+    }
+
+    return $candidates[0]['type'] ?? $codetype;
+}
+
+/**
+ * Normalize a single "type:code" saved by an older Eye Form code search.
+ */
+function eye_mag_normalize_code_string($value, $codedesc = '')
+{
+    $value = trim((string) $value);
+    if ($value === '' || !str_contains($value, ':')) {
+        return $value;
+    }
+    [$codetype, $code] = explode(':', $value, 2);
+    $resolved = eye_mag_resolve_code_type($codetype, $code, $codedesc);
+    return $resolved === $codetype ? $value : $resolved . ':' . $code;
+}
+
+/**
  *  This function builds the complete PMSFH array for a given patient, including the ROS for this encounter.
  *
  *  It returns the PMSFH array to be used to display it anyway you like.
@@ -825,7 +889,13 @@ function build_PMSFH($pid): array
                 foreach ($diags as $diag) {
                     $codedesc = lookup_code_descriptions($diag);
                     if (str_contains($diag, ':')) {
-                        [$codetype, $code] = explode(':', $diag);
+                        [$codetype, $code] = explode(':', $diag, 2);
+                        $resolvedType = eye_mag_resolve_code_type($codetype, $code, $codedesc);
+                        if ($resolvedType !== $codetype) {
+                            $codetype = $resolvedType;
+                            $diag = $codetype . ':' . $code;
+                            $codedesc = lookup_code_descriptions($diag);
+                        }
                     }
                     $order   = ["\r\n", "\n","\r"];
                     $codedesc = str_replace($order, '', $codedesc);
@@ -2602,9 +2672,14 @@ function build_IMPPLAN_items($pid, $form_id)
         $IMPPLAN_items[$i]['id'] = $frow['id'];
         $IMPPLAN_items[$i]['title'] = $frow['title'];
         $IMPPLAN_items[$i]['code'] = $frow['code'];
-        $IMPPLAN_items[$i]['codetype'] = $frow['codetype'];
+        $resolvedType = eye_mag_resolve_code_type($frow['codetype'] ?? '', $frow['code'] ?? '', $frow['codedesc'] ?? '');
+        $IMPPLAN_items[$i]['codetype'] = $resolvedType;
         $IMPPLAN_items[$i]['codedesc'] = $frow['codedesc'];
-        $IMPPLAN_items[$i]['codetext'] = $frow['codetext'];
+        $codetext = (string) ($frow['codetext'] ?? '');
+        if ($resolvedType !== ($frow['codetype'] ?? '')) {
+            $codetext = preg_replace('/^VALUESET:/i', $resolvedType . ':', $codetext);
+        }
+        $IMPPLAN_items[$i]['codetext'] = $codetext;
         $IMPPLAN_items[$i]['plan'] = $frow['plan'];
         $IMPPLAN_items[$i]['PMSFH_link'] = $frow['PMSFH_link'];
         $IMPPLAN_items[$i]['IMPPLAN_order'] = $frow['IMPPLAN_order'];
