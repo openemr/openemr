@@ -240,6 +240,31 @@
   }
 }
 
+// Kiosk mode: the board fills the screen, on the page's background rather than the browser's
+// black.
+#flb_table:fullscreen {
+  overflow-y: auto;
+  background-color: var(--body-bg, var(--white));
+}
+
+// Kiosk mode: the way out, in the bottom left corner (toasts use the bottom right), faint while
+// nobody is using the screen.
+.flb-kiosk-exit {
+  position: fixed;
+  bottom: 0.75rem;
+  left: 0.75rem;
+  z-index: 1070;
+  transition: opacity 0.5s;
+
+  &.flb-kiosk-idle {
+    opacity: 0.15;
+  }
+
+  &:focus-visible {
+    opacity: 1;
+  }
+}
+
 .flb-toasts {
   position: fixed;
   right: 1rem;

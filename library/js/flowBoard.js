@@ -12,13 +12,14 @@
  *   says so, with Clear filters when filters hide every row;
  * - messages show as toasts;
  * - the toolbar's buttons show or hide the filters, refresh, print and start kiosk mode, and
- *   Settings opens a box of where a patient opens, saved as it changes.
+ *   Settings opens a box of where a patient opens, saved as it changes;
+ * - in kiosk mode, an Exit kiosk button in the corner, faint until the pointer moves.
  *
  * window.flowBoardConfig (templates/patient_tracker/flow_board_script.html.twig):
  * { url, csrfToken, dateFormat, today (Y-m-d), firstDayOfWeek (0-6, 0 Sunday),
  *   settingsUrl, openPatientSettings: { newTab, newWindow } (user setting names),
  *   menus: { status: [{id, title}], room: [...] },
- *   text: { menuLabel: { status, room }, failed, redrawFailed, loadFailed, retry, close,
+ *   text: { menuLabel: { status, room }, failed, redrawFailed, loadFailed, retry, close, exitKiosk,
  *   noneMatch, noneForDates, clearFilters } }
  *
  * @package   OpenEMR
@@ -711,6 +712,63 @@ function flowBoardRedrawChoice(select) {
         });
     };
 
+    // Kiosk mode shows the board full screen, where the toolbar isn't; this button leaves it.
+    // On a display nobody is using it fades, and shows again when the pointer moves or the
+    // screen is touched.
+    var kioskIdleTimer = null;
+
+    function kioskButton() {
+        var host = document.fullscreenElement;
+        var button = document.querySelector('.flb-kiosk-exit');
+        if (!host) {
+            if (button) {
+                button.remove();
+            }
+            return;
+        }
+        if (button && host.contains(button)) {
+            return;
+        }
+        if (button) {
+            button.remove();
+        }
+        var label = config().text.exitKiosk || '';
+        button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn btn-dark btn-sm flb-kiosk-exit';
+        button.title = label;
+        button.setAttribute('aria-label', label);
+        var icon = document.createElement('i');
+        icon.className = 'fa fa-compress mr-1';
+        icon.setAttribute('aria-hidden', 'true');
+        button.appendChild(icon);
+        button.appendChild(document.createTextNode(label));
+        button.addEventListener('click', function () {
+            if (document.exitFullscreen) {
+                document.exitFullscreen();
+            }
+        });
+        host.appendChild(button);
+        wakeKioskButton();
+    }
+
+    function wakeKioskButton() {
+        var button = document.querySelector('.flb-kiosk-exit');
+        if (!button) {
+            return;
+        }
+        button.classList.remove('flb-kiosk-idle');
+        window.clearTimeout(kioskIdleTimer);
+        kioskIdleTimer = window.setTimeout(function () {
+            button.classList.add('flb-kiosk-idle');
+        }, 3000);
+    }
+
+    document.addEventListener('fullscreenchange', kioskButton);
+    ['mousemove', 'touchstart', 'keydown'].forEach(function (type) {
+        document.addEventListener(type, wakeKioskButton, { passive: true });
+    });
+
     var shownRows = null;
     var lastBody = null;
 
@@ -724,6 +782,8 @@ function flowBoardRedrawChoice(select) {
             return;
         }
         flowBoardMarkRepeats(root);
+        // A redraw in kiosk mode replaces the board, and the button with it.
+        kioskButton();
         var body = root.querySelector('tbody');
         if (body && body !== lastBody) {
             // A new table: flash what changed since the last one.

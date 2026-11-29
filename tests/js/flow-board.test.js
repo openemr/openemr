@@ -461,3 +461,56 @@ describe('the Settings box', () => {
         ]);
     });
 });
+
+describe('the Exit kiosk button', () => {
+    let fullscreen = null;
+
+    beforeAll(() => {
+        Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => fullscreen });
+        document.exitFullscreen = jest.fn(() => {
+            fullscreen = null;
+            document.dispatchEvent(new Event('fullscreenchange'));
+            return Promise.resolve();
+        });
+    });
+
+    afterAll(() => {
+        delete document.fullscreenElement;
+        delete document.exitFullscreen;
+    });
+
+    beforeEach(() => {
+        window.flowBoardConfig = { text: { exitKiosk: 'Exit kiosk' } };
+        document.body.innerHTML = '<div id="flb_table"><table><tbody><tr><td>Row</td></tr></tbody></table></div>';
+    });
+
+    function button() {
+        return document.querySelector('.flb-kiosk-exit');
+    }
+
+    test('shows in kiosk mode, survives a redraw, fades when idle, and leaves kiosk mode', () => {
+        jest.useFakeTimers();
+        try {
+            const board = document.getElementById('flb_table');
+            fullscreen = board;
+            document.dispatchEvent(new Event('fullscreenchange'));
+            expect(board.contains(button())).toBe(true);
+            expect(button().getAttribute('aria-label')).toBe('Exit kiosk');
+
+            board.innerHTML = '<table><tbody><tr><td>New row</td></tr></tbody></table>';
+            window.flowBoardRedrawn(board);
+            expect(board.contains(button())).toBe(true);
+
+            jest.advanceTimersByTime(3000);
+            expect(button().classList.contains('flb-kiosk-idle')).toBe(true);
+            document.dispatchEvent(new MouseEvent('mousemove'));
+            expect(button().classList.contains('flb-kiosk-idle')).toBe(false);
+
+            button().click();
+            expect(document.exitFullscreen).toHaveBeenCalled();
+            expect(button()).toBeNull();
+        } finally {
+            jest.useRealTimers();
+        }
+    });
+});
