@@ -4488,6 +4488,20 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday', mixed $currentDate =
                     }
                     if (iopTimeAxisMin >= iopTimeAxisMax) { iopTimeAxisMax = iopTimeAxisMin + 60; }
 
+                    // Keep the latest visit's readings off the right edge. Use a
+                    // share of the whole date span so the gap stays visible even
+                    // when an old visit makes the scale span many years.
+                    var iopDatePaddingMs = 5 * 24 * 60 * 60 * 1000;
+                    if (iopDateXValues.length > 1) {
+                        iopDatePaddingMs = Math.max(
+                            iopDatePaddingMs,
+                            (iopDateXValues[iopDateXValues.length - 1] - iopDateXValues[0]) * 0.04
+                        );
+                    }
+                    var iopDateMax = iopDateXValues.length
+                        ? iopDateXValues[iopDateXValues.length - 1] + iopDatePaddingMs
+                        : undefined;
+
                     var config_byhour = {
                         type: 'line',
                         data: {
@@ -4755,6 +4769,11 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday', mixed $currentDate =
                                 }
                             },
                             responsive: true,
+                            layout: {
+                                padding: {
+                                    right: 12
+                                }
+                            },
                             tooltips: {
                                 enabled: true
                             },
@@ -4762,7 +4781,7 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday', mixed $currentDate =
                                 x: {
                                     type: 'time',
                                     min: iopDateXValues.length ? iopDateXValues[0] : undefined,
-                                    max: iopDateXValues.length ? iopDateXValues[iopDateXValues.length - 1] : undefined,
+                                    max: iopDateMax,
                                     bounds: 'ticks',
                                     time: {
                                         unit: 'day',
