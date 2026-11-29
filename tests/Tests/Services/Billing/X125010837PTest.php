@@ -18,6 +18,7 @@ namespace OpenEMR\Tests\Services\Billing;
 
 use OpenEMR\Billing\X125010837P;
 use OpenEMR\Common\Database\QueryUtils;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class X125010837PTest extends TestCase
@@ -313,9 +314,10 @@ class X125010837PTest extends TestCase
         $this->assertSame([], array_filter($segments, static fn(string $s): bool => str_starts_with($s, 'REF*EW')));
     }
 
-    public function testAClaimSendsTheBillingFacilitysCliaNumberToAMedicarePayer(): void
+    public function testALabClaimSendsTheBillingFacilitysCliaNumberToAMedicarePayer(): void
     {
         $this->setTheFacilitysCliaNumber(' 05D0123456 ');
+        $this->setTheClaimsCode('80053');
 
         [$segments, $edicount] = $this->generate();
 
@@ -326,7 +328,7 @@ class X125010837PTest extends TestCase
         $this->assertLessThan($this->position($segments, 'HI*'), $this->position($segments, 'REF*X4*'));
     }
 
-    public function testAClaimSendsTheBillingFacilitysCliaNumberToAPayerThatIsNotMedicare(): void
+    public function testALabClaimSendsTheBillingFacilitysCliaNumberToAPayerThatIsNotMedicare(): void
     {
         // Insurance type 6 (Blue Cross Blue Shield) is not Medicare Part B (type 2).
         QueryUtils::sqlStatementThrowException(
@@ -334,6 +336,7 @@ class X125010837PTest extends TestCase
             [self::PRIMARY, self::SECONDARY]
         );
         $this->setTheFacilitysCliaNumber('05D0123456');
+        $this->setTheClaimsCode('80053');
 
         [$segments, $edicount] = $this->generate();
 
@@ -341,17 +344,66 @@ class X125010837PTest extends TestCase
         $this->assertSame([['REF', 'X4', '05D0123456']], $this->elements($segments, 'REF*X4'));
     }
 
-    public function testAClaimFromAFacilityWithNoCliaNumberSendsNone(): void
+    public function testAClaimWithNoLabServiceSendsNoCliaNumber(): void
     {
-        QueryUtils::sqlStatementThrowException(
-            'UPDATE insurance_companies SET ins_type_code = 6 WHERE id IN (?, ?)',
-            [self::PRIMARY, self::SECONDARY]
-        );
+        // The fixture claim bills 99213, an office visit.
+        $this->setTheFacilitysCliaNumber('05D0123456');
 
         [$segments, $edicount] = $this->generate();
 
         $this->assertTransactionIsWellFormed($segments, $edicount);
         $this->assertSame([], array_filter($segments, static fn(string $s): bool => str_starts_with($s, 'REF*X4')));
+    }
+
+    #[DataProvider('laboratoryCodes')]
+    public function testTheCliaNumberFollowsTheLaboratoryCodeRange(string $code, bool $isLab): void
+    {
+        $this->setTheFacilitysCliaNumber('05D0123456');
+        $this->setTheClaimsCode($code);
+
+        [$segments, $edicount] = $this->generate();
+
+        $this->assertTransactionIsWellFormed($segments, $edicount);
+        $expected = $isLab ? [['REF', 'X4', '05D0123456']] : [];
+        $this->assertSame($expected, $this->elements($segments, 'REF*X4'));
+    }
+
+    /**
+     * @return array<string, array{string, bool}>
+     */
+    public static function laboratoryCodes(): array
+    {
+        return [
+            'first laboratory code' => ['80047', true],
+            'last laboratory code' => ['89398', true],
+            'just before the range' => ['80046', false],
+            'just after the range' => ['89399', false],
+            'a PLA code' => ['0001U', true],
+            'a PLA code in lower case' => ['0123u', true],
+            'a mammogram' => ['77067', false],
+        ];
+    }
+
+    public function testALabClaimFromAFacilityWithNoCliaNumberSendsNone(): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE insurance_companies SET ins_type_code = 6 WHERE id IN (?, ?)',
+            [self::PRIMARY, self::SECONDARY]
+        );
+        $this->setTheClaimsCode('80053');
+
+        [$segments, $edicount] = $this->generate();
+
+        $this->assertTransactionIsWellFormed($segments, $edicount);
+        $this->assertSame([], array_filter($segments, static fn(string $s): bool => str_starts_with($s, 'REF*X4')));
+    }
+
+    private function setTheClaimsCode(string $code): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            "UPDATE billing SET code = ? WHERE pid = ? AND encounter = ? AND code = '99213'",
+            [$code, self::PID, self::ENC]
+        );
     }
 
     private function setTheFacilitysCliaNumber(string $number): void

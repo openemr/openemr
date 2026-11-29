@@ -895,9 +895,9 @@ class X125010837P
                 "~\n";
         }
 
-        if ($claim->cliaCode()) {
-            // The billing facility's CLIA certificate number. Required by Medicare when in-house labs are done, and
-            // asked for by other payers for laboratory services too, so it is sent whatever the payer's type.
+        if ($claim->cliaCode() && $claim->hasLabService()) {
+            // The billing facility's CLIA certificate number. The 837P guide asks for it on claims that bill a
+            // CLIA-covered laboratory service, for any payer type, and not on other claims.
             ++$edicount;
             $out .= "REF" .     // Clinical Laboratory Improvement Amendment Number
                 "*" . "X4" .

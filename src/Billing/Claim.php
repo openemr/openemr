@@ -33,6 +33,9 @@ class Claim
     public const NOC_CODES = ['J3301']; // not otherwise classified HCPCS/CPT
     /** Mammography and breast tomosynthesis: the exams done under an FDA (MQSA) certificate. */
     public const MAMMOGRAPHY_CODES = ['77061', '77062', '77063', '77065', '77066', '77067', 'G0279'];
+    /** Laboratory services: the CPT pathology and laboratory section, 80047 to 89398 (the PLA codes are four digits and a "U"). */
+    public const LAB_CPT_FIRST = 80047;
+    public const LAB_CPT_LAST = 89398;
 
     public $procs;             // array of procedure rows from billing table
     public $diags;             // array of icd codes from billing table
@@ -792,6 +795,33 @@ class Claim
         }
         // Trimmed after cleaning: a value of only characters X12 does not allow leaves nothing to send.
         return trim((string) $this->x12Clean($number));
+    }
+
+    /**
+     * Whether a service line is a laboratory service: a CPT code from 80047 to 89398, or a proprietary
+     * laboratory analyses (PLA) code (four digits and a "U"). The 837P only wants the billing facility's
+     * CLIA number (loop 2300 REF*X4) on a claim that bills a CLIA-covered laboratory service.
+     */
+    public function hasLabService(): bool
+    {
+        $procs = $this->procs;
+        if (!is_array($procs)) {
+            return false;
+        }
+        foreach ($procs as $proc) {
+            $code = is_array($proc) ? ($proc['code'] ?? '') : '';
+            if (!is_string($code)) {
+                continue;
+            }
+            $code = strtoupper(trim($code));
+            if (preg_match('/^\d{4}U$/', $code) === 1) {
+                return true;
+            }
+            if (preg_match('/^\d{5}$/', $code) === 1 && (int) $code >= self::LAB_CPT_FIRST && (int) $code <= self::LAB_CPT_LAST) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
