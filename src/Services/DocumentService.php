@@ -54,6 +54,9 @@ class DocumentService extends BaseService
         $docPathParts = explode("/", (string) $path);
 
         unset($docPathParts[0]);
+        if ($docPathParts === []) {
+            return false;
+        }
 
         $categoriesSql  = "  SELECT parent, id";
         $categoriesSql .= "    FROM categories";
@@ -63,6 +66,9 @@ class DocumentService extends BaseService
         $isValidPath = true;
         foreach ($docPathParts as $index => $part) {
             $categoryResults = sqlQuery($categoriesSql, [str_replace("_", "", $part)]);
+            if (!is_array($categoryResults)) {
+                return false;
+            }
 
             if ($index === 1) {
                 $lastParent = $categoryResults["id"];
