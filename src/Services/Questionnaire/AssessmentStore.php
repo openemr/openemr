@@ -62,6 +62,15 @@ interface AssessmentStore
     public function savePatientResponse(int $pid, string $responseJson, ?string $responseId, string $questionnaireJson): array;
 
     /**
+     * Record the observations and vital signs the saved response's questionnaire asks for.
+     *
+     * @param int $responseId questionnaire_response.id
+     * @param string $recordedBy the username of the staff member who saved the answers
+     * @throws \RuntimeException when they cannot be recorded; the response stays saved
+     */
+    public function recordObservations(int $responseId, int $pid, string $recordedBy): void;
+
+    /**
      * The patient's UUID as a string, created first if the row has none; empty if it cannot be.
      */
     public function patientUuid(int $pid): string;

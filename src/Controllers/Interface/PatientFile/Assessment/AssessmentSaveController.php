@@ -107,12 +107,33 @@ final readonly class AssessmentSaveController
 
         $stamped = $this->processor->stampResponse($response, $this->store->patientUuid($this->pid));
 
-        return $this->store->savePatientResponse(
+        $saved = $this->store->savePatientResponse(
             $this->pid,
             json_encode($stamped, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
             $responseId !== '' ? $responseId : null,
             $questionnaireJson
         );
+        $this->recordObservations($saved['id']);
+
+        return $saved;
+    }
+
+    /**
+     * Staff saving answers accept them into the chart, so the observations the questionnaire
+     * asks for are recorded, as an encounter save records them.
+     */
+    private function recordObservations(?int $savedId): void
+    {
+        if ($savedId === null) {
+            return;
+        }
+        $user = $this->session->get('authUser');
+        try {
+            $this->store->recordObservations($savedId, $this->pid, is_string($user) ? $user : '');
+        } catch (\RuntimeException $e) {
+            // The answers are saved; what they record can be recorded again later.
+            $this->logger->error('Recording observations from a questionnaire response failed.', ['exception' => $e]);
+        }
     }
 
     /**

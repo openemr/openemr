@@ -112,6 +112,32 @@ class AssessmentSaveControllerTest extends TestCase
     }
 
     #[Test]
+    public function theSavedResponseRecordsItsObservationsAsTheSessionUser(): void
+    {
+        $this->session->set('authUser', 'nurse');
+
+        $this->controller()->dispatchAction($this->post([]));
+
+        $this->assertSame([['responseId' => 99, 'pid' => 7, 'recordedBy' => 'nurse']], $this->store->recorded);
+    }
+
+    /**
+     * The answers are kept when what they record cannot be: it can be recorded again later.
+     */
+    #[Test]
+    public function aFailedRecordingStillSavesTheResponse(): void
+    {
+        $this->store->recordingFails = true;
+
+        $response = $this->controller()->dispatchAction($this->post([]));
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(['success' => true, 'id' => 99, 'response_id' => 'qr-new', 'new' => true], self::body($response->getContent()));
+        $this->assertCount(1, $this->store->saved);
+        $this->assertSame([], $this->store->recorded);
+    }
+
+    #[Test]
     public function anUpdateKeepsTheQuestionnaireTheResponseWasSavedWith(): void
     {
         $response = $this->controller()->dispatchAction($this->post(['response_id' => 'qr-11']));
@@ -181,6 +207,7 @@ class AssessmentSaveControllerTest extends TestCase
         $this->assertSame(400, $response->getStatusCode());
         $this->assertSame(['success' => false, 'message' => $message], self::body($response->getContent()));
         $this->assertSame([], $this->store->saved);
+        $this->assertSame([], $this->store->recorded);
     }
 
     /**
