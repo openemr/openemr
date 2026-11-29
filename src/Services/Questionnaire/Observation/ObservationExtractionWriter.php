@@ -138,10 +138,6 @@ final readonly class ObservationExtractionWriter
 
         $kept = [];
         foreach ($observations as $observation) {
-            if ($formId === null) {
-                $formId = $this->formIds->next();
-                $this->addForm($response, $formId, self::OBSERVATION_FORMDIR, 'Observations from ' . $response->questionnaireName);
-            }
             $this->saveWithMembers($response, $formId, $observation, null, $rowIds, $kept);
         }
 
@@ -166,10 +162,11 @@ final readonly class ObservationExtractionWriter
      * code system has no code type here is not saved, but its members still are, under the
      * nearest panel that was.
      *
+     * @param ?int $formId the response's Observations form; created with the first row saved
      * @param array<string, int> $rowIds existing row ids by key()
      * @param array<int, true> $kept the ids of the rows saved, added to
      */
-    private function saveWithMembers(RecordedResponse $response, int $formId, ExtractedObservation $observation, ?int $parentId, array $rowIds, array &$kept): void
+    private function saveWithMembers(RecordedResponse $response, ?int &$formId, ExtractedObservation $observation, ?int $parentId, array $rowIds, array &$kept): void
     {
         $id = $this->saveObservation($response, $formId, $observation, $parentId, $rowIds);
         if ($id !== null) {
@@ -183,15 +180,21 @@ final readonly class ObservationExtractionWriter
     /**
      * Inserts or updates the observation's row.
      *
+     * @param ?int $formId the response's Observations form; created here when it has none yet, so
+     *     a response with nothing that can be stored gets no form
      * @param array<string, int> $rowIds existing row ids by key()
      * @return ?int the row id; null when the observation's code system has no code type here
      */
-    private function saveObservation(RecordedResponse $response, int $formId, ExtractedObservation $observation, ?int $parentId, array $rowIds): ?int
+    private function saveObservation(RecordedResponse $response, ?int &$formId, ExtractedObservation $observation, ?int $parentId, array $rowIds): ?int
     {
         $rule = $observation->rule;
         $codeType = $this->codeTypes->getCodeTypeForSystemUrl($rule->codeSystem);
         if ($codeType === null || $codeType === '') {
             return null;
+        }
+        if ($formId === null) {
+            $formId = $this->formIds->next();
+            $this->addForm($response, $formId, self::OBSERVATION_FORMDIR, 'Observations from ' . $response->questionnaireName);
         }
         [$value, $unit, $valueDescription] = $this->value($observation);
         $columns = [

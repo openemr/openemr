@@ -46,6 +46,9 @@ class ObservationControllerTest extends TestCase
     private MockObject $mockTwig;
     private MockObject $mockPatientService;
 
+    /** Whether the mocked service finds the requested form in the session's encounter */
+    private bool $formInEncounter = true;
+
     private ?string $globalWebrootBackup;
     private ?int $globalDateFormat;
     private ?Kernel $globalKernelBackup = null;
@@ -91,6 +94,8 @@ class ObservationControllerTest extends TestCase
         $this->mockFormService = $this->createMock(FormService::class);
         $this->mockTwig = $this->createMock(Environment::class);
         $this->mockPatientService = $this->createMock(PatientService::class);
+        $this->mockObservationService->method('isObservationFormInEncounter')
+            ->willReturnCallback(fn(int $formId, int $pid, int $encounter): bool => $this->formInEncounter && $pid === 123 && $encounter === 456);
 
         // Initialize controller with mocked dependencies
         $this->controller = new ObservationController(
@@ -498,6 +503,20 @@ class ObservationControllerTest extends TestCase
             ->willReturn($mockTemplate);
 
         $this->controller->processEnhancedFormSave($formId, $postData);
+    }
+
+    /**
+     * A form id from the request that is not one of the patient's Observation forms in the
+     * encounter is refused, so an observation can't join another form or take an id the
+     * allocator never issued.
+     */
+    public function testProcessEnhancedFormSaveRefusesAFormOutsideTheEncounter(): void
+    {
+        $this->formInEncounter = false;
+        $this->mockObservationService->expects($this->never())->method('saveObservation');
+
+        $this->expectExceptionMessage("Observation form 77 is not in this patient's encounter.");
+        $this->controller->processEnhancedFormSave(77, ['observation_id' => 0, 'code' => 'TEST001']);
     }
 
     /**

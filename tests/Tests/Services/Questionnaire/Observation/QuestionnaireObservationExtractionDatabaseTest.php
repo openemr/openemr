@@ -15,8 +15,10 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services\Questionnaire\Observation;
 
+use OpenEMR\BC\DatabaseConnectionOptions;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\ObservationService;
 use OpenEMR\Services\PatientService;
 use OpenEMR\Services\Questionnaire\Observation\ObservationExtractionRules;
@@ -183,6 +185,36 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
         $this->assertSame('1', self::text($mapped), 'FHIR can list the weight');
     }
 
+    public function testAResponseWithNothingThatCanBeStoredGetsNoForm(): void
+    {
+        $responseId = $this->response('completed', 0, []);
+        $questionnaire = [
+            'resourceType' => 'Questionnaire',
+            'extension' => [['url' => ObservationExtractionRules::EXTRACT_URL, 'valueBoolean' => true]],
+            'item' => [
+                // A local code system has no code type here, so the answer can't be stored.
+                ['linkId' => 'safety', 'type' => 'integer', 'code' => [['system' => 'http://example.org/local-scores', 'code' => 'safety']]],
+            ],
+        ];
+        $answers = ['resourceType' => 'QuestionnaireResponse', 'authored' => '2026-11-20T09:30:00Z', 'item' => [
+            ['linkId' => 'safety', 'answer' => [['valueInteger' => 3]]],
+        ]];
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE `questionnaire_response` SET `questionnaire` = ?, `questionnaire_response` = ? WHERE `id` = ?',
+            [json_encode($questionnaire), json_encode($answers), $responseId]
+        );
+
+        $this->assertSame(0, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')));
+
+        $this->assertSame([], $this->observations($responseId));
+        $forms = QueryUtils::fetchSingleValue(
+            "SELECT COUNT(*) AS `forms` FROM `forms` WHERE `pid` = ? AND `formdir` = 'observation'",
+            'forms',
+            [$this->pid]
+        );
+        $this->assertSame('0', self::text($forms), 'no Observations form, not even a deleted one');
+    }
+
     public function testAResponseNotCompletedRecordsNothing(): void
     {
         $responseId = $this->response('in-progress', 0, ['phq9-total' => 14]);
@@ -304,16 +336,31 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
      */
     private static function secondConnection(): \mysqli
     {
-        $conf = $GLOBALS['sqlconf'] ?? null;
-        self::assertIsArray($conf, 'database settings');
-        $other = new \mysqli(
-            self::text($conf['host'] ?? null),
-            self::text($conf['login'] ?? null),
-            self::text($conf['pass'] ?? null),
-            self::text($conf['dbase'] ?? null),
-            self::id($conf['port'] ?? null) ?? 3306
+        // The same settings OpenEMR's own connection uses, from the site's sqlconf.php.
+        $options = DatabaseConnectionOptions::forSite(OEGlobalsBag::getInstance()->getString('OE_SITE_DIR'));
+        $other = mysqli_init();
+        self::assertInstanceOf(\mysqli::class, $other, 'second connection');
+        $flags = 0;
+        if ($options->sslCaPath !== null) {
+            $other->ssl_set(
+                $options->sslClientCert['key'] ?? null,
+                $options->sslClientCert['cert'] ?? null,
+                $options->sslCaPath,
+                null,
+                null
+            );
+            $flags = MYSQLI_CLIENT_SSL;
+        }
+        $connected = $other->real_connect(
+            $options->host,
+            $options->user,
+            $options->password,
+            $options->dbname,
+            $options->port,
+            $options->unixSocket,
+            $flags
         );
-        self::assertSame(0, $other->connect_errno, 'second connection: ' . $other->connect_error);
+        self::assertTrue($connected, 'second connection: ' . $other->connect_error);
         self::assertTrue($other->query('SET SESSION innodb_lock_wait_timeout = 1'), 'lock wait timeout');
 
         return $other;

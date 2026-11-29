@@ -248,8 +248,10 @@ class ObservationService extends BaseService
         return $record;
     }
 
-    private function getReasonStatusDisplay($status): string
+    private function getReasonStatusDisplay(mixed $status): string
     {
+        // Rows recorded from questionnaire answers have no reason status (NULL).
+        $status = is_scalar($status) ? (string) $status : '';
         $this->reasonCodes ??= ReasonStatusCodes::getCodesWithDescriptions();
         return $this->reasonCodes[$status]['description'] ?? $status;
     }
@@ -415,6 +417,20 @@ class ObservationService extends BaseService
             $result->addData($this->createResultRecordFromDatabaseResult($record));
         }
         return $result;
+    }
+
+    /**
+     * Whether the form id is one of the patient's Observation forms in the encounter that is not
+     * deleted: the only form a saved observation may join. A new form's id comes from
+     * getNextFormId(), never from the caller.
+     */
+    public function isObservationFormInEncounter(int $formId, int $pid, int $encounter): bool
+    {
+        return QueryUtils::fetchSingleValue(
+            'SELECT `id` FROM `forms` WHERE `form_id` = ? AND `formdir` = ? AND `pid` = ? AND `encounter` = ? AND `deleted` = 0 LIMIT 1',
+            'id',
+            [$formId, self::FORM_DIR, $pid, $encounter]
+        ) !== null;
     }
 
     /**

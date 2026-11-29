@@ -289,6 +289,16 @@ class ObservationController
             // Extract main observation data
             $observationId = (int)($postData['observation_id'] ?? 0);
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
+            // A form id from the request must name one of this patient's Observation forms in
+            // this encounter; otherwise an observation could join another form, or reuse an id
+            // the allocator never issued. With none, saving starts a new form.
+            $sessionPid = $session->get('pid');
+            $sessionEncounter = $session->get('encounter');
+            $formIsAllowed = $formId <= 0 || (is_numeric($sessionPid) && is_numeric($sessionEncounter)
+                && $this->observationService?->isObservationFormInEncounter($formId, (int) $sessionPid, (int) $sessionEncounter) === true);
+            if (!$formIsAllowed) {
+                throw new \Exception("Observation form {$formId} is not in this patient's encounter.");
+            }
             if ($observationId > 0) {
                 $observation = $this->observationService->getObservationById($observationId, $session->get('pid'));
                 if (empty($observation)) {
