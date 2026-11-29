@@ -109,7 +109,10 @@ class RelatedPersonFhirApiTest extends TestCase
      */
     public function testSearchByPatientExcludesOtherPatientsPerson(): void
     {
-        $personBUuid = $this->seedRelatedPerson($this->resolvePatientUuid(1));
+        // PersonService rejects a person with the same first name, last name and birth date as
+        // an existing one, so patient B's person gets its own first name. It keeps the
+        // test-fixture- prefix so removeRelatedPersonFixtures() still deletes it.
+        $personBUuid = $this->seedRelatedPerson($this->resolvePatientUuid(1), self::GIVEN_NAME . '-B');
         $this->assertNotSame(
             $this->relatedPersonUuid,
             $personBUuid,
@@ -220,8 +223,9 @@ class RelatedPersonFhirApiTest extends TestCase
 
     /**
      * POSTs the related person fixture for the patient and returns the uuid it was given.
+     * A given name, when passed, replaces the fixture's.
      */
-    private function seedRelatedPerson(string $patientUuid): string
+    private function seedRelatedPerson(string $patientUuid, ?string $givenName = null): string
     {
         $fixtures = json_decode(
             (string) file_get_contents(__DIR__ . '/../Fixtures/FHIR/related-person.json'),
@@ -231,6 +235,13 @@ class RelatedPersonFhirApiTest extends TestCase
         $fixture = $fixtures[0];
         $this->assertIsArray($fixture);
         $fixture['patient'] = ['reference' => 'Patient/' . $patientUuid];
+        if ($givenName !== null) {
+            $fixture['name'] = [[
+                'use' => 'official',
+                'family' => self::FAMILY_NAME,
+                'given' => [$givenName],
+            ]];
+        }
         unset($fixture['id']);
         $body = [];
         foreach ($fixture as $key => $value) {
