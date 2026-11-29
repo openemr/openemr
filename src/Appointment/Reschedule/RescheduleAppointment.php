@@ -3,7 +3,7 @@
 /**
  * RescheduleAppointment
  *
- * What moving an appointment to another date needs to know about it.
+ * What moving an appointment to another date, or changing a line of it, needs to know about it.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -26,6 +26,9 @@ final readonly class RescheduleAppointment
      * @param bool $repeats     a repeating appointment (pc_recurrtype other than 0)
      * @param bool $hasCopies   one of several providers' copies, the others still there (pc_multiple)
      * @param bool $onVisitList a Visit List patient (pc_visit_list)
+     * @param string $startTime H:i
+     * @param int    $duration  seconds
+     * @param bool   $allDay    an all-day appointment (no start time to change)
      */
     public function __construct(
         public int $eventId,
@@ -35,6 +38,25 @@ final readonly class RescheduleAppointment
         public bool $repeats,
         public bool $hasCopies,
         public bool $onVisitList,
+        public string $startTime = '',
+        public int $duration = 0,
+        public bool $allDay = false,
+        public int $providerId = 0,
+        public int $facilityId = 0,
+        public int $categoryId = 0,
     ) {
+    }
+
+    /**
+     * The value a line of the hover box has now, as the box posts it.
+     */
+    public function current(ChangeField $field): string
+    {
+        return match ($field) {
+            ChangeField::Time => $this->startTime,
+            ChangeField::Provider => (string) $this->providerId,
+            ChangeField::Facility => (string) $this->facilityId,
+            ChangeField::Category => (string) $this->categoryId,
+        };
     }
 }

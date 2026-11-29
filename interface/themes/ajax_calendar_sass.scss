@@ -897,11 +897,62 @@ $side-calendar-date-padding: 0.3rem !default;
     display: none;
   }
 
+  // The heading: the chart icon, the name (which also opens the chart), and undo.
+  .pc-hover-header {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin: -0.125rem -0.25rem 0.375rem;
+  }
+
   .pc-hover-heading {
-    margin-bottom: 0.375rem;
+    flex: 1 1 auto;
+    min-width: 0;
     font-size: 0.9375rem;
     font-weight: 600;
     overflow-wrap: anywhere;
+  }
+
+  .pc-hover-heading-link {
+    padding: 0.125rem 0.25rem;
+    color: var(--primary);
+    text-align: left;
+    background: none;
+    border: 0;
+    border-radius: 0.375rem;
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  .pc-hover-icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 1.875rem;
+    height: 1.875rem;
+    padding: 0;
+    font-size: 1rem;
+    color: var(--gray);
+    background: none;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: background-color 0.12s, color 0.12s;
+
+    &:hover {
+      color: var(--primary);
+      background-color: rgb(0 0 0 / 6%);
+    }
+
+    &[data-pc-hover-action="patient"],
+    &[data-pc-hover-action="group"] {
+      font-size: 1.25rem;
+      color: var(--primary);
+    }
   }
 
   .pc-hover-fields {
@@ -925,53 +976,195 @@ $side-calendar-date-padding: 0.3rem !default;
     }
   }
 
+  // A line the box can change: the whole value is a button, with a pencil on hover.
+  .pc-hover-changeable {
+    align-items: center;
+  }
+
+  .pc-hover-value {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    width: calc(100% + 0.5rem);
+    margin: 0 -0.25rem;
+    padding: 0.0625rem 0.25rem;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    background: none;
+    border: 0;
+    border-radius: 0.3125rem;
+    cursor: pointer;
+    transition: background-color 0.12s;
+
+    .fa {
+      font-size: 0.6875rem;
+      color: var(--gray);
+      opacity: 0;
+      transition: opacity 0.12s;
+    }
+
+    &:hover,
+    &:focus-visible {
+      background-color: rgb(0 0 0 / 5%);
+
+      .fa {
+        opacity: 1;
+      }
+    }
+  }
+
   .pc-hover-note {
     margin-top: 0.25rem;
     font-style: italic;
     color: var(--gray);
   }
 
+  // Edit appointment on the left, Reschedule on the right.
   .pc-hover-actions {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.375rem;
-    margin-top: 0.625rem;
-  }
-
-  .pc-hover-reschedule {
-    margin-top: 0.5rem;
-    padding-top: 0.5rem;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    padding-top: 0.625rem;
     border-top: 1px solid rgb(0 0 0 / 8%);
   }
 
-  .pc-hover-reschedule-menu {
+  .pc-hover-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.3125rem 0.75rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.4;
+    white-space: nowrap;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background-color 0.12s, border-color 0.12s, box-shadow 0.12s, filter 0.12s;
+
+    &:focus-visible {
+      outline: 0;
+      box-shadow: 0 0 0 0.1875rem rgb(0 123 255 / 35%);
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.6;
+    }
+  }
+
+  .pc-hover-btn-primary {
+    color: var(--white);
+    background-color: var(--primary);
+    box-shadow: 0 0.0625rem 0.125rem rgb(0 0 0 / 15%);
+
+    &:hover:not(:disabled) {
+      filter: brightness(1.08);
+      box-shadow: 0 0.125rem 0.375rem rgb(0 0 0 / 20%);
+    }
+  }
+
+  .pc-hover-btn-secondary {
+    color: var(--dark);
+    background-color: var(--white);
+    border-color: rgb(0 0 0 / 15%);
+
+    &:hover:not(:disabled) {
+      background-color: rgb(0 0 0 / 4%);
+      border-color: rgb(0 0 0 / 25%);
+    }
+  }
+
+  // A list or picker in the box's place.
+  .pc-hover-panel-header {
+    padding-bottom: 0.375rem;
+    border-bottom: 1px solid rgb(0 0 0 / 8%);
+  }
+
+  .pc-hover-panel-title {
+    flex: 1 1 auto;
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  .pc-hover-menu {
     display: flex;
     flex-direction: column;
-    gap: 0.125rem;
+    gap: 0.0625rem;
+    max-height: 18rem;
+    overflow-y: auto;
   }
 
-  .pc-hover-reschedule-option {
+  .pc-hover-choice {
     display: flex;
-    justify-content: space-between;
-    gap: 1rem;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.375rem 0.5rem;
+    color: inherit;
+    font: inherit;
     text-align: left;
+    background: none;
+    border: 0;
+    border-radius: 0.375rem;
+    cursor: pointer;
+    transition: background-color 0.12s;
+
+    &:hover,
+    &:focus-visible {
+      background-color: rgb(0 0 0 / 5%);
+    }
+
+    &[hidden] {
+      display: none;
+    }
+
+    .fa {
+      color: var(--gray);
+    }
   }
 
-  .pc-hover-reschedule-date {
+  .pc-hover-choice-detail {
+    margin-inline-start: auto;
+    padding-inline-start: 1rem;
     color: var(--gray);
   }
 
-  .pc-hover-reschedule-question,
-  .pc-hover-reschedule-error {
+  .pc-hover-current {
+    font-weight: 600;
+    color: var(--primary);
+    cursor: default;
+
+    .fa {
+      color: var(--primary);
+    }
+  }
+
+  .pc-hover-search {
+    margin-bottom: 0.375rem;
+  }
+
+  .pc-hover-none {
+    padding: 0.375rem 0.5rem;
+    color: var(--gray);
+  }
+
+  .pc-hover-question,
+  .pc-hover-error {
+    padding: 0.25rem 0;
     overflow-wrap: anywhere;
   }
 
-  .pc-hover-reschedule-error {
+  .pc-hover-error {
     color: var(--danger);
   }
 
-  .pc-hover-reschedule-actions {
+  .pc-hover-panel-actions {
     display: flex;
+    justify-content: flex-end;
     gap: 0.375rem;
     margin-top: 0.5rem;
   }

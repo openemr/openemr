@@ -18,7 +18,9 @@
 
 require_once("../../globals.php");
 
+use OpenEMR\Appointment\Reschedule\AppointmentChange;
 use OpenEMR\Appointment\Reschedule\AppointmentReschedule;
+use OpenEMR\Appointment\Reschedule\LegacyChangeChoices;
 use OpenEMR\Appointment\Reschedule\LegacyRescheduleStore;
 use OpenEMR\Appointment\Reschedule\RescheduleEndpoint;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
@@ -33,14 +35,25 @@ require_once 'includes/pnAPI.php';
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
-// A move from the hover box's reschedule menu (library/js/calendarHoverCard.js).
-if (CurrentRequest::get()->request->has('pc_reschedule')) {
+// A move or a line change from the hover box (library/js/calendarHoverCard.js).
+if (CurrentRequest::get()->request->has('pc_reschedule') || CurrentRequest::get()->request->has('pc_change')) {
     if (!AclMain::aclCheckCore('patients', 'appt', '', ['write', 'wsome'])) {
         AccessDeniedHelper::deny('Calendar reschedule: patients/appt write required');
     }
     $rescheduleUser = $session->get('authUserID');
+    $rescheduleStore = new LegacyRescheduleStore(is_scalar($rescheduleUser) ? (string) $rescheduleUser : '');
+    $globals = OEGlobalsBag::getInstance();
+    // The user's own facilities when the calendar limits them, as it does below.
+    $limitFacilities = $session->get('userauthorized') != 1 && $globals->getBoolean('restrict_user_facility');
     (new RescheduleEndpoint(
-        new AppointmentReschedule(new LegacyRescheduleStore(is_scalar($rescheduleUser) ? (string) $rescheduleUser : '')),
+        new AppointmentReschedule($rescheduleStore),
+        new AppointmentChange($rescheduleStore, new LegacyChangeChoices(
+            $globals->getInt('time_display_format') === 1,
+            $globals->getInt('schedule_start'),
+            $globals->getInt('schedule_end'),
+            $globals->getInt('calendar_interval'),
+            $limitFacilities && is_numeric($rescheduleUser) ? (int) $rescheduleUser : null
+        )),
         static fn(string $token): bool => CsrfUtils::verifyCsrfToken($token, $session)
     ))->respond(CurrentRequest::get())->send();
     exit();

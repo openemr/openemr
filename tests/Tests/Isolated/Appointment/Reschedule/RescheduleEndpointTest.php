@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Appointment\Reschedule;
 
+use OpenEMR\Appointment\Reschedule\AppointmentChange;
 use OpenEMR\Appointment\Reschedule\AppointmentReschedule;
 use OpenEMR\Appointment\Reschedule\RescheduleEndpoint;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -38,6 +39,7 @@ final class RescheduleEndpointTest extends TestCase
     {
         return new RescheduleEndpoint(
             new AppointmentReschedule($this->store),
+            new AppointmentChange($this->store, new FakeChangeChoices()),
             static fn(string $token): bool => $token === 'good-token'
         );
     }
@@ -91,7 +93,7 @@ final class RescheduleEndpointTest extends TestCase
             'a date in another format' => [['to' => '03/16/2026'] + $good, 400, 'request'],
             'an unknown appointment' => [['eid' => '61'] + $good, 404, 'not_found'],
             'moved since' => [['from' => '2026-03-02'] + $good, 409, 'changed'],
-            'the same date' => [['to' => '2026-03-09'] + $good, 400, 'same_date'],
+            'the same date' => [['to' => '2026-03-09'] + $good, 400, 'unchanged'],
         ];
     }
 
@@ -115,6 +117,78 @@ final class RescheduleEndpointTest extends TestCase
 
         $this->assertSame(409, $response->getStatusCode());
         $this->assertSame('repeating', self::json((string) $response->getContent())['reason'] ?? null);
+    }
+
+    /**
+     * @param array<string, mixed> $body
+     */
+    private static function postChange(array $body): Request
+    {
+        return Request::create('/interface/main/calendar/index.php', 'POST', $body + ['pc_change' => '1', 'csrf_token_form' => 'good-token', 'eid' => '60']);
+    }
+
+    public function testALineChangeIsSaved(): void
+    {
+        $response = $this->endpoint()->respond(self::postChange(['field' => 'provider', 'expect' => '7', 'value' => '8']));
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(['saved' => true], self::json((string) $response->getContent()));
+        $this->assertSame(['provider 60 7>8'], $this->store->moves);
+    }
+
+    public function testTheChoicesForALine(): void
+    {
+        $response = $this->endpoint()->respond(self::postChange(['field' => 'facility', 'options' => '1']));
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame([
+            'current' => '3',
+            'options' => [
+                ['value' => '3', 'label' => 'Main Clinic', 'text' => 'Main Clinic'],
+                ['value' => '4', 'label' => 'East Clinic', 'text' => 'East Clinic'],
+            ],
+        ], self::json((string) $response->getContent()));
+    }
+
+    /**
+     * @return array<string, array{array<string, mixed>, int, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function refusedChangeProvider(): array
+    {
+        return [
+            'a wrong token' => [['csrf_token_form' => 'bad', 'field' => 'provider', 'expect' => '7', 'value' => '8'], 403, 'csrf'],
+            'an unknown line' => [['field' => 'date', 'expect' => '7', 'value' => '8'], 400, 'request'],
+            'a line array' => [['field' => ['provider'], 'expect' => '7', 'value' => '8'], 400, 'request'],
+            'no value' => [['field' => 'provider', 'expect' => '7'], 400, 'request'],
+            'an empty value' => [['field' => 'provider', 'expect' => '7', 'value' => ''], 400, 'request'],
+            'changed since' => [['field' => 'provider', 'expect' => '8', 'value' => '7'], 409, 'changed'],
+            'the same value' => [['field' => 'category', 'expect' => '5', 'value' => '5'], 400, 'unchanged'],
+            'a value not offered' => [['field' => 'category', 'expect' => '5', 'value' => '99'], 400, 'unknown_choice'],
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $body
+     */
+    #[DataProvider('refusedChangeProvider')]
+    public function testARefusedChange(array $body, int $status, string $reason): void
+    {
+        $response = $this->endpoint()->respond(self::postChange($body));
+
+        $this->assertSame($status, $response->getStatusCode());
+        $this->assertSame(['saved' => false, 'reason' => $reason], self::json((string) $response->getContent()));
+        $this->assertSame([], $this->store->moves);
+    }
+
+    public function testNoChoicesForAVisitListPatientsTime(): void
+    {
+        $this->store = FakeRescheduleStore::single(onVisitList: true);
+        $response = $this->endpoint()->respond(self::postChange(['field' => 'time', 'options' => '1']));
+
+        $this->assertSame(409, $response->getStatusCode());
+        $this->assertSame('not_changeable', self::json((string) $response->getContent())['reason'] ?? null);
     }
 
     public function testOnlyAPostIsAnswered(): void

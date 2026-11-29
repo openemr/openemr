@@ -17,12 +17,13 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Appointment\Reschedule;
 
 use DateTimeImmutable;
+use OpenEMR\Appointment\Reschedule\ChangeField;
 use OpenEMR\Appointment\Reschedule\RescheduleAppointment;
 use OpenEMR\Appointment\Reschedule\RescheduleStore;
 
 final class FakeRescheduleStore implements RescheduleStore
 {
-    /** @var list<string> each move as "kind eid from>to" */
+    /** @var list<string> each move as "kind eid from>to", a change as "field eid expect>value" */
     public array $moves = [];
 
     public function __construct(
@@ -39,9 +40,24 @@ final class FakeRescheduleStore implements RescheduleStore
         bool $hasCopies = false,
         bool $onVisitList = false,
         bool $moveSucceeds = true,
+        bool $allDay = false,
     ): self {
         return new self(
-            new RescheduleAppointment(60, $patientId, $groupId, new DateTimeImmutable($date), $repeats, $hasCopies, $onVisitList),
+            new RescheduleAppointment(
+                60,
+                $patientId,
+                $groupId,
+                new DateTimeImmutable($date),
+                $repeats,
+                $hasCopies,
+                $onVisitList,
+                startTime: '09:30',
+                duration: 900,
+                allDay: $allDay,
+                providerId: 7,
+                facilityId: 3,
+                categoryId: 5,
+            ),
             $moveSucceeds
         );
     }
@@ -54,6 +70,12 @@ final class FakeRescheduleStore implements RescheduleStore
     public function moveDate(int $eventId, DateTimeImmutable $from, DateTimeImmutable $to): bool
     {
         $this->moves[] = sprintf('date %d %s>%s', $eventId, $from->format('Y-m-d'), $to->format('Y-m-d'));
+        return $this->moveSucceeds;
+    }
+
+    public function change(int $eventId, ChangeField $field, string $expect, string $value, bool $onVisitList): bool
+    {
+        $this->moves[] = sprintf('%s %d %s>%s%s', $field->value, $eventId, $expect, $value, $onVisitList ? ' visitList' : '');
         return $this->moveSucceeds;
     }
 

@@ -54,7 +54,7 @@ final class RescheduleIntervalTest extends TestCase
     public function testTheMenuLabels(): void
     {
         $this->assertSame(
-            ['R/S 1 week', 'R/S 2 weeks', 'R/S 4 weeks', 'R/S 2 months'],
+            ['1 week', '2 weeks', '4 weeks', '2 months'],
             array_map(static fn(RescheduleInterval $interval): string => $interval->label(), RescheduleInterval::cases())
         );
     }

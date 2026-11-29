@@ -69,6 +69,7 @@ final class CalendarHoverCardTest extends TestCase
             'patient_age' => '76',
             'patient_address' => '1 Main St, ',
             'provider_name' => 'Alex Rivera',
+            'aid' => '7',
             'facility_row' => ['id' => 3, 'name' => 'Main Clinic'],
             'eventDate' => '2026-03-02',
             'startTime' => '13:30:00',
@@ -278,7 +279,7 @@ final class CalendarHoverCardTest extends TestCase
         $this->assertSame(60, $offer['eid']);
         $this->assertSame('2026-03-09', $offer['from']);
         $this->assertSame(
-            ['R/S 1 week' => '2026-03-16', 'R/S 2 weeks' => '2026-03-23', 'R/S 4 weeks' => '2026-04-06', 'R/S 2 months' => '2026-05-09'],
+            ['1 week' => '2026-03-16', '2 weeks' => '2026-03-23', '4 weeks' => '2026-04-06', '2 months' => '2026-05-09'],
             array_column($offer['options'], 'date', 'label')
         );
         $shortDate = oeFormatShortDate('2026-03-16');
@@ -292,6 +293,23 @@ final class CalendarHoverCardTest extends TestCase
         $card = (new CalendarHoverCard(self::STATUSES, false))->forVisitListPatient(self::appointment(), $entry, 'List', self::SHOWN);
 
         $this->assertSame('2026-03-09', $card['reschedule']['from'] ?? null);
+    }
+
+    public function testAPatientAppointmentCarriesTheValuesItsLinesChangeFrom(): void
+    {
+        $cards = new CalendarHoverCard(self::STATUSES, false);
+        $entry = new VisitListEntry(41, 541, 7, new DateTimeImmutable('2026-03-09 09:00'), 2, 1);
+
+        $this->assertSame(
+            ['time' => '13:30', 'provider' => '7', 'facility' => '3', 'category' => '9'],
+            $cards->forEvent(self::appointment(), self::SHOWN)['change'] ?? null
+        );
+        $this->assertSame('', $cards->forEvent(self::appointment(['alldayevent' => '1']), self::SHOWN)['change']['time'] ?? null);
+        $this->assertSame(
+            ['time' => '', 'provider' => '7', 'facility' => '3', 'category' => '9'],
+            $cards->forVisitListPatient(self::appointment(), $entry, 'List', self::SHOWN)['change'] ?? null
+        );
+        $this->assertArrayNotHasKey('change', $cards->forEvent(self::appointment(['recurrtype' => '1']), self::SHOWN));
     }
 
     public function testOnlyASinglePatientAppointmentOffersReschedule(): void

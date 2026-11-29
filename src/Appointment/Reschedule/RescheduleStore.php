@@ -3,7 +3,8 @@
 /**
  * RescheduleStore
  *
- * Where AppointmentReschedule reads an appointment and writes its new date.
+ * Where AppointmentReschedule and AppointmentChange read an appointment and write its new date
+ * or line.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -37,4 +38,12 @@ interface RescheduleStore
      * the Visit List, so nothing changed.
      */
     public function moveVisitListPatient(int $eventId, DateTimeImmutable $from, DateTimeImmutable $to): bool;
+
+    /**
+     * Change one line of a single, non-repeating appointment from $expect to $value. A Visit
+     * List patient given another provider joins that provider's list that day, keeping its
+     * Stop #. False when the line no longer had $expect, or the appointment had become
+     * repeating or joined or left a Visit List, so nothing changed.
+     */
+    public function change(int $eventId, ChangeField $field, string $expect, string $value, bool $onVisitList): bool;
 }

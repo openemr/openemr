@@ -3,7 +3,7 @@
 /**
  * AppointmentReschedule
  *
- * Moves a patient's appointment to another date from the calendar's hover box (R/S 1 week,
+ * Moves a patient's appointment to another date from the calendar's hover box (1 week,
  * 2 weeks, 4 weeks, 2 months, or a date picked), keeping its time, provider, facility and
  * everything else. A Visit List patient joins the list on the new date.
  *
@@ -53,12 +53,12 @@ final readonly class AppointmentReschedule
             return RescheduleResult::Changed;
         }
         if ($to->format('Y-m-d') === $from->format('Y-m-d')) {
-            return RescheduleResult::SameDate;
+            return RescheduleResult::Unchanged;
         }
 
         $moved = $appointment->onVisitList
             ? $this->store->moveVisitListPatient($eventId, $from, $to)
             : $this->store->moveDate($eventId, $from, $to);
-        return $moved ? RescheduleResult::Moved : RescheduleResult::Changed;
+        return $moved ? RescheduleResult::Saved : RescheduleResult::Changed;
     }
 }

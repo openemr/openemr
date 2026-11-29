@@ -33,7 +33,7 @@ final class AppointmentRescheduleTest extends TestCase
 
         $result = (new AppointmentReschedule($store))->move(60, new DateTimeImmutable('2026-03-09'), new DateTimeImmutable('2026-03-16'));
 
-        $this->assertSame(RescheduleResult::Moved, $result);
+        $this->assertSame(RescheduleResult::Saved, $result);
         $this->assertSame(['date 60 2026-03-09>2026-03-16'], $store->moves);
     }
 
@@ -43,7 +43,7 @@ final class AppointmentRescheduleTest extends TestCase
 
         $result = (new AppointmentReschedule($store))->move(60, new DateTimeImmutable('2026-03-09'), new DateTimeImmutable('2026-05-09'));
 
-        $this->assertSame(RescheduleResult::Moved, $result);
+        $this->assertSame(RescheduleResult::Saved, $result);
         $this->assertSame(['visitList 60 2026-03-09>2026-05-09'], $store->moves);
     }
 
@@ -61,7 +61,7 @@ final class AppointmentRescheduleTest extends TestCase
             'repeating' => [FakeRescheduleStore::single(repeats: true), '2026-03-16', RescheduleResult::Repeating],
             'several providers' => [FakeRescheduleStore::single(hasCopies: true), '2026-03-16', RescheduleResult::MultipleProviders],
             'moved since the calendar showed it' => [FakeRescheduleStore::single(date: '2026-03-10'), '2026-03-16', RescheduleResult::Changed],
-            'the same date' => [FakeRescheduleStore::single(), '2026-03-09', RescheduleResult::SameDate],
+            'the same date' => [FakeRescheduleStore::single(), '2026-03-09', RescheduleResult::Unchanged],
         ];
     }
 

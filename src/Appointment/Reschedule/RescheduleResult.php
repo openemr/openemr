@@ -3,7 +3,7 @@
 /**
  * RescheduleResult
  *
- * What came of a request to move an appointment to another date.
+ * What came of a request to move an appointment to another date or change a line of it.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -18,8 +18,8 @@ namespace OpenEMR\Appointment\Reschedule;
 
 enum RescheduleResult
 {
-    /** The appointment is on the new date. */
-    case Moved;
+    /** The appointment is on the new date, or has the new value. */
+    case Saved;
 
     /** No such appointment. */
     case NotFound;
@@ -33,9 +33,15 @@ enum RescheduleResult
     /** An appointment with several providers (copies sharing pc_multiple): the dialog moves them together. */
     case MultipleProviders;
 
-    /** The appointment is no longer on the date the calendar showed: someone else changed it. */
+    /** The appointment no longer has the date or value the calendar showed: someone else changed it. */
     case Changed;
 
-    /** The new date is the date it is on. */
-    case SameDate;
+    /** The new date or value is the one it has. */
+    case Unchanged;
+
+    /** This line can't be changed here: the time of a Visit List patient or an all-day appointment. */
+    case NotChangeable;
+
+    /** A value the box doesn't offer (an inactive provider, say). */
+    case UnknownChoice;
 }

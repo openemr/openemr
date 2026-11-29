@@ -38,6 +38,7 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
         // are still there rather than trusting the number, which outlives deleted copies.
         $row = QueryUtils::querySingleRow(
             'SELECT `e`.`pc_pid`, `e`.`pc_gid`, `e`.`pc_eventDate`, `e`.`pc_recurrtype`, `e`.`pc_visit_list`,'
+            . ' `e`.`pc_startTime`, `e`.`pc_duration`, `e`.`pc_alldayevent`, `e`.`pc_aid`, `e`.`pc_facility`, `e`.`pc_catid`,'
             . ' (SELECT COUNT(*) FROM `openemr_postcalendar_events` `c`'
             . ' WHERE `e`.`pc_multiple` > 0 AND `c`.`pc_multiple` = `e`.`pc_multiple` AND `c`.`pc_eid` <> `e`.`pc_eid`) AS `copies`'
             . ' FROM `openemr_postcalendar_events` `e` WHERE `e`.`pc_eid` = ?',
@@ -58,6 +59,12 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             repeats: self::number($row['pc_recurrtype'] ?? null) !== 0,
             hasCopies: self::number($row['copies'] ?? null) > 0,
             onVisitList: self::number($row['pc_visit_list'] ?? null) === 1,
+            startTime: substr(self::text($row['pc_startTime'] ?? null), 0, 5),
+            duration: self::number($row['pc_duration'] ?? null),
+            allDay: self::number($row['pc_alldayevent'] ?? null) === 1,
+            providerId: self::number($row['pc_aid'] ?? null),
+            facilityId: self::number($row['pc_facility'] ?? null),
+            categoryId: self::number($row['pc_catid'] ?? null),
         );
     }
 
@@ -87,6 +94,65 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             $this->visitLists->place($eventId, null, $stop > 0 ? $stop : null, $before);
             return true;
         });
+    }
+
+    public function change(int $eventId, ChangeField $field, string $expect, string $value, bool $onVisitList): bool
+    {
+        if ($field !== ChangeField::Provider || !$onVisitList) {
+            return $this->writeField($eventId, $field, $expect, $value, $onVisitList);
+        }
+        // A Visit List patient seen by another provider joins that provider's list that day.
+        return QueryUtils::inTransaction(function () use ($eventId, $expect, $value): bool {
+            $row = QueryUtils::querySingleRow(
+                'SELECT `pc_visit_stop` FROM `openemr_postcalendar_events`'
+                . ' WHERE `pc_eid` = ? AND `pc_aid` = ? AND `pc_recurrtype` = 0 AND `pc_visit_list` = 1'
+                . ' FOR UPDATE',
+                [$eventId, $expect]
+            );
+            if (!is_array($row)) {
+                return false;
+            }
+            $stop = self::number($row['pc_visit_stop'] ?? null);
+            $before = $this->visitLists->copiesBefore($eventId);
+            if (!$this->writeField($eventId, ChangeField::Provider, $expect, $value, true)) {
+                return false;
+            }
+            $this->visitLists->place($eventId, null, $stop > 0 ? $stop : null, $before);
+            return true;
+        });
+    }
+
+    /**
+     * Change one line only while it still has $expect, and the appointment is still single,
+     * non-repeating, and on (or off) a Visit List as the caller found it.
+     */
+    private function writeField(int $eventId, ChangeField $field, string $expect, string $value, bool $onVisitList): bool
+    {
+        [$set, $setBinds, $where, $whereBinds] = match ($field) {
+            ChangeField::Time => [
+                '`pc_startTime` = ?, `pc_endTime` = ADDTIME(?, SEC_TO_TIME(`pc_duration`))',
+                [$value . ':00', $value . ':00'],
+                '`pc_startTime` = ? AND `pc_alldayevent` = 0',
+                [$expect . ':00'],
+            ],
+            ChangeField::Provider => ['`pc_aid` = ?', [$value], '`pc_aid` = ?', [$expect]],
+            ChangeField::Facility => ['`pc_facility` = ?', [$value], '`pc_facility` = ?', [$expect]],
+            // A title that was the category's name follows it, as the appointment dialog does.
+            ChangeField::Category => [
+                '`pc_title` = CASE WHEN `pc_title` = (SELECT `pc_catname` FROM `openemr_postcalendar_categories` WHERE `pc_catid` = ?)'
+                . ' THEN (SELECT `pc_catname` FROM `openemr_postcalendar_categories` WHERE `pc_catid` = ?) ELSE `pc_title` END,'
+                . ' `pc_catid` = ?',
+                [$expect, $value, $value],
+                '`pc_catid` = ?',
+                [$expect],
+            ],
+        };
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE `openemr_postcalendar_events` SET ' . $set . ', `pc_time` = NOW(), `pc_informant` = ?'
+            . ' WHERE `pc_eid` = ? AND `pc_recurrtype` = 0 AND `pc_visit_list` = ? AND ' . $where,
+            [...$setBinds, $this->informant, $eventId, $onVisitList ? 1 : 0, ...$whereBinds]
+        );
+        return QueryUtils::affectedRows() === 1;
     }
 
     /**

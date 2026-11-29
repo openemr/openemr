@@ -31,13 +31,15 @@ use OpenEMR\Appointment\VisitList\VisitListEntry;
  * @phpstan-import-type AppointmentStatus from VisitListDayColumn
  * @phpstan-type RescheduleOption array{label: string, date: string, dateText: string}
  * @phpstan-type RescheduleOffer array{eid: int, from: string, options: list<RescheduleOption>}
+ * @phpstan-type ChangeValues array{time: string, provider: string, facility: string, category: string}
  * @phpstan-type HoverCardData array{
  *     kind: 'patient'|'group'|'event'|'block',
  *     heading: string,
  *     pid: int,
  *     gid: int,
  *     fields: array<string, string>,
- *     reschedule?: RescheduleOffer
+ *     reschedule?: RescheduleOffer,
+ *     change?: ChangeValues
  * }
  */
 final readonly class CalendarHoverCard
@@ -123,6 +125,7 @@ final readonly class CalendarHoverCard
         $offer = $kind === 'patient' ? self::reschedule($event, $date) : null;
         if ($offer !== null) {
             $card['reschedule'] = $offer;
+            $card['change'] = self::change($event, false);
         }
         return $card;
     }
@@ -167,6 +170,7 @@ final readonly class CalendarHoverCard
         $offer = self::reschedule($event, $date);
         if ($offer !== null) {
             $card['reschedule'] = $offer;
+            $card['change'] = self::change($event, true);
         }
         return $card;
     }
@@ -204,7 +208,7 @@ final readonly class CalendarHoverCard
 
     /**
      * The reschedule menu of a patient's appointment: the date it is shown on and the preset
-     * dates (R/S 1 week, 2 weeks, 4 weeks, 2 months). Null for a repeating appointment, which
+     * dates (1 week, 2 weeks, 4 weeks, 2 months). Null for a repeating appointment, which
      * the box can't move (the dialog asks which dates to change). The server checks again.
      *
      * @param array<string, mixed> $event
@@ -232,6 +236,26 @@ final readonly class CalendarHoverCard
     /**
      * A date as the short day name and the user's short date format: "Mon 03/16/2026".
      */
+    /**
+     * The values of the lines the box can change (see AppointmentChange), as it posts them.
+     * The time is '' when it can't be changed: a Visit List patient's or an all-day one's.
+     *
+     * @param array<array-key, mixed> $event
+     * @return ChangeValues
+     */
+    private static function change(array $event, bool $onVisitList): array
+    {
+        $allDay = self::int($event['alldayevent'] ?? null) === 1;
+        $start = self::string($event['startTime'] ?? null);
+        $row = $event['facility_row'] ?? null;
+        return [
+            'time' => $onVisitList || $allDay || preg_match('/^\d{2}:\d{2}/', $start) !== 1 ? '' : substr($start, 0, 5),
+            'provider' => (string) self::int($event['aid'] ?? null),
+            'facility' => (string) self::int(is_array($row) ? ($row['id'] ?? null) : null),
+            'category' => (string) self::int($event['catid'] ?? null),
+        ];
+    }
+
     private static function shortDate(DateTimeImmutable $date): string
     {
         $day = match ($date->format('D')) {

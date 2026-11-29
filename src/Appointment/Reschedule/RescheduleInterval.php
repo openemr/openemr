@@ -3,7 +3,7 @@
 /**
  * RescheduleInterval
  *
- * The preset intervals the calendar's hover box offers for moving an appointment: R/S 1 week,
+ * The preset intervals the calendar's hover box offers for moving an appointment: 1 week,
  * 2 weeks, 4 weeks and 2 months, counted from the date the appointment is on.
  *
  * @package   OpenEMR
@@ -48,10 +48,10 @@ enum RescheduleInterval
     public function label(): string
     {
         return match ($this) {
-            self::OneWeek => 'R/S 1 week',
-            self::TwoWeeks => 'R/S 2 weeks',
-            self::FourWeeks => 'R/S 4 weeks',
-            self::TwoMonths => 'R/S 2 months',
+            self::OneWeek => '1 week',
+            self::TwoWeeks => '2 weeks',
+            self::FourWeeks => '4 weeks',
+            self::TwoMonths => '2 months',
         };
     }
 
