@@ -269,6 +269,28 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
             throw new HttpException(400);
         }
 
+        // Interactive staff accounts (USER_ROLE_USERS) carry an `active`
+        // flag that the admin can toggle at any time through the user-admin
+        // UI. A token issued while the account was active must stop
+        // working as soon as the admin flips it off — otherwise an
+        // outstanding access token keeps minting responses until its
+        // natural expiry, and a refresh request that raced the admin's
+        // revoke can still persist successor tokens. Gate the request
+        // directly on `users.active` so this holds regardless of when the
+        // token was issued or whether any revoke UPDATE caught it.
+        // USER_ROLE_SYSTEM is the non-interactive `oe-system` account used
+        // by the client_credentials grant; it ships with `active = 0` by
+        // design and is excluded from this check.
+        $activeValue = is_array($user) ? ($user['active'] ?? null) : null;
+        $isActiveStaff = is_numeric($activeValue) && (int) $activeValue === 1;
+        if ($userRole === UuidUserAccount::USER_ROLE_USERS && !$isActiveStaff) {
+            $logger->error(
+                "BearerTokenAuthorizationStrategy->authorizeRequest() access denied: staff user is not active",
+                ['tokenId' => $tokenId, 'clientId' => $clientId, 'userId' => $userId]
+            );
+            throw OAuthServerException::accessDenied('Access token belongs to an account that is no longer active');
+        }
+
         if (!$this->isValidRequestForUserRole($request, $attributes['oauth_scopes'], $userRole)) {
             throw new HttpException(403, "User role does not have permission to access this resource.");
         }
@@ -564,7 +586,7 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
         $patientUuid = $context['patient'] ?? null;
         if (!empty($patientUuid)) {
             // we only set the bound patient access if the underlying user can still access the patient
-            if ($this->checkUserHasAccessToPatient($restRequest->getRequestUserId(), $patientUuid)) {
+            if ($this->checkUserHasAccessToPatient($restRequest->getRequestUserUUIDString(), $patientUuid)) {
                 $restRequest->setPatientUuidString($patientUuid);
             } else {
                 $this->getSystemLogger()->error("OpenEMR Error: api had patient launch scope but user did not have access to patient uuid."
@@ -713,7 +735,9 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
     protected function findPatientByUuid(string $patientUuid): ?array
     {
         $patientService = $this->getPatientService();
-        $pid = $patientService->getPidByUuid($patientUuid);
+        // patient_data.uuid is binary(16) and getPidByUuid() compares as given,
+        // so convert the string UUID the way every other getPidByUuid() caller does.
+        $pid = $patientService->getPidByUuid(UuidRegistry::uuidToBytes($patientUuid));
         if (!is_numeric($pid) || (int) $pid <= 0) {
             return null;
         }
