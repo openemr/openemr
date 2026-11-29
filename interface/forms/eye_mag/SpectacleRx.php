@@ -1616,7 +1616,12 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
     </script>
 </head>
 <body>
-<?php echo report_header(EyeFormData::text($pid), "web", $canEditLogo);  ?>
+<?php
+    // The saved PDF is rendered from this same HTML. Use the file-backed,
+    // physically sized header on the print pass: a data-URI logo would inline
+    // the full image into mPDF's input and can exceed pcre.backtrack_limit.
+    echo report_header(EyeFormData::text($pid), $isPdfRequest ? 'PDF' : 'web', $canEditLogo);
+?>
 <div style="height:4px;" class="no-print"></div>
 <?php
 if ($refType?->isContactLens()) {
