@@ -409,3 +409,55 @@ describe('flowBoardMarkChanges', () => {
         expect(changed(third)).toEqual([true, false]);
     });
 });
+
+describe('the Settings box', () => {
+    beforeEach(() => {
+        window.flowBoardConfig = {
+            url: '/patient_tracker.php',
+            settingsUrl: '/user_settings.php',
+            openPatientSettings: { newTab: 'flb.setting_new_tab', newWindow: 'flb.setting_new_window' },
+            csrfToken: 'token',
+            text: { failed: 'Not saved.' },
+        };
+        global.fetch = jest.fn(() => Promise.resolve({ ok: true, status: 200 }));
+        document.body.innerHTML = `<div class="flb-settings-host">
+            <button type="button" data-flb-action="settings" aria-expanded="false">Settings</button>
+            <div id="flb_settings" hidden>
+                <input type="radio" name="flb_open_patient" id="this" value="thisTab" checked>
+                <input type="radio" name="flb_open_patient" id="tab" value="newTab">
+            </div>
+        </div><p id="elsewhere">Board</p>`;
+    });
+
+    function box() {
+        return document.getElementById('flb_settings');
+    }
+
+    test('opens from its button, and closes when the pointer leaves it', () => {
+        document.querySelector('[data-flb-action="settings"]').click();
+        expect(box().hidden).toBe(false);
+        expect(document.querySelector('[data-flb-action="settings"]').getAttribute('aria-expanded')).toBe('true');
+
+        box().dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.querySelector('[data-flb-action="settings"]') }));
+        expect(box().hidden).toBe(false);
+
+        box().dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.getElementById('elsewhere') }));
+        expect(box().hidden).toBe(true);
+    });
+
+    test('closes on a click elsewhere', () => {
+        document.querySelector('[data-flb-action="settings"]').click();
+        document.getElementById('elsewhere').click();
+        expect(box().hidden).toBe(true);
+    });
+
+    test('a choice is saved at once', () => {
+        document.querySelector('[data-flb-action="settings"]').click();
+        document.getElementById('tab').click();
+
+        expect(global.fetch.mock.calls.map(([url, options]) => [url, Object.fromEntries(options.body)])).toEqual([
+            ['/user_settings.php', { csrf_token_form: 'token', target: 'flb.setting_new_tab', setting: 'checked' }],
+            ['/user_settings.php', { csrf_token_form: 'token', target: 'flb.setting_new_window', setting: ' ' }],
+        ]);
+    });
+});

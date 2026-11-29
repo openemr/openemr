@@ -11,10 +11,12 @@
  * - rows whose status or room changed since the last load flash once, and an empty board
  *   says so, with Clear filters when filters hide every row;
  * - messages show as toasts;
- * - the toolbar's buttons show or hide the filters, refresh, print and start kiosk mode.
+ * - the toolbar's buttons show or hide the filters, refresh, print and start kiosk mode, and
+ *   Settings opens a box of where a patient opens, saved as it changes.
  *
  * window.flowBoardConfig (templates/patient_tracker/flow_board_script.html.twig):
  * { url, csrfToken, dateFormat, today (Y-m-d), firstDayOfWeek (0-6, 0 Sunday),
+ *   settingsUrl, openPatientSettings: { newTab, newWindow } (user setting names),
  *   menus: { status: [{id, title}], room: [...] },
  *   text: { menuLabel: { status, room }, failed, redrawFailed, loadFailed, retry, close,
  *   noneMatch, noneForDates, clearFilters } }
@@ -544,6 +546,85 @@ function flowBoardRedrawChoice(select) {
         }
     }
 
+    // The Settings box floats over the page under its button, and closes when the pointer leaves
+    // it or its button, on Escape, or on a click elsewhere.
+    function showSettings(show) {
+        var box = document.getElementById('flb_settings');
+        var button = document.querySelector('[data-flb-action="settings"]');
+        if (!box || !button || box.hidden === !show) {
+            return;
+        }
+        box.hidden = !show;
+        button.setAttribute('aria-expanded', show ? 'true' : 'false');
+        if (show) {
+            var choice = box.querySelector('input:checked') || box.querySelector('input');
+            if (choice) {
+                choice.focus();
+            }
+        }
+    }
+
+    // A choice of where a patient opens is saved at once, as two user settings
+    // (library/ajax/user_settings.php): one for a new tab, one for a new window.
+    function saveOpenPatient(value) {
+        var settings = config();
+        if (window.top && typeof window.top.restoreSession === 'function') {
+            window.top.restoreSession();
+        }
+        var saves = ['newTab', 'newWindow'].map(function (choice) {
+            var body = new URLSearchParams();
+            body.set('csrf_token_form', settings.csrfToken);
+            body.set('target', settings.openPatientSettings[choice]);
+            body.set('setting', value === choice ? 'checked' : ' ');
+            return fetch(settings.settingsUrl, { method: 'POST', body: body, credentials: 'same-origin' })
+                .then(function (response) {
+                    if (!response.ok) {
+                        throw new Error('Flow Board setting not saved: ' + response.status);
+                    }
+                });
+        });
+        return Promise.all(saves).catch(function () {
+            toast(settings.text.failed);
+        });
+    }
+
+    function settingsHostOf(node) {
+        return node instanceof Element ? node.closest('.flb-settings-host') : null;
+    }
+
+    // The pointer left the box and its button.
+    document.addEventListener('mouseout', function (event) {
+        var host = settingsHostOf(event.target);
+        if (host && !(event.relatedTarget instanceof Node && host.contains(event.relatedTarget))) {
+            showSettings(false);
+        }
+    });
+
+    // Keyboard users tabbing out close it too. A click on a label moves focus off the box for a
+    // moment, so it stays open while the pointer is over it.
+    document.addEventListener('focusout', function (event) {
+        var host = settingsHostOf(event.target);
+        if (!host) {
+            return;
+        }
+        window.setTimeout(function () {
+            if (!host.contains(document.activeElement) && !host.matches(':hover')) {
+                showSettings(false);
+            }
+        }, 0);
+    });
+
+    document.addEventListener('keydown', function (event) {
+        var box = document.getElementById('flb_settings');
+        if (event.key === 'Escape' && box && !box.hidden) {
+            showSettings(false);
+            var button = document.querySelector('[data-flb-action="settings"]');
+            if (button) {
+                button.focus();
+            }
+        }
+    });
+
     // The toolbar (templates/patient_tracker/toolbar.html.twig) calls the board's own functions.
     var actions = {
         filters: 'toggleSelectors',
@@ -556,6 +637,9 @@ function flowBoardRedrawChoice(select) {
         if (!target) {
             return;
         }
+        if (!target.closest('.flb-settings-host')) {
+            showSettings(false);
+        }
         if (target.closest('#flb_clear_filters, .flb-clear-filters')) {
             clearFilters();
             return;
@@ -565,7 +649,9 @@ function flowBoardRedrawChoice(select) {
             return;
         }
         var action = button.getAttribute('data-flb-action');
-        if (action === 'refresh') {
+        if (action === 'settings') {
+            showSettings(document.getElementById('flb_settings').hidden);
+        } else if (action === 'refresh') {
             reload(0);
         } else if (actions[action] && typeof window[actions[action]] === 'function') {
             window[actions[action]]();
@@ -577,7 +663,9 @@ function flowBoardRedrawChoice(select) {
         if (!target) {
             return;
         }
-        if (target.id === 'flb_date_range') {
+        if (target.name === 'flb_open_patient') {
+            saveOpenPatient(target.value);
+        } else if (target.id === 'flb_date_range') {
             var keys = dateKeys();
             var settings = config();
             var range = keys && flowBoardDateRange(target.value, settings.today, keys.from, keys.to, settings.firstDayOfWeek);

@@ -43,6 +43,7 @@ use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Services\Utils\DateFormatterUtils;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
@@ -69,7 +70,6 @@ if (CurrentRequest::get()->request->has('flb_change')) {
 // These settings are sticky user preferences linked to a given page.
 // mdsupport - user_settings prefix
 $uspfx = substr(__FILE__, strlen((string) $webserver_root)) . '.';
-$setting_new_window = prevSetting($uspfx, 'setting_new_window', 'setting_new_window', ' ');
 // flow board and recall board share bootstrap settings:
 $setting_bootstrap_submenu = prevSetting('', 'setting_bootstrap_submenu', 'setting_bootstrap_submenu', ' ');
 $setting_selectors = prevSetting($uspfx, 'setting_selectors', 'setting_selectors', 'block');
@@ -79,7 +79,6 @@ $facility = prevSetting($uspfx, 'form_facility', 'form_facility', '');
 $provider = prevSetting($uspfx, 'form_provider', 'form_provider', $session->get('authUserID'));
 
 if (
-    ($_POST['setting_new_window'] ?? '') ||
     ($_POST['setting_bootstrap_submenu'] ?? '') ||
     ($_POST['setting_selectors'] ?? '')
 ) {
@@ -208,9 +207,13 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                 </div>
             </div>
         </div>
-        <?php echo ServiceContainer::getTwig()->render('patient_tracker/toolbar.html.twig', ['selectorsHidden' => $setting_selectors === 'none', 'newWindow' => $setting_new_window]); ?>
+        <?php echo ServiceContainer::getTwig()->render('patient_tracker/toolbar.html.twig', ['selectorsHidden' => UserSettingsService::getUserSetting($uspfx . 'setting_selectors') === 'none', 'dateRange' => OEGlobalsBag::getInstance()->getBoolean('ptkr_date_range'), 'openPatientIn' => match ('checked') {
+            UserSettingsService::getUserSetting($uspfx . 'setting_new_tab') => 'newTab',
+            UserSettingsService::getUserSetting($uspfx . 'setting_new_window') => 'newWindow',
+            default => 'thisTab',
+        }]); ?>
     <div class="row-fluid">
-        <div class="col-md-12">
+        <div class="col-md-12 px-0">
             <div class="text-center row mx-auto divTable">
                 <div class="col-sm-12" id="loader">
                     <div class="spinner-border" role="status">
@@ -613,7 +616,7 @@ if (!($_REQUEST['flb_table'] ?? null)) { ?>
     </form>
 
     <?php myLocalJS($session); ?>
-    <?php echo ServiceContainer::getTwig()->render('patient_tracker/flow_board_script.html.twig', ['statuses' => ($flowBoardStore = new LegacyFlowBoardStore())->activeOptions(FlowBoardChange::STATUS_LIST), 'rooms' => $flowBoardStore->activeOptions(FlowBoardChange::ROOM_LIST), 'dateFormat' => OEGlobalsBag::getInstance()->getInt('date_display_format'), 'today' => date('Y-m-d'), 'firstDayOfWeek' => OEGlobalsBag::getInstance()->getInt('first_day_week')]); ?>
+    <?php echo ServiceContainer::getTwig()->render('patient_tracker/flow_board_script.html.twig', ['openPatientSettings' => ['newTab' => $uspfx . 'setting_new_tab', 'newWindow' => $uspfx . 'setting_new_window'], 'statuses' => ($flowBoardStore = new LegacyFlowBoardStore())->activeOptions(FlowBoardChange::STATUS_LIST), 'rooms' => $flowBoardStore->activeOptions(FlowBoardChange::ROOM_LIST), 'dateFormat' => OEGlobalsBag::getInstance()->getInt('date_display_format'), 'today' => date('Y-m-d'), 'firstDayOfWeek' => OEGlobalsBag::getInstance()->getInt('first_day_week')]); ?>
 </body>
 </html>
     <?php
@@ -790,18 +793,27 @@ function myLocalJS(SessionInterface $session): void
         }
 
         // used to display the patient demographic and encounter screens
+        // where it opens is the Settings choice in the toolbar (toolbar.html.twig)
         function topatient(newpid, enc) {
-            if ($('#setting_new_window').val() === 'checked') {
+            const openIn = $('input[name="flb_open_patient"]:checked').val();
+            if (openIn === 'newWindow') {
                 openNewTopWindow(newpid, enc);
+                return;
             }
-            else {
-                top.restoreSession();
-                const params = new URLSearchParams({set_pid: newpid});
-                if (enc > 0) {
-                    params.set('set_encounterid', enc);
-                }
-                params.set('csrf_token_form', top.csrf_token_js);
-                top.RTop.location = <?php echo js_escape(OEGlobalsBag::getInstance()->getWebRoot() . '/interface/patient_file/summary/demographics.php?'); ?> + params;
+            top.restoreSession();
+            const params = new URLSearchParams({set_pid: newpid});
+            if (enc > 0) {
+                params.set('set_encounterid', enc);
+            }
+            params.set('csrf_token_form', top.csrf_token_js);
+            const url = <?php echo js_escape(OEGlobalsBag::getInstance()->getWebRoot() . '/interface/patient_file/summary/demographics.php?'); ?> + params;
+            if (openIn === 'newTab' && typeof top.navigateTab === 'function') {
+                const name = 'flb_pat_' + newpid;
+                top.navigateTab(url, name, function () {
+                    top.activateTabByName(name, true);
+                });
+            } else {
+                top.RTop.location = url;
             }
         }
 
@@ -925,17 +937,6 @@ function myLocalJS(SessionInterface $session): void
                 });
             });
 
-            // mdsupport - Immediately post changes to setting_new_window
-            $('body').on('click', '#setting_new_window', function () {
-                $('#setting_new_window').val(this.checked ? 'checked' : ' ');
-                top.restoreSession();
-                $.post("<?php echo OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_tracker/patient_tracker.php"; ?>", {
-                    setting_new_window: $('#setting_new_window').val(),
-                    csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken($session)); ?>
-                }).done(
-                    function (data) {
-                });
-            });
 
             $('[data-toggle="tooltip"]').tooltip();
 

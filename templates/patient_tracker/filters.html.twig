@@ -1,5 +1,6 @@
-{# The Flow Board's filter form. First row: a menu of date ranges (Today, This week, ...) and
-   From and To, which reload the board when they change, then Patient ID and Patient Name.
+{# The Flow Board's filter form. First row: From and To, which reload the board when they
+   change (the date range menu that sets them is in toolbar.html.twig), then Patient ID and
+   Patient Name.
    Second row: the visit category, status, facility and provider menus and Clear filters;
    status and facility are as wide as their content, category and provider have set widths,
    and a long choice ends in "…". The menus and the patient boxes narrow the shown rows as they
@@ -19,22 +20,6 @@
     <input type="hidden" id="kiosk" name="kiosk" value="{{ kiosk|attr }}" />
     <div class="flb-filters">
         <div class="flb-filter-group flb-dates{% if not dateRange %} d-none{% endif %}">
-            <select id="flb_date_range" class="form-control form-control-sm w-auto" aria-label="{{ 'Date range'|xla }}">
-                <option value="">{{ 'Custom dates'|xlt }}</option>
-                <option value="today">{{ 'Today'|xlt }}</option>
-                <option value="yesterday">{{ 'Yesterday'|xlt }}</option>
-                <option value="tomorrow">{{ 'Tomorrow'|xlt }}</option>
-                <option value="dayBefore">{{ 'Day before'|xlt }}</option>
-                <option value="dayAfter">{{ 'Day after'|xlt }}</option>
-                <option value="thisWeek">{{ 'This week'|xlt }}</option>
-                <option value="lastWeek">{{ 'Last week'|xlt }}</option>
-                <option value="nextWeek">{{ 'Next week'|xlt }}</option>
-                <option value="last7">{{ 'Last 7 days'|xlt }}</option>
-                <option value="next7">{{ 'Next 7 days'|xlt }}</option>
-                <option value="thisMonth">{{ 'This month'|xlt }}</option>
-                <option value="lastMonth">{{ 'Last month'|xlt }}</option>
-                <option value="nextMonth">{{ 'Next month'|xlt }}</option>
-            </select>
             <label class="mb-0" for="form_from_date">{{ 'From'|xlt }}:</label>
             <input type="text" id="form_from_date" name="form_from_date" class="datepicker form-control form-control-sm w-auto text-center" size="10" value="{{ fromDate|attr }}" />
             <label class="mb-0" for="form_to_date">{{ 'To{{Range}}'|xlt }}:</label>

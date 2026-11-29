@@ -45,7 +45,7 @@
     }
   }
 
-  // The date range menu, From and To, set apart from the patient boxes.
+  // From and To, set apart from the patient boxes.
   .flb-dates {
     margin-right: 1.5rem;
   }
@@ -69,9 +69,43 @@
   vertical-align: middle;
 }
 
-// Above the board: the filters button on the left, the icon buttons on the right.
+// Above the board: the filters button on the left, the date range menu centered, and the icon
+// buttons on the right.
 .flb-toolbar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
   margin-bottom: 0.5rem;
+
+  .flb-toolbar-right {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.25rem;
+  }
+}
+
+// Settings: a box over the page, under its button.
+.flb-settings-host {
+  position: relative;
+}
+
+.flb-settings {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 1050;
+  min-width: 12rem;
+  text-align: left;
+
+  .flb-settings-title {
+    margin-bottom: 0.25rem;
+    font-size: 0.875rem;
+    font-weight: bold;
+  }
+
+  .form-check {
+    font-size: 0.875rem;
+  }
 }
 
 #flb_table {
