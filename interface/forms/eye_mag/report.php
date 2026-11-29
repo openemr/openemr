@@ -1132,11 +1132,17 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full', ?Mpdf $m
         </table>
         <?php
 
-        if ($DIMODPUPILSIZE1 || $DIMOSPUPILSIZE1 || $PUPIL_COMMENTS || $AMSLEROD || $AMSLEROS) { ?>
+        $hasDimPupils = trim((string)($DIMODPUPILSIZE1 ?? '')) !== ''
+            || trim((string)($DIMODPUPILSIZE2 ?? '')) !== ''
+            || trim((string)($DIMOSPUPILSIZE1 ?? '')) !== ''
+            || trim((string)($DIMOSPUPILSIZE2 ?? '')) !== ''
+            || trim((string)($PUPIL_COMMENTS ?? '')) !== '';
+        if ($hasDimPupils || $AMSLEROD || $AMSLEROS) { ?>
             <!-- start of slide down pupils_panel -->
             <br/>
             <table class='borderShadow' style="margin:1px;text-align:center;">
                 <tr>
+                    <?php if ($hasDimPupils) { ?>
                     <td>
                         <b class="underline"><?php echo xlt('Pupils') ?>: <?php echo xlt('Dim'); ?></b>
                         <table style="report_vitals" style="font-size: 8px;text-align:middle;">
@@ -1172,6 +1178,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full', ?Mpdf $m
                             </tr>
                         </table>
                     </td>
+                    <?php } ?>
                     <!-- end of slide down pupils_panel -->
                     <!-- START OF THE AMSLER BOX -->
                     <?php if ($AMSLEROD || $AMSLEROS) { ?>
