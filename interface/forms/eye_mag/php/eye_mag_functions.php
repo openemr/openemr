@@ -4407,6 +4407,57 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday', mixed $currentDate =
                     var visit_date = '<?php echo attr($currentDate); ?>';
                     var dateFormat = 'YYYY-MM-DD';
 
+                    // IOP x-axes are linear: minutes since midnight for "by time",
+                    // days since epoch for "by date". Category labels would space
+                    // unequal intervals evenly, which misrepresents the readings.
+                    function eyeMagIopY(value) {
+                        var s = (value === null || value === undefined) ? '' : String(value).trim();
+                        if (s === '' || isNaN(Number(s))) { return null; }
+                        return Number(s);
+                    }
+                    function eyeMagIopPoints(xValues, yValues) {
+                        return xValues.map(function(x, i) { return { x: x, y: eyeMagIopY(yValues[i]) }; });
+                    }
+                    function eyeMagSetIopPoint(dataset, index, value) {
+                        var point = dataset.data[index];
+                        var y = eyeMagIopY(value);
+                        if (point && typeof point === 'object') {
+                            point.y = y;
+                        } else {
+                            dataset.data[index] = { x: point, y: y };
+                        }
+                    }
+                    function eyeMagIopMinutes(time) {
+                        var m = String(time || '').match(/^(\d{1,2}):(\d{2})/);
+                        if (!m) { return null; }
+                        var h = parseInt(m[1], 10), min = parseInt(m[2], 10);
+                        if (h < 0 || h > 23 || min < 0 || min > 59) { return null; }
+                        return h * 60 + min;
+                    }
+                    function eyeMagIopDay(date) {
+                        var m = String(date || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+                        if (!m) { return null; }
+                        return Date.UTC(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10)) / 86400000;
+                    }
+                    function eyeMagIopClock(minutes) {
+                        minutes = Math.round(Number(minutes));
+                        if (!isFinite(minutes)) { return ''; }
+                        var h = Math.floor(minutes / 60) % 24;
+                        var m = minutes % 60;
+                        var suffix = h >= 12 ? 'PM' : 'AM';
+                        var h12 = h % 12 || 12;
+                        return h12 + (m ? ':' + String(m).padStart(2, '0') : '') + ' ' + suffix;
+                    }
+                    function eyeMagIopDate(days) {
+                        if (!isFinite(Number(days))) { return ''; }
+                        var d = new Date(Math.round(Number(days)) * 86400000);
+                        return String(d.getUTCMonth() + 1).padStart(2, '0') + '/' + String(d.getUTCDate()).padStart(2, '0') + '/' + d.getUTCFullYear();
+                    }
+                    var iopRawDates = <?php echo json_encode($date_OU, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>;
+                    var iopRawTimes = <?php echo json_encode($times_OU, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>;
+                    var iopDateX = iopRawDates.map(eyeMagIopDay);
+                    var iopTimeX = iopRawTimes.map(eyeMagIopMinutes);
+
                     var config_byhour = {
                         type: 'line',
                         data: {
@@ -4416,7 +4467,7 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday', mixed $currentDate =
                                 {
                                     type: 'line',
                                     label: "OD",
-                                    data: <?php echo json_encode($OD_time_values, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>,
+                                    data: eyeMagIopPoints(iopTimeX, <?php echo json_encode($OD_time_values, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>),
                                     iopMethods: <?php echo json_encode($OD_time_methods, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>,
                                     fill: false,
                                     borderColor : "#44a3a7",
@@ -4436,7 +4487,7 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday', mixed $currentDate =
                                 {
                                     type: 'line',
                                     label: 'OS',
-                                    data: <?php echo json_encode($OS_time_values, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>,
+                                    data: eyeMagIopPoints(iopTimeX, <?php echo json_encode($OS_time_values, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>),
                                     iopMethods: <?php echo json_encode($OS_time_methods, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>,
                                     fill: false,
                                     borderColor : "#000099",
@@ -4465,6 +4516,10 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday', mixed $currentDate =
                                 },
                                 tooltip: {
                                     callbacks: {
+                                        title: function(contexts) {
+                                            var labels = contexts[0].chart.data.labels || [];
+                                            return labels[contexts[0].dataIndex] || '';
+                                        },
                                         afterLabel: function(context) {
                                             var methods = context.dataset.iopMethods || [];
                                             var method = methods[context.dataIndex] || '';
@@ -4476,6 +4531,13 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday', mixed $currentDate =
 
                             scales: {
                                 x: {
+                                    type: 'linear',
+                                    min: 0,
+                                    max: 1440,
+                                    ticks: {
+                                        stepSize: 120,
+                                        callback: function(value) { return eyeMagIopClock(value); }
+                                    },
                                     title: {
                                         display: true,
                                         text: '<?php echo xla("Time of Day"); ?>',
@@ -4530,7 +4592,7 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday', mixed $currentDate =
                                     axis: 'y',
                                     type: 'line',
                                     label: "Target OD",
-                                    data: <?php echo json_encode($ODIOPTARGET_values, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>,
+                                    data: eyeMagIopPoints(iopDateX, <?php echo json_encode($ODIOPTARGET_values, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>),
                                     fill: false,
                                     borderColor : "#f28282",
                                     backgroundColor : "#f28282",
@@ -4550,7 +4612,7 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday', mixed $currentDate =
                                     axis: 'y',
                                     type: 'line',
                                     label: "Target OS",
-                                    data: <?php echo json_encode($OSIOPTARGET_values, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>,
+                                    data: eyeMagIopPoints(iopDateX, <?php echo json_encode($OSIOPTARGET_values, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>),
                                     fill: false,
                                     borderColor : "#AA8282",
                                     backgroundColor : "#AA8282",
@@ -4571,7 +4633,7 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday', mixed $currentDate =
                                     axis: 'y',
                                     type: 'line',
                                     label: "OD",
-                                    data: <?php echo json_encode($OD_values, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>,
+                                    data: eyeMagIopPoints(iopDateX, <?php echo json_encode($OD_values, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>),
                                     iopMethods: <?php echo json_encode($OD_methods, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>,
                                     fill: false,
                                     borderColor : "#44a3a7",
@@ -4592,7 +4654,7 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday', mixed $currentDate =
                                     axis: 'y',
                                     type: 'line',
                                     label: 'OS',
-                                    data: <?php echo json_encode($OS_values, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>,
+                                    data: eyeMagIopPoints(iopDateX, <?php echo json_encode($OS_values, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>),
                                     iopMethods: <?php echo json_encode($OS_methods, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>,
                                     fill: false,
                                     lineTension: 3,
@@ -4615,7 +4677,7 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday', mixed $currentDate =
                                     label: "VF",
                                     strokeColor: '#5CABFA',
                                     fillColor:"#5CABFA",
-                                    data: <?php echo json_encode($VF_values, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>,
+                                    data: eyeMagIopPoints(iopDateX, <?php echo json_encode($VF_values, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>),
                                     fill: true,
                                     backgroundColor: '#5CABFA'
                                 },
@@ -4623,7 +4685,7 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday', mixed $currentDate =
                                     axis: 'y',
                                     type: 'bar',
                                     label: "OCT",
-                                    data: <?php echo json_encode($OCT_values, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>, //0/null is not done, 1 if performed.
+                                    data: eyeMagIopPoints(iopDateX, <?php echo json_encode($OCT_values, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>), //0/null is not done, 1 if performed.
                                     fill: true,
                                     backgroundColor: '#71B37C'
                                 },
@@ -4631,7 +4693,7 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday', mixed $currentDate =
                                     axis: 'y',
                                     type: 'bar',
                                     label: "Gonio",
-                                    data: <?php echo json_encode($GONIO_values, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>,
+                                    data: eyeMagIopPoints(iopDateX, <?php echo json_encode($GONIO_values, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>),
                                     fill: false,
                                     strokeColor: 'rgba(209, 30, 93, 0.3)',
                                     fillColor:'rgba(209, 30, 93, 0.3)',
@@ -4650,6 +4712,10 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday', mixed $currentDate =
                                 },
                                 tooltip: {
                                     callbacks: {
+                                        title: function(contexts) {
+                                            var labels = contexts[0].chart.data.labels || [];
+                                            return labels[contexts[0].dataIndex] || '';
+                                        },
                                         afterLabel: function(context) {
                                             var methods = context.dataset.iopMethods || [];
                                             var method = methods[context.dataIndex] || '';
@@ -4664,6 +4730,11 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday', mixed $currentDate =
                             },
                             scales: {
                                 x: {
+                                    type: 'linear',
+                                    ticks: {
+                                        maxTicksLimit: 8,
+                                        callback: function(value) { return eyeMagIopDate(value); }
+                                    },
                                     title: {
                                         display: true,
                                         text: '<?php echo xla("Visit Dates"); ?>',

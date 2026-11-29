@@ -723,10 +723,10 @@ function refresh_GFS() {
         OSMethod = TPNLabel;
     }
 
-    config_byday.data.datasets[0].data[indexToUpdate] = $('#ODIOPTARGET').val();
-    config_byday.data.datasets[1].data[indexToUpdate] = $('#OSIOPTARGET').val();
-    config_byday.data.datasets[2].data[indexToUpdate] = ODIOP;
-    config_byday.data.datasets[3].data[indexToUpdate] = OSIOP;
+    eyeMagSetIopPoint(config_byday.data.datasets[0], indexToUpdate, $('#ODIOPTARGET').val());
+    eyeMagSetIopPoint(config_byday.data.datasets[1], indexToUpdate, $('#OSIOPTARGET').val());
+    eyeMagSetIopPoint(config_byday.data.datasets[2], indexToUpdate, ODIOP);
+    eyeMagSetIopPoint(config_byday.data.datasets[3], indexToUpdate, OSIOP);
     config_byday.data.datasets[2].iopMethods = config_byday.data.datasets[2].iopMethods || [];
     config_byday.data.datasets[3].iopMethods = config_byday.data.datasets[3].iopMethods || [];
     config_byday.data.datasets[2].iopMethods[indexToUpdate] = ODMethod;
@@ -748,8 +748,8 @@ function refresh_GFS() {
            indexToUpdate2 = key;
            }
            });
-    config_byhour.data.datasets[0].data[indexToUpdate2] = ODIOP;
-    config_byhour.data.datasets[1].data[indexToUpdate2] = OSIOP;
+    eyeMagSetIopPoint(config_byhour.data.datasets[0], indexToUpdate2, ODIOP);
+    eyeMagSetIopPoint(config_byhour.data.datasets[1], indexToUpdate2, OSIOP);
     config_byhour.data.datasets[0].iopMethods = config_byhour.data.datasets[0].iopMethods || [];
     config_byhour.data.datasets[1].iopMethods = config_byhour.data.datasets[1].iopMethods || [];
     config_byhour.data.datasets[0].iopMethods[indexToUpdate2] = ODMethod;

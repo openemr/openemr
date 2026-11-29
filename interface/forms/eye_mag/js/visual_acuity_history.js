@@ -34,10 +34,10 @@
 
         var odIop = $('#ODIOPAP').val() || $('#ODIOPTPN').val() || 0;
         var osIop = $('#OSIOPAP').val() || $('#OSIOPTPN').val() || 0;
-        window.config_byday.data.datasets[0].data[visitIndex] = $('#ODIOPTARGET').val() || 0;
-        window.config_byday.data.datasets[1].data[visitIndex] = $('#OSIOPTARGET').val() || 0;
-        window.config_byday.data.datasets[2].data[visitIndex] = odIop;
-        window.config_byday.data.datasets[3].data[visitIndex] = osIop;
+        window.eyeMagSetIopPoint(window.config_byday.data.datasets[0], visitIndex, $('#ODIOPTARGET').val() || 0);
+        window.eyeMagSetIopPoint(window.config_byday.data.datasets[1], visitIndex, $('#OSIOPTARGET').val() || 0);
+        window.eyeMagSetIopPoint(window.config_byday.data.datasets[2], visitIndex, odIop);
+        window.eyeMagSetIopPoint(window.config_byday.data.datasets[3], visitIndex, osIop);
         window.myLine.update();
 
         if (/^\d{1,2}:\d{2}/.test($('#IOPTIME').val() || '') && typeof window.refresh_GFS === 'function') {
