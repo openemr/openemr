@@ -197,6 +197,7 @@
  }
 </script>
 <script src="/library/js/calendarVisitList.js?v=82"></script>
+<script src="/library/js/calendarHoverCard.js?v=82"></script>
 <script>
         var tsHeight="20px";
     var tsHeightNum=20;
@@ -265,6 +266,43 @@
         pcSetUpVisitLists(document, {
             more: "+%s more",
             fewer: "Show fewer"
+        });
+        // Resting the pointer on an appointment, a Visit List patient or a block (or focusing
+        // one) opens a box with its details and buttons to edit it and open the chart.
+        pcSetUpHoverCards(document, {
+            labels: {
+                visitList: "Visit List",
+                order: "Order #",
+                stop: "Stop #",
+                date: "Date",
+                time: "Time",
+                provider: "Provider",
+                facility: "Facility",
+                category: "Category",
+                status: "Status",
+                room: "Room",
+                born: "DOB",
+                phoneCell: "Mobile Phone",
+                phoneHome: "Home Phone",
+                address: "Address",
+                patients: "Patients",
+                comment: "Comment"
+            },
+            text: {
+                edit: "Edit appointment",
+                openPatient: "Open patient",
+                openGroup: "Open group",
+                details: "Appointment details"
+            },
+            edit: function (element) {
+                if (element.classList.contains('visit-list-entry')) {
+                    editVisitListPatient($(element));
+                } else {
+                    EditEvent(element);
+                }
+            },
+            openPatient: goPid,
+            openGroup: goGid
         });
         $(".event").mouseover(function() { $(this).toggleClass("event_highlight"); });
         $(".event").mouseout(function() { $(this).toggleClass("event_highlight"); });

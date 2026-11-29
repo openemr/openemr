@@ -870,3 +870,87 @@ $side-calendar-date-padding: 0.3rem !default;
     }
   }
 }
+
+// The hover box of a calendar event (library/js/calendarHoverCard.js): details of an
+// appointment, a Visit List patient or a block, and buttons to edit it and open the chart.
+// Outside the theme check above, so compact themes get it too.
+.pc-hover-card {
+  position: fixed;
+  z-index: 1060;
+  width: max-content;
+  min-width: 14rem;
+  max-width: min(24rem, calc(100vw - 1rem));
+  padding: 0.625rem 0.75rem;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: var(--dark);
+  text-align: left;
+  background-color: var(--white);
+  border: 1px solid rgb(0 0 0 / 8%);
+  border-radius: 0.625rem;
+  box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 16%), 0 0.125rem 0.375rem rgb(0 0 0 / 8%);
+  animation: pc-hover-in 0.12s ease-out;
+
+  &[hidden] {
+    display: none;
+  }
+
+  .pc-hover-heading {
+    margin-bottom: 0.375rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .pc-hover-fields {
+    margin: 0;
+  }
+
+  .pc-hover-field {
+    display: grid;
+    grid-template-columns: 6.5rem 1fr;
+    column-gap: 0.5rem;
+
+    dt {
+      font-weight: 400;
+      color: var(--gray);
+    }
+
+    dd {
+      margin: 0;
+      white-space: pre-line;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .pc-hover-note {
+    margin-top: 0.25rem;
+    font-style: italic;
+    color: var(--gray);
+  }
+
+  .pc-hover-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin-top: 0.625rem;
+  }
+}
+
+@keyframes pc-hover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.25rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-hover-card {
+    animation: none;
+  }
+}

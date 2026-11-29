@@ -100,6 +100,7 @@
  }
 </script>
 <script src="{{ webroot }}/library/js/calendarVisitList.js?v={{ assetVersion|attr_url }}"></script>
+<script src="{{ webroot }}/library/js/calendarHoverCard.js?v={{ assetVersion|attr_url }}"></script>
 <script>
     {# Server-supplied values are extracted to JS vars here so each is
        single-escaped for the JS-string context via |js_escape (text)
@@ -174,6 +175,43 @@
         pcSetUpVisitLists(document, {
             more: {{ '+%s more'|xlj }},
             fewer: {{ 'Show fewer'|xlj }}
+        });
+        // Resting the pointer on an appointment, a Visit List patient or a block (or focusing
+        // one) opens a box with its details and buttons to edit it and open the chart.
+        pcSetUpHoverCards(document, {
+            labels: {
+                visitList: {{ 'Visit List'|xlj }},
+                order: {{ 'Order #'|xlj }},
+                stop: {{ 'Stop #'|xlj }},
+                date: {{ 'Date'|xlj }},
+                time: {{ 'Time'|xlj }},
+                provider: {{ 'Provider'|xlj }},
+                facility: {{ 'Facility'|xlj }},
+                category: {{ 'Category'|xlj }},
+                status: {{ 'Status'|xlj }},
+                room: {{ 'Room'|xlj }},
+                born: {{ 'DOB'|xlj }},
+                phoneCell: {{ 'Mobile Phone'|xlj }},
+                phoneHome: {{ 'Home Phone'|xlj }},
+                address: {{ 'Address'|xlj }},
+                patients: {{ 'Patients'|xlj }},
+                comment: {{ 'Comment'|xlj }}
+            },
+            text: {
+                edit: {{ 'Edit appointment'|xlj }},
+                openPatient: {{ 'Open patient'|xlj }},
+                openGroup: {{ 'Open group'|xlj }},
+                details: {{ 'Appointment details'|xlj }}
+            },
+            edit: function (element) {
+                if (element.classList.contains('visit-list-entry')) {
+                    editVisitListPatient($(element));
+                } else {
+                    EditEvent(element);
+                }
+            },
+            openPatient: goPid,
+            openGroup: goGid
         });
         $(".event").mouseover(function() { $(this).toggleClass("event_highlight"); });
         $(".event").mouseout(function() { $(this).toggleClass("event_highlight"); });

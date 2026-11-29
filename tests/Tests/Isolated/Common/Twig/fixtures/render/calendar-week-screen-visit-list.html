@@ -116,7 +116,7 @@
                                                                                                         <div data-eid="40" class="event_visit_list event visit-list-compact"
                                          style="top:40px; height:320px; ; "
                                          title="Monday March 9 2026"
-                                         id="20260309-40-1">
+                                         data-hover="{&quot;kind&quot;:&quot;block&quot;,&quot;heading&quot;:&quot;Visit List&quot;,&quot;pid&quot;:0,&quot;gid&quot;:0,&quot;fields&quot;:{&quot;time&quot;:&quot;9:00am\u20135:00pm&quot;,&quot;patients&quot;:&quot;2&quot;}}"                                         id="20260309-40-1">
                                         <div class="visit-list-header">
     <button type="button" class="visit-list-title" title="Click to edit">Visit List</button>
     <span class="visit-list-summary">9:00am–5:00pm · 2 patients</span>
@@ -138,7 +138,7 @@ Established Patient">
                     <li class="visit-list-entry" style="background-color: #a2d9e2"
             data-eid="42" data-date="20260309" data-cattype="0"
             title="O&#039;Brien, Pat &lt;Jr&gt;
-New Patient">
+New Patient" data-hover="{&quot;kind&quot;:&quot;patient&quot;,&quot;heading&quot;:&quot;O&#039;Brien, Pat &lt;Jr&gt;&quot;,&quot;pid&quot;:542,&quot;gid&quot;:0,&quot;fields&quot;:{&quot;visitList&quot;:&quot;Visit List 9:00am\u20135:00pm&quot;,&quot;order&quot;:&quot;2&quot;,&quot;comment&quot;:&quot;Gate \&quot;B\&quot; &amp; &lt;dog&gt;&quot;}}">
             <button type="button" class="visit-list-sequence" title="Click to edit">#2</button>
             <a class="visit-list-patient" href="#" data-pid="542" title="O&#039;Brien, Pat &lt;Jr&gt;
 (Click to view)">O'Brien, Pat &lt;Jr&gt;</a>
@@ -244,6 +244,7 @@ New Patient">
  }
 </script>
 <script src="/library/js/calendarVisitList.js?v=82"></script>
+<script src="/library/js/calendarHoverCard.js?v=82"></script>
 <script>
         var tsHeight="20px";
     var tsHeightNum=20;
@@ -312,6 +313,43 @@ New Patient">
         pcSetUpVisitLists(document, {
             more: "+%s more",
             fewer: "Show fewer"
+        });
+        // Resting the pointer on an appointment, a Visit List patient or a block (or focusing
+        // one) opens a box with its details and buttons to edit it and open the chart.
+        pcSetUpHoverCards(document, {
+            labels: {
+                visitList: "Visit List",
+                order: "Order #",
+                stop: "Stop #",
+                date: "Date",
+                time: "Time",
+                provider: "Provider",
+                facility: "Facility",
+                category: "Category",
+                status: "Status",
+                room: "Room",
+                born: "DOB",
+                phoneCell: "Mobile Phone",
+                phoneHome: "Home Phone",
+                address: "Address",
+                patients: "Patients",
+                comment: "Comment"
+            },
+            text: {
+                edit: "Edit appointment",
+                openPatient: "Open patient",
+                openGroup: "Open group",
+                details: "Appointment details"
+            },
+            edit: function (element) {
+                if (element.classList.contains('visit-list-entry')) {
+                    editVisitListPatient($(element));
+                } else {
+                    EditEvent(element);
+                }
+            },
+            openPatient: goPid,
+            openGroup: goGid
         });
         $(".event").mouseover(function() { $(this).toggleClass("event_highlight"); });
         $(".event").mouseout(function() { $(this).toggleClass("event_highlight"); });

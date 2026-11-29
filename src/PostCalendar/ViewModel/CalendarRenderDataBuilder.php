@@ -639,6 +639,7 @@ final readonly class CalendarRenderDataBuilder
     ): array {
         $year = substr($dateYmd, 0, 4);
         $month = substr($dateYmd, 4, 2);
+        $hoverCards = new CalendarHoverCard($appointmentStatuses, $isTwelveHourFormat);
         $currentMini = $this->viewModel->buildMiniCalendar(
             "{$year}-{$month}-15",
             $dateYmd
@@ -721,7 +722,11 @@ final readonly class CalendarRenderDataBuilder
                     'isStartOfWeek'   => $dayOfWeek === $dowList[0],
                     'isEndOfWeek'     => $dayOfWeek === $dowList[6],
                     'isHolidayDay'    => $this->dayHasHolidayOrClosed($dateEvents),
-                    'events'          => self::attachVisitLists($decoratedEvents, $visitListDay->lists),
+                    'events'          => self::attachHoverCards(
+                        self::attachVisitLists($decoratedEvents, $visitListDay->lists),
+                        $visitListDay->gridEvents,
+                        $hoverCards
+                    ),
                 ];
             }
 
@@ -904,6 +909,7 @@ final readonly class CalendarRenderDataBuilder
     ): array {
         $year = substr($dateYmd, 0, 4);
         $month = substr($dateYmd, 4, 2);
+        $hoverCards = new CalendarHoverCard($appointmentStatuses, $isTwelveHourFormat);
         $currentMini = $this->viewModel->buildMiniCalendar("{$year}-{$month}-15", $dateYmd);
 
         $isToday = $dateYmd === date('Ymd');
@@ -983,6 +989,7 @@ final readonly class CalendarRenderDataBuilder
                 $isTwelveHourFormat
             );
             $decoratedEvents = self::attachVisitLists($decoratedEvents, $visitListColumn->lists);
+            $decoratedEvents = self::attachHoverCards($decoratedEvents, $rawDayEvents, $hoverCards);
 
             $providersGrid[] = [
                 'id'              => $providerId,
@@ -1074,6 +1081,7 @@ final readonly class CalendarRenderDataBuilder
     ): array {
         $year = substr($dateYmd, 0, 4);
         $month = substr($dateYmd, 4, 2);
+        $hoverCards = new CalendarHoverCard($appointmentStatuses, $isTwelveHourFormat);
         $currentMini = $this->viewModel->buildMiniCalendar("{$year}-{$month}-15", $dateYmd);
 
         $isToday = $dateYmd === date('Ymd');
@@ -1175,7 +1183,11 @@ final readonly class CalendarRenderDataBuilder
                     'classForWeekend' => $isWeekend ? 'weekend-day' : 'work-day',
                     'isCurrentDay'    => $columnYmd === $dateYmd,
                     'isHolidayDay'    => $this->dayHasHolidayOrClosed($dateEvents),
-                    'events'          => self::attachVisitLists($columnEvents, $visitListColumn->lists),
+                    'events'          => self::attachHoverCards(
+                        self::attachVisitLists($columnEvents, $visitListColumn->lists),
+                        $gridEvents,
+                        $hoverCards
+                    ),
                 ];
             }
 
@@ -1920,6 +1932,38 @@ final readonly class CalendarRenderDataBuilder
             if ($list !== null) {
                 $decoratedEvents[$index]['evtClass'] = 'event_visit_list';
                 $decoratedEvents[$index]['visitList'] = $list;
+            }
+        }
+        return $decoratedEvents;
+    }
+
+    /**
+     * Give each decorated event the hover box of the event it was built from; a Visit List
+     * block gets its list's box.
+     *
+     * @param  list<array<string, mixed>> $decoratedEvents
+     * @param  list<array<string, mixed>> $sourceEvents the events they were built from
+     * @return list<array<string, mixed>>
+     */
+    private static function attachHoverCards(array $decoratedEvents, array $sourceEvents, CalendarHoverCard $hoverCards): array
+    {
+        $sources = [];
+        foreach ($sourceEvents as $event) {
+            $eid = $event['eid'] ?? null;
+            if (is_int($eid) || is_string($eid)) {
+                $sources[(string) $eid] = $event;
+            }
+        }
+        foreach ($decoratedEvents as $index => $event) {
+            $eid = $event['eid'] ?? null;
+            $list = $event['visitList'] ?? null;
+            if (is_array($list) && isset($list['hover'])) {
+                $decoratedEvents[$index]['hover'] = $list['hover'];
+                continue;
+            }
+            $source = is_int($eid) || is_string($eid) ? ($sources[(string) $eid] ?? null) : null;
+            if ($source !== null) {
+                $decoratedEvents[$index]['hover'] = $hoverCards->forEvent($source);
             }
         }
         return $decoratedEvents;
