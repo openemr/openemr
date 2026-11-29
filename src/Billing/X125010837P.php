@@ -20,7 +20,6 @@
 
 namespace OpenEMR\Billing;
 
-use OpenEMR\Billing\BillingProcessor\BillingClaimBatchControlNumber;
 use OpenEMR\Billing\Claim;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -120,7 +119,11 @@ class X125010837P
         $out = '';
         $claim = new Claim($pid, $encounter, $x12_partner, $payerId);
 
-        $log .= $claim->patientFirstName() . ' ' .
+        // Name the claim in the billing log as the HCFA and 837I generators do.
+        $claimId = (is_int($pid) || is_string($pid) ? $pid : '') . '-'
+            . (is_int($encounter) || is_string($encounter) ? $encounter : '');
+        $log .= "Generating 837P claim $claimId for " .
+        $claim->patientFirstName() . ' ' .
         $claim->patientMiddleName() . ' ' .
         $claim->patientLastName() . ' on ' .
         date('Y-m-d H:i', $today) . ".\n";
@@ -838,16 +841,18 @@ class X125010837P
          * Hardcode OZ, support data for claim, PWK01 report type code
          * Hardcode EL, electronic, PWK02 report transmission code
          * Hardcode AC, attachment control number
-         * Billing claim batch control number 9 digits for PWK06
+         * The claim id of CLM01 for PWK06: the attachment is sent under a number
+         * the biller already has, the same one every time the claim is generated.
          */
         if ($claim->isRelatedEmployment()) {
-            $out .= "PWK" .
+            ++$edicount;
+            $out .= "PWK" .       // Claim Supplemental Information
                 "*" . "OZ" .
                 "*" . "EL" .
                 "*" . "*" .
                 "*" . "AC" .
-                "*" . BillingClaimBatchControlNumber::getIsa13() .
-                "~";
+                "*" . $claimId .
+                "~\n";
         }
 
         $patientpaid = $claim->patientPaidAmount();
@@ -861,7 +866,17 @@ class X125010837P
 
         // Segment REF*4N (Service Authorization Exception Code) omitted.
         // Segment REF*F5 (Mandatory Medicare Crossover Indicator) omitted.
-        // Segment REF*EW (Mammography Certification Number) omitted.
+
+        if ($claim->mammographyCertNumber() !== '') {
+            // The service facility's FDA certification number; Medicare requires it on a mammogram.
+            ++$edicount;
+            $out .= "REF" .     // Mammography Certification Number
+                "*" . "EW" .
+                "*" . $claim->mammographyCertNumber() .
+                "~
+";
+        }
+
         // Segment REF*9F (Referral Number) omitted.
 
         if ($claim->priorAuth()) {
@@ -1451,7 +1466,7 @@ class X125010837P
                 $out .= "~\n";
             }
 
-            if (!$claim->cptCharges($prockey)) {
+            if ($claim->cptLacksCharge($prockey)) {
                 $log .= "*** Procedure '" . $claim->cptKey($prockey) . "' has no charges!\n";
             }
 
