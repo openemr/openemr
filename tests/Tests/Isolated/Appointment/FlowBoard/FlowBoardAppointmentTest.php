@@ -42,6 +42,12 @@ class FlowBoardAppointmentTest extends TestCase
         );
     }
 
+    public function testAVisitListRow(): void
+    {
+        $this->assertTrue(FlowBoardAppointment::fromRow(['pc_visit_list' => '1'] + self::row())?->visitList);
+        $this->assertFalse(FlowBoardAppointment::fromRow(['pc_visit_list' => '0'] + self::row())?->visitList);
+    }
+
     public function testARepeatingRowAndMissingOptionalValues(): void
     {
         $row = ['pc_recurrtype' => '1', 'pc_aid' => null, 'pc_hometext' => null, 'pc_room' => null] + self::row();

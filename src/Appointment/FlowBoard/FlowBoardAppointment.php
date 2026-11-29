@@ -28,6 +28,7 @@ final readonly class FlowBoardAppointment
      * @param bool   $repeating pc_recurrtype is not 0: its dates share the one event
      * @param string $status    pc_apptstatus
      * @param string $room      pc_room, '' for none
+     * @param bool   $visitList pc_visit_list: a patient on a provider's Visit List
      */
     public function __construct(
         public int $eventId,
@@ -42,6 +43,7 @@ final readonly class FlowBoardAppointment
         public string $reason,
         public int $facilityId,
         public int $billingFacilityId,
+        public bool $visitList = false,
     ) {
     }
 
@@ -79,6 +81,7 @@ final readonly class FlowBoardAppointment
             self::string($row['pc_hometext'] ?? null),
             self::int($row['pc_facility'] ?? null),
             self::int($row['pc_billing_location'] ?? null),
+            self::int($row['pc_visit_list'] ?? null) === 1,
         );
     }
 

@@ -1,0 +1,20 @@
+{# A Flow Board row's PID and Patient cells (headings in table_head.html.twig): a click anywhere
+   in either opens the patient's chart (library/js/flowBoard.js), as the name's own link does.
+   In kiosk mode the full name is hidden and the initials show instead.
+
+   Input: showPid (bool), pid, encounter, name ("Last, First Middle"), initials
+
+   @package   OpenEMR
+   @link      https://www.open-emr.org
+   @author    David Eschelbacher <psoas@tampabay.rr.com>
+   @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+   @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3 #}
+{% if showPid %}
+<td class="detail text-center flb-chart" name="kiosk_hide" data-flb-pid="{{ pid|attr }}" data-flb-enc="{{ encounter|attr }}">{{ pid|text }}</td>
+{% endif %}
+<td class="detail flb-name flb-chart" name="kiosk_hide" data-flb-pid="{{ pid|attr }}" data-flb-enc="{{ encounter|attr }}">
+    <a href="#" onclick="return topatient({{ pid|attr_js }},{{ encounter|attr_js }})">{{ name|text }}</a>
+</td>
+<td class="detail text-center text-wrap" name="kiosk_show">
+    <a href="#" onclick="return topatient({{ pid|attr_js }},{{ encounter|attr_js }})">{{ initials|text }}</a>
+</td>

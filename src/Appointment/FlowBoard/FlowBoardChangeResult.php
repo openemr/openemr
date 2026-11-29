@@ -3,7 +3,7 @@
 /**
  * FlowBoardChangeResult
  *
- * The outcome of a status or room change on the Flow Board.
+ * The outcome of a change on the Flow Board.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -25,4 +25,8 @@ enum FlowBoardChangeResult
     case Repeating;
     case UnknownStatus;
     case UnknownRoom;
+    case UnknownCategory;
+    case UnknownProvider;
+    /** A provider change for a Visit List patient: its list moves in the appointment dialog. */
+    case VisitList;
 }

@@ -38,7 +38,7 @@ final readonly class LegacyFlowBoardStore implements FlowBoardStore
     {
         $row = QueryUtils::querySingleRow(
             'SELECT `pc_eid`, `pc_pid`, `pc_aid`, `pc_eventDate`, `pc_startTime`, `pc_recurrtype`, `pc_apptstatus`,'
-            . ' `pc_room`, `pc_catid`, `pc_hometext`, `pc_facility`, `pc_billing_location`'
+            . ' `pc_room`, `pc_catid`, `pc_hometext`, `pc_facility`, `pc_billing_location`, `pc_visit_list`'
             . ' FROM `openemr_postcalendar_events` WHERE `pc_eid` = ?',
             [$eventId]
         );
@@ -55,6 +55,61 @@ final readonly class LegacyFlowBoardStore implements FlowBoardStore
         foreach ($rows as $row) {
             if (is_string($row['option_id'] ?? null) && is_string($row['title'] ?? null)) {
                 $options[] = ['id' => $row['option_id'], 'title' => $row['title']];
+            }
+        }
+        return $options;
+    }
+
+    public function categories(): array
+    {
+        // As the board's Visit Categories filter (FlowBoardFilters), without group categories,
+        // whose appointments are for a group rather than a patient.
+        return self::idTitles(
+            'SELECT `pc_catid` AS `id`, `pc_catname` AS `title` FROM `openemr_postcalendar_categories`'
+            . ' WHERE `pc_active` = 1 AND `pc_recurrtype` = 0 AND `pc_cattype` = 0 ORDER BY `pc_catname`'
+        );
+    }
+
+    public function providers(): array
+    {
+        // As the board's provider filter (FlowBoardFilters), without a comma when there is no
+        // first name.
+        return self::idTitles(
+            "SELECT `id`, CONCAT_WS(', ', `lname`, NULLIF(`fname`, '')) AS `title` FROM `users`"
+            . " WHERE `authorized` = 1 AND `active` = 1 AND `username` > '' ORDER BY `lname`, `fname`"
+        );
+    }
+
+    public function saveDetails(FlowBoardAppointment $appointment, int $categoryId, ?string $title, int $providerId): bool
+    {
+        // Read again, locked: it may have been made repeating since it was read.
+        $repeats = QueryUtils::fetchSingleValue(
+            'SELECT `pc_recurrtype` FROM `openemr_postcalendar_events` WHERE `pc_eid` = ? FOR UPDATE',
+            'pc_recurrtype',
+            [$appointment->eventId]
+        );
+        if (!is_numeric($repeats) || (int) $repeats !== 0) {
+            return false;
+        }
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE `openemr_postcalendar_events` SET `pc_catid` = ?, `pc_title` = COALESCE(?, `pc_title`), `pc_aid` = ?'
+            . ' WHERE `pc_eid` = ?',
+            [$categoryId, $title, $providerId, $appointment->eventId]
+        );
+        return true;
+    }
+
+    /**
+     * @return list<array{id: int, title: string}>
+     */
+    private static function idTitles(string $sql): array
+    {
+        $options = [];
+        foreach (QueryUtils::fetchRecords($sql) as $row) {
+            $id = $row['id'] ?? null;
+            $title = $row['title'] ?? null;
+            if (is_numeric($id) && is_string($title)) {
+                $options[] = ['id' => (int) $id, 'title' => $title];
             }
         }
         return $options;

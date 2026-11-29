@@ -3,8 +3,8 @@
 /**
  * FlowBoardStore
  *
- * What a Flow Board status or room change reads and writes: the appointment, the status and
- * room lists, the patient tracker and the arrival encounter.
+ * What a Flow Board change reads and writes: the appointment, the status and room lists, the
+ * patient tracker and the arrival encounter, and the visit types and providers.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -28,6 +28,27 @@ interface FlowBoardStore
      * @return list<array{id: string, title: string}>
      */
     public function activeOptions(string $listId): array;
+
+    /**
+     * The active visit types (patient appointment categories) by name, with their untranslated
+     * names.
+     *
+     * @return list<array{id: int, title: string}>
+     */
+    public function categories(): array;
+
+    /**
+     * The active providers by name, "Last, First".
+     *
+     * @return list<array{id: int, title: string}>
+     */
+    public function providers(): array;
+
+    /**
+     * Records the visit type and provider on the appointment, and the title when it is not
+     * null. False when the save was refused because the appointment repeats.
+     */
+    public function saveDetails(FlowBoardAppointment $appointment, int $categoryId, ?string $title, int $providerId): bool;
 
     public function isCheckIn(string $status): bool;
 

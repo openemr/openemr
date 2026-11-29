@@ -25,6 +25,9 @@ final class FakeFlowBoardStore implements FlowBoardStore
     /** @var list<int> event IDs an arrival encounter was created for */
     public array $createdEncounters = [];
 
+    /** @var list<array{eventId: int, categoryId: int, title: ?string, providerId: int}> */
+    public array $savedDetails = [];
+
     /**
      * @param array<string, list<array{id: string, title: string}>> $lists
      */
@@ -37,6 +40,10 @@ final class FakeFlowBoardStore implements FlowBoardStore
         private readonly int $trackerEncounter = 0,
         private readonly int $newEncounter = 900,
         private readonly bool $refuseSave = false,
+        /** @var list<array{id: int, title: string}> */
+        private readonly array $categories = [['id' => 5, 'title' => 'Office Visit'], ['id' => 9, 'title' => 'Established Patient']],
+        /** @var list<array{id: int, title: string}> */
+        private readonly array $providers = [['id' => 7, 'title' => 'Smith, Ann'], ['id' => 8, 'title' => 'Jones, Bo']],
     ) {
     }
 
@@ -48,6 +55,30 @@ final class FakeFlowBoardStore implements FlowBoardStore
     public function activeOptions(string $listId): array
     {
         return $this->lists[$listId] ?? [];
+    }
+
+    public function categories(): array
+    {
+        return $this->categories;
+    }
+
+    public function providers(): array
+    {
+        return $this->providers;
+    }
+
+    public function saveDetails(FlowBoardAppointment $appointment, int $categoryId, ?string $title, int $providerId): bool
+    {
+        if ($this->refuseSave) {
+            return false;
+        }
+        $this->savedDetails[] = [
+            'eventId' => $appointment->eventId,
+            'categoryId' => $categoryId,
+            'title' => $title,
+            'providerId' => $providerId,
+        ];
+        return true;
     }
 
     public function isCheckIn(string $status): bool
@@ -73,11 +104,13 @@ final class FakeFlowBoardStore implements FlowBoardStore
     {
         $saved = $this->saved;
         $createdEncounters = $this->createdEncounters;
+        $savedDetails = $this->savedDetails;
         try {
             return $action();
         } catch (\Throwable $e) {
             $this->saved = $saved;
             $this->createdEncounters = $createdEncounters;
+            $this->savedDetails = $savedDetails;
             throw $e;
         }
     }
@@ -98,11 +131,11 @@ final class FakeFlowBoardStore implements FlowBoardStore
     }
 
     /**
-     * Patient 15's appointment 768 on the given date, in status '*' (inactive in the default
-     * lists here) and room 1.
+     * Patient 15's appointment 768 with provider 7 on the given date, visit type 5, in status
+     * '*' (inactive in the default lists here) and room 1.
      */
-    public static function appointmentOn(string $date, bool $repeating = false): FlowBoardAppointment
+    public static function appointmentOn(string $date, bool $repeating = false, bool $visitList = false): FlowBoardAppointment
     {
-        return new FlowBoardAppointment(768, 15, 7, $date, '10:00:00', $repeating, '*', '1', 5, 'Follow-up', 3, 3);
+        return new FlowBoardAppointment(768, 15, 7, $date, '10:00:00', $repeating, '*', '1', 5, 'Follow-up', 3, 3, $visitList);
     }
 }

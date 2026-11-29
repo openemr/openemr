@@ -1,0 +1,30 @@
+{# A Flow Board row's Provider and Visit Type cells (headings in table_head.html.twig). Each
+   value opens a menu of the providers or visit types it can change to (library/js/flowBoard.js).
+   A repeating appointment's date has to be split off its series first, and a Visit List
+   patient belongs to its provider's list, so those open the appointment dialog instead.
+
+   Input: eventId, dateSquash (Ymd), repeating and visitList (bool), showProvider (more than
+   one provider on the board), provider ({value: id, label: name}) and category ({value: id,
+   label: the appointment's title, untranslated})
+
+   @package   OpenEMR
+   @link      https://www.open-emr.org
+   @author    David Eschelbacher <psoas@tampabay.rr.com>
+   @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+   @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3 #}
+{% if showProvider %}
+<td class="detail flb-name flb-provider">
+    {% if repeating or visitList %}
+    <button type="button" class="flb-pick flb-appt" data-flb-eid="{{ eventId|attr }}" data-flb-date="{{ dateSquash|attr }}" title="{{ (repeating ? 'Repeating appointment: change it in the appointment dialog' : 'Visit List patient: change the provider in the appointment dialog')|xla }}">{{ provider.label|text }}</button>
+    {% else %}
+    <button type="button" class="flb-pick" data-flb-choice="provider" data-flb-eid="{{ eventId|attr }}" data-flb-value="{{ provider.value|attr }}" aria-haspopup="menu" aria-expanded="false">{{ provider.label|text }}</button>
+    {% endif %}
+</td>
+{% endif %}
+<td class="detail text-left" name="kiosk_hide">
+    {% if repeating %}
+    <button type="button" class="flb-pick flb-appt" data-flb-eid="{{ eventId|attr }}" data-flb-date="{{ dateSquash|attr }}" title="{{ 'Repeating appointment: change it in the appointment dialog'|xla }}">{{ category.label|xlt }}</button>
+    {% else %}
+    <button type="button" class="flb-pick" data-flb-choice="category" data-flb-eid="{{ eventId|attr }}" data-flb-value="{{ category.value|attr }}" aria-haspopup="menu" aria-expanded="false">{{ category.label|xlt }}</button>
+    {% endif %}
+</td>

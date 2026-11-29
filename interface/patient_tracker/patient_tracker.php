@@ -31,6 +31,7 @@ require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Si
 use ESign\SignatureIF;
 use OpenEMR\Appointment\FlowBoard\FlowBoardChange;
 use OpenEMR\Appointment\FlowBoard\FlowBoardChangeEndpoint;
+use OpenEMR\Appointment\FlowBoard\FlowBoardDetailChange;
 use OpenEMR\Appointment\FlowBoard\FlowBoardFilters;
 use OpenEMR\Appointment\FlowBoard\LegacyFlowBoardStore;
 use OpenEMR\Appointment\VisitList\VisitListFlowBoard;
@@ -52,18 +53,19 @@ if (!empty($_POST)) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
-// A status or room change from the board's menus (library/js/flowBoard.js).
+// A status, room, visit type or provider change from the board's menus (library/js/flowBoard.js).
 if (CurrentRequest::get()->request->has('flb_change')) {
     if (!AclMain::aclCheckCore('patients', 'appt', '', ['write', 'wsome'])) {
         AccessDeniedHelper::deny('Flow Board change: patients/appt write required');
     }
     require_once OEGlobalsBag::getInstance()->getSrcDir() . '/encounter_events.inc.php';
     $flowBoardUser = $session->get('authUser');
+    $flowBoardStore = new LegacyFlowBoardStore(todaysEncounterCheck(...));
     (new FlowBoardChangeEndpoint(new FlowBoardChange(
-        new LegacyFlowBoardStore(todaysEncounterCheck(...)),
+        $flowBoardStore,
         OEGlobalsBag::getInstance()->getInt('auto_create_new_encounters') !== 0,
         ServiceContainer::getClock()
-    )))->respond(CurrentRequest::get(), is_string($flowBoardUser) ? $flowBoardUser : '')->send();
+    ), new FlowBoardDetailChange($flowBoardStore)))->respond(CurrentRequest::get(), is_string($flowBoardUser) ? $flowBoardUser : '')->send();
     exit();
 }
 
@@ -444,31 +446,11 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                             style="background-color:#' . attr($bgcolor) . ';" >';
                         echo ServiceContainer::getTwig()->render('patient_tracker/appointment_when.html.twig', ['eventId' => $appt_eid, 'dateSquash' => $date_squash, 'date' => oeFormatShortDate($date_appt), 'dateKey' => $date_appt, 'time' => oeFormatTime($appt_time), 'visitList' => $appointment['visit_list'] ?? null] + $when);
 
-                        if (OEGlobalsBag::getInstance()->getBoolean('ptkr_show_pid')) {
-                            ?>
-                            <td class="detail text-center" name="kiosk_hide">
-                                <?php echo text($appt_pid); ?>
-                            </td>
-                            <?php
-                        }
-
+                        $appt_repeating = !empty($appointment['pc_recurrtype']);
+                        echo ServiceContainer::getTwig()->render('patient_tracker/patient_cells.html.twig', ['showPid' => OEGlobalsBag::getInstance()->getBoolean('ptkr_show_pid'), 'pid' => $appt_pid, 'encounter' => $appt_enc, 'name' => $ptname, 'initials' => $ptname_short]);
                         ?>
-                        <td class="detail flb-name" name="kiosk_hide">
-                            <a href="#" onclick="return topatient(<?php echo attr_js($appt_pid); ?>,<?php echo attr_js($appt_enc); ?>)">
-                                <?php echo text($ptname); ?></a>
-                        </td>
-
-                        <td class="detail text-center" style="white-space: normal;" name="kiosk_show">
-                            <a href="#" onclick="return topatient(<?php echo attr_js($appt_pid); ?>,<?php echo attr_js($appt_enc); ?>)">
-                                <?php echo text($ptname_short); ?></a>
-                        </td>
-                        <?php if (count($chk_prov) > 1) { ?>
-                            <td class="detail flb-name flb-provider"><?php echo text($docname); ?></td>
-                        <?php } ?>
-                        <td class="detail text-left" name="kiosk_hide">
-                            <?php echo xlt($appointment['pc_title']); ?>
-                        </td>
-                        <?php echo ServiceContainer::getTwig()->render('patient_tracker/status_room.html.twig', ['eventId' => $appt_eid, 'dateSquash' => $date_squash, 'repeating' => !empty($appointment['pc_recurrtype']), 'status' => ['value' => $status, 'label' => $listTitle('apptstat', $status)], 'room' => ['value' => $appt_room, 'label' => $listTitle('patient_flow_board_rooms', $appt_room)]]); ?>
+                        <?php echo ServiceContainer::getTwig()->render('patient_tracker/type_provider.html.twig', ['eventId' => $appt_eid, 'dateSquash' => $date_squash, 'repeating' => $appt_repeating, 'visitList' => isset($appointment['visit_list']), 'showProvider' => count($chk_prov) > 1, 'provider' => ['value' => $appointment['uprovider_id'], 'label' => $docname], 'category' => ['value' => $appointment['pc_catid'], 'label' => $appointment['pc_title']]]); ?>
+                        <?php echo ServiceContainer::getTwig()->render('patient_tracker/status_room.html.twig', ['eventId' => $appt_eid, 'dateSquash' => $date_squash, 'repeating' => $appt_repeating, 'status' => ['value' => $status, 'label' => $listTitle('apptstat', $status)], 'room' => ['value' => $appt_room, 'label' => $listTitle('patient_flow_board_rooms', $appt_room)]]); ?>
 
                         <!-- reason -->
                         <?php if (OEGlobalsBag::getInstance()->getBoolean('ptkr_visit_reason')) { ?>
@@ -617,7 +599,7 @@ if (!($_REQUEST['flb_table'] ?? null)) { ?>
     </form>
 
     <?php myLocalJS($session); ?>
-    <?php echo ServiceContainer::getTwig()->render('patient_tracker/flow_board_script.html.twig', ['openPatientSettings' => ['newTab' => $uspfx . 'setting_new_tab', 'newWindow' => $uspfx . 'setting_new_window'], 'statuses' => ($flowBoardStore = new LegacyFlowBoardStore())->activeOptions(FlowBoardChange::STATUS_LIST), 'rooms' => $flowBoardStore->activeOptions(FlowBoardChange::ROOM_LIST), 'dateFormat' => OEGlobalsBag::getInstance()->getInt('date_display_format'), 'today' => date('Y-m-d'), 'firstDayOfWeek' => OEGlobalsBag::getInstance()->getInt('first_day_week')]); ?>
+    <?php echo ServiceContainer::getTwig()->render('patient_tracker/flow_board_script.html.twig', ['openPatientSettings' => ['newTab' => $uspfx . 'setting_new_tab', 'newWindow' => $uspfx . 'setting_new_window'], 'statuses' => ($flowBoardStore = new LegacyFlowBoardStore())->activeOptions(FlowBoardChange::STATUS_LIST), 'rooms' => $flowBoardStore->activeOptions(FlowBoardChange::ROOM_LIST), 'categories' => $flowBoardStore->categories(), 'providers' => $flowBoardStore->providers(), 'dateFormat' => OEGlobalsBag::getInstance()->getInt('date_display_format'), 'today' => date('Y-m-d'), 'firstDayOfWeek' => OEGlobalsBag::getInstance()->getInt('first_day_week')]); ?>
 </body>
 </html>
     <?php
@@ -870,16 +852,15 @@ function myLocalJS(SessionInterface $session): void
             // refreshMe();
         }
 
+        // Kiosk mode lasts as long as the board is full screen, however that ends (Esc, Exit kiosk).
+        // Leaving it redraws the board, so no row stays drawn for the kiosk.
         function KioskUp() {
-            var kv = $("#kiosk").val();
-            if (kv == '0') {
-                $("#kiosk").val('1');
-                $("[name='kiosk_hide']").show();
-                $("[name='kiosk_show']").hide();
-            } else {
-                $("#kiosk").val('0');
-                $("[name='kiosk_hide']").hide();
-                $("[name='kiosk_show']").show();
+            var inKiosk = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+            $("#kiosk").val(inKiosk ? '1' : '');
+            $("[name='kiosk_hide']").toggle(!inKiosk);
+            $("[name='kiosk_show']").toggle(inKiosk);
+            if (!inKiosk) {
+                refreshMe(true);
             }
         }
 

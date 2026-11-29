@@ -1,7 +1,8 @@
 {# The Flow Board's status and room menus, appointment clicks and date range checks
    (library/js/flowBoard.js), with what they need from the server.
 
-   Input: statuses and rooms (list of {id, title}, titles untranslated), dateFormat (the
+   Input: statuses, rooms and categories (visit types) (list of {id, title}, titles
+   untranslated), providers (list of {id, title}, "Last, First"), dateFormat (the
    date_display_format setting: 0 Y-m-d, 1 m/d/Y, 2 d/m/Y), today (Y-m-d), firstDayOfWeek
    (the first_day_week setting: 0 Sunday, 1 Monday, 6 Saturday), openPatientSettings
    ({newTab, newWindow}: the user setting names for where a patient opens)
@@ -22,10 +23,12 @@
         openPatientSettings: {{ openPatientSettings|js_escape }},
         menus: {
             status: [{% for option in statuses %}{id: {{ option.id|js_escape }}, title: {{ option.title|xlListLabel|js_escape }}}{{ loop.last ? '' : ',' }}{% endfor %}],
-            room: [{id: '', title: {{ 'No room'|xlj }}}{% for option in rooms %}, {id: {{ option.id|js_escape }}, title: {{ option.title|xlListLabel|js_escape }}}{% endfor %}]
+            room: [{id: '', title: {{ 'No room'|xlj }}}{% for option in rooms %}, {id: {{ option.id|js_escape }}, title: {{ option.title|xlListLabel|js_escape }}}{% endfor %}],
+            category: [{% for option in categories %}{id: {{ option.id|js_escape }}, title: {{ option.title|xl|js_escape }}}{{ loop.last ? '' : ',' }}{% endfor %}],
+            provider: {{ providers|js_escape }}
         },
         text: {
-            menuLabel: {status: {{ 'Change status'|xlj }}, room: {{ 'Change room'|xlj }}},
+            menuLabel: {status: {{ 'Change status'|xlj }}, room: {{ 'Change room'|xlj }}, category: {{ 'Change visit type'|xlj }}, provider: {{ 'Change provider'|xlj }}},
             failed: {{ 'The change could not be saved.'|xlj }},
             redrawFailed: {{ 'The change was saved, but the board could not be refreshed. Reload it to see the change.'|xlj }},
             loadFailed: {{ 'The board could not be loaded.'|xlj }},

@@ -2,7 +2,8 @@
  * Flow Board (interface/patient_tracker/patient_tracker.php)
  *
  * Short rows, one line tall where the content allows, names left-aligned, a header that stays
- * in view, and the status and room badges with their menus (library/js/flowBoard.js).
+ * in view, and the status and room badges and the provider and visit type cells with their
+ * menus (library/js/flowBoard.js).
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -191,9 +192,34 @@
     }
   }
 
-  // Appt Date, Appt Time and Order open the appointment dialog.
-  .flb-appt {
+  // Appt Date, Appt Time and Order open the appointment dialog; PID and Patient open the chart.
+  .flb-appt,
+  .flb-chart {
     cursor: pointer;
+  }
+
+  // Provider and Visit Type: plain text that opens a menu (or the appointment dialog).
+  .flb-pick {
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    background: none;
+    border: 0;
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline dotted;
+    }
+
+    &:focus {
+      outline: none;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--dark);
+      outline-offset: 2px;
+    }
   }
 
   // A date or time the row above already shows.

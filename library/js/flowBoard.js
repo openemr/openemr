@@ -1,9 +1,12 @@
 /**
  * Flow Board (interface/patient_tracker/patient_tracker.php):
- * - the Status and Room badges open a menu of the values they can change to, and a choice
- *   is saved through patient_tracker.php (flb_change), then the board is redrawn;
- * - clicking an Appt Date, Appt Time or Order cell (or a repeating appointment's badge)
- *   opens the appointment dialog;
+ * - the Status and Room badges, and the Provider and Visit Type cells, open a menu of the
+ *   values they can change to, and a choice is saved through patient_tracker.php
+ *   (flb_change), then the board is redrawn;
+ * - clicking a PID or Patient cell opens the patient's chart (topatient()), anywhere in the
+ *   cell, as the name's own link does;
+ * - clicking an Appt Date, Appt Time or Order cell (or a repeating appointment's badge, Provider
+ *   or Visit Type, or a Visit List patient's Provider) opens the appointment dialog;
  * - a date or time the row above already shows is hidden, so each appears once;
  * - the To date is kept on or after the From date, and a change of dates, filters or the
  *   date range menu reloads the board in place;
@@ -18,8 +21,8 @@
  * window.flowBoardConfig (templates/patient_tracker/flow_board_script.html.twig):
  * { url, csrfToken, dateFormat, today (Y-m-d), firstDayOfWeek (0-6, 0 Sunday),
  *   settingsUrl, openPatientSettings: { newTab, newWindow } (user setting names),
- *   menus: { status: [{id, title}], room: [...] },
- *   text: { menuLabel: { status, room }, failed, redrawFailed, loadFailed, retry, close, exitKiosk,
+ *   menus: { status: [{id, title}], room, category (visit types), provider: [...] },
+ *   text: { menuLabel: { status, room, category, provider }, failed, redrawFailed, loadFailed, retry, close, exitKiosk,
  *   noneMatch, noneForDates, clearFilters } }
  *
  * @package   OpenEMR
@@ -379,6 +382,11 @@ function flowBoardRedrawChoice(select) {
             if (!wasOpen) {
                 showMenu(badge);
             }
+            return;
+        }
+        var chart = target.closest('.flb-chart');
+        if (chart && !target.closest('a') && typeof window.topatient === 'function') {
+            window.topatient(chart.getAttribute('data-flb-pid'), chart.getAttribute('data-flb-enc'));
             return;
         }
         var cell = target.closest('.flb-appt');

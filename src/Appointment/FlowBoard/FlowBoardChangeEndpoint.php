@@ -3,9 +3,10 @@
 /**
  * FlowBoardChangeEndpoint
  *
- * The response to the Flow Board's status or room dropdown: a POST of `eid` with `status` or
- * `room` (or both). {"saved": true} on success; otherwise an error status with
- * {"saved": false, "reason": ...} that the board turns into a generic message.
+ * The response to the Flow Board's dropdowns: a POST of `eid` with `status` or `room` (or
+ * both), or with `category` (visit type) or `provider` (or both), ids. {"saved": true} on
+ * success; otherwise an error status with {"saved": false, "reason": ...} that the board turns
+ * into a generic message.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -25,6 +26,7 @@ final readonly class FlowBoardChangeEndpoint
 {
     public function __construct(
         private FlowBoardChange $change,
+        private FlowBoardDetailChange $detailChange,
     ) {
     }
 
@@ -39,10 +41,31 @@ final readonly class FlowBoardChangeEndpoint
         $eventId = $body['eid'] ?? null;
         $status = $body['status'] ?? null;
         $room = $body['room'] ?? null;
+        $category = $body['category'] ?? null;
+        $provider = $body['provider'] ?? null;
+        if (!is_string($eventId) || !ctype_digit($eventId)) {
+            return self::failure('request', JsonResponse::HTTP_BAD_REQUEST);
+        }
+
+        // A status or room change and a visit type or provider change are made apart.
+        if ($category !== null || $provider !== null) {
+            if (
+                $status !== null
+                || $room !== null
+                || !self::isIdOrNull($category)
+                || !self::isIdOrNull($provider)
+            ) {
+                return self::failure('request', JsonResponse::HTTP_BAD_REQUEST);
+            }
+            return self::respondTo($this->detailChange->apply(
+                (int) $eventId,
+                is_string($category) ? (int) $category : null,
+                is_string($provider) ? (int) $provider : null,
+            ));
+        }
+
         if (
-            !is_string($eventId)
-            || !ctype_digit($eventId)
-            || !(is_string($status) || $status === null)
+            !(is_string($status) || $status === null)
             || !(is_string($room) || $room === null)
             || ($status === null && $room === null)
             || $status === ''
@@ -50,12 +73,28 @@ final readonly class FlowBoardChangeEndpoint
             return self::failure('request', JsonResponse::HTTP_BAD_REQUEST);
         }
 
-        return match ($this->change->apply((int) $eventId, $status, $room, $user)) {
+        return self::respondTo($this->change->apply((int) $eventId, $status, $room, $user));
+    }
+
+    /**
+     * @phpstan-assert-if-true numeric-string|null $value
+     */
+    private static function isIdOrNull(mixed $value): bool
+    {
+        return $value === null || (is_string($value) && ctype_digit($value) && $value !== '0');
+    }
+
+    private static function respondTo(FlowBoardChangeResult $result): JsonResponse
+    {
+        return match ($result) {
             FlowBoardChangeResult::Saved => new JsonResponse(['saved' => true]),
             FlowBoardChangeResult::NotFound => self::failure('not_found', JsonResponse::HTTP_NOT_FOUND),
             FlowBoardChangeResult::Repeating => self::failure('repeating', JsonResponse::HTTP_CONFLICT),
             FlowBoardChangeResult::UnknownStatus => self::failure('status', JsonResponse::HTTP_BAD_REQUEST),
             FlowBoardChangeResult::UnknownRoom => self::failure('room', JsonResponse::HTTP_BAD_REQUEST),
+            FlowBoardChangeResult::UnknownCategory => self::failure('category', JsonResponse::HTTP_BAD_REQUEST),
+            FlowBoardChangeResult::UnknownProvider => self::failure('provider', JsonResponse::HTTP_BAD_REQUEST),
+            FlowBoardChangeResult::VisitList => self::failure('visit_list', JsonResponse::HTTP_CONFLICT),
         };
     }
 

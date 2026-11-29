@@ -126,8 +126,10 @@ describe('menus and clicks', () => {
             menus: {
                 status: [{ id: '-', title: 'None' }, { id: '@', title: 'Arrived' }],
                 room: [{ id: '', title: 'No room' }, { id: 1, title: 'Room 1' }],
+                category: [{ id: 5, title: 'Office Visit' }, { id: 9, title: 'Established Patient' }],
+                provider: [{ id: 7, title: 'Smith, Ann' }, { id: 8, title: 'Jones, Bo' }],
             },
-            text: { menuLabel: { status: 'Change status', room: 'Change room' }, failed: 'Not saved.', redrawFailed: 'Saved; reload.', loadFailed: 'Not loaded.', retry: 'Retry', noneMatch: 'None match.', noneForDates: 'None on these dates.', clearFilters: 'Clear filters' },
+            text: { menuLabel: { status: 'Change status', room: 'Change room', category: 'Change visit type', provider: 'Change provider' }, failed: 'Not saved.', redrawFailed: 'Saved; reload.', loadFailed: 'Not loaded.', retry: 'Retry', noneMatch: 'None match.', noneForDates: 'None on these dates.', clearFilters: 'Clear filters' },
         };
         window.refreshMe = jest.fn();
         window.calendarpopup = jest.fn();
@@ -136,6 +138,9 @@ describe('menus and clicks', () => {
             <td class="flb-appt" data-flb-eid="768" data-flb-date="20261130"><span class="flb-when">08:00</span></td>
             <td><button class="flb-badge" data-flb-choice="status" data-flb-eid="768" data-flb-value="-">None</button></td>
             <td><button class="flb-badge" data-flb-choice="room" data-flb-eid="768" data-flb-value="">–</button></td>
+            <td><button class="flb-pick" data-flb-choice="provider" data-flb-eid="768" data-flb-value="7">Smith, Ann</button></td>
+            <td><button class="flb-pick" data-flb-choice="category" data-flb-eid="768" data-flb-value="5">Office Visit</button></td>
+            <td><button class="flb-pick flb-appt" data-flb-eid="769" data-flb-date="20261130">Jones, Bo</button></td>
         </tr></tbody></table>`;
     });
 
@@ -184,6 +189,29 @@ describe('menus and clicks', () => {
         expect(badge('room').getAttribute('data-flb-value')).toBe('1');
         expect(badge('room').textContent).toBe('Room 1');
         expect(toasts()).toEqual([]);
+    });
+
+    test('the Visit Type and Provider cells open their menus and save the id', async () => {
+        badge('category').click();
+        expect(items().map((item) => item.textContent)).toEqual(['Office Visit', 'Established Patient']);
+        expect(document.querySelector('.flb-menu').getAttribute('aria-label')).toBe('Change visit type');
+        items()[1].click();
+        await Promise.resolve();
+        await Promise.resolve();
+        expect(Object.fromEntries(global.fetch.mock.calls[0][1].body)).toEqual({ flb_change: '1', csrf_token_form: 'token', eid: '768', category: '9' });
+        expect(badge('category').textContent).toBe('Established Patient');
+
+        badge('provider').click();
+        expect(document.querySelector('.flb-menu .active').textContent).toBe('Smith, Ann');
+        items()[1].click();
+        await Promise.resolve();
+        expect(Object.fromEntries(global.fetch.mock.calls[1][1].body)).toEqual({ flb_change: '1', csrf_token_form: 'token', eid: '768', provider: '8' });
+    });
+
+    test('a repeating or Visit List provider cell opens the appointment dialog instead', () => {
+        document.querySelector('.flb-pick.flb-appt').click();
+        expect(window.calendarpopup).toHaveBeenCalledWith('769', '20261130');
+        expect(items()).toEqual([]);
     });
 
     test('a saved change whose redraw fails keeps the new label and says to reload', async () => {
@@ -512,5 +540,26 @@ describe('the Exit kiosk button', () => {
         } finally {
             jest.useRealTimers();
         }
+    });
+});
+
+describe('the PID and Patient cells', () => {
+    beforeEach(() => {
+        window.flowBoardConfig = { text: {} };
+        window.topatient = jest.fn(() => false);
+        document.body.innerHTML = `<table><tbody><tr>
+            <td class="flb-chart" data-flb-pid="15" data-flb-enc="41">15</td>
+            <td class="flb-chart" data-flb-pid="15" data-flb-enc="41"><a href="#" onclick="return topatient('15','41')">Emmerich, Garth</a></td>
+        </tr></tbody></table>`;
+    });
+
+    test('a click anywhere in the cell opens the chart', () => {
+        document.querySelector('td').click();
+        expect(window.topatient).toHaveBeenCalledWith('15', '41');
+    });
+
+    test("the name's own link opens it once, not twice", () => {
+        document.querySelector('a').click();
+        expect(window.topatient).toHaveBeenCalledTimes(1);
     });
 });
