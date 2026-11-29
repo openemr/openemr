@@ -105,7 +105,7 @@ class ObservationExtractorIsolatedTest extends TestCase
         $this->assertSame('mg/dL', $observations[4]->unit);
     }
 
-    public function testAVitalSignInAUnitThatCannotBeConvertedStaysAnObservation(): void
+    public function testAVitalSignInAUnitThatCannotBeConvertedHasNoColumnButIsStillAVitalSign(): void
     {
         $observations = ObservationExtractor::extract(self::homeVitals(), [
             'item' => [['linkId' => 'weight', 'answer' => [['valueQuantity' => ['value' => 11, 'code' => '[stone_av]']]]]],
@@ -113,6 +113,47 @@ class ObservationExtractorIsolatedTest extends TestCase
 
         $this->assertCount(1, $observations);
         $this->assertNull(VitalSignColumns::columnFor($observations[0]));
+        $this->assertTrue(VitalSignColumns::isVitalSign($observations[0]->rule), 'so it is not recorded as an observation either');
+    }
+
+    public function testVitalSignCodesAreKnownByCodeWhateverTheCategory(): void
+    {
+        $questionnaire = self::homeVitals();
+        $questionnaire['extension'] = [self::flag(true)];
+        $observations = ObservationExtractor::extract($questionnaire, [
+            'item' => [
+                ['linkId' => 'bp', 'item' => [['linkId' => 'systolic', 'answer' => [['valueInteger' => 120]]]]],
+                ['linkId' => 'weight', 'answer' => [['valueQuantity' => ['value' => 70, 'code' => 'kg']]]],
+                ['linkId' => 'glucose', 'answer' => [['valueInteger' => 105]]],
+            ],
+        ]);
+
+        $this->assertSame('survey', $observations[1]->rule->category);
+        $this->assertSame(['weight', '154.323584'], VitalSignColumns::columnFor($observations[1]), 'a weight in a survey still goes to Vitals');
+        $this->assertTrue(VitalSignColumns::isVitalSign($observations[0]->rule), 'the blood pressure panel');
+        $this->assertFalse(VitalSignColumns::isVitalSign($observations[2]->rule), 'glucose');
+    }
+
+    public function testAUsCoreCategoryIsRecordedAsASurveyThatCarriesIt(): void
+    {
+        $category = static fn(string $system, string $code): array => [
+            'url' => ObservationExtractionRules::CATEGORY_URL,
+            'valueCodeableConcept' => ['coding' => [['system' => $system, 'code' => $code]]],
+        ];
+        $questionnaire = self::phq9();
+        $questionnaire['extension'] = [self::flag(true), $category('http://hl7.org/fhir/us/core/CodeSystem/us-core-category', 'sdoh')];
+        $items = ObservationExtractionRules::list($questionnaire['item']);
+        // An item asks for exam, an observation-category code, and another for a code in neither
+        // system, which is ignored, so the Questionnaire's sdoh applies.
+        $items[0]['extension'] = [$category('http://terminology.hl7.org/CodeSystem/observation-category', 'exam')];
+        $items[1]['extension'] = [$category('http://example.org/local', 'local-thing')];
+        $questionnaire['item'] = $items;
+
+        $observations = ObservationExtractor::extract($questionnaire, self::phq9Response());
+
+        $this->assertSame(['exam', null], [$observations[0]->rule->category, $observations[0]->rule->usCoreCategory]);
+        $this->assertSame(['survey', 'sdoh'], [$observations[1]->rule->category, $observations[1]->rule->usCoreCategory]);
+        $this->assertSame(['survey', 'sdoh'], [$observations[2]->rule->category, $observations[2]->rule->usCoreCategory]);
     }
 
     public function testPressureRateAndSaturationGoToVitalsOnlyInTheirOwnUnits(): void

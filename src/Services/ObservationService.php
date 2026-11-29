@@ -333,8 +333,12 @@ class ObservationService extends BaseService
                 ,fo.result_status, fo.ob_reason_status, fo.ob_reason_code, fo.ob_documentationof_table, fo.ob_documentationof_table_id
                 ,fo.date_end, fo.parent_observation_id, fo.category, fo.questionnaire_response_id
                 ,fo.ob_value_code_description
-                ,performer.performer_uuid
-                ,performer.performer_type
+                -- A row recorded from a patient's own answers names no user: the patient
+                -- performed it, as US Core's screening and assessment profile expects.
+                ,CASE WHEN performer.performer_uuid IS NULL AND fo.user = '' AND fo.questionnaire_item_link_id IS NOT NULL
+                    THEN patient.puuid ELSE performer.performer_uuid END AS performer_uuid
+                ,CASE WHEN performer.performer_uuid IS NULL AND fo.user = '' AND fo.questionnaire_item_link_id IS NOT NULL
+                    THEN 'Patient' ELSE performer.performer_type END AS performer_type
                 ,patient.puuid
                 ,encounter.euuid
                 ,observation_parent.parent_observation_uuid
@@ -342,11 +346,20 @@ class ObservationService extends BaseService
                 ,r.questionnaire_name
                 ,r.questionnaire_status
                 ,r.questionnaire_date
-                ,r.screening_category_code
-                ,r.screening_category_display
+                ,COALESCE(lo_category.option_id, r.screening_category_code) AS screening_category_code
+                ,COALESCE(lo_category.title, r.screening_category_display) AS screening_category_display
                 ,lo_type.ob_type_display
                 ,lo_status.ob_status_display
                 FROM form_observation fo
+                -- The row's own category (a US Core category such as sdoh, recorded from a
+                -- questionnaire) comes before the one its questionnaire is filed under.
+                LEFT JOIN (
+                    SELECT
+                        option_id
+                        ,title
+                    FROM list_options
+                    WHERE list_id = 'Observation_Types'
+                ) lo_category ON lo_category.option_id = fo.category
                 LEFT JOIN (
                     SELECT
                         users.uuid AS performer_uuid

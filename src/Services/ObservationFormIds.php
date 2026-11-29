@@ -7,8 +7,9 @@
  * used to choose MAX + 1 over form_observation, which two saves running at once could both
  * choose. This takes the next value from the form_observation_sequence row instead, in one
  * UPDATE that locks the row until the caller's transaction ends, so a concurrent save waits and
- * then gets the value after. It never gives a value at or below the largest form_observation id,
- * so a sequence behind the table (an install restored from older data) cannot hand out a used one.
+ * then gets the value after. It never gives a value at or below the largest form_observation id
+ * it reads, so a sequence behind the table (an install restored from older data) cannot hand out
+ * a used one.
  *
  * It starts no transaction: it runs inside the caller's, and a rollback gives the value back.
  *
@@ -31,10 +32,15 @@ final readonly class ObservationFormIds
 
     public function next(): int
     {
+        // Read on its own, without a lock. A subquery inside the UPDATE takes a shared lock on
+        // the end of form_observation, which would keep every other insert into it waiting until
+        // the caller's transaction ends. The sequence row's lock is what keeps two callers apart;
+        // this guard is only for a sequence left behind the table, which a snapshot read catches.
+        $read = QueryUtils::querySingleRow('SELECT COALESCE(MAX(`id`), 0) AS `largest` FROM `form_observation`', [], false);
+        $largest = is_array($read) ? self::int($read['largest'] ?? null) ?? 0 : 0;
         QueryUtils::sqlStatementThrowException(
-            'UPDATE `' . self::SEQUENCE_TABLE . '` SET `id` = LAST_INSERT_ID(GREATEST(`id` + 1,'
-            . ' (SELECT COALESCE(MAX(`fo`.`id`), 0) + 1 FROM `form_observation` AS `fo`)))',
-            [],
+            'UPDATE `' . self::SEQUENCE_TABLE . '` SET `id` = LAST_INSERT_ID(GREATEST(`id` + 1, ?))',
+            [$largest + 1],
             true
         );
         // ROW_COUNT() is about the UPDATE: with no row it changed nothing, and LAST_INSERT_ID()

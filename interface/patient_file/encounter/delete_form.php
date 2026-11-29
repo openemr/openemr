@@ -20,9 +20,12 @@ $pid = $session->get('pid', 0);
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Questionnaire\Observation\QuestionnaireObservationExtraction;
 
 
 $incdir = OEGlobalsBag::getInstance()->getProjectDir() . "/interface";
@@ -52,9 +55,21 @@ if (!empty($_POST['confirm'])) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
     if ($_POST['id'] != "*" && $_POST['id'] != '') {
-      // set the deleted flag of the indicated form
-        $sql = "update forms set deleted=1 where id=?";
-        sqlStatement($sql, [$_POST['id']]);
+        $deleteRequest = CurrentRequest::get()->request;
+        if ($deleteRequest->getString('formname') === 'questionnaire_assessments') {
+            // A deleted questionnaire takes back the observations and vital signs recorded from
+            // its answers, in the same transaction, so they never outlive it in the chart or FHIR.
+            $formsId = $deleteRequest->getInt('id');
+            $authUser = $session->get('authUser');
+            QueryUtils::inTransaction(function () use ($formsId, $authUser): void {
+                QueryUtils::sqlStatementThrowException('UPDATE `forms` SET `deleted` = 1 WHERE `id` = ?', [$formsId]);
+                (new QuestionnaireObservationExtraction())->retractForForm($formsId, is_string($authUser) ? $authUser : '');
+            });
+        } else {
+            // set the deleted flag of the indicated form
+            $sql = "update forms set deleted=1 where id=?";
+            sqlStatement($sql, [$_POST['id']]);
+        }
       // Delete the visit's "source=visit" attributes that are not used by any other form.
         sqlStatement(
             "DELETE FROM shared_attributes WHERE " .

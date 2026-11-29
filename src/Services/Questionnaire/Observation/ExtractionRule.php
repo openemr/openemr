@@ -23,6 +23,7 @@ final readonly class ExtractionRule
      * @param bool $isScore the item is calculated (SDC calculatedExpression), so a number is a score
      * @param bool $flaggedOnItem the item itself is flagged, not only an ancestor or the Questionnaire
      * @param bool $isGroup the item is a group recorded as a panel, its recorded descendants its members
+     * @param ?string $usCoreCategory the US Core category (such as sdoh) a survey carries as well
      */
     public function __construct(
         public string $linkId,
@@ -34,6 +35,7 @@ final readonly class ExtractionRule
         public bool $isScore,
         public bool $flaggedOnItem,
         public bool $isGroup,
+        public ?string $usCoreCategory = null,
     ) {
     }
 }

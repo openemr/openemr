@@ -4,8 +4,10 @@
  * Which form_vitals column a vital sign recorded from an answer goes in, and its value in the
  * units form_vitals stores (pounds, inches, degrees Fahrenheit).
  *
- * Only a quantity in the vital-signs category with a LOINC code below goes there, in a unit that
- * is the column's or converts to it. One in any other unit, or with none, stays an observation.
+ * A quantity with a LOINC code below goes there when its unit is the column's or converts to it.
+ * These are FHIR's vital sign codes, which FHIR serves only as vital signs (its vitalsigns
+ * profile, US Core's vital sign profiles), so an answer with one of them that Vitals can't hold
+ * (no unit, a unit that doesn't convert, a second answer for a column) is not recorded at all.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -20,8 +22,6 @@ namespace OpenEMR\Services\Questionnaire\Observation;
 
 final readonly class VitalSignColumns
 {
-    public const CATEGORY = 'vital-signs';
-
     /** LOINC code => [form_vitals column, what is measured] */
     private const COLUMNS = [
         '8480-6' => ['bps', 'pressure'],
@@ -65,6 +65,19 @@ final readonly class VitalSignColumns
         return array_values(array_unique(array_column(self::COLUMNS, 0)));
     }
 
+    /** FHIR's vital sign panels: the vital signs panel and the blood pressure panel */
+    private const PANELS = ['85353-1', '85354-9'];
+
+    /**
+     * Whether the item is coded with one of FHIR's vital sign codes, which FHIR serves only as
+     * vital signs: a code Vitals has a column for, or a vital sign panel.
+     */
+    public static function isVitalSign(ExtractionRule $rule): bool
+    {
+        return $rule->codeSystem === ObservationExtractor::LOINC
+            && (isset(self::COLUMNS[$rule->code]) || in_array($rule->code, self::PANELS, true));
+    }
+
     /**
      * @return ?array{string, string} the column and the value to store in it; null when the
      *         observation is not a vital sign that form_vitals holds
@@ -74,7 +87,6 @@ final readonly class VitalSignColumns
         $rule = $observation->rule;
         if (
             $observation->valueType !== ExtractedValueType::Quantity
-            || $rule->category !== self::CATEGORY
             || $rule->codeSystem !== ObservationExtractor::LOINC
             || !isset(self::COLUMNS[$rule->code])
             || !is_numeric($observation->value)

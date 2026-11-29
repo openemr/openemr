@@ -20,6 +20,7 @@ use InvalidArgumentException;
 use JsonException;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\DomainModels\OpenEMRFhirQuestionnaireResponse;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance;
@@ -43,6 +44,7 @@ use OpenEMR\Services\FHIR\Traits\FhirServiceBaseEmptyTrait;
 use OpenEMR\Services\FHIR\Traits\PatientSearchTrait;
 use OpenEMR\Services\FHIR\UtilsService;
 use OpenEMR\Services\PatientService;
+use OpenEMR\Services\Questionnaire\Observation\QuestionnaireObservationExtraction;
 use OpenEMR\Services\Questionnaire\QuestionnaireEncounterFiling;
 use OpenEMR\Services\QuestionnaireResponseService;
 use OpenEMR\Services\QuestionnaireService;
@@ -652,6 +654,11 @@ class FhirQuestionnaireResponseFormService extends FhirServiceBase implements
             $processingResult->setInternalErrors("Server Error in saving QuestionnaireResponse resource");
             return $processingResult;
         }
+        if ($issuedUuid === null && $patientId !== null) {
+            // A staff write (a patient's is held for review, and approving it records there), so
+            // the answers are accepted into the chart now.
+            $this->recordObservations($savedResponseId, $patientId);
+        }
 
         if (!$isUpdate) {
             // the create response carries the ids of the new record, matching the other FHIR writes
@@ -674,6 +681,34 @@ class FhirQuestionnaireResponseFormService extends FhirServiceBase implements
         }
         $processingResult->addData($storedRecord);
         return $processingResult;
+    }
+
+    /**
+     * Records the observations and vital signs the saved response's questionnaire asks for, as
+     * the API user, in a transaction of its own after the save: a completed response records,
+     * an amended one updates what it recorded, and one entered in error takes it back. A
+     * failure is logged and the saved response is kept, as a staff save in the EHR does.
+     */
+    private function recordObservations(string $responseId, int $patientId): void
+    {
+        $user = SessionWrapperFactory::getInstance()->getActiveSession()->get('authUser');
+        try {
+            QueryUtils::inTransaction(fn(): int => $this->getQuestionnaireObservationExtraction()
+                ->recordByResponseId($responseId, $patientId, is_string($user) ? $user : ''));
+        } catch (\RuntimeException | \LogicException $exception) {
+            ServiceContainer::getLogger()->error(
+                'Recording observations from a QuestionnaireResponse written over FHIR failed; the response is saved.',
+                ['exception' => $exception, 'responseId' => $responseId]
+            );
+        }
+    }
+
+    /**
+     * Seam so unit tests can substitute the recording.
+     */
+    protected function getQuestionnaireObservationExtraction(): QuestionnaireObservationExtraction
+    {
+        return new QuestionnaireObservationExtraction();
     }
 
     /**

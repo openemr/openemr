@@ -42,6 +42,41 @@ final readonly class QuestionnaireObservationExtraction
      */
     public function record(int $responseId, int $pid, string $recordedBy): int
     {
+        return $this->recordWith($responseId, $pid, $recordedBy, false);
+    }
+
+    /**
+     * Takes back what was recorded from the response, whatever its status, because the
+     * questionnaire form holding it was deleted: its observations are marked entered in error
+     * and made inactive, and its Observations and Vitals forms are marked deleted.
+     */
+    public function retract(int $responseId, int $pid, string $recordedBy): void
+    {
+        $this->recordWith($responseId, $pid, $recordedBy, true);
+    }
+
+    /**
+     * The same, for the response of the deleted Questionnaire Assessments form with this forms.id.
+     * A form with no response, or a response that recorded nothing, changes nothing.
+     */
+    public function retractForForm(int $formsId, string $recordedBy): void
+    {
+        $row = QueryUtils::querySingleRow(
+            'SELECT qr.`id`, qr.`patient_id` FROM `forms` AS f'
+            . ' JOIN `form_questionnaire_assessments` AS q ON q.`id` = f.`form_id`'
+            . ' JOIN `questionnaire_response` AS qr ON qr.`response_id` = q.`response_id` AND qr.`patient_id` = f.`pid`'
+            . " WHERE f.`id` = ? AND f.`formdir` = 'questionnaire_assessments'",
+            [$formsId]
+        );
+        $responseId = is_array($row) ? self::int($row['id'] ?? null) : null;
+        $pid = is_array($row) ? self::int($row['patient_id'] ?? null) : null;
+        if ($responseId !== null && $pid !== null) {
+            $this->retract($responseId, $pid, $recordedBy);
+        }
+    }
+
+    private function recordWith(int $responseId, int $pid, string $recordedBy, bool $retracting): int
+    {
         // Locked until the caller's transaction ends, so the answers and encounter recorded are
         // the latest: a save or filing of the same response waits rather than interleaving. This
         // lock is the only one recording needs; the writer reads the response's rows unlocked.
@@ -54,7 +89,9 @@ final readonly class QuestionnaireObservationExtraction
         if (!is_array($row)) {
             return 0;
         }
-        $status = self::STATUSES[strtolower(self::text($row['status'] ?? null))] ?? null;
+        $status = $retracting
+            ? 'entered-in-error'
+            : self::STATUSES[strtolower(self::text($row['status'] ?? null))] ?? null;
         if ($status === null) {
             return 0;
         }
@@ -80,7 +117,7 @@ final readonly class QuestionnaireObservationExtraction
             recordedBy: $recordedBy,
         );
         $count = $this->writer->write($response, $observations);
-        if ($count > 0 || $status === 'entered-in-error') {
+        if ($count > 0 || ($status === 'entered-in-error' && $this->recordedAnything($responseId, $pid))) {
             EventAuditLogger::getInstance()->newEvent(
                 'questionnaire-observations',
                 $recordedBy,
@@ -114,6 +151,20 @@ final readonly class QuestionnaireObservationExtraction
         if ($id !== null) {
             $this->writer->moveToEncounter($id, $pid, $encounter);
         }
+    }
+
+    /**
+     * Whether anything was ever recorded from the response, so taking it back is worth an audit
+     * event.
+     */
+    private function recordedAnything(int $responseId, int $pid): bool
+    {
+        return QueryUtils::fetchSingleValue(
+            'SELECT `id` FROM `form_observation` WHERE `questionnaire_response_id` = ? AND `pid` = ? AND `questionnaire_item_link_id` IS NOT NULL'
+            . ' UNION ALL SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ? AND `pid` = ? LIMIT 1',
+            'id',
+            [$responseId, $pid, $responseId, $pid]
+        ) !== null;
     }
 
     private function idOf(string $responseId, int $pid): ?int

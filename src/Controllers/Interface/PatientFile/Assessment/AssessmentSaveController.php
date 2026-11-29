@@ -130,8 +130,10 @@ final readonly class AssessmentSaveController
         $user = $this->session->get('authUser');
         try {
             $this->store->recordObservations($savedId, $this->pid, is_string($user) ? $user : '');
-        } catch (\RuntimeException $e) {
-            // The answers are saved; what they record can be recorded again later.
+        } catch (\RuntimeException | \LogicException $e) {
+            // The answers are saved; what they record can be recorded again later. A database,
+            // runtime or logic failure is logged rather than failing a save that worked; the
+            // project's catch rule leaves \Error and \ErrorException to the global handler.
             $this->logger->error('Recording observations from a questionnaire response failed.', ['exception' => $e]);
         }
     }

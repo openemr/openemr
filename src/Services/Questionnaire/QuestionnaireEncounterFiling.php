@@ -43,9 +43,12 @@ final readonly class QuestionnaireEncounterFiling
      * @param ?\Closure(string): bool $allowsSensitivity whether the signed-in user may open an
      *        encounter with this sensitivity; by default the user's `sensitivities` ACL, as the
      *        encounter screens check it
+     * @param QuestionnaireObservationExtraction $observations moves what a filed response recorded
      */
-    public function __construct(?\Closure $allowsSensitivity = null)
-    {
+    public function __construct(
+        ?\Closure $allowsSensitivity = null,
+        private QuestionnaireObservationExtraction $observations = new QuestionnaireObservationExtraction(),
+    ) {
         $this->allowsSensitivity = $allowsSensitivity
             ?? static fn(string $sensitivity): bool => AclMain::aclCheckCore('sensitivities', $sensitivity);
     }
@@ -170,7 +173,7 @@ final readonly class QuestionnaireEncounterFiling
                     'UPDATE `questionnaire_response` SET `encounter` = ? WHERE `response_id` = ? AND `patient_id` = ?',
                     [$encounter, $responseId, $pid]
                 );
-                (new QuestionnaireObservationExtraction())->moveToEncounter($responseId, $pid, $encounter);
+                $this->observations->moveToEncounter($responseId, $pid, $encounter);
             }
         });
     }

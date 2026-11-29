@@ -9,6 +9,10 @@
  *   the response is recorded again. A row whose answer is gone is marked entered-in-error and
  *   made inactive, not deleted. A form left with nothing in it is marked deleted.
  * - Both forms are in the response's encounter, or in none (encounter 0).
+ * - An observation someone linked to the response by hand on the Observation form (it has no
+ *   linkId) is never changed, moved or taken over.
+ * - What can't be stored is logged: a vital sign Vitals can't hold, and an item in a code system
+ *   with no code type here.
  *
  * It starts no transaction: called inside the caller's, it is undone with it.
  *
@@ -23,6 +27,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Services\Questionnaire\Observation;
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Uuid\UuidMapping;
 use OpenEMR\Common\Uuid\UuidRegistry;
@@ -37,6 +42,12 @@ final readonly class ObservationExtractionWriter
     private const ENTERED_IN_ERROR = 'entered-in-error';
     private const TEXT_LENGTH = 255;
 
+    /**
+     * Rows recorded from a response's answers carry the item's linkId; one someone linked to
+     * the response by hand on the Observation form has none, and is never changed here.
+     */
+    private const RECORDED = '`questionnaire_item_link_id` IS NOT NULL';
+
     public function __construct(
         private CodeTypesService $codeTypes = new CodeTypesService(),
         private ObservationFormIds $formIds = new ObservationFormIds(),
@@ -49,23 +60,39 @@ final readonly class ObservationExtractionWriter
      */
     public function write(RecordedResponse $response, array $observations): int
     {
-        [$vitals, $others] = self::splitVitals($observations);
+        $skipped = [];
+        [$vitals, $others] = self::splitVitals($observations, [], $skipped);
+        foreach (array_unique($skipped) as $linkId) {
+            ServiceContainer::getLogger()->warning(
+                'A questionnaire answer coded as a vital sign was not recorded: Vitals cannot hold it (no unit, a unit that does not convert, or a second answer for the same vital sign), and FHIR serves those codes only as vital signs.',
+                ['questionnaireResponseId' => $response->id, 'linkId' => $linkId]
+            );
+        }
+        $unstoredSystems = [];
+        $count = $this->writeObservations($response, $others, $unstoredSystems) + $this->writeVitals($response, $vitals);
+        foreach (array_keys($unstoredSystems) as $system) {
+            ServiceContainer::getLogger()->warning(
+                'Questionnaire items coded in a system with no code type here were not recorded; add a code type for the system to record them.',
+                ['questionnaireResponseId' => $response->id, 'system' => $system]
+            );
+        }
 
-        return $this->writeObservations($response, $others) + $this->writeVitals($response, $vitals);
+        return $count;
     }
 
     /**
-     * Moves what was recorded from the response into the encounter, with the response.
+     * Moves what was recorded from the response into the encounter, with the response. An
+     * observation someone linked to the response by hand is left where it is.
      */
     public function moveToEncounter(int $responseId, int $pid, int $encounter): void
     {
         QueryUtils::sqlStatementThrowException(
-            'UPDATE `form_observation` SET `encounter` = ? WHERE `questionnaire_response_id` = ? AND `pid` = ?',
+            'UPDATE `form_observation` SET `encounter` = ? WHERE `questionnaire_response_id` = ? AND `pid` = ? AND ' . self::RECORDED,
             [$encounter, $responseId, $pid]
         );
         QueryUtils::sqlStatementThrowException(
             'UPDATE `forms` AS f JOIN (SELECT DISTINCT `form_id` FROM `form_observation`'
-            . ' WHERE `questionnaire_response_id` = ? AND `pid` = ?) AS o ON o.`form_id` = f.`form_id`'
+            . ' WHERE `questionnaire_response_id` = ? AND `pid` = ? AND ' . self::RECORDED . ') AS o ON o.`form_id` = f.`form_id`'
             . ' SET f.`encounter` = ? WHERE f.`formdir` = ? AND f.`pid` = ?',
             [$responseId, $pid, $encounter, self::OBSERVATION_FORMDIR, $pid]
         );
@@ -78,31 +105,41 @@ final readonly class ObservationExtractionWriter
 
     /**
      * The vital signs form_vitals holds, by column (the first answer for a column wins), and the
-     * other observations. A panel keeps its members that are not vital signs, and is left out
-     * when all of them are.
+     * other observations.
+     *
+     * An answer coded as a vital sign that Vitals can't hold is left out, because FHIR serves
+     * those codes only as vital signs, which an Observation form row is not; it stays in the
+     * response. A panel keeps its other members and is left out when it has none. A vital sign
+     * panel's other members are kept without it, for the same reason.
      *
      * @param list<ExtractedObservation> $observations
      * @param array<string, string> $vitals the columns already filled, by column
+     * @param list<string> $skipped the linkIds of the vital signs left out, added to
      * @return array{array<string, string>, list<ExtractedObservation>}
      */
-    private static function splitVitals(array $observations, array $vitals = []): array
+    private static function splitVitals(array $observations, array $vitals, array &$skipped): array
     {
         $others = [];
         foreach ($observations as $observation) {
             if ($observation->valueType === ExtractedValueType::Panel) {
-                [$vitals, $members] = self::splitVitals($observation->members, $vitals);
-                if ($members !== []) {
+                [$vitals, $members] = self::splitVitals($observation->members, $vitals, $skipped);
+                if ($members === []) {
+                    continue;
+                }
+                if (VitalSignColumns::isVitalSign($observation->rule)) {
+                    array_push($others, ...$members);
+                } else {
                     $others[] = $observation->withMembers($members);
                 }
                 continue;
             }
             $vital = VitalSignColumns::columnFor($observation);
-            if ($vital === null || isset($vitals[$vital[0]])) {
-                // Not one Vitals holds, or a further answer for a column the first one filled:
-                // recorded as an observation, so no measurement is lost.
-                $others[] = $observation;
-            } else {
+            if ($vital !== null && !isset($vitals[$vital[0]])) {
                 $vitals[$vital[0]] = $vital[1];
+            } elseif (VitalSignColumns::isVitalSign($observation->rule)) {
+                $skipped[] = $observation->rule->linkId;
+            } else {
+                $others[] = $observation;
             }
         }
 
@@ -111,15 +148,16 @@ final readonly class ObservationExtractionWriter
 
     /**
      * @param list<ExtractedObservation> $observations
+     * @param array<string, true> $unstoredSystems the code systems with no code type here, added to
      */
-    private function writeObservations(RecordedResponse $response, array $observations): int
+    private function writeObservations(RecordedResponse $response, array $observations, array &$unstoredSystems): int
     {
         // A plain read: the response row record() locks already makes recordings of one response
         // take turns. Locking here would take a gap lock on a first recording, which two first
         // recordings of different responses share and then deadlock on with their inserts.
         $existing = QueryUtils::fetchRecords(
             'SELECT `id`, `form_id`, `questionnaire_item_link_id`, `answer_index`, `ob_status` FROM `form_observation`'
-            . ' WHERE `questionnaire_response_id` = ? AND `pid` = ?',
+            . ' WHERE `questionnaire_response_id` = ? AND `pid` = ? AND ' . self::RECORDED,
             [$response->id, $response->pid]
         );
         $rowIds = [];
@@ -138,7 +176,7 @@ final readonly class ObservationExtractionWriter
 
         $kept = [];
         foreach ($observations as $observation) {
-            $this->saveWithMembers($response, $formId, $observation, null, $rowIds, $kept);
+            $this->saveWithMembers($response, $formId, $observation, null, $rowIds, $kept, $unstoredSystems);
         }
 
         foreach ($existing as $row) {
@@ -165,15 +203,19 @@ final readonly class ObservationExtractionWriter
      * @param ?int $formId the response's Observations form; created with the first row saved
      * @param array<string, int> $rowIds existing row ids by key()
      * @param array<int, true> $kept the ids of the rows saved, added to
+     * @param array<string, true> $unstoredSystems the code systems with no code type here, added to
      */
-    private function saveWithMembers(RecordedResponse $response, ?int &$formId, ExtractedObservation $observation, ?int $parentId, array $rowIds, array &$kept): void
+    private function saveWithMembers(RecordedResponse $response, ?int &$formId, ExtractedObservation $observation, ?int $parentId, array $rowIds, array &$kept, array &$unstoredSystems): void
     {
         $id = $this->saveObservation($response, $formId, $observation, $parentId, $rowIds);
         if ($id !== null) {
             $kept[$id] = true;
+        } elseif (!$observation->rule->isGroup) {
+            // A panel's code is only a heading; an answer that can't be stored is a lost value.
+            $unstoredSystems[$observation->rule->codeSystem] = true;
         }
         foreach ($observation->members as $member) {
-            $this->saveWithMembers($response, $formId, $member, $id ?? $parentId, $rowIds, $kept);
+            $this->saveWithMembers($response, $formId, $member, $id ?? $parentId, $rowIds, $kept, $unstoredSystems);
         }
     }
 
@@ -212,6 +254,8 @@ final readonly class ObservationExtractionWriter
             'description' => self::cut($rule->display),
             'observation' => '',
             'ob_type' => $rule->category,
+            // A US Core category (such as sdoh), which FHIR serves beside the survey category.
+            'category' => $rule->usCoreCategory,
             'ob_status' => $response->status,
             'ob_value' => $value,
             'ob_unit' => $unit,

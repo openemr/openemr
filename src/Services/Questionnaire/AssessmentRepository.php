@@ -29,6 +29,7 @@ final readonly class AssessmentRepository implements AssessmentStore
         private QuestionnaireService $questionnaires,
         private QuestionnaireResponseService $responses,
         private PatientService $patients,
+        private QuestionnaireObservationExtraction $observations = new QuestionnaireObservationExtraction(),
     ) {
     }
 
@@ -99,8 +100,7 @@ final readonly class AssessmentRepository implements AssessmentStore
 
     public function recordObservations(int $responseId, int $pid, string $recordedBy): void
     {
-        QueryUtils::inTransaction(fn(): int => (new QuestionnaireObservationExtraction())
-            ->record($responseId, $pid, $recordedBy));
+        QueryUtils::inTransaction(fn(): int => $this->observations->record($responseId, $pid, $recordedBy));
     }
 
     /**

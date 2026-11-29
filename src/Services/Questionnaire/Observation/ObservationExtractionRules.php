@@ -31,6 +31,15 @@ final readonly class ObservationExtractionRules
 
     private const DEFAULT_CATEGORY = 'survey';
 
+    /** http://terminology.hl7.org/CodeSystem/observation-category codes */
+    private const OBSERVATION_CATEGORIES = ['social-history', 'vital-signs', 'imaging', 'laboratory', 'procedure', 'survey', 'exam', 'therapy', 'activity'];
+
+    /**
+     * http://hl7.org/fhir/us/core/CodeSystem/us-core-category codes. US Core's screening and
+     * assessment observations carry one of these beside the survey category, not instead of it.
+     */
+    private const US_CORE_CATEGORIES = ['sdoh', 'functional-status', 'disability-status', 'cognitive-status', 'treatment-intervention-preference', 'care-experience-preference', 'observation-adi-documentation'];
+
     /**
      * The rules for the items the Questionnaire records, by linkId.
      *
@@ -43,7 +52,7 @@ final readonly class ObservationExtractionRules
         self::collect(
             self::list($questionnaire['item'] ?? null),
             self::flag($questionnaire) ?? false,
-            self::category($questionnaire) ?? self::DEFAULT_CATEGORY,
+            self::category($questionnaire) ?? [self::DEFAULT_CATEGORY, null],
             $rules
         );
 
@@ -52,9 +61,10 @@ final readonly class ObservationExtractionRules
 
     /**
      * @param list<array<array-key, mixed>> $items
+     * @param array{string, ?string} $inheritedCategory the category and US Core category
      * @param array<string, ExtractionRule> $rules
      */
-    private static function collect(array $items, bool $inheritedFlag, string $inheritedCategory, array &$rules): void
+    private static function collect(array $items, bool $inheritedFlag, array $inheritedCategory, array &$rules): void
     {
         foreach ($items as $item) {
             $linkId = self::string($item['linkId'] ?? null);
@@ -74,11 +84,12 @@ final readonly class ObservationExtractionRules
                     codeSystem: $coding['system'],
                     code: $coding['code'],
                     display: $coding['display'] !== '' ? $coding['display'] : self::string($item['text'] ?? null),
-                    category: $category,
+                    category: $category[0],
                     unit: self::unit($item),
                     isScore: self::extension($item, self::CALCULATED_URL) !== null,
                     flaggedOnItem: $ownFlag === true,
                     isGroup: $isGroup,
+                    usCoreCategory: $category[1],
                 );
             }
             self::collect(self::list($item['item'] ?? null), $flag, $category, $rules);
@@ -98,20 +109,35 @@ final readonly class ObservationExtractionRules
     }
 
     /**
-     * The element's own observationExtractCategory code; null when it has none.
+     * The element's own observationExtractCategory, as the observation category and the US Core
+     * category; null when it has none this can record.
+     *
+     * A US Core category (sdoh, functional-status and the rest) is recorded as a survey that
+     * carries it, as US Core's screening and assessment profile asks. An observation-category
+     * code is recorded as itself. A code in neither system is ignored, so the nearest category
+     * above applies.
      *
      * @param array<array-key, mixed> $element
+     * @return ?array{string, ?string}
      */
-    private static function category(array $element): ?string
+    private static function category(array $element): ?array
     {
         $extension = self::extension($element, self::CATEGORY_URL);
         if ($extension === null) {
             return null;
         }
         $concept = $extension['valueCodeableConcept'] ?? null;
-        $coding = self::firstCoding(is_array($concept) ? ($concept['coding'] ?? null) : null);
+        foreach (self::list(is_array($concept) ? ($concept['coding'] ?? null) : null) as $coding) {
+            $code = self::string($coding['code'] ?? null);
+            if (in_array($code, self::US_CORE_CATEGORIES, true)) {
+                return [self::DEFAULT_CATEGORY, $code];
+            }
+            if (in_array($code, self::OBSERVATION_CATEGORIES, true)) {
+                return [$code, null];
+            }
+        }
 
-        return $coding !== null ? $coding['code'] : null;
+        return null;
     }
 
     /**

@@ -288,8 +288,11 @@ if (!$isPortal && $savedResponseId !== null && $savedResponseId > 0) {
     try {
         QueryUtils::inTransaction(fn(): int => (new QuestionnaireObservationExtraction())
             ->record($savedResponseId, $recordedPid, is_string($recordedBy) ? $recordedBy : ''));
-    } catch (\RuntimeException $e) {
-        // The answers are saved; what they record can be recorded again later.
+    } catch (\RuntimeException | \LogicException $e) {
+        // The answers are saved; what they record can be recorded again later. A database,
+        // runtime or logic failure is logged rather than turning a save that worked into an
+        // error page. \Exception and \Throwable would also catch \ErrorException and \Error,
+        // which the project's catch rule leaves to the global handler.
         ServiceContainer::getLogger()->error(
             'Recording observations from a questionnaire response failed.',
             ['exception' => $e]

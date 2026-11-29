@@ -19,6 +19,9 @@ use OpenEMR\BC\DatabaseConnectionOptions;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRObservation;
+use OpenEMR\Services\FHIR\Observation\FhirObservationObservationFormService;
+use OpenEMR\Services\ObservationFormIds;
 use OpenEMR\Services\ObservationService;
 use OpenEMR\Services\PatientService;
 use OpenEMR\Services\Questionnaire\Observation\ObservationExtractionRules;
@@ -125,7 +128,7 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
         $this->assertSame([0, 1], $this->form('vitals', $vitalsId), 'the vitals form, left empty, is deleted');
     }
 
-    public function testARepeatedVitalSignAndANestedPanelAreRecordedWholeAndTheVitalsReachFhir(): void
+    public function testARepeatedVitalSignIsNotRecordedTwiceAndANestedPanelIsRecordedWholeAndTheVitalsReachFhir(): void
     {
         $responseId = $this->response('completed', 0, []);
         $flag = ['url' => ObservationExtractionRules::EXTRACT_URL, 'valueBoolean' => true];
@@ -145,7 +148,7 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
                 // A panel in a local code system, which has no code type here: not stored, but
                 // what is under it still is.
                 ['linkId' => 'outer', 'type' => 'group', 'code' => [['system' => 'http://example.org/local-panels', 'code' => 'home']], 'extension' => [$flag], 'item' => [
-                    ['linkId' => 'inner', 'type' => 'group', 'code' => $loinc('85354-9'), 'extension' => [$flag], 'item' => [
+                    ['linkId' => 'inner', 'type' => 'group', 'code' => $loinc('24331-1'), 'extension' => [$flag], 'item' => [
                         ['linkId' => 'glucose', 'type' => 'integer', 'code' => $loinc('2339-0')],
                     ]],
                 ]],
@@ -163,15 +166,16 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
 
         $count = QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
 
-        $this->assertSame(4, $count, 'one vital sign, the second weight, the inner panel and the glucose');
+        // The second weight can't go in Vitals, and FHIR serves a weight only as a vital sign, so
+        // it is not recorded; it stays in the response.
+        $this->assertSame(3, $count, 'one vital sign, the inner panel and the glucose');
         $rows = array_column(QueryUtils::fetchRecords(
             'SELECT `id`, `ob_code`, `ob_value`, `ob_unit`, `parent_observation_id` FROM `form_observation` WHERE `questionnaire_response_id` = ?',
             [$responseId]
         ), null, 'ob_code');
-        $this->assertSame(['2339-0', '29463-7', '85354-9'], self::sorted(array_keys($rows)));
-        $this->assertSame(['71', 'kg'], [$rows['29463-7']['ob_value'], $rows['29463-7']['ob_unit']], 'the second weight is an observation');
-        $this->assertNull($rows['85354-9']['parent_observation_id'], 'the panel it was under was not stored');
-        $this->assertSame(self::text($rows['85354-9']['id']), self::text($rows['2339-0']['parent_observation_id']), 'the inner panel keeps its member');
+        $this->assertSame(['2339-0', '24331-1'], self::sorted(array_keys($rows)));
+        $this->assertNull($rows['24331-1']['parent_observation_id'], 'the panel it was under was not stored');
+        $this->assertSame(self::text($rows['24331-1']['id']), self::text($rows['2339-0']['parent_observation_id']), 'the inner panel keeps its member');
 
         $vitals = QueryUtils::querySingleRow('SELECT `uuid`, `weight`, `user`, `authorized` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', [$responseId]);
         $this->assertIsArray($vitals);
@@ -328,6 +332,112 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
         $this->assertSame($visit, $this->form('observation', self::id($rows[0]['form_id']))[0]);
         $vitalsId = self::id(QueryUtils::fetchSingleValue('SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', 'id', [$responseId]));
         $this->assertSame($visit, $this->form('vitals', $vitalsId)[0]);
+    }
+
+    /**
+     * Staff can link an observation to a response by hand on the Observation form. Recording and
+     * filing the response leave that row, and its form, where they are.
+     */
+    public function testAnObservationLinkedToTheResponseByHandIsLeftAlone(): void
+    {
+        $visit = $this->encounter();
+        $responseId = $this->response('completed', 0, ['phq9-total' => 14]);
+        $handFormId = (new ObservationFormIds())->next();
+        $handId = QueryUtils::sqlInsert(
+            'INSERT INTO `form_observation` (`uuid`, `form_id`, `pid`, `encounter`, `user`, `groupname`, `authorized`, `activity`, `date`,'
+            . ' `code`, `ob_code`, `code_type`, `description`, `ob_type`, `ob_status`, `questionnaire_response_id`)'
+            . " VALUES (?, ?, ?, ?, 'admin', 'Default', 1, 1, NOW(), 'LOINC:72133-2', '72133-2', 'LOINC', 'Linked by hand', 'survey', 'final', ?)",
+            [(new UuidRegistry(['table_name' => 'form_observation']))->createUuid(), $handFormId, $this->pid, $visit, $responseId]
+        );
+        QueryUtils::sqlInsert(
+            "INSERT INTO `forms` (`date`, `encounter`, `form_name`, `form_id`, `pid`, `user`, `formdir`, `deleted`)"
+            . " VALUES (NOW(), ?, 'Observation', ?, ?, 'admin', 'observation', 0)",
+            [$visit, $handFormId, $this->pid]
+        );
+
+        QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
+        $filedIn = $this->encounter();
+        $this->extraction->moveToEncounter(self::responseUuid($responseId), $this->pid, $filedIn);
+
+        $hand = QueryUtils::querySingleRow('SELECT `form_id`, `encounter`, `ob_status`, `activity` FROM `form_observation` WHERE `id` = ?', [$handId]);
+        $this->assertIsArray($hand);
+        $this->assertSame(
+            [(string) $handFormId, (string) $visit, 'final', '1'],
+            [self::text($hand['form_id']), self::text($hand['encounter']), self::text($hand['ob_status']), self::text($hand['activity'])],
+            'the hand-linked row is not voided, taken over or moved'
+        );
+        $this->assertSame([$visit, 0], $this->form('observation', $handFormId), 'nor is its form');
+        $recorded = array_values(array_filter($this->observations($responseId), fn(array $row): bool => self::id($row['id']) !== $handId));
+        $this->assertCount(1, $recorded);
+        $this->assertNotSame((string) $handFormId, self::text($recorded[0]['form_id']), 'the recording has a form of its own');
+        $this->assertSame((string) $filedIn, self::text($recorded[0]['encounter']));
+    }
+
+    public function testDeletingTheQuestionnaireTakesBackWhatItRecorded(): void
+    {
+        $visit = $this->encounter();
+        $responseId = $this->response('completed', $visit, ['phq9-total' => 14, 'weight' => 70]);
+        QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
+        $formId = QueryUtils::sqlInsert(
+            "INSERT INTO `form_questionnaire_assessments` (`response_id`, `pid`, `form_name`) VALUES (?, ?, 'PHPUnit observations')",
+            [self::responseUuid($responseId), $this->pid]
+        );
+        $formsId = QueryUtils::sqlInsert(
+            "INSERT INTO `forms` (`date`, `encounter`, `form_name`, `form_id`, `pid`, `user`, `formdir`, `deleted`)"
+            . " VALUES (NOW(), ?, 'PHPUnit observations', ?, ?, 'admin', 'questionnaire_assessments', 0)",
+            [$visit, $formId, $this->pid]
+        );
+
+        // As delete_form.php does it.
+        QueryUtils::inTransaction(function () use ($formsId): void {
+            QueryUtils::sqlStatementThrowException('UPDATE `forms` SET `deleted` = 1 WHERE `id` = ?', [$formsId]);
+            $this->extraction->retractForForm($formsId, 'admin');
+        });
+
+        $rows = $this->observations($responseId);
+        $this->assertSame([['entered-in-error', '0']], array_map(fn(array $row): array => [self::text($row['ob_status']), self::text($row['activity'])], $rows));
+        $this->assertSame([$visit, 1], $this->form('observation', self::id($rows[0]['form_id'])), 'the Observations form is deleted');
+        $vitalsId = self::id(QueryUtils::fetchSingleValue('SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', 'id', [$responseId]));
+        $this->assertSame([$visit, 1], $this->form('vitals', $vitalsId), 'the Vitals form is deleted, so FHIR no longer serves it');
+    }
+
+    /**
+     * A US Core category (sdoh here) is served beside the survey category, with the Screening
+     * Assessment profile, and a patient's own answers name the patient as performer.
+     */
+    public function testAUsCoreCategoryAndThePatientAsPerformerReachFhir(): void
+    {
+        $responseId = $this->response('completed', 0, ['phq9-total' => 14]);
+        $questionnaire = self::questionnaire();
+        $extensions = ObservationExtractionRules::list($questionnaire['extension'] ?? null);
+        $extensions[] = [
+            'url' => ObservationExtractionRules::CATEGORY_URL,
+            'valueCodeableConcept' => ['coding' => [['system' => 'http://hl7.org/fhir/us/core/CodeSystem/us-core-category', 'code' => 'sdoh']]],
+        ];
+        $questionnaire['extension'] = $extensions;
+        QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_response` SET `questionnaire` = ? WHERE `id` = ?', [json_encode($questionnaire), $responseId]);
+        QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
+        $rows = $this->observations($responseId);
+
+        $listed = (new ObservationService())->search(['form_id' => self::text($rows[0]['form_id']), 'pid' => (string) $this->pid])->getData();
+        $this->assertIsArray($listed);
+        $record = $listed[0] ?? null;
+        $this->assertIsArray($record);
+        $observation = (new FhirObservationObservationFormService())->parseOpenEMRRecord($record);
+        $this->assertInstanceOf(FHIRObservation::class, $observation);
+
+        $categories = [];
+        foreach ($observation->getCategory() as $category) {
+            foreach ($category->getCoding() as $coding) {
+                $categories[] = $coding->getSystem() . '|' . $coding->getCode();
+            }
+        }
+        $this->assertSame([
+            'http://terminology.hl7.org/CodeSystem/observation-category|survey',
+            'http://hl7.org/fhir/us/core/CodeSystem/us-core-category|sdoh',
+        ], $categories);
+        $performers = array_map(fn($reference): string => (string) $reference->getReference(), $observation->getPerformer());
+        $this->assertSame(['Patient/' . self::text($record['puuid'])], $performers, 'the patient answered');
     }
 
     /**

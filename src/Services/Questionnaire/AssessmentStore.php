@@ -66,7 +66,7 @@ interface AssessmentStore
      *
      * @param int $responseId questionnaire_response.id
      * @param string $recordedBy the username of the staff member who saved the answers
-     * @throws \RuntimeException when they cannot be recorded; the response stays saved
+     * @throws \RuntimeException|\LogicException when they cannot be recorded; the response stays saved
      */
     public function recordObservations(int $responseId, int $pid, string $recordedBy): void;
 
