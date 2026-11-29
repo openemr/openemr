@@ -928,15 +928,13 @@ $side-calendar-date-padding: 0.3rem !default;
     }
   }
 
-  // The chart icon beside the name: sized and colored with it, centered on it.
+  // The chart icon beside the name, colored with it and centered on its capitals: a little
+  // taller than they are, overhanging them evenly above and below.
   .pc-hover-header > .pc-hover-icon[data-pc-hover-action="patient"],
   .pc-hover-header > .pc-hover-icon[data-pc-hover-action="group"] {
-    position: relative;
-    // The name's letters sit below its line's middle (lowercase, descenders): meet them there.
-    top: 0.125rem;
     width: 2.125rem;
     height: 2.125rem;
-    font-size: 1.5rem;
+    font-size: 1.25rem;
     color: var(--primary);
   }
 
@@ -959,12 +957,6 @@ $side-calendar-date-padding: 0.3rem !default;
     &:hover {
       color: var(--primary);
       background-color: rgb(0 0 0 / 6%);
-    }
-
-    &[data-pc-hover-action="patient"],
-    &[data-pc-hover-action="group"] {
-      font-size: 1.25rem;
-      color: var(--primary);
     }
   }
 
@@ -1039,7 +1031,7 @@ $side-calendar-date-padding: 0.3rem !default;
   .pc-hover-divider {
     margin-top: 0.5rem;
     padding-top: 0.5rem;
-    border-top: 1px solid rgb(0 0 0 / 8%);
+    border-top: 1px solid rgb(0 0 0 / 15%);
   }
 
   .pc-hover-actions {
@@ -1048,7 +1040,7 @@ $side-calendar-date-padding: 0.3rem !default;
     gap: 0.5rem;
     margin-top: 0.75rem;
     padding-top: 0.625rem;
-    border-top: 1px solid rgb(0 0 0 / 8%);
+    border-top: 1px solid rgb(0 0 0 / 15%);
   }
 
   .pc-hover-btn {
@@ -1122,7 +1114,7 @@ $side-calendar-date-padding: 0.3rem !default;
 
   .pc-hover-panel-header {
     padding-bottom: 0.375rem;
-    border-bottom: 1px solid rgb(0 0 0 / 8%);
+    border-bottom: 1px solid rgb(0 0 0 / 15%);
   }
 
   .pc-hover-panel-header {
@@ -1212,6 +1204,13 @@ $side-calendar-date-padding: 0.3rem !default;
     justify-content: flex-end;
     gap: 0.375rem;
     margin-top: 0.5rem;
+  }
+
+  // The date picker, centered across the box, a little below the title.
+  .pc-hover-picker {
+    display: flex;
+    justify-content: center;
+    margin-top: 0.625rem;
   }
 
   // A typed line (the comment) edited in its own place.
