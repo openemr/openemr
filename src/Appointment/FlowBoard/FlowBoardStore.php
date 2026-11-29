@@ -45,10 +45,11 @@ interface FlowBoardStore
     public function providers(): array;
 
     /**
-     * Records the visit type and provider on the appointment, and the title when it is not
-     * null. False when the save was refused because the appointment repeats.
+     * Records on the appointment each of the visit type, title and provider that is not null;
+     * the others are left as they are. Refused (Repeating, or VisitList for a provider change)
+     * when the appointment, read again and locked, now repeats or is on a Visit List.
      */
-    public function saveDetails(FlowBoardAppointment $appointment, int $categoryId, ?string $title, int $providerId): bool;
+    public function saveDetails(FlowBoardAppointment $appointment, ?int $categoryId, ?string $title, ?int $providerId): FlowBoardChangeResult;
 
     public function isCheckIn(string $status): bool;
 

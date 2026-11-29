@@ -347,6 +347,8 @@ function flowBoardRedrawChoice(select) {
         if (top + height > window.innerHeight && anchor.top - height - 2 > 0) {
             top = anchor.top - height - 2;
         }
+        // Neither below nor above has room: as low as it fits, over the cell if need be.
+        top = Math.max(4, Math.min(top, window.innerHeight - height - 4));
         left = Math.max(4, Math.min(left, window.innerWidth - width - 4));
         menu.style.position = fixed ? 'fixed' : 'absolute';
         menu.style.top = (top + (fixed ? 0 : window.scrollY)) + 'px';

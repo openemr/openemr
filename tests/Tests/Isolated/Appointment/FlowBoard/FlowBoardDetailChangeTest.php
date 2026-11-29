@@ -28,7 +28,7 @@ class FlowBoardDetailChangeTest extends TestCase
         $store = new FakeFlowBoardStore(FakeFlowBoardStore::appointmentOn('2026-11-30'));
 
         $this->assertSame(FlowBoardChangeResult::Saved, (new FlowBoardDetailChange($store))->apply(768, 9, null));
-        $this->assertSame([['eventId' => 768, 'categoryId' => 9, 'title' => 'Established Patient', 'providerId' => 7]], $store->savedDetails);
+        $this->assertSame([['eventId' => 768, 'categoryId' => 9, 'title' => 'Established Patient', 'providerId' => null]], $store->savedDetails);
     }
 
     public function testANewProviderKeepsTheVisitTypeAndTitleEvenWhenTheTypeIsNoLongerActive(): void
@@ -36,7 +36,15 @@ class FlowBoardDetailChangeTest extends TestCase
         $store = new FakeFlowBoardStore(FakeFlowBoardStore::appointmentOn('2026-11-30'), categories: []);
 
         $this->assertSame(FlowBoardChangeResult::Saved, (new FlowBoardDetailChange($store))->apply(768, 5, 8));
-        $this->assertSame([['eventId' => 768, 'categoryId' => 5, 'title' => null, 'providerId' => 8]], $store->savedDetails);
+        $this->assertSame([['eventId' => 768, 'categoryId' => null, 'title' => null, 'providerId' => 8]], $store->savedDetails);
+    }
+
+    public function testChoosingTheCurrentValuesWritesNothing(): void
+    {
+        $store = new FakeFlowBoardStore(FakeFlowBoardStore::appointmentOn('2026-11-30'));
+
+        $this->assertSame(FlowBoardChangeResult::Saved, (new FlowBoardDetailChange($store))->apply(768, 5, 7));
+        $this->assertSame([], $store->savedDetails);
     }
 
     /**

@@ -225,6 +225,23 @@ describe('menus and clicks', () => {
         expect(window.calendarpopup).toHaveBeenCalledWith('769', '20261130');
     });
 
+    test('a menu with no room below or above the cell stays inside the window', () => {
+        const height = jest.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(360);
+        const width = jest.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(200);
+        const cell = document.getElementById('status_cell');
+        cell.getBoundingClientRect = () => ({ top: 300, bottom: 324, left: 50, right: 150, width: 100, height: 24 });
+        const innerHeight = window.innerHeight;
+        window.innerHeight = 600;
+        try {
+            badge('status').click();
+            expect(document.querySelector('.flb-menu').style.top).toBe('236px');
+        } finally {
+            window.innerHeight = innerHeight;
+            height.mockRestore();
+            width.mockRestore();
+        }
+    });
+
     test('the menu has a heading, marks the current value, and long lists get a search box', () => {
         badge('status').click();
         expect(document.querySelector('.flb-menu-header').textContent).toBe('Change status');

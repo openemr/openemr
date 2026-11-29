@@ -40,17 +40,22 @@ final readonly class FlowBoardDetailChange
             return FlowBoardChangeResult::Repeating;
         }
 
-        // An unchanged value is kept even when it is no longer active.
-        $categoryId ??= $appointment->categoryId;
+        // Only what changes is written, so a change made meanwhile to the other field (by
+        // another user, say) is kept. An unchanged value is kept even when no longer active.
+        if ($categoryId === $appointment->categoryId) {
+            $categoryId = null;
+        }
+        if ($providerId === $appointment->providerId) {
+            $providerId = null;
+        }
         $title = null;
-        if ($categoryId !== $appointment->categoryId) {
+        if ($categoryId !== null) {
             $title = self::titleOf($this->store->categories(), $categoryId);
             if ($title === null) {
                 return FlowBoardChangeResult::UnknownCategory;
             }
         }
-        $providerId ??= $appointment->providerId;
-        if ($providerId !== $appointment->providerId) {
+        if ($providerId !== null) {
             if ($appointment->visitList) {
                 return FlowBoardChangeResult::VisitList;
             }
@@ -58,12 +63,15 @@ final readonly class FlowBoardDetailChange
                 return FlowBoardChangeResult::UnknownProvider;
             }
         }
+        if ($categoryId === null && $providerId === null) {
+            return FlowBoardChangeResult::Saved;
+        }
 
-        // The save is refused when the appointment was made repeating after it was read.
-        $saved = $this->store->atomically(
-            fn(): bool => $this->store->saveDetails($appointment, $categoryId, $title, $providerId)
+        // The store checks the locked row again: it may have been made repeating, or put on a
+        // Visit List, since it was read.
+        return $this->store->atomically(
+            fn(): FlowBoardChangeResult => $this->store->saveDetails($appointment, $categoryId, $title, $providerId)
         );
-        return $saved ? FlowBoardChangeResult::Saved : FlowBoardChangeResult::Repeating;
     }
 
     /**

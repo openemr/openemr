@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Appointment\FlowBoard;
 
 use OpenEMR\Appointment\FlowBoard\FlowBoardAppointment;
+use OpenEMR\Appointment\FlowBoard\FlowBoardChangeResult;
 use OpenEMR\Appointment\FlowBoard\FlowBoardStore;
 
 final class FakeFlowBoardStore implements FlowBoardStore
@@ -25,7 +26,7 @@ final class FakeFlowBoardStore implements FlowBoardStore
     /** @var list<int> event IDs an arrival encounter was created for */
     public array $createdEncounters = [];
 
-    /** @var list<array{eventId: int, categoryId: int, title: ?string, providerId: int}> */
+    /** @var list<array{eventId: int, categoryId: ?int, title: ?string, providerId: ?int}> */
     public array $savedDetails = [];
 
     /**
@@ -67,10 +68,10 @@ final class FakeFlowBoardStore implements FlowBoardStore
         return $this->providers;
     }
 
-    public function saveDetails(FlowBoardAppointment $appointment, int $categoryId, ?string $title, int $providerId): bool
+    public function saveDetails(FlowBoardAppointment $appointment, ?int $categoryId, ?string $title, ?int $providerId): FlowBoardChangeResult
     {
         if ($this->refuseSave) {
-            return false;
+            return FlowBoardChangeResult::Repeating;
         }
         $this->savedDetails[] = [
             'eventId' => $appointment->eventId,
@@ -78,7 +79,7 @@ final class FakeFlowBoardStore implements FlowBoardStore
             'title' => $title,
             'providerId' => $providerId,
         ];
-        return true;
+        return FlowBoardChangeResult::Saved;
     }
 
     public function isCheckIn(string $status): bool

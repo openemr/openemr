@@ -80,23 +80,27 @@ final readonly class LegacyFlowBoardStore implements FlowBoardStore
         );
     }
 
-    public function saveDetails(FlowBoardAppointment $appointment, int $categoryId, ?string $title, int $providerId): bool
+    public function saveDetails(FlowBoardAppointment $appointment, ?int $categoryId, ?string $title, ?int $providerId): FlowBoardChangeResult
     {
-        // Read again, locked: it may have been made repeating since it was read.
-        $repeats = QueryUtils::fetchSingleValue(
-            'SELECT `pc_recurrtype` FROM `openemr_postcalendar_events` WHERE `pc_eid` = ? FOR UPDATE',
-            'pc_recurrtype',
+        // Read again, locked: it may have been made repeating, or put on a Visit List, since.
+        $row = QueryUtils::querySingleRow(
+            'SELECT `pc_recurrtype`, `pc_visit_list` FROM `openemr_postcalendar_events` WHERE `pc_eid` = ? FOR UPDATE',
             [$appointment->eventId]
         );
+        $repeats = is_array($row) ? ($row['pc_recurrtype'] ?? null) : null;
         if (!is_numeric($repeats) || (int) $repeats !== 0) {
-            return false;
+            return FlowBoardChangeResult::Repeating;
+        }
+        $visitList = $row['pc_visit_list'] ?? null;
+        if ($providerId !== null && is_numeric($visitList) && (int) $visitList === 1) {
+            return FlowBoardChangeResult::VisitList;
         }
         QueryUtils::sqlStatementThrowException(
-            'UPDATE `openemr_postcalendar_events` SET `pc_catid` = ?, `pc_title` = COALESCE(?, `pc_title`), `pc_aid` = ?'
-            . ' WHERE `pc_eid` = ?',
+            'UPDATE `openemr_postcalendar_events` SET `pc_catid` = COALESCE(?, `pc_catid`),'
+            . ' `pc_title` = COALESCE(?, `pc_title`), `pc_aid` = COALESCE(?, `pc_aid`) WHERE `pc_eid` = ?',
             [$categoryId, $title, $providerId, $appointment->eventId]
         );
-        return true;
+        return FlowBoardChangeResult::Saved;
     }
 
     /**
