@@ -391,12 +391,18 @@ class ReportRenderer
      *
      * @param list<array{section:string,drawing:string,fullwidth?:bool,heading?:string}> $pdf_zones
      * @param callable(string,mixed,mixed):void $displayDrawing
+     * @param bool $hasFindings False when the zone's text fields are all empty.
      */
-    public static function zoneEmit(string $section, string $zone, mixed $encounter, mixed $pid, array &$pdf_zones, bool $pdfOutput, callable $displayDrawing): void
+    public static function zoneEmit(string $section, string $zone, mixed $encounter, mixed $pid, array &$pdf_zones, bool $pdfOutput, callable $displayDrawing, bool $hasFindings = true): void
     {
         ob_start();
         $displayDrawing($zone, $encounter, $pid);
         $drawing = trim(EyeFormData::text(ob_get_clean()));
+        // An unused zone must not add an empty heading and labels to the report,
+        // but a drawing on its own is a finding and is still shown.
+        if (!$hasFindings && $drawing === '') {
+            return;
+        }
         /** Remove fixed pixel widths while retaining the shared right and left header columns. */
         $section = preg_replace_callback('~<td\b([^>]*)>~', function (array $m): string {
             if (str_contains($m[1], 'class="rl-')) {

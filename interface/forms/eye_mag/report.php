@@ -1547,6 +1547,13 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full', ?Mpdf $m
 
     <!-- start of external exam -->
     <?php
+    $hasExternalExam = false;
+    foreach ([$RBROW, $LBROW, $RUL, $LUL, $RLL, $LLL, $RMCT, $LMCT, $RADNEXA, $LADNEXA, $EXT_COMMENTS] as $externalValue) {
+        if (trim((string) ($externalValue ?? '')) !== '') {
+            $hasExternalExam = true;
+            break;
+        }
+    }
     $pdf_zones = [];
     ob_start();
     ReportRenderer::zoneHeading(xl('External Exam'), (bool) $PDF_OUTPUT);
@@ -1617,7 +1624,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full', ?Mpdf $m
                                 <?php
                         } ?>
                     </table>
-    <?php ReportRenderer::zoneEmit(EyeFormData::text(ob_get_clean()), "EXT", $encounter, $pid, $pdf_zones, (bool) $PDF_OUTPUT, display_draw_image(...)); ?>
+    <?php ReportRenderer::zoneEmit(EyeFormData::text(ob_get_clean()), "EXT", $encounter, $pid, $pdf_zones, (bool) $PDF_OUTPUT, display_draw_image(...), $hasExternalExam); ?>
     <!-- end of external exam -->
         <?php
         if ($OSCONJ || $ODCONJ || $ODCORNEA || $OSCORNEA || $ODAC || $OSAC || $ODLENS || $OSLENS || $ODIRIS || $OSIRIS) {
