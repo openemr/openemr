@@ -339,7 +339,27 @@ New Patient" data-hover="{&quot;kind&quot;:&quot;patient&quot;,&quot;heading&quo
     // Redraws the calendar grid in place, as the form would reload the page, so a changed
     // appointment shows where it now is without the page reloading. Reloads the page when the
     // grid can't be fetched.
+    var pcRedrawRunning = null;
+    var pcRedrawQueued = null;
     function pcRedrawCalendar() {
+        // One redraw at a time: a save that ends while one runs gets one more, which starts
+        // when it ends and replaces the grid it put there (each reads the grid then).
+        if (!pcRedrawRunning) {
+            pcRedrawRunning = pcRedrawOnce().finally(function () {
+                pcRedrawRunning = null;
+            });
+            return pcRedrawRunning;
+        }
+        if (!pcRedrawQueued) {
+            pcRedrawQueued = pcRedrawRunning.then(function () {
+                pcRedrawQueued = null;
+                return pcRedrawCalendar();
+            });
+        }
+        return pcRedrawQueued;
+    }
+
+    function pcRedrawOnce() {
         var form = document.forms[0];
         var grid = document.getElementById('bigCal');
         if (!form || !grid || typeof fetch !== 'function' || typeof DOMParser !== 'function') {

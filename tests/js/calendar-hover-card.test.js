@@ -738,6 +738,17 @@ describe('Editing the comment in place', () => {
         expect(calls.redraws).toBe(1);
     });
 
+    test('Enter that picks an input method candidate does not save', () => {
+        const { card, calls } = setUpEditing();
+        line(card, 'comment').click();
+        editor(card).value = 'Nihongo';
+        const event = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+        Object.defineProperty(event, 'isComposing', { value: true });
+        editor(card).dispatchEvent(event);
+        expect(calls.changes).toEqual([]);
+        expect(editor(card)).not.toBeNull();
+    });
+
     test('Enter saves, Escape leaves the text box and keeps the box open', async () => {
         const { card, calls } = setUpEditing();
         line(card, 'comment').click();
@@ -768,6 +779,8 @@ describe('Editing the comment in place', () => {
         await settle();
         expect(editor(card).value).toBe('Very long');
         expect(card.querySelector('.pc-hover-error').textContent).toBe('Too long.');
+        expect(editor(card).getAttribute('aria-invalid')).toBe('true');
+        expect(editor(card).getAttribute('aria-describedby')).toBe(card.querySelector('.pc-hover-error').id);
 
         button(card, 'inline-cancel').click();
         expect(line(card, 'comment').textContent).toBe('<b>gate</b> & dog');
@@ -808,6 +821,60 @@ describe('Editing the comment in place', () => {
 });
 
 describe('Changing a line', () => {
+    test('a pointer that left while a save ran closes the box once it is saved', async () => {
+        let finish = null;
+        const { card } = setUpEditing({ change: new Promise((resolve) => { finish = resolve; }) });
+        card.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+        line(card, 'provider').click();
+        await settle();
+        card.querySelectorAll('.pc-hover-choice')[1].click();
+        card.dispatchEvent(new MouseEvent('mouseleave', { relatedTarget: document.getElementById('outside') }));
+        jest.advanceTimersByTime(500);
+        expect(card.hidden).toBe(false);
+
+        finish({ saved: true });
+        await settle();
+        jest.advanceTimersByTime(200);
+        expect(card.hidden).toBe(true);
+    });
+
+    test('from the keyboard, Back holds focus while the choices load', () => {
+        const { card } = setUpEditing({ options: new Promise(() => {}) });
+        const provider = line(card, 'provider');
+        provider.focus();
+        key(provider, 'Enter');
+        provider.click();
+        expect(document.activeElement).toBe(button(card, 'back'));
+    });
+
+    test('an undo that ends after a later save keeps that save\'s undo', async () => {
+        let finishUndo = null;
+        const answers = [{ saved: true }, new Promise((resolve) => { finishUndo = resolve; }), { saved: true }];
+        const { api, card, calls } = setUpEditing({ change: () => answers.shift() });
+        const appt = document.getElementById('appt');
+        line(card, 'provider').click();
+        await settle();
+        card.querySelectorAll('.pc-hover-choice')[1].click();
+        await settle();
+        button(card, 'undo').click();
+
+        // While the undo runs, the box is opened again and another line saved.
+        api.hide();
+        api.show(appt, { x: 10, y: 10 });
+        line(card, 'facility').click();
+        await settle();
+        card.querySelectorAll('.pc-hover-choice')[1].click();
+        await settle();
+        expect(button(card, 'undo')).not.toBeNull();
+
+        finishUndo({ saved: true });
+        await settle();
+        expect(calls.changes.map((change) => change.field)).toEqual(['provider', 'provider', 'facility']);
+        button(card, 'undo').click();
+        await settle();
+        expect(calls.changes[3]).toEqual({ eid: 60, field: 'facility', expect: '8', value: '3' });
+    });
+
     test('after a change made with the pointer, the box closes when the pointer leaves', async () => {
         const { card } = setUpEditing();
         card.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
@@ -1075,6 +1142,34 @@ describe('After the calendar redraws', () => {
         card.dispatchEvent(new MouseEvent('mouseleave', { relatedTarget: document.getElementById('appt-new') }));
         jest.advanceTimersByTime(500);
         expect(card.hidden).toBe(false);
+    });
+
+    test('a box opened from the keyboard goes back to the redrawn appointment on Escape', async () => {
+        const { api, card } = setUp({
+            change: () => Promise.resolve({ saved: true }),
+            options: () => Promise.resolve(PROVIDERS),
+            changed: () => {
+                const fresh = document.createElement('div');
+                fresh.className = 'event';
+                fresh.innerHTML = '<a class="link_title" id="link-new" href="#">Park, Sam</a>';
+                fresh.setAttribute('data-hover', JSON.stringify(PATIENT));
+                document.getElementById('appt').replaceWith(fresh);
+            }
+        });
+        const link = document.querySelector('#appt .link_title');
+        link.focus();
+        api.show(document.getElementById('appt'), null, link);
+        key(line(card, 'provider'), 'Enter');
+        line(card, 'provider').click();
+        await settle();
+        card.querySelectorAll('.pc-hover-choice')[1].click();
+        await settle();
+
+        const fresh = document.getElementById('link-new');
+        expect(fresh.getAttribute('aria-describedby')).toBe(card.id);
+        key(line(card, 'provider'), 'Escape');
+        expect(card.hidden).toBe(true);
+        expect(document.activeElement).toBe(fresh);
     });
 
     test('adopt sets up redrawn elements as the first ones were', () => {

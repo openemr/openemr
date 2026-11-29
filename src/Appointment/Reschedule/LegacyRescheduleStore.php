@@ -25,6 +25,16 @@ use OpenEMR\Common\Database\QueryUtils;
 final readonly class LegacyRescheduleStore implements RescheduleStore
 {
     /**
+     * Joined to the appointment `e`, the other providers' copies that share its pc_multiple:
+     * an UPDATE with `NO_COPIES` in its WHERE changes an appointment only while it has none, so
+     * a provider added since it was read stops the change. (MySQL refuses a subquery on the
+     * table an UPDATE changes, so this is a join.)
+     */
+    private const COPIES = ' LEFT JOIN `openemr_postcalendar_events` `c` ON `e`.`pc_multiple` > 0'
+        . ' AND `c`.`pc_multiple` = `e`.`pc_multiple` AND `c`.`pc_eid` <> `e`.`pc_eid`';
+    private const NO_COPIES = ' AND `c`.`pc_eid` IS NULL';
+
+    /**
      * @param string $informant the user making the change, recorded as the dialog records it (pc_informant)
      */
     public function __construct(
@@ -95,6 +105,7 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             // On the new date it starts with the block that covers its time, not at the time its
             // old block began; with no such block place() finds one, or keeps the time.
             $start = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $to->format('Y-m-d') . ' ' . self::text($row['pc_startTime'] ?? null));
+            // claimingBlockStart() gives none for a row with no provider: it keeps its time.
             $blockStart = $start === false ? null : $this->visitLists->claimingBlockStart(self::number($row['pc_aid'] ?? null), $start);
             $before = $this->visitLists->copiesBefore($eventId);
             if (!$this->write($eventId, $from, $to, true, $blockStart?->format('H:i:s'))) {
@@ -108,11 +119,16 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
     public function change(int $eventId, ChangeField $field, string $expect, string $value, bool $onVisitList): bool
     {
         if ($field === ChangeField::Status) {
-            if (!$this->writeField($eventId, $field, $expect, $value, $onVisitList)) {
-                return false;
-            }
-            $this->statusTracker->track($eventId, $value);
-            return true;
+            // One transaction, joined by the tracker's own writes: the row stays locked until the
+            // status is tracked (no other save can slip in between), and a failure in tracking
+            // undoes the status too.
+            return QueryUtils::inOuterTransaction(function () use ($eventId, $expect, $value, $onVisitList): bool {
+                if (!$this->writeField($eventId, ChangeField::Status, $expect, $value, $onVisitList)) {
+                    return false;
+                }
+                $this->statusTracker->track($eventId, $value);
+                return true;
+            });
         }
         if ($field !== ChangeField::Provider || !$onVisitList) {
             return $this->writeField($eventId, $field, $expect, $value, $onVisitList);
@@ -140,34 +156,39 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
 
     /**
      * Change one line only while it still has $expect, and the appointment is still single,
-     * non-repeating, and on (or off) a Visit List as the caller found it.
+     * non-repeating, with no other providers' copies, and on (or off) a Visit List as the
+     * caller found it.
      */
     private function writeField(int $eventId, ChangeField $field, string $expect, string $value, bool $onVisitList): bool
     {
         [$set, $setBinds, $where, $whereBinds] = match ($field) {
             ChangeField::Time => [
-                '`pc_startTime` = ?, `pc_endTime` = ADDTIME(?, SEC_TO_TIME(`pc_duration`))',
+                '`e`.`pc_startTime` = ?, `e`.`pc_endTime` = ADDTIME(?, SEC_TO_TIME(`e`.`pc_duration`))',
                 [$value . ':00', $value . ':00'],
-                '`pc_startTime` = ? AND `pc_alldayevent` = 0',
+                '`e`.`pc_startTime` = ? AND `e`.`pc_alldayevent` = 0',
                 [$expect . ':00'],
             ],
-            ChangeField::Provider => ['`pc_aid` = ?', [$value], '`pc_aid` = ?', [$expect]],
-            ChangeField::Facility => ['`pc_facility` = ?', [$value], '`pc_facility` = ?', [$expect]],
+            ChangeField::Provider => ['`e`.`pc_aid` = ?', [$value], '`e`.`pc_aid` = ?', [$expect]],
+            ChangeField::Facility => ['`e`.`pc_facility` = ?', [$value], '`e`.`pc_facility` = ?', [$expect]],
             // A title that was the category's name follows it, as the appointment dialog does.
             ChangeField::Category => [
-                '`pc_title` = CASE WHEN `pc_title` = (SELECT `pc_catname` FROM `openemr_postcalendar_categories` WHERE `pc_catid` = ?)'
-                . ' THEN (SELECT `pc_catname` FROM `openemr_postcalendar_categories` WHERE `pc_catid` = ?) ELSE `pc_title` END,'
-                . ' `pc_catid` = ?',
+                '`e`.`pc_title` = CASE WHEN `e`.`pc_title` = (SELECT `k`.`pc_catname` FROM `openemr_postcalendar_categories` `k` WHERE `k`.`pc_catid` = ?)'
+                . ' THEN (SELECT `k`.`pc_catname` FROM `openemr_postcalendar_categories` `k` WHERE `k`.`pc_catid` = ?) ELSE `e`.`pc_title` END,'
+                . ' `e`.`pc_catid` = ?',
                 [$expect, $value, $value],
-                '`pc_catid` = ?',
+                '`e`.`pc_catid` = ?',
                 [$expect],
             ],
-            ChangeField::Status => ['`pc_apptstatus` = ?', [$value], '`pc_apptstatus` = ?', [$expect]],
-            ChangeField::Comment => ['`pc_hometext` = ?', [$value], "COALESCE(`pc_hometext`, '') = ?", [$expect]],
+            ChangeField::Status => ['`e`.`pc_apptstatus` = ?', [$value], '`e`.`pc_apptstatus` = ?', [$expect]],
+            // Byte for byte: the column's collation would take a comment differing only in case
+            // or trailing spaces for the one the box showed.
+            ChangeField::Comment => ['`e`.`pc_hometext` = ?', [$value], "BINARY COALESCE(`e`.`pc_hometext`, '') = BINARY ?", [$expect]],
         };
         QueryUtils::sqlStatementThrowException(
-            'UPDATE `openemr_postcalendar_events` SET ' . $set . ', `pc_time` = NOW(), `pc_informant` = ?'
-            . ' WHERE `pc_eid` = ? AND `pc_recurrtype` = 0 AND `pc_visit_list` = ? AND ' . $where,
+            'UPDATE `openemr_postcalendar_events` `e`' . self::COPIES
+            . ' SET ' . $set . ', `e`.`pc_time` = NOW(), `e`.`pc_informant` = ?'
+            . ' WHERE `e`.`pc_eid` = ? AND `e`.`pc_recurrtype` = 0 AND `e`.`pc_visit_list` = ?' . self::NO_COPIES
+            . ' AND ' . $where,
             [...$setBinds, $this->informant, $eventId, $onVisitList ? 1 : 0, ...$whereBinds]
         );
         return QueryUtils::affectedRows() === 1;
@@ -175,19 +196,21 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
 
     /**
      * Move the date of the appointment only while it is still on $from, still single and
-     * non-repeating, and still on (or off) a Visit List as the caller found it. $startTime
-     * (H:i:s), when given, becomes its start and end (a Visit List patient has no length).
+     * non-repeating, with no other providers' copies, and still on (or off) a Visit List as the
+     * caller found it. $startTime (H:i:s), when given, becomes its start and end (a Visit List
+     * patient has no length).
      */
     private function write(int $eventId, DateTimeImmutable $from, DateTimeImmutable $to, bool $onVisitList, ?string $startTime = null): bool
     {
         $fromDate = $from->format('Y-m-d');
         $toDate = $to->format('Y-m-d');
         QueryUtils::sqlStatementThrowException(
-            'UPDATE `openemr_postcalendar_events` SET `pc_eventDate` = ?,'
-            . ' `pc_endDate` = CASE WHEN `pc_endDate` = ? THEN ? ELSE `pc_endDate` END,'
-            . ' `pc_startTime` = COALESCE(?, `pc_startTime`), `pc_endTime` = COALESCE(?, `pc_endTime`),'
-            . ' `pc_time` = NOW(), `pc_informant` = ?'
-            . ' WHERE `pc_eid` = ? AND `pc_eventDate` = ? AND `pc_recurrtype` = 0 AND `pc_visit_list` = ?',
+            'UPDATE `openemr_postcalendar_events` `e`' . self::COPIES . ' SET `e`.`pc_eventDate` = ?,'
+            . ' `e`.`pc_endDate` = CASE WHEN `e`.`pc_endDate` = ? THEN ? ELSE `e`.`pc_endDate` END,'
+            . ' `e`.`pc_startTime` = COALESCE(?, `e`.`pc_startTime`), `e`.`pc_endTime` = COALESCE(?, `e`.`pc_endTime`),'
+            . ' `e`.`pc_time` = NOW(), `e`.`pc_informant` = ?'
+            . ' WHERE `e`.`pc_eid` = ? AND `e`.`pc_eventDate` = ? AND `e`.`pc_recurrtype` = 0 AND `e`.`pc_visit_list` = ?'
+            . self::NO_COPIES,
             [$toDate, $fromDate, $toDate, $startTime, $startTime, $this->informant, $eventId, $fromDate, $onVisitList ? 1 : 0]
         );
         return QueryUtils::affectedRows() === 1;

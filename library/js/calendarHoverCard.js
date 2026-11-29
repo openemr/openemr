@@ -76,7 +76,13 @@ function pcBuildInlineEditor(detail, inline, label, config) {
     input.disabled = inline.view === 'saving';
     detail.appendChild(input);
     if (inline.view === 'error') {
+        // The reason is read with the text box, which is marked as refused.
         pcHoverMessage(detail, inline.message, 'pc-hover-error');
+        var message = detail.lastChild;
+        message.id = 'pc_hover_inline_error';
+        message.setAttribute('role', 'alert');
+        input.setAttribute('aria-describedby', message.id);
+        input.setAttribute('aria-invalid', 'true');
     }
     var buttons = doc.createElement('div');
     buttons.className = 'pc-hover-inline-actions';
@@ -426,7 +432,7 @@ function pcBuildChoices(panel, step, config, onPick) {
             none.hidden = shown > 0;
         });
         search.addEventListener('keydown', function (e) {
-            if (e.key === 'Enter') {
+            if (e.key === 'Enter' && !e.isComposing) {
                 e.preventDefault();
                 var first = buttons.filter(function (b) { return !b.hidden; })[0];
                 if (first) {
@@ -544,6 +550,7 @@ function pcSetUpHoverCards(root, config) {
     var lastChange = null;  // {eid, field, before: {value, text}, after: {value, text}}: what undo puts back
     var lockedHeight = 0;   // the box's height when a list took its place; the list keeps it
     var byPointer = false;  // the box was last used with the pointer, not the keyboard
+    var pointerIn = false;  // the pointer is on the box or its element
 
     var clearTimers = function () {
         view.clearTimeout(showTimer);
@@ -629,6 +636,7 @@ function pcSetUpHoverCards(root, config) {
         panel = null;
         opener = focused || null;
         byPointer = !focused;
+        pointerIn = !focused;
         openedAt = at;
         generation += 1;
         releaseSize();
@@ -692,6 +700,7 @@ function pcSetUpHoverCards(root, config) {
             return;
         }
         if (element === current) {
+            pointerIn = true;
             view.clearTimeout(hideTimer);
             hideTimer = null;
             return;
@@ -718,11 +727,13 @@ function pcSetUpHoverCards(root, config) {
             view.clearTimeout(showTimer);
             showTimer = null;
             if (element === current) {
+                pointerIn = false;
                 hideSoon();
             }
             return;
         }
         if (element === current) {
+            pointerIn = false;
             hideSoon();
         } else {
             view.clearTimeout(showTimer);
@@ -735,6 +746,7 @@ function pcSetUpHoverCards(root, config) {
     });
 
     card.addEventListener('mouseenter', function () {
+        pointerIn = true;
         view.clearTimeout(hideTimer);
         hideTimer = null;
     });
@@ -742,6 +754,7 @@ function pcSetUpHoverCards(root, config) {
         if (current && e.relatedTarget && current.contains(e.relatedTarget)) {
             return;
         }
+        pointerIn = false;
         hideSoon();
     });
 
@@ -791,7 +804,8 @@ function pcSetUpHoverCards(root, config) {
                 }
                 return;
             }
-            if (e.key === 'Enter' && e.target.classList.contains('pc-hover-inline-input')) {
+            // Not while an input method is composing: its Enter picks a candidate.
+            if (e.key === 'Enter' && !e.isComposing && e.target.classList.contains('pc-hover-inline-input')) {
                 e.preventDefault();
                 saveInline();
                 return;
@@ -891,6 +905,9 @@ function pcSetUpHoverCards(root, config) {
         keepOnScreen();
         if (next.step.view !== 'saving' && next.step.view !== 'loading') {
             focusFirst(null);
+        } else if (!card.contains(doc.activeElement) && !byPointer) {
+            // The control that had focus is gone while the request runs: Back keeps it in the box.
+            focusFirst('[data-pc-hover-action="back"]');
         }
     };
 
@@ -901,6 +918,9 @@ function pcSetUpHoverCards(root, config) {
         renderCard();
         keepOnScreen();
         focusFirst(focusSelector);
+        if (byPointer && !pointerIn) {
+            hideSoon(); // the pointer left while the list was open (a save running, say)
+        }
     };
 
     // Shows the line's new value in the box until the calendar redraws it.
@@ -929,6 +949,13 @@ function pcSetUpHoverCards(root, config) {
         });
         if (!found || found === current) {
             return; // not redrawn: the box keeps the values it was given
+        }
+        if (opener && !opener.isConnected) {
+            // The keyboard opened the box from the old element: Escape goes back to the new one.
+            opener = found.matches('a[href], button, [tabindex]') ? found : found.querySelector('a[href], button, [tabindex]');
+            if (opener) {
+                opener.setAttribute('aria-describedby', card.id);
+            }
         }
         current = found;
         if (!panel) {
@@ -971,7 +998,12 @@ function pcSetUpHoverCards(root, config) {
                     }
                     return;
                 }
-                lastChange = isUndo ? null : record;
+                // An undo forgets its change only if no later save replaced it meanwhile.
+                if (!isUndo) {
+                    lastChange = record;
+                } else if (lastChange === record) {
+                    lastChange = null;
+                }
                 if (owner === generation && shown) {
                     var put = isUndo ? record.before : record.after;
                     patch(shown, record.field, put.value, put.text);
