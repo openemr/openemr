@@ -12,7 +12,7 @@
    @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
    @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3 #}
 {% for kind, choice in {status: status, room: room} %}
-<td class="detail text-center">
+<td class="detail text-center flb-cell">
     {% set label = choice.value == '' ? '–' : choice.label %}
     {% set badge = kind == 'status' ? 'badge-primary' : (choice.value == '' ? 'badge-light border' : 'badge-secondary') %}
     {% if repeating %}

@@ -13,7 +13,7 @@
    @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
    @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3 #}
 {% if showProvider %}
-<td class="detail flb-name flb-provider">
+<td class="detail flb-name flb-provider flb-cell">
     {% if repeating or visitList %}
     <button type="button" class="flb-pick flb-appt" data-flb-eid="{{ eventId|attr }}" data-flb-date="{{ dateSquash|attr }}" title="{{ (repeating ? 'Repeating appointment: change it in the appointment dialog' : 'Visit List patient: change the provider in the appointment dialog')|xla }}">{{ provider.label|text }}</button>
     {% else %}
@@ -21,7 +21,7 @@
     {% endif %}
 </td>
 {% endif %}
-<td class="detail text-left" name="kiosk_hide">
+<td class="detail text-left flb-cell" name="kiosk_hide">
     {% if repeating %}
     <button type="button" class="flb-pick flb-appt" data-flb-eid="{{ eventId|attr }}" data-flb-date="{{ dateSquash|attr }}" title="{{ 'Repeating appointment: change it in the appointment dialog'|xla }}">{{ category.label|xlt }}</button>
     {% else %}

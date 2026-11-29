@@ -1,8 +1,9 @@
 /**
  * Flow Board (interface/patient_tracker/patient_tracker.php):
  * - the Status and Room badges, and the Provider and Visit Type cells, open a menu of the
- *   values they can change to, and a choice is saved through patient_tracker.php
- *   (flb_change), then the board is redrawn;
+ *   values they can change to (with a search box when the list is long), and a choice is
+ *   saved through patient_tracker.php (flb_change), then the board is redrawn;
+ * - a click anywhere in such a cell (td.flb-cell) acts as a click on its badge, value or link;
  * - clicking a PID or Patient cell opens the patient's chart (topatient()), anywhere in the
  *   cell, as the name's own link does;
  * - clicking an Appt Date, Appt Time or Order cell (or a repeating appointment's badge, Provider
@@ -22,7 +23,7 @@
  * { url, csrfToken, dateFormat, today (Y-m-d), firstDayOfWeek (0-6, 0 Sunday),
  *   settingsUrl, openPatientSettings: { newTab, newWindow } (user setting names),
  *   menus: { status: [{id, title}], room, category (visit types), provider: [...] },
- *   text: { menuLabel: { status, room, category, provider }, failed, redrawFailed, loadFailed, retry, close, exitKiosk,
+ *   text: { menuLabel: { status, room, category, provider }, search, noMatch, failed, redrawFailed, loadFailed, retry, close, exitKiosk,
  *   noneMatch, noneForDates, clearFilters } }
  *
  * @package   OpenEMR
@@ -329,42 +330,120 @@ function flowBoardRedrawChoice(select) {
             });
     }
 
+    // Lists longer than this get a box to type in, which narrows the list.
+    var SEARCH_AFTER = 10;
+
+    function menuItems(menu) {
+        return Array.prototype.slice.call(menu.querySelectorAll('.flb-menu-item:not([hidden])'));
+    }
+
+    // Under the badge's cell, or over it when there is no room below; kept inside the window.
+    function placeMenu(menu, badge, fixed) {
+        var anchor = (badge.closest('td') || badge).getBoundingClientRect();
+        var left = badge.getBoundingClientRect().left;
+        var width = menu.offsetWidth;
+        var height = menu.offsetHeight;
+        var top = anchor.bottom + 2;
+        if (top + height > window.innerHeight && anchor.top - height - 2 > 0) {
+            top = anchor.top - height - 2;
+        }
+        left = Math.max(4, Math.min(left, window.innerWidth - width - 4));
+        menu.style.position = fixed ? 'fixed' : 'absolute';
+        menu.style.top = (top + (fixed ? 0 : window.scrollY)) + 'px';
+        menu.style.left = (left + (fixed ? 0 : window.scrollX)) + 'px';
+    }
+
     function showMenu(badge) {
         var kind = badge.getAttribute('data-flb-choice');
         var current = badge.getAttribute('data-flb-value');
         var settings = config();
         var options = settings.menus[kind] || [];
+        var label = settings.text.menuLabel[kind] || '';
 
         var menu = document.createElement('div');
-        menu.className = 'dropdown-menu show flb-menu';
+        menu.className = 'flb-menu';
         menu.setAttribute('role', 'menu');
-        menu.setAttribute('aria-label', settings.text.menuLabel[kind] || '');
+        menu.setAttribute('aria-label', label);
+        var header = document.createElement('div');
+        header.className = 'flb-menu-header';
+        header.textContent = label;
+        menu.appendChild(header);
+
+        var search = null;
+        if (options.length > SEARCH_AFTER) {
+            search = document.createElement('input');
+            search.type = 'search';
+            search.className = 'form-control form-control-sm flb-menu-search';
+            search.setAttribute('aria-label', settings.text.search || '');
+            search.placeholder = settings.text.search || '';
+            search.autocomplete = 'off';
+            menu.appendChild(search);
+        }
+
+        var list = document.createElement('div');
+        list.className = 'flb-menu-list';
         options.forEach(function (option) {
             var item = document.createElement('button');
+            var isCurrent = String(option.id) === current;
             item.type = 'button';
-            item.className = 'dropdown-item' + (String(option.id) === current ? ' active' : '');
-            item.setAttribute('role', 'menuitem');
-            item.textContent = option.title;
+            item.className = 'flb-menu-item' + (isCurrent ? ' active' : '');
+            item.setAttribute('role', 'menuitemradio');
+            item.setAttribute('aria-checked', isCurrent ? 'true' : 'false');
+            var check = document.createElement('i');
+            check.className = 'fa fa-check flb-menu-check';
+            check.setAttribute('aria-hidden', 'true');
+            var text = document.createElement('span');
+            text.textContent = option.title;
+            item.appendChild(check);
+            item.appendChild(text);
             item.addEventListener('click', function () {
                 closeMenu(true);
                 if (String(option.id) !== current) {
                     save(badge, kind, String(option.id), option.title);
                 }
             });
-            menu.appendChild(item);
+            list.appendChild(item);
         });
+        menu.appendChild(list);
+
+        var empty = document.createElement('div');
+        empty.className = 'flb-menu-empty';
+        empty.textContent = settings.text.noMatch || '';
+        empty.hidden = true;
+        menu.appendChild(empty);
+
+        if (search) {
+            search.addEventListener('input', function () {
+                var words = search.value.trim().toLowerCase();
+                list.querySelectorAll('.flb-menu-item').forEach(function (item) {
+                    item.hidden = words !== '' && item.textContent.toLowerCase().indexOf(words) === -1;
+                });
+                empty.hidden = menuItems(list).length > 0;
+            });
+            search.addEventListener('keydown', function (event) {
+                var shown = menuItems(list);
+                if (event.key === 'Enter' && shown.length) {
+                    event.preventDefault();
+                    shown[0].click();
+                } else if (event.key === 'ArrowDown' && shown.length) {
+                    event.preventDefault();
+                    shown[0].focus();
+                }
+            });
+        }
 
         // In kiosk mode the table is fullscreen, and only what is inside it shows.
         var host = document.fullscreenElement || document.body;
-        var fixed = host !== document.body;
         host.appendChild(menu);
-        var rect = badge.getBoundingClientRect();
-        menu.style.position = fixed ? 'fixed' : 'absolute';
-        menu.style.top = (rect.bottom + (fixed ? 0 : window.scrollY)) + 'px';
-        menu.style.left = (rect.left + (fixed ? 0 : window.scrollX)) + 'px';
+        placeMenu(menu, badge, host !== document.body);
         badge.setAttribute('aria-expanded', 'true');
         openMenu = { element: menu, badge: badge };
-        var first = menu.querySelector('.active') || menu.querySelector('.dropdown-item');
+        var active = list.querySelector('.active');
+        if (active) {
+            // The current value in the middle of a long list.
+            list.scrollTop = active.offsetTop - list.offsetTop - (list.clientHeight - active.offsetHeight) / 2;
+        }
+        var first = search || active || list.querySelector('.flb-menu-item');
         if (first) {
             first.focus();
         }
@@ -376,6 +455,15 @@ function flowBoardRedrawChoice(select) {
             return;
         }
         var badge = target.closest('[data-flb-choice]');
+        // A click anywhere in a cell does what a click on its badge, value or link does.
+        var actionCell = badge ? null : target.closest('td.flb-cell');
+        if (actionCell && !target.closest('a, button, input, select, label')) {
+            var control = actionCell.querySelector('[data-flb-choice], .flb-appt, a');
+            if (control) {
+                control.click();
+                return;
+            }
+        }
         var wasOpen = openMenu && openMenu.badge === badge;
         closeMenu(false);
         if (badge) {
@@ -399,8 +487,9 @@ function flowBoardRedrawChoice(select) {
         if (!openMenu) {
             return;
         }
-        var items = Array.prototype.slice.call(openMenu.element.querySelectorAll('.dropdown-item'));
+        var items = menuItems(openMenu.element);
         var index = items.indexOf(document.activeElement);
+        var search = openMenu.element.querySelector('.flb-menu-search');
         if (event.key === 'Escape') {
             event.preventDefault();
             closeMenu(true);
@@ -408,7 +497,8 @@ function flowBoardRedrawChoice(select) {
             // Only while focus is in the menu; elsewhere the keys keep their own meaning.
             event.preventDefault();
             var step = event.key === 'ArrowDown' ? 1 : -1;
-            var next = items[(index + step + items.length) % items.length];
+            // Up from the first item goes back to the search box, when there is one.
+            var next = search && index === 0 && step === -1 ? search : items[(index + step + items.length) % items.length];
             if (next) {
                 next.focus();
             }

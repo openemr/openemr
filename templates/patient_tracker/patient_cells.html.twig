@@ -15,6 +15,6 @@
 <td class="detail flb-name flb-chart" name="kiosk_hide" data-flb-pid="{{ pid|attr }}" data-flb-enc="{{ encounter|attr }}">
     <a href="#" onclick="return topatient({{ pid|attr_js }},{{ encounter|attr_js }})">{{ name|text }}</a>
 </td>
-<td class="detail text-center text-wrap" name="kiosk_show">
+<td class="detail text-center text-wrap flb-cell" name="kiosk_show">
     <a href="#" onclick="return topatient({{ pid|attr_js }},{{ encounter|attr_js }})">{{ initials|text }}</a>
 </td>

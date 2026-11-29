@@ -136,11 +136,11 @@ describe('menus and clicks', () => {
         global.fetch = jest.fn(() => Promise.resolve({ ok: true, status: 200 }));
         document.body.innerHTML = `<table id="flb_table"><tbody><tr>
             <td class="flb-appt" data-flb-eid="768" data-flb-date="20261130"><span class="flb-when">08:00</span></td>
-            <td><button class="flb-badge" data-flb-choice="status" data-flb-eid="768" data-flb-value="-">None</button></td>
+            <td class="flb-cell" id="status_cell"><button class="flb-badge" data-flb-choice="status" data-flb-eid="768" data-flb-value="-">None</button></td>
             <td><button class="flb-badge" data-flb-choice="room" data-flb-eid="768" data-flb-value="">–</button></td>
             <td><button class="flb-pick" data-flb-choice="provider" data-flb-eid="768" data-flb-value="7">Smith, Ann</button></td>
             <td><button class="flb-pick" data-flb-choice="category" data-flb-eid="768" data-flb-value="5">Office Visit</button></td>
-            <td><button class="flb-pick flb-appt" data-flb-eid="769" data-flb-date="20261130">Jones, Bo</button></td>
+            <td class="flb-cell" id="dialog_cell"><button class="flb-pick flb-appt" data-flb-eid="769" data-flb-date="20261130">Jones, Bo</button></td>
         </tr></tbody></table>`;
     });
 
@@ -158,7 +158,7 @@ describe('menus and clicks', () => {
     }
 
     function items() {
-        return [...document.querySelectorAll('.flb-menu .dropdown-item')];
+        return [...document.querySelectorAll('.flb-menu .flb-menu-item')];
     }
 
     test('a badge opens its menu with the current value marked, and closes it on a second click', () => {
@@ -212,6 +212,41 @@ describe('menus and clicks', () => {
         document.querySelector('.flb-pick.flb-appt').click();
         expect(window.calendarpopup).toHaveBeenCalledWith('769', '20261130');
         expect(items()).toEqual([]);
+    });
+
+    test('a click anywhere in the cell acts as a click on its badge or value, once', () => {
+        document.getElementById('status_cell').click();
+        expect(items().map((item) => item.textContent)).toEqual(['None', 'Arrived']);
+        document.getElementById('status_cell').click();
+        expect(items()).toEqual([]);
+
+        document.getElementById('dialog_cell').click();
+        expect(window.calendarpopup).toHaveBeenCalledTimes(1);
+        expect(window.calendarpopup).toHaveBeenCalledWith('769', '20261130');
+    });
+
+    test('the menu has a heading, marks the current value, and long lists get a search box', () => {
+        badge('status').click();
+        expect(document.querySelector('.flb-menu-header').textContent).toBe('Change status');
+        expect(document.querySelector('.flb-menu .active').getAttribute('aria-checked')).toBe('true');
+        expect(document.querySelector('.flb-menu-search')).toBeNull();
+        document.body.click();
+
+        window.flowBoardConfig.menus.category = Array.from({ length: 12 }, (unused, index) => ({ id: index + 1, title: `Type ${index + 1}` }));
+        window.flowBoardConfig.menus.category.push({ id: 20, title: 'Established Patient' });
+        badge('category').click();
+        const search = document.querySelector('.flb-menu-search');
+        expect(document.activeElement).toBe(search);
+        search.value = 'establ';
+        search.dispatchEvent(new Event('input'));
+        expect(items().filter((item) => !item.hidden).map((item) => item.textContent)).toEqual(['Established Patient']);
+        search.value = 'zzz';
+        search.dispatchEvent(new Event('input'));
+        expect(document.querySelector('.flb-menu-empty').hidden).toBe(false);
+        search.value = 'type 1';
+        search.dispatchEvent(new Event('input'));
+        search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        expect(Object.fromEntries(global.fetch.mock.calls[0][1].body)).toMatchObject({ category: '1' });
     });
 
     test('a saved change whose redraw fails keeps the new label and says to reload', async () => {
