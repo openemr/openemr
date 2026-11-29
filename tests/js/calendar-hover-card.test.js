@@ -389,6 +389,7 @@ describe('pcSetUpHoverCards', () => {
         const appt = document.getElementById('appt');
         api.show(appt, { x: 10, y: 10 });
         card.querySelector('button').focus();
+        key(card.querySelector('button'), 'Shift');
         card.dispatchEvent(new MouseEvent('mouseleave', { relatedTarget: document.getElementById('outside') }));
         jest.advanceTimersByTime(500);
         expect(card.hidden).toBe(false);
@@ -795,6 +796,34 @@ describe('Editing the comment in place', () => {
 });
 
 describe('Changing a line', () => {
+    test('after a change made with the pointer, the box closes when the pointer leaves', async () => {
+        const { card } = setUpEditing();
+        card.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+        line(card, 'provider').click();
+        await settle();
+        card.querySelectorAll('.pc-hover-choice')[1].click();
+        await settle();
+        expect(card.contains(document.activeElement)).toBe(true);
+
+        card.dispatchEvent(new MouseEvent('mouseleave', { relatedTarget: document.getElementById('outside') }));
+        jest.advanceTimersByTime(200);
+        expect(card.hidden).toBe(true);
+        expect(card.contains(document.activeElement)).toBe(false);
+    });
+
+    test('after a change made from the keyboard, focus in the box keeps it open', async () => {
+        const { card } = setUpEditing();
+        key(line(card, 'provider'), 'Enter', false);
+        line(card, 'provider').click();
+        await settle();
+        card.querySelectorAll('.pc-hover-choice')[1].click();
+        await settle();
+
+        card.dispatchEvent(new MouseEvent('mouseleave', { relatedTarget: document.getElementById('outside') }));
+        jest.advanceTimersByTime(200);
+        expect(card.hidden).toBe(false);
+    });
+
     test('a line opens its choices under a title, the current one checked; a pick saves and comes back', async () => {
         const { card, calls } = setUpEditing();
         line(card, 'provider').click();

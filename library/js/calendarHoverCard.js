@@ -533,6 +533,7 @@ function pcSetUpHoverCards(root, config) {
     var generation = 0;     // counts each box opened or closed; a save answers only its own box
     var lastChange = null;  // {eid, field, before: {value, text}, after: {value, text}}: what undo puts back
     var lockedHeight = 0;   // the box's height when a list took its place; the list keeps it
+    var byPointer = false;  // the box was last used with the pointer, not the keyboard
 
     var clearTimers = function () {
         view.clearTimeout(showTimer);
@@ -547,6 +548,9 @@ function pcSetUpHoverCards(root, config) {
         hideTimer = null;
         if (opener) {
             opener.removeAttribute('aria-describedby');
+        }
+        if (card.contains(doc.activeElement)) {
+            doc.activeElement.blur(); // a hidden box keeps no focus
         }
         card.hidden = true;
         releaseSize();
@@ -614,6 +618,7 @@ function pcSetUpHoverCards(root, config) {
         shown = data;
         panel = null;
         opener = focused || null;
+        byPointer = !focused;
         openedAt = at;
         generation += 1;
         releaseSize();
@@ -631,10 +636,15 @@ function pcSetUpHoverCards(root, config) {
         hide();
     };
 
-    // True while keyboard focus is in the box or on the element that opened it.
+    // True while keyboard focus is in the box or on the element that opened it, and the box is
+    // being used from the keyboard: focus left in the box by a click (on a line, after a save)
+    // doesn't keep it open once the pointer leaves.
     var holdsFocus = function () {
         var active = doc.activeElement;
-        return !!active && (card.contains(active) || (opener !== null && active === opener));
+        if (!active || (byPointer && card.contains(active))) {
+            return false;
+        }
+        return card.contains(active) || (opener !== null && active === opener);
     };
 
     // Closes the box a moment after the pointer leaves, unless it holds keyboard focus by then.
@@ -710,6 +720,10 @@ function pcSetUpHoverCards(root, config) {
         }
     });
 
+    card.addEventListener('mousedown', function () {
+        byPointer = true;
+    });
+
     card.addEventListener('mouseenter', function () {
         view.clearTimeout(hideTimer);
         hideTimer = null;
@@ -746,6 +760,7 @@ function pcSetUpHoverCards(root, config) {
     // Tab from the element that opened the box goes into the box. Tab past the box's last
     // control, or Shift+Tab before its first, goes back to that element.
     var onKeydown = function (e) {
+        byPointer = false; // the keyboard is in use: focus in the box keeps it open
         var focusable = e.target.getAttribute && e.target.getAttribute('tabindex') === '0';
         if (e.key === 'Enter' && focusable && e.target.hasAttribute('data-hover') && config.edit) {
             e.preventDefault();

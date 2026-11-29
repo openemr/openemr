@@ -908,8 +908,9 @@ $side-calendar-date-padding: 0.3rem !default;
   .pc-hover-heading {
     flex: 1 1 auto;
     min-width: 0;
-    font-size: 1.0625rem;
+    font-size: 1.5rem;
     font-weight: 700;
+    line-height: 1.2;
     overflow-wrap: anywhere;
   }
 
@@ -925,6 +926,17 @@ $side-calendar-date-padding: 0.3rem !default;
     &:hover {
       text-decoration: underline;
     }
+  }
+
+  // The chart icon beside the name: sized and colored with it, centered on its first line.
+  .pc-hover-header > .pc-hover-icon[data-pc-hover-action="patient"],
+  .pc-hover-header > .pc-hover-icon[data-pc-hover-action="group"] {
+    align-self: flex-start;
+    width: 2.125rem;
+    height: 2.125rem;
+    margin-top: 0.0625rem;
+    font-size: 1.5rem;
+    color: var(--primary);
   }
 
   .pc-hover-icon {
