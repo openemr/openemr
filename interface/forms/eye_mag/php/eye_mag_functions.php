@@ -4020,6 +4020,11 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday', mixed $currentDate =
 
     $date_OU = array_unique($list);
     usort($date_OU, cmp(...));
+    $dateLabelsOU = array_map(
+        /** Format each GFS visit date using the practice's OpenEMR display format. */
+        static fn(string $date): string => oeFormatShortDate($date),
+        $date_OU
+    );
     $times_OU = $time_OU;
     usort($times_OU, cmp(...));
     $timeLabelsOU = array_map(
@@ -4454,6 +4459,7 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday', mixed $currentDate =
                         return String(d.getUTCMonth() + 1).padStart(2, '0') + '/' + String(d.getUTCDate()).padStart(2, '0') + '/' + d.getUTCFullYear();
                     }
                     var iopRawDates = <?php echo json_encode($date_OU, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>;
+                    var iopFormattedDates = <?php echo json_encode($dateLabelsOU, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>;
                     var iopRawTimes = <?php echo json_encode($times_OU, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>;
                     var iopDateX = iopRawDates.map(eyeMagIopMs);
                     var iopTimeX = iopRawTimes.map(eyeMagIopMinutes);
@@ -4461,12 +4467,25 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday', mixed $currentDate =
                     // A time scale with source 'data' labels only the actual visit
                     // dates instead of Chart.js' interpolated "nice" dates.
                     var iopDateLabels = {};
+                    var iopDateXValues = [];
                     iopRawDates.forEach(function(date, i) {
                         var x = iopDateX[i];
                         if (x !== null && !Object.prototype.hasOwnProperty.call(iopDateLabels, x)) {
-                            iopDateLabels[x] = date;
+                            iopDateLabels[x] = iopFormattedDates[i];
+                            iopDateXValues.push(x);
                         }
                     });
+
+                    // Office hours are the normal view; widen only for readings
+                    // taken before 8 AM or after 6 PM.
+                    var iopTimeValues = iopTimeX.filter(function(x) { return x !== null && isFinite(x); });
+                    var iopTimeAxisMin = 8 * 60;
+                    var iopTimeAxisMax = 18 * 60;
+                    if (iopTimeValues.length) {
+                        iopTimeAxisMin = Math.min(iopTimeAxisMin, Math.floor(Math.min.apply(null, iopTimeValues) / 60) * 60);
+                        iopTimeAxisMax = Math.max(iopTimeAxisMax, Math.ceil(Math.max.apply(null, iopTimeValues) / 60) * 60);
+                    }
+                    if (iopTimeAxisMin >= iopTimeAxisMax) { iopTimeAxisMax = iopTimeAxisMin + 60; }
 
                     var config_byhour = {
                         type: 'line',
@@ -4542,8 +4561,8 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday', mixed $currentDate =
                             scales: {
                                 x: {
                                     type: 'linear',
-                                    min: 0,
-                                    max: 1440,
+                                    min: iopTimeAxisMin,
+                                    max: iopTimeAxisMax,
                                     ticks: {
                                         stepSize: 120,
                                         callback: function(value) { return eyeMagIopClock(value); }
@@ -4596,7 +4615,7 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday', mixed $currentDate =
                     var config_byday = {
                         type: 'line',
                         data: {
-                            labels: <?php echo json_encode($date_OU, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>,
+                            labels: <?php echo json_encode($dateLabelsOU, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>,
                             datasets: [
                                 {
                                     axis: 'y',
@@ -4741,6 +4760,9 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday', mixed $currentDate =
                             scales: {
                                 x: {
                                     type: 'time',
+                                    min: iopDateXValues.length ? iopDateXValues[0] : undefined,
+                                    max: iopDateXValues.length ? iopDateXValues[iopDateXValues.length - 1] : undefined,
+                                    bounds: 'ticks',
                                     time: {
                                         unit: 'day',
                                         displayFormats: { day: 'yyyy-MM-dd' }
