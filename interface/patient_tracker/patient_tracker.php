@@ -43,6 +43,7 @@ use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Utils\DateFormatterUtils;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -291,7 +292,7 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                         <i id="print_caret" class='fa fa-caret-<?php echo $caret = ($setting_selectors == 'none') ? 'down' : 'up'; ?> fa-stack-1x'></i>
                     </span>
 
-                    <span class="flb-updated small text-muted mr-2"><?php echo xlt('Updated') . ' ' . text(oeFormatTime(date('H:i'))); ?></span>
+                    <span class="flb-updated small text-muted mr-2"><?php echo xlt('Updated') . ' ' . text(DateFormatterUtils::oeFormatTime(date('H:i'))); ?></span>
                     <a class="btn btn-primary btn-sm flb-tool btn-setting" data-toggle="collapse" href="#collapseSetting">
                         <?php echo xlt('Setting'); ?>
                     </a>
@@ -686,8 +687,11 @@ function myLocalJS(SessionInterface $session): void
         /**
          * This function refreshes the whole flb_table according to our to/from dates.
          * inPlace: a change by the user; the table stays, dimmed, until the new one replaces it.
+         * Only the newest refresh draws, so a slow earlier one can't replace it.
          */
+        var refreshGeneration = 0;
         function refreshMe(fromTimer, inPlace) {
+            var generation = ++refreshGeneration;
 
             if (inPlace) {
                 $("#flb_table").addClass('flb-loading');
@@ -710,22 +714,31 @@ function myLocalJS(SessionInterface $session): void
                 form_facility: $("#form_facility").val(),
                 form_provider: $("#form_provider").val(),
                 form_apptstatus: $("#form_apptstatus").val(),
-                form_patient_name: $("#form_patient_name").val(),
-                form_patient_id: $("#form_patient_id").val(),
+                // The patient boxes filter only in the browser (refineMe()): the server matches
+                // names and IDs differently, so rows it left out could not come back.
                 form_apptcat: $("#form_apptcat").val(),
                 kiosk: $("#kiosk").val(),
                 skip_timeout_reset: skip_timeout_reset,
                 csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken($session)); ?>
             }).done(
                 function (data) {
+                    if (generation !== refreshGeneration) {
+                        return;
+                    }
                     //minimum 400 ms of loader (In the first loading or manual loading not by timer)
                     if(!inPlace && (typeof fromTimer === 'undefined' || !fromTimer) && Date.now() - startRequestTime < 400 ){
-                        setTimeout(drawTable, 500, data);
+                        setTimeout(function () {
+                            if (generation === refreshGeneration) {
+                                drawTable(data);
+                            }
+                        }, 500);
                     } else {
                         drawTable(data)
                     }
                 }).fail(function () {
-                    $("#flb_table").removeClass('flb-loading');
+                    if (generation === refreshGeneration) {
+                        $("#flb_table").removeClass('flb-loading');
+                    }
                 });
             return posting;
         }

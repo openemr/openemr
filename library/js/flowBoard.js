@@ -477,6 +477,23 @@ function flowBoardRedrawChoice(select) {
         reload(0);
     }
 
+    // Announces to screen readers what showEmpty() shows. It sits outside the board, so a redraw
+    // doesn't replace it.
+    function announce(message) {
+        var region = document.getElementById('flb_status');
+        if (!region) {
+            region = document.createElement('div');
+            region.id = 'flb_status';
+            region.className = 'sr-only';
+            region.setAttribute('role', 'status');
+            region.setAttribute('aria-live', 'polite');
+            document.body.appendChild(region);
+        }
+        if (region.textContent !== message) {
+            region.textContent = message;
+        }
+    }
+
     // When no row is shown: says so below the table, with Clear filters when filters hide rows.
     function showEmpty(root) {
         var table = root.querySelector('table');
@@ -491,6 +508,7 @@ function flowBoardRedrawChoice(select) {
             if (message) {
                 message.remove();
             }
+            announce('');
             return;
         }
         var text = config().text;
@@ -500,6 +518,7 @@ function flowBoardRedrawChoice(select) {
             table.parentNode.insertAdjacentElement('afterend', message);
         }
         message.textContent = filtersActive() ? text.noneMatch + ' ' : text.noneForDates;
+        announce(filtersActive() ? text.noneMatch : text.noneForDates);
         if (filtersActive()) {
             var clear = document.createElement('button');
             clear.type = 'button';
@@ -531,14 +550,6 @@ function flowBoardRedrawChoice(select) {
         } else if (/^form_(apptcat|apptstatus|facility|provider)$/.test(target.id)) {
             // The board loads only the rows these filters allow, so load again for the new ones.
             reload(0);
-        }
-    });
-
-    // As the patient boxes are typed in, once typing pauses.
-    document.addEventListener('input', function (event) {
-        var target = event.target;
-        if (target && (target.id === 'form_patient_id' || target.id === 'form_patient_name')) {
-            reload(600);
         }
     });
 

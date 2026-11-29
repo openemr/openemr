@@ -127,7 +127,7 @@ describe('menus and clicks', () => {
                 status: [{ id: '-', title: 'None' }, { id: '@', title: 'Arrived' }],
                 room: [{ id: '', title: 'No room' }, { id: 1, title: 'Room 1' }],
             },
-            text: { menuLabel: { status: 'Change status', room: 'Change room' }, failed: 'Not saved.', redrawFailed: 'Saved; reload.' },
+            text: { menuLabel: { status: 'Change status', room: 'Change room' }, failed: 'Not saved.', redrawFailed: 'Saved; reload.', noneMatch: 'None match.', noneForDates: 'None on these dates.', clearFilters: 'Clear filters' },
         };
         window.refreshMe = jest.fn();
         window.calendarpopup = jest.fn();
@@ -211,6 +211,22 @@ describe('menus and clicks', () => {
         await new Promise((resolve) => setTimeout(resolve, 0));
         expect(badge('room').disabled).toBe(false);
         expect(global.fetch).toHaveBeenCalledTimes(1);
+    });
+
+    test('a board with no rows shown says so, and tells screen readers', () => {
+        const root = document.createElement('div');
+        document.body.appendChild(root);
+        root.innerHTML = '<div><table><tbody><tr style="display: none"><td data-flb-eid="768" data-flb-date="20261130"></td></tr></tbody></table></div>';
+        window.flowBoardRedrawn(root);
+
+        expect(root.querySelector('.flb-empty').textContent).toBe('None on these dates.');
+        expect(document.getElementById('flb_status').textContent).toBe('None on these dates.');
+        expect(document.getElementById('flb_status').getAttribute('aria-live')).toBe('polite');
+
+        root.querySelector('tr').style.display = '';
+        window.flowBoardRedrawn(root);
+        expect(root.querySelector('.flb-empty')).toBeNull();
+        expect(document.getElementById('flb_status').textContent).toBe('');
     });
 
     test('choosing the current value saves nothing', () => {
