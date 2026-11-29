@@ -87,9 +87,13 @@ if ($request->isMethod('POST')) {
         echo json_encode(['success' => false, 'error' => xlt('No image received.')]);
         exit;
     }
-    if ($upload->getSize() > 2 * 1024 * 1024) {
+    $maxUploadBytes = $isLogo ? 5 * 1024 * 1024 : 2 * 1024 * 1024;
+    if ($upload->getSize() > $maxUploadBytes) {
         http_response_code(400);
-        echo json_encode(['success' => false, 'error' => xlt('Image too large (2MB maximum).')]);
+        $sizeError = $isLogo
+            ? xlt('Image too large (5MB maximum).')
+            : xlt('Image too large (2MB maximum).');
+        echo json_encode(['success' => false, 'error' => $sizeError]);
         exit;
     }
 
@@ -194,6 +198,7 @@ $currentPreview = $hasCurrent ? ($isSignature ? $currentUrl . '?t=' . (int)@file
         .asset-status { min-height: 24px; padding-top: 10px; }
         .asset-status.success { color: #176b36; }
         .asset-status.error { color: #b42318; }
+        .asset-hint { color: var(--gray-700, #58636f); font-size: 0.9rem; margin: 6px 0 0; }
         .asset-actions { display: flex; justify-content: flex-end; margin-top: 16px; }
         @media (max-width: 620px) { .asset-methods { grid-template-columns: 1fr; } .asset-method-full { grid-column: auto; } }
     </style>
@@ -225,6 +230,9 @@ $currentPreview = $hasCurrent ? ($isSignature ? $currentUrl . '?t=' . (int)@file
                     <input type="file" id="asset_file" accept="<?php echo $isSignature ? 'image/jpeg,image/png' : 'image/jpeg,image/png,image/gif'; ?>">
                     <button type="button" class="btn btn-primary" id="upload_btn"><?php echo xlt('Save Image'); ?></button>
                 </div>
+                <p class="asset-hint"><?php echo $isLogo
+                    ? xlt('JPEG, PNG, or GIF up to 5MB.')
+                    : xlt('JPEG or PNG up to 2MB.'); ?></p>
             </section>
 
             <?php if ($isSignature) { ?>
