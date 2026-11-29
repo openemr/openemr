@@ -3714,7 +3714,8 @@ $(function () {
                                                                      // OR axis is legitimate even with a blank OR cylinder: tabbing out
                                                                      // must not erase it just because no cylinder delta was entered.
                                                                      var isOrAxis = /^OR(OD|OS)AXIS_\d+$/.test(this.name || '');
-                                                                     if ( ((cyl > '') && (cyl != 'SPH')) || isOrAxis ) {
+                                                                     // An untouched OR axis stays blank; only a typed axis gets padded.
+                                                                     if (/\d/.test(axis) && (((cyl > '') && (cyl != 'SPH')) || isOrAxis)) {
                                                                      if (!axis.match(/\d\d\d/)) {
                                                                      if (!axis.match(/\d\d/)) {
                                                                      if (!axis.match(/\d/)) {
@@ -3742,7 +3743,12 @@ $(function () {
                                                                         var $sphere = group ? $("#"+group) : $();
                                                                         if (!$sphere.length && group) { $sphere = $("input[name='"+group+"']"); }
                                                                         var sphere = $sphere.val() || '';
-                                                                        // OR cylinder is a delta: blank stays blank and never becomes SPH.
+                                                                        // OR cylinder is a delta: blank stays blank and never becomes SPH
+                                                                        // or picks up the cylinder preference sign just because sphere has a value.
+                                                                        if (isOrCyl && mid.trim() === '') {
+                                                                        $(this).val('');
+                                                                        return;
+                                                                        }
                                                                         if (!isOrCyl && (((mid.length == 0) && (sphere.length >  0))||(mid.match(/sph/i)))) {
                                                                         $(this).val('SPH');
                                                                         if (sphere.match(/plano/i)) $(this).val('');
