@@ -73,6 +73,7 @@ $uspfx = substr(__FILE__, strlen((string) $webserver_root)) . '.';
 // flow board and recall board share bootstrap settings:
 $setting_bootstrap_submenu = prevSetting('', 'setting_bootstrap_submenu', 'setting_bootstrap_submenu', ' ');
 $setting_selectors = prevSetting($uspfx, 'setting_selectors', 'setting_selectors', 'block');
+$selectorsHidden = UserSettingsService::getUserSetting($uspfx . 'setting_selectors') === 'none';
 $form_apptcat = prevSetting($uspfx, 'form_apptcat', 'form_apptcat', '');
 $form_apptstatus = prevSetting($uspfx, 'form_apptstatus', 'form_apptstatus', '');
 $facility = prevSetting($uspfx, 'form_facility', 'form_facility', '');
@@ -199,7 +200,7 @@ if (!($_REQUEST['flb_table'] ?? null)) {
     }
     ?>
     <div class="container-fluid mt-3">
-        <div id="flb_selectors" style="display:<?php echo attr($setting_selectors); ?>;">
+        <div id="flb_selectors" style="display:<?php echo $selectorsHidden ? 'none' : 'block'; ?>;">
             <div class="jumbotron p-3 mb-3">
                 <div class="showRFlow text-center" id="show_flows" name="kiosk_hide">
                     <div name="div_response" id="div_response" class="nodisplay"></div>
@@ -207,7 +208,7 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                 </div>
             </div>
         </div>
-        <?php echo ServiceContainer::getTwig()->render('patient_tracker/toolbar.html.twig', ['selectorsHidden' => UserSettingsService::getUserSetting($uspfx . 'setting_selectors') === 'none', 'dateRange' => OEGlobalsBag::getInstance()->getBoolean('ptkr_date_range'), 'openPatientIn' => match ('checked') {
+        <?php echo ServiceContainer::getTwig()->render('patient_tracker/toolbar.html.twig', ['selectorsHidden' => $selectorsHidden, 'dateRange' => OEGlobalsBag::getInstance()->getBoolean('ptkr_date_range'), 'openPatientIn' => match ('checked') {
             UserSettingsService::getUserSetting($uspfx . 'setting_new_tab') => 'newTab',
             UserSettingsService::getUserSetting($uspfx . 'setting_new_window') => 'newWindow',
             default => 'thisTab',
@@ -795,8 +796,8 @@ function myLocalJS(SessionInterface $session): void
         // used to display the patient demographic and encounter screens
         // where it opens is the Settings choice in the toolbar (toolbar.html.twig)
         function topatient(newpid, enc) {
-            const openIn = $('input[name="flb_open_patient"]:checked').val();
-            if (openIn === 'newWindow') {
+            const openMode = $('input[name="flb_open_patient"]:checked').val();
+            if (openMode === 'newWindow') {
                 openNewTopWindow(newpid, enc);
                 return;
             }
@@ -807,7 +808,7 @@ function myLocalJS(SessionInterface $session): void
             }
             params.set('csrf_token_form', top.csrf_token_js);
             const url = <?php echo js_escape(OEGlobalsBag::getInstance()->getWebRoot() . '/interface/patient_file/summary/demographics.php?'); ?> + params;
-            if (openIn === 'newTab' && typeof top.navigateTab === 'function') {
+            if (openMode === 'newTab' && typeof top.navigateTab === 'function') {
                 const name = 'flb_pat_' + newpid;
                 top.navigateTab(url, name, function () {
                     top.activateTabByName(name, true);
