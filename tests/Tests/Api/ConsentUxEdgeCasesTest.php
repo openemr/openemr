@@ -11,10 +11,16 @@
  *   - a consent-form POST reused twice in a row (session invalidated
  *     after the first submit, second must not reissue a code)
  *   - a consent POST with zero scope checkboxes checked
- *   - a consent POST carrying both `proceed=1` AND an explicit
- *     `deny=1` (the template does not emit a deny control, so the
- *     controller treats proceed as the only trigger — this test locks
- *     that behavior rather than the paper-spec deny-wins behavior)
+ *   - a deny submission (RFC 6749 §4.1.2.1): redirect to the
+ *     registered redirect_uri with error=access_denied and the
+ *     original state, no code, and the session is spent
+ *   - a consent POST carrying both `proceed=1` AND `deny=1` (deny
+ *     wins, so no code is issued)
+ *   - a deny submission with a bad CSRF token (rejected, no redirect)
+ *   - a proceed submission with a bad CSRF token (rejected before any
+ *     code is issued, no redirect)
+ *   - a submission carrying neither proceed nor deny (rejected, no
+ *     code; only the Authorize control issues one)
  *   - a consent POST that carries scope keys the client did not ask
  *     for at /authorize (unknown keys must be ignored, requested
  *     keys honored)
@@ -46,6 +52,7 @@ use OpenEMR\Tests\Support\OAuth2\AuthCodeFlow;
 use OpenEMR\Tests\Support\OAuth2\DcrClient;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\ResponseInterface;
 
 class ConsentUxEdgeCasesTest extends TestCase
 {
@@ -265,26 +272,59 @@ class ConsentUxEdgeCasesTest extends TestCase
     }
 
     /**
-     * Submit the consent form with both `proceed=1` AND an explicit
-     * `deny=1` key. The scope-authorize template ships only a proceed
-     * button and no deny control, so the controller treats proceed
-     * presence as the only trigger — a stray deny field alongside
-     * proceed is ignored, the flow completes normally.
-     *
-     * This test LOCKS the current proceed-wins behavior. A real
-     * server-side deny branch is a product gap (there is no templated
-     * deny control to exercise it) — if a future PR introduces one,
-     * this test should be updated to assert the new behavior rather
-     * than silently flipping.
+     * The user clicks Deny on the consent page. RFC 6749 §4.1.2.1: the
+     * server redirects to the registered redirect_uri with
+     * error=access_denied and the original state, and issues no code.
+     * The authorization request is spent, so a follow-up proceed POST on
+     * the same session must not issue a code either.
      */
     #[Test]
-    public function testProceedWinsWhenDenyFieldAlsoPresent(): void
+    public function testDenyRedirectsWithAccessDeniedAndState(): void
     {
-        $scope = 'openid user/Patient.read';
         $prep = AuthCodeFlow::renderConsentPageForUserRole(
             $this->baseUrl,
             'ConsentUxEdgeCases-deny-' . bin2hex(random_bytes(3)),
-            $scope,
+            'openid user/Patient.read',
+        );
+        $this->clientsToRemove[] = $prep['client_id'];
+        $actionUrl = $this->resolveActionUrl($this->baseUrl, $prep['consent_action']);
+
+        $resp = $prep['http']->post($actionUrl, [
+            'form_params' => [
+                'csrf_token_form' => $prep['consent_csrf'],
+                'deny' => '1',
+            ],
+            'allow_redirects' => false,
+        ]);
+
+        $this->assertAccessDeniedRedirect($resp, $prep['state']);
+
+        $retry = $prep['http']->post($actionUrl, [
+            'form_params' => [
+                'csrf_token_form' => $prep['consent_csrf'],
+                'proceed' => '1',
+                'scope' => ['openid' => 'openid', 'user/Patient.read' => 'user/Patient.read'],
+            ],
+            'allow_redirects' => false,
+        ]);
+        self::assertStringNotContainsString(
+            'code=',
+            $retry->getHeaderLine('Location'),
+            'A proceed POST after a deny must not issue a code. Status: ' . $retry->getStatusCode()
+        );
+    }
+
+    /**
+     * A form carrying both `proceed=1` and `deny=1` is treated as a deny,
+     * so an ambiguous submission never issues a code.
+     */
+    #[Test]
+    public function testDenyWinsWhenProceedFieldAlsoPresent(): void
+    {
+        $prep = AuthCodeFlow::renderConsentPageForUserRole(
+            $this->baseUrl,
+            'ConsentUxEdgeCases-denyboth-' . bin2hex(random_bytes(3)),
+            'openid user/Patient.read',
         );
         $this->clientsToRemove[] = $prep['client_id'];
 
@@ -294,7 +334,7 @@ class ConsentUxEdgeCasesTest extends TestCase
                 'form_params' => [
                     'csrf_token_form' => $prep['consent_csrf'],
                     'proceed' => '1',
-                    'deny' => '1', // dual-field submission — proceed wins today
+                    'deny' => '1',
                     'scope' => [
                         'openid' => 'openid',
                         'user/Patient.read' => 'user/Patient.read',
@@ -304,24 +344,98 @@ class ConsentUxEdgeCasesTest extends TestCase
             ]
         );
 
-        self::assertSame(
-            302,
-            $resp->getStatusCode(),
-            'proceed=1 with a stray deny=1 should still complete the flow '
-                . 'under the current server behavior (no server-side deny branch). '
-                . 'Body: ' . (string) $resp->getBody()
+        $this->assertAccessDeniedRedirect($resp, $prep['state']);
+    }
+
+    /**
+     * A deny submission must carry the consent page's CSRF token, like
+     * proceed does. With a bad token the request is rejected and the
+     * user agent is not redirected anywhere.
+     */
+    #[Test]
+    public function testDenyWithBadCsrfTokenIsRejected(): void
+    {
+        $prep = AuthCodeFlow::renderConsentPageForUserRole(
+            $this->baseUrl,
+            'ConsentUxEdgeCases-denycsrf-' . bin2hex(random_bytes(3)),
+            'openid user/Patient.read',
         );
-        $location = $resp->getHeaderLine('Location');
-        self::assertStringStartsWith(
-            AuthCodeFlow::REDIRECT_URI,
-            $location,
-            'Must redirect to the registered callback'
+        $this->clientsToRemove[] = $prep['client_id'];
+
+        $resp = $prep['http']->post(
+            $this->resolveActionUrl($this->baseUrl, $prep['consent_action']),
+            [
+                'form_params' => [
+                    'csrf_token_form' => 'not-the-consent-token',
+                    'deny' => '1',
+                ],
+                'allow_redirects' => false,
+            ]
         );
-        self::assertStringContainsString(
-            'code=',
-            $location,
-            'Callback URL must carry an authorization code'
+
+        self::assertSame(400, $resp->getStatusCode(), 'Body: ' . (string) $resp->getBody());
+        self::assertSame('', $resp->getHeaderLine('Location'), 'A rejected deny must not redirect');
+    }
+
+    /**
+     * A proceed submission must carry the consent page's CSRF token. The
+     * token is checked before the authorization code is created, so a bad
+     * token gets a 400 and no redirect.
+     */
+    #[Test]
+    public function testProceedWithBadCsrfTokenIsRejectedBeforeCodeIssued(): void
+    {
+        $prep = AuthCodeFlow::renderConsentPageForUserRole(
+            $this->baseUrl,
+            'ConsentUxEdgeCases-proceedcsrf-' . bin2hex(random_bytes(3)),
+            'openid user/Patient.read',
         );
+        $this->clientsToRemove[] = $prep['client_id'];
+
+        $resp = $prep['http']->post(
+            $this->resolveActionUrl($this->baseUrl, $prep['consent_action']),
+            [
+                'form_params' => [
+                    'csrf_token_form' => 'not-the-consent-token',
+                    'proceed' => '1',
+                    'scope' => ['openid' => 'openid', 'user/Patient.read' => 'user/Patient.read'],
+                ],
+                'allow_redirects' => false,
+            ]
+        );
+
+        self::assertSame(400, $resp->getStatusCode(), 'Body: ' . (string) $resp->getBody());
+        self::assertSame('', $resp->getHeaderLine('Location'), 'A rejected proceed must not redirect');
+    }
+
+    /**
+     * Only the Authorize control (proceed) issues a code. A submission
+     * that carries a valid CSRF token but neither proceed nor deny is
+     * rejected with a 400 and no redirect.
+     */
+    #[Test]
+    public function testSubmissionWithoutProceedOrDenyIsRejected(): void
+    {
+        $prep = AuthCodeFlow::renderConsentPageForUserRole(
+            $this->baseUrl,
+            'ConsentUxEdgeCases-noaction-' . bin2hex(random_bytes(3)),
+            'openid user/Patient.read',
+        );
+        $this->clientsToRemove[] = $prep['client_id'];
+
+        $resp = $prep['http']->post(
+            $this->resolveActionUrl($this->baseUrl, $prep['consent_action']),
+            [
+                'form_params' => [
+                    'csrf_token_form' => $prep['consent_csrf'],
+                    'scope' => ['openid' => 'openid', 'user/Patient.read' => 'user/Patient.read'],
+                ],
+                'allow_redirects' => false,
+            ]
+        );
+
+        self::assertSame(400, $resp->getStatusCode(), 'Body: ' . (string) $resp->getBody());
+        self::assertSame('', $resp->getHeaderLine('Location'), 'A submission without proceed must not redirect');
     }
 
     /**
@@ -424,6 +538,26 @@ class ConsentUxEdgeCasesTest extends TestCase
     private function filterNonSemanticArtifacts(array $scopes): array
     {
         return array_values(array_filter($scopes, static fn (string $s): bool => $s !== 'nonce'));
+    }
+
+    /**
+     * @param string $expectedState the state sent to /authorize
+     */
+    private function assertAccessDeniedRedirect(ResponseInterface $resp, string $expectedState): void
+    {
+        self::assertSame(302, $resp->getStatusCode(), 'Deny must redirect. Body: ' . (string) $resp->getBody());
+        $location = $resp->getHeaderLine('Location');
+        self::assertStringStartsWith(
+            AuthCodeFlow::REDIRECT_URI,
+            $location,
+            'Deny must redirect to the registered callback'
+        );
+        $queryString = parse_url($location, PHP_URL_QUERY);
+        self::assertIsString($queryString, 'Callback URL must carry a query string');
+        parse_str($queryString, $query);
+        self::assertSame('access_denied', $query['error'] ?? null, 'Callback must carry error=access_denied');
+        self::assertSame($expectedState, $query['state'] ?? null, 'Callback must carry the original state');
+        self::assertArrayNotHasKey('code', $query, 'Deny must not issue an authorization code');
     }
 
     private function resolveActionUrl(string $baseUrl, string $action): string
