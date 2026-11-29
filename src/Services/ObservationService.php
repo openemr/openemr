@@ -351,6 +351,9 @@ class ObservationService extends BaseService
                         ,users.username AS performer_username
                         ,'Practitioner' AS performer_type
                     FROM users
+                    -- An observation from a patient's answers names no user, and address book
+                    -- entries have no username: matching them would repeat the observation.
+                    WHERE users.username <> ''
                 ) performer ON performer.performer_username = fo.user
                 LEFT JOIN (
                     SELECT

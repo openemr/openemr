@@ -17,6 +17,7 @@ namespace OpenEMR\Tests\Services\Questionnaire\Observation;
 
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
+use OpenEMR\Services\ObservationService;
 use OpenEMR\Services\PatientService;
 use OpenEMR\Services\Questionnaire\Observation\ObservationExtractionRules;
 use OpenEMR\Services\Questionnaire\Observation\QuestionnaireObservationExtraction;
@@ -26,6 +27,7 @@ use PHPUnit\Framework\TestCase;
 class QuestionnaireObservationExtractionDatabaseTest extends TestCase
 {
     private const PUBPID = 'phpunit-questionnaire-observations';
+    private const ADDRESS_BOOK_ORGANIZATION = 'phpunit-questionnaire-observations address book';
 
     private int $pid;
     private QuestionnaireObservationExtraction $extraction;
@@ -63,6 +65,7 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
             QueryUtils::sqlStatementThrowException('DELETE FROM `form_encounter` WHERE `encounter` = ?', [$encounter]);
         }
         $this->encounters = [];
+        QueryUtils::sqlStatementThrowException("DELETE FROM `users` WHERE `username` = '' AND `organization` LIKE ?", [self::ADDRESS_BOOK_ORGANIZATION . '%']);
         $pids = QueryUtils::fetchTableColumn('SELECT `pid` FROM `patient_data` WHERE `pubpid` = ?', 'pid', [self::PUBPID]);
         foreach ($pids as $pid) {
             QueryUtils::sqlStatementThrowException(
@@ -206,6 +209,33 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
 
         $this->assertSame([], $this->observations($responseId));
         $this->assertNull(QueryUtils::fetchSingleValue('SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', 'id', [$responseId]));
+    }
+
+    /**
+     * A patient's answers are recorded naming no user. Address book entries have no username
+     * either, so the Observation form must not match them, or it would list each observation
+     * once per entry.
+     */
+    public function testAnObservationFromAPatientsAnswersIsListedOnce(): void
+    {
+        foreach ([1, 2] as $entry) {
+            QueryUtils::sqlStatementThrowException(
+                "INSERT INTO `users` (`username`, `organization`, `abook_type`) VALUES ('', ?, 'external_org')",
+                [self::ADDRESS_BOOK_ORGANIZATION . ' ' . $entry]
+            );
+        }
+        $responseId = $this->response('completed', 0, ['phq9-total' => 14, 'mood' => 'LA6569-3']);
+        QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
+        $rows = $this->observations($responseId);
+        $this->assertSame(['', ''], array_map(self::text(...), array_column($rows, 'user')), 'a patient answered: no one is named');
+
+        $listed = (new ObservationService())->search(['form_id' => self::text($rows[0]['form_id']), 'pid' => (string) $this->pid])->getData();
+
+        $this->assertIsArray($listed);
+        $this->assertSame(
+            self::sorted(array_map(self::text(...), array_column($rows, 'id'))),
+            self::sorted(array_map(self::text(...), array_column($listed, 'id')))
+        );
     }
 
     /**
@@ -375,7 +405,7 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
     private function observations(int $responseId): array
     {
         return QueryUtils::fetchRecords(
-            'SELECT `id`, `form_id`, `encounter`, `ob_code`, `ob_value`, `ob_value_code_description`, `ob_status`, `ob_type`, `activity`'
+            'SELECT `id`, `form_id`, `encounter`, `user`, `ob_code`, `ob_value`, `ob_value_code_description`, `ob_status`, `ob_type`, `activity`'
             . ' FROM `form_observation` WHERE `questionnaire_response_id` = ? AND `pid` = ? ORDER BY `answer_index`, `id`',
             [$responseId, $this->pid]
         );
