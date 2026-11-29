@@ -283,6 +283,7 @@ final readonly class DatabaseConnectionOptions
             $attrInitCommand => self::SNAPSHOT_ISOLATION_OFF_SQL,
         ];
         if ($this->sslCaPath !== null) {
+            // PHP 8.5+ moved MySQL-specific PDO attributes to Pdo\Mysql
             $attrSslCa = class_exists(\Pdo\Mysql::class) ? \Pdo\Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA;
             $driverOptions[$attrSslCa] = $this->sslCaPath;
         }
