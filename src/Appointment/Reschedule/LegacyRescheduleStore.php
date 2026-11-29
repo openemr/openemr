@@ -78,7 +78,7 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
         return QueryUtils::inTransaction(function () use ($eventId, $from, $to): bool {
             // Hold the row so its Stop # and list place cannot change before it is placed again.
             $row = QueryUtils::querySingleRow(
-                'SELECT `pc_visit_stop` FROM `openemr_postcalendar_events`'
+                'SELECT `pc_visit_stop`, `pc_aid`, `pc_startTime` FROM `openemr_postcalendar_events`'
                 . ' WHERE `pc_eid` = ? AND `pc_eventDate` = ? AND `pc_recurrtype` = 0 AND `pc_visit_list` = 1'
                 . ' FOR UPDATE',
                 [$eventId, $from->format('Y-m-d')]
@@ -87,8 +87,12 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
                 return false;
             }
             $stop = self::number($row['pc_visit_stop'] ?? null);
+            // On the new date it starts with the block that covers its time, not at the time its
+            // old block began; with no such block place() finds one, or keeps the time.
+            $start = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $to->format('Y-m-d') . ' ' . self::text($row['pc_startTime'] ?? null));
+            $blockStart = $start === false ? null : $this->visitLists->claimingBlockStart(self::number($row['pc_aid'] ?? null), $start);
             $before = $this->visitLists->copiesBefore($eventId);
-            if (!$this->write($eventId, $from, $to, true)) {
+            if (!$this->write($eventId, $from, $to, true, $blockStart?->format('H:i:s'))) {
                 return false;
             }
             $this->visitLists->place($eventId, null, $stop > 0 ? $stop : null, $before);
@@ -157,18 +161,20 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
 
     /**
      * Move the date of the appointment only while it is still on $from, still single and
-     * non-repeating, and still on (or off) a Visit List as the caller found it.
+     * non-repeating, and still on (or off) a Visit List as the caller found it. $startTime
+     * (H:i:s), when given, becomes its start and end (a Visit List patient has no length).
      */
-    private function write(int $eventId, DateTimeImmutable $from, DateTimeImmutable $to, bool $onVisitList): bool
+    private function write(int $eventId, DateTimeImmutable $from, DateTimeImmutable $to, bool $onVisitList, ?string $startTime = null): bool
     {
         $fromDate = $from->format('Y-m-d');
         $toDate = $to->format('Y-m-d');
         QueryUtils::sqlStatementThrowException(
             'UPDATE `openemr_postcalendar_events` SET `pc_eventDate` = ?,'
             . ' `pc_endDate` = CASE WHEN `pc_endDate` = ? THEN ? ELSE `pc_endDate` END,'
+            . ' `pc_startTime` = COALESCE(?, `pc_startTime`), `pc_endTime` = COALESCE(?, `pc_endTime`),'
             . ' `pc_time` = NOW(), `pc_informant` = ?'
             . ' WHERE `pc_eid` = ? AND `pc_eventDate` = ? AND `pc_recurrtype` = 0 AND `pc_visit_list` = ?',
-            [$toDate, $fromDate, $toDate, $this->informant, $eventId, $fromDate, $onVisitList ? 1 : 0]
+            [$toDate, $fromDate, $toDate, $startTime, $startTime, $this->informant, $eventId, $fromDate, $onVisitList ? 1 : 0]
         );
         return QueryUtils::affectedRows() === 1;
     }

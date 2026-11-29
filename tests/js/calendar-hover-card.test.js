@@ -725,6 +725,36 @@ describe('Changing a line', () => {
         expect(failed.calls.redraws).toBe(0);
     });
 
+    test('each save answers only its own list: a first save that fails after a second began leaves the second alone', async () => {
+        const finishers = [];
+        const { card, calls } = setUpEditing({
+            change: () => new Promise((resolve) => { finishers.push(resolve); }),
+            options: { current: '3', options: [{ value: '3', label: 'Main', text: 'Main' }, { value: '4', label: 'East', text: 'East' }] }
+        });
+        line(card, 'provider').click();
+        await settle();
+        card.querySelectorAll('.pc-hover-choice')[1].click();
+        expect(card.querySelector('.pc-hover-question').textContent).toBe('Saving...');
+
+        // Back to the box while it saves, and a second change.
+        button(card, 'back').click();
+        line(card, 'facility').click();
+        await settle();
+        card.querySelectorAll('.pc-hover-choice')[1].click();
+        expect(calls.changes).toHaveLength(2);
+
+        finishers[0]({ saved: false, reason: 'changed' });
+        await settle();
+        expect(card.querySelector('.pc-hover-error')).toBeNull();
+        expect(card.querySelector('.pc-hover-question').textContent).toBe('Saving...');
+
+        finishers[1]({ saved: true });
+        await settle();
+        expect(title(card)).toBeNull();
+        expect(line(card, 'facility').textContent).toBe('East');
+        expect(calls.redraws).toBe(1);
+    });
+
     test('the date line opens the date picker and saves the picked date without asking', async () => {
         let pick = null;
         const { card, calls } = setUpEditing({}, {
