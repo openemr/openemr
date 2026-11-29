@@ -229,6 +229,18 @@ final class CalendarHoverCardTest extends TestCase
         $this->assertArrayNotHasKey('time', $card['fields']);
     }
 
+    public function testABusyOnlyVisitListPatientShowsNothingAboutItsPatient(): void
+    {
+        $cards = new CalendarHoverCard(self::STATUSES, false);
+        $busy = self::appointment(['busy_only' => true, 'title' => 'Busy', 'hometext' => 'I am busy']);
+        $entry = new VisitListEntry(41, 541, 7, new DateTimeImmutable('2026-03-09 09:00'), 2, 1);
+
+        $this->assertSame(
+            $cards->forEvent($busy, self::SHOWN),
+            $cards->forVisitListPatient($busy, $entry, 'Visit List 09:00–12:00', self::SHOWN)
+        );
+    }
+
     public function testAVisitListPatientWithoutANumberOrStop(): void
     {
         $entry = new VisitListEntry(42, 542, 7, new DateTimeImmutable('2026-03-09 09:00'), null, null);

@@ -301,6 +301,8 @@ function pcSetUpHoverCards(root, config) {
     var showTimer = null;
     var hideTimer = null;
     var rescheduling = null; // the reschedule panel's step while it is open; the box stays put
+    var openedAt = null;    // where the pointer was when the box opened, to place it again
+    var generation = 0;     // counts each box opened or closed; a save answers only its own box
 
     var clearTimers = function () {
         view.clearTimeout(showTimer);
@@ -320,9 +322,10 @@ function pcSetUpHoverCards(root, config) {
         current = null;
         opener = null;
         rescheduling = null;
+        generation += 1;
     };
 
-    var show = function (element, pointer, focused) {
+    var show = function (element, at, focused) {
         var data = pcHoverCardData(element);
         if (!data) {
             return;
@@ -333,13 +336,22 @@ function pcSetUpHoverCards(root, config) {
         }
         current = element;
         opener = focused || null;
+        openedAt = at;
+        generation += 1;
         pcBuildHoverCard(card, data, config);
         card.hidden = false;
-        pcPlaceHoverCard(card, element.getBoundingClientRect(), pointer);
+        place();
         if (opener) {
             opener.setAttribute('aria-describedby', card.id);
         }
     };
+
+    // Places the open box by its element again, after its height changed.
+    function place() {
+        if (current && !card.hidden) {
+            pcPlaceHoverCard(card, current.getBoundingClientRect(), openedAt);
+        }
+    }
 
     // Closes the box and cancels one waiting to open.
     var close = function () {
@@ -542,6 +554,7 @@ function pcSetUpHoverCards(root, config) {
         if (toggle) {
             toggle.setAttribute('aria-expanded', 'true');
         }
+        place();
         var first = panel.querySelector('button:not([disabled]), input');
         if (first && step.view !== 'saving') {
             first.focus();
@@ -554,6 +567,7 @@ function pcSetUpHoverCards(root, config) {
         if (panel) {
             panel.remove();
         }
+        place();
         var toggle = card.querySelector('[data-pc-hover-action="reschedule"]');
         if (toggle) {
             toggle.setAttribute('aria-expanded', 'false');
@@ -573,22 +587,36 @@ function pcSetUpHoverCards(root, config) {
         if (!data || !data.reschedule || !step || step.view !== 'confirm') {
             return;
         }
+        var move = {eid: data.reschedule.eid, from: data.reschedule.from, to: step.date};
         showReschedule({view: 'saving', date: step.date, dateText: step.dateText});
+        var owner = generation;
+        // The box may have closed, or opened for another appointment, while the save ran.
+        var stillSaving = function () {
+            return owner === generation && rescheduling !== null && rescheduling.view === 'saving';
+        };
+        var failed = function (reason) {
+            if (stillSaving()) {
+                showReschedule({view: 'error', message: failureMessage(reason)});
+            }
+        };
         // An error thrown by the save, not only a rejected promise, ends in the message.
         new Promise(function (resolve) {
-            resolve(config.reschedule({eid: data.reschedule.eid, from: data.reschedule.from, to: step.date}));
+            resolve(config.reschedule(move));
         })
             .then(function (result) {
-                if (result && result.saved) {
-                    close();
-                    if (config.rescheduled) {
-                        config.rescheduled();
-                    }
+                if (!(result && result.saved)) {
+                    failed(result && result.reason);
                     return;
                 }
-                showReschedule({view: 'error', message: failureMessage(result && result.reason)});
+                if (stillSaving()) {
+                    close();
+                }
+                // The appointment moved whatever the box shows now, so the calendar refreshes.
+                if (config.rescheduled) {
+                    config.rescheduled();
+                }
             }, function () {
-                showReschedule({view: 'error', message: failureMessage('')});
+                failed('');
             });
     };
 

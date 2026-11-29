@@ -22,7 +22,7 @@ use OpenEMR\Appointment\Reschedule\RescheduleStore;
 
 final class FakeRescheduleStore implements RescheduleStore
 {
-    /** @var list<string> each move as "kind eid from>to stop" */
+    /** @var list<string> each move as "kind eid from>to" */
     public array $moves = [];
 
     public function __construct(
@@ -41,7 +41,7 @@ final class FakeRescheduleStore implements RescheduleStore
         bool $moveSucceeds = true,
     ): self {
         return new self(
-            new RescheduleAppointment(60, $patientId, $groupId, new DateTimeImmutable($date), $repeats, $hasCopies, $onVisitList, 3),
+            new RescheduleAppointment(60, $patientId, $groupId, new DateTimeImmutable($date), $repeats, $hasCopies, $onVisitList),
             $moveSucceeds
         );
     }
@@ -57,9 +57,9 @@ final class FakeRescheduleStore implements RescheduleStore
         return $this->moveSucceeds;
     }
 
-    public function moveVisitListPatient(int $eventId, DateTimeImmutable $from, DateTimeImmutable $to, ?int $stop): bool
+    public function moveVisitListPatient(int $eventId, DateTimeImmutable $from, DateTimeImmutable $to): bool
     {
-        $this->moves[] = sprintf('visitList %d %s>%s stop %s', $eventId, $from->format('Y-m-d'), $to->format('Y-m-d'), $stop ?? '-');
+        $this->moves[] = sprintf('visitList %d %s>%s', $eventId, $from->format('Y-m-d'), $to->format('Y-m-d'));
         return $this->moveSucceeds;
     }
 }

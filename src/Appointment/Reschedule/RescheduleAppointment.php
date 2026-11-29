@@ -24,7 +24,7 @@ final readonly class RescheduleAppointment
      * @param int  $patientId   0 when it has no patient
      * @param int  $groupId     0 when it is not a group session
      * @param bool $repeats     a repeating appointment (pc_recurrtype other than 0)
-     * @param bool $hasCopies   one of several providers' copies (pc_multiple)
+     * @param bool $hasCopies   one of several providers' copies, the others still there (pc_multiple)
      * @param bool $onVisitList a Visit List patient (pc_visit_list)
      */
     public function __construct(
@@ -35,7 +35,6 @@ final readonly class RescheduleAppointment
         public bool $repeats,
         public bool $hasCopies,
         public bool $onVisitList,
-        public ?int $visitStop,
     ) {
     }
 }

@@ -138,6 +138,11 @@ final readonly class CalendarHoverCard
      */
     public function forVisitListPatient(array $event, VisitListEntry $entry, string $listLabel, string $date): array
     {
+        if (($event['busy_only'] ?? false) === true) {
+            // The same card as any busy-only event: no patient, no list place, no reschedule.
+            return $this->forEvent($event, $date);
+        }
+
         $fields = [
             'visitList' => $listLabel,
             'order' => $entry->sequence === null ? '' : (string) $entry->sequence,

@@ -24,16 +24,17 @@ interface RescheduleStore
 
     /**
      * Move a single, non-repeating appointment from one date to another, keeping its time,
-     * provider and everything else. False when it was no longer on $from, or had become
-     * repeating, so nothing changed.
+     * provider and everything else. False when it was no longer on $from, had become
+     * repeating, or had joined a Visit List, so nothing changed.
      */
     public function moveDate(int $eventId, DateTimeImmutable $from, DateTimeImmutable $to): bool;
 
     /**
      * Move a Visit List patient to another date: it joins the list of its provider's Visit
-     * List block on the new date (last, at the block's start), keeping its Stop #, and the list
-     * it left closes the gap. With no block that day it keeps its time, on no list. False when
-     * it was no longer on $from, so nothing changed.
+     * List block on the new date (last, at the block's start), keeping the Stop # it has at the
+     * time of the move, and the list it left closes the gap. With no block that day it keeps its
+     * time, on no list. False when it was no longer on $from, had become repeating, or had left
+     * the Visit List, so nothing changed.
      */
-    public function moveVisitListPatient(int $eventId, DateTimeImmutable $from, DateTimeImmutable $to, ?int $stop): bool;
+    public function moveVisitListPatient(int $eventId, DateTimeImmutable $from, DateTimeImmutable $to): bool;
 }

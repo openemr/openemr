@@ -57,7 +57,7 @@ final readonly class AppointmentReschedule
         }
 
         $moved = $appointment->onVisitList
-            ? $this->store->moveVisitListPatient($eventId, $from, $to, $appointment->visitStop)
+            ? $this->store->moveVisitListPatient($eventId, $from, $to)
             : $this->store->moveDate($eventId, $from, $to);
         return $moved ? RescheduleResult::Moved : RescheduleResult::Changed;
     }

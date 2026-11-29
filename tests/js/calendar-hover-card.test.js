@@ -453,6 +453,58 @@ describe('Reschedule', () => {
         expect(card.hidden).toBe(true);
     });
 
+    test('the box is placed again when the panel opens or closes, so it stays on screen', () => {
+        const { api, card } = setUpReschedule({ saved: true });
+        window.innerHeight = 600;
+        Object.defineProperty(card, 'offsetHeight', {
+            configurable: true,
+            get: () => (card.querySelector('.pc-hover-reschedule') ? 300 : 50)
+        });
+        api.show(document.getElementById('appt'), { x: 10, y: 500 });
+        expect(card.style.top).toBe('484px');
+
+        button(card, 'reschedule').click();
+        expect(card.style.top).toBe('292px');
+
+        button(card, 'reschedule').click();
+        expect(card.style.top).toBe('484px');
+        delete card.offsetHeight;
+    });
+
+    test('a save that ends after the box moved on leaves the new box alone, and still reloads when it moved', async () => {
+        let finish = null;
+        const { api, card, moves, done } = setUpReschedule(new Promise((resolve) => { finish = resolve; }));
+        button(card, 'reschedule').click();
+        card.querySelector('[data-date="2026-03-16"]').click();
+        button(card, 'rs-move').click();
+
+        api.hide();
+        api.show(document.getElementById('lunch'), { x: 10, y: 10 });
+        finish({ saved: true });
+        await settle();
+
+        expect(moves).toEqual([{ eid: 60, from: '2026-03-09', to: '2026-03-16' }]);
+        expect(done).toEqual([true]);
+        expect(card.hidden).toBe(false);
+        expect(card.querySelector('.pc-hover-heading').textContent).toBe('Lunch');
+    });
+
+    test('a refused save that ends after the box moved on shows no message in the new box', async () => {
+        let finish = null;
+        const { api, card, done } = setUpReschedule(new Promise((resolve) => { finish = resolve; }));
+        button(card, 'reschedule').click();
+        card.querySelector('[data-date="2026-03-16"]').click();
+        button(card, 'rs-move').click();
+
+        api.hide();
+        api.show(document.getElementById('appt'), { x: 10, y: 10 });
+        finish({ saved: false, reason: 'changed' });
+        await settle();
+
+        expect(done).toEqual([]);
+        expect(card.querySelector('.pc-hover-reschedule')).toBeNull();
+    });
+
     test('Back returns to the menu', () => {
         const { card } = setUpReschedule({ saved: true });
         button(card, 'reschedule').click();

@@ -44,7 +44,7 @@ final class AppointmentRescheduleTest extends TestCase
         $result = (new AppointmentReschedule($store))->move(60, new DateTimeImmutable('2026-03-09'), new DateTimeImmutable('2026-05-09'));
 
         $this->assertSame(RescheduleResult::Moved, $result);
-        $this->assertSame(['visitList 60 2026-03-09>2026-05-09 stop 3'], $store->moves);
+        $this->assertSame(['visitList 60 2026-03-09>2026-05-09'], $store->moves);
     }
 
     /**
