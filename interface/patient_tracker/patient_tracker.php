@@ -208,6 +208,7 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                 </div>
             </div>
         </div>
+        <?php echo ServiceContainer::getTwig()->render('patient_tracker/toolbar.html.twig', ['selectorsHidden' => $setting_selectors === 'none', 'newWindow' => $setting_new_window]); ?>
     <div class="row-fluid">
         <div class="col-md-12">
             <div class="text-center row mx-auto divTable">
@@ -273,8 +274,7 @@ if (!($_REQUEST['flb_table'] ?? null)) {
         }
     }
     ?>
-                <div class="col-sm-12 text-center m-1">
-                <div class=" d-sm-block">
+                <div class="flb-summary">
                     <span id="status_summary">
                         <?php
                         $statuses_output = "<span class='text badge badge-light'><em>" . xlt('Total patients') . ':</em> ' . text($appointments_status['count_all']) . "</span>";
@@ -285,28 +285,10 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                         echo $statuses_output;
                         ?>
                     </span>
+                    <span class="flb-updated small text-muted"><?php echo xlt('Updated') . ' ' . text(DateFormatterUtils::oeFormatTime(date('H:i'))); ?></span>
                 </div>
-                <div id="pull_kiosk_right" class="text-right">
-                    <span class="fa-stack fa-lg" id="flb_caret" onclick="toggleSelectors();" title="<?php echo xla('Show/Hide the Selection Area'); ?>" style="color:<?php echo $color = ($setting_selectors == 'none') ? 'var(--danger)' : 'var(--black)'; ?>;">
-                        <i class="far fa-square fa-stack-2x"></i>
-                        <i id="print_caret" class='fa fa-caret-<?php echo $caret = ($setting_selectors == 'none') ? 'down' : 'up'; ?> fa-stack-1x'></i>
-                    </span>
 
-                    <span class="flb-updated small text-muted mr-2"><?php echo xlt('Updated') . ' ' . text(DateFormatterUtils::oeFormatTime(date('H:i'))); ?></span>
-                    <a class="btn btn-primary btn-sm flb-tool btn-setting" data-toggle="collapse" href="#collapseSetting">
-                        <?php echo xlt('Setting'); ?>
-                    </a>
-                    <a class='btn btn-primary btn-sm flb-tool btn-refresh' id='refreshme'><?php echo xlt('Refresh'); ?></a>
-                    <a class='btn btn-primary btn-sm flb-tool btn-print' onclick="print_FLB();"> <?php echo xlt('Print'); ?></a>
-                    <a class='btn btn-primary btn-sm flb-tool' onclick="kiosk_FLB();"> <?php echo xlt('Kiosk'); ?></a>
-                    <div class="collapse mt-2 mb-2" id="collapseSetting">
-                        <input type='checkbox' name='setting_new_window' id='setting_new_window' value='<?php echo attr($setting_new_window); ?>' <?php echo attr($setting_new_window); ?> />
-                        <?php echo xlt('Open Patient in New Window'); ?>
-                    </div>
-                </div>
-            </div>
-
-                    <div class="table-responsive mt-3">
+                    <div class="table-responsive">
                     <table class="table table-sm table-bordered">
                     <?php echo ServiceContainer::getTwig()->render('patient_tracker/table_head.html.twig', $when + ['showPid' => OEGlobalsBag::getInstance()->getBoolean('ptkr_show_pid'), 'showReason' => OEGlobalsBag::getInstance()->getBoolean('ptkr_visit_reason'), 'showEncounter' => OEGlobalsBag::getInstance()->getBoolean('ptkr_show_encounter'), 'showProvider' => count($chk_prov) > 1, 'showStaff' => OEGlobalsBag::getInstance()->getBoolean('ptkr_show_staff'), 'drugScreen' => OEGlobalsBag::getInstance()->getBoolean('drug_screen') && CurrentRequest::get()->request->getString('kiosk') !== '1', 'fromDate' => oeFormatShortDate($from_date), 'toDate' => oeFormatShortDate($to_date)]); ?>
                     <tbody>
@@ -759,8 +741,6 @@ function myLocalJS(SessionInterface $session): void
 
             refineMe();
 
-            initTableButtons();
-
         }
 
         function refreshme() {
@@ -968,15 +948,6 @@ function myLocalJS(SessionInterface $session): void
             });
 
         });
-
-        function initTableButtons() {
-            $('#refreshme').click(function () {
-                refreshMe();
-                refineMe();
-            });
-        }
-
-        initTableButtons();
 
     </script>
 <?php }

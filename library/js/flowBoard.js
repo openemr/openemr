@@ -10,7 +10,8 @@
  * - a filter menu is redrawn after each change, so a long choice's "…" doesn't stay;
  * - rows whose status or room changed since the last load flash once, and an empty board
  *   says so, with Clear filters when filters hide every row;
- * - messages show as toasts.
+ * - messages show as toasts;
+ * - the toolbar's buttons show or hide the filters, refresh, print and start kiosk mode.
  *
  * window.flowBoardConfig (templates/patient_tracker/flow_board_script.html.twig):
  * { url, csrfToken, dateFormat, today (Y-m-d), firstDayOfWeek (0-6, 0 Sunday),
@@ -428,7 +429,10 @@ function flowBoardRedrawChoice(select) {
     var loadedDates = null;
     var reloadTimer = null;
 
+    // A reload the user asked for (new dates or filters, Refresh, Retry) shows a new set of
+    // rows, so none of them flash as changed.
     function reload(delay) {
+        shownRows = null;
         window.clearTimeout(reloadTimer);
         reloadTimer = window.setTimeout(function () {
             var keys = dateKeys();
@@ -540,10 +544,31 @@ function flowBoardRedrawChoice(select) {
         }
     }
 
+    // The toolbar (templates/patient_tracker/toolbar.html.twig) calls the board's own functions.
+    var actions = {
+        filters: 'toggleSelectors',
+        print: 'print_FLB',
+        kiosk: 'kiosk_FLB'
+    };
+
     document.addEventListener('click', function (event) {
         var target = event.target instanceof Element ? event.target : null;
-        if (target && target.closest('#flb_clear_filters, .flb-clear-filters')) {
+        if (!target) {
+            return;
+        }
+        if (target.closest('#flb_clear_filters, .flb-clear-filters')) {
             clearFilters();
+            return;
+        }
+        var button = target.closest('[data-flb-action]');
+        if (!button) {
+            return;
+        }
+        var action = button.getAttribute('data-flb-action');
+        if (action === 'refresh') {
+            reload(0);
+        } else if (actions[action] && typeof window[actions[action]] === 'function') {
+            window[actions[action]]();
         }
     });
 

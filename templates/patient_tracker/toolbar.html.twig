@@ -1,0 +1,33 @@
+{# The Flow Board's toolbar, between the filters and the board: on the left, the button that
+   shows or hides the filters (toggleSelectors(), red while they are hidden); on the right,
+   icon buttons for Refresh, Print, Kiosk and Settings, which library/js/flowBoard.js handles
+   through data-flb-action. Settings opens the "Open Patient in New Window" choice below. It is
+   outside the board, so a redraw of the board doesn't replace it.
+
+   Input: selectorsHidden (bool: the filters start hidden), newWindow (the
+   setting_new_window setting: 'checked' or ' ')
+
+   @package   OpenEMR
+   @link      https://www.open-emr.org
+   @author    David Eschelbacher <psoas@tampabay.rr.com>
+   @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+   @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3 #}
+<div class="flb-toolbar" name="kiosk_hide">
+    <div class="d-flex align-items-center">
+        <button type="button" id="flb_caret" class="btn btn-outline-secondary btn-sm flb-tool {% if selectorsHidden %}text-danger{% else %}text-body{% endif %}" data-flb-action="filters" title="{{ 'Show/Hide the Selection Area'|xla }}" aria-label="{{ 'Show/Hide the Selection Area'|xla }}">
+            <i class="fa fa-filter mr-1" aria-hidden="true"></i><i id="print_caret" class="fa {% if selectorsHidden %}fa-caret-down{% else %}fa-caret-up{% endif %}" aria-hidden="true"></i>
+        </button>
+        <div class="ml-auto">
+            <button type="button" id="refreshme" class="btn btn-primary btn-sm flb-tool" data-flb-action="refresh" title="{{ 'Refresh'|xla }}" aria-label="{{ 'Refresh'|xla }}"><i class="fa fa-sync-alt" aria-hidden="true"></i></button>
+            <button type="button" class="btn btn-primary btn-sm flb-tool" data-flb-action="print" title="{{ 'Print'|xla }}" aria-label="{{ 'Print'|xla }}"><i class="fa fa-print" aria-hidden="true"></i></button>
+            <button type="button" class="btn btn-primary btn-sm flb-tool" data-flb-action="kiosk" title="{{ 'Kiosk'|xla }}" aria-label="{{ 'Kiosk'|xla }}"><i class="fa fa-tv" aria-hidden="true"></i></button>
+            <button type="button" class="btn btn-primary btn-sm flb-tool" data-toggle="collapse" data-target="#collapseSetting" aria-expanded="false" aria-controls="collapseSetting" title="{{ 'Setting'|xla }}" aria-label="{{ 'Setting'|xla }}"><i class="fa fa-cog" aria-hidden="true"></i></button>
+        </div>
+    </div>
+    <div class="collapse text-right mt-2" id="collapseSetting">
+        <label class="mb-0">
+            <input type="checkbox" name="setting_new_window" id="setting_new_window" value="{{ newWindow|attr }}"{% if newWindow == 'checked' %} checked{% endif %} />
+            {{ 'Open Patient in New Window'|xlt }}
+        </label>
+    </div>
+</div>

@@ -69,7 +69,25 @@
   vertical-align: middle;
 }
 
+// Above the board: the filters button on the left, the icon buttons on the right.
+.flb-toolbar {
+  margin-bottom: 0.5rem;
+}
+
 #flb_table {
+  // The status counts, just above the table, with when the board was loaded at the right.
+  .flb-summary {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    margin-bottom: 0.25rem;
+
+    #status_summary {
+      flex: 1;
+      text-align: center;
+    }
+  }
+
   // The table scrolls within the window, so its header can stay in view.
   .table-responsive {
     max-height: calc(100vh - 1rem);
@@ -82,9 +100,10 @@
   }
 
   .table {
-    // The line under "Appointment" and under "Time", across the columns each heads.
+    // The line under "Appointment" and under "Time", across the columns each heads. Drawn
+    // inside the cell: the table's own borders don't stay with a sticky header.
     thead td.flb-group {
-      border-bottom: 2px solid var(--dark);
+      box-shadow: inset 0 -2px 0 var(--dark);
     }
 
     td {
@@ -204,7 +223,8 @@
 @media print {
   // The table without the filters and buttons, narrow enough for the page.
   #flb_selectors .jumbotron,
-  #pull_kiosk_right,
+  .flb-toolbar,
+  .flb-updated,
   .flb-toasts {
     display: none;
   }
