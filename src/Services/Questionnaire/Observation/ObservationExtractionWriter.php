@@ -114,9 +114,12 @@ final readonly class ObservationExtractionWriter
      */
     private function writeObservations(RecordedResponse $response, array $observations): int
     {
+        // A plain read: the response row record() locks already makes recordings of one response
+        // take turns. Locking here would take a gap lock on a first recording, which two first
+        // recordings of different responses share and then deadlock on with their inserts.
         $existing = QueryUtils::fetchRecords(
             'SELECT `id`, `form_id`, `questionnaire_item_link_id`, `answer_index`, `ob_status` FROM `form_observation`'
-            . ' WHERE `questionnaire_response_id` = ? AND `pid` = ? FOR UPDATE',
+            . ' WHERE `questionnaire_response_id` = ? AND `pid` = ?',
             [$response->id, $response->pid]
         );
         $rowIds = [];
@@ -269,8 +272,9 @@ final readonly class ObservationExtractionWriter
      */
     private function writeVitals(RecordedResponse $response, array $vitals): int
     {
+        // A plain read, for the reason writeObservations() gives.
         $id = self::int(QueryUtils::fetchSingleValue(
-            'SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ? AND `pid` = ? ORDER BY `id` LIMIT 1 FOR UPDATE',
+            'SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ? AND `pid` = ? ORDER BY `id` LIMIT 1',
             'id',
             [$response->id, $response->pid]
         ));

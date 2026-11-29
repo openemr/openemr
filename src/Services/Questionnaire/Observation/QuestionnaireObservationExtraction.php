@@ -43,7 +43,8 @@ final readonly class QuestionnaireObservationExtraction
     public function record(int $responseId, int $pid, string $recordedBy): int
     {
         // Locked until the caller's transaction ends, so the answers and encounter recorded are
-        // the latest: a save or filing of the same response waits rather than interleaving.
+        // the latest: a save or filing of the same response waits rather than interleaving. This
+        // lock is the only one recording needs; the writer reads the response's rows unlocked.
         $row = QueryUtils::querySingleRow(
             'SELECT `id`, `response_id`, `encounter`, `status`, `questionnaire`, `questionnaire_response`,'
             . ' `questionnaire_foreign_id`, `questionnaire_name`, `create_time`, `creator_user_id`'

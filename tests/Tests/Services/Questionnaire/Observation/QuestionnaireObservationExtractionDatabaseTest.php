@@ -208,6 +208,40 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
         $this->assertNull(QueryUtils::fetchSingleValue('SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', 'id', [$responseId]));
     }
 
+    /**
+     * Recording one response leaves no lock that keeps another session from starting the first
+     * recording of a different response. A locking read of the response's existing vitals took a
+     * gap lock that blocked the other session's insert; two such sessions deadlocked.
+     */
+    public function testRecordingAResponseLeavesAnotherResponsesFirstRecordingFree(): void
+    {
+        $first = $this->response('completed', 0, ['weight' => 70]);
+        $second = $this->response('completed', 0, ['weight' => 71]);
+        $other = self::secondConnection();
+
+        $blocked = QueryUtils::inTransaction(function () use ($first, $second, $other): ?string {
+            $this->extraction->record($first, $this->pid, 'admin');
+            // While this recording is still open, another session inserts the second response's
+            // vitals, as its first recording would.
+            $other->begin_transaction();
+            try {
+                $other->execute_query(
+                    'INSERT INTO `form_vitals` (`date`, `pid`, `questionnaire_response_id`) VALUES (NOW(), ?, ?)',
+                    [$this->pid, $second]
+                );
+                return null;
+            } catch (\mysqli_sql_exception $e) {
+                return $e->getMessage();
+            } finally {
+                $other->rollback();
+                $other->close();
+            }
+        });
+
+        $this->assertNull($blocked, 'the other session was not kept waiting');
+        $this->assertNotNull(QueryUtils::fetchSingleValue('SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', 'id', [$first]));
+    }
+
     public function testFilingTheFormMovesWhatWasRecordedIntoTheEncounter(): void
     {
         $visit = $this->encounter();
@@ -230,6 +264,26 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
         $this->assertSame($visit, $this->form('observation', self::id($rows[0]['form_id']))[0]);
         $vitalsId = self::id(QueryUtils::fetchSingleValue('SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', 'id', [$responseId]));
         $this->assertSame($visit, $this->form('vitals', $vitalsId)[0]);
+    }
+
+    /**
+     * A second session on the test database that gives up on a lock after one second.
+     */
+    private static function secondConnection(): \mysqli
+    {
+        $conf = $GLOBALS['sqlconf'] ?? null;
+        self::assertIsArray($conf, 'database settings');
+        mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+        $other = new \mysqli(
+            self::text($conf['host'] ?? null),
+            self::text($conf['login'] ?? null),
+            self::text($conf['pass'] ?? null),
+            self::text($conf['dbase'] ?? null),
+            self::id($conf['port'] ?? null) ?? 3306
+        );
+        $other->query('SET SESSION innodb_lock_wait_timeout = 1');
+
+        return $other;
     }
 
     private function encounter(): int
