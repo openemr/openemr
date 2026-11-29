@@ -737,7 +737,9 @@ function myLocalJS(SessionInterface $session): void
                     }
                 }).fail(function () {
                     if (generation === refreshGeneration) {
+                        $('#loader').hide();
                         $("#flb_table").removeClass('flb-loading');
+                        window.flowBoardLoadFailed?.();
                     }
                 });
             return posting;

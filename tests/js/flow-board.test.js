@@ -127,7 +127,7 @@ describe('menus and clicks', () => {
                 status: [{ id: '-', title: 'None' }, { id: '@', title: 'Arrived' }],
                 room: [{ id: '', title: 'No room' }, { id: 1, title: 'Room 1' }],
             },
-            text: { menuLabel: { status: 'Change status', room: 'Change room' }, failed: 'Not saved.', redrawFailed: 'Saved; reload.', noneMatch: 'None match.', noneForDates: 'None on these dates.', clearFilters: 'Clear filters' },
+            text: { menuLabel: { status: 'Change status', room: 'Change room' }, failed: 'Not saved.', redrawFailed: 'Saved; reload.', loadFailed: 'Not loaded.', retry: 'Retry', noneMatch: 'None match.', noneForDates: 'None on these dates.', clearFilters: 'Clear filters' },
         };
         window.refreshMe = jest.fn();
         window.calendarpopup = jest.fn();
@@ -227,6 +227,21 @@ describe('menus and clicks', () => {
         window.flowBoardRedrawn(root);
         expect(root.querySelector('.flb-empty')).toBeNull();
         expect(document.getElementById('flb_status').textContent).toBe('');
+    });
+
+    test('a failed load says so, and Retry loads again', () => {
+        jest.useFakeTimers();
+        try {
+            window.flowBoardLoadFailed();
+            expect(toasts()).toEqual(['Not loaded.']);
+
+            document.querySelector('.flb-toasts .btn-link').click();
+            jest.runOnlyPendingTimers();
+            expect(toasts()).toEqual([]);
+            expect(window.refreshMe).toHaveBeenCalledWith(false, true);
+        } finally {
+            jest.useRealTimers();
+        }
     });
 
     test('choosing the current value saves nothing', () => {

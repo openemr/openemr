@@ -15,8 +15,8 @@
  * window.flowBoardConfig (templates/patient_tracker/flow_board_script.html.twig):
  * { url, csrfToken, dateFormat, today (Y-m-d), firstDayOfWeek (0-6, 0 Sunday),
  *   menus: { status: [{id, title}], room: [...] },
- *   text: { menuLabel: { status, room }, failed, redrawFailed, close, noneMatch, noneForDates,
- *   clearFilters } }
+ *   text: { menuLabel: { status, room }, failed, redrawFailed, loadFailed, retry, close,
+ *   noneMatch, noneForDates, clearFilters } }
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -224,7 +224,8 @@ function flowBoardRedrawChoice(select) {
     }
 
     // A message at the bottom right that closes itself; in kiosk mode, inside the fullscreen table.
-    function toast(message) {
+    // With actionLabel, it has a button that closes it and calls action.
+    function toast(message, actionLabel, action) {
         var host = document.fullscreenElement || document.body;
         var box = host.querySelector('.flb-toasts');
         if (!box) {
@@ -250,6 +251,17 @@ function flowBoardRedrawChoice(select) {
             item.remove();
         });
         body.appendChild(text);
+        if (actionLabel) {
+            var button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'btn btn-link btn-sm p-0 mr-2 align-baseline';
+            button.textContent = actionLabel;
+            button.addEventListener('click', function () {
+                item.remove();
+                action();
+            });
+            body.appendChild(button);
+        }
         body.appendChild(close);
         item.appendChild(body);
         box.appendChild(item);
@@ -577,6 +589,14 @@ function flowBoardRedrawChoice(select) {
             flowBoardRedrawChoice(target);
         }
     });
+
+    // Called by the board's refreshMe() when the newest load fails.
+    window.flowBoardLoadFailed = function () {
+        var text = config().text;
+        toast(text.loadFailed, text.retry, function () {
+            reload(0);
+        });
+    };
 
     var shownRows = null;
     var lastBody = null;
