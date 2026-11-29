@@ -16,8 +16,9 @@
  *     it leads to) and Other date, which shows a date picker; a choice asks once before it
  *     moves the appointment;
  *   - the undo icon in the heading puts back the last change made in the box.
- * A list or picker takes the box's place, under a title and a back arrow. While one is open the
- * box stays put: it closes on Escape or a click elsewhere. After a change the calendar shows the
+ * A list or picker takes the box's place, under a title and a back arrow, at the box's size and
+ * where the box is, scrolling inside it. While one is open the box stays put: it closes on
+ * Escape or a click elsewhere. After a change the calendar shows the
  * appointment where it now is (config.changed) without reloading the page.
  *
  * Values are set as text, never as HTML.
@@ -34,11 +35,56 @@
 // The order of a box's lines, by field key. A field with no label is shown as a note.
 var PC_HOVER_FIELDS = [
     'visitList', 'order', 'stop', 'date', 'time', 'provider', 'facility', 'category', 'status',
-    'room', 'born', 'phoneCell', 'phoneHome', 'address', 'patients', 'comment', 'repeats'
+    'room', 'comment', 'born', 'address', 'phoneCell', 'phoneHome', 'patients', 'repeats'
 ];
 
-// The lines a changeable appointment's box can change, besides the date.
-var PC_HOVER_CHANGEABLE = ['time', 'provider', 'facility', 'category'];
+// The lines a changeable appointment's box can change, besides the date. Each is picked from
+// a list, except those in PC_HOVER_TYPED, which are typed in the line itself.
+var PC_HOVER_CHANGEABLE = ['time', 'provider', 'facility', 'category', 'status', 'comment'];
+var PC_HOVER_TYPED = ['comment'];
+
+// Longest comment the box saves (AppointmentChange::MAX_COMMENT).
+var PC_HOVER_MAX_COMMENT = 1000;
+
+// The comment as stored, without the :text: or :html: mark the calendar reads it by.
+function pcHoverEditableText(stored) {
+    return String(stored || '').replace(/^:(text|html):/, '');
+}
+
+// A typed value as it is saved: one line, trimmed.
+function pcHoverTypedValue(value) {
+    return String(value || '').replace(/\s*[\r\n]+\s*/g, ' ').trim();
+}
+
+/**
+ * The editor a typed line becomes, in its place: a text box and Save and Cancel. inline is
+ * {field, draft, view: 'edit'|'saving'|'error', message}.
+ */
+function pcBuildInlineEditor(detail, inline, label, config) {
+    var doc = detail.ownerDocument;
+    var text = config.text || {};
+    var input = doc.createElement('textarea');
+    input.className = 'pc-hover-inline-input';
+    input.rows = 2;
+    input.maxLength = PC_HOVER_MAX_COMMENT;
+    input.value = inline.draft;
+    input.setAttribute('aria-label', label);
+    input.setAttribute('data-inline-field', inline.field);
+    input.disabled = inline.view === 'saving';
+    detail.appendChild(input);
+    if (inline.view === 'error') {
+        pcHoverMessage(detail, inline.message, 'pc-hover-error');
+    }
+    var buttons = doc.createElement('div');
+    buttons.className = 'pc-hover-inline-actions';
+    var save = pcHoverButton(doc, 'inline-save', inline.view === 'saving' ? (text.saving || 'Saving...') : (text.save || 'Save'), 'pc-hover-btn pc-hover-btn-primary pc-hover-btn-small', 'check');
+    save.disabled = inline.view === 'saving';
+    var cancel = pcHoverButton(doc, 'inline-cancel', text.cancel || 'Cancel', 'pc-hover-btn pc-hover-btn-secondary pc-hover-btn-small', '');
+    cancel.disabled = inline.view === 'saving';
+    buttons.appendChild(save);
+    buttons.appendChild(cancel);
+    detail.appendChild(buttons);
+}
 
 // The card data of an element, or null when it has none that can be read.
 function pcHoverCardData(element) {
@@ -64,7 +110,8 @@ function pcHoverCardChangeable(data, key, config) {
     if (key === 'date') {
         return !!(data.reschedule && config.reschedule);
     }
-    if (PC_HOVER_CHANGEABLE.indexOf(key) === -1 || !data.change || !config.change || !config.options) {
+    if (PC_HOVER_CHANGEABLE.indexOf(key) === -1 || !data.change || typeof data.change[key] !== 'string'
+        || !config.change || !config.options) {
         return false;
     }
     return key !== 'time' || data.change.time !== '';
@@ -105,7 +152,8 @@ function pcHoverIconButton(doc, action, label, iconName) {
 /**
  * Fills the box with one card: a heading (with the chart icon and, when state.canUndo, the
  * undo icon), the card's fields as a list of labels and values (the changeable ones as
- * buttons), and the buttons the card's kind allows: Edit appointment, and Reschedule.
+ * buttons; state.inline's line as its editor), and the buttons the card's kind allows:
+ * Reschedule on the left, Edit appointment on the right.
  */
 function pcBuildHoverCard(card, data, config, state) {
     var doc = card.ownerDocument;
@@ -163,7 +211,10 @@ function pcBuildHoverCard(card, data, config, state) {
         var term = doc.createElement('dt');
         term.textContent = labels[key];
         var detail = doc.createElement('dd');
-        if (changeable) {
+        if (changeable && state && state.inline && state.inline.field === key) {
+            row.classList.add('pc-hover-editing');
+            pcBuildInlineEditor(detail, state.inline, labels[key], config);
+        } else if (changeable) {
             row.classList.add('pc-hover-changeable');
             var change = pcHoverButton(doc, 'change', value || '—', 'pc-hover-value', '');
             change.setAttribute('data-field', key);
@@ -181,10 +232,10 @@ function pcBuildHoverCard(card, data, config, state) {
 
     var actions = doc.createElement('div');
     actions.className = 'pc-hover-actions';
-    actions.appendChild(pcHoverButton(doc, 'edit', text.edit || 'Edit appointment', 'pc-hover-btn pc-hover-btn-secondary', 'pen-to-square'));
     if (data.reschedule && config.reschedule) {
         actions.appendChild(pcHoverButton(doc, 'reschedule', text.reschedule || 'Reschedule', 'pc-hover-btn pc-hover-btn-primary', 'calendar-days'));
     }
+    actions.appendChild(pcHoverButton(doc, 'edit', text.edit || 'Edit appointment', 'pc-hover-btn pc-hover-btn-secondary pc-hover-btn-end', 'pen-to-square'));
     card.appendChild(actions);
 }
 
@@ -481,6 +532,7 @@ function pcSetUpHoverCards(root, config) {
     var openedAt = null;    // where the pointer was when the box opened, to place it again
     var generation = 0;     // counts each box opened or closed; a save answers only its own box
     var lastChange = null;  // {eid, field, before: {value, text}, after: {value, text}}: what undo puts back
+    var lockedHeight = 0;   // the box's height when a list took its place; the list keeps it
 
     var clearTimers = function () {
         view.clearTimeout(showTimer);
@@ -497,6 +549,7 @@ function pcSetUpHoverCards(root, config) {
             opener.removeAttribute('aria-describedby');
         }
         card.hidden = true;
+        releaseSize();
         current = null;
         shown = null;
         opener = null;
@@ -504,17 +557,47 @@ function pcSetUpHoverCards(root, config) {
         generation += 1;
     };
 
-    // Places the open box by its element again, after its height changed. A box whose element
-    // left the page (the calendar was redrawn) stays where it is.
+    // Places the open box by its element. A box whose element left the page (the calendar was
+    // redrawn) stays where it is.
     function place() {
         if (current && !card.hidden && current.isConnected) {
             pcPlaceHoverCard(card, current.getBoundingClientRect(), openedAt);
         }
     }
 
+    // Moves the box only as far as it takes to keep it in the window, after its size changed.
+    var keepOnScreen = function () {
+        var margin = 8;
+        var top = parseFloat(card.style.top) || margin;
+        var left = parseFloat(card.style.left) || margin;
+        card.style.top = Math.max(margin, Math.min(top, view.innerHeight - card.offsetHeight - margin)) + 'px';
+        card.style.left = Math.max(margin, Math.min(left, view.innerWidth - card.offsetWidth - margin)) + 'px';
+    };
+
+    // A list takes the box's place at the box's size, so the box doesn't move or change size;
+    // the list scrolls inside it. A date picker, taller than most boxes, may make it taller.
+    var holdSize = function (growable) {
+        if (!lockedHeight) {
+            lockedHeight = Math.max(card.offsetHeight, 192);
+            card.style.width = Math.max(card.offsetWidth, 272) + 'px';
+        }
+        card.classList.add('pc-hover-holding');
+        card.style.height = growable ? '' : lockedHeight + 'px';
+        card.style.minHeight = growable ? lockedHeight + 'px' : '';
+    };
+
+    var releaseSize = function () {
+        lockedHeight = 0;
+        card.classList.remove('pc-hover-holding');
+        card.style.width = '';
+        card.style.height = '';
+        card.style.minHeight = '';
+    };
+
     var renderCard = function () {
         pcBuildHoverCard(card, shown, config, {
-            canUndo: !!lastChange && lastChange.eid === pcHoverCardEventId(shown)
+            canUndo: !!lastChange && lastChange.eid === pcHoverCardEventId(shown),
+            inline: panel && panel.kind === 'inline' ? panel : null
         });
     };
 
@@ -533,6 +616,7 @@ function pcSetUpHoverCards(root, config) {
         opener = focused || null;
         openedAt = at;
         generation += 1;
+        releaseSize();
         renderCard();
         card.hidden = false;
         place();
@@ -672,6 +756,22 @@ function pcSetUpHoverCards(root, config) {
         if (card.hidden) {
             return;
         }
+        if (panel && panel.kind === 'inline' && card.contains(e.target)) {
+            // Escape leaves the editor (the box stays); Enter saves (Shift+Enter is ignored:
+            // a comment is one line).
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                if (panel.view !== 'saving') {
+                    closePanel('[data-field="' + panel.field + '"]');
+                }
+                return;
+            }
+            if (e.key === 'Enter' && e.target.classList.contains('pc-hover-inline-input')) {
+                e.preventDefault();
+                saveInline();
+                return;
+            }
+        }
         if (e.key === 'Escape') {
             var back = opener;
             var inCard = card.contains(doc.activeElement);
@@ -685,7 +785,7 @@ function pcSetUpHoverCards(root, config) {
         if (e.key !== 'Tab') {
             return;
         }
-        var controls = Array.prototype.filter.call(card.querySelectorAll('button, input'), function (control) {
+        var controls = Array.prototype.filter.call(card.querySelectorAll('button, input, textarea'), function (control) {
             return !control.disabled && !control.hidden && control.type !== 'hidden';
         });
         if (!controls.length) {
@@ -740,6 +840,7 @@ function pcSetUpHoverCards(root, config) {
     var showPanel = function (next) {
         view.clearTimeout(hideTimer);
         hideTimer = null;
+        holdSize(next.step.view === 'picker');
         panel = next;
         var title = next.kind === 'reschedule'
             ? (text.rescheduleTitle || 'Reschedule Appointment')
@@ -762,7 +863,7 @@ function pcSetUpHoverCards(root, config) {
                 saveLine(next.field, option);
             });
         }
-        place();
+        keepOnScreen();
         if (next.step.view !== 'saving' && next.step.view !== 'loading') {
             focusFirst(null);
         }
@@ -771,8 +872,9 @@ function pcSetUpHoverCards(root, config) {
     // Back to the box from a list or picker, focus on what opened it.
     var closePanel = function (focusSelector) {
         panel = null;
+        releaseSize();
         renderCard();
-        place();
+        keepOnScreen();
         focusFirst(focusSelector);
     };
 
@@ -840,7 +942,7 @@ function pcSetUpHoverCards(root, config) {
             .then(function (result) {
                 if (!(result && result.saved)) {
                     if (ours()) {
-                        showPanel({kind: waiting ? waiting.kind : 'change', field: record.field, step: {view: 'error', message: failureMessage(result && result.reason, moving)}});
+                        failed(waiting, record, failureMessage(result && result.reason, moving));
                     }
                     return;
                 }
@@ -859,9 +961,19 @@ function pcSetUpHoverCards(root, config) {
                 }
             }, function () {
                 if (ours()) {
-                    showPanel({kind: waiting ? waiting.kind : 'change', field: record.field, step: {view: 'error', message: failureMessage('', moving)}});
+                    failed(waiting, record, failureMessage('', moving));
                 }
             });
+    };
+
+    // A refused save says why where it was made: in a typed line's editor, keeping what was
+    // typed, or in the panel.
+    var failed = function (waiting, record, message) {
+        if (waiting && waiting.kind === 'inline') {
+            showInline({kind: 'inline', field: waiting.field, draft: waiting.draft, view: 'error', message: message}, true);
+            return;
+        }
+        showPanel({kind: waiting ? waiting.kind : 'change', field: record.field, step: {view: 'error', message: message}});
     };
 
     var dateRecord = function (date, dateText) {
@@ -908,7 +1020,49 @@ function pcSetUpHoverCards(root, config) {
         }, record, false, false, '[data-field="' + field + '"]');
     };
 
+    // A typed line becomes its editor in place; the box keeps its place and stays open.
+    var showInline = function (next, focusEditor) {
+        view.clearTimeout(hideTimer);
+        hideTimer = null;
+        panel = next;
+        renderCard();
+        keepOnScreen();
+        var input = card.querySelector('.pc-hover-inline-input');
+        if (input && focusEditor) {
+            input.focus();
+            input.setSelectionRange(input.value.length, input.value.length);
+        }
+    };
+
+    var saveInline = function () {
+        if (!panel || panel.kind !== 'inline' || panel.view === 'saving') {
+            return;
+        }
+        var field = panel.field;
+        var input = card.querySelector('.pc-hover-inline-input');
+        var value = pcHoverTypedValue(input ? input.value : panel.draft);
+        var stored = shown.change[field];
+        if (value === pcHoverTypedValue(pcHoverEditableText(stored))) {
+            closePanel('[data-field="' + field + '"]');
+            return;
+        }
+        var record = {
+            eid: pcHoverCardEventId(shown),
+            field: field,
+            before: {value: stored, text: (shown.fields || {})[field] || ''},
+            after: {value: value, text: value}
+        };
+        showInline({kind: 'inline', field: field, draft: value, view: 'saving'}, false);
+        commit(function () {
+            return config.change({eid: record.eid, field: field, expect: record.before.value, value: record.after.value});
+        }, record, false, false, '[data-field="' + field + '"]');
+    };
+
     var openLine = function (field) {
+        if (PC_HOVER_TYPED.indexOf(field) !== -1) {
+            showInline({kind: 'inline', field: field, draft: pcHoverEditableText(shown.change[field]), view: 'edit'}, true);
+            return;
+        }
         if (field === 'date') {
             showPanel({kind: 'change', field: 'date', step: {view: 'picker'}});
             return;
@@ -970,6 +1124,16 @@ function pcSetUpHoverCards(root, config) {
         }
         if (action === 'undo') {
             undo();
+            return;
+        }
+        if (action === 'inline-save') {
+            saveInline();
+            return;
+        }
+        if (action === 'inline-cancel') {
+            if (panel && panel.kind === 'inline') {
+                closePanel('[data-field="' + panel.field + '"]');
+            }
             return;
         }
         if (action === 'back') {

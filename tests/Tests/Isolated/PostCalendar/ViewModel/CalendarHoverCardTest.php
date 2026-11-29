@@ -76,6 +76,7 @@ final class CalendarHoverCardTest extends TestCase
             'duration' => '1800',
             'apptstatus' => '@',
             'hometext' => 'Bring &quot;list&quot; <b>&amp;</b> meds',
+            'comment_raw' => 'Bring "list" <b>&</b> meds',
             'hover_room' => 'Room 2',
             'hover_phone_cell' => '555-0101',
             'hover_phone_home' => '',
@@ -104,9 +105,9 @@ final class CalendarHoverCardTest extends TestCase
             'category' => 'Office Visit',
             'status' => '@ Arrived',
             'room' => 'Room 2',
-            'born' => '03/04/1950 (76)',
-            'phoneCell' => '555-0101',
+            'born' => "03/04/1950\u{00A0}\u{00A0} (76 years old)",
             'address' => '1 Main St',
+            'phoneCell' => '555-0101',
             'comment' => 'Bring "list" & meds',
         ], $card['fields']);
     }
@@ -301,12 +302,12 @@ final class CalendarHoverCardTest extends TestCase
         $entry = new VisitListEntry(41, 541, 7, new DateTimeImmutable('2026-03-09 09:00'), 2, 1);
 
         $this->assertSame(
-            ['time' => '13:30', 'provider' => '7', 'facility' => '3', 'category' => '9'],
+            ['time' => '13:30', 'provider' => '7', 'facility' => '3', 'category' => '9', 'status' => '@', 'comment' => 'Bring "list" <b>&</b> meds'],
             $cards->forEvent(self::appointment(), self::SHOWN)['change'] ?? null
         );
         $this->assertSame('', $cards->forEvent(self::appointment(['alldayevent' => '1']), self::SHOWN)['change']['time'] ?? null);
         $this->assertSame(
-            ['time' => '', 'provider' => '7', 'facility' => '3', 'category' => '9'],
+            ['time' => '', 'provider' => '7', 'facility' => '3', 'category' => '9', 'status' => '@', 'comment' => 'Bring "list" <b>&</b> meds'],
             $cards->forVisitListPatient(self::appointment(), $entry, 'List', self::SHOWN)['change'] ?? null
         );
         $this->assertArrayNotHasKey('change', $cards->forEvent(self::appointment(['recurrtype' => '1']), self::SHOWN));

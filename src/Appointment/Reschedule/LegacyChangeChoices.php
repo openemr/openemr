@@ -45,6 +45,9 @@ final readonly class LegacyChangeChoices implements ChangeChoices
             ChangeField::Provider => self::providers(),
             ChangeField::Facility => $this->facilities(),
             ChangeField::Category => self::categories(),
+            ChangeField::Status => self::statuses(),
+            // Typed, not picked.
+            ChangeField::Comment => [],
         };
     }
 
@@ -118,6 +121,27 @@ final readonly class LegacyChangeChoices implements ChangeChoices
         foreach ($rows as $row) {
             $name = xl_appt_category(self::text($row['pc_catname'] ?? null));
             $options[] = new ChangeOption(self::id($row['pc_catid'] ?? null), $name, $name);
+        }
+        return $options;
+    }
+
+    /**
+     * The statuses in use, in the list's order; their titles carry their codes (@ Arrived). The
+     * box shows no status (-) as no text, as the calendar's card does.
+     *
+     * @return list<ChangeOption>
+     */
+    private static function statuses(): array
+    {
+        $options = [];
+        $rows = QueryUtils::fetchRecords(
+            "SELECT `option_id`, `title` FROM `list_options` WHERE `list_id` = 'apptstat' AND `activity` = 1"
+            . ' ORDER BY `seq`, `title`'
+        );
+        foreach ($rows as $row) {
+            $code = self::text($row['option_id'] ?? null);
+            $title = xl_list_label(self::text($row['title'] ?? null));
+            $options[] = new ChangeOption($code, $title, $code === '-' ? '' : $title);
         }
         return $options;
     }

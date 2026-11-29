@@ -136,6 +136,30 @@ final class RescheduleEndpointTest extends TestCase
         $this->assertSame(['provider 60 7>8'], $this->store->moves);
     }
 
+    public function testAStatusChangeIsSaved(): void
+    {
+        $response = $this->endpoint()->respond(self::postChange(['field' => 'status', 'expect' => '-', 'value' => '@']));
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(['status 60 ->@'], $this->store->moves);
+    }
+
+    public function testACommentCanBeCleared(): void
+    {
+        $response = $this->endpoint()->respond(self::postChange(['field' => 'comment', 'expect' => 'Call first', 'value' => '']));
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(['comment 60 Call first>'], $this->store->moves);
+    }
+
+    public function testATooLongCommentIsRefused(): void
+    {
+        $response = $this->endpoint()->respond(self::postChange(['field' => 'comment', 'expect' => 'Call first', 'value' => str_repeat('a', 1001)]));
+
+        $this->assertSame(400, $response->getStatusCode());
+        $this->assertSame(['saved' => false, 'reason' => 'too_long'], self::json((string) $response->getContent()));
+    }
+
     public function testTheChoicesForALine(): void
     {
         $response = $this->endpoint()->respond(self::postChange(['field' => 'facility', 'options' => '1']));

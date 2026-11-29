@@ -57,6 +57,8 @@ final class FakeRescheduleStore implements RescheduleStore
                 providerId: 7,
                 facilityId: 3,
                 categoryId: 5,
+                status: '-',
+                comment: 'Call first',
             ),
             $moveSucceeds
         );

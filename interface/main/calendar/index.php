@@ -22,7 +22,9 @@ use OpenEMR\Appointment\Reschedule\AppointmentChange;
 use OpenEMR\Appointment\Reschedule\AppointmentReschedule;
 use OpenEMR\Appointment\Reschedule\LegacyChangeChoices;
 use OpenEMR\Appointment\Reschedule\LegacyRescheduleStore;
+use OpenEMR\Appointment\Reschedule\LegacyStatusTracker;
 use OpenEMR\Appointment\Reschedule\RescheduleEndpoint;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
@@ -40,9 +42,19 @@ if (CurrentRequest::get()->request->has('pc_reschedule') || CurrentRequest::get(
     if (!AclMain::aclCheckCore('patients', 'appt', '', ['write', 'wsome'])) {
         AccessDeniedHelper::deny('Calendar reschedule: patients/appt write required');
     }
-    $rescheduleUser = $session->get('authUserID');
-    $rescheduleStore = new LegacyRescheduleStore(is_scalar($rescheduleUser) ? (string) $rescheduleUser : '');
+    // todaysEncounterCheck(), for a check-in status that opens the day's encounter.
+    require_once OEGlobalsBag::getInstance()->getString('srcdir') . '/encounter_events.inc.php';
     $globals = OEGlobalsBag::getInstance();
+    $rescheduleUser = $session->get('authUserID');
+    $rescheduleUserName = $session->get('authUser');
+    $rescheduleStore = new LegacyRescheduleStore(
+        is_scalar($rescheduleUser) ? (string) $rescheduleUser : '',
+        new LegacyStatusTracker(
+            is_string($rescheduleUserName) ? $rescheduleUserName : '',
+            $globals->getInt('auto_create_new_encounters') !== 0,
+            ServiceContainer::getClock()
+        )
+    );
     // The user's own facilities when the calendar limits them, as it does below.
     $limitFacilities = $session->get('userauthorized') != 1 && $globals->getBoolean('restrict_user_facility');
     (new RescheduleEndpoint(

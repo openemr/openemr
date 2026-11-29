@@ -42,7 +42,8 @@ interface RescheduleStore
     /**
      * Change one line of a single, non-repeating appointment from $expect to $value. A Visit
      * List patient given another provider joins that provider's list that day, keeping its
-     * Stop #. False when the line no longer had $expect, or the appointment had become
+     * Stop #. A new status is recorded for the Flow Board, as the Flow Board records it. False
+     * when the line no longer had $expect, or the appointment had become
      * repeating or joined or left a Visit List, so nothing changed.
      */
     public function change(int $eventId, ChangeField $field, string $expect, string $value, bool $onVisitList): bool;

@@ -3,8 +3,8 @@
 /**
  * AppointmentChange
  *
- * Changes the start time, provider, facility or category of a patient's appointment from the
- * calendar's hover box, keeping everything else. Like AppointmentReschedule, only a single,
+ * Changes the start time, provider, facility, category, status or comment of a patient's
+ * appointment from the calendar's hover box, keeping everything else. Like AppointmentReschedule, only a single,
  * non-repeating appointment of one patient with one provider; and the time of neither a Visit
  * List patient (its list sets it) nor an all-day appointment.
  *
@@ -21,6 +21,9 @@ namespace OpenEMR\Appointment\Reschedule;
 
 final readonly class AppointmentChange
 {
+    /** The longest comment the box saves, in characters. */
+    public const MAX_COMMENT = 1000;
+
     public function __construct(
         private RescheduleStore $store,
         private ChangeChoices $choices,
@@ -39,7 +42,7 @@ final readonly class AppointmentChange
 
     /**
      * @param string $expect the value the calendar showed
-     * @param string $value  the new value, one of options()
+     * @param string $value  the new value: one of options(), or the typed comment
      */
     public function change(int $eventId, ChangeField $field, string $expect, string $value): RescheduleResult
     {
@@ -51,19 +54,32 @@ final readonly class AppointmentChange
         if ($appointment->current($field) !== $expect) {
             return RescheduleResult::Changed;
         }
+        if (!$field->isPicked()) {
+            // A comment is one line, as the appointment dialog's field is.
+            $value = trim(preg_replace('/\s*[\r\n]+\s*/', ' ', $value) ?? $value);
+            if (mb_strlen($value) > self::MAX_COMMENT) {
+                return RescheduleResult::TooLong;
+            }
+        }
         if ($value === $expect) {
             return RescheduleResult::Unchanged;
         }
-        $offered = false;
-        foreach ($this->choices->options($field, $appointment) as $option) {
-            $offered = $offered || $option->value === $value;
-        }
-        if (!$offered) {
+        if ($field->isPicked() && !$this->offered($field, $appointment, $value)) {
             return RescheduleResult::UnknownChoice;
         }
         return $this->store->change($eventId, $field, $expect, $value, $appointment->onVisitList)
             ? RescheduleResult::Saved
             : RescheduleResult::Changed;
+    }
+
+    private function offered(ChangeField $field, RescheduleAppointment $appointment, string $value): bool
+    {
+        foreach ($this->choices->options($field, $appointment) as $option) {
+            if ($option->value === $value) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static function refusal(?RescheduleAppointment $appointment, ChangeField $field): ?RescheduleResult

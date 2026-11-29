@@ -4,7 +4,8 @@
  * LegacyRescheduleStore
  *
  * RescheduleStore on openemr_postcalendar_events, with Visit List patients placed by
- * VisitListService the way the appointment dialog places them.
+ * VisitListService the way the appointment dialog places them, and a new status recorded for
+ * the Flow Board by StatusTracker.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -28,6 +29,7 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
      */
     public function __construct(
         private string $informant,
+        private StatusTracker $statusTracker,
         private VisitListService $visitLists = new VisitListService(),
     ) {
     }
@@ -39,6 +41,7 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
         $row = QueryUtils::querySingleRow(
             'SELECT `e`.`pc_pid`, `e`.`pc_gid`, `e`.`pc_eventDate`, `e`.`pc_recurrtype`, `e`.`pc_visit_list`,'
             . ' `e`.`pc_startTime`, `e`.`pc_duration`, `e`.`pc_alldayevent`, `e`.`pc_aid`, `e`.`pc_facility`, `e`.`pc_catid`,'
+            . ' `e`.`pc_apptstatus`, `e`.`pc_hometext`,'
             . ' (SELECT COUNT(*) FROM `openemr_postcalendar_events` `c`'
             . ' WHERE `e`.`pc_multiple` > 0 AND `c`.`pc_multiple` = `e`.`pc_multiple` AND `c`.`pc_eid` <> `e`.`pc_eid`) AS `copies`'
             . ' FROM `openemr_postcalendar_events` `e` WHERE `e`.`pc_eid` = ?',
@@ -65,6 +68,8 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             providerId: self::number($row['pc_aid'] ?? null),
             facilityId: self::number($row['pc_facility'] ?? null),
             categoryId: self::number($row['pc_catid'] ?? null),
+            status: self::text($row['pc_apptstatus'] ?? null),
+            comment: self::text($row['pc_hometext'] ?? null),
         );
     }
 
@@ -102,6 +107,13 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
 
     public function change(int $eventId, ChangeField $field, string $expect, string $value, bool $onVisitList): bool
     {
+        if ($field === ChangeField::Status) {
+            if (!$this->writeField($eventId, $field, $expect, $value, $onVisitList)) {
+                return false;
+            }
+            $this->statusTracker->track($eventId, $value);
+            return true;
+        }
         if ($field !== ChangeField::Provider || !$onVisitList) {
             return $this->writeField($eventId, $field, $expect, $value, $onVisitList);
         }
@@ -150,6 +162,8 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
                 '`pc_catid` = ?',
                 [$expect],
             ],
+            ChangeField::Status => ['`pc_apptstatus` = ?', [$value], '`pc_apptstatus` = ?', [$expect]],
+            ChangeField::Comment => ['`pc_hometext` = ?', [$value], "COALESCE(`pc_hometext`, '') = ?", [$expect]],
         };
         QueryUtils::sqlStatementThrowException(
             'UPDATE `openemr_postcalendar_events` SET ' . $set . ', `pc_time` = NOW(), `pc_informant` = ?'

@@ -908,8 +908,8 @@ $side-calendar-date-padding: 0.3rem !default;
   .pc-hover-heading {
     flex: 1 1 auto;
     min-width: 0;
-    font-size: 0.9375rem;
-    font-weight: 600;
+    font-size: 1.0625rem;
+    font-weight: 700;
     overflow-wrap: anywhere;
   }
 
@@ -1021,7 +1021,7 @@ $side-calendar-date-padding: 0.3rem !default;
     color: var(--gray);
   }
 
-  // Edit appointment on the left, Reschedule on the right.
+  // Reschedule on the left, Edit appointment on the right (also when it is alone).
   .pc-hover-actions {
     display: flex;
     justify-content: space-between;
@@ -1056,6 +1056,10 @@ $side-calendar-date-padding: 0.3rem !default;
     }
   }
 
+  .pc-hover-btn-end {
+    margin-inline-start: auto;
+  }
+
   .pc-hover-btn-primary {
     color: var(--white);
     background-color: var(--primary);
@@ -1078,10 +1082,31 @@ $side-calendar-date-padding: 0.3rem !default;
     }
   }
 
-  // A list or picker in the box's place.
+  // A list or picker in the box's place, at the box's size: the list scrolls below the title.
+  &.pc-hover-holding {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+
+    .pc-hover-panel {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .pc-hover-menu {
+      max-height: none;
+      overflow: visible;
+    }
+  }
+
   .pc-hover-panel-header {
     padding-bottom: 0.375rem;
     border-bottom: 1px solid rgb(0 0 0 / 8%);
+  }
+
+  .pc-hover-panel-header {
+    flex: none;
   }
 
   .pc-hover-panel-title {
@@ -1167,6 +1192,41 @@ $side-calendar-date-padding: 0.3rem !default;
     justify-content: flex-end;
     gap: 0.375rem;
     margin-top: 0.5rem;
+  }
+
+  // A typed line (the comment) edited in its own place.
+  .pc-hover-editing dd {
+    white-space: normal;
+  }
+
+  .pc-hover-inline-input {
+    display: block;
+    width: 100%;
+    padding: 0.25rem 0.375rem;
+    line-height: 1.4;
+    font: inherit;
+    color: inherit;
+    resize: vertical;
+    background-color: var(--white);
+    border: 1px solid var(--primary);
+    border-radius: 0.375rem;
+    box-shadow: 0 0 0 0.125rem rgb(0 123 255 / 20%);
+
+    &:focus {
+      outline: 0;
+    }
+  }
+
+  .pc-hover-inline-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.375rem;
+    margin-top: 0.375rem;
+  }
+
+  .pc-hover-btn-small {
+    padding: 0.1875rem 0.625rem;
+    font-size: 0.75rem;
   }
 }
 

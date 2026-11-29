@@ -39,6 +39,9 @@ final class AppointmentChangeTest extends TestCase
             'provider' => [ChangeField::Provider, '7', '8'],
             'facility' => [ChangeField::Facility, '3', '4'],
             'category' => [ChangeField::Category, '5', '9'],
+            'status' => [ChangeField::Status, '-', '@'],
+            'comment' => [ChangeField::Comment, 'Call first', 'Gate code 4411'],
+            'a cleared comment' => [ChangeField::Comment, 'Call first', ''],
         ];
     }
 
@@ -51,6 +54,16 @@ final class AppointmentChangeTest extends TestCase
 
         $this->assertSame(RescheduleResult::Saved, $result);
         $this->assertSame([sprintf('%s 60 %s>%s', $field->value, $expect, $value)], $store->moves);
+    }
+
+    public function testATypedCommentIsSavedAsOneTrimmedLine(): void
+    {
+        $store = FakeRescheduleStore::single();
+
+        $result = (new AppointmentChange($store, new FakeChangeChoices()))->change(60, ChangeField::Comment, 'Call first', " Gate code\r\n 4411 ");
+
+        $this->assertSame(RescheduleResult::Saved, $result);
+        $this->assertSame(['comment 60 Call first>Gate code 4411'], $store->moves);
     }
 
     public function testAVisitListPatientChangesProviderOnItsList(): void
@@ -81,6 +94,12 @@ final class AppointmentChangeTest extends TestCase
             'changed since the calendar showed it' => [FakeRescheduleStore::single(), ChangeField::Provider, '8', '7', RescheduleResult::Changed],
             'the same value' => [FakeRescheduleStore::single(), ChangeField::Facility, '3', '3', RescheduleResult::Unchanged],
             'a value not offered' => [FakeRescheduleStore::single(), ChangeField::Category, '5', '99', RescheduleResult::UnknownChoice],
+            'a status not in use' => [FakeRescheduleStore::single(), ChangeField::Status, '-', 'x', RescheduleResult::UnknownChoice],
+            'a status changed since' => [FakeRescheduleStore::single(), ChangeField::Status, '@', '-', RescheduleResult::Changed],
+            'a comment changed since' => [FakeRescheduleStore::single(), ChangeField::Comment, 'Call', 'Gate', RescheduleResult::Changed],
+            'the same comment, but for spaces' => [FakeRescheduleStore::single(), ChangeField::Comment, 'Call first', '  Call first ', RescheduleResult::Unchanged],
+            'a comment too long' => [FakeRescheduleStore::single(), ChangeField::Comment, 'Call first', str_repeat('a', 1001), RescheduleResult::TooLong],
+            'the comment of a repeating appointment' => [FakeRescheduleStore::single(repeats: true), ChangeField::Comment, 'Call first', 'x', RescheduleResult::Repeating],
         ];
     }
 

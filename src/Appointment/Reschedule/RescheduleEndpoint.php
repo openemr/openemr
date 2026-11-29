@@ -101,7 +101,8 @@ final readonly class RescheduleEndpoint
 
         $expect = $body['expect'] ?? null;
         $value = $body['value'] ?? null;
-        if (!is_string($expect) || !is_string($value) || $expect === '' || $value === '') {
+        // A comment may be empty, before or after; a picked value never is.
+        if (!is_string($expect) || !is_string($value) || ($field->isPicked() && ($expect === '' || $value === ''))) {
             return self::failure('request', JsonResponse::HTTP_BAD_REQUEST);
         }
         return self::result($this->change->change($eventId, $field, $expect, $value));
@@ -119,6 +120,7 @@ final readonly class RescheduleEndpoint
             RescheduleResult::Unchanged => self::failure('unchanged', JsonResponse::HTTP_BAD_REQUEST),
             RescheduleResult::NotChangeable => self::failure('not_changeable', JsonResponse::HTTP_CONFLICT),
             RescheduleResult::UnknownChoice => self::failure('unknown_choice', JsonResponse::HTTP_BAD_REQUEST),
+            RescheduleResult::TooLong => self::failure('too_long', JsonResponse::HTTP_BAD_REQUEST),
         };
     }
 

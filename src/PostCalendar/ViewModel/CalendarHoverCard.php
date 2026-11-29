@@ -31,7 +31,7 @@ use OpenEMR\Appointment\VisitList\VisitListEntry;
  * @phpstan-import-type AppointmentStatus from VisitListDayColumn
  * @phpstan-type RescheduleOption array{label: string, date: string, dateText: string}
  * @phpstan-type RescheduleOffer array{eid: int, from: string, options: list<RescheduleOption>}
- * @phpstan-type ChangeValues array{time: string, provider: string, facility: string, category: string}
+ * @phpstan-type ChangeValues array{time: string, provider: string, facility: string, category: string, status: string, comment: string}
  * @phpstan-type HoverCardData array{
  *     kind: 'patient'|'group'|'event'|'block',
  *     heading: string,
@@ -253,6 +253,9 @@ final readonly class CalendarHoverCard
             'provider' => (string) self::int($event['aid'] ?? null),
             'facility' => (string) self::int(is_array($row) ? ($row['id'] ?? null) : null),
             'category' => (string) self::int($event['catid'] ?? null),
+            'status' => self::string($event['apptstatus'] ?? null),
+            // As stored, so a save can tell whether someone else changed it meanwhile.
+            'comment' => self::string($event['comment_raw'] ?? null),
         ];
     }
 
@@ -330,14 +333,15 @@ final readonly class CalendarHoverCard
         $age = is_int($ageRaw) || is_string($ageRaw) ? trim((string) $ageRaw) : '';
         $born = $dob;
         if ($dob !== '' && $age !== '') {
-            $born = $dob . ' (' . $age . ')';
+            // Set apart from the date (two no-break spaces, as the box keeps runs of spaces short).
+            $born = $dob . "\u{00A0}\u{00A0} (" . $age . ' ' . xl('years old') . ')';
         }
 
         return [
             'born' => $born,
+            'address' => trim(self::string($event['patient_address'] ?? null), " ,"),
             'phoneCell' => self::string($event['hover_phone_cell'] ?? null),
             'phoneHome' => self::string($event['hover_phone_home'] ?? null),
-            'address' => trim(self::string($event['patient_address'] ?? null), " ,"),
         ];
     }
 

@@ -4,7 +4,8 @@
  * ChangeField
  *
  * A line of the calendar's hover box that can be changed in place, other than the date
- * (which AppointmentReschedule moves). The value is what the box posts.
+ * (which AppointmentReschedule moves). The value is what the box posts. Each line is picked
+ * from a list, except the comment, which is typed.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -30,4 +31,18 @@ enum ChangeField: string
 
     /** The category (openemr_postcalendar_categories.pc_catid). */
     case Category = 'category';
+
+    /** The appointment status (list_options apptstat option_id). */
+    case Status = 'status';
+
+    /** The appointment's comment (pc_hometext), typed in the box; it may be cleared. */
+    case Comment = 'comment';
+
+    /**
+     * Whether the value is picked from a list (ChangeChoices); otherwise it is typed.
+     */
+    public function isPicked(): bool
+    {
+        return $this !== self::Comment;
+    }
 }

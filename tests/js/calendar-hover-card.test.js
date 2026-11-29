@@ -44,7 +44,7 @@ const PATIENT = {
     kind: 'patient', heading: 'Park, Sam', pid: 12, gid: 0,
     fields: { comment: '<b>gate</b> & dog', time: '13:30–14:00', status: '@ Arrived', repeats: 'Repeating appointment' },
     reschedule: OFFER,
-    change: { time: '13:30', provider: '7', facility: '3', category: '9' }
+    change: { time: '13:30', provider: '7', facility: '3', category: '9', status: '@', comment: '<b>gate</b> & dog' }
 };
 const ROW = {
     kind: 'patient', heading: 'Kerr, Lee', pid: 542, gid: 0,
@@ -162,14 +162,14 @@ describe('pcBuildHoverCard', () => {
         expect(card.querySelector('.pc-hover-heading').getAttribute('data-pc-hover-action')).toBe('group');
     });
 
-    test('Edit appointment on the left, Reschedule on the right; changeable lines are buttons', () => {
+    test('Reschedule on the left, Edit appointment on the right; changeable lines are buttons', () => {
         const card = document.createElement('div');
         const config = { labels: LABELS, text: TEXT, reschedule: () => {}, change: () => {}, options: () => {} };
         hoverCard.pcBuildHoverCard(card, PATIENT, config);
         const actions = Array.from(card.querySelectorAll('.pc-hover-actions button')).map((b) => b.getAttribute('data-pc-hover-action'));
-        expect(actions).toEqual(['edit', 'reschedule']);
+        expect(actions).toEqual(['reschedule', 'edit']);
         const lines = Array.from(card.querySelectorAll('.pc-hover-value')).map((b) => b.getAttribute('data-field'));
-        expect(lines).toEqual(['date', 'time', 'provider', 'facility', 'category']);
+        expect(lines).toEqual(['date', 'time', 'provider', 'facility', 'category', 'status', 'comment']);
         expect(card.querySelector('[data-field="time"]').textContent).toBe('13:30–14:00');
         expect(card.querySelector('[data-field="provider"]').textContent).toBe('—');
         expect(card.querySelector('[data-field="time"]').getAttribute('aria-label')).toBe('Change %s'.replace('%s', 'Time') + ': 13:30–14:00');
@@ -422,8 +422,8 @@ const EDIT_TEXT = Object.assign({}, TEXT, {
     reschedule: 'Reschedule', rescheduleTitle: 'Reschedule Appointment', rescheduleOther: 'Other date',
     moveTo: 'Move to %s?', move: 'Move', moving: 'Moving...', back: 'Back', undo: 'Undo last change',
     changeLine: 'Change %s', changeTitle: 'Change %s', loading: 'Loading...', saving: 'Saving...',
-    search: 'Search', noMatch: 'No matches',
-    failed: { changed: 'Someone else changed it.' }, failedOther: 'Not moved.', failedChange: 'Not changed.'
+    search: 'Search', noMatch: 'No matches', save: 'Save', cancel: 'Cancel',
+    failed: { changed: 'Someone else changed it.', too_long: 'Too long.' }, failedOther: 'Not moved.', failedChange: 'Not changed.'
 });
 
 const PROVIDERS = {
@@ -600,22 +600,65 @@ describe('Reschedule', () => {
         expect(card.hidden).toBe(true);
     });
 
-    test('the box is placed again when a list opens or closes, so it stays on screen', () => {
-        const { api, card } = setUpEditing();
-        window.innerHeight = 600;
+    // The box's height as jsdom can't work it out: a held size, or 250 for the card itself.
+    function sizeBox(card) {
         Object.defineProperty(card, 'offsetHeight', {
             configurable: true,
-            get: () => (card.querySelector('.pc-hover-panel') ? 300 : 50)
+            get: () => parseFloat(card.style.height) || parseFloat(card.style.minHeight) || 250
         });
-        api.show(document.getElementById('appt'), { x: 10, y: 500 });
-        expect(card.style.top).toBe('484px');
+        Object.defineProperty(card, 'offsetWidth', { configurable: true, get: () => parseFloat(card.style.width) || 300 });
+    }
+
+    test('a list takes the box place at its size, so the box stays where it is', () => {
+        const { api, card } = setUpEditing();
+        window.innerHeight = 600;
+        sizeBox(card);
+        api.show(document.getElementById('appt'), { x: 10, y: 80 });
+        const top = card.style.top;
+        const left = card.style.left;
 
         button(card, 'reschedule').click();
-        expect(card.style.top).toBe('292px');
+        expect(card.style.top).toBe(top);
+        expect(card.style.left).toBe(left);
+        expect(card.style.height).toBe('250px');
+        expect(card.style.width).toBe('300px');
+        expect(card.classList.contains('pc-hover-holding')).toBe(true);
 
         button(card, 'back').click();
-        expect(card.style.top).toBe('484px');
+        expect(card.style.top).toBe(top);
+        expect(card.style.left).toBe(left);
+        expect(card.style.height).toBe('');
+        expect(card.classList.contains('pc-hover-holding')).toBe(false);
         delete card.offsetHeight;
+        delete card.offsetWidth;
+    });
+
+    test('a date picker may make the box taller, and the box then stays on screen', () => {
+        const { api, card } = setUpEditing();
+        window.innerHeight = 600;
+        sizeBox(card);
+        api.show(document.getElementById('appt'), { x: 10, y: 500 });
+        expect(card.style.top).toBe('342px');
+
+        button(card, 'reschedule').click();
+        expect(card.style.top).toBe('342px');
+        Object.defineProperty(card, 'offsetHeight', { configurable: true, get: () => 400 });
+        button(card, 'rs-other').click();
+        expect(card.style.height).toBe('');
+        expect(card.style.minHeight).toBe('250px');
+        expect(card.style.top).toBe('192px');
+        delete card.offsetHeight;
+        delete card.offsetWidth;
+    });
+
+    test('the next box opens at its own size', () => {
+        const { api, card } = setUpEditing();
+        button(card, 'reschedule').click();
+        api.hide();
+        api.show(document.getElementById('lunch'), { x: 10, y: 10 });
+        expect(card.style.height).toBe('');
+        expect(card.style.width).toBe('');
+        expect(card.classList.contains('pc-hover-holding')).toBe(false);
     });
 
     test('a save that ends after the box moved on leaves the new box alone, and still redraws', async () => {
@@ -653,6 +696,104 @@ describe('Reschedule', () => {
     });
 });
 
+describe('Editing the comment in place', () => {
+    function editor(card) {
+        return card.querySelector('.pc-hover-inline-input');
+    }
+
+    test('the comment line becomes a text box where it is; Save keeps the box and shows the new comment', async () => {
+        const { card, calls } = setUpEditing();
+        window.innerHeight = 900;
+        const top = card.style.top;
+        line(card, 'comment').click();
+
+        expect(title(card)).toBeNull();
+        expect(card.querySelector('.pc-hover-heading').textContent).toBe('Park, Sam');
+        expect(editor(card).value).toBe('<b>gate</b> & dog');
+        expect(document.activeElement).toBe(editor(card));
+        expect(card.style.top).toBe(top);
+
+        editor(card).value = '  Gate code\n4411 ';
+        button(card, 'inline-save').click();
+        expect(editor(card).disabled).toBe(true);
+        await settle();
+
+        expect(calls.changes).toEqual([{ eid: 60, field: 'comment', expect: '<b>gate</b> & dog', value: 'Gate code 4411' }]);
+        expect(editor(card)).toBeNull();
+        expect(line(card, 'comment').textContent).toBe('Gate code 4411');
+        expect(document.activeElement).toBe(line(card, 'comment'));
+        expect(calls.redraws).toBe(1);
+    });
+
+    test('Enter saves, Escape leaves the text box and keeps the box open', async () => {
+        const { card, calls } = setUpEditing();
+        line(card, 'comment').click();
+        editor(card).value = 'Bring meds';
+        key(editor(card), 'Escape');
+        expect(card.hidden).toBe(false);
+        expect(editor(card)).toBeNull();
+        expect(calls.changes).toEqual([]);
+
+        line(card, 'comment').click();
+        editor(card).value = '';
+        key(editor(card), 'Enter');
+        await settle();
+        expect(calls.changes).toEqual([{ eid: 60, field: 'comment', expect: '<b>gate</b> & dog', value: '' }]);
+        expect(line(card, 'comment').textContent).toBe('—');
+    });
+
+    test('an unchanged comment saves nothing; a refused one keeps what was typed and says why', async () => {
+        const { card, calls } = setUpEditing({ change: { saved: false, reason: 'too_long' } });
+        line(card, 'comment').click();
+        button(card, 'inline-save').click();
+        expect(calls.changes).toEqual([]);
+        expect(editor(card)).toBeNull();
+
+        line(card, 'comment').click();
+        editor(card).value = 'Very long';
+        button(card, 'inline-save').click();
+        await settle();
+        expect(editor(card).value).toBe('Very long');
+        expect(card.querySelector('.pc-hover-error').textContent).toBe('Too long.');
+
+        button(card, 'inline-cancel').click();
+        expect(line(card, 'comment').textContent).toBe('<b>gate</b> & dog');
+    });
+
+    test('a stored :text: mark is not shown to edit, but is what the save expects', async () => {
+        const { api, card, calls } = setUpEditing();
+        const element = document.getElementById('appt');
+        const data = JSON.parse(element.getAttribute('data-hover'));
+        data.change.comment = ':text:Call first';
+        element.setAttribute('data-hover', JSON.stringify(data));
+        api.hide();
+        api.show(element, { x: 10, y: 10 });
+
+        line(card, 'comment').click();
+        expect(editor(card).value).toBe('Call first');
+        button(card, 'inline-save').click();
+        expect(calls.changes).toEqual([]);
+
+        line(card, 'comment').click();
+        editor(card).value = 'Call twice';
+        button(card, 'inline-save').click();
+        await settle();
+        expect(calls.changes).toEqual([{ eid: 60, field: 'comment', expect: ':text:Call first', value: 'Call twice' }]);
+    });
+
+    test('undo puts the old comment back', async () => {
+        const { card, calls } = setUpEditing();
+        line(card, 'comment').click();
+        editor(card).value = 'New';
+        button(card, 'inline-save').click();
+        await settle();
+        button(card, 'undo').click();
+        await settle();
+        expect(calls.changes[1]).toEqual({ eid: 60, field: 'comment', expect: 'New', value: '<b>gate</b> & dog' });
+        expect(line(card, 'comment').textContent).toBe('<b>gate</b> & dog');
+    });
+});
+
 describe('Changing a line', () => {
     test('a line opens its choices under a title, the current one checked; a pick saves and comes back', async () => {
         const { card, calls } = setUpEditing();
@@ -680,6 +821,35 @@ describe('Changing a line', () => {
         expect(line(card, 'provider').textContent).toBe('Dana Lee');
         expect(document.activeElement).toBe(line(card, 'provider'));
         expect(button(card, 'undo')).not.toBeNull();
+    });
+
+    test('the status can be changed; no status shows as a dash', async () => {
+        const statuses = {
+            current: '@',
+            options: [
+                { value: '-', label: '- None', text: '' },
+                { value: '@', label: '@ Arrived', text: '@ Arrived' }
+            ]
+        };
+        const { card, calls } = setUpEditing({ options: statuses });
+        expect(line(card, 'status').textContent).toBe('@ Arrived');
+        line(card, 'status').click();
+        expect(title(card)).toBe('Change Status');
+        await settle();
+        card.querySelectorAll('.pc-hover-choice')[0].click();
+        await settle();
+
+        expect(calls.changes).toEqual([{ eid: 60, field: 'status', expect: '@', value: '-' }]);
+        expect(line(card, 'status').textContent).toBe('—');
+    });
+
+    test('a line the box has no value for stays plain', () => {
+        const card = document.createElement('div');
+        const config = { labels: LABELS, text: TEXT, reschedule: () => {}, change: () => {}, options: () => {} };
+        const change = { time: '13:30', provider: '7', facility: '3', category: '9' };
+        hoverCard.pcBuildHoverCard(card, Object.assign({}, PATIENT, { change: change }), config);
+        expect(card.querySelector('[data-field="status"]')).toBeNull();
+        expect(card.querySelector('.pc-hover-status dd').textContent).toBe('@ Arrived');
     });
 
     test('a long list gets a search box; Enter picks the first match', async () => {

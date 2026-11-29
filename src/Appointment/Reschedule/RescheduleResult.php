@@ -44,4 +44,7 @@ enum RescheduleResult
 
     /** A value the box doesn't offer (an inactive provider, say). */
     case UnknownChoice;
+
+    /** A typed value longer than the box allows (AppointmentChange::MAX_COMMENT). */
+    case TooLong;
 }
