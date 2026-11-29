@@ -1184,15 +1184,21 @@ var page = {
                     saved: translate('Your upload was submitted. Our staff has not yet confirmed receipt. Please contact the office if confirmation does not arrive.'),
                     someFailed: translate('Some files were not saved:'),
                     failed: translate('Your upload was not saved. Please try again or contact the office.'),
-                    unknown: translate('We could not confirm that your upload was saved. Please try again or contact the office.')
+                    unknown: translate('We could not confirm that your upload was saved. Please try again or contact the office.'),
+                    notAccepted: translate('These files were not accepted:'),
+                    dismiss: translate('Dismiss')
                 }, window.portalUploadMessages || {});
+                // One result box per upload request. A box stays until the patient dismisses it, so the outcome of one request
+                // is never replaced by the outcome of another (two requests can be in flight at the same time).
                 const showUploadResult = function (kind, lines) {
-                    $('#uploadResult').remove();
-                    const box = $('<div id="uploadResult" role="status" aria-live="polite" tabindex="-1" class="alert mt-2"></div>')
+                    const box = $('<div class="alert mt-2 uploadResult" role="status" aria-live="polite" tabindex="-1"></div>')
                         .addClass(kind === 'ok' ? 'alert-success' : 'alert-danger');
                     lines.forEach(function (line) {
                         box.append($('<p class="mb-1"></p>').text(line));
                     });
+                    box.append($('<button type="button" class="btn btn-sm btn-outline-secondary"></button>')
+                        .text(uploadText.dismiss)
+                        .on('click', function () { box.remove(); }));
                     $('#hideUpload').before(box);
                     box[0].focus();
                 };
@@ -1221,7 +1227,15 @@ var page = {
                         showUploadResult('error', [uploadText.failed]);
                     }
                 });
-                this.on("errormultiple", function () {
+                this.on("errormultiple", function (files, message, xhr) {
+                    if (!xhr) {
+                        // Dropzone refused the files in the browser (too large, wrong type): no request was sent, so say which
+                        // files were refused and why. The preview and its own error text are removed in "complete" below.
+                        const reason = (typeof message === 'string') ? message : ((message && message.error) ? String(message.error) : '');
+                        const names = (files || []).map(function (f) { return (f && f.name) ? f.name : ''; }).join(', ');
+                        showUploadResult('error', [uploadText.notAccepted + ' ' + names, reason].filter(function (l) { return l !== ''; }));
+                        return;
+                    }
                     // The request itself failed (connection dropped, timeout, server error). The endpoint stores the documents
                     // before it answers, so the files may already be saved: say it is unconfirmed, not "not saved". "Not saved" is
                     // reserved for an answer that says so (successmultiple above).
