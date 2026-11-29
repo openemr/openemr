@@ -14,6 +14,9 @@
 
 require_once(__DIR__ . '/patient_tracker.inc.php');
 
+use OpenEMR\Appointment\Arrival\ArrivalAppointmentPicker;
+use OpenEMR\Appointment\Arrival\ArrivalStatuses;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -43,18 +46,20 @@ function calendar_arrived($form_pid)
     if ($appt_count == 0) {
         echo "<br /><br /><br /><h2 class='text-center'>" . htmlspecialchars(xl('Sorry No Appointment is Fixed'), ENT_QUOTES) . ". " . htmlspecialchars(xl('No Encounter could be created'), ENT_QUOTES) . ".</h2>";
         exit;
-    } elseif ($appt_count == 1) {
-        // The appointment's category and provider, as the calendar and the flow board pass them.
-        $appt = is_array($appts[0]) ? $appts[0] : [];
-        $enc = todaysEncounterCheck($form_pid, '', '', '', '', $appt['uprovider_id'] ?? '', $appt['pc_catid'] ?? '');
-        if ($appts[0]['pc_recurrtype'] == 0) {
-            sqlStatement("UPDATE openemr_postcalendar_events SET pc_apptstatus = '@' WHERE pc_eid = ?", [$appts[0]['pc_eid']]);
-        } else {
-            update_event($appts[0]['pc_eid']);
-        }
-    } elseif ($appt_count > 1) {
+    }
+    // With several appointments today, the one the patient is at, or the nearest now.
+    $chosen = (new ArrivalAppointmentPicker(ArrivalStatuses::fromDatabase(), ServiceContainer::getClock()))->pick($appts);
+    if ($chosen === null) {
         echo "<br /><br /><br /><h2 class='text-center'>" . htmlspecialchars(xl('More than one appointment was found'), ENT_QUOTES) . ". " . htmlspecialchars(xl('No Encounter could be created'), ENT_QUOTES) . ".</h2>";
         exit;
+    }
+    // The appointment's category and provider, as the calendar and the flow board pass them.
+    $appt = is_array($appts[$chosen]) ? $appts[$chosen] : [];
+    $enc = todaysEncounterCheck($form_pid, '', '', '', '', $appt['uprovider_id'] ?? '', $appt['pc_catid'] ?? '');
+    if ($appt['pc_recurrtype'] == 0) {
+        sqlStatement("UPDATE openemr_postcalendar_events SET pc_apptstatus = '@' WHERE pc_eid = ?", [$appt['pc_eid']]);
+    } else {
+        update_event($appt['pc_eid']);
     }
     return $enc;
 }
