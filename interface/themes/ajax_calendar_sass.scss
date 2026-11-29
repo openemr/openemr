@@ -928,13 +928,14 @@ $side-calendar-date-padding: 0.3rem !default;
     }
   }
 
-  // The chart icon beside the name: sized and colored with it, centered on its first line.
+  // The chart icon beside the name: sized and colored with it, centered on it.
   .pc-hover-header > .pc-hover-icon[data-pc-hover-action="patient"],
   .pc-hover-header > .pc-hover-icon[data-pc-hover-action="group"] {
-    align-self: flex-start;
+    position: relative;
+    // The name's letters sit below its line's middle (lowercase, descenders): meet them there.
+    top: 0.125rem;
     width: 2.125rem;
     height: 2.125rem;
-    margin-top: 0.0625rem;
     font-size: 1.5rem;
     color: var(--primary);
   }
@@ -1034,6 +1035,13 @@ $side-calendar-date-padding: 0.3rem !default;
   }
 
   // Reschedule on the left, Edit appointment on the right (also when it is alone).
+  // The patient's lines, set apart from the appointment's as the buttons are.
+  .pc-hover-divider {
+    margin-top: 0.5rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid rgb(0 0 0 / 8%);
+  }
+
   .pc-hover-actions {
     display: flex;
     justify-content: space-between;

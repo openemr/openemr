@@ -38,6 +38,9 @@ var PC_HOVER_FIELDS = [
     'room', 'comment', 'born', 'address', 'phoneCell', 'phoneHome', 'patients', 'repeats'
 ];
 
+// The patient's own lines; a rule sets them apart from the appointment's lines above them.
+var PC_HOVER_PATIENT_FIELDS = ['born', 'address', 'phoneCell', 'phoneHome'];
+
 // The lines a changeable appointment's box can change, besides the date. Each is picked from
 // a list, except those in PC_HOVER_TYPED, which are typed in the line itself.
 var PC_HOVER_CHANGEABLE = ['time', 'provider', 'facility', 'category', 'status', 'comment'];
@@ -193,6 +196,7 @@ function pcBuildHoverCard(card, data, config, state) {
 
     var list = doc.createElement('dl');
     list.className = 'pc-hover-fields';
+    var divided = false;
     PC_HOVER_FIELDS.forEach(function (key) {
         var value = fields[key];
         var changeable = !!labels[key] && pcHoverCardChangeable(data, key, config);
@@ -208,6 +212,12 @@ function pcBuildHoverCard(card, data, config, state) {
         }
         var row = doc.createElement('div');
         row.className = 'pc-hover-field pc-hover-' + key;
+        if (!divided && PC_HOVER_PATIENT_FIELDS.indexOf(key) !== -1) {
+            divided = true;
+            if (list.children.length) {
+                row.classList.add('pc-hover-divider');
+            }
+        }
         var term = doc.createElement('dt');
         term.textContent = labels[key];
         var detail = doc.createElement('dd');

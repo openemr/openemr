@@ -162,6 +162,18 @@ describe('pcBuildHoverCard', () => {
         expect(card.querySelector('.pc-hover-heading').getAttribute('data-pc-hover-action')).toBe('group');
     });
 
+    test('a rule sets the patient lines apart from the appointment lines', () => {
+        const card = document.createElement('div');
+        const labels = Object.assign({}, LABELS, { born: 'DOB', address: 'Address' });
+        const fields = Object.assign({}, PATIENT.fields, { born: '1950', address: '1 Main St' });
+        hoverCard.pcBuildHoverCard(card, Object.assign({}, PATIENT, { fields: fields }), { labels: labels, text: TEXT });
+        const divided = Array.from(card.querySelectorAll('.pc-hover-divider')).map((row) => row.querySelector('dt').textContent);
+        expect(divided).toEqual(['DOB']);
+
+        hoverCard.pcBuildHoverCard(card, { kind: 'patient', heading: 'X', pid: 1, gid: 0, fields: { born: '1950' } }, { labels: labels, text: TEXT });
+        expect(card.querySelector('.pc-hover-divider')).toBeNull();
+    });
+
     test('Reschedule on the left, Edit appointment on the right; changeable lines are buttons', () => {
         const card = document.createElement('div');
         const config = { labels: LABELS, text: TEXT, reschedule: () => {}, change: () => {}, options: () => {} };
