@@ -1472,9 +1472,9 @@ input[type=text] {
 }
 
 .gfs-chart-title {
-  font-size: 0.85em;
-  font-weight: 600;
-  margin-bottom: 2px;
+  font-size: 1.25em;
+  font-weight: 700;
+  margin-bottom: 4px;
 }
 
 .gfs-chart-legend-row {

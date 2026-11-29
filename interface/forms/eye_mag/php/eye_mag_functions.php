@@ -4434,10 +4434,10 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday', mixed $currentDate =
                         if (h < 0 || h > 23 || min < 0 || min > 59) { return null; }
                         return h * 60 + min;
                     }
-                    function eyeMagIopDay(date) {
+                    function eyeMagIopMs(date) {
                         var m = String(date || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
                         if (!m) { return null; }
-                        return Date.UTC(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10)) / 86400000;
+                        return Date.UTC(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10));
                     }
                     function eyeMagIopClock(minutes) {
                         minutes = Math.round(Number(minutes));
@@ -4448,15 +4448,25 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday', mixed $currentDate =
                         var h12 = h % 12 || 12;
                         return h12 + (m ? ':' + String(m).padStart(2, '0') : '') + ' ' + suffix;
                     }
-                    function eyeMagIopDate(days) {
-                        if (!isFinite(Number(days))) { return ''; }
-                        var d = new Date(Math.round(Number(days)) * 86400000);
+                    function eyeMagIopDate(ms) {
+                        if (!isFinite(Number(ms))) { return ''; }
+                        var d = new Date(Number(ms));
                         return String(d.getUTCMonth() + 1).padStart(2, '0') + '/' + String(d.getUTCDate()).padStart(2, '0') + '/' + d.getUTCFullYear();
                     }
                     var iopRawDates = <?php echo json_encode($date_OU, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>;
                     var iopRawTimes = <?php echo json_encode($times_OU, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR); ?>;
-                    var iopDateX = iopRawDates.map(eyeMagIopDay);
+                    var iopDateX = iopRawDates.map(eyeMagIopMs);
                     var iopTimeX = iopRawTimes.map(eyeMagIopMinutes);
+
+                    // A time scale with source 'data' labels only the actual visit
+                    // dates instead of Chart.js' interpolated "nice" dates.
+                    var iopDateLabels = {};
+                    iopRawDates.forEach(function(date, i) {
+                        var x = iopDateX[i];
+                        if (x !== null && !Object.prototype.hasOwnProperty.call(iopDateLabels, x)) {
+                            iopDateLabels[x] = date;
+                        }
+                    });
 
                     var config_byhour = {
                         type: 'line',
@@ -4730,10 +4740,21 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday', mixed $currentDate =
                             },
                             scales: {
                                 x: {
-                                    type: 'linear',
+                                    type: 'time',
+                                    time: {
+                                        unit: 'day',
+                                        displayFormats: { day: 'yyyy-MM-dd' }
+                                    },
                                     ticks: {
+                                        source: 'data',
                                         maxTicksLimit: 8,
-                                        callback: function(value) { return eyeMagIopDate(value); }
+                                        maxRotation: 45,
+                                        minRotation: 30,
+                                        callback: function(value) {
+                                            return Object.prototype.hasOwnProperty.call(iopDateLabels, value)
+                                                ? iopDateLabels[value]
+                                                : eyeMagIopDate(value);
+                                        }
                                     },
                                     title: {
                                         display: true,
