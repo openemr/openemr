@@ -46,8 +46,9 @@ interface FlowBoardStore
 
     /**
      * Records on the appointment each of the visit type, title and provider that is not null;
-     * the others are left as they are. Refused (Repeating, or VisitList for a provider change)
-     * when the appointment, read again and locked, now repeats or is on a Visit List.
+     * the others are left as they are. Refused (Repeating; for a provider change, VisitList or
+     * ProviderGroup) when the appointment, read again and locked, now repeats, is on a Visit
+     * List or has several providers.
      */
     public function saveDetails(FlowBoardAppointment $appointment, ?int $categoryId, ?string $title, ?int $providerId): FlowBoardChangeResult;
 

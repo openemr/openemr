@@ -6,7 +6,8 @@
  * Changes an appointment's visit type or provider from the Flow Board. A new visit type also
  * becomes the appointment's title, as in the appointment dialog, since the board shows the
  * title; the appointment keeps its time and length. A Visit List patient belongs to its
- * provider's list, so its provider is changed in the appointment dialog instead.
+ * provider's list, and an appointment with several providers is a set of copies, one per
+ * provider, so their providers are changed in the appointment dialog instead.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -58,6 +59,9 @@ final readonly class FlowBoardDetailChange
         if ($providerId !== null) {
             if ($appointment->visitList) {
                 return FlowBoardChangeResult::VisitList;
+            }
+            if ($appointment->providerGroup) {
+                return FlowBoardChangeResult::ProviderGroup;
             }
             if (self::titleOf($this->store->providers(), $providerId) === null) {
                 return FlowBoardChangeResult::UnknownProvider;

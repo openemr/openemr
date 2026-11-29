@@ -111,6 +111,10 @@ class FlowBoardChangeEndpointTest extends TestCase
             new FakeFlowBoardStore(FakeFlowBoardStore::appointmentOn('2026-11-30', repeating: true)),
             ['eid' => '768', 'category' => '9']
         ));
+        $this->assertSame([409, ['saved' => false, 'reason' => 'provider_group']], self::respond(
+            new FakeFlowBoardStore(FakeFlowBoardStore::appointmentOn('2026-11-30', providerGroup: true)),
+            ['eid' => '768', 'provider' => '8']
+        ));
     }
 
     public function testARepeatingAppointmentIsAConflict(): void

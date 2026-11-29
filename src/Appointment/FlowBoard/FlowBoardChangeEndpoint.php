@@ -95,6 +95,7 @@ final readonly class FlowBoardChangeEndpoint
             FlowBoardChangeResult::UnknownCategory => self::failure('category', JsonResponse::HTTP_BAD_REQUEST),
             FlowBoardChangeResult::UnknownProvider => self::failure('provider', JsonResponse::HTTP_BAD_REQUEST),
             FlowBoardChangeResult::VisitList => self::failure('visit_list', JsonResponse::HTTP_CONFLICT),
+            FlowBoardChangeResult::ProviderGroup => self::failure('provider_group', JsonResponse::HTTP_CONFLICT),
         };
     }
 

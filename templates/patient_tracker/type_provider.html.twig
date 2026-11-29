@@ -1,9 +1,10 @@
 {# A Flow Board row's Provider and Visit Type cells (headings in table_head.html.twig). Each
    value opens a menu of the providers or visit types it can change to (library/js/flowBoard.js).
-   A repeating appointment's date has to be split off its series first, and a Visit List
-   patient belongs to its provider's list, so those open the appointment dialog instead.
+   A repeating appointment's date has to be split off its series first, a Visit List patient
+   belongs to its provider's list, and an appointment with several providers is a set the
+   dialog keeps together, so those open the appointment dialog instead.
 
-   Input: eventId, dateSquash (Ymd), repeating and visitList (bool), showProvider (more than
+   Input: eventId, dateSquash (Ymd), repeating, visitList and providerGroup (bool), showProvider (more than
    one provider on the board), provider ({value: id, label: name}) and category ({value: id,
    label: the appointment's title, untranslated})
 
@@ -14,8 +15,9 @@
    @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3 #}
 {% if showProvider %}
 <td class="detail flb-name flb-provider flb-cell">
-    {% if repeating or visitList %}
-    <button type="button" class="flb-pick flb-appt" data-flb-eid="{{ eventId|attr }}" data-flb-date="{{ dateSquash|attr }}" title="{{ (repeating ? 'Repeating appointment: change it in the appointment dialog' : 'Visit List patient: change the provider in the appointment dialog')|xla }}">{{ provider.label|text }}</button>
+    {% if repeating or visitList or providerGroup %}
+    {% set why = repeating ? 'Repeating appointment: change it in the appointment dialog' : (visitList ? 'Visit List patient: change the provider in the appointment dialog' : 'Appointment with several providers: change them in the appointment dialog') %}
+    <button type="button" class="flb-pick flb-appt" data-flb-eid="{{ eventId|attr }}" data-flb-date="{{ dateSquash|attr }}" title="{{ why|xla }}">{{ provider.label|text }}</button>
     {% else %}
     <button type="button" class="flb-pick" data-flb-choice="provider" data-flb-eid="{{ eventId|attr }}" data-flb-value="{{ provider.value|attr }}" aria-haspopup="menu" aria-expanded="false">{{ provider.label|text }}</button>
     {% endif %}

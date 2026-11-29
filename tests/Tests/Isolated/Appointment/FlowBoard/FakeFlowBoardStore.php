@@ -135,8 +135,8 @@ final class FakeFlowBoardStore implements FlowBoardStore
      * Patient 15's appointment 768 with provider 7 on the given date, visit type 5, in status
      * '*' (inactive in the default lists here) and room 1.
      */
-    public static function appointmentOn(string $date, bool $repeating = false, bool $visitList = false): FlowBoardAppointment
+    public static function appointmentOn(string $date, bool $repeating = false, bool $visitList = false, bool $providerGroup = false): FlowBoardAppointment
     {
-        return new FlowBoardAppointment(768, 15, 7, $date, '10:00:00', $repeating, '*', '1', 5, 'Follow-up', 3, 3, $visitList);
+        return new FlowBoardAppointment(768, 15, 7, $date, '10:00:00', $repeating, '*', '1', 5, 'Follow-up', 3, 3, $visitList, $providerGroup);
     }
 }

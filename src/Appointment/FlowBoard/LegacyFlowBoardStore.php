@@ -38,7 +38,7 @@ final readonly class LegacyFlowBoardStore implements FlowBoardStore
     {
         $row = QueryUtils::querySingleRow(
             'SELECT `pc_eid`, `pc_pid`, `pc_aid`, `pc_eventDate`, `pc_startTime`, `pc_recurrtype`, `pc_apptstatus`,'
-            . ' `pc_room`, `pc_catid`, `pc_hometext`, `pc_facility`, `pc_billing_location`, `pc_visit_list`'
+            . ' `pc_room`, `pc_catid`, `pc_hometext`, `pc_facility`, `pc_billing_location`, `pc_visit_list`, `pc_multiple`'
             . ' FROM `openemr_postcalendar_events` WHERE `pc_eid` = ?',
             [$eventId]
         );
@@ -82,9 +82,11 @@ final readonly class LegacyFlowBoardStore implements FlowBoardStore
 
     public function saveDetails(FlowBoardAppointment $appointment, ?int $categoryId, ?string $title, ?int $providerId): FlowBoardChangeResult
     {
-        // Read again, locked: it may have been made repeating, or put on a Visit List, since.
+        // Read again, locked: it may have been made repeating, put on a Visit List or given
+        // more providers since.
         $row = QueryUtils::querySingleRow(
-            'SELECT `pc_recurrtype`, `pc_visit_list` FROM `openemr_postcalendar_events` WHERE `pc_eid` = ? FOR UPDATE',
+            'SELECT `pc_recurrtype`, `pc_visit_list`, `pc_multiple` FROM `openemr_postcalendar_events`'
+            . ' WHERE `pc_eid` = ? FOR UPDATE',
             [$appointment->eventId]
         );
         $repeats = is_array($row) ? ($row['pc_recurrtype'] ?? null) : null;
@@ -94,6 +96,10 @@ final readonly class LegacyFlowBoardStore implements FlowBoardStore
         $visitList = $row['pc_visit_list'] ?? null;
         if ($providerId !== null && is_numeric($visitList) && (int) $visitList === 1) {
             return FlowBoardChangeResult::VisitList;
+        }
+        $multiple = $row['pc_multiple'] ?? null;
+        if ($providerId !== null && is_numeric($multiple) && (int) $multiple > 0) {
+            return FlowBoardChangeResult::ProviderGroup;
         }
         QueryUtils::sqlStatementThrowException(
             'UPDATE `openemr_postcalendar_events` SET `pc_catid` = COALESCE(?, `pc_catid`),'

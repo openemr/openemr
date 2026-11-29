@@ -29,4 +29,6 @@ enum FlowBoardChangeResult
     case UnknownProvider;
     /** A provider change for a Visit List patient: its list moves in the appointment dialog. */
     case VisitList;
+    /** A provider change for one of an appointment's several providers: the dialog keeps the set. */
+    case ProviderGroup;
 }

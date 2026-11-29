@@ -46,6 +46,8 @@ class FlowBoardAppointmentTest extends TestCase
     {
         $this->assertTrue(FlowBoardAppointment::fromRow(['pc_visit_list' => '1'] + self::row())?->visitList);
         $this->assertFalse(FlowBoardAppointment::fromRow(['pc_visit_list' => '0'] + self::row())?->visitList);
+        $this->assertTrue(FlowBoardAppointment::fromRow(['pc_multiple' => '4'] + self::row())?->providerGroup);
+        $this->assertFalse(FlowBoardAppointment::fromRow(['pc_multiple' => '0'] + self::row())?->providerGroup);
     }
 
     public function testARepeatingRowAndMissingOptionalValues(): void
