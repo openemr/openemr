@@ -4410,11 +4410,12 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday', mixed $currentDate =
                      *
                      */
                     var visit_date = '<?php echo attr($currentDate); ?>';
+                    var visit_date_label = '<?php echo attr(oeFormatShortDate($currentDate)); ?>';
                     var dateFormat = 'YYYY-MM-DD';
 
-                    // IOP x-axes are linear: minutes since midnight for "by time",
-                    // days since epoch for "by date". Category labels would space
-                    // unequal intervals evenly, which misrepresents the readings.
+                    // IOP x-axes use real elapsed positions: minutes since midnight
+                    // for "by time", actual dates for "by date". Category labels
+                    // would space unequal intervals evenly and mislead.
                     function eyeMagIopY(value) {
                         var s = (value === null || value === undefined) ? '' : String(value).trim();
                         if (s === '' || isNaN(Number(s))) { return null; }

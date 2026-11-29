@@ -694,8 +694,9 @@ function refresh_GFS() {
     if (typeof config_byday == "undefined") { return; }
 
     var indexToUpdate = '0';
+    var gfsVisitLabel = (typeof visit_date_label !== 'undefined') ? visit_date_label : visit_date;
     $.each(config_byday.data.labels, function(key,value) {
-           if (value == visit_date) {
+           if ((value == gfsVisitLabel) || (value == visit_date)) {
            indexToUpdate = key;
            }
            });
@@ -2602,7 +2603,7 @@ function showpnotes(docid) {
 function getTimeStamp() {
     var now = new Date();
     var AMPM = now.getHours() >= 12 ? 'PM' : 'AM';
-    var hours = now.getHours();
+    var hours = now.getHours() % 12 || 12;
     var minutes = now.getMinutes();
     minutes = minutes < 10 ? '0' + minutes : minutes;
     return hours + ':' + minutes + " " + AMPM;
@@ -3290,10 +3291,13 @@ $(function () {
                                          });
                   $(".dil_drug").on('change', function(o) {
                                         if ($(this).is(':checked')) {
+                                            // Only fill an empty time; an existing dilation
+                                            // time belongs to the exam and must be kept.
+                                            if (!$.trim($("#DIL_MEDS").val())) {
+                                                $("#DIL_MEDS").val(getTimeStamp());
+                                            }
                                             $("#DIL_RISKS").prop("checked","checked");
                                             check_exam_detail();
-                                            var timestamp = getTimeStamp();
-                                            $("#DIL_MEDS").val(timestamp);
                                         }});
 
                   // Retain stereo + other findings, and include any ACT/SPCT entry.
@@ -5599,8 +5603,9 @@ $("body").on("click","[name^='old_canvas']", function() {
                          event.preventDefault();
                          });
                   $('#visit_codes').on('change', function() {
-                                           var data_all = $(this).val();
+                                           var data_all = $(this).val() || '';
                                            var data = data_all.match(/^(.*)\|(.*)\|/);
+                                           if (!data) { return; }
                                            visit_code = data[2];
                                            visit_type = data[1];
                                            });
