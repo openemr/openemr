@@ -11,7 +11,8 @@
  * - a date or time the row above already shows is hidden, so each appears once;
  * - the To date is kept on or after the From date, and a change of dates, filters or the
  *   date range menu reloads the board in place;
- * - a filter menu is redrawn after each change, so a long choice's "…" doesn't stay;
+ * - the filter menus and the date range menu are buttons that open the same kind of menu, over
+ *   a hidden <select> that keeps the value (the board's scripts and the form read it);
  * - rows whose status or room changed since the last load flash once, and an empty board
  *   says so, with Clear filters when filters hide every row;
  * - messages show as toasts;
@@ -33,7 +34,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-/* exported flowBoardMarkRepeats, flowBoardDateKey, flowBoardKeepRange, flowBoardRedrawChoice,
+/* exported flowBoardMarkRepeats, flowBoardDateKey, flowBoardKeepRange,
    flowBoardFormatDate, flowBoardDateRange, flowBoardMatchRange, flowBoardMarkChanges */
 
 /**
@@ -212,18 +213,6 @@ function flowBoardMarkChanges(root, previous) {
     return shown;
 }
 
-/**
- * Redraws a filter menu's shown choice. Some browsers keep the "…" of a long choice after a
- * shorter one is picked; showing the choice clipped for one frame makes them draw it again.
- */
-function flowBoardRedrawChoice(select) {
-    select.classList.add('flb-redraw');
-    select.getBoundingClientRect();
-    window.requestAnimationFrame(function () {
-        select.classList.remove('flb-redraw');
-    });
-}
-
 (function () {
     var openMenu = null;
 
@@ -278,16 +267,16 @@ function flowBoardRedrawChoice(select) {
         }, 8000);
     }
 
-    function closeMenu(focusBadge) {
+    function closeMenu(focusOpener) {
         if (!openMenu) {
             return;
         }
-        var badge = openMenu.badge;
+        var opener = openMenu.opener;
         openMenu.element.remove();
-        badge.setAttribute('aria-expanded', 'false');
+        opener.setAttribute('aria-expanded', 'false');
         openMenu = null;
-        if (focusBadge && badge.isConnected) {
-            badge.focus();
+        if (focusOpener && opener.isConnected) {
+            opener.focus();
         }
     }
 
@@ -355,12 +344,71 @@ function flowBoardRedrawChoice(select) {
         menu.style.left = (left + (fixed ? 0 : window.scrollX)) + 'px';
     }
 
-    function showMenu(badge) {
+    // A Status, Room, Provider or Visit Type badge's menu: a choice is saved.
+    function badgeMenu(badge) {
         var kind = badge.getAttribute('data-flb-choice');
         var current = badge.getAttribute('data-flb-value');
         var settings = config();
         var options = settings.menus[kind] || [];
-        var label = settings.text.menuLabel[kind] || '';
+        return {
+            label: settings.text.menuLabel[kind] || '',
+            options: options,
+            current: current,
+            search: options.length > SEARCH_AFTER,
+            choose: function (option) {
+                if (String(option.id) !== current) {
+                    save(badge, kind, String(option.id), option.title);
+                }
+            }
+        };
+    }
+
+    // A filter or date range button's menu (templates/patient_tracker/menu_select.html.twig):
+    // the choices of its hidden <select>, and a choice changes the select as picking it would.
+    function selectMenu(button) {
+        var select = document.getElementById(button.getAttribute('data-flb-select'));
+        if (!select) {
+            return null;
+        }
+        var options = Array.prototype.filter.call(select.options, function (option) {
+            return !option.hidden;
+        }).map(function (option) {
+            return { id: option.value, title: option.textContent };
+        });
+        return {
+            label: select.getAttribute('aria-label') || '',
+            options: options,
+            current: select.value,
+            search: options.length > SEARCH_AFTER && !select.hasAttribute('data-flb-no-search'),
+            fitOpener: true,
+            choose: function (option) {
+                if (option.id !== select.value) {
+                    select.value = option.id;
+                    select.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            }
+        };
+    }
+
+    // Shows on a filter or date range button the choice its select has.
+    function showSelected(select) {
+        var button = select.id ? document.querySelector('[data-flb-select="' + select.id + '"]') : null;
+        var text = button ? button.querySelector('.flb-select-text') : null;
+        var option = select.options[select.selectedIndex];
+        if (text) {
+            text.textContent = option ? option.textContent : '';
+        }
+    }
+
+    function showMenu(opener) {
+        var spec = opener.hasAttribute('data-flb-select') ? selectMenu(opener) : badgeMenu(opener);
+        if (!spec) {
+            return;
+        }
+        var options = spec.options;
+        var current = spec.current;
+        var label = spec.label;
+        var settings = config();
 
         var menu = document.createElement('div');
         menu.className = 'flb-menu';
@@ -372,7 +420,7 @@ function flowBoardRedrawChoice(select) {
         menu.appendChild(header);
 
         var search = null;
-        if (options.length > SEARCH_AFTER) {
+        if (spec.search) {
             search = document.createElement('input');
             search.type = 'search';
             search.className = 'form-control form-control-sm flb-menu-search';
@@ -400,9 +448,7 @@ function flowBoardRedrawChoice(select) {
             item.appendChild(text);
             item.addEventListener('click', function () {
                 closeMenu(true);
-                if (String(option.id) !== current) {
-                    save(badge, kind, String(option.id), option.title);
-                }
+                spec.choose(option);
             });
             list.appendChild(item);
         });
@@ -436,10 +482,14 @@ function flowBoardRedrawChoice(select) {
 
         // In kiosk mode the table is fullscreen, and only what is inside it shows.
         var host = document.fullscreenElement || document.body;
+        if (spec.fitOpener) {
+            // At least as wide as the button it opens from (.flb-menu's min-width).
+            menu.style.setProperty('--flb-menu-opener-width', opener.offsetWidth + 'px');
+        }
         host.appendChild(menu);
-        placeMenu(menu, badge, host !== document.body);
-        badge.setAttribute('aria-expanded', 'true');
-        openMenu = { element: menu, badge: badge };
+        placeMenu(menu, opener, host !== document.body);
+        opener.setAttribute('aria-expanded', 'true');
+        openMenu = { element: menu, opener: opener };
         var active = list.querySelector('.active');
         if (active) {
             // The current value in the middle of a long list.
@@ -456,7 +506,7 @@ function flowBoardRedrawChoice(select) {
         if (!target || (openMenu && openMenu.element.contains(target))) {
             return;
         }
-        var badge = target.closest('[data-flb-choice]');
+        var badge = target.closest('[data-flb-choice], [data-flb-select]');
         // A click anywhere in a cell does what a click on its badge, value or link does.
         var actionCell = badge ? null : target.closest('td.flb-cell');
         if (actionCell && !target.closest('a, button, input, select, label')) {
@@ -466,7 +516,7 @@ function flowBoardRedrawChoice(select) {
                 return;
             }
         }
-        var wasOpen = openMenu && openMenu.badge === badge;
+        var wasOpen = openMenu && openMenu.opener === badge;
         closeMenu(false);
         if (badge) {
             if (!wasOpen) {
@@ -526,6 +576,7 @@ function flowBoardRedrawChoice(select) {
         }
         var settings = config();
         menu.value = flowBoardMatchRange(settings.today, keys.from, keys.to, settings.firstDayOfWeek);
+        showSelected(menu);
     }
 
     // The dates the board shows, so a change event that changed nothing doesn't reload it.
@@ -587,7 +638,7 @@ function flowBoardRedrawChoice(select) {
         filterFields().forEach(function (field) {
             field.value = '';
             if (field.tagName === 'SELECT') {
-                flowBoardRedrawChoice(field);
+                showSelected(field);
             }
         });
         if (typeof window.refineMe === 'function') {
@@ -799,8 +850,8 @@ function flowBoardRedrawChoice(select) {
 
     document.addEventListener('change', function (event) {
         var target = event.target;
-        if (target && target.tagName === 'SELECT' && target.closest('.flb-filters')) {
-            flowBoardRedrawChoice(target);
+        if (target && target.tagName === 'SELECT') {
+            showSelected(target);
         }
     });
 
@@ -875,7 +926,7 @@ function flowBoardRedrawChoice(select) {
     // Called by the board's refineMe() after each redraw or filter change.
     window.flowBoardRedrawn = function (root) {
         // A redraw replaces the badge an open menu belongs to.
-        if (openMenu && !openMenu.badge.isConnected) {
+        if (openMenu && !openMenu.opener.isConnected) {
             closeMenu(false);
         }
         if (!root) {

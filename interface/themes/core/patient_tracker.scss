@@ -32,18 +32,6 @@
       font-size: 0.875rem;
     }
 
-    // A long choice shows in full in the open menu, and ends in "…" in the closed one.
-    select {
-      max-width: 20rem;
-      overflow: hidden;
-      white-space: nowrap;
-      text-overflow: ellipsis;
-
-      // For one frame after a change (flowBoardRedrawChoice in library/js/flowBoard.js).
-      &.flb-redraw {
-        text-overflow: clip;
-      }
-    }
   }
 
   // From and To, set apart from the patient boxes.
@@ -51,12 +39,47 @@
     margin-right: 1.5rem;
   }
 
-  #form_apptcat {
+  #form_apptcat_menu {
     width: 13rem;
   }
 
-  #form_provider {
+  #form_provider_menu {
     width: 15.5rem;
+  }
+}
+
+// A filter or the date range (templates/patient_tracker/menu_select.html.twig): the current
+// choice and a caret, opening the menu below. A long choice ends in "…"; the menu shows it in full.
+.flb-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: auto;
+  max-width: 20rem;
+  text-align: left;
+  cursor: pointer;
+
+  .flb-select-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .flb-select-caret {
+    flex: none;
+    font-size: 0.625rem;
+    color: var(--gray);
+    transition: transform 0.15s;
+  }
+
+  &[aria-expanded='true'] .flb-select-caret {
+    transform: rotate(180deg);
+  }
+
+  &:disabled {
+    cursor: default;
   }
 }
 
@@ -304,14 +327,14 @@
   max-width: 22rem;
 }
 
-// The Status, Room, Provider and Visit Type menu: a rounded card with a soft shadow, a small
+// The Status, Room, Provider and Visit Type menu, and the filter and date range menus: a rounded card with a soft shadow, a small
 // heading, a search box for long lists, and the current value marked with a check. Its own
 // classes rather than Bootstrap's dropdown ones, which bootstrap_navbar.css colors grey.
 .flb-menu {
   z-index: 1060;
   display: flex;
   flex-direction: column;
-  min-width: 12rem;
+  min-width: max(12rem, var(--flb-menu-opener-width, 0px));
   max-width: 24rem;
   max-height: min(24rem, 60vh);
   padding: 0.375rem;

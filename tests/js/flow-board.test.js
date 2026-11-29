@@ -20,7 +20,7 @@ const path = require('path');
 
 const board = new Function(
     fs.readFileSync(path.resolve(__dirname, '../../library/js/flowBoard.js'), 'utf8') +
-    '\nreturn { flowBoardMarkRepeats, flowBoardDateKey, flowBoardKeepRange, flowBoardRedrawChoice,' +
+    '\nreturn { flowBoardMarkRepeats, flowBoardDateKey, flowBoardKeepRange,' +
     ' flowBoardFormatDate, flowBoardDateRange, flowBoardMatchRange, flowBoardMarkChanges };'
 )();
 
@@ -395,24 +395,104 @@ describe('menus and clicks', () => {
 });
 
 describe('filter menus', () => {
-    test('a changed filter menu is drawn clipped for one frame, then with its "…" again', () => {
-        const frames = [];
-        window.requestAnimationFrame = jest.fn((callback) => frames.push(callback));
-        document.body.innerHTML = `<div class="flb-filters"><select id="form_apptcat">
-            <option value="43">Initial psychiatric interview with mental status and evaluation (procedure)</option>
-            <option value="1">No Show</option>
-        </select></div><select id="elsewhere"><option>A</option></select>`;
-        const menu = document.getElementById('form_apptcat');
+    function filterMenu(extra = '') {
+        document.body.innerHTML = `<div class="flb-filters">
+            <button type="button" id="form_apptcat_menu" class="flb-select" data-flb-select="form_apptcat" aria-expanded="false"${extra}>
+                <span class="flb-select-text">Visit Categories</span>
+            </button>
+            <select id="form_apptcat" aria-label="Visit Categories" hidden>
+                <option value="">Visit Categories</option>
+                <option value="5">Office Visit</option>
+                <option value="1">No Show</option>
+                <option value="9" hidden>Only the board sets this</option>
+            </select>
+        </div>`;
+        return {
+            button: document.getElementById('form_apptcat_menu'),
+            select: document.getElementById('form_apptcat'),
+        };
+    }
 
-        menu.value = '1';
-        menu.dispatchEvent(new Event('change', { bubbles: true }));
-        expect(menu.classList.contains('flb-redraw')).toBe(true);
+    function menuTexts() {
+        return [...document.querySelectorAll('.flb-menu .flb-menu-item')].map((item) => item.textContent);
+    }
 
-        frames.forEach((callback) => callback());
-        expect(menu.classList.contains('flb-redraw')).toBe(false);
+    afterEach(() => {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
 
-        document.getElementById('elsewhere').dispatchEvent(new Event('change', { bubbles: true }));
-        expect(frames).toHaveLength(1);
+    test('the button opens a menu of the select\'s shown choices, the current one checked', () => {
+        const { button, select } = filterMenu();
+        select.value = '5';
+
+        button.click();
+
+        expect(document.querySelector('.flb-menu-header').textContent).toBe('Visit Categories');
+        expect(menuTexts()).toEqual(['Visit Categories', 'Office Visit', 'No Show']);
+        expect(document.querySelector('.flb-menu-item.active').textContent).toBe('Office Visit');
+        expect(button.getAttribute('aria-expanded')).toBe('true');
+    });
+
+    test('a choice sets the select, fires its change event and shows on the button', () => {
+        const { button, select } = filterMenu();
+        const changed = jest.fn();
+        select.addEventListener('change', changed);
+
+        button.click();
+        [...document.querySelectorAll('.flb-menu-item')].find((item) => item.textContent === 'No Show').click();
+
+        expect(select.value).toBe('1');
+        expect(changed).toHaveBeenCalledTimes(1);
+        expect(button.textContent.trim()).toBe('No Show');
+        expect(document.querySelector('.flb-menu')).toBeNull();
+        expect(button.getAttribute('aria-expanded')).toBe('false');
+    });
+
+    test('choosing the current value changes nothing', () => {
+        const { button, select } = filterMenu();
+        const changed = jest.fn();
+        select.addEventListener('change', changed);
+
+        button.click();
+        document.querySelector('.flb-menu-item.active').click();
+
+        expect(changed).not.toHaveBeenCalled();
+    });
+
+    test('a second click on the button closes its menu', () => {
+        const { button } = filterMenu();
+
+        button.click();
+        button.click();
+
+        expect(document.querySelector('.flb-menu')).toBeNull();
+    });
+
+    test('a long list gets a search box, unless the select asks for none', () => {
+        const { button, select } = filterMenu();
+        for (let i = 0; i < 10; i++) {
+            select.add(new Option('Extra ' + i, String(100 + i)));
+        }
+
+        button.click();
+        expect(document.querySelector('.flb-menu-search')).not.toBeNull();
+        button.click();
+
+        select.setAttribute('data-flb-no-search', '');
+        button.click();
+        expect(document.querySelector('.flb-menu-search')).toBeNull();
+    });
+
+    test('Clear filters empties the select and the button shows its first choice', () => {
+        const { button, select } = filterMenu();
+        document.body.insertAdjacentHTML('beforeend', '<button type="button" id="flb_clear_filters"></button>');
+        select.value = '1';
+        button.querySelector('.flb-select-text').textContent = 'No Show';
+
+        document.getElementById('flb_clear_filters').click();
+
+        expect(select.value).toBe('');
+        expect(button.textContent.trim()).toBe('Visit Categories');
     });
 });
 

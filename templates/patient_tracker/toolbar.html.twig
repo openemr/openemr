@@ -1,6 +1,7 @@
 {# The Flow Board's toolbar, between the filters and the board: on the left, the button that
    shows or hides the filters (toggleSelectors(), red while they are hidden); in the middle, the
-   date range menu (Today, This week, ...); on the right, icon buttons for Refresh, Print, Kiosk
+   date range menu (Today, This week, ...; menu_select.html.twig), which shows "Custom dates" when
+   the dates match none of its choices; on the right, icon buttons for Refresh, Print, Kiosk
    and Settings. Settings opens a box over the page with where a patient opens (this tab, a new
    tab or a new window), saved as soon as it changes; the box closes when the pointer leaves it.
    library/js/flowBoard.js handles the buttons (data-flb-action) and the box. The toolbar is
@@ -15,6 +16,7 @@
    @author    David Eschelbacher <psoas@tampabay.rr.com>
    @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
    @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3 #}
+{% import 'patient_tracker/menu_select.html.twig' as menus %}
 <div class="flb-toolbar" name="kiosk_hide">
     <div class="flb-toolbar-left">
         <button type="button" id="flb_caret" class="btn btn-outline-secondary btn-sm flb-tool {% if selectorsHidden %}text-danger{% else %}text-body{% endif %}" data-flb-action="filters" title="{{ 'Show/Hide the Selection Area'|xla }}" aria-label="{{ 'Show/Hide the Selection Area'|xla }}">
@@ -23,22 +25,22 @@
     </div>
     <div class="flb-toolbar-center">
         {% if dateRange %}
-        <select id="flb_date_range" class="form-control form-control-sm w-auto" aria-label="{{ 'Date range'|xla }}">
-            <option value="">{{ 'Custom dates'|xlt }}</option>
-            <option value="today">{{ 'Today'|xlt }}</option>
-            <option value="yesterday">{{ 'Yesterday'|xlt }}</option>
-            <option value="tomorrow">{{ 'Tomorrow'|xlt }}</option>
-            <option value="dayBefore">{{ 'Day before'|xlt }}</option>
-            <option value="dayAfter">{{ 'Day after'|xlt }}</option>
-            <option value="thisWeek">{{ 'This week'|xlt }}</option>
-            <option value="lastWeek">{{ 'Last week'|xlt }}</option>
-            <option value="nextWeek">{{ 'Next week'|xlt }}</option>
-            <option value="last7">{{ 'Last 7 days'|xlt }}</option>
-            <option value="next7">{{ 'Next 7 days'|xlt }}</option>
-            <option value="thisMonth">{{ 'This month'|xlt }}</option>
-            <option value="lastMonth">{{ 'Last month'|xlt }}</option>
-            <option value="nextMonth">{{ 'Next month'|xlt }}</option>
-        </select>
+        {{ menus.menu('flb_date_range', 'Date range'|xl, [
+            {id: '', label: 'Custom dates'|xl, hidden: true},
+            {id: 'today', label: 'Today'|xl},
+            {id: 'yesterday', label: 'Yesterday'|xl},
+            {id: 'tomorrow', label: 'Tomorrow'|xl},
+            {id: 'dayBefore', label: 'Day before'|xl},
+            {id: 'dayAfter', label: 'Day after'|xl},
+            {id: 'thisWeek', label: 'This week'|xl},
+            {id: 'lastWeek', label: 'Last week'|xl},
+            {id: 'nextWeek', label: 'Next week'|xl},
+            {id: 'last7', label: 'Last 7 days'|xl},
+            {id: 'next7', label: 'Next 7 days'|xl},
+            {id: 'thisMonth', label: 'This month'|xl},
+            {id: 'lastMonth', label: 'Last month'|xl},
+            {id: 'nextMonth', label: 'Next month'|xl}
+        ], '', {search: false}) }}
         {% endif %}
     </div>
     <div class="flb-toolbar-right">
