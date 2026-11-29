@@ -60,7 +60,7 @@ function calendar_arrived($form_pid)
     if ($appt['pc_recurrtype'] == 0) {
         sqlStatement("UPDATE openemr_postcalendar_events SET pc_apptstatus = '@' WHERE pc_eid = ?", [$appt['pc_eid']]);
     } else {
-        update_event($appt['pc_eid']);
+        update_event($appt['pc_eid'], $now);
     }
     // No encounter (no patient UUID, or the insert failed): stop before a payment is recorded against 0.
     if (!$enc) {
@@ -223,8 +223,8 @@ function todaysEncounter($patient_id, $reason = '')
     return $encounter;
 }
 //===============================================================================
-// get the original event's repeat specs
-function update_event($eid): void
+// get the original event's repeat specs; $day is the day calendar_arrived() chose the appointment for
+function update_event($eid, \DateTimeImmutable $day): void
 {
     $origEventRes = sqlStatement("SELECT * FROM openemr_postcalendar_events WHERE pc_eid = ?", [$eid]);
     $origEvent = sqlFetchArray($origEventRes);
@@ -232,7 +232,7 @@ function update_event($eid): void
     $duration = $origEvent['pc_duration'];
     $starttime = $origEvent['pc_startTime'];
     $endtime = $origEvent['pc_endTime'];
-    $selected_date = date("Ymd");
+    $selected_date = $day->format("Ymd");
     if ($oldRecurrspec['exdate'] != "") {
         $oldRecurrspec['exdate'] .= "," . $selected_date;
     } else {
@@ -259,7 +259,7 @@ function update_event($eid): void
                             "event_postal" => ""
                         ];
         $locationspec = serialize($locationspecs);
-        $args['event_date'] = date('Y-m-d');
+        $args['event_date'] = $day->format('Y-m-d');
         $args['duration'] = $duration;
     // this event is forced to NOT REPEAT
         $args['form_repeat'] = "0";
