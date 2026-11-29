@@ -8,6 +8,11 @@
  * focus. It stays open while the pointer is over the box, so its buttons can be clicked. From
  * the keyboard, Tab moves into the box and out of it again; Escape closes it.
  *
+ * A patient's single (non-repeating) appointment also gets a Reschedule menu: R/S 1 week,
+ * 2 weeks, 4 weeks, 2 months, each with the date it leads to, and R/S other, which shows a date
+ * picker. A choice asks once ("Move to ...?") before it moves the appointment. While the menu
+ * is open the box stays put: it closes on Escape, a click elsewhere, or after the move.
+ *
  * Values are set as text, never as HTML.
  *
  * @package   OpenEMR
@@ -17,7 +22,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-/* exported pcHoverCardData, pcBuildHoverCard, pcPlaceHoverCard, pcSetUpHoverCards */
+/* exported pcHoverCardData, pcBuildHoverCard, pcBuildReschedule, pcPlaceHoverCard, pcSetUpHoverCards */
 
 // The order of a box's lines, by field key. A field with no label is shown as a note.
 var PC_HOVER_FIELDS = [
@@ -99,7 +104,115 @@ function pcBuildHoverCard(card, data, config) {
     } else if (data.kind === 'group' && data.gid > 0) {
         addButton('group', text.openGroup || 'Open group', false);
     }
+    if (data.reschedule && config.reschedule) {
+        addButton('reschedule', text.reschedule || 'Reschedule', false);
+        var toggle = actions.lastChild;
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.setAttribute('aria-controls', 'pc_hover_reschedule');
+    }
     card.appendChild(actions);
+}
+
+/**
+ * Fills the box's reschedule panel for one step:
+ *   {view: 'menu'}: the preset dates and R/S other;
+ *   {view: 'picker'}: a date picker (config.datePicker, else the browser's date field), opened
+ *     on the appointment's month;
+ *   {view: 'confirm', date, dateText}: "Move to ...?" with Move and Back;
+ *   {view: 'saving', ...}: the same, while the move is saved;
+ *   {view: 'error', message}: why it didn't move, with Back.
+ * onPick(date, dateText) is called when a date is picked.
+ */
+function pcBuildReschedule(panel, offer, step, config, onPick) {
+    var doc = panel.ownerDocument;
+    var text = config.text || {};
+    panel.textContent = '';
+
+    var addButton = function (parent, action, label, primary) {
+        var button = doc.createElement('button');
+        button.type = 'button';
+        button.className = 'btn btn-sm ' + (primary ? 'btn-primary' : 'btn-secondary');
+        button.setAttribute('data-pc-hover-action', action);
+        button.textContent = label;
+        parent.appendChild(button);
+        return button;
+    };
+    var addMessage = function (message, className) {
+        var line = doc.createElement('div');
+        line.className = className;
+        line.textContent = message;
+        panel.appendChild(line);
+    };
+    var addRow = function () {
+        var row = doc.createElement('div');
+        row.className = 'pc-hover-reschedule-actions';
+        panel.appendChild(row);
+        return row;
+    };
+
+    if (step.view === 'menu') {
+        var menu = doc.createElement('div');
+        menu.className = 'pc-hover-reschedule-menu';
+        menu.setAttribute('role', 'group');
+        menu.setAttribute('aria-label', text.reschedule || 'Reschedule');
+        (offer.options || []).forEach(function (option) {
+            var button = addButton(menu, 'rs-option', '', false);
+            button.className = 'btn btn-sm btn-light pc-hover-reschedule-option';
+            button.setAttribute('data-date', option.date);
+            button.setAttribute('data-date-text', option.dateText);
+            var label = doc.createElement('span');
+            label.textContent = option.label;
+            var date = doc.createElement('span');
+            date.className = 'pc-hover-reschedule-date';
+            date.textContent = option.dateText;
+            button.appendChild(label);
+            button.appendChild(date);
+        });
+        var other = addButton(menu, 'rs-other', text.rescheduleOther || 'R/S other', false);
+        other.className = 'btn btn-sm btn-light pc-hover-reschedule-option';
+        panel.appendChild(menu);
+        return;
+    }
+
+    if (step.view === 'picker') {
+        var holder = doc.createElement('div');
+        holder.className = 'pc-hover-reschedule-picker';
+        panel.appendChild(holder);
+        if (config.datePicker) {
+            config.datePicker(holder, onPick, offer.from);
+        } else {
+            var input = doc.createElement('input');
+            input.type = 'date';
+            input.className = 'form-control form-control-sm';
+            input.setAttribute('aria-label', text.pickDate || 'Pick a date');
+            input.value = offer.from;
+            input.addEventListener('change', function () {
+                if (/^\d{4}-\d{2}-\d{2}$/.test(input.value)) {
+                    onPick(input.value, input.value);
+                }
+            });
+            holder.appendChild(input);
+        }
+        addButton(addRow(), 'rs-back', text.back || 'Back', false);
+        return;
+    }
+
+    if (step.view === 'error') {
+        addMessage(step.message, 'pc-hover-reschedule-error');
+        addButton(addRow(), 'rs-back', text.back || 'Back', false);
+        return;
+    }
+
+    // confirm or saving
+    var question = (text.moveTo || 'Move to %s?').replace('%s', step.dateText);
+    addMessage(step.view === 'saving' ? (text.moving || 'Moving...') : question, 'pc-hover-reschedule-question');
+    var row = addRow();
+    var move = addButton(row, 'rs-move', text.move || 'Move', true);
+    var back = addButton(row, 'rs-back', text.back || 'Back', false);
+    if (step.view === 'saving') {
+        move.disabled = true;
+        back.disabled = true;
+    }
 }
 
 /**
@@ -142,8 +255,14 @@ function pcPlaceHoverCard(card, rect, pointer) {
  *
  * config: {
  *   labels: field labels by key (see PC_HOVER_FIELDS); a field with none is a note,
- *   text: {edit, openPatient, openGroup, details},
+ *   text: {edit, openPatient, openGroup, details, reschedule, rescheduleOther, pickDate, moveTo,
+ *          move, moving, back, failed: {reason: message, ...}, failedOther},
  *   edit(element), openPatient(pid), openGroup(gid): what the buttons do,
+ *   reschedule({eid, from, to}): saves a move; returns a promise of {saved, reason}. Without it
+ *     there is no Reschedule button,
+ *   rescheduled(): after a move (the calendar reloads),
+ *   datePicker(container, onPick(date, dateText), from): puts a date picker in the container,
+ *     opened on the month of from (Y-m-d),
  *   delay: ms the pointer rests before the box opens (default 300),
  *   hideDelay: ms before it closes once the pointer leaves (default 200)
  * }
@@ -181,6 +300,7 @@ function pcSetUpHoverCards(root, config) {
     var quiet = null;       // focus going back to this element doesn't open its box again
     var showTimer = null;
     var hideTimer = null;
+    var rescheduling = null; // the reschedule panel's step while it is open; the box stays put
 
     var clearTimers = function () {
         view.clearTimeout(showTimer);
@@ -199,6 +319,7 @@ function pcSetUpHoverCards(root, config) {
         card.hidden = true;
         current = null;
         opener = null;
+        rescheduling = null;
     };
 
     var show = function (element, pointer, focused) {
@@ -226,11 +347,23 @@ function pcSetUpHoverCards(root, config) {
         hide();
     };
 
+    // True while keyboard focus is in the box or on the element that opened it.
+    var holdsFocus = function () {
+        var active = doc.activeElement;
+        return !!active && (card.contains(active) || (opener !== null && active === opener));
+    };
+
+    // Closes the box a moment after the pointer leaves, unless it holds keyboard focus by then.
     var hideSoon = function () {
         view.clearTimeout(showTimer);
         showTimer = null;
-        if (current && !hideTimer) {
-            hideTimer = view.setTimeout(hide, hideDelay);
+        if (current && !hideTimer && !rescheduling) {
+            hideTimer = view.setTimeout(function () {
+                hideTimer = null;
+                if (!holdsFocus()) {
+                    hide();
+                }
+            }, hideDelay);
         }
     };
 
@@ -262,7 +395,11 @@ function pcSetUpHoverCards(root, config) {
         view.clearTimeout(showTimer);
         var pointer = {x: e.clientX, y: e.clientY};
         showTimer = view.setTimeout(function () {
-            show(element, pointer, null);
+            // A box with keyboard focus in it, or its reschedule menu open, isn't replaced
+            // under the user's hands.
+            if (!rescheduling && !card.contains(doc.activeElement)) {
+                show(element, pointer, null);
+            }
         }, delay);
     });
 
@@ -382,15 +519,112 @@ function pcSetUpHoverCards(root, config) {
         card.addEventListener('keydown', onKeydown);
     }
 
+    // Shows a step of the reschedule panel, below the buttons, and moves focus into it.
+    var showReschedule = function (step) {
+        var data = current ? pcHoverCardData(current) : null;
+        if (!data || !data.reschedule) {
+            return;
+        }
+        view.clearTimeout(hideTimer);
+        hideTimer = null;
+        rescheduling = step;
+        var panel = card.querySelector('.pc-hover-reschedule');
+        if (!panel) {
+            panel = doc.createElement('div');
+            panel.className = 'pc-hover-reschedule';
+            panel.id = 'pc_hover_reschedule';
+            card.appendChild(panel);
+        }
+        pcBuildReschedule(panel, data.reschedule, step, config, function (date, dateText) {
+            showReschedule({view: 'confirm', date: date, dateText: dateText});
+        });
+        var toggle = card.querySelector('[data-pc-hover-action="reschedule"]');
+        if (toggle) {
+            toggle.setAttribute('aria-expanded', 'true');
+        }
+        var first = panel.querySelector('button:not([disabled]), input');
+        if (first && step.view !== 'saving') {
+            first.focus();
+        }
+    };
+
+    var closeReschedule = function () {
+        rescheduling = null;
+        var panel = card.querySelector('.pc-hover-reschedule');
+        if (panel) {
+            panel.remove();
+        }
+        var toggle = card.querySelector('[data-pc-hover-action="reschedule"]');
+        if (toggle) {
+            toggle.setAttribute('aria-expanded', 'false');
+            toggle.focus();
+        }
+    };
+
+    var failureMessage = function (reason) {
+        var text = config.text || {};
+        var failed = text.failed || {};
+        return failed[reason] || text.failedOther || 'The appointment was not moved.';
+    };
+
+    var saveReschedule = function () {
+        var data = current ? pcHoverCardData(current) : null;
+        var step = rescheduling;
+        if (!data || !data.reschedule || !step || step.view !== 'confirm') {
+            return;
+        }
+        showReschedule({view: 'saving', date: step.date, dateText: step.dateText});
+        // An error thrown by the save, not only a rejected promise, ends in the message.
+        new Promise(function (resolve) {
+            resolve(config.reschedule({eid: data.reschedule.eid, from: data.reschedule.from, to: step.date}));
+        })
+            .then(function (result) {
+                if (result && result.saved) {
+                    close();
+                    if (config.rescheduled) {
+                        config.rescheduled();
+                    }
+                    return;
+                }
+                showReschedule({view: 'error', message: failureMessage(result && result.reason)});
+            }, function () {
+                showReschedule({view: 'error', message: failureMessage('')});
+            });
+    };
+
     card.addEventListener('click', function (e) {
         var button = e.target.closest ? e.target.closest('[data-pc-hover-action]') : null;
         if (!button || !current) {
             return;
         }
+        var action = button.getAttribute('data-pc-hover-action');
+        if (action === 'reschedule') {
+            if (rescheduling) {
+                closeReschedule();
+            } else {
+                showReschedule({view: 'menu'});
+            }
+            return;
+        }
+        if (action === 'rs-option') {
+            showReschedule({view: 'confirm', date: button.getAttribute('data-date'), dateText: button.getAttribute('data-date-text')});
+            return;
+        }
+        if (action === 'rs-other') {
+            showReschedule({view: 'picker'});
+            return;
+        }
+        if (action === 'rs-back') {
+            showReschedule({view: 'menu'});
+            return;
+        }
+        if (action === 'rs-move') {
+            saveReschedule();
+            return;
+        }
         var element = current;
         var data = pcHoverCardData(element) || {};
         close();
-        var action = button.getAttribute('data-pc-hover-action');
         if (action === 'edit' && config.edit) {
             config.edit(element);
         } else if (action === 'patient' && config.openPatient) {
@@ -400,15 +634,15 @@ function pcSetUpHoverCards(root, config) {
         }
     });
 
-    // A click elsewhere, or scrolling the calendar, closes the box; it is placed in the window
-    // and would no longer sit by its element.
+    // A click elsewhere, or scrolling the calendar, closes the box (it is placed in the window
+    // and would no longer sit by its element) and cancels one waiting to open.
     doc.addEventListener('mousedown', function (e) {
-        if (current && !card.contains(e.target)) {
+        if (!card.contains(e.target)) {
             close();
         }
     }, true);
     doc.addEventListener('scroll', function (e) {
-        if (current && !card.contains(e.target)) {
+        if (!card.contains(e.target)) {
             close();
         }
     }, true);

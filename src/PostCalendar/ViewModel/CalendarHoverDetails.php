@@ -5,7 +5,8 @@
  *
  * Adds to the calendar's events what their hover boxes show and the calendar's own query does
  * not load: the patient's phones and the Flow Board room. Two queries for the whole view, one by
- * appointment and one by patient, rather than one per event.
+ * appointment and one by patient, rather than one per event. An event the viewer may only see as
+ * busy (busy_only) gets neither.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -18,15 +19,16 @@ declare(strict_types=1);
 
 namespace OpenEMR\PostCalendar\ViewModel;
 
+use Closure;
 use OpenEMR\Common\Database\QueryUtils;
 
-final class CalendarHoverDetails
+final readonly class CalendarHoverDetails
 {
-    /** @var callable(string, list<int>): list<array<mixed>> */
-    private $fetchRecords;
+    /** @var Closure(string, list<int>): list<array<mixed>> */
+    private Closure $fetchRecords;
 
-    /** @var callable(string): string */
-    private $translate;
+    /** @var Closure(string): string */
+    private Closure $translate;
 
     /**
      * @param callable(string, list<int>): list<array<mixed>>|null $fetchRecords runs a query with its binds
@@ -34,9 +36,10 @@ final class CalendarHoverDetails
      */
     public function __construct(?callable $fetchRecords = null, ?callable $translate = null)
     {
-        $this->fetchRecords = $fetchRecords
-            ?? static fn(string $sql, array $binds): array => QueryUtils::fetchRecords($sql, $binds);
-        $this->translate = $translate ?? xl_list_label(...);
+        $this->fetchRecords = $fetchRecords === null
+            ? static fn(string $sql, array $binds): array => QueryUtils::fetchRecords($sql, $binds)
+            : $fetchRecords(...);
+        $this->translate = $translate === null ? xl_list_label(...) : $translate(...);
     }
 
     /**
@@ -51,6 +54,9 @@ final class CalendarHoverDetails
         $patientIds = [];
         foreach ($eventsByDate as $events) {
             foreach ($events as $event) {
+                if (self::isBusyOnly($event)) {
+                    continue;
+                }
                 $eventId = self::positiveInt($event['eid'] ?? null);
                 if ($eventId !== null) {
                     $eventIds[$eventId] = $eventId;
@@ -70,6 +76,9 @@ final class CalendarHoverDetails
 
         foreach ($eventsByDate as $date => $events) {
             foreach ($events as $index => $event) {
+                if (self::isBusyOnly($event)) {
+                    continue;
+                }
                 $eventId = self::positiveInt($event['eid'] ?? null);
                 if ($eventId !== null && isset($rooms[$eventId])) {
                     $event['hover_room'] = $rooms[$eventId];
@@ -138,6 +147,14 @@ final class CalendarHoverDetails
             ];
         }
         return $phones;
+    }
+
+    /**
+     * @param array<string, mixed> $event
+     */
+    private static function isBusyOnly(array $event): bool
+    {
+        return ($event['busy_only'] ?? false) === true;
     }
 
     /**

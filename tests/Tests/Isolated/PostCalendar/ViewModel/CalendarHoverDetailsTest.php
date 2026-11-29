@@ -64,6 +64,19 @@ final class CalendarHoverDetailsTest extends TestCase
         ], $result);
     }
 
+    public function testABusyOnlyEventGetsNoPhones(): void
+    {
+        $queries = 0;
+        $details = new CalendarHoverDetails(static function () use (&$queries): array {
+            $queries++;
+            return [['pid' => '12', 'phone_cell' => '555-0101', 'phone_home' => '']];
+        });
+
+        $busy = ['eid' => '60', 'pid' => '12', 'busy_only' => true];
+        $this->assertSame(['2026-03-09' => [$busy]], $details->attach(['2026-03-09' => [$busy]]));
+        $this->assertSame(0, $queries);
+    }
+
     public function testNoEventsRunNoQueries(): void
     {
         $details = new CalendarHoverDetails(static function (): array {

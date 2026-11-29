@@ -18,7 +18,13 @@
 
 require_once("../../globals.php");
 
+use OpenEMR\Appointment\Reschedule\AppointmentReschedule;
+use OpenEMR\Appointment\Reschedule\LegacyRescheduleStore;
+use OpenEMR\Appointment\Reschedule\RescheduleEndpoint;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -26,6 +32,19 @@ use OpenEMR\Core\OEGlobalsBag;
 require_once 'includes/pnAPI.php';
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
+
+// A move from the hover box's reschedule menu (library/js/calendarHoverCard.js).
+if (CurrentRequest::get()->request->has('pc_reschedule')) {
+    if (!AclMain::aclCheckCore('patients', 'appt', '', ['write', 'wsome'])) {
+        AccessDeniedHelper::deny('Calendar reschedule: patients/appt write required');
+    }
+    $rescheduleUser = $session->get('authUserID');
+    (new RescheduleEndpoint(
+        new AppointmentReschedule(new LegacyRescheduleStore(is_scalar($rescheduleUser) ? (string) $rescheduleUser : '')),
+        static fn(string $token): bool => CsrfUtils::verifyCsrfToken($token, $session)
+    ))->respond(CurrentRequest::get())->send();
+    exit();
+}
 
 // these will be used in below SessionUtil::setSession to set applicable session variables
 $sessionSetArray = [];

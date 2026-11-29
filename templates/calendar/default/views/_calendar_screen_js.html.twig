@@ -101,6 +101,10 @@
 </script>
 <script src="{{ webroot }}/library/js/calendarVisitList.js?v={{ assetVersion|attr_url }}"></script>
 <script src="{{ webroot }}/library/js/calendarHoverCard.js?v={{ assetVersion|attr_url }}"></script>
+{# The hover box's R/S other date picker. #}
+<link rel="stylesheet" href="{{ assets_dir }}/jquery-datetimepicker/build/jquery.datetimepicker.min.css?v={{ assetVersion|attr_url }}">
+<script src="{{ assets_dir }}/jquery-datetimepicker/build/jquery.datetimepicker.full.min.js?v={{ assetVersion|attr_url }}"></script>
+<script src="{{ webroot }}/library/js/xl/jquery-datetimepicker-2-5-4-translated.js?v={{ assetVersion|attr_url }}"></script>
 <script>
     {# Server-supplied values are extracted to JS vars here so each is
        single-escaped for the JS-string context via |js_escape (text)
@@ -201,7 +205,23 @@
                 edit: {{ 'Edit appointment'|xlj }},
                 openPatient: {{ 'Open patient'|xlj }},
                 openGroup: {{ 'Open group'|xlj }},
-                details: {{ 'Appointment details'|xlj }}
+                details: {{ 'Appointment details'|xlj }},
+                reschedule: {{ 'Reschedule'|xlj }},
+                rescheduleOther: {{ 'R/S other'|xlj }},
+                pickDate: {{ 'Pick a date'|xlj }},
+                moveTo: {{ 'Move to %s?'|xlj }},
+                move: {{ 'Move'|xlj }},
+                moving: {{ 'Moving...'|xlj }},
+                back: {{ 'Back'|xlj }},
+                failed: {
+                    changed: {{ 'Someone else changed this appointment. Reload the calendar and try again.'|xlj }},
+                    not_found: {{ 'This appointment no longer exists.'|xlj }},
+                    repeating: {{ 'A repeating appointment is moved from the appointment dialog.'|xlj }},
+                    multiple_providers: {{ 'An appointment with several providers is moved from the appointment dialog.'|xlj }},
+                    same_date: {{ 'The appointment is already on that date.'|xlj }},
+                    csrf: {{ 'Your session may have expired. Reload the calendar and try again.'|xlj }}
+                },
+                failedOther: {{ 'The appointment was not moved.'|xlj }}
             },
             edit: function (element) {
                 if (element.classList.contains('visit-list-entry')) {
@@ -211,7 +231,44 @@
                 }
             },
             openPatient: goPid,
-            openGroup: goGid
+            openGroup: goGid,
+            // Moves the appointment to another date (index.php answers {saved, reason}).
+            reschedule: function (move) {
+                top.restoreSession();
+                return fetch({{ (webroot ~ '/interface/main/calendar/index.php')|js_escape }}, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    body: new URLSearchParams({
+                        pc_reschedule: '1',
+                        eid: String(move.eid),
+                        from: move.from,
+                        to: move.to,
+                        csrf_token_form: top.csrf_token_js
+                    })
+                }).then(function (response) {
+                    return response.json().catch(function () { return {saved: false, reason: ''}; });
+                });
+            },
+            rescheduled: refreshme,
+            datePicker: typeof datetimepickerTranslated === 'function' && $.fn.datetimepicker ? function (container, onPick, from) {
+                var weekdays = [{{ 'Sun'|xlj }}, {{ 'Mon'|xlj }}, {{ 'Tue'|xlj }}, {{ 'Wed'|xlj }}, {{ 'Thu'|xlj }}, {{ 'Fri'|xlj }}, {{ 'Sat'|xlj }}];
+                var input = document.createElement('input');
+                input.type = 'text';
+                input.setAttribute('aria-label', {{ 'Pick a date'|xlj }});
+                container.appendChild(input);
+                datetimepickerTranslated(input, {
+                    timepicker: false,
+                    showSeconds: false,
+                    formatInput: true,
+                    inline: true,
+                    startDate: new Date(from.slice(0, 4), Number(from.slice(5, 7)) - 1, from.slice(8, 10)),
+                    onSelectDate: function (date, $input) {
+                        var ymd = date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0')
+                            + '-' + String(date.getDate()).padStart(2, '0');
+                        onPick(ymd, weekdays[date.getDay()] + ' ' + $input.val());
+                    }
+                });
+            } : null
         });
         $(".event").mouseover(function() { $(this).toggleClass("event_highlight"); });
         $(".event").mouseout(function() { $(this).toggleClass("event_highlight"); });

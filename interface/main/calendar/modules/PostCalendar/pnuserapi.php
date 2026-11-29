@@ -993,6 +993,7 @@ function &postcalendar_userapi_pcQueryEventsFA($args): array
         // is this a public event to be shown as busy?
         if ($tmp['sharing'] == SHARING_BUSY && $cuserid != $userid) {
               // make it not display any information
+              $events[$i]['busy_only']   = true; // the hover box shows no patient details
               $events[$i]['title']       = _USER_BUSY_TITLE;
               $events[$i]['hometext']    = _USER_BUSY_MESSAGE;
               $events[$i]['desc']        = _USER_BUSY_MESSAGE;
@@ -1367,6 +1368,7 @@ function &postcalendar_userapi_pcQueryEvents($args): array
         // is this a public event to be shown as busy?
         if ($tmp['sharing'] == SHARING_BUSY && $cuserid != $userid) {
               // make it not display any information
+              $events[$i]['busy_only']   = true; // the hover box shows no patient details
               $events[$i]['title']       = _USER_BUSY_TITLE;
               $events[$i]['hometext']    = _USER_BUSY_MESSAGE;
               $events[$i]['desc']        = _USER_BUSY_MESSAGE;

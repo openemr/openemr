@@ -1,0 +1,39 @@
+<?php
+
+/**
+ * RescheduleStore
+ *
+ * Where AppointmentReschedule reads an appointment and writes its new date.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    David Eschelbacher <psoas@tampabay.rr.com>
+ * @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Appointment\Reschedule;
+
+use DateTimeImmutable;
+
+interface RescheduleStore
+{
+    public function find(int $eventId): ?RescheduleAppointment;
+
+    /**
+     * Move a single, non-repeating appointment from one date to another, keeping its time,
+     * provider and everything else. False when it was no longer on $from, or had become
+     * repeating, so nothing changed.
+     */
+    public function moveDate(int $eventId, DateTimeImmutable $from, DateTimeImmutable $to): bool;
+
+    /**
+     * Move a Visit List patient to another date: it joins the list of its provider's Visit
+     * List block on the new date (last, at the block's start), keeping its Stop #, and the list
+     * it left closes the gap. With no block that day it keeps its time, on no list. False when
+     * it was no longer on $from, so nothing changed.
+     */
+    public function moveVisitListPatient(int $eventId, DateTimeImmutable $from, DateTimeImmutable $to, ?int $stop): bool;
+}

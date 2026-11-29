@@ -136,7 +136,7 @@ final readonly class VisitListDayColumn
                     $entryEvent,
                     $eventDateYmd,
                     $statuses,
-                    $hoverCards->forVisitListPatient($entryEvent, $entry, $title . ' ' . $timeLabel)
+                    $hoverCards->forVisitListPatient($entryEvent, $entry, $title . ' ' . $timeLabel, $eventDate)
                 );
                 $shownEntryEids[$entry->eventId] = true;
             }
@@ -150,7 +150,7 @@ final readonly class VisitListDayColumn
                 'startMinute' => $block->start->format('i'),
                 'count' => count($rows),
                 'rows' => $rows,
-                'hover' => $hoverCards->forVisitListBlock($blockEvent, $title, $timeLabel, count($rows)),
+                'hover' => $hoverCards->forVisitListBlock($blockEvent, $title, $timeLabel, count($rows), $eventDate),
             ];
         }
 

@@ -184,6 +184,9 @@
 </script>
 <script src="/library/js/calendarVisitList.js?v=82"></script>
 <script src="/library/js/calendarHoverCard.js?v=82"></script>
+<link rel="stylesheet" href="/jquery-datetimepicker/build/jquery.datetimepicker.min.css?v=82">
+<script src="/jquery-datetimepicker/build/jquery.datetimepicker.full.min.js?v=82"></script>
+<script src="/library/js/xl/jquery-datetimepicker-2-5-4-translated.js?v=82"></script>
 <script>
         var tsHeight="20px";
     var tsHeightNum=20;
@@ -278,7 +281,23 @@
                 edit: "Edit appointment",
                 openPatient: "Open patient",
                 openGroup: "Open group",
-                details: "Appointment details"
+                details: "Appointment details",
+                reschedule: "Reschedule",
+                rescheduleOther: "R\/S other",
+                pickDate: "Pick a date",
+                moveTo: "Move to %s?",
+                move: "Move",
+                moving: "Moving...",
+                back: "Back",
+                failed: {
+                    changed: "Someone else changed this appointment. Reload the calendar and try again.",
+                    not_found: "This appointment no longer exists.",
+                    repeating: "A repeating appointment is moved from the appointment dialog.",
+                    multiple_providers: "An appointment with several providers is moved from the appointment dialog.",
+                    same_date: "The appointment is already on that date.",
+                    csrf: "Your session may have expired. Reload the calendar and try again."
+                },
+                failedOther: "The appointment was not moved."
             },
             edit: function (element) {
                 if (element.classList.contains('visit-list-entry')) {
@@ -288,7 +307,44 @@
                 }
             },
             openPatient: goPid,
-            openGroup: goGid
+            openGroup: goGid,
+            // Moves the appointment to another date (index.php answers {saved, reason}).
+            reschedule: function (move) {
+                top.restoreSession();
+                return fetch("\/interface\/main\/calendar\/index.php", {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    body: new URLSearchParams({
+                        pc_reschedule: '1',
+                        eid: String(move.eid),
+                        from: move.from,
+                        to: move.to,
+                        csrf_token_form: top.csrf_token_js
+                    })
+                }).then(function (response) {
+                    return response.json().catch(function () { return {saved: false, reason: ''}; });
+                });
+            },
+            rescheduled: refreshme,
+            datePicker: typeof datetimepickerTranslated === 'function' && $.fn.datetimepicker ? function (container, onPick, from) {
+                var weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+                var input = document.createElement('input');
+                input.type = 'text';
+                input.setAttribute('aria-label', "Pick a date");
+                container.appendChild(input);
+                datetimepickerTranslated(input, {
+                    timepicker: false,
+                    showSeconds: false,
+                    formatInput: true,
+                    inline: true,
+                    startDate: new Date(from.slice(0, 4), Number(from.slice(5, 7)) - 1, from.slice(8, 10)),
+                    onSelectDate: function (date, $input) {
+                        var ymd = date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0')
+                            + '-' + String(date.getDate()).padStart(2, '0');
+                        onPick(ymd, weekdays[date.getDay()] + ' ' + $input.val());
+                    }
+                });
+            } : null
         });
         $(".event").mouseover(function() { $(this).toggleClass("event_highlight"); });
         $(".event").mouseout(function() { $(this).toggleClass("event_highlight"); });

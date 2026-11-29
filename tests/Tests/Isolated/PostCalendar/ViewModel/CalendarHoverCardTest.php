@@ -29,6 +29,9 @@ use PHPUnit\Framework\TestCase;
 #[Group('postcalendar')]
 final class CalendarHoverCardTest extends TestCase
 {
+    /** The date the tests show their events on; the appointment's series starts a week earlier. */
+    private const SHOWN = '2026-03-09';
+
     private const STATUSES = [
         '@' => ['title' => '@ Arrived', 'color' => '#FF2414'],
         '-' => ['title' => '- None', 'color' => '#FEFDCF'],
@@ -67,7 +70,7 @@ final class CalendarHoverCardTest extends TestCase
             'patient_address' => '1 Main St, ',
             'provider_name' => 'Alex Rivera',
             'facility_row' => ['id' => 3, 'name' => 'Main Clinic'],
-            'tooltip_date_prefix' => 'Monday, March 9, 2026',
+            'eventDate' => '2026-03-02',
             'startTime' => '13:30:00',
             'duration' => '1800',
             'apptstatus' => '@',
@@ -79,16 +82,21 @@ final class CalendarHoverCardTest extends TestCase
         ];
     }
 
+    private static function shownDate(): string
+    {
+        return dateformat((new DateTimeImmutable('2026-03-09'))->getTimestamp(), true);
+    }
+
     public function testAPatientAppointmentShowsItsDetailsAsPlainText(): void
     {
-        $card = (new CalendarHoverCard(self::STATUSES, false))->forEvent(self::appointment());
+        $card = (new CalendarHoverCard(self::STATUSES, false))->forEvent(self::appointment(), self::SHOWN);
 
         $this->assertSame('patient', $card['kind']);
         $this->assertSame('Park, Sam', $card['heading']);
         $this->assertSame(12, $card['pid']);
         $this->assertSame(0, $card['gid']);
         $this->assertSame([
-            'date' => 'Monday, March 9, 2026',
+            'date' => self::shownDate(),
             'time' => '13:30–14:00',
             'provider' => 'Alex Rivera',
             'facility' => 'Main Clinic',
@@ -124,7 +132,7 @@ final class CalendarHoverCardTest extends TestCase
     #[DataProvider('timeProvider')]
     public function testTheTimeIsTheStartAndEnd(array $changes, bool $twelveHour, string $expected): void
     {
-        $card = (new CalendarHoverCard(self::STATUSES, $twelveHour))->forEvent(self::appointment($changes));
+        $card = (new CalendarHoverCard(self::STATUSES, $twelveHour))->forEvent(self::appointment($changes), self::SHOWN);
 
         $this->assertSame($expected, $card['fields']['time'] ?? '');
     }
@@ -133,13 +141,13 @@ final class CalendarHoverCardTest extends TestCase
     {
         $cards = new CalendarHoverCard(self::STATUSES, false);
 
-        $this->assertArrayNotHasKey('status', $cards->forEvent(self::appointment(['apptstatus' => '-']))['fields']);
-        $this->assertSame('x', $cards->forEvent(self::appointment(['apptstatus' => 'x']))['fields']['status'] ?? null);
+        $this->assertArrayNotHasKey('status', $cards->forEvent(self::appointment(['apptstatus' => '-']), self::SHOWN)['fields']);
+        $this->assertSame('x', $cards->forEvent(self::appointment(['apptstatus' => 'x']), self::SHOWN)['fields']['status'] ?? null);
     }
 
     public function testARepeatingAppointmentSaysSo(): void
     {
-        $card = (new CalendarHoverCard(self::STATUSES, false))->forEvent(self::appointment(['recurrtype' => '1']));
+        $card = (new CalendarHoverCard(self::STATUSES, false))->forEvent(self::appointment(['recurrtype' => '1']), self::SHOWN);
 
         $this->assertSame('Repeating appointment', $card['fields']['repeats'] ?? null);
     }
@@ -147,7 +155,8 @@ final class CalendarHoverCardTest extends TestCase
     public function testAGroupSessionShowsTheGroupNotAPatient(): void
     {
         $card = (new CalendarHoverCard(self::STATUSES, false))->forEvent(
-            self::appointment(['gid' => '5', 'group_name' => 'Tuesday Group', 'pid' => '0'])
+            self::appointment(['gid' => '5', 'group_name' => 'Tuesday Group', 'pid' => '0']),
+            self::SHOWN
         );
 
         $this->assertSame('group', $card['kind']);
@@ -161,22 +170,44 @@ final class CalendarHoverCardTest extends TestCase
     public function testAnEventWithoutAPatientIsHeadedByItsCategory(): void
     {
         $cards = new CalendarHoverCard(self::STATUSES, false);
-        $lunch = $cards->forEvent(['eid' => '70', 'catid' => '8', 'catname' => 'Lunch', 'title' => 'Lunch break', 'pid' => '0', 'startTime' => '12:00:00', 'duration' => '3600']);
-        $closed = $cards->forEvent(['eid' => '71', 'catid' => '7', 'catname' => 'Closed', 'title' => 'Staff meeting', 'startTime' => '08:00:00']);
+        $lunch = $cards->forEvent(['eid' => '70', 'catid' => '8', 'catname' => 'Lunch', 'title' => 'Lunch break', 'pid' => '0', 'startTime' => '12:00:00', 'duration' => '3600'], self::SHOWN);
+        $closed = $cards->forEvent(['eid' => '71', 'catid' => '7', 'catname' => 'Closed', 'title' => 'Staff &amp; family', 'startTime' => '08:00:00'], self::SHOWN);
 
         $this->assertSame('event', $lunch['kind']);
         $this->assertSame('Lunch', $lunch['heading']);
-        $this->assertSame(['time' => '12:00–13:00'], $lunch['fields']);
-        $this->assertSame('Staff meeting', $closed['heading']);
+        $this->assertSame(['date' => self::shownDate(), 'time' => '12:00–13:00'], $lunch['fields']);
+        $this->assertSame('Staff & family', $closed['heading']);
     }
 
-    public function testTheDateComesFromTheEventDateWhenNotGiven(): void
+    public function testARepeatingAppointmentShowsTheDateItIsShownOn(): void
     {
         $card = (new CalendarHoverCard(self::STATUSES, false))->forEvent(
-            self::appointment(['tooltip_date_prefix' => null, 'eventDate' => '2026-03-09'])
+            self::appointment(['recurrtype' => '1', 'eventDate' => '2026-03-02']),
+            self::SHOWN
         );
 
-        $this->assertStringContainsString('2026', $card['fields']['date'] ?? '');
+        $this->assertSame(self::shownDate(), $card['fields']['date'] ?? null);
+    }
+
+    public function testABusyOnlyEventShowsNothingAboutItsPatient(): void
+    {
+        $card = (new CalendarHoverCard(self::STATUSES, false))->forEvent(
+            self::appointment(['busy_only' => true, 'title' => 'Busy', 'hometext' => 'I am busy']),
+            self::SHOWN
+        );
+
+        $this->assertSame([
+            'kind' => 'event',
+            'heading' => 'Busy',
+            'pid' => 0,
+            'gid' => 0,
+            'fields' => [
+                'date' => self::shownDate(),
+                'time' => '13:30–14:00',
+                'provider' => 'Alex Rivera',
+                'facility' => 'Main Clinic',
+            ],
+        ], $card);
     }
 
     public function testAVisitListPatientShowsItsListAndPlaceInsteadOfATime(): void
@@ -185,7 +216,8 @@ final class CalendarHoverCardTest extends TestCase
         $card = (new CalendarHoverCard(self::STATUSES, false))->forVisitListPatient(
             self::appointment(['patient_name' => 'Hollis, Margaret', 'duration' => '0']),
             $entry,
-            'Visit List 09:00–12:00'
+            'Visit List 09:00–12:00',
+            self::SHOWN
         );
 
         $this->assertSame('patient', $card['kind']);
@@ -200,7 +232,7 @@ final class CalendarHoverCardTest extends TestCase
     public function testAVisitListPatientWithoutANumberOrStop(): void
     {
         $entry = new VisitListEntry(42, 542, 7, new DateTimeImmutable('2026-03-09 09:00'), null, null);
-        $card = (new CalendarHoverCard(self::STATUSES, false))->forVisitListPatient(self::appointment(), $entry, 'List');
+        $card = (new CalendarHoverCard(self::STATUSES, false))->forVisitListPatient(self::appointment(), $entry, 'List', self::SHOWN);
 
         $this->assertArrayNotHasKey('order', $card['fields']);
         $this->assertArrayNotHasKey('stop', $card['fields']);
@@ -209,10 +241,11 @@ final class CalendarHoverCardTest extends TestCase
     public function testAVisitListBlockShowsItsRangeAndPatientCount(): void
     {
         $card = (new CalendarHoverCard(self::STATUSES, false))->forVisitListBlock(
-            ['eid' => '40', 'provider_name' => 'Alex Rivera', 'pid' => '0', 'hometext' => '', 'eventDate' => 'not a date'],
+            ['eid' => '40', 'provider_name' => 'Alex Rivera', 'pid' => '0', 'hometext' => ''],
             'Home Visits',
             '09:00–12:00',
-            3
+            3,
+            'not a date'
         );
 
         $this->assertSame([
@@ -224,10 +257,46 @@ final class CalendarHoverCardTest extends TestCase
         ], $card);
     }
 
+    public function testAPatientAppointmentOffersTheRescheduleDatesFromTheDateItIsShownOn(): void
+    {
+        $card = (new CalendarHoverCard(self::STATUSES, false))->forEvent(self::appointment(), self::SHOWN);
+
+        $offer = $card['reschedule'] ?? null;
+        $this->assertNotNull($offer);
+        $this->assertSame(60, $offer['eid']);
+        $this->assertSame('2026-03-09', $offer['from']);
+        $this->assertSame(
+            ['R/S 1 week' => '2026-03-16', 'R/S 2 weeks' => '2026-03-23', 'R/S 4 weeks' => '2026-04-06', 'R/S 2 months' => '2026-05-09'],
+            array_column($offer['options'], 'date', 'label')
+        );
+        $shortDate = oeFormatShortDate('2026-03-16');
+        $this->assertIsString($shortDate);
+        $this->assertSame('Mon ' . $shortDate, $offer['options'][0]['dateText']);
+    }
+
+    public function testAVisitListPatientOffersReschedule(): void
+    {
+        $entry = new VisitListEntry(41, 541, 7, new DateTimeImmutable('2026-03-09 09:00'), 2, 1);
+        $card = (new CalendarHoverCard(self::STATUSES, false))->forVisitListPatient(self::appointment(), $entry, 'List', self::SHOWN);
+
+        $this->assertSame('2026-03-09', $card['reschedule']['from'] ?? null);
+    }
+
+    public function testOnlyASinglePatientAppointmentOffersReschedule(): void
+    {
+        $cards = new CalendarHoverCard(self::STATUSES, false);
+
+        $this->assertArrayNotHasKey('reschedule', $cards->forEvent(self::appointment(['recurrtype' => '1']), self::SHOWN));
+        $this->assertArrayNotHasKey('reschedule', $cards->forEvent(self::appointment(['gid' => '5', 'pid' => '0']), self::SHOWN));
+        $this->assertArrayNotHasKey('reschedule', $cards->forEvent(self::appointment(['busy_only' => true]), self::SHOWN));
+        $this->assertArrayNotHasKey('reschedule', $cards->forEvent(['eid' => '70', 'catid' => '8', 'pid' => '0'], self::SHOWN));
+    }
+
     public function testADateOfBirthAsStoredIsFormatted(): void
     {
         $card = (new CalendarHoverCard(self::STATUSES, false))->forEvent(
-            self::appointment(['patient_dob' => '1950-03-04', 'patient_age' => ''])
+            self::appointment(['patient_dob' => '1950-03-04', 'patient_age' => '']),
+            self::SHOWN
         );
 
         $this->assertSame(oeFormatShortDate('1950-03-04'), $card['fields']['born'] ?? null);

@@ -1,0 +1,64 @@
+<?php
+
+/**
+ * AppointmentReschedule
+ *
+ * Moves a patient's appointment to another date from the calendar's hover box (R/S 1 week,
+ * 2 weeks, 4 weeks, 2 months, or a date picked), keeping its time, provider, facility and
+ * everything else. A Visit List patient joins the list on the new date.
+ *
+ * Only what the box can move without asking anything: a single, non-repeating appointment of
+ * one patient with one provider. Anything else is refused, and the appointment dialog stays
+ * the way to change it.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    David Eschelbacher <psoas@tampabay.rr.com>
+ * @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Appointment\Reschedule;
+
+use DateTimeImmutable;
+
+final readonly class AppointmentReschedule
+{
+    public function __construct(private RescheduleStore $store)
+    {
+    }
+
+    /**
+     * @param DateTimeImmutable $from the date the calendar showed the appointment on
+     * @param DateTimeImmutable $to   the new date
+     */
+    public function move(int $eventId, DateTimeImmutable $from, DateTimeImmutable $to): RescheduleResult
+    {
+        $appointment = $this->store->find($eventId);
+        if ($appointment === null) {
+            return RescheduleResult::NotFound;
+        }
+        if ($appointment->patientId <= 0 || $appointment->groupId > 0) {
+            return RescheduleResult::NotAPatientAppointment;
+        }
+        if ($appointment->repeats) {
+            return RescheduleResult::Repeating;
+        }
+        if ($appointment->hasCopies) {
+            return RescheduleResult::MultipleProviders;
+        }
+        if ($appointment->date->format('Y-m-d') !== $from->format('Y-m-d')) {
+            return RescheduleResult::Changed;
+        }
+        if ($to->format('Y-m-d') === $from->format('Y-m-d')) {
+            return RescheduleResult::SameDate;
+        }
+
+        $moved = $appointment->onVisitList
+            ? $this->store->moveVisitListPatient($eventId, $from, $to, $appointment->visitStop)
+            : $this->store->moveDate($eventId, $from, $to);
+        return $moved ? RescheduleResult::Moved : RescheduleResult::Changed;
+    }
+}

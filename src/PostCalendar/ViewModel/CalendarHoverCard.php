@@ -24,16 +24,20 @@ declare(strict_types=1);
 namespace OpenEMR\PostCalendar\ViewModel;
 
 use DateTimeImmutable;
+use OpenEMR\Appointment\Reschedule\RescheduleInterval;
 use OpenEMR\Appointment\VisitList\VisitListEntry;
 
 /**
  * @phpstan-import-type AppointmentStatus from VisitListDayColumn
+ * @phpstan-type RescheduleOption array{label: string, date: string, dateText: string}
+ * @phpstan-type RescheduleOffer array{eid: int, from: string, options: list<RescheduleOption>}
  * @phpstan-type HoverCardData array{
  *     kind: 'patient'|'group'|'event'|'block',
  *     heading: string,
  *     pid: int,
  *     gid: int,
- *     fields: array<string, string>
+ *     fields: array<string, string>,
+ *     reschedule?: RescheduleOffer
  * }
  */
 final readonly class CalendarHoverCard
@@ -56,10 +60,15 @@ final readonly class CalendarHoverCard
     /**
      * The card of an event in the timed grid or a month cell.
      *
+     * An event the viewer may only see as busy (another user's, shared as busy) shows its time
+     * and provider and nothing about its patient.
+     *
      * @param array<string, mixed> $event the event as the calendar loads it
+     * @param string               $date  the date it is shown on (Y-m-d): a repeating event's
+     *                                    occurrence, not the date the series starts
      * @return HoverCardData
      */
-    public function forEvent(array $event): array
+    public function forEvent(array $event, string $date): array
     {
         $catid = self::int($event['catid'] ?? null);
         $pid = self::int($event['pid'] ?? null);
@@ -67,11 +76,21 @@ final readonly class CalendarHoverCard
         $category = self::string($event['catname'] ?? null);
 
         $fields = [
-            'date' => $this->date($event),
+            'date' => self::date($date),
             'time' => $this->time($event),
             'provider' => self::string($event['provider_name'] ?? null),
             'facility' => self::facility($event),
         ];
+
+        if (($event['busy_only'] ?? false) === true) {
+            return [
+                'kind' => 'event',
+                'heading' => self::text(self::string($event['title'] ?? null)),
+                'pid' => 0,
+                'gid' => 0,
+                'fields' => self::filled($fields),
+            ];
+        }
 
         if ($gid > 0) {
             $kind = 'group';
@@ -87,20 +106,25 @@ final readonly class CalendarHoverCard
             $fields += self::patientFields($event);
         } else {
             $kind = 'event';
-            $title = self::string($event['title'] ?? null);
+            $title = self::text(self::string($event['title'] ?? null));
             $heading = in_array($catid, self::TITLED_CATEGORIES, true) && $title !== '' ? $title : $category;
         }
 
         $fields['comment'] = self::comment($event);
         $fields['repeats'] = self::int($event['recurrtype'] ?? null) > 0 ? xl('Repeating appointment') : '';
 
-        return [
+        $card = [
             'kind' => $kind,
             'heading' => $heading,
             'pid' => $kind === 'patient' ? $pid : 0,
             'gid' => $kind === 'group' ? $gid : 0,
             'fields' => self::filled($fields),
         ];
+        $offer = $kind === 'patient' ? self::reschedule($event, $date) : null;
+        if ($offer !== null) {
+            $card['reschedule'] = $offer;
+        }
+        return $card;
     }
 
     /**
@@ -109,15 +133,16 @@ final readonly class CalendarHoverCard
      *
      * @param array<string, mixed> $event     the patient's appointment as the calendar loads it
      * @param string               $listLabel the list's title and time range
+     * @param string               $date      the date the list is shown on (Y-m-d)
      * @return HoverCardData
      */
-    public function forVisitListPatient(array $event, VisitListEntry $entry, string $listLabel): array
+    public function forVisitListPatient(array $event, VisitListEntry $entry, string $listLabel, string $date): array
     {
         $fields = [
             'visitList' => $listLabel,
             'order' => $entry->sequence === null ? '' : (string) $entry->sequence,
             'stop' => $entry->stop === null ? '' : (string) $entry->stop,
-            'date' => $this->date($event),
+            'date' => self::date($date),
             'provider' => self::string($event['provider_name'] ?? null),
             'facility' => self::facility($event),
             'category' => self::string($event['catname'] ?? null),
@@ -127,13 +152,18 @@ final readonly class CalendarHoverCard
         $fields += self::patientFields($event);
         $fields['comment'] = self::comment($event);
 
-        return [
+        $card = [
             'kind' => 'patient',
             'heading' => self::patientName($event),
             'pid' => $entry->patientId,
             'gid' => 0,
             'fields' => self::filled($fields),
         ];
+        $offer = self::reschedule($event, $date);
+        if ($offer !== null) {
+            $card['reschedule'] = $offer;
+        }
+        return $card;
     }
 
     /**
@@ -143,12 +173,13 @@ final readonly class CalendarHoverCard
      * @param string               $title     the list's title
      * @param string               $timeLabel the block's time range
      * @param int                  $count     the patients shown on the list
+     * @param string               $date      the date the block is shown on (Y-m-d)
      * @return HoverCardData
      */
-    public function forVisitListBlock(array $event, string $title, string $timeLabel, int $count): array
+    public function forVisitListBlock(array $event, string $title, string $timeLabel, int $count, string $date): array
     {
         $fields = [
-            'date' => $this->date($event),
+            'date' => self::date($date),
             'time' => $timeLabel,
             'provider' => self::string($event['provider_name'] ?? null),
             'facility' => self::facility($event),
@@ -167,15 +198,55 @@ final readonly class CalendarHoverCard
     }
 
     /**
+     * The reschedule menu of a patient's appointment: the date it is shown on and the preset
+     * dates (R/S 1 week, 2 weeks, 4 weeks, 2 months). Null for a repeating appointment, which
+     * the box can't move (the dialog asks which dates to change). The server checks again.
+     *
      * @param array<string, mixed> $event
+     * @return RescheduleOffer|null
      */
-    private function date(array $event): string
+    private static function reschedule(array $event, string $date): ?array
     {
-        $prefix = self::string($event['tooltip_date_prefix'] ?? null);
-        if ($prefix !== '') {
-            return $prefix;
+        $eventId = self::int($event['eid'] ?? null);
+        $from = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        if ($eventId <= 0 || $from === false || self::int($event['recurrtype'] ?? null) !== 0) {
+            return null;
         }
-        $date = DateTimeImmutable::createFromFormat('!Y-m-d', self::string($event['eventDate'] ?? null));
+        $options = [];
+        foreach (RescheduleInterval::cases() as $interval) {
+            $to = $interval->after($from);
+            $options[] = [
+                'label' => xl($interval->label()),
+                'date' => $to->format('Y-m-d'),
+                'dateText' => self::shortDate($to),
+            ];
+        }
+        return ['eid' => $eventId, 'from' => $from->format('Y-m-d'), 'options' => $options];
+    }
+
+    /**
+     * A date as the short day name and the user's short date format: "Mon 03/16/2026".
+     */
+    private static function shortDate(DateTimeImmutable $date): string
+    {
+        $day = match ($date->format('D')) {
+            'Sun' => xl('Sun'),
+            'Mon' => xl('Mon'),
+            'Tue' => xl('Tue'),
+            'Wed' => xl('Wed'),
+            'Thu' => xl('Thu'),
+            'Fri' => xl('Fri'),
+            default => xl('Sat'),
+        };
+        return $day . ' ' . self::string(oeFormatShortDate($date->format('Y-m-d')));
+    }
+
+    /**
+     * A Y-m-d date with its day of the week, in the user's language and date order.
+     */
+    private static function date(string $ymd): string
+    {
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $ymd);
         return $date === false ? '' : dateformat($date->getTimestamp(), true);
     }
 
@@ -268,8 +339,16 @@ final readonly class CalendarHoverCard
      */
     private static function comment(array $event): string
     {
-        $comment = self::string($event['hometext'] ?? null);
-        return trim(html_entity_decode(strip_tags($comment), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        return self::text(self::string($event['hometext'] ?? null));
+    }
+
+    /**
+     * Plain text from a value the calendar prepared for HTML display (pcVarPrepForDisplay or
+     * pcVarPrepHTMLDisplay: tags it allows, characters escaped), for the box to set as text.
+     */
+    private static function text(string $prepared): string
+    {
+        return trim(html_entity_decode(strip_tags($prepared), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
     }
 
     /**

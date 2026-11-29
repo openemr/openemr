@@ -725,7 +725,8 @@ final readonly class CalendarRenderDataBuilder
                     'events'          => self::attachHoverCards(
                         self::attachVisitLists($decoratedEvents, $visitListDay->lists),
                         $visitListDay->gridEvents,
-                        $hoverCards
+                        $hoverCards,
+                        (string) $date
                     ),
                 ];
             }
@@ -989,7 +990,7 @@ final readonly class CalendarRenderDataBuilder
                 $isTwelveHourFormat
             );
             $decoratedEvents = self::attachVisitLists($decoratedEvents, $visitListColumn->lists);
-            $decoratedEvents = self::attachHoverCards($decoratedEvents, $rawDayEvents, $hoverCards);
+            $decoratedEvents = self::attachHoverCards($decoratedEvents, $rawDayEvents, $hoverCards, $eventDate);
 
             $providersGrid[] = [
                 'id'              => $providerId,
@@ -1186,7 +1187,8 @@ final readonly class CalendarRenderDataBuilder
                     'events'          => self::attachHoverCards(
                         self::attachVisitLists($columnEvents, $visitListColumn->lists),
                         $gridEvents,
-                        $hoverCards
+                        $hoverCards,
+                        (string) $columnDate
                     ),
                 ];
             }
@@ -1943,9 +1945,10 @@ final readonly class CalendarRenderDataBuilder
      *
      * @param  list<array<string, mixed>> $decoratedEvents
      * @param  list<array<string, mixed>> $sourceEvents the events they were built from
+     * @param  string                     $date         the date they are shown on (Y-m-d)
      * @return list<array<string, mixed>>
      */
-    private static function attachHoverCards(array $decoratedEvents, array $sourceEvents, CalendarHoverCard $hoverCards): array
+    private static function attachHoverCards(array $decoratedEvents, array $sourceEvents, CalendarHoverCard $hoverCards, string $date): array
     {
         $sources = [];
         foreach ($sourceEvents as $event) {
@@ -1963,7 +1966,7 @@ final readonly class CalendarRenderDataBuilder
             }
             $source = is_int($eid) || is_string($eid) ? ($sources[(string) $eid] ?? null) : null;
             if ($source !== null) {
-                $decoratedEvents[$index]['hover'] = $hoverCards->forEvent($source);
+                $decoratedEvents[$index]['hover'] = $hoverCards->forEvent($source, $date);
             }
         }
         return $decoratedEvents;
