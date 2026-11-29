@@ -19,7 +19,6 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Appointment\Arrival;
 
 use DateTimeImmutable;
-use Lcobucci\Clock\FrozenClock;
 use OpenEMR\Appointment\Arrival\ArrivalAppointmentPicker;
 use OpenEMR\Appointment\Arrival\ArrivalStatuses;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -33,16 +32,13 @@ final class ArrivalAppointmentPickerTest extends TestCase
     #[DataProvider('choices')]
     public function testPicksTheAppointmentToCheckIn(string $now, array $appointments, ?int $expected): void
     {
-        $picker = new ArrivalAppointmentPicker(
-            new ArrivalStatuses(['@', '~'], ['>', '!']),
-            new FrozenClock(new DateTimeImmutable('2026-11-29 ' . $now)),
-        );
+        $picker = new ArrivalAppointmentPicker(new ArrivalStatuses(['@', '~'], ['>', '!']));
         $rows = array_map(
             static fn(array $appointment): array => ['pc_startTime' => $appointment[0], 'pc_apptstatus' => $appointment[1]],
             $appointments,
         );
 
-        $this->assertSame($expected, $picker->pick($rows));
+        $this->assertSame($expected, $picker->pick($rows, new DateTimeImmutable('2026-11-29 ' . $now)));
     }
 
     /**
@@ -57,6 +53,8 @@ final class ArrivalAppointmentPickerTest extends TestCase
             'the nearest now, later in the day' => ['13:40', [['09:00:00', '-'], ['14:00:00', '-']], 1],
             'the nearest now, earlier in the day' => ['10:00', [['09:00:00', '-'], ['14:00:00', '-']], 0],
             'the earlier on a tie' => ['11:30', [['14:00:00', '-'], ['09:00:00', '-']], 1],
+            'seconds count: just past the middle, the later' => ['11:30:30', [['09:00:00', '-'], ['14:00:00', '-']], 1],
+            'seconds of the start time count' => ['11:30', [['09:00:00', '-'], ['14:00:30', '-']], 0],
             'the one the patient has arrived for' => ['13:55', [['09:00:00', '~'], ['14:00:00', '-']], 0],
             'canceled, no show and canceled late are left out' => ['09:00', [['09:00:00', 'x'], ['09:15:00', '?'], ['09:30:00', '%'], ['16:00:00', '-']], 3],
             'checked out is left out' => ['09:30', [['09:00:00', '>'], ['14:00:00', '-']], 1],
@@ -68,12 +66,13 @@ final class ArrivalAppointmentPickerTest extends TestCase
 
     public function testKeepsTheKeysOfTheRows(): void
     {
-        $picker = new ArrivalAppointmentPicker(new ArrivalStatuses([], []), new FrozenClock(new DateTimeImmutable('2026-11-29 15:00')));
+        $picker = new ArrivalAppointmentPicker(new ArrivalStatuses([], []));
+        $now = new DateTimeImmutable('2026-11-29 15:00');
 
         $this->assertSame(7, $picker->pick([
             3 => ['pc_startTime' => '09:00:00', 'pc_apptstatus' => '-'],
             7 => ['pc_startTime' => '15:15:00', 'pc_apptstatus' => '-'],
-        ]));
-        $this->assertNull($picker->pick([]));
+        ], $now));
+        $this->assertNull($picker->pick([], $now));
     }
 }

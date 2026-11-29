@@ -23,13 +23,12 @@ declare(strict_types=1);
 
 namespace OpenEMR\Appointment\Arrival;
 
-use Psr\Clock\ClockInterface;
+use DateTimeImmutable;
 
 final readonly class ArrivalAppointmentPicker
 {
     public function __construct(
         private ArrivalStatuses $statuses,
-        private ClockInterface $clock,
     ) {
     }
 
@@ -38,15 +37,16 @@ final readonly class ArrivalAppointmentPicker
      *
      * @param array<array-key, mixed> $appointments today's appointment rows (fetchAppointments()),
      *        each with pc_startTime (HH:MM:SS) and pc_apptstatus
+     * @param DateTimeImmutable $now the instant the appointments were fetched for, so the day of
+     *        the rows and the time they are ranked against agree
      */
-    public function pick(array $appointments): int|string|null
+    public function pick(array $appointments, DateTimeImmutable $now): int|string|null
     {
         if (count($appointments) === 1) {
             return array_key_first($appointments);
         }
 
-        $now = $this->clock->now();
-        $nowMinutes = (int) $now->format('G') * 60 + (int) $now->format('i');
+        $nowSeconds = (int) $now->format('G') * 3600 + (int) $now->format('i') * 60 + (int) $now->format('s');
 
         $open = [];
         foreach ($appointments as $key => $row) {
@@ -59,7 +59,7 @@ final readonly class ArrivalAppointmentPicker
             }
             $open[] = [
                 'key' => $key,
-                'start' => self::minutes($row['pc_startTime'] ?? null),
+                'start' => self::seconds($row['pc_startTime'] ?? null),
                 'arrived' => $this->statuses->isArrived($status),
             ];
         }
@@ -72,21 +72,21 @@ final readonly class ArrivalAppointmentPicker
 
         // Nearest now; on a tie the earlier; an unreadable time last. usort keeps the order of
         // equal items, so the first of the list wins after that.
-        usort($pool, static function (array $a, array $b) use ($nowMinutes): int {
+        usort($pool, static function (array $a, array $b) use ($nowSeconds): int {
             if ($a['start'] === null || $b['start'] === null) {
                 return ($a['start'] === null) <=> ($b['start'] === null);
             }
-            return [abs($a['start'] - $nowMinutes), $a['start']] <=> [abs($b['start'] - $nowMinutes), $b['start']];
+            return [abs($a['start'] - $nowSeconds), $a['start']] <=> [abs($b['start'] - $nowSeconds), $b['start']];
         });
         return $pool[0]['key'];
     }
 
-    /** Minutes after midnight of an HH:MM or HH:MM:SS time, or null. */
-    private static function minutes(mixed $time): ?int
+    /** Seconds after midnight of an HH:MM or HH:MM:SS time, or null. */
+    private static function seconds(mixed $time): ?int
     {
-        if (!is_string($time) || preg_match('/^(\d{1,2}):(\d{2})/', $time, $match) !== 1) {
+        if (!is_string($time) || preg_match('/^(\d{1,2}):(\d{2})(?::(\d{2}))?/', $time, $match) !== 1) {
             return null;
         }
-        return (int) $match[1] * 60 + (int) $match[2];
+        return (int) $match[1] * 3600 + (int) $match[2] * 60 + (int) ($match[3] ?? 0);
     }
 }

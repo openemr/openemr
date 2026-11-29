@@ -39,8 +39,9 @@ $today = date('Y-m-d');
 //
 function calendar_arrived($form_pid)
 {
-    $appts = [];
-    $today = date('Y-m-d');
+    // One instant for the day fetched and the time the appointments are ranked against.
+    $now = ServiceContainer::getClock()->now();
+    $today = $now->format('Y-m-d');
     $appts = fetchAppointments($today, $today, $form_pid);
     $appt_count = count($appts); //
     if ($appt_count == 0) {
@@ -48,7 +49,7 @@ function calendar_arrived($form_pid)
         exit;
     }
     // With several appointments today, the one the patient is at, or the nearest now.
-    $chosen = (new ArrivalAppointmentPicker(ArrivalStatuses::fromDatabase(), ServiceContainer::getClock()))->pick($appts);
+    $chosen = (new ArrivalAppointmentPicker(ArrivalStatuses::fromDatabase()))->pick($appts, $now);
     if ($chosen === null) {
         echo "<br /><br /><br /><h2 class='text-center'>" . htmlspecialchars(xl('More than one appointment was found'), ENT_QUOTES) . ". " . htmlspecialchars(xl('No Encounter could be created'), ENT_QUOTES) . ".</h2>";
         exit;
@@ -60,6 +61,11 @@ function calendar_arrived($form_pid)
         sqlStatement("UPDATE openemr_postcalendar_events SET pc_apptstatus = '@' WHERE pc_eid = ?", [$appt['pc_eid']]);
     } else {
         update_event($appt['pc_eid']);
+    }
+    // No encounter (no patient UUID, or the insert failed): stop before a payment is recorded against 0.
+    if (!$enc) {
+        echo "<br /><br /><br /><h2 class='text-center'>" . htmlspecialchars(xl('No Encounter could be created'), ENT_QUOTES) . ".</h2>";
+        exit;
     }
     return $enc;
 }
