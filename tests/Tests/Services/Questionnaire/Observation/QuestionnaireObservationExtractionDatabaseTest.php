@@ -225,12 +225,14 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
             // vitals, as its first recording would.
             $other->begin_transaction();
             try {
-                $other->execute_query(
+                $inserted = $other->execute_query(
                     'INSERT INTO `form_vitals` (`date`, `pid`, `questionnaire_response_id`) VALUES (NOW(), ?, ?)',
                     [$this->pid, $second]
                 );
-                return null;
+                return $inserted === false ? $other->error : null;
             } catch (\mysqli_sql_exception $e) {
+                // mysqli's report mode is process-wide and left as OpenEMR set it, so a failure
+                // may come back either way.
                 return $e->getMessage();
             } finally {
                 $other->rollback();
@@ -267,13 +269,13 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
     }
 
     /**
-     * A second session on the test database that gives up on a lock after one second.
+     * A second session on the test database that gives up on a lock after one second. It leaves
+     * mysqli's report mode alone: that is process-wide, and OpenEMR's own connection relies on it.
      */
     private static function secondConnection(): \mysqli
     {
         $conf = $GLOBALS['sqlconf'] ?? null;
         self::assertIsArray($conf, 'database settings');
-        mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
         $other = new \mysqli(
             self::text($conf['host'] ?? null),
             self::text($conf['login'] ?? null),
@@ -281,7 +283,8 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
             self::text($conf['dbase'] ?? null),
             self::id($conf['port'] ?? null) ?? 3306
         );
-        $other->query('SET SESSION innodb_lock_wait_timeout = 1');
+        self::assertSame(0, $other->connect_errno, 'second connection: ' . $other->connect_error);
+        self::assertTrue($other->query('SET SESSION innodb_lock_wait_timeout = 1'), 'lock wait timeout');
 
         return $other;
     }
