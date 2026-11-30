@@ -810,6 +810,9 @@ $twig = ServiceContainer::getTwig();
             mainBox.style.removeProperty('--oe-collapsed-menu-width');
             const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
             mainBox.style.setProperty('--oe-collapsed-menu-width', Math.ceil(this.getBoundingClientRect().width + rem) + 'px');
+            mainBox.classList.add('oe-collapsed-menu-open');
+        }).on('hidden.bs.collapse', function () {
+            document.getElementById('mainBox').classList.remove('oe-collapsed-menu-open');
         });
 
         $(function () {

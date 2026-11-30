@@ -60,9 +60,12 @@
     }
   }
 
-  /* Push the page over by the width of the open sidebar. Only the page
-     sections; viewport-level dialogs such as the registration modal stay put. */
-  #mainBox:has(> nav #mainMenu.show) > :is(#attendantData, #tabs_div, #mainFrames_div) {
+  /* Push the page over by the width of the open sidebar (main.php toggles the
+     class). Only the page sections; viewport-level dialogs such as the
+     registration modal stay put. */
+  #mainBox.oe-collapsed-menu-open > #attendantData,
+  #mainBox.oe-collapsed-menu-open > #tabs_div,
+  #mainBox.oe-collapsed-menu-open > #mainFrames_div {
     margin-inline-start: var(--oe-collapsed-menu-width, 0);
   }
 }
