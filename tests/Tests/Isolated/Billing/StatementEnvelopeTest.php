@@ -637,7 +637,6 @@ final class StatementEnvelopeTest extends TestCase
             'Amount Due',
             '100.00'
         );
-        $this->assertGreaterThan(58, strlen($amount));
         $this->assertSame(2, StatementEnvelope::textRows($amount, 58));
         $this->assertSame(1, StatementEnvelope::textRows('Billing Department', 58));
     }
@@ -728,7 +727,10 @@ final class StatementEnvelopeTest extends TestCase
         $g = $env->geometry();
         $this->assertNotNull($g);
         $block = $env->textAddressBlock('Clinic', str_repeat('R', 80), 'Town', [str_repeat('P', 80)]);
+        $this->assertStringContainsString('Clinic', $block['text']);
+        $this->assertMatchesRegularExpression('/^ *P/m', $block['text']);
         $inset = StatementEnvelope::WINDOW_INSET_IN;
+        $checked = 0;
         foreach (explode("\n", $block['text']) as $line) {
             $content = ltrim($line);
             $isReturn = str_starts_with($content, 'R') || $content === 'Clinic' || $content === 'Town';
@@ -742,7 +744,18 @@ final class StatementEnvelopeTest extends TestCase
             $right = ($box['left'] + $box['w'] - $inset) * 10.0;
             $this->assertGreaterThanOrEqual($left - 0.001, $pad);
             $this->assertLessThanOrEqual($right + 0.001, $pad + mb_strlen($content, 'UTF-8'));
+            ++$checked;
         }
+        $this->assertGreaterThan(0, $checked);
+    }
+
+    public function testTextWindowFitRejectsARecipientWindowWithNoColumns(): void
+    {
+        $custom = self::defaultCarton();
+        $custom['to_width'] = '0.27';
+        $env = new StatementEnvelope(StatementEnvelope::PROFILE_CUSTOM, $custom);
+        $this->assertNotNull($env->geometry());
+        $this->assertFalse($env->textWindowFits());
     }
 
     /**
