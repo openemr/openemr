@@ -261,7 +261,7 @@ if (!($_REQUEST['flb_table'] ?? null)) {
     $encounterIds = [];
     // Scan appointments for additional info
     foreach ($appointments as $apt) {
-        $chk_prov[$apt['uprovider_id']] = $apt['ulname'] . ', ' . $apt['ufname'] . ' ' . $apt['umname'];
+        $chk_prov[$apt['uprovider_id']] = FlowBoardFilters::providerName($apt);
         if ($collectLockedEncounters) {
             $encValue = $apt['encounter'] ?? null;
             if (is_numeric($encValue) && (int)$encValue !== 0) {
@@ -409,7 +409,7 @@ if (!($_REQUEST['flb_table'] ?? null)) {
 
                         // Collect variables and do some processing
                         $docname = $chk_prov[$appointment['uprovider_id']];
-                        if (strlen($docname) <= 3) {
+                        if ($docname === '') {
                             continue;
                         }
                         $ptname = $appointment['lname'] . ', ' . $appointment['fname'] . ' ' . $appointment['mname'];

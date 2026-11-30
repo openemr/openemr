@@ -53,4 +53,28 @@ class FlowBoardFiltersTest extends TestCase
         $this->assertSame('', FlowBoardFilters::provider('', '7'));
         $this->assertSame('8', FlowBoardFilters::provider('8', '7'));
     }
+
+    /**
+     * @return array<string, array{array<string, ?string>, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function providerNameProvider(): array
+    {
+        return [
+            'full name' => [['ulname' => 'Lee', 'ufname' => 'Dana', 'umname' => 'J'], 'Lee, Dana J'],
+            'no middle name' => [['ulname' => 'Lee', 'ufname' => 'Dana', 'umname' => ''], 'Lee, Dana'],
+            'last name only' => [['ulname' => 'Administrator', 'ufname' => '', 'umname' => null], 'Administrator'],
+            'no name' => [['ulname' => null, 'ufname' => '', 'umname' => ''], ''],
+        ];
+    }
+
+    /**
+     * @param array<string, ?string> $row
+     */
+    #[DataProvider('providerNameProvider')]
+    public function testARowsProviderNameHasNoTrailingComma(array $row, string $expected): void
+    {
+        $this->assertSame($expected, FlowBoardFilters::providerName($row));
+    }
 }

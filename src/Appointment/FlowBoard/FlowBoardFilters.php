@@ -97,6 +97,19 @@ final readonly class FlowBoardFilters
     }
 
     /**
+     * A board row's provider name: "Last, First Middle", with no comma when there is no first
+     * or middle name (as the provider menu's "Administrator"). '' when the row has no name.
+     *
+     * @param array<mixed> $row an appointment row with ulname, ufname and umname
+     */
+    public static function providerName(array $row): string
+    {
+        $part = static fn(string $key): string => is_string($row[$key] ?? null) ? trim($row[$key]) : '';
+        $given = trim($part('ufname') . ' ' . $part('umname'));
+        return implode(', ', array_filter([$part('ulname'), $given], static fn(string $name): bool => $name !== ''));
+    }
+
+    /**
      * Characters the Patient ID box needs for the longest patient ID.
      */
     public static function patientIdLength(string $longestId): int
