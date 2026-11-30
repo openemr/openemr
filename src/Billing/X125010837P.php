@@ -887,9 +887,10 @@ class X125010837P
                 "~\n";
         }
 
-        if ($claim->cliaCode() && $claim->hasLabService()) {
-            // The billing facility's CLIA certificate number. The 837P guide asks for it on claims that bill a
-            // CLIA-covered laboratory service, for any payer type, and not on other claims.
+        if ($claim->cliaCode() && ($claim->claimType() === 'MB' || $claim->hasLabService())) {
+            // The billing facility's CLIA certificate number. Medicare Part B always gets it (as before). The 837P
+            // guide asks for it on any other payer's claim only when the claim bills a CLIA-covered laboratory
+            // service, which the site marks by putting the code in the Laboratory service category.
             ++$edicount;
             $out .= "REF" .     // Clinical Laboratory Improvement Amendment Number
                 "*" . "X4" .

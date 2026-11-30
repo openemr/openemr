@@ -33,9 +33,8 @@ class Claim
     public const NOC_CODES = ['J3301']; // not otherwise classified HCPCS/CPT
     /** Mammography and breast tomosynthesis: the exams done under an FDA (MQSA) certificate. */
     public const MAMMOGRAPHY_CODES = ['77061', '77062', '77063', '77065', '77066', '77067', 'G0279'];
-    /** Laboratory services: the CPT pathology and laboratory section, 80047 to 89398 (the PLA codes are four digits and a "U"). */
-    public const LAB_CPT_FIRST = 80047;
-    public const LAB_CPT_LAST = 89398;
+    /** The Service Category (list "superbill") a site puts its CLIA-covered laboratory codes in. */
+    public const LABORATORY_CATEGORY = 'laboratory';
 
     public $procs;             // array of procedure rows from billing table
     public $diags;             // array of icd codes from billing table
@@ -798,26 +797,15 @@ class Claim
     }
 
     /**
-     * Whether a service line is a laboratory service: a CPT code from 80047 to 89398, or a proprietary
-     * laboratory analyses (PLA) code (four digits and a "U"). The 837P only wants the billing facility's
-     * CLIA number (loop 2300 REF*X4) on a claim that bills a CLIA-covered laboratory service.
+     * Whether the claim bills a laboratory service: a line whose code is in the Laboratory service
+     * category (Admin > Codes). The 837P wants the billing facility's CLIA number (loop 2300 REF*X4)
+     * on a claim that bills a CLIA-covered laboratory service, and the site says which codes those are.
      */
     public function hasLabService(): bool
     {
-        $procs = $this->procs;
-        if (!is_array($procs)) {
-            return false;
-        }
-        foreach ($procs as $proc) {
-            $code = is_array($proc) ? ($proc['code'] ?? '') : '';
-            if (!is_string($code)) {
-                continue;
-            }
-            $code = strtoupper(trim($code));
-            if (preg_match('/^\d{4}U$/', $code) === 1) {
-                return true;
-            }
-            if (preg_match('/^\d{5}$/', $code) === 1 && (int) $code >= self::LAB_CPT_FIRST && (int) $code <= self::LAB_CPT_LAST) {
+        $procs = is_array($this->procs) ? $this->procs : [];
+        foreach (array_keys($procs) as $prockey) {
+            if ($this->cptIsInCategory((int) $prockey, self::LABORATORY_CATEGORY)) {
                 return true;
             }
         }
@@ -1739,6 +1727,15 @@ class Claim
      */
     private function cptIsQualityMeasure(int $prockey): bool
     {
+        return $this->cptIsInCategory($prockey, NoChargeLine::QUALITY_MEASURES_CATEGORY);
+    }
+
+    /**
+     * Whether the procedure line's code is in the given Service Category (the codes.superbill column).
+     * A code can have a row per modifier: any of them in the category counts.
+     */
+    private function cptIsInCategory(int $prockey, string $category): bool
+    {
         $procs = is_array($this->procs) ? $this->procs : [];
         $proc = $procs[$prockey] ?? null;
         if (!is_array($proc)) {
@@ -1753,7 +1750,7 @@ class Claim
         return QueryUtils::fetchRecords(
             'SELECT 1 FROM `codes` AS c JOIN `code_types` AS t ON t.`ct_id` = c.`code_type`'
             . ' WHERE t.`ct_key` = ? AND c.`code` = ? AND c.`superbill` = ? LIMIT 1',
-            [$codeType, $code, NoChargeLine::QUALITY_MEASURES_CATEGORY]
+            [$codeType, $code, $category]
         ) !== [];
     }
 
