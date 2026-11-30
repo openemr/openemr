@@ -153,7 +153,8 @@ class Encounter_Controller extends Abstract_Controller
     }
 
     /**
-     * Whether the signed-in user may sign the encounter: auth_a for any encounter, auth for their own.
+     * Whether the signed-in user may sign the encounter: auth_a for any encounter, auth for one they created or are
+     * the provider or supervisor of.
      */
     private function canSignEncounter(mixed $encounterId): bool
     {
@@ -161,6 +162,7 @@ class Encounter_Controller extends Abstract_Controller
         $hasAuthOwn = !$hasAuthAny && AclMain::aclCheckCore('encounters', 'auth');
         $creator = null;
         $provider = null;
+        $supervisor = null;
         $id = filter_var($encounterId, FILTER_VALIDATE_INT);
         if ($hasAuthOwn && $id !== false) {
             $creator = QueryUtils::fetchSingleValue(
@@ -173,6 +175,11 @@ class Encounter_Controller extends Abstract_Controller
                 'provider_id',
                 [$id]
             );
+            $supervisor = QueryUtils::fetchSingleValue(
+                'SELECT `supervisor_id` FROM `form_encounter` WHERE `encounter` = ? LIMIT 1',
+                'supervisor_id',
+                [$id]
+            );
         }
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         return EncounterSignAccess::allows(
@@ -181,6 +188,7 @@ class Encounter_Controller extends Abstract_Controller
             $encounterId,
             $creator,
             $provider,
+            $supervisor,
             $session->get('authUser'),
             $session->get('authUserID')
         );
