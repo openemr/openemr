@@ -1317,6 +1317,12 @@ describe('After the calendar redraws', () => {
         card.querySelectorAll('.pc-hover-choice')[0].click();
         await settle();
         expect(calls.changes[1]).toEqual({ eid: 60, field: 'status', expect: '@', value: '-', anyway: false });
+
+        // Undo puts back the status the user saw, with its own text, not the redrawn one's.
+        button(card, 'undo').click();
+        await settle();
+        expect(calls.changes[2]).toEqual({ eid: 60, field: 'status', expect: '-', value: '@', anyway: true });
+        expect(line(card, 'status').textContent).toBe('@ Arrived');
     });
 
     test('a comment editor open during a redraw saves against the comment the user saw', async () => {

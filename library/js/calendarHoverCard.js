@@ -885,24 +885,35 @@ function pcSetUpHoverCards(root, config) {
         card.addEventListener('keydown', onKeydown);
     }
 
-    // The line a panel or editor changes ('date' for the reschedule menu), and its value now.
+    // The line a panel or editor changes ('date' for the reschedule menu), and its value and
+    // text now, as {value, text}.
     var panelField = function (next) {
         return next.kind === 'reschedule' ? 'date' : next.field;
     };
-    var currentValue = function (field) {
-        return field === 'date' ? (shown.reschedule || {}).from : (shown.change || {})[field];
+    var currentLine = function (field) {
+        return {
+            value: field === 'date' ? (shown.reschedule || {}).from : (shown.change || {})[field],
+            text: (shown.fields || {})[field] || ''
+        };
     };
 
-    // The value the user saw when the panel or editor opened, sent as the save's expect: a
+    // The line as the user saw it when the panel or editor opened, value and text together: a
     // redraw while it is open shows the calendar's values behind it, but a save still claims
-    // only what the user saw, so a change made meanwhile by someone else refuses it.
+    // only what the user saw (its expect), so a change made meanwhile by someone else refuses
+    // it, and undo puts back that value with that text.
     var withBaseline = function (next) {
         if (next.baseline === undefined) {
             next.baseline = panel && panel.baseline !== undefined && panelField(panel) === panelField(next)
                 ? panel.baseline
-                : currentValue(panelField(next));
+                : currentLine(panelField(next));
         }
         return next;
+    };
+
+    // What a save from the open panel or editor changes from: its baseline.
+    var seenLine = function (field) {
+        var line = panel && panel.baseline !== undefined && panelField(panel) === field ? panel.baseline : currentLine(field);
+        return {value: line.value, text: line.text};
     };
 
     var failureMessage = function (reason, moving) {
@@ -1123,7 +1134,7 @@ function pcSetUpHoverCards(root, config) {
         return {
             eid: shown.reschedule.eid,
             field: 'date',
-            before: {value: panel && panel.baseline !== undefined ? panel.baseline : shown.reschedule.from, text: (shown.fields || {}).date || ''},
+            before: seenLine('date'),
             after: {value: date, text: dateText},
             // A move starts the appointment again with no status ('-').
             clearsStatus: !!(shown.change && shown.change.status && shown.change.status !== '-')
@@ -1156,7 +1167,7 @@ function pcSetUpHoverCards(root, config) {
         var record = {
             eid: pcHoverCardEventId(shown),
             field: field,
-            before: {value: panel && panel.baseline !== undefined ? panel.baseline : shown.change[field], text: (shown.fields || {})[field] || ''},
+            before: seenLine(field),
             after: {value: option.value, text: option.text}
         };
         showPanel({kind: 'change', field: field, step: {view: 'saving'}});
@@ -1186,7 +1197,8 @@ function pcSetUpHoverCards(root, config) {
         var field = panel.field;
         var input = card.querySelector('.pc-hover-inline-input');
         var value = pcHoverTypedValue(input ? input.value : panel.draft);
-        var stored = panel.baseline !== undefined ? panel.baseline : shown.change[field];
+        var before = seenLine(field);
+        var stored = before.value;
         if (value === pcHoverTypedValue(pcHoverEditableText(stored))) {
             closePanel('[data-field="' + field + '"]');
             return;
@@ -1194,7 +1206,7 @@ function pcSetUpHoverCards(root, config) {
         var record = {
             eid: pcHoverCardEventId(shown),
             field: field,
-            before: {value: stored, text: (shown.fields || {})[field] || ''},
+            before: before,
             after: {value: value, text: value}
         };
         showInline({kind: 'inline', field: field, draft: value, view: 'saving'}, false);
