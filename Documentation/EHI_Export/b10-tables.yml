@@ -60,6 +60,11 @@ groups:
     - drug_sales
     - ar_activity
     - ar_session
+    # Unattended ERA posting: what a run did with a patient's claim payment, the check it came on and the
+    # received 835 file. Reached from the patient through era_auto_post_claim.pid.
+    - era_auto_post_claim
+    - era_auto_post_check
+    - x12_remote_received
     - insurance_data
     - eligibility_verification
     - benefit_eligibility
