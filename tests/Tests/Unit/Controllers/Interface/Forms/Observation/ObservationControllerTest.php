@@ -547,6 +547,80 @@ class ObservationControllerTest extends TestCase
     }
 
     /**
+     * A negative observation id is a new observation too, so it is refused on a recorded form.
+     */
+    public function testProcessEnhancedFormSaveRefusesANegativeObservationIdOnARecordedForm(): void
+    {
+        $this->mockObservationService->method('holdsRecordedObservations')->with(5, 123)->willReturn(true);
+        $this->mockObservationService->expects($this->never())->method('saveObservation');
+
+        $this->expectExceptionMessage('Observation form 5 holds observations recorded from a questionnaire; add this observation to a new form.');
+        $this->controller->processEnhancedFormSave(5, ['observation_id' => -1, 'code' => 'TEST001']);
+    }
+
+    /**
+     * An observation from another form is not moved into a recorded form.
+     */
+    public function testProcessEnhancedFormSaveRefusesMovingAnObservationIntoARecordedForm(): void
+    {
+        $this->mockObservationService->method('holdsRecordedObservations')->with(5, 123)->willReturn(true);
+        $this->mockObservationService->method('getObservationById')->with(40, 123)
+            ->willReturn(['id' => 40, 'form_id' => 6, 'pid' => 123, 'encounter' => 456, 'sub_observations' => []]);
+        $this->mockObservationService->expects($this->never())->method('saveObservation');
+
+        $this->expectExceptionMessage('Observation form 5 holds observations recorded from a questionnaire; add this observation to a new form.');
+        $this->controller->processEnhancedFormSave(5, ['observation_id' => 40, 'code' => 'TEST001', 'date' => '2024-01-01 10:00']);
+    }
+
+    /**
+     * A recorded observation can be edited, but not given a new sub-observation.
+     */
+    public function testProcessEnhancedFormSaveRefusesANewSubObservationOnARecordedForm(): void
+    {
+        $this->mockObservationService->method('holdsRecordedObservations')->with(5, 123)->willReturn(true);
+        $this->mockObservationService->method('getObservationById')->with(40, 123)
+            ->willReturn(['id' => 40, 'form_id' => 5, 'pid' => 123, 'encounter' => 456, 'sub_observations' => []]);
+        $this->mockObservationService->expects($this->never())->method('saveObservation');
+
+        $this->expectExceptionMessage('Observation form 5 holds observations recorded from a questionnaire; add this observation to a new form.');
+        $this->controller->processEnhancedFormSave(5, [
+            'observation_id' => 40,
+            'code' => 'TEST001',
+            'date' => '2024-01-01 10:00',
+            'ob_type' => 'survey',
+            'sub_ob_value' => ['7'],
+            'sub_observation_id' => [0],
+        ]);
+    }
+
+    /**
+     * Editing a recorded observation and its own sub-observation is allowed.
+     */
+    public function testProcessEnhancedFormSaveEditsARecordedObservation(): void
+    {
+        $this->mockObservationService->method('holdsRecordedObservations')->with(5, 123)->willReturn(true);
+        $existing = ['id' => 40, 'form_id' => '5', 'pid' => 123, 'encounter' => 456, 'sub_observations' => [['id' => 41]]];
+        $this->mockObservationService->method('getObservationById')->with(40, 123)->willReturn($existing);
+        $this->mockObservationService->expects($this->once())
+            ->method('saveObservation')
+            ->with($this->callback(function (array $observation): bool {
+                $subObservations = $observation['sub_observations'] ?? null;
+                $first = is_array($subObservations) ? ($subObservations[0] ?? null) : null;
+                return $observation['form_id'] === 5 && is_array($first) && ($first['id'] ?? null) === 41;
+            }))
+            ->willReturn($existing);
+
+        $this->controller->processEnhancedFormSave(5, [
+            'observation_id' => 40,
+            'code' => 'TEST001',
+            'date' => '2024-01-01 10:00',
+            'ob_type' => 'survey',
+            'sub_ob_value' => ['7'],
+            'sub_observation_id' => [41],
+        ]);
+    }
+
+    /**
      * AI Generated: Test shouldShowListView logic
      */
     public function testShouldShowListView(): void

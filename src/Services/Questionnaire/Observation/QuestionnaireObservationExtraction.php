@@ -56,10 +56,35 @@ final readonly class QuestionnaireObservationExtraction
     }
 
     /**
-     * The same, for the response of the deleted Questionnaire Assessments form with this forms.id.
-     * A form with no response, or a response that recorded nothing, changes nothing.
+     * Marks the Questionnaire Assessments form with this forms.id deleted and, in the same
+     * transaction, takes back what its response recorded. A form with no response, or a response
+     * that recorded nothing, is only marked deleted. Starts its own transaction, so it must not be
+     * called inside another.
      */
-    public function retractForForm(int $formsId, string $recordedBy): void
+    public function deleteQuestionnaireForm(int $formsId, string $deletedBy): void
+    {
+        // Looked up before the transaction starts. Under REPEATABLE READ a plain read inside it
+        // would fix its snapshot before the response lock is held, and the writer's unlocked reads
+        // could then miss rows a recording committed while the delete waited for that lock. The
+        // form's response never changes, so reading it first is safe.
+        $response = $this->responseOfForm($formsId);
+        QueryUtils::inTransaction(function () use ($formsId, $deletedBy, $response): void {
+            // The response is locked first, the order a recording takes its locks in, so the two
+            // never deadlock; whichever gets the lock first finishes and the other sees its result.
+            if ($response !== null) {
+                $this->retract($response[0], $response[1], $deletedBy);
+            }
+            QueryUtils::sqlStatementThrowException(
+                "UPDATE `forms` SET `deleted` = 1 WHERE `id` = ? AND `formdir` = 'questionnaire_assessments'",
+                [$formsId]
+            );
+        });
+    }
+
+    /**
+     * @return array{int, int}|null the questionnaire_response id and patient of the form's response
+     */
+    private function responseOfForm(int $formsId): ?array
     {
         $row = QueryUtils::querySingleRow(
             'SELECT qr.`id`, qr.`patient_id` FROM `forms` AS f'
@@ -70,9 +95,7 @@ final readonly class QuestionnaireObservationExtraction
         );
         $responseId = is_array($row) ? self::int($row['id'] ?? null) : null;
         $pid = is_array($row) ? self::int($row['patient_id'] ?? null) : null;
-        if ($responseId !== null && $pid !== null) {
-            $this->retract($responseId, $pid, $recordedBy);
-        }
+        return $responseId !== null && $pid !== null ? [$responseId, $pid] : null;
     }
 
     private function recordWith(int $responseId, int $pid, string $recordedBy, bool $retracting): int

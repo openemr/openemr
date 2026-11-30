@@ -389,12 +389,9 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
             [$visit, $formId, $this->pid]
         );
 
-        // As delete_form.php does it: the retraction locks the response, then the form is deleted.
-        QueryUtils::inTransaction(function () use ($formsId): void {
-            $this->extraction->retractForForm($formsId, 'admin');
-            QueryUtils::sqlStatementThrowException('UPDATE `forms` SET `deleted` = 1 WHERE `id` = ?', [$formsId]);
-        });
+        $this->extraction->deleteQuestionnaireForm($formsId, 'admin');
 
+        $this->assertSame([$visit, 1], $this->form('questionnaire_assessments', $formId), 'the questionnaire form is deleted');
         $rows = $this->observations($responseId);
         $this->assertSame([['entered-in-error', '0']], array_map(fn(array $row): array => [self::text($row['ob_status']), self::text($row['activity'])], $rows));
         $this->assertSame([$visit, 1], $this->form('observation', self::id($rows[0]['form_id'])), 'the Observations form is deleted');

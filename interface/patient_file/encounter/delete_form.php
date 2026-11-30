@@ -20,7 +20,6 @@ $pid = $session->get('pid', 0);
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Core\Header;
@@ -59,14 +58,11 @@ if (!empty($_POST['confirm'])) {
         if ($deleteRequest->getString('formname') === 'questionnaire_assessments') {
             // A deleted questionnaire takes back the observations and vital signs recorded from
             // its answers, in the same transaction, so they never outlive it in the chart or FHIR.
-            $formsId = $deleteRequest->getInt('id');
             $authUser = $session->get('authUser');
-            // The retraction locks the response first, the same order a recording takes its
-            // locks in, so the two never deadlock.
-            QueryUtils::inTransaction(function () use ($formsId, $authUser): void {
-                (new QuestionnaireObservationExtraction())->retractForForm($formsId, is_string($authUser) ? $authUser : '');
-                QueryUtils::sqlStatementThrowException('UPDATE `forms` SET `deleted` = 1 WHERE `id` = ?', [$formsId]);
-            });
+            (new QuestionnaireObservationExtraction())->deleteQuestionnaireForm(
+                $deleteRequest->getInt('id'),
+                is_string($authUser) ? $authUser : ''
+            );
         } else {
             // set the deleted flag of the indicated form
             $sql = "update forms set deleted=1 where id=?";

@@ -306,13 +306,21 @@ class ObservationController
             // A form recorded from questionnaire answers holds only those: it moves to another
             // encounter when its questionnaire is filed, and is taken back when the questionnaire
             // is deleted, so an observation added by hand would be left behind or deleted with it.
-            if ($observationId === 0 && $formId > 0 && $this->observationService?->holdsRecordedObservations($formId, $patientId) === true) {
-                throw new \Exception("Observation form {$formId} holds observations recorded from a questionnaire; add this observation to a new form.");
+            // Only its own observations can be edited there: no new one, no new sub-observation
+            // (checked below), and no observation moved in from another form.
+            $formIsRecorded = $formId > 0 && $this->observationService?->holdsRecordedObservations($formId, $patientId) === true;
+            $recordedFormError = "Observation form {$formId} holds observations recorded from a questionnaire; add this observation to a new form.";
+            if ($formIsRecorded && $observationId <= 0) {
+                throw new \Exception($recordedFormError);
             }
             if ($observationId > 0) {
                 $observation = $this->observationService->getObservationById($observationId, $session->get('pid'));
                 if (empty($observation)) {
                     throw new \Exception("Observation with ID {$observationId} not found for patient.");
+                }
+                $currentFormId = $observation['form_id'] ?? null;
+                if ($formIsRecorded && (!is_numeric($currentFormId) || (int) $currentFormId !== $formId)) {
+                    throw new \Exception($recordedFormError);
                 }
             } else {
                 $observation = $this->observationService->getNewObservationTemplate();
@@ -374,6 +382,14 @@ class ObservationController
 
             // Extract sub-observations data
             $submittedObservations = $this->extractSubObservationsData($observation, $postData);
+            if ($formIsRecorded) {
+                foreach ($submittedObservations as $submitted) {
+                    $submittedId = is_array($submitted) ? ($submitted['id'] ?? null) : null;
+                    if (!is_numeric($submittedId) || (int) $submittedId <= 0) {
+                        throw new \Exception($recordedFormError);
+                    }
+                }
+            }
             // we cleanup the sub observations first so the final save will return the correct data structure
             $submittedIds = array_filter(array_map(fn($sub) => $sub['id'] ?? 0, $submittedObservations));
             $idsToDelete = array_diff($originalIds, $submittedIds);
