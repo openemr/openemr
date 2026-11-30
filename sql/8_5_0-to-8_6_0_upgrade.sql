@@ -656,7 +656,13 @@ ALTER TABLE `x12_remote_received` ADD `worked_by` bigint(20) NOT NULL DEFAULT 0 
 ALTER TABLE `x12_remote_received` ADD `worked_at` datetime DEFAULT NULL COMMENT 'when the file was marked worked; NULL when not marked';
 #EndIf
 
--- v_database 586: observations and vitals recorded from a questionnaire's answers name the item
+-- v_database 586: the Service Category for CLIA-covered laboratory codes. A claim that bills a code in it
+-- carries the billing facility's CLIA number (837P loop 2300 REF*X4) for any payer; Medicare Part B always does.
+#IfNotRow2D list_options list_id superbill option_id laboratory
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`) VALUES ('superbill', 'laboratory', 'Laboratory', 20);
+#EndIf
+
+-- v_database 587: observations and vitals recorded from a questionnaire's answers name the item
 -- and answer they came from, so recording them again updates them instead of adding more.
 #IfMissingColumn form_observation questionnaire_item_link_id
 ALTER TABLE `form_observation` ADD `questionnaire_item_link_id` varbinary(255) DEFAULT NULL COMMENT 'linkId of the questionnaire item an observation was recorded from; binary, so it compares case-sensitively, as FHIR linkIds do';
@@ -678,7 +684,7 @@ ALTER TABLE `form_vitals` ADD `questionnaire_response_id` bigint(21) DEFAULT NUL
 ALTER TABLE `form_vitals` ADD KEY `questionnaire_response` (`questionnaire_response_id`);
 #EndIf
 
--- v_database 586: Observation form ids come from one sequence row, so two saves at once can no
+-- v_database 587: Observation form ids come from one sequence row, so two saves at once can no
 -- longer both take MAX + 1. It starts at the largest id or form_id already used.
 #IfNotTable form_observation_sequence
 CREATE TABLE `form_observation_sequence` (
