@@ -65,6 +65,23 @@ class DatabaseConnectionOptionsTest extends TestCase
         self::assertArrayNotHasKey('port', $params);
     }
 
+    public function testToDbalParamsTurnsOffSnapshotIsolationWithoutSsl(): void
+    {
+        $options = new DatabaseConnectionOptions(
+            dbname: 'testdb',
+            user: 'testuser',
+            password: 'secret',
+            host: 'localhost',
+            port: 3306,
+        );
+
+        $params = $options->toDbalParams();
+
+        self::assertSame([
+            self::initCommandAttribute() => DatabaseConnectionOptions::SNAPSHOT_ISOLATION_OFF_SQL,
+        ], $params['driverOptions'] ?? null);
+    }
+
     public function testToDbalParamsWithSslCaOnly(): void
     {
         $options = new DatabaseConnectionOptions(
@@ -80,6 +97,7 @@ class DatabaseConnectionOptionsTest extends TestCase
 
         $attrSslCa = class_exists(\Pdo\Mysql::class) ? \Pdo\Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA;
         self::assertSame([
+            self::initCommandAttribute() => DatabaseConnectionOptions::SNAPSHOT_ISOLATION_OFF_SQL,
             $attrSslCa => '/path/to/ca.pem',
         ], $params['driverOptions'] ?? null);
     }
@@ -105,6 +123,7 @@ class DatabaseConnectionOptionsTest extends TestCase
         $attrSslCert = class_exists(\Pdo\Mysql::class) ? \Pdo\Mysql::ATTR_SSL_CERT : PDO::MYSQL_ATTR_SSL_CERT;
         $attrSslKey = class_exists(\Pdo\Mysql::class) ? \Pdo\Mysql::ATTR_SSL_KEY : PDO::MYSQL_ATTR_SSL_KEY;
         self::assertSame([
+            self::initCommandAttribute() => DatabaseConnectionOptions::SNAPSHOT_ISOLATION_OFF_SQL,
             $attrSslCa => '/path/to/ca.pem',
             $attrSslCert => '/path/to/cert.pem',
             $attrSslKey => '/path/to/key.pem',
@@ -557,5 +576,10 @@ PHP
         // Filesystem::remove() deletes symlinks without following them, so a
         // dangling one doesn't stop the cleanup.
         (new Filesystem())->remove($dir);
+    }
+
+    private static function initCommandAttribute(): int
+    {
+        return class_exists(\Pdo\Mysql::class) ? \Pdo\Mysql::ATTR_INIT_COMMAND : PDO::MYSQL_ATTR_INIT_COMMAND;
     }
 }
