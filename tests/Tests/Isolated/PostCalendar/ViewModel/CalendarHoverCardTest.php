@@ -271,6 +271,37 @@ final class CalendarHoverCardTest extends TestCase
         ], $card);
     }
 
+    public function testASingleVisitListBlockChangesItsDateTimeProviderAndFacility(): void
+    {
+        $card = (new CalendarHoverCard(self::STATUSES, false))->forVisitListBlock(
+            [
+                'eid' => '40', 'provider_name' => 'Alex Rivera', 'pid' => '0', 'hometext' => '', 'recurrtype' => '0',
+                'startTime' => '09:00:00', 'aid' => '7', 'facility_row' => ['id' => '3'], 'catid' => '16', 'apptstatus' => '-',
+            ],
+            'Home Visits',
+            '09:00–12:00',
+            3,
+            self::SHOWN
+        );
+
+        $this->assertSame(40, $card['reschedule']['eid'] ?? null);
+        $this->assertSame(['time' => '09:00', 'provider' => '7', 'facility' => '3'], $card['change'] ?? null);
+    }
+
+    public function testARepeatingVisitListBlockIsChangedFromTheDialog(): void
+    {
+        $card = (new CalendarHoverCard(self::STATUSES, false))->forVisitListBlock(
+            ['eid' => '40', 'provider_name' => 'Alex Rivera', 'pid' => '0', 'recurrtype' => '1', 'startTime' => '09:00:00'],
+            'Home Visits',
+            '09:00–12:00',
+            3,
+            self::SHOWN
+        );
+
+        $this->assertArrayNotHasKey('reschedule', $card);
+        $this->assertArrayNotHasKey('change', $card);
+    }
+
     public function testAPatientAppointmentOffersTheRescheduleDatesFromTheDateItIsShownOn(): void
     {
         $card = (new CalendarHoverCard(self::STATUSES, false))->forEvent(self::appointment(), self::SHOWN);

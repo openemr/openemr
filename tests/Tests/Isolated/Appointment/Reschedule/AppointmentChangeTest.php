@@ -77,6 +77,31 @@ final class AppointmentChangeTest extends TestCase
     }
 
     /**
+     * @return array<string, array{ChangeField, string, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function blockLineProvider(): array
+    {
+        return [
+            'time' => [ChangeField::Time, '09:30', '10:00'],
+            'provider' => [ChangeField::Provider, '7', '8'],
+            'facility' => [ChangeField::Facility, '3', '4'],
+        ];
+    }
+
+    #[DataProvider('blockLineProvider')]
+    public function testAVisitListBlockChangesItsTimeProviderAndFacility(ChangeField $field, string $expect, string $value): void
+    {
+        $store = FakeRescheduleStore::single(patientId: 0, isBlock: true);
+
+        $result = (new AppointmentChange($store, new FakeChangeChoices()))->change(60, $field, $expect, $value);
+
+        $this->assertSame(RescheduleResult::Saved, $result);
+        $this->assertSame(['block ' . $field->value . ' 60 ' . $expect . '>' . $value], $store->moves);
+    }
+
+    /**
      * @return array<string, array{FakeRescheduleStore, ChangeField, string, string, RescheduleResult}>
      *
      * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
@@ -89,6 +114,10 @@ final class AppointmentChangeTest extends TestCase
             'a group session' => [FakeRescheduleStore::single(groupId: 5), ChangeField::Facility, '3', '4', RescheduleResult::NotAPatientAppointment],
             'repeating' => [FakeRescheduleStore::single(repeats: true), ChangeField::Category, '5', '9', RescheduleResult::Repeating],
             'several providers' => [FakeRescheduleStore::single(hasCopies: true), ChangeField::Provider, '7', '8', RescheduleResult::MultipleProviders],
+            'a block\'s category' => [FakeRescheduleStore::single(patientId: 0, isBlock: true), ChangeField::Category, '5', '9', RescheduleResult::NotChangeable],
+            'a block\'s status' => [FakeRescheduleStore::single(patientId: 0, isBlock: true), ChangeField::Status, '-', '@', RescheduleResult::NotChangeable],
+            'a repeating block' => [FakeRescheduleStore::single(patientId: 0, repeats: true, isBlock: true), ChangeField::Time, '09:30', '10:00', RescheduleResult::Repeating],
+            'a block with several providers' => [FakeRescheduleStore::single(patientId: 0, hasCopies: true, isBlock: true), ChangeField::Provider, '7', '8', RescheduleResult::MultipleProviders],
             'a Visit List patient\'s time' => [FakeRescheduleStore::single(onVisitList: true), ChangeField::Time, '09:30', '10:00', RescheduleResult::NotChangeable],
             'an all-day time' => [FakeRescheduleStore::single(allDay: true), ChangeField::Time, '09:30', '10:00', RescheduleResult::NotChangeable],
             'changed since the calendar showed it' => [FakeRescheduleStore::single(), ChangeField::Provider, '8', '7', RescheduleResult::Changed],

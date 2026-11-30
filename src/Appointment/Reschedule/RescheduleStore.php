@@ -47,4 +47,19 @@ interface RescheduleStore
      * repeating or joined or left a Visit List, so nothing changed.
      */
     public function change(int $eventId, ChangeField $field, string $expect, string $value, bool $onVisitList): bool;
+
+    /**
+     * Move a single, non-repeating Visit List block to another date, and its patients with it
+     * as the appointment dialog moves them (VisitListService::moveWithBlock). False when it was
+     * no longer on $from, or had become repeating, so nothing changed.
+     */
+    public function moveBlock(int $eventId, DateTimeImmutable $from, DateTimeImmutable $to): bool;
+
+    /**
+     * Change the start time, provider or facility of a single, non-repeating Visit List block
+     * from $expect to $value. A new time or provider takes its patients with it, as a move of
+     * the block does. False when the line no longer had $expect, or the block had become
+     * repeating, so nothing changed.
+     */
+    public function changeBlock(int $eventId, ChangeField $field, string $expect, string $value): bool;
 }

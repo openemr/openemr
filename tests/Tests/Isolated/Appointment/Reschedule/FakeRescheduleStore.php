@@ -41,6 +41,7 @@ final class FakeRescheduleStore implements RescheduleStore
         bool $onVisitList = false,
         bool $moveSucceeds = true,
         bool $allDay = false,
+        bool $isBlock = false,
     ): self {
         return new self(
             new RescheduleAppointment(
@@ -59,6 +60,7 @@ final class FakeRescheduleStore implements RescheduleStore
                 categoryId: 5,
                 status: '-',
                 comment: 'Call first',
+                isBlock: $isBlock,
             ),
             $moveSucceeds
         );
@@ -78,6 +80,18 @@ final class FakeRescheduleStore implements RescheduleStore
     public function change(int $eventId, ChangeField $field, string $expect, string $value, bool $onVisitList): bool
     {
         $this->moves[] = sprintf('%s %d %s>%s%s', $field->value, $eventId, $expect, $value, $onVisitList ? ' visitList' : '');
+        return $this->moveSucceeds;
+    }
+
+    public function moveBlock(int $eventId, DateTimeImmutable $from, DateTimeImmutable $to): bool
+    {
+        $this->moves[] = sprintf('block %d %s>%s', $eventId, $from->format('Y-m-d'), $to->format('Y-m-d'));
+        return $this->moveSucceeds;
+    }
+
+    public function changeBlock(int $eventId, ChangeField $field, string $expect, string $value): bool
+    {
+        $this->moves[] = sprintf('block %s %d %s>%s', $field->value, $eventId, $expect, $value);
         return $this->moveSucceeds;
     }
 

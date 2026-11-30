@@ -31,7 +31,7 @@ const LABELS = {
     facility: 'Facility', category: 'Category', status: 'Status', phoneCell: 'Mobile Phone',
     comment: 'Comment', patients: 'Patients'
 };
-const TEXT = { edit: 'Edit appointment', openPatient: 'Open patient', openGroup: 'Open group', details: 'Details' };
+const TEXT = { edit: 'Edit Appointment', editBlock: 'Edit Block', openPatient: 'Open patient', openGroup: 'Open group', details: 'Details' };
 
 const OFFER = {
     eid: 60, from: '2026-03-09',
@@ -132,7 +132,7 @@ describe('pcBuildHoverCard', () => {
         expect(card.querySelector('b')).toBeNull();
         expect(card.querySelector('.pc-hover-note').textContent).toBe('Repeating appointment');
         const actions = Array.from(card.querySelectorAll('.pc-hover-actions button')).map((b) => b.textContent);
-        expect(actions).toEqual(['Edit appointment']);
+        expect(actions).toEqual(['Edit Appointment']);
         expect(card.querySelector('.pc-hover-value')).toBeNull();
     });
 
@@ -151,10 +151,10 @@ describe('pcBuildHoverCard', () => {
         expect(header.querySelector('[data-pc-hover-action="undo"]')).toBeNull();
     });
 
-    test('a block has only Edit and a plain heading; a group\'s heading opens the group', () => {
+    test('a block has only Edit Block and a plain heading; a group\'s heading opens the group', () => {
         const card = document.createElement('div');
         hoverCard.pcBuildHoverCard(card, BLOCK, { labels: LABELS, text: TEXT });
-        expect(Array.from(card.querySelectorAll('button')).map((b) => b.textContent)).toEqual(['Edit appointment']);
+        expect(Array.from(card.querySelectorAll('button')).map((b) => b.textContent)).toEqual(['Edit Block']);
         expect(card.querySelector('.pc-hover-heading').tagName).toBe('DIV');
 
         hoverCard.pcBuildHoverCard(card, { kind: 'group', heading: 'Group', pid: 0, gid: 5, fields: {} }, { labels: LABELS, text: TEXT });
@@ -174,7 +174,7 @@ describe('pcBuildHoverCard', () => {
         expect(card.querySelector('.pc-hover-divider')).toBeNull();
     });
 
-    test('Reschedule on the left, Edit appointment on the right; changeable lines are buttons', () => {
+    test('Reschedule on the left, Edit Appointment on the right; changeable lines are buttons', () => {
         const card = document.createElement('div');
         const config = { labels: LABELS, text: TEXT, reschedule: () => {}, change: () => {}, options: () => {} };
         hoverCard.pcBuildHoverCard(card, PATIENT, config);

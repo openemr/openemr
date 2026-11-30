@@ -67,7 +67,10 @@ final readonly class AppointmentChange
         if ($field->isPicked() && !$this->offered($field, $appointment, $value)) {
             return RescheduleResult::UnknownChoice;
         }
-        return $this->store->change($eventId, $field, $expect, $value, $appointment->onVisitList)
+        $saved = $appointment->isBlock
+            ? $this->store->changeBlock($eventId, $field, $expect, $value)
+            : $this->store->change($eventId, $field, $expect, $value, $appointment->onVisitList);
+        return $saved
             ? RescheduleResult::Saved
             : RescheduleResult::Changed;
     }
@@ -86,9 +89,11 @@ final readonly class AppointmentChange
     {
         return match (true) {
             $appointment === null => RescheduleResult::NotFound,
-            $appointment->patientId <= 0, $appointment->groupId > 0 => RescheduleResult::NotAPatientAppointment,
+            !$appointment->isBlock && ($appointment->patientId <= 0 || $appointment->groupId > 0) => RescheduleResult::NotAPatientAppointment,
             $appointment->repeats => RescheduleResult::Repeating,
             $appointment->hasCopies => RescheduleResult::MultipleProviders,
+            // A block's date, time, provider and facility; its category would make it no block.
+            $appointment->isBlock && !in_array($field, [ChangeField::Time, ChangeField::Provider, ChangeField::Facility], true) => RescheduleResult::NotChangeable,
             $field === ChangeField::Time && ($appointment->onVisitList || $appointment->allDay) => RescheduleResult::NotChangeable,
             default => null,
         };

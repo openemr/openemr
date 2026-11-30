@@ -47,6 +47,16 @@ final class AppointmentRescheduleTest extends TestCase
         $this->assertSame(['visitList 60 2026-03-09>2026-05-09'], $store->moves);
     }
 
+    public function testAVisitListBlockMovesWithItsPatients(): void
+    {
+        $store = FakeRescheduleStore::single(patientId: 0, isBlock: true);
+
+        $result = (new AppointmentReschedule($store))->move(60, new DateTimeImmutable('2026-03-09'), new DateTimeImmutable('2026-03-16'));
+
+        $this->assertSame(RescheduleResult::Saved, $result);
+        $this->assertSame(['block 60 2026-03-09>2026-03-16'], $store->moves);
+    }
+
     /**
      * @return array<string, array{FakeRescheduleStore, string, RescheduleResult}>
      *
@@ -59,6 +69,7 @@ final class AppointmentRescheduleTest extends TestCase
             'no patient' => [FakeRescheduleStore::single(patientId: 0), '2026-03-16', RescheduleResult::NotAPatientAppointment],
             'a group session' => [FakeRescheduleStore::single(groupId: 5), '2026-03-16', RescheduleResult::NotAPatientAppointment],
             'repeating' => [FakeRescheduleStore::single(repeats: true), '2026-03-16', RescheduleResult::Repeating],
+            'a repeating block' => [FakeRescheduleStore::single(patientId: 0, repeats: true, isBlock: true), '2026-03-16', RescheduleResult::Repeating],
             'several providers' => [FakeRescheduleStore::single(hasCopies: true), '2026-03-16', RescheduleResult::MultipleProviders],
             'moved since the calendar showed it' => [FakeRescheduleStore::single(date: '2026-03-10'), '2026-03-16', RescheduleResult::Changed],
             'the same date' => [FakeRescheduleStore::single(), '2026-03-09', RescheduleResult::Unchanged],

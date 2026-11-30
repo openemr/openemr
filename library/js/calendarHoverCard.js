@@ -162,7 +162,7 @@ function pcHoverIconButton(doc, action, label, iconName) {
  * Fills the box with one card: a heading (with the chart icon and, when state.canUndo, the
  * undo icon), the card's fields as a list of labels and values (the changeable ones as
  * buttons; state.inline's line as its editor), and the buttons the card's kind allows:
- * Reschedule on the left, Edit appointment on the right.
+ * Reschedule on the left, Edit Appointment (Edit Block on a Visit List block) on the right.
  */
 function pcBuildHoverCard(card, data, config, state) {
     var doc = card.ownerDocument;
@@ -251,7 +251,8 @@ function pcBuildHoverCard(card, data, config, state) {
     if (data.reschedule && config.reschedule) {
         actions.appendChild(pcHoverButton(doc, 'reschedule', text.reschedule || 'Reschedule', 'pc-hover-btn pc-hover-btn-primary', 'calendar-days'));
     }
-    actions.appendChild(pcHoverButton(doc, 'edit', text.edit || 'Edit appointment', 'pc-hover-btn pc-hover-btn-secondary pc-hover-btn-end', 'pen-to-square'));
+    var editLabel = data.kind === 'block' ? (text.editBlock || 'Edit Block') : (text.edit || 'Edit Appointment');
+    actions.appendChild(pcHoverButton(doc, 'edit', editLabel, 'pc-hover-btn pc-hover-btn-secondary pc-hover-btn-end', 'pen-to-square'));
     card.appendChild(actions);
 }
 
@@ -486,7 +487,7 @@ function pcPlaceHoverCard(card, rect, pointer) {
  *
  * config: {
  *   labels: field labels by key (see PC_HOVER_FIELDS); a field with none is a note,
- *   text: {edit, openPatient, openGroup, details, reschedule, rescheduleTitle, rescheduleOther,
+ *   text: {edit, editBlock, openPatient, openGroup, details, reschedule, rescheduleTitle, rescheduleOther,
  *          pickDate, moveTo, move, moving, back, undo, changeLine, changeTitle, loading, saving,
  *          search, noMatch, failed: {reason: message, ...}, failedOther},
  *   edit(element), openPatient(pid), openGroup(gid): what the buttons do,

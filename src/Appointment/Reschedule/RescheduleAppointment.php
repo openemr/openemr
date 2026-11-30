@@ -31,6 +31,7 @@ final readonly class RescheduleAppointment
      * @param bool   $allDay    an all-day appointment (no start time to change)
      * @param string $status    the status code (apptstat option_id)
      * @param string $comment   the comment as stored (pc_hometext)
+     * @param bool   $isBlock   a Visit List block (the Visit List category), which has no patient
      */
     public function __construct(
         public int $eventId,
@@ -48,6 +49,7 @@ final readonly class RescheduleAppointment
         public int $categoryId = 0,
         public string $status = '',
         public string $comment = '',
+        public bool $isBlock = false,
     ) {
     }
 

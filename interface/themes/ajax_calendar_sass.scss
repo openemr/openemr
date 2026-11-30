@@ -928,13 +928,14 @@ $side-calendar-date-padding: 0.3rem !default;
     }
   }
 
-  // The chart icon beside the name, colored with it and centered on its capitals: a little
-  // taller than they are, overhanging them evenly above and below.
+  // The chart icon beside the name, colored with it, the size of the name, and raised a little
+  // by the bottom padding to sit level with its capitals.
   .pc-hover-header > .pc-hover-icon[data-pc-hover-action="patient"],
   .pc-hover-header > .pc-hover-icon[data-pc-hover-action="group"] {
-    width: 2.125rem;
-    height: 2.125rem;
-    font-size: 1.25rem;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0 0 0.3rem;
+    font-size: 1.5rem;
     color: var(--primary);
   }
 
@@ -1031,7 +1032,7 @@ $side-calendar-date-padding: 0.3rem !default;
   .pc-hover-divider {
     margin-top: 0.5rem;
     padding-top: 0.5rem;
-    border-top: 1px solid rgb(0 0 0 / 15%);
+    border-top: 1px solid rgb(0 0 0 / 50%);
   }
 
   .pc-hover-actions {
@@ -1039,8 +1040,8 @@ $side-calendar-date-padding: 0.3rem !default;
     justify-content: space-between;
     gap: 0.5rem;
     margin-top: 0.75rem;
-    padding-top: 0.625rem;
-    border-top: 1px solid rgb(0 0 0 / 15%);
+    padding-top: 1rem;
+    border-top: 1px solid rgb(0 0 0 / 50%);
   }
 
   .pc-hover-btn {
@@ -1086,11 +1087,11 @@ $side-calendar-date-padding: 0.3rem !default;
   .pc-hover-btn-secondary {
     color: var(--dark);
     background-color: var(--white);
-    border-color: rgb(0 0 0 / 15%);
+    border-color: rgb(0 0 0 / 50%);
 
     &:hover:not(:disabled) {
       background-color: rgb(0 0 0 / 4%);
-      border-color: rgb(0 0 0 / 25%);
+      border-color: rgb(0 0 0 / 65%);
     }
   }
 

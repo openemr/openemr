@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace OpenEMR\Appointment\Reschedule;
 
 use DateTimeImmutable;
+use OpenEMR\Appointment\VisitList\VisitListRepeatScope;
 use OpenEMR\Appointment\VisitList\VisitListService;
 use OpenEMR\Common\Database\QueryUtils;
 
@@ -80,6 +81,7 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             categoryId: self::number($row['pc_catid'] ?? null),
             status: self::text($row['pc_apptstatus'] ?? null),
             comment: self::text($row['pc_hometext'] ?? null),
+            isBlock: self::number($row['pc_catid'] ?? null) === $this->visitLists->categoryId(),
         );
     }
 
@@ -150,6 +152,45 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
                 return false;
             }
             $this->visitLists->place($eventId, null, $stop > 0 ? $stop : null, $before);
+            return true;
+        });
+    }
+
+    public function moveBlock(int $eventId, DateTimeImmutable $from, DateTimeImmutable $to): bool
+    {
+        return $this->withPatients($eventId, $from, fn (): bool => $this->write($eventId, $from, $to, false));
+    }
+
+    public function changeBlock(int $eventId, ChangeField $field, string $expect, string $value): bool
+    {
+        $write = fn (): bool => $this->writeField($eventId, $field, $expect, $value, false);
+        if ($field !== ChangeField::Time && $field !== ChangeField::Provider) {
+            // The patients keep their facility, as they do when the dialog changes the block's.
+            return $write();
+        }
+        $row = QueryUtils::querySingleRow('SELECT `pc_eventDate` FROM `openemr_postcalendar_events` WHERE `pc_eid` = ?', [$eventId]);
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', is_array($row) ? self::text($row['pc_eventDate'] ?? null) : '');
+        return $date === false ? false : $this->withPatients($eventId, $date, $write);
+    }
+
+    /**
+     * Write a change to a Visit List block and move its patients after it, in one transaction
+     * with the block's row locked first, so no other save of the block slips in between.
+     *
+     * @param callable(): bool $write the block's own change; false when nothing changed
+     */
+    private function withPatients(int $eventId, DateTimeImmutable $date, callable $write): bool
+    {
+        return QueryUtils::inTransaction(function () use ($eventId, $date, $write): bool {
+            QueryUtils::querySingleRow('SELECT `pc_eid` FROM `openemr_postcalendar_events` WHERE `pc_eid` = ? FOR UPDATE', [$eventId]);
+            // A single block: every date is its one date.
+            $before = $this->visitLists->blockSave($eventId, VisitListRepeatScope::AllDates, $date->format('Y-m-d'));
+            if (!$write()) {
+                return false;
+            }
+            if ($before !== null) {
+                $this->visitLists->moveWithBlock($before, null);
+            }
             return true;
         });
     }

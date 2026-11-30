@@ -40,7 +40,7 @@ final readonly class AppointmentReschedule
         if ($appointment === null) {
             return RescheduleResult::NotFound;
         }
-        if ($appointment->patientId <= 0 || $appointment->groupId > 0) {
+        if (!$appointment->isBlock && ($appointment->patientId <= 0 || $appointment->groupId > 0)) {
             return RescheduleResult::NotAPatientAppointment;
         }
         if ($appointment->repeats) {
@@ -56,9 +56,11 @@ final readonly class AppointmentReschedule
             return RescheduleResult::Unchanged;
         }
 
-        $moved = $appointment->onVisitList
-            ? $this->store->moveVisitListPatient($eventId, $from, $to)
-            : $this->store->moveDate($eventId, $from, $to);
+        $moved = match (true) {
+            $appointment->isBlock => $this->store->moveBlock($eventId, $from, $to),
+            $appointment->onVisitList => $this->store->moveVisitListPatient($eventId, $from, $to),
+            default => $this->store->moveDate($eventId, $from, $to),
+        };
         return $moved ? RescheduleResult::Saved : RescheduleResult::Changed;
     }
 }

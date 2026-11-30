@@ -31,7 +31,7 @@ use OpenEMR\Appointment\VisitList\VisitListEntry;
  * @phpstan-import-type AppointmentStatus from VisitListDayColumn
  * @phpstan-type RescheduleOption array{label: string, date: string, dateText: string}
  * @phpstan-type RescheduleOffer array{eid: int, from: string, options: list<RescheduleOption>}
- * @phpstan-type ChangeValues array{time: string, provider: string, facility: string, category: string, status: string, comment: string}
+ * @phpstan-type ChangeValues array{time: string, provider: string, facility: string, category?: string, status?: string, comment?: string}
  * @phpstan-type HoverCardData array{
  *     kind: 'patient'|'group'|'event'|'block',
  *     heading: string,
@@ -197,13 +197,22 @@ final readonly class CalendarHoverCard
             'repeats' => self::int($event['recurrtype'] ?? null) > 0 ? xl('Repeating appointment') : '',
         ];
 
-        return [
+        $card = [
             'kind' => 'block',
             'heading' => $title,
             'pid' => 0,
             'gid' => 0,
             'fields' => self::filled($fields),
         ];
+        // Its date, time, provider and facility change as an appointment's do, and its patients
+        // go with it; its category, status and comment are left to the dialog.
+        $offer = self::reschedule($event, $date);
+        if ($offer !== null) {
+            $change = self::change($event, false);
+            $card['reschedule'] = $offer;
+            $card['change'] = ['time' => $change['time'], 'provider' => $change['provider'], 'facility' => $change['facility']];
+        }
+        return $card;
     }
 
     /**
