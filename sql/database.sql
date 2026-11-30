@@ -3,7 +3,7 @@
 --
 -- Keep v_database in sync with $v_database in version.php.
 -- CI will fail if they don't match.
--- v_database: 585
+-- v_database: 586
 --
 
 --
@@ -5205,6 +5205,7 @@ INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `option_valu
 -- Service Category for the codes billed for reporting only, at no charge (quality measure
 -- G-codes, CPT II). A claim line with one of them is not warned about for having no charge.
 INSERT INTO list_options(list_id,option_id,title,seq) VALUES ('superbill','quality_measures','Quality Measures',10);
+INSERT INTO list_options(list_id,option_id,title,seq) VALUES ('superbill','laboratory','Laboratory',20);
 
 -- Medical Problem Issue List
 INSERT INTO list_options(list_id,option_id,title) VALUES ('lists','medical_problem_issue_list','Medical Problem Issue List');
