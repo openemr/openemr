@@ -405,18 +405,34 @@ class ObservationController
                     }
                 }
             }
+            // The raw value is judged, not a cast of it: the database would match '99junk' to row
+            // 99. Only empty or zero (a new one) or a whole number it owns is accepted, and the
+            // save gets that number.
+            $checkedObservations = [];
             foreach ($submittedObservations as $submitted) {
-                $submittedId = is_array($submitted) ? ($submitted['id'] ?? null) : null;
-                $subId = is_numeric($submittedId) ? (int) $submittedId : 0;
-                if ($subId > 0 && !in_array($subId, $ownSubIds, true)) {
-                    throw new \Exception("Sub-observation {$subId} is not part of this observation.");
+                if (!is_array($submitted)) {
+                    continue;
                 }
-                if ($subId <= 0 && $formIsRecorded) {
+                $submittedId = $submitted['id'] ?? null;
+                $isNew = $submittedId === null || $submittedId === '' || $submittedId === 0 || $submittedId === '0';
+                $subId = match (true) {
+                    $isNew => 0,
+                    is_int($submittedId) => $submittedId,
+                    is_string($submittedId) && ctype_digit($submittedId) => (int) $submittedId,
+                    default => null,
+                };
+                if ($subId === null || ($subId > 0 && !in_array($subId, $ownSubIds, true))) {
+                    throw new \Exception('A submitted sub-observation is not part of this observation.');
+                }
+                if ($subId === 0 && $formIsRecorded) {
                     throw new \Exception($recordedFormError);
                 }
+                $submitted['id'] = $subId;
+                $checkedObservations[] = $submitted;
             }
+            $submittedObservations = $checkedObservations;
             // we cleanup the sub observations first so the final save will return the correct data structure
-            $submittedIds = array_filter(array_map(fn($sub) => $sub['id'] ?? 0, $submittedObservations));
+            $submittedIds = array_filter(array_column($submittedObservations, 'id'));
             $idsToDelete = array_diff($originalIds, $submittedIds);
             $pid = $session->get('pid');
             $encounter = $session->get('encounter');

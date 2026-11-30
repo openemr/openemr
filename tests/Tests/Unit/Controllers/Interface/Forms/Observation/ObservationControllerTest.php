@@ -604,7 +604,7 @@ class ObservationControllerTest extends TestCase
         $this->mockObservationService->method('getSubObservations')->with(40)->willReturn([['id' => '41', 'form_id' => '5']]);
         $this->mockObservationService->expects($this->never())->method('saveObservation');
 
-        $this->expectExceptionMessage('Sub-observation 99 is not part of this observation.');
+        $this->expectExceptionMessage('A submitted sub-observation is not part of this observation.');
         $this->controller->processEnhancedFormSave(5, [
             'observation_id' => 40,
             'code' => 'TEST001',
@@ -628,7 +628,7 @@ class ObservationControllerTest extends TestCase
         $this->mockObservationService->method('getSubObservations')->with(50)->willReturn([['id' => '51', 'form_id' => '6']]);
         $this->mockObservationService->expects($this->never())->method('saveObservation');
 
-        $this->expectExceptionMessage('Sub-observation 41 is not part of this observation.');
+        $this->expectExceptionMessage('A submitted sub-observation is not part of this observation.');
         $this->controller->processEnhancedFormSave(6, [
             'observation_id' => 50,
             'code' => 'TEST001',
@@ -636,6 +636,63 @@ class ObservationControllerTest extends TestCase
             'ob_type' => 'survey',
             'sub_ob_value' => ['7'],
             'sub_observation_id' => [41],
+        ]);
+    }
+
+    /**
+     * A malformed id is refused, not cast to 0 and taken as new: the database would match
+     * '41junk' to row 41.
+     */
+    public function testProcessEnhancedFormSaveRefusesAMalformedSubObservationId(): void
+    {
+        $this->mockObservationService->method('holdsRecordedObservations')->with(6, 123)->willReturn(false);
+        $this->mockObservationService->method('isRecordedObservation')->with(50, 123)->willReturn(false);
+        $this->mockObservationService->method('getObservationById')->with(50, 123)
+            ->willReturn(['id' => 50, 'form_id' => '6', 'pid' => 123, 'encounter' => 456, 'sub_observations' => []]);
+        $this->mockObservationService->method('getSubObservations')->with(50)->willReturn([['id' => '51', 'form_id' => '6']]);
+        $this->mockObservationService->expects($this->never())->method('saveObservation');
+
+        $this->expectExceptionMessage('A submitted sub-observation is not part of this observation.');
+        $this->controller->processEnhancedFormSave(6, [
+            'observation_id' => 50,
+            'code' => 'TEST001',
+            'date' => '2024-01-01 10:00',
+            'ob_type' => 'survey',
+            'sub_ob_value' => ['7'],
+            'sub_observation_id' => ['41junk'],
+        ]);
+    }
+
+    /**
+     * An observation's own sub-observation, and a new one with an empty id, reach the save as
+     * whole numbers.
+     */
+    public function testProcessEnhancedFormSaveNormalizesSubObservationIds(): void
+    {
+        $this->mockObservationService->method('holdsRecordedObservations')->with(6, 123)->willReturn(false);
+        $this->mockObservationService->method('isRecordedObservation')->with(50, 123)->willReturn(false);
+        $existing = ['id' => 50, 'form_id' => '6', 'pid' => 123, 'encounter' => 456, 'sub_observations' => []];
+        $this->mockObservationService->method('getObservationById')->with(50, 123)->willReturn($existing);
+        $this->mockObservationService->method('getSubObservations')->with(50)->willReturn([['id' => '51', 'form_id' => '6']]);
+        $this->mockObservationService->expects($this->once())
+            ->method('saveObservation')
+            ->with($this->callback(function (array $observation): bool {
+                $subObservations = $observation['sub_observations'] ?? null;
+                if (!is_array($subObservations)) {
+                    return false;
+                }
+                $ids = array_map(fn(mixed $sub): mixed => is_array($sub) ? ($sub['id'] ?? null) : null, $subObservations);
+                return $ids === [51, 0];
+            }))
+            ->willReturn($existing);
+
+        $this->controller->processEnhancedFormSave(6, [
+            'observation_id' => 50,
+            'code' => 'TEST001',
+            'date' => '2024-01-01 10:00',
+            'ob_type' => 'survey',
+            'sub_ob_value' => ['7', '8'],
+            'sub_observation_id' => ['51', ''],
         ]);
     }
 
@@ -648,7 +705,7 @@ class ObservationControllerTest extends TestCase
         $this->mockObservationService->expects($this->never())->method('getSubObservations');
         $this->mockObservationService->expects($this->never())->method('saveObservation');
 
-        $this->expectExceptionMessage('Sub-observation 41 is not part of this observation.');
+        $this->expectExceptionMessage('A submitted sub-observation is not part of this observation.');
         $this->controller->processEnhancedFormSave(0, [
             'observation_id' => 0,
             'code' => 'TEST001',
