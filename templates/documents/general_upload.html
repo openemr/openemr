@@ -33,11 +33,11 @@
             <div class="form-group">
                 <p>(<small>{xlt t="Multiple files can be uploaded at one time by selecting them using CTRL+Click or SHIFT+Click."}</small>)</p>
                 <span>{xlt t="Source File Path"}:</span>
-                <input type="file" class="form-control-file py-2" name="file[]" id="source-name" multiple="true" />
+                <input type="file" class="form-control-file" name="file[]" id="source-name" multiple="true" />
             </div>
             <div class="form-group">
                 <span>(<small>{xlt t="Click below to Zip a Directory of image slices."}</small>)</span>
-                <input type="file" class="form-control-file py-2" name="dicom_folder[]" id="dicom_folder" multiple directory="" webkitdirectory="" moxdirectory="" />
+                <input type="file" class="form-control-file" name="dicom_folder[]" id="dicom_folder" multiple directory="" webkitdirectory="" moxdirectory="" />
                 <input type="text" class="form-control" name="destination" placeholder='{xla t="Optional Destination or Dicom Study Name"}' title="{xla t='Leave Blank To Keep Original Filename'}" id="destination-name" />
             </div>
             {if !$hide_encryption}
@@ -50,7 +50,7 @@
             </div>
             {/if}
             <div>
-                <button type="submit" class="btn btn-primary">{xlt t="Upload"}</button>
+                <input type="submit" class="btn btn-primary" value="{xla t='Upload'}" />
             </div>
         </div>
         <input type="hidden" name="patient_id" value="{$patient_id|attr}" />

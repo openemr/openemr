@@ -43,6 +43,13 @@ class UploadErrorsTest extends TestCase
         );
     }
 
+    public function testAContentTypeThatCannotBeReadIsReportedAsNotFound(): void
+    {
+        $e = $this->errors();
+        $e->contentTypeNotPermitted(false, 'odd.bin');
+        $this->assertSame("Unable to discover mimetype, so did not upload odd.bin.\n", $e->text());
+    }
+
     public function testAnEmptyFileAddsTheSizeLine(): void
     {
         $e = $this->errors();

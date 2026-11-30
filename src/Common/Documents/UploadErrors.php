@@ -20,7 +20,7 @@ final class UploadErrors
     private string $text = '';
 
     /** @var \Closure(literal-string): string */
-    private \Closure $translate;
+    private readonly \Closure $translate;
 
     /**
      * @param (\Closure(literal-string): string)|null $translate translation function; defaults to xl() when it exists
@@ -61,8 +61,13 @@ final class UploadErrors
     /** The secure upload setting does not allow the content type of this file. */
     public function contentTypeNotPermitted(string|false $contentType, string $fileName): void
     {
+        if ($contentType === false) {
+            // the type could not be read at all: say that instead of printing an empty type
+            $this->mimeTypeNotFound($fileName);
+            return;
+        }
         $t = $this->translate;
-        $this->add($t('The system does not permit uploading files with MIME content type') . ' - ' . (string) $contentType . ' (' . $fileName . ').');
+        $this->add($t('The system does not permit uploading files with MIME content type') . ' - ' . $contentType . ' (' . $fileName . ').');
     }
 
     /** No MIME type could be found for this file, so it was not stored. */
