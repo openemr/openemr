@@ -188,6 +188,13 @@ class ADODB_mysqli_log extends ADODB_mysqli
             return false;
         }
         $levels = $this->transactionDepth();
+        if ($this->transOff > 0) {
+            // What CompleteTrans() does: a later StartTrans() would otherwise
+            // save the smart transaction's error monitor as the handler to
+            // restore, and the monitor would then call itself on an error.
+            $handler = $this->_oldRaiseFn;
+            $this->raiseErrorFn = is_bool($handler) || is_callable($handler) ? $handler : false;
+        }
         $this->transOff = 0;
         $this->transCnt = 1;
         $this->RollbackTrans();

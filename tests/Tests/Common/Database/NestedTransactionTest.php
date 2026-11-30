@@ -230,6 +230,7 @@ final class NestedTransactionTest extends TestCase
     public function testAnOpenSmartTransactionIsRolledBackAtTheEndOfTheRequest(): void
     {
         $database = self::database();
+        $errorHandler = $database->raiseErrorFn;
         $database->StartTrans();
         $this->insert('smart');
         QueryUtils::inTransaction(function (): void {
@@ -239,10 +240,25 @@ final class NestedTransactionTest extends TestCase
         $this->assertTrue($database->rollbackOpenTransaction());
         $this->assertSame([], $this->committed());
         $this->assertSame(0, $database->transactionDepth());
+        $this->assertSame($errorHandler, $database->raiseErrorFn, 'the error handler from before is back');
         QueryUtils::inTransaction(function (): void {
             $this->insert('after');
         });
         $this->assertSame(['after'], $this->committed(), 'the connection works normally afterwards');
+    }
+
+    public function testASmartTransactionAfterTheEndOfRequestRollbackHandlesAnError(): void
+    {
+        $database = self::database();
+        $database->StartTrans();
+        $this->assertTrue($database->rollbackOpenTransaction());
+
+        // Left in place, the old smart transaction's error monitor would be
+        // saved as the handler to restore here and call itself on the error.
+        $database->StartTrans();
+        $this->assertFalse($database->ExecuteNoLog('SELECT * FROM `no_such_table_for_this_test`'));
+        $this->assertFalse($database->CompleteTrans(), 'the error rolls the smart transaction back');
+        $this->assertSame(0, $database->transactionDepth());
     }
 
     private static function database(): ADODB_mysqli_log

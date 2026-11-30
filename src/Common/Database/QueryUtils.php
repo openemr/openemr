@@ -496,8 +496,11 @@ class QueryUtils
      * This uses ADODB's smart transactions, which turn the inner begin,
      * commit and rollback calls into no-ops, so an inner rollback undoes
      * nothing until this block ends, and then only if the exception reaches
-     * it. A callee that catches its own failure and carries on has its writes
-     * committed with the rest. inTransaction() nests on its own now, and its
+     * it. A callee that catches its own application exception and carries on
+     * has its writes committed with the rest. A failed SQL statement is
+     * different: ADODB marks the transaction failed even if the exception is
+     * caught, so the whole block is rolled back and this throws.
+     * inTransaction() nests on its own now, and its
      * inner rollbacks undo their own work, so prefer it.
      *
      * @phpstan-template T
