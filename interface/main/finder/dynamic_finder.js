@@ -42,6 +42,7 @@
         list: {
             key: 'list',
             tableId: 'pt_table',
+            tabButtonId: 'listTab',
             searchRowId: 'advanced_search',
             columns: cfg.columns || [],
             finderList: 'patient',
@@ -53,6 +54,7 @@
         recent: {
             key: 'recent',
             tableId: 'recent_table',
+            tabButtonId: 'recentTab',
             searchRowId: 'recent_advanced_search',
             columns: recent.columns || [],
             finderList: 'recent',
@@ -70,11 +72,53 @@
     var tables = {};
     // The search each table last drew with, so switching tabs redraws only when it changed.
     var drawnSearch = {};
+    // The search each table is asking for; it becomes drawnSearch once the rows arrive, so a
+    // failed request leaves drawnSearch describing the rows still on screen.
+    var requestedSearch = {};
     var activeTab = TABS.list;
 
     function escapeAttr(text) {
         return String(text).replace(/&/g, '&amp;').replace(/"/g, '&quot;')
             .replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    // Whether the lists include inactive patients (the "Show inactive" option).
+    function showInactive() {
+        return $('#form_show_inactive').is(':checked');
+    }
+
+    // The line under a list, "Showing 1 – 10", in place of DataTables' "Showing 1 to 10
+    // of 12 entries". The patient count goes on the list's tab instead.
+    function countLine(settings, start, end, max, total) {
+        var text = cfg.countText || {};
+        Object.keys(TABS).forEach(function (key) {
+            if (TABS[key].tableId === settings.sTableId) {
+                $('#' + TABS[key].tabButtonId + ' .finder-tab-count')
+                    .text(total.toLocaleString()).removeClass('d-none');
+            }
+        });
+        if (total === 0) {
+            return '';
+        }
+        return '<span class="finder-range">' + escapeAttr(text.showing + ' '
+            + start.toLocaleString() + ' \u2013 ' + end.toLocaleString()) + '</span>';
+    }
+
+    // An inactive patient's row (the server classes it finder-inactive) gets a badge
+    // after the name link.
+    function markInactive(row) {
+        if (!$(row).hasClass('finder-inactive')) {
+            return;
+        }
+        var badge = $('<span class="badge finder-inactive-badge"></span>').text(cfg.inactiveLabel || '');
+        var link = $(row).find('td a').first();
+        // A list configured without the Name column has no link; the badge then
+        // goes at the end of the first cell after the expand button.
+        if (link.length) {
+            badge.insertAfter(link);
+        } else {
+            $(row).children('td').not('.finder-detail-control').first().append(badge);
+        }
     }
 
     // The button that expands a row to show the Patient Finder Detail layout. CSS draws
@@ -212,12 +256,24 @@
         return $("#setting_search_type:checked").length > 0;
     }
 
-    // Redraw a tab's table with the heading's search when it last drew with another.
+    // The filters chosen in the Filter panel (finder_criteria.js) as request parameters.
+    function criteriaParams() {
+        return window.finderCriteria ? window.finderCriteria.params() : [];
+    }
+
+    // Whether a search a table drew or asked for is the one the heading and filters hold now.
+    function isCurrent(asked) {
+        return Boolean(asked) && asked.term === search.term && asked.mode === search.mode
+            && asked.exact === isExactSearch() && asked.criteria === JSON.stringify(criteriaParams());
+    }
+
+    // Redraw a tab's table with the heading's search unless its rows already show that search
+    // and no other search is still on its way. Going back to the shown search while a reply for
+    // another is pending (typing "smit", then back to "smi") must ask again, or that reply would
+    // replace the rows; DataTables then drops the earlier reply, since it answers an older draw.
     function applySearch(tab) {
         var oTable = tables[tab.key];
-        var last = drawnSearch[tab.key];
-        if (!oTable || (last && last.term === search.term && last.mode === search.mode
-            && last.exact === isExactSearch())) {
+        if (!oTable || (isCurrent(drawnSearch[tab.key]) && isCurrent(requestedSearch[tab.key]))) {
             return;
         }
         oTable.api().search(search.term).draw();
@@ -353,7 +409,17 @@
                 aoData.push({"name": "searchType", "value": searchType});
                 aoData.push({"name": "searchMode", "value": search.mode});
                 aoData.push({"name": "finderList", "value": tab.finderList});
-                drawnSearch[tab.key] = {term: search.term, mode: search.mode, exact: searchType};
+                aoData.push({"name": "showInactive", "value": showInactive()});
+                var criteria = criteriaParams();
+                criteria.forEach(function (param) {
+                    aoData.push(param);
+                });
+                requestedSearch[tab.key] = {
+                    term: search.term,
+                    mode: search.mode,
+                    exact: searchType,
+                    criteria: JSON.stringify(criteria)
+                };
             },
             // dom invokes ColReorderWithResize. The heading's own search box replaces
             // DataTables' filter, and the options sit under the tables outside DataTables.
@@ -373,6 +439,13 @@
             "search": {"search": search.term},
             "lengthMenu": [10, 25, 50, 100],
             "pageLength": cfg.pageLength || 10,
+            "infoCallback": countLine,
+            "drawCallback": function () {
+                if (requestedSearch[tab.key]) {
+                    drawnSearch[tab.key] = requestedSearch[tab.key];
+                }
+            },
+            "createdRow": markInactive,
             "language": language
         });
         tables[tab.key] = oTable;
@@ -424,7 +497,10 @@
             syncSearchRow();
             createTable(tab);
         } else if (tab === TABS.recent) {
-            tables[tab.key].api().search(search.term).draw(false);
+            // Keep the page unless the filters changed, which can leave fewer pages.
+            var drawn = drawnSearch[tab.key];
+            var filtersChanged = !drawn || drawn.criteria !== JSON.stringify(criteriaParams());
+            tables[tab.key].api().search(search.term).draw(filtersChanged);
         } else {
             applySearch(tab);
         }
@@ -453,6 +529,14 @@
         $('#finder-customize').on('click', function () {
             openListEditor(activeTab.listId);
         });
+        // The filters narrow the showing list from the first page; the other list redraws
+        // when it is shown.
+        $(document).on('finder:criteria', function () {
+            var oTable = tables[activeTab.key];
+            if (oTable) {
+                oTable.api().draw();
+            }
+        });
         $("#setting_search_type").on('change', function (e) {
             persistCriteria(this, e);
             // The showing list's matches change with the method; the other tab redraws
@@ -461,6 +545,20 @@
             if (oTable) {
                 oTable.api().draw();
             }
+        });
+        // Both lists include or leave out inactive patients, and the choice is kept.
+        $('#form_show_inactive').on('change', function () {
+            top.restoreSession();
+            $.post(cfg.webroot + '/library/ajax/user_settings.php', {
+                target: cfg.showInactiveSetting,
+                setting: this.checked ? '1' : '0',
+                csrf_token_form: cfg.csrfToken
+            });
+            // Each table draws with the heading's current search, so a hidden list does
+            // not redraw with a search it last drew and then keep it.
+            Object.keys(tables).forEach(function (key) {
+                tables[key].api().search(search.term).draw();
+            });
         });
     });
 })();

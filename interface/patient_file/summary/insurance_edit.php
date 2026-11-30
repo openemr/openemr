@@ -25,6 +25,7 @@ $pid = \OpenEMR\Common\Session\PatientSessionUtil::getPid();
 require_once($srcdir . "/options.inc.php");
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Billing\InsurancePolicyTypes;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Http\CurrentRequest;
@@ -58,10 +59,8 @@ if ($pid) {
     $updateEvent = new UpdateEvent($pid);
     $updateEvent = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($updateEvent, UpdateEvent::EVENT_HANDLE);
 
-    if (
-        !$updateEvent->authorized() ||
-        !AclMain::aclCheckCore('patients', 'demo', '', 'write')
-    ) {
+    // The patients/demo write ACL was checked at the top of the script.
+    if (!$updateEvent->authorized()) {
         AccessDeniedHelper::deny('Updating insurance is not authorized');
     }
 } else {
@@ -105,10 +104,11 @@ echo $twig->render(
         ,'state_data_type' => $state_data_type
         ,'country_data_type' => $country_data_type
         ,'country_list' => OEGlobalsBag::getInstance()->getString('country_list')
-        // policy_types is defined in patient.inc.php
-        ,'policy_types' => OEGlobalsBag::getInstance()->get('policy_types')
+        ,'policy_types' => InsurancePolicyTypes::getTranslatedPolicyTypes()
         ,'uspsVerifyAddress' => OEGlobalsBag::getInstance()->getString('usps_apiv3_client_id')
         ,'languageDirection' => OEGlobalsBag::getInstance()->get('language_direction') ?? ''
+        // Reopening charges after a policy change is a billing action: only billers are prompted.
+        ,'canReopenCharges' => AclMain::aclCheckCore('acct', 'bill', '', 'write')
         ,'rightJustifyLabels' => OEGlobalsBag::getInstance()->getBoolean('right_justify_labels_demographics')
     ]
 );
