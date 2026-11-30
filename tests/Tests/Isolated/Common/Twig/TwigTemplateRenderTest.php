@@ -23,16 +23,24 @@ use OpenEMR\Common\DirectMessaging\DirectMessageLogRecord;
 use OpenEMR\Common\DirectMessaging\DirectMessageLogStatus;
 use OpenEMR\Common\DirectMessaging\DirectMessageType;
 use OpenEMR\Common\Twig\TwigContainer;
+use OpenEMR\Controllers\Interface\Billing\EraWorklistController;
+use OpenEMR\Controllers\Interface\PatientFile\Assessment\AssessmentDashboardController;
+use OpenEMR\Controllers\Interface\PatientFile\Assessment\AssessmentWorkspaceController;
 use OpenEMR\Controllers\Interface\Reports\DirectMessageLogController;
 use OpenEMR\Controllers\Interface\Super\QuestionnaireAvailability\PostOutcome;
 use OpenEMR\Controllers\Interface\Super\QuestionnaireAvailabilityController;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\PostCalendar\PostCalendarTwigExtension;
 use OpenEMR\Services\Globals\CollapsedSections;
+use OpenEMR\Services\NativeQuestionnaireResponseProcessor;
 use OpenEMR\Services\Patient\DuplicatePatientColumn;
 use OpenEMR\Services\Patient\DuplicatePatientGroup;
 use OpenEMR\Services\Patient\DuplicatePatientRow;
 use OpenEMR\Services\Patient\PatientMergeResult;
+use OpenEMR\Tabs\PatientNameDisplay;
+use OpenEMR\Tests\Isolated\Controllers\Interface\Billing\EraWorklistRows;
+use OpenEMR\Tests\Isolated\Controllers\Interface\PatientFile\Assessment\AssessmentDashboardControllerTest;
+use OpenEMR\Tests\Isolated\Controllers\Interface\PatientFile\Assessment\FakeAssessmentStore;
 use OpenEMR\Tests\Isolated\Controllers\Interface\Super\FakeAvailabilityLookups;
 use OpenEMR\Tests\Isolated\Controllers\Interface\Super\FakeAvailabilityService;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -234,6 +242,51 @@ class TwigTemplateRenderTest extends TestCase
                 'endpoint' => '/oauth2/launch',
             ],
             $fixtureDir . '/ehr-launch-autosubmit.html',
+        ];
+
+        // SMART apps card (portal dashboard Health Apps list). The template
+        // escaping matters: app.url runs through |attr and app.name through
+        // |text because both come from admin-registered DCR data that could
+        // carry quotes/HTML. target="_blank" on the Launch link pairs with
+        // rel="noopener noreferrer" to block tabnapping. The three cases
+        // below pin: the empty-list structural shape, a single safe app,
+        // and a multi-app case whose inputs carry quotes + angle brackets
+        // so a regression on either filter surfaces in the fixture diff.
+
+        yield 'portal/partial/cards/_smart_apps_card empty apps list' => [
+            'portal/partial/cards/_smart_apps_card.html.twig',
+            [
+                'id' => 'smart-apps-card',
+                'apps' => [],
+            ],
+            $fixtureDir . '/smart-apps-card-empty.html',
+        ];
+
+        yield 'portal/partial/cards/_smart_apps_card single app' => [
+            'portal/partial/cards/_smart_apps_card.html.twig',
+            [
+                'id' => 'smart-apps-card',
+                'apps' => [
+                    ['name' => 'Visit Prep', 'url' => 'https://app.example/launch.php?mode=portal&launch=abc'],
+                ],
+            ],
+            $fixtureDir . '/smart-apps-card-single.html',
+        ];
+
+        yield 'portal/partial/cards/_smart_apps_card multiple apps with escaping' => [
+            'portal/partial/cards/_smart_apps_card.html.twig',
+            [
+                'id' => 'smart-apps-card',
+                'apps' => [
+                    // Plain app.
+                    ['name' => 'Visit Prep', 'url' => 'https://app.example/launch.php?mode=portal&launch=abc'],
+                    // Quotes + angle brackets in the name so a regression on |text surfaces.
+                    ['name' => 'Smart "Questionnaire" <app>', 'url' => 'https://q.example/launch.php?mode=portal&launch=xyz'],
+                    // Quotes in the URL so a regression on |attr surfaces.
+                    ['name' => 'Third app', 'url' => 'https://app.example/launch.php?mode=portal&launch="abc"'],
+                ],
+            ],
+            $fixtureDir . '/smart-apps-card-multiple.html',
         ];
 
         yield 'portal/login/autologin pin required' => [
@@ -449,6 +502,87 @@ class TwigTemplateRenderTest extends TestCase
             $fixtureDir . '/calendar-day-screen-empty.html',
         ];
 
+        // One Visit List, as VisitListDayColumn builds it, shown by every calendar view.
+        $visitList = [
+            'title'       => 'Visit List',
+            'timeLabel'   => '9:00am–5:00pm',
+            'providerId'  => 7,
+            'eventDate'   => '20260309',
+            'startHour'   => '9',
+            'startMinute' => '00',
+            'count'       => 2,
+            'rows'        => [
+                [
+                    'eid'           => 41,
+                    'pid'           => 541,
+                    'eventDate'     => '20260309',
+                    'pccattype'     => '0',
+                    'sequenceLabel' => '#1',
+                    'stopLabel'     => 'Stop 1',
+                    'patientName'   => 'Hollis, Margaret',
+                    'categoryName'  => 'Established Patient',
+                    'statusTitle'   => '@ Arrived',
+                    'bgColor'       => '#FF2414',
+                    'tooltip'       => "Hollis, Margaret\nEstablished Patient",
+                    'patientTooltip' => "Hollis, Margaret\n(Click to view)",
+                ],
+                [
+                    'eid'           => 42,
+                    'pid'           => 542,
+                    'eventDate'     => '20260309',
+                    'pccattype'     => '0',
+                    'sequenceLabel' => '#2',
+                    'stopLabel'     => '',
+                    'patientName'   => 'O\'Brien, Pat <Jr>',
+                    'categoryName'  => 'New Patient',
+                    'statusTitle'   => '',
+                    'bgColor'       => '#a2d9e2',
+                    'tooltip'       => "O'Brien, Pat <Jr>\nNew Patient",
+                    'patientTooltip' => "O'Brien, Pat <Jr>\n(Click to view)",
+                ],
+            ],
+        ];
+
+        yield 'calendar day-screen with a Visit List' => [
+            'calendar/default/views/day/ajax_template.html.twig',
+            array_merge($screenCommon, [
+                'viewtype'        => 'day',
+                'Date'            => '20260309',
+                'dayHeaderLabel'  => 'Monday March 9 2026',
+                'PREV_DAY_URL'    => '?prev',
+                'NEXT_DAY_URL'    => '?next',
+                'timeRows'        => [],
+                'timeslotCss'     => '20px',
+                'providers'       => [
+                    [
+                        'id'              => 7,
+                        'fname'           => 'Alex',
+                        'lname'           => 'Rivera',
+                        'username'        => 'arivera',
+                        'classForWeekend' => 'work-day',
+                        'events'          => [
+                            [
+                                'eid'                => 40,
+                                'catid'              => 16,
+                                'eventDate'          => '20260309',
+                                'pccattype'          => '1',
+                                'evtClass'           => 'event_visit_list',
+                                'displayBgColor'     => '#9ec5fe',
+                                'displayContentHtml' => 'Visit List',
+                                'tooltip'            => 'Monday March 9 2026',
+                                'evtTopCss'          => '40px',
+                                'evtHeightCss'       => '320px',
+                                'divWidthCss'        => '',
+                                'divLeftCss'         => '',
+                                'visitList'          => $visitList,
+                            ],
+                        ],
+                    ],
+                ],
+            ]),
+            $fixtureDir . '/calendar-day-screen-visit-list.html',
+        ];
+
         yield 'calendar week-screen empty' => [
             'calendar/default/views/week/ajax_template.html.twig',
             array_merge($screenCommon, [
@@ -462,6 +596,170 @@ class TwigTemplateRenderTest extends TestCase
                 'providers'       => [],
             ]),
             $fixtureDir . '/calendar-week-screen-empty.html',
+        ];
+
+        // The Visit List block's event, as the timed screen views decorate it.
+        $visitListScreenEvent = [
+            'eid'                => 40,
+            'catid'              => 16,
+            'eventDate'          => '20260309',
+            'pccattype'          => '1',
+            'evtClass'           => 'event_visit_list',
+            'displayBgColor'     => '#9ec5fe',
+            'displayContentHtml' => 'Visit List',
+            'tooltip'            => 'Monday March 9 2026',
+            'evtTopCss'          => '40px',
+            'evtHeightCss'       => '320px',
+            'divWidthCss'        => '',
+            'divLeftCss'         => '',
+            'visitList'          => $visitList,
+        ];
+
+        yield 'calendar week-screen with a Visit List' => [
+            'calendar/default/views/week/ajax_template.html.twig',
+            array_merge($screenCommon, [
+                'viewtype'        => 'week',
+                'Date'            => '20260309',
+                'weekHeaderLabel' => 'Mar 08 - Mar 14',
+                'PREV_WEEK_URL'   => '?prev',
+                'NEXT_WEEK_URL'   => '?next',
+                'timeRows'        => [],
+                'timeslotCss'     => '20px',
+                'providers'       => [
+                    [
+                        'id'         => 7,
+                        'fname'      => 'Alex',
+                        'lname'      => 'Rivera',
+                        'username'   => 'arivera',
+                        'dayColumns' => [
+                            [
+                                'dateYmd'         => '20260309',
+                                'dateAttrTitle'   => '09 Mar 2026',
+                                'gotoUrl'         => '?day=20260309',
+                                'dayHeaderLabel'  => 'Mon 03/09',
+                                'classForWeekend' => 'work-day',
+                                'isCurrentDay'    => true,
+                                'isHolidayDay'    => false,
+                                'events'          => [$visitListScreenEvent],
+                            ],
+                        ],
+                    ],
+                ],
+            ]),
+            $fixtureDir . '/calendar-week-screen-visit-list.html',
+        ];
+
+        yield 'calendar month-screen with a Visit List on a holiday' => [
+            'calendar/default/views/month/ajax_template.html.twig',
+            array_merge($screenCommon, [
+                'viewtype'          => 'month',
+                'Date'              => '20260309',
+                'currentMonthLabel' => 'March 2026',
+                'PREV_MONTH_URL'    => '?prev',
+                'NEXT_MONTH_URL'    => '?next',
+                'providersGrid'     => [
+                    [
+                        'id'               => 7,
+                        'fname'            => 'Alex',
+                        'lname'            => 'Rivera',
+                        'dateHeaderLabels' => ['Mon'],
+                        'days'             => [
+                            [
+                                'dateYmd'         => '20260309',
+                                'dateDisplay'     => '09',
+                                'dateAttrTitle'   => '09 Mar 2026',
+                                'gotoUrl'         => '?day=20260309',
+                                'classForWeekend' => 'work-day',
+                                'isStartOfWeek'   => true,
+                                'isEndOfWeek'     => true,
+                                'isHolidayDay'    => true,
+                                'events'          => [[
+                                    'eid'                => 40,
+                                    'eventDate'          => '20260309',
+                                    'pccattype'          => '1',
+                                    'evtClass'           => 'event_visit_list',
+                                    'displayBgColor'     => '#9ec5fe',
+                                    'displayContentHtml' => 'Visit List',
+                                    'tooltip'            => 'Visit List',
+                                    'visitList'          => $visitList,
+                                ]],
+                            ],
+                        ],
+                    ],
+                ],
+            ]),
+            $fixtureDir . '/calendar-month-screen-visit-list.html',
+        ];
+
+        // The Visit List block's event, as the print views decorate it.
+        $visitListPrintEvent = [
+            'eid'         => 40,
+            'aid'         => 1,
+            'catid'       => 16,
+            'eventDate'   => '20260309',
+            'evtClass'    => 'event_visit_list',
+            'catcolor'    => '#9ec5fe',
+            'content'     => 'Visit List',
+            'bodyContent' => 'Visit List',
+            'evtTop'      => '40px',
+            'evtHeight'   => '320px',
+            'divWidth'    => '',
+            'divLeft'     => '',
+            'visitList'   => $visitList,
+        ];
+
+        yield 'calendar day_print with a Visit List' => [
+            'calendar/default/views/day_print/outlook_ajax_template.html.twig',
+            [
+                'providers'         => [['id' => 1, 'fname' => 'Alice', 'lname' => 'Smith', 'events' => [$visitListPrintEvent]]],
+                'hasVisitList'      => true,
+                'webroot'           => '',
+                'dowList'           => $defaultDowList,
+                'A_SHORT_DAY_NAMES' => $defaultDayNames,
+                'dateHeader'        => ['dateLabel' => '09 March 2026', 'weekdayLabel' => 'Monday'],
+                'currentMonthMini'  => $emptyMini,
+                'nextMonthMini'     => ['monthLabel' => 'April 2026', 'weeks' => []],
+                'timeRows'          => [],
+                'timeslotCss'       => '20px',
+            ],
+            $fixtureDir . '/calendar-day-print-visit-list.html',
+        ];
+
+        yield 'calendar week_print with a Visit List' => [
+            'calendar/default/views/week_print/outlook_ajax_template.html.twig',
+            [
+                'providers'         => [[
+                    'id'       => 1,
+                    'fname'    => 'Alice',
+                    'lname'    => 'Smith',
+                    'dayPairs' => [[
+                        'left'  => ['weekdayLabel' => 'Mon', 'dateMD' => '03/09', 'events' => [$visitListPrintEvent]],
+                        'right' => null,
+                    ]],
+                ]],
+                'dowList'           => $defaultDowList,
+                'A_SHORT_DAY_NAMES' => $defaultDayNames,
+                'dateRange'         => ['firstMonth' => 'March', 'firstDay' => '09', 'lastMonth' => 'March', 'lastDay' => '15'],
+                'currentMonthMini'  => $emptyMini,
+                'nextMonthMini'     => ['monthLabel' => 'April 2026', 'weeks' => []],
+            ],
+            $fixtureDir . '/calendar-week-print-visit-list.html',
+        ];
+
+        yield 'calendar month_print with a Visit List' => [
+            'calendar/default/views/month_print/outlook_ajax_template.html.twig',
+            [
+                'providers'         => [['id' => 1, 'fname' => 'Alice', 'lname' => 'Smith']],
+                'dowList'           => $defaultDowList,
+                'A_SHORT_DAY_NAMES' => $defaultDayNames,
+                'dateLabel'         => 'March 2026',
+                'dayHeaderDates'    => [],
+                'currentMonthMini'  => $emptyMini,
+                'nextMonthMini'     => ['monthLabel' => 'April 2026', 'weeks' => []],
+                'A_EVENTS'          => ['2026-03-09' => [$visitListPrintEvent]],
+                'dowOfDate'         => ['2026-03-09' => 1],
+            ],
+            $fixtureDir . '/calendar-month-print-visit-list.html',
         ];
 
         yield 'patient/card/appointments with future appointments' => [
@@ -788,6 +1086,53 @@ class TwigTemplateRenderTest extends TestCase
             $fixtureDir . '/direct-message-log-populated.html',
         ];
 
+        yield 'billing/era_worklist review empty' => [
+            EraWorklistController::TEMPLATE,
+            EraWorklistRows::page('review', []),
+            $fixtureDir . '/era-worklist-review-empty.html',
+        ];
+
+        // A claim payment for each reason and claim status, one not found, one marked worked;
+        // more match than are listed.
+        yield 'billing/era_worklist review' => [
+            EraWorklistController::TEMPLATE,
+            EraWorklistRows::page(
+                'review',
+                EraWorklistRows::reviewClaims(),
+                total: 612,
+                shown: ['payer' => 'PLAN <B>', 'check' => 'EFT"5', 'from' => '2026-11-01', 'to' => '2026-11-30', 'reason' => 'denied', 'worked' => '1'],
+                review: 9,
+                files: 6,
+            ),
+            $fixtureDir . '/era-worklist-review.html',
+        ];
+
+        yield 'billing/era_worklist posted empty' => [
+            EraWorklistController::TEMPLATE,
+            EraWorklistRows::page('posted', []),
+            $fixtureDir . '/era-worklist-posted-empty.html',
+        ];
+
+        yield 'billing/era_worklist posted' => [
+            EraWorklistController::TEMPLATE,
+            EraWorklistRows::page('posted', EraWorklistRows::postedChecks(), shown: ['check' => 'EFT'], review: 9),
+            $fixtureDir . '/era-worklist-posted.html',
+        ];
+
+        yield 'billing/era_worklist files empty' => [
+            EraWorklistController::TEMPLATE,
+            EraWorklistRows::page('files', []),
+            $fixtureDir . '/era-worklist-files-empty.html',
+        ];
+
+        // A file in each state unattended posting can leave it in, a held check for each hold
+        // reason, and a file marked worked.
+        yield 'billing/era_worklist files' => [
+            EraWorklistController::TEMPLATE,
+            EraWorklistRows::page('files', EraWorklistRows::receivedFiles(), shown: ['worked' => '1'], files: 6),
+            $fixtureDir . '/era-worklist-files.html',
+        ];
+
         yield 'forms/care_plan report' => [
             '/forms/care_plan/templates/care_plan_report.html.twig',
             [
@@ -937,6 +1282,54 @@ class TwigTemplateRenderTest extends TestCase
             ['runtime' => $importRuntime, 'name' => '', 'questionnaireJson' => ''],
             $fixtureDir . '/questionnaire-preview-unavailable.html',
         ];
+
+        yield 'patient/assessment/dashboard with assessments, history and SMART apps' => [
+            AssessmentDashboardController::TEMPLATE,
+            [
+                ...AssessmentDashboardControllerTest::controller(
+                    FakeAssessmentStore::sample(),
+                    collapsed: ['questionnaire_category_unassigned_expand'],
+                )->buildView(),
+                // Another test can leave a webroot in the globals; pin it as the calendar cases do.
+                'webroot' => '',
+            ],
+            $fixtureDir . '/assessment-dashboard.html',
+        ];
+
+        yield 'patient/assessment/dashboard without patients/med' => [
+            AssessmentDashboardController::TEMPLATE,
+            AssessmentDashboardControllerTest::controller(FakeAssessmentStore::sample(), authorized: false)->buildView(),
+            $fixtureDir . '/assessment-dashboard-unauthorized.html',
+        ];
+
+        $workspace = new AssessmentWorkspaceController(
+            new Environment(new ArrayLoader()),
+            FakeAssessmentStore::sample(),
+            new NativeQuestionnaireResponseProcessor(),
+            7,
+            'token',
+            '/interface/forms/questionnaire_assessments/native_save.php',
+            $importRuntime,
+        );
+        yield 'patient/assessment/workspace continuing a response' => [
+            AssessmentWorkspaceController::TEMPLATE,
+            $workspace->buildView(null, 'qr-11'),
+            $fixtureDir . '/assessment-workspace.html',
+        ];
+
+        yield 'patient/assessment/workspace refused' => [
+            AssessmentWorkspaceController::TEMPLATE,
+            ['runtime' => $importRuntime, 'title' => 'Questionnaire Assessment', 'error' => 'Questionnaire response was not found.'],
+            $fixtureDir . '/assessment-workspace-refused.html',
+        ];
+
+        foreach (PatientNameDisplay::cases() as $display) {
+            yield 'interface/main/tabs/patient_name ' . $display->value => [
+                'interface/main/tabs/patient_name.html.twig',
+                ['display' => $display],
+                $fixtureDir . '/patient-name-' . $display->value . '.html',
+            ];
+        }
     }
 
     /**

@@ -92,11 +92,9 @@ use OpenEMR\Services\PatientReview\FhirWrite\PatientWriteMode;
 if (stristr(PHP_OS, 'WIN')) {
     // MS Windows
     $temporary_files_dir = 'C:/windows/temp';
-    $backup_log_dir = 'C:/windows/temp';
 } else {
     // Everything else
     $temporary_files_dir = '/tmp';
-    $backup_log_dir = '/tmp';
 }
 
 function getDefaultRenderListOptions(): array
@@ -362,6 +360,13 @@ $GLOBALS_METADATA = [
             'bool',                           // data type
             '0',                              // default = false
             xl('Default state of New Window checkbox in the patient list.')
+        ],
+
+        'gbl_pt_list_recent_same_columns' => [
+            xl('Recent Patients Use Patient List Columns'),
+            'bool',                           // data type
+            '1',                              // default = true
+            xl('Show the Patient Finder\'s Recent Patients tab with the columns of Patient Finder – Patient List Columns. Turn off to choose its columns in Patient Finder – Recent Patients Columns.')
         ],
 
         'right_justify_labels_demographics' => [
@@ -675,9 +680,13 @@ $GLOBALS_METADATA = [
 
         'translation_preload_cache' => [
             xl('Preload Translation Cache'),
-            'bool',                           // data type
-            '0',                              // default = false
-            xl('Load all translations into memory at the start of each request. This uses more memory but eliminates database queries for translations, improving performance for sites with many translated strings.')
+            [
+                '0' => xl('Off'),
+                'auto' => xl('Auto'),
+                '1' => xl('Always'),
+            ],
+            'auto',                           // default
+            xl('Load all of a language\'s translations with one query at the start of each request instead of one query per translated string. Auto does this only for languages with few translations, such as English; Always does it for every language, which speeds up heavy pages but slows light pages for fully translated languages.')
         ],
 
         'translate_layout' => [
@@ -1309,8 +1318,8 @@ $GLOBALS_METADATA = [
         'void_checkout_reopen' => [
             xl('Void Checkout and Reopen in Fee Sheet'),
             'bool',                           // data type
-            '1',                              // default = true
-            xl('Void Checkout and Reopen in Fee Sheet')
+            '0',                              // default = false
+            xl('When on, re-opening a billed visit from the fee sheet also voids its checkout: every payment and adjustment posted to the visit is removed and has to be entered again. When off, re-opening only marks the charges as not billed.')
         ],
 
         'support_fee_sheet_line_item_provider' => [
@@ -2971,13 +2980,6 @@ $GLOBALS_METADATA = [
             'text',                           // data type
             $temporary_files_dir,             // default
             xl('Full path to directory used for temporary files.')
-        ],
-
-        'backup_log_dir' => [
-            xl('Path for Event Log Backup'),
-            'text',                           // data type
-            $backup_log_dir,                  // default
-            xl('Full path to directory for event log backup.')
         ],
 
         'state_data_type' => [

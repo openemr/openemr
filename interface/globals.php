@@ -24,14 +24,11 @@ use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\CoreEventSubscribers;
 use OpenEMR\Core\Kernel;
 use OpenEMR\Core\ModulesApplication;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Core\VersionFile;
-use OpenEMR\Services\CodeTypes\Subscriber\CodeTypeEventsSubscriber;
-use OpenEMR\Services\FHIR\Subscriber\CalculatedObservationEventsSubscriber;
-use OpenEMR\Services\FHIR\Subscriber\UuidMappingEventsSubscriber;
-use OpenEMR\Services\PatientFlowBoard\Subscriber\PatientFlowBoardEventsSubscriber;
 
 // Set up autoloader as early as possible
 require_once dirname(__DIR__) . '/vendor/autoload.php';
@@ -784,21 +781,19 @@ switch ($userPhpDebug) {
             & ~E_USER_NOTICE
             & ~E_DEPRECATED
             & ~E_USER_DEPRECATED
-            & ~E_STRICT
         );
         ini_set('display_errors', '1');
         break;
     case 3:
         // Display PHP application errors and warnings only.
         // Start with the current server/runtime mask and remove notices,
-        // deprecated, strict, and user-level notice/deprecated noise.
+        // deprecated, and user-level notice/deprecated noise.
         error_reporting(
             error_reporting()
             & ~E_NOTICE
             & ~E_USER_NOTICE
             & ~E_DEPRECATED
             & ~E_USER_DEPRECATED
-            & ~E_STRICT
         );
         ini_set('display_errors', '1');
         break;
@@ -825,10 +820,9 @@ if (empty($skipAuditLog)) {
     EventAuditLogger::getInstance()->logHttpRequest();
 }
 
-// Warm translation cache if configured
-if ($globalsBag->getBoolean('translation_preload_cache')) {
-    xlWarmCache();
-}
+// Preload the language's translations when the translation_preload_cache
+// global calls for it (see xlWarmCache()).
+xlWarmCache();
 
 /**
  * Marker constant indicating globals.php has fully loaded.
@@ -836,14 +830,8 @@ if ($globalsBag->getBoolean('translation_preload_cache')) {
  */
 const OPENEMR_GLOBALS_LOADED = true;
 
-// Core event subscribers.
-// These are always-on behaviour, not optional modules, so they register directly
-// on the kernel dispatcher rather than going through the modules system.
-$coreDispatcher = $globalsBag->getKernel()->getEventDispatcher();
-$coreDispatcher->addSubscriber(new UuidMappingEventsSubscriber());
-$coreDispatcher->addSubscriber(new CalculatedObservationEventsSubscriber());
-$coreDispatcher->addSubscriber(new CodeTypeEventsSubscriber());
-$coreDispatcher->addSubscriber(new PatientFlowBoardEventsSubscriber());
+// Core event subscribers: always-on behaviour, registered in src/Core/CoreEventSubscribers.php.
+(new CoreEventSubscribers())->register($globalsBag->getKernel()->getEventDispatcher());
 
 // Module configurations.
 // Runs after OPENEMR_GLOBALS_LOADED is defined so that module class files

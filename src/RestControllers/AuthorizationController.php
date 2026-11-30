@@ -570,12 +570,12 @@ class AuthorizationController implements LoggerAwareInterface
             if (isset($params['require_auth_time'])) {
                 $params['require_auth_time'] = ($params['require_auth_time'] === 1);
             }
-            // send response
+            // RFC 7591 §3.2.1 — client registration returns 201 Created.
             $jsonBody = json_encode(array_merge($client_json, $params));
             $response = $response->withHeader("Cache-Control", "no-store")
                 ->withHeader("Pragma", "no-cache")
                 ->withHeader('Content-Type', 'application/json')
-                ->withStatus(Response::HTTP_OK)
+                ->withStatus(Response::HTTP_CREATED)
                 ->withBody(Stream::create($jsonBody));
             $this->session->invalidate();
             return $response;
@@ -632,6 +632,24 @@ class AuthorizationController implements LoggerAwareInterface
     public function clientRegisteredDetails(HttpRestRequest $request): ResponseInterface
     {
         $response = $this->createServerResponse();
+
+        // Only the RFC 7592 §2.1 read operation is implemented. Reject every
+        // other method up front, before the registration token is checked or
+        // rotated, so an update (§2.2) or delete (§2.3) request is not
+        // answered as if it had been carried out.
+        if ($request->getMethod() !== 'GET') {
+            $this->session->invalidate();
+            $response->getBody()->write((string) json_encode([
+                'error' => 'invalid_request',
+                'error_description' => 'Only GET is supported on the client configuration endpoint',
+            ]));
+            return $response
+                ->withStatus(Response::HTTP_METHOD_NOT_ALLOWED)
+                ->withHeader('Allow', 'GET')
+                ->withHeader('Cache-Control', 'no-store')
+                ->withHeader('Pragma', 'no-cache')
+                ->withHeader('Content-Type', 'application/json');
+        }
 
         try {
             $token = $request->request->get('access_token');
@@ -785,6 +803,20 @@ class AuthorizationController implements LoggerAwareInterface
         $this->grantType = 'authorization_code';
         $server = $this->getAuthorizationServer($this->getScopeRepository($this->session));
         try {
+            // RFC 6749 §4.1.2.1 — a missing or empty response_type is
+            // `invalid_request` (REQUIRED parameter), not
+            // `unsupported_response_type` (which is reserved for
+            // present-but-unsupported values). Short-circuit here
+            // because league's validateAuthorizationRequest routes
+            // the empty/missing/unknown cases through a shared
+            // no-grant-matches path that emits the same error code
+            // for all three — without this guard the three cases
+            // collapse to `unsupported_response_type` after the
+            // remap in the catch arm below.
+            $responseType = $request->getQueryParams()['response_type'] ?? null;
+            if (!is_string($responseType) || $responseType === '') {
+                throw OAuthServerException::invalidRequest('response_type');
+            }
             // Validate the HTTP request and return an AuthorizationRequest object.
             $logger->debug("AuthorizationController->oauthAuthorizationFlow() attempting to validate auth request");
             $authRequest = $server->validateAuthorizationRequest($request);
@@ -825,6 +857,7 @@ class AuthorizationController implements LoggerAwareInterface
                 );
             }
         } catch (OAuthServerException $exception) {
+            $exception = $this->remapAuthorizeEndpointErrorCode($exception);
             $logger->error(
                 "AuthorizationController->oauthAuthorizationFlow() OAuthServerException",
                 ["hint" => $exception->getHint(), "message" => $exception->getMessage()
@@ -842,6 +875,37 @@ class AuthorizationController implements LoggerAwareInterface
             $body->write($exception->getMessage());
             return $response->withStatus(Response::HTTP_INTERNAL_SERVER_ERROR)->withBody($body);
         }
+    }
+
+    /**
+     * Remap token-endpoint-shaped error codes that league/oauth2-server
+     * emits from the authorize endpoint path onto their authorize-endpoint
+     * equivalents per RFC 6749 §4.1.2.1.
+     *
+     * league's AuthorizationServer::validateAuthorizationRequest() throws
+     * OAuthServerException::unsupportedGrantType() when no enabled grant
+     * matches the request's response_type (see AuthorizationServer.php:167).
+     * That factory tags the exception as `unsupported_grant_type`, which is
+     * the token-endpoint error code per §5.2. The authorize endpoint's own
+     * error code for the same condition is `unsupported_response_type`.
+     *
+     * Any other OAuthServerException types pass through unchanged — the
+     * remap is only for the specific authorize/token error-code aliasing.
+     */
+    private function remapAuthorizeEndpointErrorCode(OAuthServerException $exception): OAuthServerException
+    {
+        if ($exception->getErrorType() !== 'unsupported_grant_type') {
+            return $exception;
+        }
+        return new OAuthServerException(
+            $exception->getMessage(),
+            $exception->getCode(),
+            'unsupported_response_type',
+            $exception->getHttpStatusCode(),
+            $exception->getHint(),
+            $exception->getRedirectUri(),
+            $exception->getPrevious()
+        );
     }
 
     /**
@@ -1054,6 +1118,22 @@ class AuthorizationController implements LoggerAwareInterface
         }
         $continueLogin = false;
         if ($request->request->has('user_role')) {
+            // The login form is rendered server-side with user_role set to
+            // 'api' (staff) or 'portal-api' (patient). Only those two
+            // values reach a legitimate MFA-aware branch downstream; any
+            // other value falls through AuthUtils' otherAuth path with no
+            // MFA gate applied. Reject anything outside the allowlist up
+            // front so the downstream flow can keep its user_role === 'api'
+            // MFA check without having to re-validate at every step.
+            if (!in_array($request->request->get('user_role'), ['api', 'portal-api'], true)) {
+                $this->logger->error("AuthorizationController->userLogin() user_role outside allowlist", [
+                    'user_role' => $request->request->get('user_role'),
+                ]);
+                $request->request->replace();
+                $request->overrideGlobals();
+                $loginTwigVars['invalid'] = xl("Sorry, verify the information you have entered is correct");
+                return $this->renderTwigPage('oauth2/authorize/login', 'oauth2/oauth2-login.html.twig', $loginTwigVars);
+            }
             if (!CsrfUtils::verifyCsrfToken($request->request->get("csrf_token_form"), $session, 'oauth2')) {
                 $this->logger->error("AuthorizationController->userLogin() Invalid CSRF token");
                 CsrfUtils::csrfViolation(toScreen: false);
@@ -1140,7 +1220,7 @@ class AuthorizationController implements LoggerAwareInterface
                 $ip = collectIpAddresses();
                 AuthUtils::resetMfaChallengeCounters(
                     is_string($mfaUsername) ? $mfaUsername : null,
-                    $ip['ip_string']
+                    $ip['ip']
                 );
             }
         } catch (Throwable $error) {
@@ -1151,6 +1231,13 @@ class AuthorizationController implements LoggerAwareInterface
             return $this->renderTwigPage('oauth2/authorize/login', 'oauth2/oauth2-login.html.twig', $loginTwigVars);
         }
 
+        // Password and (if enrolled) MFA are both validated at this point.
+        // Bind the OAuth session to the authenticated user now — deferred
+        // from verifyLogin() so the identity is only established once the
+        // full authentication sequence has completed.
+        if ($request->request->get('user_role') === 'api' && $this->userId !== null) {
+            $session->set('user_id', $this->getUserUuid($this->userId, 'users'));
+        }
         $request->request->remove('username');
         $request->request->remove('password');
         $request->overrideGlobals(); // override the globals with the cleared out request so we don't have the username/password in the request sequence
@@ -1430,13 +1517,18 @@ class AuthorizationController implements LoggerAwareInterface
         } else {
             $this->logger->debug("AuthorizationController->verifyLogin() login attempt passed", ['username' => $username, 'email' => $email, 'type' => $type]);
         }
-        // TODO: should user_id be set to be a uuid here?
         $userId = $auth->getUserId();
         $this->logger->debug("AuthorizationController->verifyLogin() getUserId", ['username' => $username, 'userId' => $userId, 'email' => $email, 'type' => $type]);
         if (isset($userId) && $this->userId = $userId) {
-            $this->session->set('user_id', $this->getUserUuid($this->userId, 'users'));
-            $this->logger->debug("AuthorizationController->verifyLogin() user login", ['user_id' => $session->get('user_id'),
-                'username' => $username, 'email' => $email, 'type' => $type]);
+            // Hold the identity in the controller only. The OAuth session's
+            // user_id is set later in userLogin(), after any required MFA
+            // step has completed, so that an intermediate return (MFA form
+            // render, wrong MFA code, MFA exception) does not leave an
+            // authenticated identity on the session.
+            $this->logger->debug("AuthorizationController->verifyLogin() user login", [
+                'user_id_pending' => $this->userId,
+                'username' => $username, 'email' => $email, 'type' => $type,
+            ]);
             return true;
         }
         if ($id = $auth->getPatientId()) {
@@ -1481,6 +1573,12 @@ class AuthorizationController implements LoggerAwareInterface
     public function authorizeUser(HttpRestRequest $request): ResponseInterface
     {
         $response = $this->createServerResponse();
+        $requestData = $this->session->get('authRequestSerial', $this->authRequestSerial);
+        if (!is_string($requestData) || trim($requestData) === '') {
+            $this->logger->warning('authorizeUser() ignored a consent submission without an authorization request');
+            return $response->withStatus(Response::HTTP_NO_CONTENT);
+        }
+
         $authRequest = $this->deserializeUserSession();
         // The client restored by deserializeUserSession() carries no registration, so look it up.
         // It can have been deleted or disabled since the consent page was shown; say so plainly
@@ -1515,6 +1613,7 @@ class AuthorizationController implements LoggerAwareInterface
             $authorization = parse_url($redirect, PHP_URL_QUERY);
             // stash appropriate session for token endpoint.
             $this->session->remove('authRequestSerial');
+            $this->authRequestSerial = '';
             $this->session->remove('claims');
             $csrf_private_key = $this->session->get('csrf_private_key'); // switcheroo so this does not end up in the session cache
             $this->session->remove('csrf_private_key');

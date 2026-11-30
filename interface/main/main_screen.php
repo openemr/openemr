@@ -24,8 +24,10 @@ require_once('../globals.php');
 
 use OpenEMR\Common\Auth\AuthEvent;
 use OpenEMR\Common\Auth\AuthUtils;
+use OpenEMR\Common\Auth\LoginFacility;
 use OpenEMR\Common\Auth\MfaUtils;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionTracker;
 use OpenEMR\Common\Session\SessionUtil;
@@ -209,7 +211,7 @@ if (isset($_POST['new_login_session_management'])) {
                     $mfaUsername = $session->get('authUser');
                     AuthUtils::resetMfaChallengeCounters(
                         is_string($mfaUsername) ? $mfaUsername : null,
-                        $ip['ip_string']
+                        $ip['ip']
                     );
                 } else {
                     $mfaUsername = $session->get('authUser');
@@ -389,6 +391,19 @@ if (isset($_POST['new_login_session_management'])) {
     //  invalidates CSRF tokens already embedded in long-lived iframes (e.g. dated_reminders,
     //  which polls every 60s with the token captured at render time).
     CsrfUtils::setupCsrfKey($session);
+    // Only a new login picks the facility. Other posts here (a patient opened in a new
+    // window) keep the facility the session already has.
+    if (OEGlobalsBag::getInstance()->getBoolean('login_into_facility')) {
+        $authUserId = $session->get('authUserID');
+        $session->set('facilityId', (new LoginFacility(new FacilityService()))->chosen(
+            CurrentRequest::get()->request->getString('facility'),
+            is_numeric($authUserId) ? (int) $authUserId : 0,
+        ));
+        if (OEGlobalsBag::getInstance()->getBoolean('set_facility_cookie')) {
+            // set cookie with facility for the calendar screens
+            setcookie("pc_facility", (string) $session->get('facilityId'), ['expires' => time() + (3600 * 365), 'path' => OEGlobalsBag::getInstance()->getWebRoot()]);
+        }
+    }
 } else {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
     $session->migrate(false);
@@ -398,21 +413,6 @@ if (isset($_POST['new_login_session_management'])) {
 SessionTracker::setupSessionDatabaseTracker();
 
 $session->set("encounter", '');
-
-if (OEGlobalsBag::getInstance()->getBoolean('login_into_facility')) {
-    $facility_id = $_POST['facility'];
-    if ($facility_id === 'user_default') {
-        //get the default facility of login user from users table
-        $facilityService = new FacilityService();
-        $facility = $facilityService->getFacilityForUser($session->get('authUserID'));
-        $facility_id = $facility['id'];
-    }
-    $session->set('facilityId', $facility_id);
-    if (OEGlobalsBag::getInstance()->getBoolean('set_facility_cookie')) {
-        // set cookie with facility for the calendar screens
-        setcookie("pc_facility", (string) $session->get('facilityId'), ['expires' => time() + (3600 * 365), 'path' => OEGlobalsBag::getInstance()->getWebRoot()]);
-    }
-}
 
 // Fetch the password expiration date (note LDAP skips this)
 $is_expired = false;
@@ -438,6 +438,8 @@ if ((!AuthUtils::useActiveDirectory()) && (OEGlobalsBag::getInstance()->getInt('
 
 $listSvc = new ListService();
 $_tabs = $listSvc->getOptionsByListName('default_open_tabs', ['activity' => 1]);
+// Set below when a patient opens in a new window; main.php shows it once.
+$session->remove('open_patient_tab');
 
 if ($is_expired) {
     //display the php file containing the password expiration message.
@@ -447,19 +449,24 @@ if ($is_expired) {
         "label" => xl("Password Reset"),
     ]);
 } elseif (!empty($_POST['patientID'])) {
-    // Patient is open, so add this to the list of tabs, at the end
+    // A patient opened in a new window, as from the Patient Finder or Patient Tracker:
+    // main.php shows this Dashboard first, and only on the window's first load. It is kept
+    // out of default_open_tabs, which main.php reloads from: a reload would otherwise run
+    // set_pid again and switch the window back to this patient.
     $patientID = (int) $_POST['patientID'];
     $dashboardQuery = ['set_pid' => $patientID];
     if (!empty($_POST['encounterID'])) {
         $dashboardQuery['set_encounterid'] = (int) $_POST['encounterID'];
     }
     $dashboardQuery['csrf_token_form'] = CsrfUtils::collectCsrfToken(session: $session);
-    $_notes = '../patient_file/summary/demographics.php?' . http_build_query($dashboardQuery);
-    $_tabs[] = [
+    // Tab paths start at the project root: main.php puts the web root in front of them
+    // and drops any that DefaultTabsFilter cannot find under the root.
+    $_notes = 'interface/patient_file/summary/demographics.php?' . http_build_query($dashboardQuery);
+    $session->set('open_patient_tab', [
         'notes' => $_notes,
         'id' => "pat",
         'label' => xl("Dashboard"),
-    ];
+    ]);
 } elseif (isset($_GET['mode']) && $_GET['mode'] == "loadcalendar") {
     // Load the calendar, at the end
     $_notes = "calendar/index.php?pid=" . attr_url($_GET['pid']);
