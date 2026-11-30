@@ -203,11 +203,16 @@ class X12RemoteTracker extends BaseService
         if ($setting === '') {
             return self::DEFAULT_SFTP_PORT;
         }
-        if (!ctype_digit($setting) || strlen($setting) > 5) {
+        if (!ctype_digit($setting)) {
             return null;
         }
-        $port = (int) $setting;
-        return $port >= 1 && $port <= 65535 ? $port : null;
+        // Leading zeros do not change the number: "000022" is port 22.
+        $digits = ltrim($setting, '0');
+        if ($digits === '' || strlen($digits) > 5) {
+            return null;
+        }
+        $port = (int) $digits;
+        return $port <= 65535 ? $port : null;
     }
 
     /**
