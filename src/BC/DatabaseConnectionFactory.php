@@ -94,6 +94,8 @@ class DatabaseConnectionFactory
                 sprintf('Could not connect to the database (%s)', $conn->ErrorMsg()),
                 $conn->ErrorNo(),
             );
+        if ($connected !== true) {
+            throw new RuntimeException('The database connection failed.');
         }
 
         $conn->ExecuteNoLog("SET NAMES '$config->charset'");
