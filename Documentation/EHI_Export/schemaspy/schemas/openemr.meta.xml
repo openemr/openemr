@@ -2622,5 +2622,13 @@
             </column>
             <column name="worked_at" comments="When the file was marked worked; NULL when not marked"/>
         </table>
+        <table name="users_taxonomy" comments="Additional NUCC provider taxonomy codes of a user; users.taxonomy stays the primary code">
+            <column name="id" comments="Row id"/>
+            <column name="user_id" comments="The user the additional taxonomy code belongs to">
+                <foreignKey table="users" column="id" />
+            </column>
+            <column name="taxonomy" comments="NUCC provider taxonomy code (10 characters)"/>
+            <column name="seq" comments="Order of the additional codes, from 0"/>
+        </table>
     </tables>
 </schemaMeta>
