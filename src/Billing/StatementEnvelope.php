@@ -1151,6 +1151,26 @@ body { margin: 0; padding: 0; }
      * One mPDF instance per paper size, used only to measure type.
      * An unknown size is remembered as unsupported and is not replaced with Letter.
      */
+
+    /**
+     * Names mPDF 8.2 will construct. MpdfException extends ErrorException,
+     * so an unknown size is rejected here instead of being caught.
+     *
+     * @var list<string>
+     */
+    private const PAGE_FORMATS = [
+        '4A0', '2A0', 'A0', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'A9', 'A10',
+        'B0', 'B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8', 'B9', 'B10',
+        'C0', 'C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'C9', 'C10',
+        'RA0', 'RA1', 'RA2', 'RA3', 'RA4', 'SRA0', 'SRA1', 'SRA2', 'SRA3', 'SRA4',
+        'LETTER', 'LEGAL', 'LEDGER', 'TABLOID', 'EXECUTIVE', 'FOLIO', 'B', 'A', 'DEMY', 'ROYAL',
+    ];
+
+    private static function pageFormatIsKnown(string $format): bool
+    {
+        return in_array(strtoupper($format), self::PAGE_FORMATS, true);
+    }
+
     private static function measurePdf(string $format): ?\Mpdf\Mpdf
     {
         /** @var array<string, \Mpdf\Mpdf> $cache */
@@ -1160,18 +1180,17 @@ body { margin: 0; padding: 0; }
         if (isset($unsupported[$format])) {
             return null;
         }
+        if (!self::pageFormatIsKnown($format)) {
+            $unsupported[$format] = true;
+            return null;
+        }
         if (!isset($cache[$format])) {
-            try {
-                $cache[$format] = new \Mpdf\Mpdf([
-                    'mode' => 'utf-8',
-                    'format' => $format,
-                    'default_font' => self::WINDOW_FONT,
-                    'tempDir' => sys_get_temp_dir(),
-                ]);
-            } catch (\Mpdf\MpdfException) {
-                $unsupported[$format] = true;
-                return null;
-            }
+            $cache[$format] = new \Mpdf\Mpdf([
+                'mode' => 'utf-8',
+                'format' => $format,
+                'default_font' => self::WINDOW_FONT,
+                'tempDir' => sys_get_temp_dir(),
+            ]);
         }
         return $cache[$format];
     }
