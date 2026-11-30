@@ -4,7 +4,8 @@
  * When the top menu collapses behind the toggler, the opened menu becomes a
  * vertical sidebar on the inline-start side that pushes the page over instead
  * of pushing it down. Submenus fly out over the page instead of expanding
- * inline.
+ * inline. On phones the sidebar lies over the page instead, and second-level
+ * submenus expand in place so they stay on screen.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -60,12 +61,29 @@
     }
   }
 
-  /* Push the page over by the width of the open sidebar (main.php toggles the
-     class). Only the page sections; viewport-level dialogs such as the
-     registration modal stay put. */
+}
+
+/* Push the page over by the width of the open sidebar (main.php toggles the
+   class). Only the page sections; viewport-level dialogs such as the
+   registration modal stay put. Not on phones, where too little would be left. */
+@media (576px <= width < 1200px) {
   #mainBox.oe-collapsed-menu-open > #attendantData,
   #mainBox.oe-collapsed-menu-open > #tabs_div,
   #mainBox.oe-collapsed-menu-open > #mainFrames_div {
     margin-inline-start: var(--oe-collapsed-menu-width, 0);
+  }
+}
+
+/* Phones (below Bootstrap's sm breakpoint): there is no room for a second
+   flyout beside the first, so second-level submenus expand in place under
+   their parent item. */
+@media (width < 576px) {
+  #mainBox > nav #mainMenu .menuSection > .menuEntries .menuEntries {
+    border: 0;
+    box-shadow: none;
+    float: none;
+    margin: 0;
+    padding-inline-start: 1rem;
+    position: static;
   }
 }
