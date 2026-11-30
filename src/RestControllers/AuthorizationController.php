@@ -2396,9 +2396,6 @@ class AuthorizationController implements LoggerAwareInterface
     private function startTransaction(): void
     {
         QueryUtils::startTransaction();
-        // we want to be able to commit this transaction separately from the main transaction
-        // so we'll set this to true and then reset it after we commit
-        $this->getDecisionSupportInterventionService()->setInNestedTransaction(true);
     }
     private function getDecisionSupportInterventionService(): DecisionSupportInterventionService
     {
@@ -2412,13 +2409,11 @@ class AuthorizationController implements LoggerAwareInterface
     private function commitTransaction(): void
     {
         QueryUtils::commitTransaction();
-        $this->getDecisionSupportInterventionService()->setInNestedTransaction(false);
     }
 
     private function rollbackTransaction(): void
     {
         QueryUtils::rollbackTransaction();
-        $this->getDecisionSupportInterventionService()->setInNestedTransaction(false);
     }
 
     private function createDecisionSupportInterventionServiceForType(string $clientId, string $clientName, int $dsiType, array $dsiSourceAttributes): void

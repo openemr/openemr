@@ -465,6 +465,10 @@ class QueryUtils
      * Runs the $action within a database transaction, automatically committing
      * it on success and rolling back if there's an exception.
      *
+     * Inside another transaction this is a level of it (a savepoint): its work
+     * is committed when the outer transaction commits, and an exception rolls
+     * back only this level's work before it is rethrown.
+     *
      * @phpstan-template T
      * @param callable(): T $action
      * @return T
@@ -485,19 +489,16 @@ class QueryUtils
     }
 
     /**
-     * Like inTransaction(), but transactions that $action's own callees
-     * start (inTransaction(), startTransaction() and so on, as many services
-     * do) join this one instead of committing it.
+     * Like inTransaction(), but the transactions that $action's own callees
+     * start (inTransaction(), startTransaction() and so on) are no-ops instead
+     * of levels of this one.
      *
-     * Plain transactions don't nest: each one sends BEGIN, which commits
-     * whatever came before it. This uses ADODB's smart transactions, which
-     * turn the inner begin, commit and rollback calls into no-ops, so
-     * everything $action writes is committed or rolled back together.
-     *
-     * An inner rollback is one of those no-ops: it undoes nothing until this
-     * block ends, and then only if the exception reaches it. A callee that
-     * catches its own failure and carries on has its writes committed with
-     * the rest.
+     * This uses ADODB's smart transactions, which turn the inner begin,
+     * commit and rollback calls into no-ops, so an inner rollback undoes
+     * nothing until this block ends, and then only if the exception reaches
+     * it. A callee that catches its own failure and carries on has its writes
+     * committed with the rest. inTransaction() nests on its own now, and its
+     * inner rollbacks undo their own work, so prefer it.
      *
      * @phpstan-template T
      * @param callable(): T $action

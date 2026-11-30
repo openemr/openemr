@@ -1,5 +1,18 @@
 <?php
 
+/**
+ * Decision support intervention (DSI) services and their source attributes for
+ * registered API clients.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2024 Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Services;
 
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
@@ -33,8 +46,6 @@ class DecisionSupportInterventionService extends BaseService
         'none' => ClientEntity::DSI_TYPE_NONE
     ];
 
-    private bool $inNestedTransaction = false;
-
     public function __construct(protected ?ClientRepository $clientRepository = null)
     {
         parent::__construct(self::TABLE_NAME);
@@ -49,11 +60,6 @@ class DecisionSupportInterventionService extends BaseService
     {
         $this->clientRepository ??= new ClientRepository();
         return $this->clientRepository;
-    }
-
-    public function setInNestedTransaction(bool $inNestedTransaction)
-    {
-        $this->inNestedTransaction = $inNestedTransaction;
     }
 
     /**
@@ -131,13 +137,8 @@ class DecisionSupportInterventionService extends BaseService
     }
     private function updateDSIAttributes($dsiServiceId, $listId, $userId, $attributes): bool
     {
-        $inTransaction = false;
-        try {
-            if (!$this->inNestedTransaction) {
-                QueryUtils::startTransaction();
-            } else {
-                $inTransaction = true;
-            }
+        // Inside a caller's transaction (client registration) this is a level of it.
+        QueryUtils::inTransaction(function () use ($dsiServiceId, $listId, $userId, $attributes): void {
             $currentAttributes = $this->getAttributes($listId, $dsiServiceId);
             $currentAttributesMap = [];
             foreach ($currentAttributes as $attribute) {
@@ -165,15 +166,7 @@ class DecisionSupportInterventionService extends BaseService
             foreach ($currentAttributesMap as $currentAttribute) {
                 $this->deleteAttribute($currentAttribute['id']);
             }
-            if (!$this->inNestedTransaction) {
-                QueryUtils::commitTransaction();
-            }
-        } catch (\Throwable $e) {
-            if ($inTransaction && !$this->inNestedTransaction) {
-                QueryUtils::rollbackTransaction();
-            }
-            throw $e;
-        }
+        });
         return true;
     }
     public function getPredictiveDSIAttributes(?string $dsiServiceId = null)

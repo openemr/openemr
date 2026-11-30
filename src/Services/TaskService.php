@@ -85,8 +85,7 @@ class TaskService extends BaseService
             // snapshot needs REPEATABLE READ, so it's asked for here rather than left to the server's
             // default, which a site can set to READ COMMITTED (OpenEMR sets no level). SET TRANSACTION
             // is refused inside an open transaction, so a caller that wraps this read in its own gets
-            // an error, where ADODB's BEGIN would otherwise commit the caller's transaction (ADODB's
-            // transactions don't nest).
+            // an error, rather than a read at whatever level the caller's transaction runs.
             QueryUtils::sqlStatementThrowException('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ', [], true);
             [$records, $parameters] = QueryUtils::inTransaction(static function () use ($where, $pagination): array {
                 $records = QueryUtils::fetchRecords(

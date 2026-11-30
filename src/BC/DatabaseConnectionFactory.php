@@ -90,6 +90,9 @@ class DatabaseConnectionFactory
 
         $conn->ExecuteNoLog("SET NAMES '$config->charset'");
         $conn->ExecuteNoLog(self::LEGACY_SESSION_SQL);
+        // A transaction the request leaves open is rolled back, not left on a
+        // pooled connection for the next request's BEGIN to commit.
+        register_shutdown_function($conn->rollbackOpenTransaction(...));
 
         // Other paths may end up customizing this further.
 

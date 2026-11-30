@@ -79,8 +79,8 @@ class EhiExportJobTaskService extends BaseService
                     . str_repeat("?, ", count($patientIds) - 1) . "? ) ) pids WHERE ehi_task_id = ? ";
                 $joinBind = array_merge($patientIds, [$insertId]);
                 QueryUtils::sqlInsert($patientJoinSql, $joinBind);
-                QueryUtils::commitTransaction();
             }
+            QueryUtils::commitTransaction();
         } catch (\Throwable $exception) {
             QueryUtils::rollbackTransaction();
             // roll it up

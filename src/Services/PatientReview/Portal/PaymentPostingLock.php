@@ -11,8 +11,8 @@
  * whichever comes second waits, then sees what the first left.
  *
  * It is a MySQL advisory lock (GET_LOCK), as BackgroundServiceRunner and ReferralTaskService
- * take theirs, rather than a transaction: the ledger writes open their own transactions
- * (Recorder), and ADODB transactions do not nest. The database session holds the lock, and a
+ * take theirs, rather than a transaction held across the ledger writes, which open their own
+ * (Recorder). The database session holds the lock, and a
  * shutdown function releases it, so a posting that dies part way does not keep it.
  *
  * @package   OpenEMR
