@@ -400,11 +400,17 @@ class FacilityValidatorTest extends TestCase
         $checkboxes = ['service_location', 'billing_location', 'accepts_assignment', 'primary_business_entity', 'inactive'];
 
         foreach ($checkboxes as $field) {
+            $resultZero = $this->validator->validate(array_merge($base, [$field => '0']), FacilityValidator::FORM_SAVE_CONTEXT);
+            $this->assertTrue($resultZero->isValid(), "Checkbox $field value 0 should pass");
+
             $resultOne = $this->validator->validate(array_merge($base, [$field => '1']), FacilityValidator::FORM_SAVE_CONTEXT);
             $this->assertTrue($resultOne->isValid(), "Checkbox $field value 1 should pass");
 
             $resultTwo = $this->validator->validate(array_merge($base, [$field => '2']), FacilityValidator::FORM_SAVE_CONTEXT);
             $this->assertFalse($resultTwo->isValid(), "Checkbox $field value 2 should fail");
+
+            $resultFraction = $this->validator->validate(array_merge($base, [$field => '0.5']), FacilityValidator::FORM_SAVE_CONTEXT);
+            $this->assertFalse($resultFraction->isValid(), "Checkbox $field value 0.5 should fail");
         }
     }
 
