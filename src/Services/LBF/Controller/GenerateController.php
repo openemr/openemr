@@ -17,6 +17,7 @@ namespace OpenEMR\Services\LBF\Controller;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfInvalidException;
+use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\ESign\SignatureWriteLock;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -381,17 +382,26 @@ class GenerateController
                                     $paragraphCurrent = $values[$paragraphField] ?? '';
                                     $actions = $engine->evaluate($formId, $values, $rules, $reader->patientSex($pid));
                                 } finally {
-                                    if ($lockedEncounter) {
+                                    // A release failure is logged and does not change a committed save.
+                                    // The form lock still releases when the encounter release fails.
+                                    try {
                                         try {
                                             SignatureWriteLock::release('form_encounter', $encounterId);
-                                        } finally {
-                                            if ($lockedForm) {
-                                                SignatureWriteLock::release('forms', $formsId);
-                                                $lockedForm = false;
-                                            }
+                                        } catch (SqlQueryException $releaseFailure) {
+                                            ServiceContainer::getLogger()->error('Could not release the encounter lock', [
+                                                'exception' => $releaseFailure,
+                                            ]);
                                         }
-                                    } elseif ($lockedForm) {
-                                        SignatureWriteLock::release('forms', $formsId);
+                                    } finally {
+                                        try {
+                                            SignatureWriteLock::release('forms', $formsId);
+                                        } catch (SqlQueryException $releaseFailure) {
+                                            ServiceContainer::getLogger()->error('Could not release the form lock', [
+                                                'exception' => $releaseFailure,
+                                            ]);
+                                        }
+                                        $lockedForm = false;
+                                        $lockedEncounter = false;
                                     }
                                 }
                                 if ($redirectAfter !== '') {
