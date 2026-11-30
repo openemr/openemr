@@ -1159,6 +1159,35 @@ body { margin: 0; padding: 0; }
     }
 
     /**
+     * Column heading for one windowed plain-text charge row.
+     *
+     * The visit, description, and amount use the same widths as a detail
+     * row, so the heading stays on the sheet with the charges under it.
+     */
+    public static function textChargeHeading(
+        string $visit,
+        string $description,
+        string $amount,
+        int $pageColumns
+    ): string {
+        $width = max(1, $pageColumns - 20);
+
+        return sprintf('%-10s  ', $visit)
+            . self::fitColumns($description, $width)
+            . sprintf('%8s', $amount);
+    }
+
+    /**
+     * Detail rows that still fit before the footer.
+     *
+     * $padTo is the first footer row. Rows already printed are not room.
+     */
+    public static function textDetailRoom(int $padTo, int $rowsUsed): int
+    {
+        return max(0, $padTo - $rowsUsed);
+    }
+
+    /**
      * True when Globals names a paper size mPDF can construct.
      */
     public static function paperIsSupported(): bool

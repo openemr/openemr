@@ -758,6 +758,22 @@ final class StatementEnvelopeTest extends TestCase
         $this->assertFalse($env->textWindowFits());
     }
 
+    public function testWindowedChargeHeadingUsesTheDetailColumns(): void
+    {
+        $heading = StatementEnvelope::textChargeHeading('Visit Date', 'Description', 'Amount', 85);
+
+        $this->assertSame(85, strlen($heading));
+        $this->assertStringStartsWith('Visit Date  ', $heading);
+        $this->assertStringEndsWith('  Amount', $heading);
+    }
+
+    public function testDetailRoomIsTheRowsLeftBeforeTheFooter(): void
+    {
+        $this->assertSame(2, StatementEnvelope::textDetailRoom(42, 40));
+        $this->assertSame(0, StatementEnvelope::textDetailRoom(42, 42));
+        $this->assertSame(0, StatementEnvelope::textDetailRoom(42, 50));
+    }
+
     /**
      * @return array<string, string>
      */
