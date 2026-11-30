@@ -14,7 +14,13 @@
 
 namespace OpenEMR\Tests\Isolated\Services\Qrda\Util;
 
+use DOMDocument;
+use DOMElement;
+use DOMXPath;
 use Mustache_Context;
+use OpenEMR\Cqm\Qdm\AdverseEvent;
+use OpenEMR\Cqm\Qdm\BaseTypes\DateTime;
+use OpenEMR\Cqm\Qdm\ImmunizationAdministered;
 use OpenEMR\Cqm\Qdm\Patient;
 use OpenEMR\Services\Qrda\Cat1;
 use OpenEMR\Services\Qrda\Util\DateHelper;
@@ -183,5 +189,52 @@ class DateHelperTest extends TestCase
         $this->assertSame("<effectiveTime value='19700101000000'/>", $renderer->relevant_date_time_value($epoch));
         $this->assertSame($renderer->birth_date_time($missing), $renderer->birth_date_time($invalid));
         $this->assertSame("<birthTime value='19700102000000'/>", $renderer->birth_date_time($validBirth));
+    }
+
+    public function testRequiredEffectiveTimeRendersForUnknownAndKnownDates(): void
+    {
+        $templates = [
+            'adverse event' => '2.16.840.1.113883.10.20.24.3.146',
+            'immunization' => '2.16.840.1.113883.10.20.24.3.140',
+        ];
+        $cases = [
+            'malformed' => ['not-a-date', '', 'UNK'],
+            'zero placeholder' => ['0000-00-00 00:00:00', '', 'UNK'],
+            'missing' => [null, '', 'UNK'],
+            'epoch' => ['1970-01-01 00:00:00', '19700101000000', ''],
+            'ordinary' => ['2024-06-15 14:03:02', '20240615140302', ''],
+        ];
+        $originalTimezone = date_default_timezone_get();
+        date_default_timezone_set('UTC');
+        try {
+            foreach ($cases as $label => [$input, $value, $nullFlavor]) {
+                $datetime = $input === null ? null : new DateTime(['date' => $input]);
+                $patient = new Patient(['dataElements' => [
+                    new AdverseEvent(['relevantDatetime' => $datetime]),
+                    new ImmunizationAdministered(['relevantDatetime' => $datetime]),
+                ]]);
+                $renderer = new Cat1($patient);
+
+                $xml = $renderer->renderCat1Xml();
+                $this->assertIsString($xml, $label);
+                $document = new DOMDocument();
+                $this->assertTrue($document->loadXML($xml, LIBXML_NONET), $label);
+                $xpath = new DOMXPath($document);
+                $xpath->registerNamespace('cda', 'urn:hl7-org:v3');
+
+                foreach ($templates as $name => $templateId) {
+                    $case = "$name with $label date";
+                    $timestamps = $xpath->query("//*[cda:templateId[@root='$templateId']]/cda:effectiveTime");
+                    $this->assertNotFalse($timestamps, $case);
+                    $this->assertCount(1, $timestamps, $case);
+                    $timestamp = $timestamps->item(0);
+                    $this->assertInstanceOf(DOMElement::class, $timestamp, $case);
+                    $this->assertSame($value, $timestamp->getAttribute('value'), $case);
+                    $this->assertSame($nullFlavor, $timestamp->getAttribute('nullFlavor'), $case);
+                }
+            }
+        } finally {
+            date_default_timezone_set($originalTimezone);
+        }
     }
 }
