@@ -4,8 +4,8 @@
  * Wires the patient's Demographics and Notes pages.
  *
  * The session, ACL, globals and legacy page helpers are read here, so the controllers take
- * typed values. Each method backs one entry script in interface/patient_file/summary/:
- * patient_demographics.php and patient_notes.php.
+ * typed values. Both are served from interface/patient_file/summary/demographics.php,
+ * chosen by its `page` query parameter (demographics.php?page=demographics or ?page=notes).
  *
  * Both pages ask for what the Dashboard asks for: a patient in the session, patients/demo,
  * and no veto from a PatientDemographics ViewEvent listener.
@@ -36,6 +36,14 @@ use Symfony\Component\HttpFoundation\Response;
 
 final class PatientSummaryEntryPoint
 {
+    public function render(PatientSummaryPage $page): Response
+    {
+        return match ($page) {
+            PatientSummaryPage::Demographics => $this->demographics(),
+            PatientSummaryPage::Notes => $this->notes(),
+        };
+    }
+
     /**
      * The Demographics page.
      */

@@ -86,7 +86,7 @@ echo "<title>" . xlt('Amendment List') . "</title>";
                                     <a href="javascript:AddAmendment();" class="btn btn-primary btn-add"><?php echo xlt("Add"); ?></a>
                                     <a href="javascript:checkForAmendments();" class="btn btn-primary btn-print"><?php echo xlt("Print Amendments"); ?></a>
                                     <a href="javascript:ListAmendments();" class="btn btn-primary"><?php echo xlt("List"); ?></a>
-                                    <a href="patient_notes.php" class="btn btn-secondary" onclick="top.restoreSession()"><?php echo xlt("Back"); ?></a>
+                                    <a href="demographics.php?page=notes" class="btn btn-secondary" onclick="top.restoreSession()"><?php echo xlt("Back"); ?></a>
                                 </td>
                                 <td class="text-right">
                                     <a href="#" class="small" onClick="checkUncheck(1);"><?php echo xlt('Check All');?></a> |

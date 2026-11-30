@@ -234,10 +234,11 @@ final readonly class DemographicsPageController
      */
     private static function demographicsFontSize(): ?float
     {
-        $properties = [];
-        getLayoutProperties('DEM', $properties, 'grp_size');
-        $layout = is_array($properties) ? ($properties[''] ?? null) : null;
-        $size = is_array($layout) ? ($layout['grp_size'] ?? null) : null;
+        // The layout-wide properties are the row with an empty group id.
+        $size = QueryUtils::fetchSingleValue(
+            "SELECT grp_size FROM layout_group_properties WHERE grp_form_id = 'DEM' AND grp_group_id = ''",
+            'grp_size'
+        );
         if (!is_numeric($size) || (float) $size <= 0) {
             return null;
         }

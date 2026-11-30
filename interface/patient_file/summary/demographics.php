@@ -40,6 +40,7 @@ require_once($srcdir . "/clinical_rules.php");
 require_once($srcdir . "/group.inc.php");
 require_once(__DIR__ . "/../../../library/appointments.inc.php");
 
+
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\FormRegistry;
@@ -48,6 +49,8 @@ use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Twig\TwigContainer;
+use OpenEMR\Controllers\Interface\PatientFile\Summary\PatientSummaryEntryPoint;
+use OpenEMR\Controllers\Interface\PatientFile\Summary\PatientSummaryPage;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Patient\Summary\Card\RenderEvent as CardRenderEvent;
@@ -73,6 +76,14 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 // Pass the request to the cards that need it rather than having each card reach
 // for one itself.
 $request = CurrentRequest::get();
+
+// The patient's Demographics and Notes pages are served from here too (?page=demographics,
+// ?page=notes); without a page this is the Dashboard.
+$patientPage = PatientSummaryPage::tryFrom($request->query->getString('page'));
+if ($patientPage !== null) {
+    (new PatientSummaryEntryPoint())->render($patientPage)->send();
+    return;
+}
 
 $pid ??= $session->get('pid') ?? $_GET['pid'] ?? null;
 
