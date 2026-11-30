@@ -184,6 +184,7 @@
       <table catalog="openemr" name="ar_session" numRows="1" remarks="Accounts Receivable overall payment made towards a patient invoice/claim and is the main table that holds the patient payments ledger" type="TABLE">
          <column autoUpdated="true" defaultValue="null" digits="0" id="0" name="session_id" nullable="false" remarks="The unique identifier for an accounting session, used as a surrogate key." size="10" type="INT UNSIGNED" typeCode="4">
             <child catalog="openemr" column="session_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="ar_activity"/>
+            <child catalog="openemr" column="session_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="era_auto_post_check"/>
          </column>
          <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="payer_id" nullable="false" remarks="The insurance company being billed. If this is self-pay the id will be 0" size="10" type="INT" typeCode="4">
             <parent catalog="openemr" column="id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="insurance_companies"/>
@@ -1629,6 +1630,87 @@
             <column ascending="true" name="main_cat_id"/>
          </index>
       </table>
+      <table catalog="openemr" name="era_auto_post_check" numRows="0" remarks="One row per check (payment) of an 835 that was run through unattended ERA posting, posted or held" type="TABLE">
+         <column autoUpdated="true" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="Surrogate id of the check record" size="19" type="BIGINT" typeCode="-5">
+            <child catalog="openemr" column="check_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="era_auto_post_claim"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="received_id" nullable="false" remarks="The received 835 file the check came in" size="19" type="BIGINT" typeCode="-5">
+            <parent catalog="openemr" column="id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="x12_remote_received"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="2" name="sequence" nullable="false" remarks="Position of the check in the file, from 1" size="10" type="INT" typeCode="4"/>
+         <column autoUpdated="false" defaultValue="''" digits="0" id="3" name="check_number" nullable="false" remarks="Check or EFT trace number (TRN02)" size="255" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="''" digits="0" id="4" name="check_date" nullable="false" remarks="Check date (BPR16), yyyymmdd" size="8" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="''" digits="0" id="5" name="payer_name" nullable="false" remarks="Payer name as the payer sent it (N1*PR)" size="255" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="0" digits="0" id="6" name="payer_id" nullable="false" remarks="The insurance company the check was posted for; 0 when none was found" size="10" type="INT" typeCode="4">
+            <parent catalog="openemr" column="id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="insurance_companies"/>
+         </column>
+         <column autoUpdated="false" defaultValue="0.00" digits="2" id="7" name="check_amount" nullable="false" remarks="Amount of the check (BPR02)" size="12" type="DECIMAL" typeCode="3"/>
+         <column autoUpdated="false" defaultValue="0.00" digits="2" id="8" name="claim_total" nullable="false" remarks="Sum of the claim payments of the check (CLP04)" size="12" type="DECIMAL" typeCode="3"/>
+         <column autoUpdated="false" defaultValue="0.00" digits="2" id="9" name="plb_total" nullable="false" remarks="Sum of the provider-level adjustments (PLB), which the payer takes off the claim payments" size="12" type="DECIMAL" typeCode="3"/>
+         <column autoUpdated="false" defaultValue="''" digits="0" id="10" name="plb_reasons" nullable="false" remarks="PLB adjustment reason codes, comma separated" size="255" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="11" name="status" nullable="false" remarks="posted or held" size="31" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="''" digits="0" id="12" name="hold_reason" nullable="false" remarks="Why the check was held; empty when it was posted" size="31" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="0" digits="0" id="13" name="session_id" nullable="false" remarks="The payment session the check was posted to; 0 when held" size="19" type="BIGINT" typeCode="-5">
+            <parent catalog="openemr" column="session_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="ar_session"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="14" name="processed_at" nullable="false" remarks="When the run processed the check" size="19" type="DATETIME" typeCode="93"/>
+         <primaryKey column="id" sequenceNumberInPK="1"/>
+         <index name="PRIMARY" unique="true">
+            <column ascending="true" name="id"/>
+         </index>
+         <index name="check_number" unique="false">
+            <column ascending="true" name="check_number"/>
+         </index>
+         <index name="received_sequence" unique="true">
+            <column ascending="true" name="received_id"/>
+            <column ascending="true" name="sequence"/>
+         </index>
+      </table>
+      <table catalog="openemr" name="era_auto_post_claim" numRows="0" remarks="One row per claim payment of an 835 that was run through unattended ERA posting, with its outcome" type="TABLE">
+         <column autoUpdated="true" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="Surrogate id of the claim payment record" size="19" type="BIGINT" typeCode="-5"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="check_id" nullable="false" remarks="The check the claim payment belongs to" size="19" type="BIGINT" typeCode="-5">
+            <parent catalog="openemr" column="id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="era_auto_post_check"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="2" name="sequence" nullable="false" remarks="Position of the claim payment in the check, from 1" size="10" type="INT" typeCode="4"/>
+         <column autoUpdated="false" defaultValue="''" digits="0" id="3" name="our_claim_id" nullable="false" remarks="The claim number the practice sent (CLP01)" size="255" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="''" digits="0" id="4" name="payer_claim_id" nullable="false" remarks="The payer's claim control number (CLP07)" size="255" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="''" digits="0" id="5" name="patient_name" nullable="false" remarks="Patient name as the payer sent it (NM1*QC)" size="255" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="0" digits="0" id="6" name="pid" nullable="false" remarks="The patient the claim payment was matched to; 0 when the claim was not found" size="19" type="BIGINT" typeCode="-5">
+            <parent catalog="openemr" column="pid" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_data"/>
+         </column>
+         <column autoUpdated="false" defaultValue="0" digits="0" id="7" name="encounter" nullable="false" remarks="The encounter the claim payment was matched to; 0 when the claim was not found" size="19" type="BIGINT" typeCode="-5">
+            <parent catalog="openemr" column="encounter" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="form_encounter"/>
+         </column>
+         <column autoUpdated="false" defaultValue="0" digits="0" id="8" name="payer_level" nullable="false" remarks="Insurance level the payer processed the claim at, 1 to 3" size="3" type="BOOLEAN" typeCode="16"/>
+         <column autoUpdated="false" defaultValue="''" digits="0" id="9" name="claim_status_code" nullable="false" remarks="Claim status code (CLP02)" size="8" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="10" name="outcome" nullable="false" remarks="posted, review or skipped" size="31" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="''" digits="0" id="11" name="reasons" nullable="false" remarks="Why the claim payment needs review or was skipped, comma separated; empty when posted" size="255" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="0.00" digits="2" id="12" name="claim_payment" nullable="false" remarks="Amount the payer paid on the claim (CLP04)" size="12" type="DECIMAL" typeCode="3"/>
+         <column autoUpdated="false" defaultValue="0.00" digits="2" id="13" name="payments_posted" nullable="false" remarks="Sum of the payments the run posted for the claim payment" size="12" type="DECIMAL" typeCode="3"/>
+         <column autoUpdated="false" defaultValue="0.00" digits="2" id="14" name="adjustments_posted" nullable="false" remarks="Sum of the adjustments the run posted for the claim payment" size="12" type="DECIMAL" typeCode="3"/>
+         <column autoUpdated="false" defaultValue="0.00" digits="2" id="15" name="charges_added" nullable="false" remarks="Sum of the charges the run added for codes the payer reported that were not on the claim" size="12" type="DECIMAL" typeCode="3"/>
+         <column autoUpdated="false" defaultValue="0" digits="0" id="16" name="level_closed" nullable="false" remarks="1 when the run closed the payer's insurance level on the encounter" size="3" type="BOOLEAN" typeCode="16"/>
+         <column autoUpdated="false" defaultValue="0" digits="0" id="17" name="secondary_queued" nullable="false" remarks="1 when the run queued the claim for the next payer" size="3" type="BOOLEAN" typeCode="16"/>
+         <column autoUpdated="false" defaultValue="0" digits="0" id="18" name="worked_by" nullable="false" remarks="The user who marked the claim payment worked on the ERA worklist; 0 when not marked" size="19" type="BIGINT" typeCode="-5">
+            <parent catalog="openemr" column="id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="users"/>
+         </column>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="19" name="worked_at" nullable="true" remarks="When the claim payment was marked worked; NULL when not marked" size="19" type="DATETIME" typeCode="93"/>
+         <primaryKey column="id" sequenceNumberInPK="1"/>
+         <index name="PRIMARY" unique="true">
+            <column ascending="true" name="id"/>
+         </index>
+         <index name="check_sequence" unique="true">
+            <column ascending="true" name="check_id"/>
+            <column ascending="true" name="sequence"/>
+         </index>
+         <index name="outcome" unique="false">
+            <column ascending="true" name="outcome"/>
+         </index>
+         <index name="patient_encounter" unique="false">
+            <column ascending="true" name="pid"/>
+            <column ascending="true" name="encounter"/>
+         </index>
+      </table>
       <table catalog="openemr" name="erx_narcotics" remarks="" type="TABLE">
          <column autoUpdated="true" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="" size="10" type="INT" typeCode="4"/>
          <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="drug" nullable="false" remarks="" size="255" type="VARCHAR" typeCode="12"/>
@@ -2285,6 +2367,7 @@
             <child catalog="openemr" column="encounter_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="claims"/>
             <child catalog="openemr" column="encounter_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="documents"/>
             <child catalog="openemr" column="encounter" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="drug_sales"/>
+            <child catalog="openemr" column="encounter" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="era_auto_post_claim"/>
             <child catalog="openemr" column="ep_encounter" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="external_procedures"/>
             <child catalog="openemr" column="encounter" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="form_history_sdoh"/>
             <child catalog="openemr" column="encounter" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="form_misc_billing_options"/>
@@ -4903,6 +4986,7 @@
             <child catalog="openemr" column="payer_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="billing"/>
             <child catalog="openemr" column="provider_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="billing"/>
             <child catalog="openemr" column="payer_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="claims"/>
+            <child catalog="openemr" column="payer_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="era_auto_post_check"/>
             <child catalog="openemr" column="provider" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="insurance_data"/>
          </column>
          <column autoUpdated="false" defaultValue="NULL" digits="0" id="1" name="uuid" nullable="true" remarks="" size="16" type="BINARY" typeCode="-2"/>
@@ -6347,6 +6431,7 @@
             <child catalog="openemr" column="pid" foreignKey="FK_ehi_export_job_patients_patient_id" implied="false" onDeleteCascade="true" table="ehi_export_job_patients"/>
             <child catalog="openemr" column="pid" foreignKey="FK_ehi_export_job_task_patients_patient_id" implied="false" onDeleteCascade="true" table="ehi_export_job_task_patients"/>
             <child catalog="openemr" column="pid" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="employer_data"/>
+            <child catalog="openemr" column="pid" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="era_auto_post_claim"/>
             <child catalog="openemr" column="patient_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="extended_log"/>
             <child catalog="openemr" column="ee_pid" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="external_encounters"/>
             <child catalog="openemr" column="ep_pid" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="external_procedures"/>
@@ -8302,6 +8387,7 @@
             <child catalog="openemr" column="updated_by" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="drug_sales"/>
             <child catalog="openemr" column="user_id" foreignKey="FK_ehi_export_job_users" implied="false" onDeleteCascade="false" table="ehi_export_job"/>
             <child catalog="openemr" column="created_by" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="employer_data"/>
+            <child catalog="openemr" column="worked_by" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="era_auto_post_claim"/>
             <child catalog="openemr" column="uid" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="esign_signatures"/>
             <child catalog="openemr" column="provider_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="form_groups_encounter"/>
             <child catalog="openemr" column="supervisor_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="form_groups_encounter"/>
@@ -8359,6 +8445,7 @@
             <child catalog="openemr" column="updated_by" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="task"/>
             <child catalog="openemr" column="user_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="therapy_groups_counselors"/>
             <child catalog="openemr" column="user_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="voids"/>
+            <child catalog="openemr" column="worked_by" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="x12_remote_received"/>
          </column>
          <column autoUpdated="false" defaultValue="NULL" digits="0" id="1" name="uuid" nullable="true" remarks="Universally unique identifier for the user." size="16" type="BINARY" typeCode="-2"/>
          <column autoUpdated="false" defaultValue="NULL" digits="0" id="2" name="username" nullable="true" remarks="The username associated with the user's account." size="255" type="VARCHAR" typeCode="12">
@@ -8670,6 +8757,38 @@
          <primaryKey column="id" sequenceNumberInPK="1"/>
          <index name="PRIMARY" unique="true">
             <column ascending="true" name="id"/>
+         </index>
+      </table>
+      <table catalog="openemr" name="x12_remote_received" numRows="0" remarks="One row per file fetched from an X12 partner's remote folders" type="TABLE">
+         <column autoUpdated="true" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="Surrogate id of the received file record" size="19" type="BIGINT" typeCode="-5">
+            <child catalog="openemr" column="received_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="era_auto_post_check"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="remote_key" nullable="false" remarks="sha256 of partner, folder, name, size and modified time: one row per remote file" size="64" type="CHAR" typeCode="1"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="2" name="x12_partner_id" nullable="false" remarks="x12_partners.id of the partner the file was fetched from. That table holds the partner's connection settings and is not part of the export, so this is not a relation" size="10" type="INT" typeCode="4"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="3" name="remote_dir" nullable="false" remarks="Folder on the partner's server the file was fetched from" size="255" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="4" name="remote_name" nullable="false" remarks="File name on the partner's server" size="255" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="5" name="remote_size" nullable="false" remarks="File size on the partner's server, in bytes" size="19" type="BIGINT" typeCode="-5"/>
+         <column autoUpdated="false" defaultValue="0" digits="0" id="6" name="remote_mtime" nullable="false" remarks="Modified time on the partner's server, Unix seconds" size="19" type="BIGINT" typeCode="-5"/>
+         <column autoUpdated="false" defaultValue="''" digits="0" id="7" name="file_type" nullable="false" remarks="f835, f277 or f997; empty when the file was none of the kinds its folder is for" size="8" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="8" name="status" nullable="false" remarks="stored, duplicate, rejected or failed" size="31" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="''" digits="0" id="9" name="stored_name" nullable="false" remarks="File name it was stored under on the site" size="255" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="''" digits="0" id="10" name="message" nullable="false" remarks="Why the file was not stored" size="255" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="11" name="received_at" nullable="false" remarks="When the file was fetched" size="19" type="DATETIME" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="''" digits="0" id="12" name="auto_post_status" nullable="false" remarks="Empty when the file is not for unattended posting; else pending, running, done, unreadable or interrupted" size="31" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="0" digits="0" id="13" name="worked_by" nullable="false" remarks="The user who marked the file worked on the ERA worklist; 0 when not marked" size="19" type="BIGINT" typeCode="-5">
+            <parent catalog="openemr" column="id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="users"/>
+         </column>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="14" name="worked_at" nullable="true" remarks="When the file was marked worked; NULL when not marked" size="19" type="DATETIME" typeCode="93"/>
+         <primaryKey column="id" sequenceNumberInPK="1"/>
+         <index name="PRIMARY" unique="true">
+            <column ascending="true" name="id"/>
+         </index>
+         <index name="partner_status" unique="false">
+            <column ascending="true" name="x12_partner_id"/>
+            <column ascending="true" name="status"/>
+         </index>
+         <index name="remote_key" unique="true">
+            <column ascending="true" name="remote_key"/>
          </index>
       </table>
       <table catalog="openemr" name="x12_remote_tracker" remarks="" type="TABLE">
