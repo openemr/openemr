@@ -660,6 +660,8 @@ ALTER TABLE `x12_remote_received` ADD `worked_at` datetime DEFAULT NULL COMMENT 
 -- carries the billing facility's CLIA number (837P loop 2300 REF*X4) for any payer; Medicare Part B always does.
 #IfNotRow2D list_options list_id superbill option_id laboratory
 INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`) VALUES ('superbill', 'laboratory', 'Laboratory', 20);
+#EndIf
+
 -- Address Book NPI requirement. NPI is US-only (CMS/NPPES). New installs use
 -- the globals.inc.php default of on. Upgrades insert the flag off and leave
 -- it off. Units for Visit Forms is not a country, so this upgrade does not
