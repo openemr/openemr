@@ -832,11 +832,26 @@ function create_statement($stmt): string
     }
 
     $todays_time = strtotime(date('Y-m-d'));
-    foreach ($stmt['lines'] as $line) {
-        $age_in_days = (int) (($todays_time - strtotime((string) $line['dos'])) / (60 * 60 * 24));
+    $chargeLines = [];
+    if (is_array($stmt)) {
+        $linesValue = $stmt['lines'] ?? null;
+        if (is_array($linesValue)) {
+            $chargeLines = $linesValue;
+        }
+    }
+    foreach ($chargeLines as $line) {
+        if (!is_array($line)) {
+            continue;
+        }
+        $dosValue = $line['dos'] ?? '';
+        $dos = is_scalar($dosValue) ? (string) $dosValue : '';
+        $age_in_days = (int) (($todays_time - strtotime($dos)) / (60 * 60 * 24));
         $age_index = (int) (($age_in_days - 1) / 30);
         $age_index = max(0, min($num_ages - 1, $age_index));
-        $aging[$age_index] += $line['amount'] - $line['paid'];
+        $chargeAmount = $line['amount'] ?? 0;
+        $chargePaid = $line['paid'] ?? 0;
+        $aging[$age_index] += (is_numeric($chargeAmount) ? (float) $chargeAmount : 0.0)
+            - (is_numeric($chargePaid) ? (float) $chargePaid : 0.0);
     }
 
     $footer = "";
@@ -938,7 +953,7 @@ function create_statement($stmt): string
     if ($windowed) {
         $pageLines = StatementEnvelope::textPageLines();
         $pieces = explode("\n", $footer);
-        if ($pieces !== [] && $pieces[array_key_last($pieces)] === '') {
+        if ($pieces[array_key_last($pieces)] === '') {
             array_pop($pieces);
         }
         $footerRows = 0;
@@ -957,7 +972,10 @@ function create_statement($stmt): string
     // A windowed sheet keeps the footer on this page. Charges that do not
     // fit are named once and are not moved onto a second sheet.
     $omitted = false;
-    foreach ($stmt['lines'] as $line) {
+    foreach ($chargeLines as $line) {
+        if (!is_array($line)) {
+            continue;
+        }
         $description = OEGlobalsBag::getInstance()->getBoolean('use_custom_statement') ? substr((string) $line['desc'], 0, 30) : $line['desc'];
 
         $tmp = substr((string) $description, 0, 14);
@@ -1148,25 +1166,48 @@ function osp_create_HTML_statement($stmt)
     $todays_time = strtotime(date('Y-m-d'));
 
     // This generates the detail lines.  Again, note that the values must be specified in the order used.
-    foreach ($stmt['lines'] as $line) {
-        $description = OEGlobalsBag::getInstance()->getBoolean('use_custom_statement') ? substr((string) $line['desc'], 0, 30) : $line['desc'];
+    $chargeLines = [];
+    if (is_array($stmt)) {
+        $linesValue = $stmt['lines'] ?? null;
+        if (is_array($linesValue)) {
+            $chargeLines = $linesValue;
+        }
+    }
+    foreach ($chargeLines as $line) {
+        if (!is_array($line)) {
+            continue;
+        }
+        $descValue = $line['desc'] ?? '';
+        $descText = is_scalar($descValue) ? (string) $descValue : '';
+        $description = OEGlobalsBag::getInstance()->getBoolean('use_custom_statement') ? substr($descText, 0, 30) : $descText;
 
-        $tmp = substr((string) $description, 0, 14);
+        $tmp = substr($description, 0, 14);
         if (in_array($tmp, ['Procedure 9920', 'Procedure 9921', 'Procedure 9200', 'Procedure 9201'])) {
             $description = str_replace("Procedure", xl('Office Visit') . ":", $description);
         }
 
         //92002-14 are Eye Office Visit Codes
 
-        $dos = $line['dos'];
-        ksort($line['detail']);
+        $dosValue = $line['dos'] ?? '';
+        $dos = is_scalar($dosValue) ? (string) $dosValue : '';
+        $detail = $line['detail'] ?? null;
+        if (!is_array($detail)) {
+            $detail = [];
+        }
+        ksort($detail);
         # Compute the aging bucket index and accumulate into that bucket.
-        $age_in_days = (int) (($todays_time - strtotime((string) $dos)) / (60 * 60 * 24));
+        $age_in_days = (int) (($todays_time - strtotime($dos)) / (60 * 60 * 24));
         $age_index = (int) (($age_in_days - 1) / 30);
         $age_index = max(0, min($num_ages - 1, $age_index));
-        $aging[$age_index] += $line['amount'] - $line['paid'];
+        $chargeAmount = $line['amount'] ?? 0;
+        $chargePaid = $line['paid'] ?? 0;
+        $aging[$age_index] += (is_numeric($chargeAmount) ? (float) $chargeAmount : 0.0)
+            - (is_numeric($chargePaid) ? (float) $chargePaid : 0.0);
 
-        foreach ($line['detail'] as $dkey => $ddata) {
+        foreach ($detail as $dkey => $ddata) {
+            if (!is_array($ddata)) {
+                continue;
+            }
             $ddate = substr((string) $dkey, 0, 10);
             if (preg_match('/^(\d\d\d\d)(\d\d)(\d\d)\s*$/', $ddate, $matches)) {
                 $ddate = $matches[1] . '-' . $matches[2] . '-' . $matches[3];
@@ -1225,8 +1266,10 @@ function osp_create_HTML_statement($stmt)
 
     // This is the top portion of the page.
     $out .= "\n";
-    if (strlen((string) $stmt['bill_note']) != 0 && OEGlobalsBag::getInstance()->getBoolean('statement_bill_note_print')) {
-        $out .= sprintf("%-46s\n", $stmt['bill_note']);
+    $billNote = $stmt['bill_note'] ?? '';
+    $billNote = is_scalar($billNote) ? (string) $billNote : '';
+    if (strlen($billNote) != 0 && OEGlobalsBag::getInstance()->getBoolean('statement_bill_note_print')) {
+        $out .= sprintf("%-46s\n", $billNote);
         $count++;
     }
 

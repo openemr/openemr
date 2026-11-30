@@ -653,7 +653,9 @@ final class StatementEnvelopeTest extends TestCase
         $env = new StatementEnvelope(StatementEnvelope::PROFILE_CUSTOM, $custom);
         $this->assertNotNull($env->geometry());
         $this->assertFalse($env->textWindowFits());
-        $this->assertNotSame('', $env->windowHtml('Clinic', '1 Main', 'Town, ND, 00000', ['Pat']));
+        $html = $env->windowHtml('Clinic', '1 Main', 'Town, ND, 00000', ['Pat']);
+        $this->assertNotSame('', $html);
+        $this->assertStringContainsString('Pat', $html);
     }
 
     public function testFoldedLegalSheetDoesNotFitTheDefaultEnvelope(): void
