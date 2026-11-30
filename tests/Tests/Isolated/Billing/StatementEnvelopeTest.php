@@ -90,6 +90,11 @@ final class StatementEnvelopeTest extends TestCase
         $this->assertEqualsWithDelta(3.875, StatementEnvelope::parseLength('9.8425', 'cm'), 0.000001);
         $this->assertEqualsWithDelta(0.375, StatementEnvelope::parseLength('3/8', 'in'), 0.000001);
         $this->assertEqualsWithDelta(1.0, StatementEnvelope::parseLength('1"', 'cm'), 0.000001);
+        $this->assertEqualsWithDelta(1.0, StatementEnvelope::parseLength('2.54cm', 'in'), 0.000001);
+        $this->assertEqualsWithDelta(1.0, StatementEnvelope::parseLength('2.54cm.', 'in'), 0.000001);
+        $this->assertEqualsWithDelta(0.375, StatementEnvelope::parseLength('3/8in', 'cm'), 0.000001);
+        $this->assertNull(StatementEnvelope::parseLength('0inch2', 'in'));
+        $this->assertNull(StatementEnvelope::parseLength('1"2', 'in'));
     }
 
     /**
@@ -109,6 +114,10 @@ final class StatementEnvelopeTest extends TestCase
         $this->assertNull(StatementEnvelope::parseInch('1/0'));
         $this->assertNull(StatementEnvelope::parseInch('1-3/0'));
         $this->assertNull(StatementEnvelope::parseInch('3 1/0'));
+        $this->assertEqualsWithDelta(0.375, StatementEnvelope::parseInch('3/8in'), 0.0001);
+        $this->assertEqualsWithDelta(1.1875, StatementEnvelope::parseInch('1-3/16 in'), 0.0001);
+        $this->assertEqualsWithDelta(2.54, StatementEnvelope::parseInch('2.54cm'), 0.0001);
+        $this->assertNull(StatementEnvelope::parseInch('0inch2'));
     }
 
     /**
@@ -649,13 +658,16 @@ final class StatementEnvelopeTest extends TestCase
     public function testShortRecipientWindowStillPrintsHtml(): void
     {
         $custom = self::defaultCarton();
-        $custom['to_height'] = '0.27';
+        $custom['to_height'] = '0.33';
+        $custom['to_bottom'] = '0.51';
         $env = new StatementEnvelope(StatementEnvelope::PROFILE_CUSTOM, $custom);
         $this->assertNotNull($env->geometry());
         $this->assertFalse($env->textWindowFits());
         $html = $env->windowHtml('Clinic', '1 Main', 'Town, ND, 00000', ['Pat']);
         $this->assertNotSame('', $html);
         $this->assertStringContainsString('Pat', $html);
+        $block = $env->textAddressBlock('Clinic', '1 Main', 'Town, ND, 00000', ['Pat']);
+        $this->assertStringNotContainsString('Pat', $block['text']);
     }
 
     public function testFoldedLegalSheetDoesNotFitTheDefaultEnvelope(): void
@@ -693,6 +705,43 @@ final class StatementEnvelopeTest extends TestCase
             $this->assertSame(1, StatementEnvelope::textPageLines());
         } finally {
             self::restorePdfSize($had, $previous);
+        }
+    }
+
+
+    /**
+     * A start column rounded down would sit left of the inset. The line ends at the right inset.
+     */
+    public function testPlainTextStaysInsideBothInsets(): void
+    {
+        $env = new StatementEnvelope(StatementEnvelope::PROFILE_CUSTOM, [
+            'envelope_height' => '3-7/8',
+            'return_height' => '1-3/16',
+            'return_width' => '3-1/2',
+            'return_left' => '0.46',
+            'return_bottom' => '2',
+            'to_height' => '1',
+            'to_width' => '4',
+            'to_left' => '0.46',
+            'to_bottom' => '1/2',
+        ]);
+        $g = $env->geometry();
+        $this->assertNotNull($g);
+        $block = $env->textAddressBlock('Clinic', str_repeat('R', 80), 'Town', [str_repeat('P', 80)]);
+        $inset = StatementEnvelope::WINDOW_INSET_IN;
+        foreach (explode("\n", $block['text']) as $line) {
+            $content = ltrim($line);
+            $isReturn = str_starts_with($content, 'R') || $content === 'Clinic' || $content === 'Town';
+            $isRecipient = str_starts_with($content, 'P');
+            if (!$isReturn && !$isRecipient) {
+                continue;
+            }
+            $box = $isReturn ? $g['return'] : $g['to'];
+            $pad = strlen($line) - strlen($content);
+            $left = ($box['left'] + $inset) * 10.0;
+            $right = ($box['left'] + $box['w'] - $inset) * 10.0;
+            $this->assertGreaterThanOrEqual($left - 0.001, $pad);
+            $this->assertLessThanOrEqual($right + 0.001, $pad + mb_strlen($content, 'UTF-8'));
         }
     }
 
