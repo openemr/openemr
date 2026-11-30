@@ -1444,3 +1444,130 @@ describe('After the calendar redraws', () => {
         expect(document.getElementById('new').getAttribute('tabindex')).toBe('0');
     });
 });
+
+// A pointer event as a phone sends it (jsdom has no PointerEvent).
+function pointer(type, target, pointerType, at) {
+    const event = new MouseEvent(type, Object.assign({ bubbles: true, cancelable: true, clientX: 50, clientY: 60 }, at || {}));
+    Object.defineProperty(event, 'pointerType', { value: pointerType });
+    target.dispatchEvent(event);
+}
+
+// A tap as a phone sends it: pointer events, then the mouse events a browser makes from them,
+// focus on what can take it, and the click. Returns the click. moveTo: where the finger lifts.
+function tap(target, moveTo) {
+    pointer('pointerdown', target, 'touch');
+    pointer('pointerup', target, 'touch', moveTo);
+    if (moveTo) {
+        return null; // a swipe: the browser scrolls and makes no click
+    }
+    mouse('mouseover', target);
+    mouse('mousedown', target);
+    if (target.matches('a[href], button, [tabindex]')) {
+        target.focus();
+    }
+    mouse('mouseup', target);
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 50, clientY: 60 });
+    target.dispatchEvent(click);
+    return click;
+}
+
+describe('Touch', () => {
+    test('a tap opens the box at once and holds back what the tap would have done', () => {
+        const { card } = setUp();
+        const link = document.querySelector('#appt .link_title');
+        const followed = jest.fn();
+        link.addEventListener('click', followed);
+
+        const click = tap(link);
+        expect(card.hidden).toBe(false);
+        expect(card.querySelector('.pc-hover-heading').textContent).toBe('Park, Sam');
+        expect(click.defaultPrevented).toBe(true);
+        expect(followed).not.toHaveBeenCalled();
+        // Opened by the tap, not by the focus the tap gave the link.
+        expect(link.getAttribute('aria-describedby')).toBeNull();
+    });
+
+    test('a second tap on it does what a tap always did, and the box stays', () => {
+        const { card } = setUp();
+        const link = document.querySelector('#appt .link_title');
+        const followed = jest.fn();
+        link.addEventListener('click', followed);
+        tap(link);
+
+        const click = tap(link);
+        expect(click.defaultPrevented).toBe(false);
+        expect(followed).toHaveBeenCalledTimes(1);
+        expect(card.hidden).toBe(false);
+    });
+
+    test('a tap on another element opens its box; a tap elsewhere closes it', () => {
+        const { card } = setUp();
+        tap(document.getElementById('appt'));
+        tap(document.getElementById('lunch'));
+        expect(card.querySelector('.pc-hover-heading').textContent).toBe('Lunch');
+
+        tap(document.getElementById('outside'));
+        expect(card.hidden).toBe(true);
+    });
+
+    test('a swipe or a finger the browser takes to scroll opens nothing', () => {
+        const { card } = setUp();
+        tap(document.getElementById('appt'), { clientX: 50, clientY: 120 });
+        expect(card.hidden).toBe(true);
+
+        const appt = document.getElementById('appt');
+        pointer('pointerdown', appt, 'touch');
+        pointer('pointercancel', appt, 'touch');
+        pointer('pointerup', appt, 'touch');
+        expect(card.hidden).toBe(true);
+    });
+
+    test('the box stays open, with no hover timer, until something else is tapped', () => {
+        const { card } = setUp();
+        tap(document.getElementById('appt'));
+        // The mouse events a tap makes elsewhere don't start the hover timer or close the box.
+        mouse('mouseout', document.getElementById('appt'), document.getElementById('lunch'));
+        mouse('mouseover', document.getElementById('lunch'));
+        card.dispatchEvent(new MouseEvent('mouseleave', { relatedTarget: document.getElementById('outside') }));
+        jest.advanceTimersByTime(1000);
+        expect(card.hidden).toBe(false);
+        expect(card.querySelector('.pc-hover-heading').textContent).toBe('Park, Sam');
+    });
+
+    test('the box\'s own buttons work by tap', () => {
+        const { card, calls } = setUp();
+        tap(document.getElementById('appt'));
+        tap(card.querySelector('[data-pc-hover-action="edit"]'));
+        expect(calls).toEqual([['edit', 'appt']]);
+    });
+
+    test('the + of a Visit List adds a patient on the first tap', () => {
+        const { card } = setUp();
+        const add = document.querySelector('#block .visit-list-add');
+        const added = jest.fn();
+        add.addEventListener('click', added);
+        const click = tap(add);
+        expect(click.defaultPrevented).toBe(false);
+        expect(added).toHaveBeenCalledTimes(1);
+        expect(card.hidden).toBe(true);
+    });
+
+    test('a mouse or the keyboard back in use opens the box as before', () => {
+        const { card } = setUp();
+        tap(document.getElementById('appt'));
+        tap(document.getElementById('outside'));
+
+        // As a browser sends a mouse arriving on an element: pointerover before mouseover.
+        pointer('pointerover', document.getElementById('lunch'), 'mouse');
+        mouse('mouseover', document.getElementById('lunch'));
+        jest.advanceTimersByTime(300);
+        expect(card.querySelector('.pc-hover-heading').textContent).toBe('Lunch');
+
+        tap(document.getElementById('outside'));
+        const link = document.querySelector('#appt .link_title');
+        key(document.body, 'Tab');
+        link.focus();
+        expect(card.hidden).toBe(false);
+        expect(card.querySelector('.pc-hover-heading').textContent).toBe('Park, Sam');
+    });
+});

@@ -524,7 +524,7 @@ function pcPlaceHoverCard(card, rect, pointer) {
  *     settles once it does,
  *   datePicker(container, onPick(date, dateText), from): puts a date picker in the container,
  *     opened on the month of from (Y-m-d),
- *   delay: ms the pointer rests before the box opens (default 300),
+ *   delay: ms the pointer rests before the box opens (default 300); a tap opens it at once,
  *   hideDelay: ms before it closes once the pointer leaves (default 200)
  * }
  * Returns {show(element, pointer), hide(), adopt(root), card}: adopt sets up elements put in
@@ -575,6 +575,9 @@ function pcSetUpHoverCards(root, config) {
     var lockedHeight = 0;   // the box's height when a list took its place; the list keeps it
     var byPointer = false;  // the box was last used with the pointer, not the keyboard
     var pointerIn = false;  // the pointer is on the box or its element
+    var touch = false;      // the last pointer used was a finger or a pen, which has no hover
+    var tap = null;         // a finger down on an element with a box: {element, x, y}
+    var swallow = null;     // the element a tap just opened the box of: its click is held back
 
     var clearTimers = function () {
         view.clearTimeout(showTimer);
@@ -717,7 +720,8 @@ function pcSetUpHoverCards(root, config) {
     };
 
     root.addEventListener('mouseover', function (e) {
-        if (card.contains(e.target)) {
+        // A tap's mouse events: the tap itself opens the box (see the touch handlers below).
+        if (touch || card.contains(e.target)) {
             return;
         }
         var element = hoverTarget(e.target);
@@ -742,6 +746,9 @@ function pcSetUpHoverCards(root, config) {
     });
 
     root.addEventListener('mouseout', function (e) {
+        if (touch) {
+            return;
+        }
         var element = hoverTarget(e.target);
         var to = e.relatedTarget;
         if (!element || (to && (element.contains(to) || card.contains(to)))) {
@@ -776,7 +783,7 @@ function pcSetUpHoverCards(root, config) {
         hideTimer = null;
     });
     card.addEventListener('mouseleave', function (e) {
-        if (current && e.relatedTarget && current.contains(e.relatedTarget)) {
+        if (touch || (current && e.relatedTarget && current.contains(e.relatedTarget))) {
             return;
         }
         pointerIn = false;
@@ -784,7 +791,8 @@ function pcSetUpHoverCards(root, config) {
     });
 
     root.addEventListener('focusin', function (e) {
-        if (card.contains(e.target) || e.target === quiet) {
+        // A tap may focus what it touches; the tap opens the box, not the focus.
+        if (touch || card.contains(e.target) || e.target === quiet) {
             return;
         }
         var element = hoverTarget(e.target);
@@ -1337,9 +1345,61 @@ function pcSetUpHoverCards(root, config) {
     // A click elsewhere, or scrolling the calendar, closes the box (it is placed in the window
     // and would no longer sit by its element) and cancels one waiting to open.
     doc.addEventListener('mousedown', function (e) {
-        if (!card.contains(e.target)) {
+        // A tap's own mousedown comes after the tap opened the box: it doesn't close it.
+        if (!card.contains(e.target) && !(touch && current && hoverTarget(e.target) === current)) {
             close();
         }
+    }, true);
+
+    // Touch: a finger has nothing to rest, so a tap on an element opens its box, and that tap's
+    // own action (a link, an edit) is held back. A second tap on it does what a tap always did;
+    // a tap elsewhere or a scroll closes the box, as for the mouse. A finger that moves is
+    // scrolling, not tapping. The + of a Visit List adds a patient on the first tap.
+    doc.addEventListener('pointerdown', function (e) {
+        touch = e.pointerType === 'touch' || e.pointerType === 'pen';
+        swallow = null;
+        tap = null;
+        if (!touch || card.contains(e.target)) {
+            return;
+        }
+        var element = hoverTarget(e.target);
+        if (element && !(e.target.closest && e.target.closest('.visit-list-add'))) {
+            tap = {element: element, x: e.clientX, y: e.clientY};
+        }
+    }, true);
+    doc.addEventListener('pointercancel', function () {
+        tap = null; // the browser took the finger to scroll or zoom
+    }, true);
+    doc.addEventListener('pointerup', function (e) {
+        var down = tap;
+        tap = null;
+        if (!down || Math.abs(e.clientX - down.x) > 10 || Math.abs(e.clientY - down.y) > 10) {
+            return;
+        }
+        if (down.element === current && !card.hidden) {
+            return; // its box is open: the tap does what it always did
+        }
+        swallow = down.element;
+        show(down.element, {x: e.clientX, y: e.clientY}, null);
+    }, true);
+    doc.addEventListener('click', function (e) {
+        if (swallow && swallow.contains(e.target)) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        swallow = null;
+    }, true);
+    // A mouse or the keyboard back in use: hover and focus open the box again. pointerover
+    // comes before the mouseover of a mouse arriving on an element, so that one opens it too.
+    var mouseBack = function (e) {
+        if (e.pointerType === 'mouse') {
+            touch = false;
+        }
+    };
+    doc.addEventListener('pointerover', mouseBack, true);
+    doc.addEventListener('pointermove', mouseBack, true);
+    doc.addEventListener('keydown', function () {
+        touch = false;
     }, true);
     doc.addEventListener('scroll', function (e) {
         if (!card.contains(e.target)) {
