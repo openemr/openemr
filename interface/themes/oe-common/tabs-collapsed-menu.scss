@@ -25,6 +25,7 @@
     min-height: calc(100vh - 100%);
     position: absolute;
     top: 100%;
+
     /* main.php sets the variable to the longest item plus 1rem when the menu opens */
     width: var(--oe-collapsed-menu-width, max-content);
     z-index: 1000;
@@ -59,8 +60,9 @@
     }
   }
 
-  /* Push the page over by the width of the open sidebar */
-  #mainBox:has(> nav #mainMenu.show) > :not(nav) {
+  /* Push the page over by the width of the open sidebar. Only the page
+     sections; viewport-level dialogs such as the registration modal stay put. */
+  #mainBox:has(> nav #mainMenu.show) > :is(#attendantData, #tabs_div, #mainFrames_div) {
     margin-inline-start: var(--oe-collapsed-menu-width, 0);
   }
 }
