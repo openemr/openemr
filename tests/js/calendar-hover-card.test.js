@@ -463,7 +463,7 @@ function setUpEditing(results, extra) {
         },
         options: (line) => {
             calls.options.push(line);
-            return answer(given.options);
+            return answer(typeof given.options === 'function' ? given.options(line) : given.options);
         },
         change: (line) => {
             calls.changes.push(line);
@@ -1251,6 +1251,99 @@ describe('After the calendar redraws', () => {
         key(card.querySelector('button'), 'Escape');
         expect(card.hidden).toBe(true);
         expect(document.activeElement).toBe(document.getElementById('lunch'));
+    });
+
+    test('a move off the calendar shows the status it cleared, and edit opens the saved date', async () => {
+        const edits = [];
+        const { card } = setUpEditing({}, {
+            changed: () => {
+                document.getElementById('appt').remove(); // moved to a date the grid doesn't show
+            },
+            edit: (element, how) => edits.push([element.id, how])
+        });
+        expect(line(card, 'status').textContent).toBe('@ Arrived');
+        button(card, 'reschedule').click();
+        card.querySelector('[data-date="2026-03-16"]').click();
+        button(card, 'rs-move').click();
+        await settle();
+        expect(line(card, 'status').textContent).toBe('—');
+        // Undo puts the date back, not the status.
+        expect(button(card, 'undo').title).toBe('Undo the move (the status is not put back)');
+
+        button(card, 'edit').click();
+        expect(edits).toEqual([['appt', { moved: true }]]);
+    });
+
+    test('edit on an appointment still on the calendar opens its own date', () => {
+        const edits = [];
+        const { card } = setUpEditing({}, { edit: (element, how) => edits.push([element.id, how]) });
+        button(card, 'edit').click();
+        expect(edits).toEqual([['appt', { moved: false }]]);
+    });
+
+    test('a list open during a redraw saves against the value the user saw', async () => {
+        let redraw = null;
+        const statuses = {
+            current: '@',
+            options: [
+                { value: '-', label: '- None', text: '' },
+                { value: '@', label: '@ Arrived', text: '@ Arrived' },
+                { value: 'x', label: 'x Canceled', text: 'x Canceled' }
+            ]
+        };
+        const { card, calls } = setUpEditing({ options: (line) => (line.field === 'status' ? statuses : PROVIDERS) }, {
+            changed: () => new Promise((resolve) => { redraw = resolve; }).then(() => {
+                const fresh = document.createElement('div');
+                fresh.className = 'event';
+                fresh.id = 'appt-new';
+                // Someone else checked the patient out meanwhile.
+                const data = Object.assign({}, PATIENT, {
+                    fields: Object.assign({}, PATIENT.fields, { status: 'x Canceled' }),
+                    change: Object.assign({}, PATIENT.change, { status: 'x' })
+                });
+                fresh.setAttribute('data-hover', JSON.stringify(data));
+                document.getElementById('appt').replaceWith(fresh);
+            })
+        });
+        line(card, 'provider').click();
+        await settle();
+        card.querySelectorAll('.pc-hover-choice')[1].click();
+        await settle();
+        line(card, 'status').click();
+        await settle();
+
+        redraw();
+        await settle();
+        card.querySelectorAll('.pc-hover-choice')[0].click();
+        await settle();
+        expect(calls.changes[1]).toEqual({ eid: 60, field: 'status', expect: '@', value: '-', anyway: false });
+    });
+
+    test('a comment editor open during a redraw saves against the comment the user saw', async () => {
+        let redraw = null;
+        const { card, calls } = setUpEditing({}, {
+            changed: () => new Promise((resolve) => { redraw = resolve; }).then(() => {
+                const fresh = document.createElement('div');
+                fresh.className = 'event';
+                fresh.id = 'appt-new';
+                const data = Object.assign({}, PATIENT, { change: Object.assign({}, PATIENT.change, { comment: 'changed elsewhere' }) });
+                fresh.setAttribute('data-hover', JSON.stringify(data));
+                document.getElementById('appt').replaceWith(fresh);
+            })
+        });
+        line(card, 'provider').click();
+        await settle();
+        card.querySelectorAll('.pc-hover-choice')[1].click();
+        await settle();
+        line(card, 'comment').click();
+
+        redraw();
+        await settle();
+        const input = card.querySelector('.pc-hover-inline-input');
+        input.value = 'new note';
+        button(card, 'inline-save').click();
+        await settle();
+        expect(calls.changes[1].expect).toBe('<b>gate</b> & dog');
     });
 
     test('a box opened from the keyboard goes back to the redrawn appointment on Escape', async () => {

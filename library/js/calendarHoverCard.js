@@ -885,6 +885,26 @@ function pcSetUpHoverCards(root, config) {
         card.addEventListener('keydown', onKeydown);
     }
 
+    // The line a panel or editor changes ('date' for the reschedule menu), and its value now.
+    var panelField = function (next) {
+        return next.kind === 'reschedule' ? 'date' : next.field;
+    };
+    var currentValue = function (field) {
+        return field === 'date' ? (shown.reschedule || {}).from : (shown.change || {})[field];
+    };
+
+    // The value the user saw when the panel or editor opened, sent as the save's expect: a
+    // redraw while it is open shows the calendar's values behind it, but a save still claims
+    // only what the user saw, so a change made meanwhile by someone else refuses it.
+    var withBaseline = function (next) {
+        if (next.baseline === undefined) {
+            next.baseline = panel && panel.baseline !== undefined && panelField(panel) === panelField(next)
+                ? panel.baseline
+                : currentValue(panelField(next));
+        }
+        return next;
+    };
+
     var failureMessage = function (reason, moving) {
         var failed = text.failed || {};
         if (reason === 'seen' && shown && shown.kind === 'block' && failed.seen_block) {
@@ -908,7 +928,7 @@ function pcSetUpHoverCards(root, config) {
         view.clearTimeout(hideTimer);
         hideTimer = null;
         holdSize(next.step.view === 'picker');
-        panel = next;
+        panel = withBaseline(next);
         var title = next.kind === 'reschedule'
             ? (text.rescheduleTitle || 'Reschedule Appointment')
             : (text.changeTitle || 'Change %s').replace('%s', labels[next.field] || next.field);
@@ -959,6 +979,12 @@ function pcSetUpHoverCards(root, config) {
             // The preset dates were counted from the old date; Other date still works.
             data.reschedule.from = value;
             data.reschedule.options = [];
+            // A move starts it again with no status, which shows as none; a redrawn grid that
+            // still has the appointment brings the calendar's own value.
+            if (data.change && Object.prototype.hasOwnProperty.call(data.change, 'status')) {
+                data.change.status = '-';
+                data.fields.status = '';
+            }
         } else {
             data.change[field] = value;
         }
@@ -1097,7 +1123,7 @@ function pcSetUpHoverCards(root, config) {
         return {
             eid: shown.reschedule.eid,
             field: 'date',
-            before: {value: shown.reschedule.from, text: (shown.fields || {}).date || ''},
+            before: {value: panel && panel.baseline !== undefined ? panel.baseline : shown.reschedule.from, text: (shown.fields || {}).date || ''},
             after: {value: date, text: dateText},
             // A move starts the appointment again with no status ('-').
             clearsStatus: !!(shown.change && shown.change.status && shown.change.status !== '-')
@@ -1130,7 +1156,7 @@ function pcSetUpHoverCards(root, config) {
         var record = {
             eid: pcHoverCardEventId(shown),
             field: field,
-            before: {value: shown.change[field], text: (shown.fields || {})[field] || ''},
+            before: {value: panel && panel.baseline !== undefined ? panel.baseline : shown.change[field], text: (shown.fields || {})[field] || ''},
             after: {value: option.value, text: option.text}
         };
         showPanel({kind: 'change', field: field, step: {view: 'saving'}});
@@ -1143,7 +1169,7 @@ function pcSetUpHoverCards(root, config) {
     var showInline = function (next, focusEditor) {
         view.clearTimeout(hideTimer);
         hideTimer = null;
-        panel = next;
+        panel = withBaseline(next);
         renderCard();
         keepOnScreen();
         var input = card.querySelector('.pc-hover-inline-input');
@@ -1160,7 +1186,7 @@ function pcSetUpHoverCards(root, config) {
         var field = panel.field;
         var input = card.querySelector('.pc-hover-inline-input');
         var value = pcHoverTypedValue(input ? input.value : panel.draft);
-        var stored = shown.change[field];
+        var stored = panel.baseline !== undefined ? panel.baseline : shown.change[field];
         if (value === pcHoverTypedValue(pcHoverEditableText(stored))) {
             closePanel('[data-field="' + field + '"]');
             return;
@@ -1286,7 +1312,9 @@ function pcSetUpHoverCards(root, config) {
         var data = shown || {};
         close();
         if (action === 'edit' && config.edit) {
-            config.edit(element);
+            // moved: the box kept the element of an appointment it moved off the calendar,
+            // whose date is the old one.
+            config.edit(element, {moved: !element.isConnected});
         } else if (action === 'patient' && config.openPatient) {
             config.openPatient(data.pid);
         } else if (action === 'group' && config.openGroup) {

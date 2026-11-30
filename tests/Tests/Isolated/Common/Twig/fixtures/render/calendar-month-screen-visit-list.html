@@ -283,8 +283,8 @@ New Patient" data-hover="{&quot;kind&quot;:&quot;patient&quot;,&quot;heading&quo
     });
 
     // Opens the appointment of a Visit List patient row (a jQuery object) in the dialog.
-    function editVisitListPatient(row) {
-        oldEvt(row.data("date"), row.data("eid"), row.data("cattype"));
+    function editVisitListPatient(row, moved) {
+        oldEvt(moved ? '' : row.data("date"), row.data("eid"), row.data("cattype"));
     }
 
     // The calendar grid's own handlers: bound once to the page, and again to a grid redrawn in
@@ -510,11 +510,14 @@ New Patient" data-hover="{&quot;kind&quot;:&quot;patient&quot;,&quot;heading&quo
                 failedOther: "The appointment was not moved.",
                 failedChange: "The appointment was not changed."
             },
-            edit: function (element) {
+            // An appointment the box moved off the calendar opens on its saved date (the dialog
+            // takes it when given none); its element still has the old one.
+            edit: function (element, how) {
+                var moved = !!(how && how.moved);
                 if (element.classList.contains('visit-list-entry')) {
-                    editVisitListPatient($(element));
+                    editVisitListPatient($(element), moved);
                 } else {
-                    EditEvent(element);
+                    EditEvent(element, moved);
                 }
             },
             openPatient: goPid,
@@ -554,16 +557,18 @@ New Patient" data-hover="{&quot;kind&quot;:&quot;patient&quot;,&quot;heading&quo
     });
 
     /* edit an existing event */
-    var EditEvent = function(eObj) {
+    // moved: open on the saved date rather than the element's (see the hover box's edit).
+    var EditEvent = function(eObj, moved) {
         objID = eObj.id;
         var parts = new Array();
         parts = objID.split("-");
+        var date = moved === true ? '' : parts[0];
         editing_group = $(eObj).hasClass("groups");
         if(editing_group){
-            oldGroupEvt(parts[0], parts[1], parts[2]);
+            oldGroupEvt(date, parts[1], parts[2]);
             return true;
         }
-        oldEvt(parts[0], parts[1], parts[2]);
+        oldEvt(date, parts[1], parts[2]);
         return true;
     }
 
