@@ -33,6 +33,8 @@ class X125010837PTest extends TestCase
     private const SESSION = 99990681;
     /** A HCPCS code no code set has, for a reporting-only line. */
     private const MEASURE_CODE = 'G9T81';
+    private const LAB_CODE_CPT = 'T0082';
+    private const LAB_CODE_HCPCS = 'G9T82';
     private const MSP_TYPE_LOG = '*** Medicare is not the primary payer and its Secondary Medicare Type is empty.';
 
     /** What the last generate() call wrote to the billing log. */
@@ -361,6 +363,117 @@ class X125010837PTest extends TestCase
         $this->assertSame([], array_filter($segments, static fn(string $s): bool => str_starts_with($s, 'REF*EW')));
     }
 
+    public function testAMedicareClaimSendsTheBillingFacilitysCliaNumberEvenWithNoLabLine(): void
+    {
+        // The fixture claim bills 99213, an office visit, to Medicare Part B (type 2): as before, it carries the number.
+        $this->setTheFacilitysCliaNumber(' 05D0123456 ');
+
+        [$segments, $edicount] = $this->generate();
+
+        $this->assertTransactionIsWellFormed($segments, $edicount);
+        $this->assertSame([['REF', 'X4', '05D0123456']], $this->elements($segments, 'REF*X4'));
+        // Loop 2300: after the claim (CLM), before its diagnoses (HI).
+        $this->assertGreaterThan($this->position($segments, 'CLM*'), $this->position($segments, 'REF*X4*'));
+        $this->assertLessThan($this->position($segments, 'HI*'), $this->position($segments, 'REF*X4*'));
+    }
+
+    public function testAClaimToAnotherPayerWithNoLabLineSendsNoCliaNumber(): void
+    {
+        $this->setThePayersToBlueCross();
+        $this->setTheFacilitysCliaNumber('05D0123456');
+
+        [$segments, $edicount] = $this->generate();
+
+        $this->assertTransactionIsWellFormed($segments, $edicount);
+        $this->assertSame([], array_filter($segments, static fn(string $s): bool => str_starts_with($s, 'REF*X4')));
+    }
+
+    public function testACodeInTheLaboratoryCategorySendsTheCliaNumberToAnotherPayer(): void
+    {
+        $this->setThePayersToBlueCross();
+        $this->setTheFacilitysCliaNumber('05D0123456');
+        $this->putTheCodeInTheCategory('CPT4', self::LAB_CODE_CPT);
+        $this->setTheClaimsCode(self::LAB_CODE_CPT);
+
+        [$segments, $edicount] = $this->generate();
+
+        $this->assertTransactionIsWellFormed($segments, $edicount);
+        $this->assertSame([['REF', 'X4', '05D0123456']], $this->elements($segments, 'REF*X4'));
+    }
+
+    public function testAnHcpcsCodeInTheLaboratoryCategorySendsTheCliaNumberToAnotherPayer(): void
+    {
+        $this->setThePayersToBlueCross();
+        $this->setTheFacilitysCliaNumber('05D0123456');
+        $this->putTheCodeInTheCategory('HCPCS', self::LAB_CODE_HCPCS);
+        $this->setTheClaimsCode(self::LAB_CODE_HCPCS, 'HCPCS');
+
+        [$segments, $edicount] = $this->generate();
+
+        $this->assertTransactionIsWellFormed($segments, $edicount);
+        $this->assertSame([['REF', 'X4', '05D0123456']], $this->elements($segments, 'REF*X4'));
+    }
+
+    public function testACodeOutsideTheLaboratoryCategorySendsNoCliaNumberToAnotherPayer(): void
+    {
+        // The code exists but is in another category: the site did not mark it as a laboratory service.
+        $this->setThePayersToBlueCross();
+        $this->setTheFacilitysCliaNumber('05D0123456');
+        $this->putTheCodeInTheCategory('CPT4', self::LAB_CODE_CPT, 'quality_measures');
+        $this->setTheClaimsCode(self::LAB_CODE_CPT);
+
+        [$segments, $edicount] = $this->generate();
+
+        $this->assertTransactionIsWellFormed($segments, $edicount);
+        $this->assertSame([], array_filter($segments, static fn(string $s): bool => str_starts_with($s, 'REF*X4')));
+    }
+
+    public function testALaboratoryClaimFromAFacilityWithNoCliaNumberSendsNone(): void
+    {
+        $this->setThePayersToBlueCross();
+        $this->putTheCodeInTheCategory('CPT4', self::LAB_CODE_CPT);
+        $this->setTheClaimsCode(self::LAB_CODE_CPT);
+
+        [$segments, $edicount] = $this->generate();
+
+        $this->assertTransactionIsWellFormed($segments, $edicount);
+        $this->assertSame([], array_filter($segments, static fn(string $s): bool => str_starts_with($s, 'REF*X4')));
+    }
+
+    private function setThePayersToBlueCross(): void
+    {
+        // Insurance type 6 (Blue Cross Blue Shield) is not Medicare Part B (type 2).
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE insurance_companies SET ins_type_code = 6 WHERE id IN (?, ?)',
+            [self::PRIMARY, self::SECONDARY]
+        );
+    }
+
+    private function putTheCodeInTheCategory(string $codeType, string $code, string $category = 'laboratory'): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            'INSERT INTO codes (code_text, code, code_type, superbill, active) '
+            . 'SELECT ?, ?, ct_id, ?, 1 FROM code_types WHERE ct_key = ?',
+            ['Test laboratory code', $code, $category, $codeType]
+        );
+    }
+
+    private function setTheClaimsCode(string $code, string $codeType = 'CPT4'): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            "UPDATE billing SET code = ?, code_type = ? WHERE pid = ? AND encounter = ? AND code = '99213'",
+            [$code, $codeType, self::PID, self::ENC]
+        );
+    }
+
+    private function setTheFacilitysCliaNumber(string $number): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE facility SET domain_identifier = ? WHERE id = ?',
+            [$number, self::FACILITY]
+        );
+    }
+
     public function testAnEmploymentRelatedClaimNamesItsAttachmentByTheClaimId(): void
     {
         $this->markTheEncounterEmploymentRelated();
@@ -564,7 +677,7 @@ class X125010837PTest extends TestCase
         QueryUtils::sqlStatementThrowException('DELETE FROM ar_activity WHERE pid = ?', [self::PID]);
         QueryUtils::sqlStatementThrowException('DELETE FROM ar_session WHERE session_id = ?', [self::SESSION]);
         QueryUtils::sqlStatementThrowException('DELETE FROM billing WHERE pid = ?', [self::PID]);
-        QueryUtils::sqlStatementThrowException('DELETE FROM codes WHERE code = ?', [self::MEASURE_CODE]);
+        QueryUtils::sqlStatementThrowException('DELETE FROM codes WHERE code IN (?, ?, ?)', [self::MEASURE_CODE, self::LAB_CODE_CPT, self::LAB_CODE_HCPCS]);
         QueryUtils::sqlStatementThrowException('DELETE FROM form_misc_billing_options WHERE pid = ?', [self::PID]);
         QueryUtils::sqlStatementThrowException('DELETE FROM forms WHERE pid = ?', [self::PID]);
         QueryUtils::sqlStatementThrowException('DELETE FROM form_encounter WHERE pid = ?', [self::PID]);
