@@ -64,7 +64,7 @@ final class DicomZip
             if (!str_ends_with($name, '.dcm')) {
                 // Only a .DCM suffix (any case) is replaced. Anything else gets .dcm appended to the whole name,
                 // so UID-named files such as "1.2.840.1.5" and "1.2.840.1.6" stay distinct.
-                $base = preg_match('/\.dcm$/i', $name) === 1 ? substr($name, 0, -4) : $name;
+                $base = preg_match('/\.dcm\z/i', $name) === 1 ? substr($name, 0, -4) : $name;
                 $renames[$i] = $base . '.dcm';
             }
         }
