@@ -89,14 +89,22 @@ class UserTaxonomyServiceTest extends TestCase
     #[DataProvider('choices')]
     public function testPickAllowed(?string $chosen, ?string $expected): void
     {
-        $this->assertSame($expected, UserTaxonomyService::pickAllowed(['207R00000X', '207RC0000X'], $chosen));
+        $this->assertSame($expected, UserTaxonomyService::pickAllowed('207R00000X', ['207RC0000X'], $chosen));
     }
 
-    public function testPickAllowedTreatsTheFirstCodeAsThePrimary(): void
+    public function testAProviderWithoutAPrimaryCanChooseAnAdditionalCode(): void
     {
-        $allowed = ['207RC0000X', '208D00000X'];
-        $this->assertNull(UserTaxonomyService::pickAllowed($allowed, '207RC0000X'));
-        $this->assertSame('208D00000X', UserTaxonomyService::pickAllowed($allowed, '208D00000X'));
+        $extras = ['207RC0000X', '208D00000X'];
+        $this->assertSame('207RC0000X', UserTaxonomyService::pickAllowed('', $extras, '207RC0000X'));
+        $this->assertSame('208D00000X', UserTaxonomyService::pickAllowed('  ', $extras, '208d00000x'));
+        $this->assertNull(UserTaxonomyService::pickAllowed('', $extras, '207Q00000X'));
+    }
+
+    public function testThePrimaryIsComparedAfterNormalizing(): void
+    {
+        $extras = ['207RC0000X'];
+        $this->assertNull(UserTaxonomyService::pickAllowed(' 207r00000x ', $extras, '207R00000X'));
+        $this->assertSame('207RC0000X', UserTaxonomyService::pickAllowed(' 207r00000x ', $extras, '207RC0000X'));
     }
 
     /**

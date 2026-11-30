@@ -121,18 +121,20 @@ final class UserTaxonomyService
     }
 
     /**
-     * The code to keep from a chosen one: the chosen code when it is one of the allowed codes, otherwise null
-     * (the provider's primary taxonomy applies).
+     * The code to keep from a chosen one: the chosen code when it is one of the provider's additional codes,
+     * otherwise null (no choice: the provider's primary taxonomy applies). The primary is kept apart from the
+     * additional list, so a provider with no primary (blank) can still choose an additional code.
      *
-     * @param list<string> $allowed the provider's codes, primary first
+     * @param string       $primary users.taxonomy, blank when the provider has none
+     * @param list<string> $extras  the provider's additional codes (users_taxonomy)
      */
-    public static function pickAllowed(array $allowed, ?string $chosen): ?string
+    public static function pickAllowed(string $primary, array $extras, ?string $chosen): ?string
     {
         $code = self::normalize((string) $chosen);
-        if ($code === null || $code === ($allowed[0] ?? null)) {
+        if ($code === null || $code === self::normalize($primary)) {
             return null;
         }
-        return in_array($code, $allowed, true) ? $code : null;
+        return in_array($code, $extras, true) ? $code : null;
     }
 
     /**
@@ -146,20 +148,12 @@ final class UserTaxonomyService
     }
 
     /**
-     * All of a user's taxonomy codes, the primary (users.taxonomy) first.
-     *
-     * @return list<string>
+     * The primary taxonomy of a user (users.taxonomy, upper-cased; blank when there is none).
      */
-    public function getAllowed(int $userId): array
+    public function getPrimary(int $userId): string
     {
         $primary = QueryUtils::fetchSingleValue('SELECT `taxonomy` FROM `users` WHERE `id` = ?', 'taxonomy', [$userId]);
-        $codes = is_string($primary) && trim($primary) !== '' ? [strtoupper(trim($primary))] : [];
-        foreach ($this->getExtras($userId) as $extra) {
-            if (!in_array($extra, $codes, true)) {
-                $codes[] = $extra;
-            }
-        }
-        return $codes;
+        return is_string($primary) ? strtoupper(trim($primary)) : '';
     }
 
     /**
@@ -170,11 +164,12 @@ final class UserTaxonomyService
         if ($chosen === null || trim($chosen) === '') {
             return null;
         }
-        return self::pickAllowed($this->getAllowed($userId), $chosen);
+        return self::pickAllowed($this->getPrimary($userId), $this->getExtras($userId), $chosen);
     }
 
     /**
-     * Providers with more than one taxonomy code, for the encounter form: user id => codes, primary first.
+     * Providers with additional taxonomy codes, for the encounter form: user id => the primary first (an empty
+     * string when the provider has no primary), then the additional codes.
      *
      * @return array<int, list<string>>
      */
@@ -191,8 +186,7 @@ final class UserTaxonomyService
                 continue;
             }
             if (!isset($byUser[$id])) {
-                $primary = is_string($row['primary_code']) ? strtoupper(trim($row['primary_code'])) : '';
-                $byUser[$id] = $primary !== '' ? [$primary] : [];
+                $byUser[$id] = [is_string($row['primary_code']) ? strtoupper(trim($row['primary_code'])) : ''];
             }
             if (!in_array($row['extra_code'], $byUser[$id], true)) {
                 $byUser[$id][] = $row['extra_code'];

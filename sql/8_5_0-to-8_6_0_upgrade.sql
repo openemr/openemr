@@ -489,11 +489,6 @@ WHERE EXISTS (SELECT 1 FROM `globals` WHERE `gl_name` = 'language_default');
 UPDATE `globals` SET `gl_value` = 'auto' WHERE `gl_name` = 'translation_preload_cache' AND `gl_value` = '0';
 #EndIf
 
--- v_database 587: the taxonomy code an encounter was done under, one of the provider's codes (users.taxonomy or users_taxonomy).
-#IfMissingColumn form_encounter provider_taxonomy
-ALTER TABLE `form_encounter` ADD COLUMN `provider_taxonomy` VARCHAR(30) DEFAULT NULL COMMENT 'taxonomy code the visit was done under, one of the provider codes; empty means the primary' AFTER `provider_id`;
-#EndIf
-
 -- The Squad demographics field is no longer wired to any application code. Convert
 -- its layout_options row from the removed ACL-selector (data_type 13) to a plain
 -- textbox (data_type 2) so existing deployments that had the field visible see the
@@ -677,4 +672,9 @@ CREATE TABLE `users_taxonomy` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `user_taxonomy` (`user_id`, `taxonomy`)
 ) ENGINE=InnoDB COMMENT='additional taxonomy codes of a provider (users.taxonomy is the primary)';
+#EndIf
+
+-- v_database 588: the taxonomy code an encounter was done under, one of the provider's codes (users.taxonomy or users_taxonomy).
+#IfMissingColumn form_encounter provider_taxonomy
+ALTER TABLE `form_encounter` ADD COLUMN `provider_taxonomy` VARCHAR(30) DEFAULT NULL COMMENT 'taxonomy code the visit was done under, one of the provider codes; empty means the primary' AFTER `provider_id`;
 #EndIf

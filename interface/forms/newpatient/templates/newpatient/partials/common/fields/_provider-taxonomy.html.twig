@@ -9,7 +9,8 @@
     <div class="form-group">
         <label for="provider_taxonomy" class="text-right">{{ "Taxonomy"|xlt }}:</label>
         <select name="provider_taxonomy" id="provider_taxonomy" class="form-control"
-                data-choices="{{ providerTaxonomies|json_encode|attr }}" data-selected="{{ encounterTaxonomy|attr }}"></select>
+                data-choices="{{ providerTaxonomies|json_encode|attr }}" data-selected="{{ encounterTaxonomy|attr }}"
+                data-default-label="{{ "Default"|xla }}"></select>
     </div>
 </div>
 <script>
@@ -26,7 +27,7 @@
             list.forEach(function (item, index) {
                 const option = document.createElement('option');
                 option.value = index === 0 ? '' : item.code;
-                option.textContent = item.name ? item.name + ' (' + item.code + ')' : item.code;
+                option.textContent = item.code === '' ? select.dataset.defaultLabel : (item.name ? item.name + ' (' + item.code + ')' : item.code);
                 option.selected = index === 0 ? !keep : item.code === keep;
                 select.appendChild(option);
             });

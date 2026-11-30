@@ -11050,6 +11050,9 @@ components:
               provider_id:
                 description: 'provider id'
                 type: string
+              provider_taxonomy:
+                description: 'taxonomy code the visit was done under, one of the provider codes; empty means the provider primary'
+                type: string
               supervisor_id:
                 description: 'encounter supervisor id'
                 type: string
