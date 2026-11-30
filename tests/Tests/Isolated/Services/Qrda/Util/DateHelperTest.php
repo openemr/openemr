@@ -14,6 +14,9 @@
 
 namespace OpenEMR\Tests\Isolated\Services\Qrda\Util;
 
+use Mustache_Context;
+use OpenEMR\Cqm\Qdm\Patient;
+use OpenEMR\Services\Qrda\Cat1;
 use OpenEMR\Services\Qrda\Util\DateHelper;
 use PHPUnit\Framework\TestCase;
 
@@ -142,5 +145,43 @@ class DateHelperTest extends TestCase
         $this->assertSame('20240131', DateHelper::format_date('2024-01-31'));
         $this->assertSame('20240430', DateHelper::format_date('2024-04-30'));
         $this->assertSame('20241031', DateHelper::format_date('2024-10-31'));
+    }
+
+    public function testInvalidDatesDoNotBecomeEpoch(): void
+    {
+        foreach ([null, '', '   ', 'not-a-date', '0000-00-00', '0000-00-00 00:00:00'] as $invalidDate) {
+            $this->assertNull(DateHelper::format_datetime_cqm($invalidDate));
+            $this->assertNull(DateHelper::format_datetime($invalidDate));
+            $this->assertSame('', DateHelper::format_date($invalidDate));
+        }
+    }
+
+    public function testEpochIsAValidDate(): void
+    {
+        $originalTimezone = date_default_timezone_get();
+        date_default_timezone_set('UTC');
+        try {
+            $epoch = '1970-01-01 00:00:00';
+            $this->assertSame('1970-01-01T00:00:00.000+00:00', DateHelper::format_datetime_cqm($epoch));
+            $this->assertSame('19700101000000', DateHelper::format_datetime($epoch));
+            $this->assertSame('19700101', DateHelper::format_date($epoch));
+        } finally {
+            date_default_timezone_set($originalTimezone);
+        }
+    }
+
+    public function testQrdaUsesExistingUnknownEncodingForMalformedDates(): void
+    {
+        $renderer = new Cat1(new Patient());
+        $missing = new Mustache_Context([]);
+        $invalid = new Mustache_Context(['relevantDatetime' => 'not-a-date', 'birthDatetime' => 'not-a-date']);
+        $epoch = new Mustache_Context(['relevantDatetime' => '1970-01-01 00:00:00']);
+        $validBirth = new Mustache_Context(['birthDatetime' => '1970-01-02']);
+
+        $this->assertSame("<effectiveTime nullFlavor='UNK'/>", $renderer->relevant_date_time_value($missing));
+        $this->assertSame($renderer->relevant_date_time_value($missing), $renderer->relevant_date_time_value($invalid));
+        $this->assertSame("<effectiveTime value='19700101000000'/>", $renderer->relevant_date_time_value($epoch));
+        $this->assertSame($renderer->birth_date_time($missing), $renderer->birth_date_time($invalid));
+        $this->assertSame("<birthTime value='19700102000000'/>", $renderer->birth_date_time($validBirth));
     }
 }
