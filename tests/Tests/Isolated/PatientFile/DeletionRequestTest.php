@@ -78,6 +78,20 @@ final class DeletionRequestTest extends TestCase
     }
 
     /**
+     * Billing is a patient and an encounter. Payment is the receipt key.
+     */
+    public function testBillingAndPaymentExposeTheirParts(): void
+    {
+        $billing = DeletionRequest::parse(self::query(['billing' => '8.44']));
+        $payment = DeletionRequest::parse(self::query(['payment' => '8.20261124120000.0']));
+
+        $this->assertInstanceOf(DeletionRequest::class, $billing);
+        $this->assertInstanceOf(DeletionRequest::class, $payment);
+        $this->assertSame([8, 44], $billing->billingPatientAndEncounter());
+        $this->assertSame([8, '20261124120000', 0], $payment->paymentParts());
+    }
+
+    /**
      * The document screen used to send the chart id in the patient parameter.
      * That address names two records and must not choose either of them.
      *
@@ -144,6 +158,12 @@ final class DeletionRequestTest extends TestCase
             'word as document context' => [self::query(['document' => '90', 'document_pid' => 'chart'])],
             'issue zero' => [self::query(['issue' => '0'])],
             'issue with a gap' => [self::query(['issue' => '4,,5'])],
+            'billing with trailing text' => [self::query(['billing' => '8.44junk'])],
+            'billing without an encounter' => [self::query(['billing' => '8'])],
+            'billing encounter zero' => [self::query(['billing' => '8.0'])],
+            'payment with trailing text' => [self::query(['payment' => '8.20261124120000.2junk'])],
+            'payment without a session' => [self::query(['payment' => '8.20261124120000'])],
+            'payment timestamp short' => [self::query(['payment' => '8.202611241200.2'])],
         ];
     }
 

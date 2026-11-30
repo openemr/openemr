@@ -300,7 +300,7 @@ function popup_close() {
                     AccessDeniedHelper::deny('Unauthorized issue deletion attempt');
                 }
 
-                $ids = explode(",", (string) $issue);
+                $ids = explode(",", $issue);
                 foreach ($ids as $id) {
                     $id = (int) $id;
                     deleter_row_delete("issue_encounter", "list_id = ?", [$id]);
@@ -335,9 +335,7 @@ function popup_close() {
                     }
                 }
 
-                [$patient_id, $timestamp, $ref_id] = explode(".", (string) $payment);
-                $patient_id = (int) $patient_id;
-                $ref_id = (int) $ref_id;
+                [$patient_id, $timestamp, $ref_id] = $deletion->paymentParts();
                 // if (empty($ref_id)) $ref_id = -1;
                 $timestamp = decorateString('....-..-.. ..:..:..', $timestamp);
                 $payres = QueryUtils::sqlStatementThrowException("SELECT * FROM payments WHERE " .
@@ -416,9 +414,7 @@ function popup_close() {
                     AccessDeniedHelper::deny('Unauthorized billing deletion attempt');
                 }
 
-                [$patient_id, $encounter_id] = explode(".", (string) $billing);
-                $patient_id = (int) $patient_id;
-                $encounter_id = (int) $encounter_id;
+                [$patient_id, $encounter_id] = $deletion->billingPatientAndEncounter();
 
                 deleter_row_modify(
                     "ar_activity",
@@ -456,7 +452,7 @@ function popup_close() {
 
                 // A referral's open Tasks are cancelled while its row still says which they are.
                 $deletedBy = $session->get('authUserID');
-                (new ReferralTaskService(new UserService()))->cancelForDeletedReferral((int)$transaction, is_numeric($deletedBy) ? (int)$deletedBy : null);
+                (new ReferralTaskService(new UserService()))->cancelForDeletedReferral($transaction, is_numeric($deletedBy) ? (int)$deletedBy : null);
                 deleter_row_delete("transactions", "id = ?", [$transaction]);
             } else {
                 throw new \RuntimeException("Nothing was recognized to delete!");

@@ -90,7 +90,7 @@ final readonly class DeletionRequest
             $found[] = [DeletionKind::Document, (string) $document];
         }
 
-        $payment = self::token($parameters, 'payment');
+        $payment = self::paymentToken($parameters);
         if ($payment === false) {
             return null;
         }
@@ -98,7 +98,7 @@ final readonly class DeletionRequest
             $found[] = [DeletionKind::Payment, $payment];
         }
 
-        $billing = self::token($parameters, 'billing');
+        $billing = self::billingToken($parameters);
         if ($billing === false) {
             return null;
         }
@@ -150,6 +150,43 @@ final readonly class DeletionRequest
             DeletionKind::Billing => ['billing' => $this->id],
             DeletionKind::Transaction => ['transaction' => $this->id],
         };
+    }
+
+    /**
+     * Patient and encounter from a billing token. The token is already
+     * exactly those two ids.
+     *
+     * @return array{int, int}
+     */
+    public function billingPatientAndEncounter(): array
+    {
+        if ($this->kind !== DeletionKind::Billing) {
+            throw new \LogicException('This request is not a billing delete.');
+        }
+        $parts = explode('.', $this->id);
+        if (count($parts) !== 2) {
+            throw new \LogicException('This request is not a billing delete.');
+        }
+
+        return [(int) $parts[0], (int) $parts[1]];
+    }
+
+    /**
+     * Patient, digit timestamp, and session from a payment token.
+     *
+     * @return array{int, string, int}
+     */
+    public function paymentParts(): array
+    {
+        if ($this->kind !== DeletionKind::Payment) {
+            throw new \LogicException('This request is not a payment delete.');
+        }
+        $parts = explode('.', $this->id);
+        if (count($parts) !== 3) {
+            throw new \LogicException('This request is not a payment delete.');
+        }
+
+        return [(int) $parts[0], $parts[1], (int) $parts[2]];
     }
 
     /**
@@ -226,17 +263,40 @@ final readonly class DeletionRequest
     }
 
     /**
-     * A payment or billing token, null when absent, false when not text.
+     * A billing token is a patient id and an encounter id. Trailing text
+     * and a missing encounter are refused. Zero is absent.
      *
      * @param array<string, mixed> $parameters
      */
-    private static function token(array $parameters, string $key): string|false|null
+    private static function billingToken(array $parameters): string|false|null
     {
-        $raw = self::scalar($parameters, $key);
+        $raw = self::scalar($parameters, 'billing');
         if ($raw === null || $raw === '' || $raw === '0') {
             return null;
         }
-        if ($raw === false) {
+        if ($raw === false || preg_match('/\A[1-9][0-9]{0,17}\.[1-9][0-9]{0,17}\z/', $raw) !== 1) {
+            return false;
+        }
+
+        return $raw;
+    }
+
+    /**
+     * A payment token is the patient, fourteen timestamp digits, and the
+     * session id the receipt page builds. The session may be 0.
+     *
+     * @param array<string, mixed> $parameters
+     */
+    private static function paymentToken(array $parameters): string|false|null
+    {
+        $raw = self::scalar($parameters, 'payment');
+        if ($raw === null || $raw === '' || $raw === '0') {
+            return null;
+        }
+        if (
+            $raw === false
+            || preg_match('/\A[1-9][0-9]{0,17}\.[0-9]{14}\.(?:0|[1-9][0-9]{0,17})\z/', $raw) !== 1
+        ) {
             return false;
         }
 
