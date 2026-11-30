@@ -28,6 +28,7 @@ use OpenEMR\Services\PatientService;
 use OpenEMR\Services\Questionnaire\Observation\ObservationExtractionRules;
 use OpenEMR\Services\Questionnaire\Observation\QuestionnaireObservationExtraction;
 use OpenEMR\Services\Questionnaire\QuestionnaireEncounterFiling;
+use OpenEMR\Validators\ProcessingResult;
 use PHPUnit\Framework\TestCase;
 
 class QuestionnaireObservationExtractionDatabaseTest extends TestCase
@@ -389,6 +390,15 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
             [$visit, $formId, $this->pid]
         );
 
+        $puuid = QueryUtils::fetchSingleValue('SELECT `uuid` FROM `patient_data` WHERE `pid` = ?', 'uuid', [$this->pid]);
+        $this->assertIsString($puuid);
+        // Only the weight this response recorded: a new patient can reuse the pid of one another
+        // test deleted, and calculated averages it left for that pid would be served as well.
+        $weight = fn(): ProcessingResult => (new FhirObservationVitalsService())->getAll(['code' => 'http://loinc.org|29463-7'], UuidRegistry::uuidToString($puuid));
+        $before = $weight()->getData();
+        $this->assertIsArray($before);
+        $this->assertCount(1, $before, 'FHIR serves the recorded weight');
+
         $this->extraction->deleteQuestionnaireForm($formsId, 'admin');
 
         $this->assertSame([$visit, 1], $this->form('questionnaire_assessments', $formId), 'the questionnaire form is deleted');
@@ -397,9 +407,7 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
         $this->assertSame([$visit, 1], $this->form('observation', self::id($rows[0]['form_id'])), 'the Observations form is deleted');
         $vitalsId = self::id(QueryUtils::fetchSingleValue('SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', 'id', [$responseId]));
         $this->assertSame([$visit, 1], $this->form('vitals', $vitalsId), 'the Vitals form is deleted');
-        $puuid = QueryUtils::fetchSingleValue('SELECT `uuid` FROM `patient_data` WHERE `pid` = ?', 'uuid', [$this->pid]);
-        $this->assertIsString($puuid);
-        $served = (new FhirObservationVitalsService())->getAll([], UuidRegistry::uuidToString($puuid));
+        $served = $weight();
         $this->assertTrue($served->isValid());
         $this->assertSame([], $served->getData(), 'FHIR no longer serves the deleted vital signs');
     }

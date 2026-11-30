@@ -314,14 +314,21 @@ class ObservationController
             if ($formIsRecorded && $observationId <= 0) {
                 throw new \Exception($recordedFormError);
             }
+            // An observation recorded from questionnaire answers stays in its form and keeps its
+            // response: filing and taking back find it by both.
+            $isRecorded = $observationId > 0 && $this->observationService?->isRecordedObservation($observationId, $patientId) === true;
             if ($observationId > 0) {
                 $observation = $this->observationService->getObservationById($observationId, $session->get('pid'));
                 if (empty($observation)) {
                     throw new \Exception("Observation with ID {$observationId} not found for patient.");
                 }
                 $currentFormId = $observation['form_id'] ?? null;
-                if ($formIsRecorded && (!is_numeric($currentFormId) || (int) $currentFormId !== $formId)) {
+                $staysInForm = is_numeric($currentFormId) && (int) $currentFormId === $formId;
+                if ($formIsRecorded && !$staysInForm) {
                     throw new \Exception($recordedFormError);
+                }
+                if ($isRecorded && !$staysInForm) {
+                    throw new \Exception("Observation {$observationId} was recorded from a questionnaire and stays in its own form.");
                 }
             } else {
                 $observation = $this->observationService->getNewObservationTemplate();
@@ -364,12 +371,15 @@ class ObservationController
             }
             $observation['date'] = $postData["date"];
             // AI Generated: Handle QuestionnaireResponse ID conversion
-            if (!empty($postData['questionnaire_response_fhir_id'])) {
-                $fhirId = $postData['questionnaire_response_fhir_id'];
-                $localId = $this->convertFhirIdToLocalId($fhirId);
-                $observation['questionnaire_response_id'] = $localId;
-            } else {
-                $observation['questionnaire_response_id'] = null; // empty this out as there's no link
+            // A recorded observation keeps the response it was recorded from, whatever the request says.
+            if (!$isRecorded) {
+                if (!empty($postData['questionnaire_response_fhir_id'])) {
+                    $fhirId = $postData['questionnaire_response_fhir_id'];
+                    $localId = $this->convertFhirIdToLocalId($fhirId);
+                    $observation['questionnaire_response_id'] = $localId;
+                } else {
+                    $observation['questionnaire_response_id'] = null; // empty this out as there's no link
+                }
             }
 
             // Validate observation data

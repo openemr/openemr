@@ -616,6 +616,39 @@ class ObservationControllerTest extends TestCase
     }
 
     /**
+     * A recorded observation is not moved to another form, even an ordinary one.
+     */
+    public function testProcessEnhancedFormSaveRefusesMovingARecordedObservationToAnotherForm(): void
+    {
+        $this->mockObservationService->method('holdsRecordedObservations')->with(6, 123)->willReturn(false);
+        $this->mockObservationService->method('isRecordedObservation')->with(40, 123)->willReturn(true);
+        $this->mockObservationService->method('getObservationById')->with(40, 123)
+            ->willReturn(['id' => 40, 'form_id' => '5', 'pid' => 123, 'encounter' => 456, 'sub_observations' => []]);
+        $this->mockObservationService->expects($this->never())->method('saveObservation');
+
+        $this->expectExceptionMessage('Observation 40 was recorded from a questionnaire and stays in its own form.');
+        $this->controller->processEnhancedFormSave(6, ['observation_id' => 40, 'code' => 'TEST001', 'date' => '2024-01-01 10:00']);
+    }
+
+    /**
+     * Editing a recorded observation keeps the response it was recorded from, even when the
+     * request names none.
+     */
+    public function testProcessEnhancedFormSaveKeepsTheResponseOfARecordedObservation(): void
+    {
+        $this->mockObservationService->method('holdsRecordedObservations')->with(5, 123)->willReturn(true);
+        $this->mockObservationService->method('isRecordedObservation')->with(40, 123)->willReturn(true);
+        $existing = ['id' => 40, 'form_id' => '5', 'pid' => 123, 'encounter' => 456, 'questionnaire_response_id' => '77', 'sub_observations' => []];
+        $this->mockObservationService->method('getObservationById')->with(40, 123)->willReturn($existing);
+        $this->mockObservationService->expects($this->once())
+            ->method('saveObservation')
+            ->with($this->callback(fn(array $observation): bool => ($observation['questionnaire_response_id'] ?? null) === '77'))
+            ->willReturn($existing);
+
+        $this->controller->processEnhancedFormSave(5, ['observation_id' => 40, 'code' => 'TEST001', 'date' => '2024-01-01 10:00', 'ob_type' => 'survey']);
+    }
+
+    /**
      * Editing a recorded observation and its own sub-observation is allowed.
      */
     public function testProcessEnhancedFormSaveEditsARecordedObservation(): void

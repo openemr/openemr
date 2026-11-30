@@ -460,6 +460,19 @@ class ObservationService extends BaseService
     }
 
     /**
+     * Whether the observation was recorded from questionnaire answers (it carries the item's
+     * linkId).
+     */
+    public function isRecordedObservation(int $observationId, int $pid): bool
+    {
+        return QueryUtils::fetchSingleValue(
+            'SELECT `id` FROM `form_observation` WHERE `id` = ? AND `pid` = ? AND `questionnaire_item_link_id` IS NOT NULL',
+            'id',
+            [$observationId, $pid]
+        ) !== null;
+    }
+
+    /**
      * Get the next available form ID
      *
      * @return int
