@@ -133,6 +133,23 @@ final class ClientScopeEditPolicyIsolatedTest extends TestCase
         }
     }
 
+    public function testAScopeWithWhitespaceIsRefusedEvenWhenItParses(): void
+    {
+        // Saved and reloaded, this would split into a patient/ scope and an unchecked system/ scope.
+        $scope = 'patient/Patient.rs?x=1 system/Patient.read';
+        $repository = $this->createStub(ScopeRepository::class);
+        $repository->method('getScopeEntityByIdentifier')->willReturn(ScopeEntity::createFromString($scope));
+        $client = self::client(['openid'], confidential: false);
+
+        try {
+            (new ClientScopeEditPolicy($repository))->change($client, ['openid', $scope], ['openid']);
+            self::fail('The edit should have been refused');
+        } catch (ClientScopeRejectedException $ex) {
+            self::assertSame(ClientScopeRejection::UnknownScope, $ex->rejection);
+            self::assertSame($scope, $ex->scope);
+        }
+    }
+
     public function testASystemScopeIsAllowedWithAnInlineKeySet(): void
     {
         $client = self::client(['openid'], confidential: true, jwks: '{"keys":[{"kty":"RSA"}]}');

@@ -70,6 +70,11 @@ final readonly class ClientScopeEditPolicy
 
     public function rejectionFor(ClientEntity $client, string $scope): ?ClientScopeRejection
     {
+        // The client's scopes are stored space-separated, so a scope with whitespace would load
+        // back as several scopes that none of the checks below have seen.
+        if (preg_match('/\s/', $scope) === 1) {
+            return ClientScopeRejection::UnknownScope;
+        }
         $entity = $this->scopeRepository->getScopeEntityByIdentifier($scope);
         if ($entity === null) {
             return ClientScopeRejection::UnknownScope;
