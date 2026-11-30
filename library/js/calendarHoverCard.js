@@ -196,7 +196,11 @@ function pcBuildHoverCard(card, data, config, state) {
     heading.textContent = data.heading || '';
     header.appendChild(heading);
     if (state && state.canUndo) {
-        header.appendChild(pcHoverIconButton(doc, 'undo', text.undo || 'Undo last change', 'rotate-left'));
+        // A move cleared the status, which an undo doesn't put back: the button says so.
+        var undoLabel = state.undoClearsStatus
+            ? text.undoMove || 'Undo the move (the status is not put back)'
+            : text.undo || 'Undo last change';
+        header.appendChild(pcHoverIconButton(doc, 'undo', undoLabel, 'rotate-left'));
     }
     card.appendChild(header);
 
@@ -286,6 +290,7 @@ function pcHoverMessage(panel, message, className) {
     line.className = className;
     line.textContent = message;
     panel.appendChild(line);
+    return line;
 }
 
 /**
@@ -320,7 +325,8 @@ function pcBuildDatePicker(panel, from, config, onPick) {
  * the change may be made anyway, with a button that makes it (step.anyway).
  */
 function pcHoverRefusal(panel, step, text) {
-    pcHoverMessage(panel, step.message, 'pc-hover-error');
+    // Read out when it appears: focus stays on Back or the anyway button, not on the message.
+    pcHoverMessage(panel, step.message, 'pc-hover-error').setAttribute('role', 'alert');
     if (typeof step.anyway !== 'function') {
         return;
     }
@@ -636,6 +642,7 @@ function pcSetUpHoverCards(root, config) {
     var renderCard = function () {
         pcBuildHoverCard(card, shown, config, {
             canUndo: !!lastChange && lastChange.eid === pcHoverCardEventId(shown),
+            undoClearsStatus: !!lastChange && lastChange.clearsStatus === true,
             inline: panel && panel.kind === 'inline' ? panel : null
         });
     };
@@ -880,6 +887,9 @@ function pcSetUpHoverCards(root, config) {
 
     var failureMessage = function (reason, moving) {
         var failed = text.failed || {};
+        if (reason === 'seen' && shown && shown.kind === 'block' && failed.seen_block) {
+            return failed.seen_block;
+        }
         return failed[reason] || (moving ? text.failedOther : text.failedChange)
             || (moving ? 'The appointment was not moved.' : 'The appointment was not changed.');
     };
@@ -954,6 +964,24 @@ function pcSetUpHoverCards(root, config) {
         }
     };
 
+    // Somewhere on the calendar for keyboard focus to go back to: the first appointment, else
+    // the first other control, outside the box.
+    var calendarControl = function () {
+        var selectors = [
+            '[data-hover][tabindex], [data-hover] a[href], [data-hover] button, [data-hover] [tabindex]',
+            'a[href], button, [tabindex]'
+        ];
+        for (var i = 0; i < selectors.length; i++) {
+            var controls = root.querySelectorAll(selectors[i]);
+            for (var j = 0; j < controls.length; j++) {
+                if (!card.contains(controls[j]) && controls[j].getAttribute('tabindex') !== '-1') {
+                    return controls[j];
+                }
+            }
+        }
+        return null;
+    };
+
     // After any redraw, whichever save it followed: finds the redrawn element of the
     // appointment whose box is open, to keep the box open on it.
     var relink = function () {
@@ -967,7 +995,15 @@ function pcSetUpHoverCards(root, config) {
                 found = element;
             }
         });
-        if (!found || found === current) {
+        if (!found) {
+            // Gone from the grid (moved to a date it doesn't show): the box keeps the values it
+            // was given, and Escape goes back to the calendar rather than to nothing.
+            if (opener && !opener.isConnected) {
+                opener = calendarControl();
+            }
+            return;
+        }
+        if (found === current) {
             return; // not redrawn: the box keeps the values it was given
         }
         if (opener && !opener.isConnected) {
@@ -978,9 +1014,10 @@ function pcSetUpHoverCards(root, config) {
             }
         }
         current = found;
+        // The calendar's own values, also under an open list, so closing it shows them.
+        shown = pcHoverCardData(found) || shown;
         if (!panel) {
-            // The box stays where it is, under the pointer, with the calendar's own values.
-            shown = pcHoverCardData(found);
+            // The box stays where it is, under the pointer.
             var active = card.contains(doc.activeElement) ? doc.activeElement : null;
             var focused = null;
             if (active && active.hasAttribute('data-field')) {
@@ -1061,7 +1098,9 @@ function pcSetUpHoverCards(root, config) {
             eid: shown.reschedule.eid,
             field: 'date',
             before: {value: shown.reschedule.from, text: (shown.fields || {}).date || ''},
-            after: {value: date, text: dateText}
+            after: {value: date, text: dateText},
+            // A move starts the appointment again with no status ('-').
+            clearsStatus: !!(shown.change && shown.change.status && shown.change.status !== '-')
         };
     };
 

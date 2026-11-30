@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace OpenEMR\Appointment\Reschedule;
 
 use DateTimeImmutable;
+use OpenEMR\Appointment\VisitList\VisitListBlockSave;
 use OpenEMR\Appointment\VisitList\VisitListRepeatScope;
 use OpenEMR\Appointment\VisitList\VisitListService;
 use OpenEMR\Common\Database\QueryUtils;
@@ -42,6 +43,13 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
     private const SEEN = 'EXISTS (SELECT 1 FROM `patient_tracker` `t` WHERE `t`.`eid` = `e`.`pc_eid` AND `t`.`apptdate` = `e`.`pc_eventDate`)'
         . " OR EXISTS (SELECT 1 FROM `list_options` `o` WHERE `o`.`list_id` = 'apptstat' AND `o`.`option_id` = `e`.`pc_apptstatus`"
         . ' AND (`o`.`toggle_setting_1` = 1 OR `o`.`toggle_setting_2` = 1))';
+
+    /**
+     * The appointment `e` still has the date, start time, length, provider and category it was
+     * found with: what the schedule check and the rules were answered for. Bound by checked().
+     */
+    private const CHECKED = ' AND `e`.`pc_eventDate` = ? AND COALESCE(LEFT(`e`.`pc_startTime`, 5), \'\') = ?'
+        . ' AND COALESCE(`e`.`pc_duration`, 0) = ? AND `e`.`pc_aid` = ? AND `e`.`pc_catid` = ?';
 
     /** The status of an appointment with none (apptstat), which a moved appointment starts with. */
     private const NO_STATUS = '-';
@@ -77,6 +85,11 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
         if ($date === false) {
             return null;
         }
+        $isBlock = self::number($row['pc_catid'] ?? null) === $this->visitLists->categoryId();
+        // A block is seen when a patient on it is: moving it would take that visit along.
+        $seen = $isBlock
+            ? $this->patientsSeen($this->visitLists->blockSave($eventId, VisitListRepeatScope::AllDates, $date->format('Y-m-d')))
+            : self::number($row['seen'] ?? null) === 1;
         return new RescheduleAppointment(
             eventId: $eventId,
             patientId: self::number($row['pc_pid'] ?? null),
@@ -93,19 +106,21 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             categoryId: self::number($row['pc_catid'] ?? null),
             status: self::text($row['pc_apptstatus'] ?? null),
             comment: self::text($row['pc_hometext'] ?? null),
-            isBlock: self::number($row['pc_catid'] ?? null) === $this->visitLists->categoryId(),
-            seen: self::number($row['seen'] ?? null) === 1,
+            isBlock: $isBlock,
+            seen: $seen,
         );
     }
 
-    public function moveDate(int $eventId, DateTimeImmutable $from, DateTimeImmutable $to): bool
+    public function moveDate(RescheduleAppointment $appointment, DateTimeImmutable $to): bool
     {
-        return $this->write($eventId, $from, $to, false);
+        return $this->write($appointment, $to, false);
     }
 
-    public function moveVisitListPatient(int $eventId, DateTimeImmutable $from, DateTimeImmutable $to): bool
+    public function moveVisitListPatient(RescheduleAppointment $appointment, DateTimeImmutable $to): bool
     {
-        return QueryUtils::inTransaction(function () use ($eventId, $from, $to): bool {
+        $eventId = $appointment->eventId;
+        $from = $appointment->date;
+        return QueryUtils::inTransaction(function () use ($appointment, $eventId, $from, $to): bool {
             // Hold the row so its Stop # and list place cannot change before it is placed again.
             $row = QueryUtils::querySingleRow(
                 'SELECT `pc_visit_stop`, `pc_aid`, `pc_startTime` FROM `openemr_postcalendar_events`'
@@ -123,7 +138,7 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             // claimingBlockStart() gives none for a row with no provider: it keeps its time.
             $blockStart = $start === false ? null : $this->visitLists->claimingBlockStart(self::number($row['pc_aid'] ?? null), $start);
             $before = $this->visitLists->copiesBefore($eventId);
-            if (!$this->write($eventId, $from, $to, true, $blockStart?->format('H:i:s'))) {
+            if (!$this->write($appointment, $to, true, $blockStart?->format('H:i:s'))) {
                 return false;
             }
             $this->visitLists->place($eventId, null, $stop > 0 ? $stop : null, $before);
@@ -131,14 +146,16 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
         });
     }
 
-    public function change(int $eventId, ChangeField $field, string $expect, string $value, bool $onVisitList): bool
+    public function change(RescheduleAppointment $appointment, ChangeField $field, string $expect, string $value): bool
     {
+        $eventId = $appointment->eventId;
+        $onVisitList = $appointment->onVisitList;
         if ($field === ChangeField::Status) {
             // One transaction, joined by the tracker's own writes: the row stays locked until the
             // status is tracked (no other save can slip in between), and a failure in tracking
             // undoes the status too.
-            return QueryUtils::inOuterTransaction(function () use ($eventId, $expect, $value, $onVisitList): bool {
-                if (!$this->writeField($eventId, ChangeField::Status, $expect, $value, $onVisitList)) {
+            return QueryUtils::inOuterTransaction(function () use ($appointment, $eventId, $expect, $value): bool {
+                if (!$this->writeField($appointment, ChangeField::Status, $expect, $value)) {
                     return false;
                 }
                 $this->statusTracker->track($eventId, $value);
@@ -146,10 +163,10 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             });
         }
         if ($field !== ChangeField::Provider || !$onVisitList) {
-            return $this->writeField($eventId, $field, $expect, $value, $onVisitList);
+            return $this->writeField($appointment, $field, $expect, $value);
         }
         // A Visit List patient seen by another provider joins that provider's list that day.
-        return QueryUtils::inTransaction(function () use ($eventId, $expect, $value): bool {
+        return QueryUtils::inTransaction(function () use ($appointment, $eventId, $expect, $value): bool {
             $row = QueryUtils::querySingleRow(
                 'SELECT `pc_visit_stop` FROM `openemr_postcalendar_events`'
                 . ' WHERE `pc_eid` = ? AND `pc_aid` = ? AND `pc_recurrtype` = 0 AND `pc_visit_list` = 1'
@@ -161,7 +178,7 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             }
             $stop = self::number($row['pc_visit_stop'] ?? null);
             $before = $this->visitLists->copiesBefore($eventId);
-            if (!$this->writeField($eventId, ChangeField::Provider, $expect, $value, true)) {
+            if (!$this->writeField($appointment, ChangeField::Provider, $expect, $value)) {
                 return false;
             }
             $this->visitLists->place($eventId, null, $stop > 0 ? $stop : null, $before);
@@ -169,35 +186,39 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
         });
     }
 
-    public function moveBlock(int $eventId, DateTimeImmutable $from, DateTimeImmutable $to): bool
+    public function moveBlock(RescheduleAppointment $appointment, DateTimeImmutable $to): bool
     {
-        return $this->withPatients($eventId, $from, fn (): bool => $this->write($eventId, $from, $to, false));
+        return $this->withPatients($appointment, fn (): bool => $this->write($appointment, $to, false), true);
     }
 
-    public function changeBlock(int $eventId, ChangeField $field, string $expect, string $value): bool
+    public function changeBlock(RescheduleAppointment $appointment, ChangeField $field, string $expect, string $value): bool
     {
-        $write = fn (): bool => $this->writeField($eventId, $field, $expect, $value, false);
+        $write = fn (): bool => $this->writeField($appointment, $field, $expect, $value);
         if ($field !== ChangeField::Time && $field !== ChangeField::Provider) {
             // The patients keep their facility, as they do when the dialog changes the block's.
             return $write();
         }
-        $row = QueryUtils::querySingleRow('SELECT `pc_eventDate` FROM `openemr_postcalendar_events` WHERE `pc_eid` = ?', [$eventId]);
-        $date = DateTimeImmutable::createFromFormat('!Y-m-d', is_array($row) ? self::text($row['pc_eventDate'] ?? null) : '');
-        return $date === false ? false : $this->withPatients($eventId, $date, $write);
+        return $this->withPatients($appointment, $write, false);
     }
 
     /**
      * Write a change to a Visit List block and move its patients after it, in one transaction
      * with the block's row locked first, so no other save of the block slips in between.
      *
-     * @param callable(): bool $write the block's own change; false when nothing changed
+     * @param callable(): bool $write    the block's own change; false when nothing changed
+     * @param bool             $newDate  a move to another date, which a seen patient stops
      */
-    private function withPatients(int $eventId, DateTimeImmutable $date, callable $write): bool
+    private function withPatients(RescheduleAppointment $appointment, callable $write, bool $newDate): bool
     {
-        return QueryUtils::inTransaction(function () use ($eventId, $date, $write): bool {
+        $eventId = $appointment->eventId;
+        return QueryUtils::inTransaction(function () use ($eventId, $appointment, $write, $newDate): bool {
             QueryUtils::querySingleRow('SELECT `pc_eid` FROM `openemr_postcalendar_events` WHERE `pc_eid` = ? FOR UPDATE', [$eventId]);
             // A single block: every date is its one date.
-            $before = $this->visitLists->blockSave($eventId, VisitListRepeatScope::AllDates, $date->format('Y-m-d'));
+            $before = $this->visitLists->blockSave($eventId, VisitListRepeatScope::AllDates, $appointment->date->format('Y-m-d'));
+            // Seen since the box loaded: the visit stays on its date, and so does the block.
+            if ($newDate && $this->patientsSeen($before)) {
+                return false;
+            }
             if (!$write()) {
                 return false;
             }
@@ -209,11 +230,49 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
     }
 
     /**
-     * Change one line only while it still has $expect, and the appointment is still single,
-     * non-repeating, with no other providers' copies, and on (or off) a Visit List as the
-     * caller found it.
+     * Whether a patient on the block (its lists before a save) has been seen on their date.
      */
-    private function writeField(int $eventId, ChangeField $field, string $expect, string $value, bool $onVisitList): bool
+    private function patientsSeen(?VisitListBlockSave $before): bool
+    {
+        $eventIds = [];
+        foreach ($before->lists ?? [] as $list) {
+            foreach ($list->entries as $entry) {
+                $eventIds[] = $entry->eventId;
+            }
+        }
+        if ($eventIds === []) {
+            return false;
+        }
+        $row = QueryUtils::querySingleRow(
+            'SELECT 1 AS `seen` FROM `openemr_postcalendar_events` `e` WHERE `e`.`pc_eid` IN ('
+            . implode(',', array_fill(0, count($eventIds), '?')) . ') AND (' . self::SEEN . ') LIMIT 1',
+            $eventIds
+        );
+        return is_array($row);
+    }
+
+    /**
+     * The values CHECKED is bound to: the appointment as it was found.
+     *
+     * @return list<int|string>
+     */
+    private static function checked(RescheduleAppointment $appointment): array
+    {
+        return [
+            $appointment->date->format('Y-m-d'),
+            $appointment->startTime,
+            $appointment->duration,
+            $appointment->providerId,
+            $appointment->categoryId,
+        ];
+    }
+
+    /**
+     * Change one line only while it still has $expect, the appointment is as it was found
+     * (CHECKED), and it is still single, non-repeating, with no other providers' copies, and on
+     * (or off) a Visit List as it was found.
+     */
+    private function writeField(RescheduleAppointment $appointment, ChangeField $field, string $expect, string $value): bool
     {
         [$set, $setBinds, $where, $whereBinds] = match ($field) {
             ChangeField::Time => [
@@ -242,31 +301,31 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             'UPDATE `openemr_postcalendar_events` `e`' . self::COPIES
             . ' SET ' . $set . ', `e`.`pc_time` = NOW(), `e`.`pc_informant` = ?'
             . ' WHERE `e`.`pc_eid` = ? AND `e`.`pc_recurrtype` = 0 AND `e`.`pc_visit_list` = ?' . self::NO_COPIES
-            . ' AND ' . $where,
-            [...$setBinds, $this->informant, $eventId, $onVisitList ? 1 : 0, ...$whereBinds]
+            . self::CHECKED . ' AND ' . $where,
+            [...$setBinds, $this->informant, $appointment->eventId, $appointment->onVisitList ? 1 : 0, ...self::checked($appointment), ...$whereBinds]
         );
         return QueryUtils::affectedRows() === 1;
     }
 
     /**
-     * Move the date of the appointment only while it is still on $from, still single and
-     * non-repeating, with no other providers' copies, not seen on its date, and still on (or off)
-     * a Visit List as the caller found it. $startTime (H:i:s), when given, becomes its start and
-     * end (a Visit List patient has no length). Its status described its old date: it starts
+     * Move the date of the appointment only while it is as it was found (CHECKED), still single
+     * and non-repeating, with no other providers' copies, not seen on its date, and still on (or
+     * off) a Visit List as $onVisitList says. $startTime (H:i:s), when given, becomes its start
+     * and end (a Visit List patient has no length). Its status described its old date: it starts
      * again with none.
      */
-    private function write(int $eventId, DateTimeImmutable $from, DateTimeImmutable $to, bool $onVisitList, ?string $startTime = null): bool
+    private function write(RescheduleAppointment $appointment, DateTimeImmutable $to, bool $onVisitList, ?string $startTime = null): bool
     {
-        $fromDate = $from->format('Y-m-d');
+        $fromDate = $appointment->date->format('Y-m-d');
         $toDate = $to->format('Y-m-d');
         QueryUtils::sqlStatementThrowException(
             'UPDATE `openemr_postcalendar_events` `e`' . self::COPIES . ' SET `e`.`pc_eventDate` = ?,'
             . ' `e`.`pc_endDate` = CASE WHEN `e`.`pc_endDate` = ? THEN ? ELSE `e`.`pc_endDate` END,'
             . ' `e`.`pc_startTime` = COALESCE(?, `e`.`pc_startTime`), `e`.`pc_endTime` = COALESCE(?, `e`.`pc_endTime`),'
             . ' `e`.`pc_apptstatus` = ?, `e`.`pc_time` = NOW(), `e`.`pc_informant` = ?'
-            . ' WHERE `e`.`pc_eid` = ? AND `e`.`pc_eventDate` = ? AND `e`.`pc_recurrtype` = 0 AND `e`.`pc_visit_list` = ?'
-            . self::NO_COPIES . ' AND NOT (' . self::SEEN . ')',
-            [$toDate, $fromDate, $toDate, $startTime, $startTime, self::NO_STATUS, $this->informant, $eventId, $fromDate, $onVisitList ? 1 : 0]
+            . ' WHERE `e`.`pc_eid` = ? AND `e`.`pc_recurrtype` = 0 AND `e`.`pc_visit_list` = ?'
+            . self::NO_COPIES . self::CHECKED . ' AND NOT (' . self::SEEN . ')',
+            [$toDate, $fromDate, $toDate, $startTime, $startTime, self::NO_STATUS, $this->informant, $appointment->eventId, $onVisitList ? 1 : 0, ...self::checked($appointment)]
         );
         return QueryUtils::affectedRows() === 1;
     }

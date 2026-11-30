@@ -77,7 +77,9 @@ final readonly class LegacyScheduleCheck implements ScheduleCheck
             return ScheduleWarning::ProviderUnavailable;
         }
         $first = intdiv($start, $slotSeconds);
-        $length = max(1, intdiv($appointment->duration + $slotSeconds - 1, $slotSeconds));
+        // Every slot it touches, to the one its end falls in: a start between two slots reaches
+        // one slot further than its length alone would.
+        $length = max(1, intdiv($start + $appointment->duration + $slotSeconds - 1, $slotSeconds) - $first);
         if (!ConfiguredScheduleHours::containsSlot(mktime(0, 0, $start, 1, 1, 2000) ?: 0, $length, $slotSeconds, $this->dayStart, $this->dayEnd)) {
             return ScheduleWarning::ProviderUnavailable;
         }
@@ -111,7 +113,7 @@ final readonly class LegacyScheduleCheck implements ScheduleCheck
                 $slots[$slot] |= self::OUT;
                 continue;
             }
-            $end = min($slotCount, max($slot + 1, $slot + intdiv(self::number($event['pc_duration'] ?? null) + $slotSeconds - 1, $slotSeconds)));
+            $end = min($slotCount, max($slot + 1, intdiv($at + self::number($event['pc_duration'] ?? null) + $slotSeconds - 1, $slotSeconds)));
             for ($i = $slot; $i < $end; $i++) {
                 $slots[$i] |= self::TAKEN;
             }

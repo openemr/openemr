@@ -362,11 +362,33 @@ New Patient" data-hover="{&quot;kind&quot;:&quot;patient&quot;,&quot;heading&quo
     // How long a redraw may take, fetching and reading the grid, before the page reloads instead.
     var PC_REDRAW_DEADLINE_MS = 20000;
 
+    // Reloads the page on the date it shows, as refreshme() would but without the date another
+    // calendar tab in this session showed last (the form doesn't carry the date).
+    function pcReloadShown() {
+        var form = document.forms[0];
+        if (!form) {
+            top.restoreSession();
+            window.location.reload();
+            return;
+        }
+        if (pcDate) {
+            var date = form.querySelector('input[name="Date"]');
+            if (!date) {
+                date = document.createElement('input');
+                date.type = 'hidden';
+                date.name = 'Date';
+                form.appendChild(date);
+            }
+            date.value = pcDate;
+        }
+        refreshme();
+    }
+
     function pcRedrawOnce() {
         var form = document.forms[0];
         var grid = document.getElementById('bigCal');
         if (!form || !grid || typeof fetch !== 'function' || typeof DOMParser !== 'function') {
-            refreshme();
+            pcReloadShown();
             return Promise.resolve();
         }
         // The date this page shows, so the grid is redrawn for it and not for the date another
@@ -399,7 +421,7 @@ New Patient" data-hover="{&quot;kind&quot;:&quot;patient&quot;,&quot;heading&quo
             })
             .catch(function () {
                 // Not redrawn, or not in time (the save itself is done): reload the page.
-                refreshme();
+                pcReloadShown();
             })
             .finally(function () {
                 clearTimeout(deadline);
@@ -456,6 +478,7 @@ New Patient" data-hover="{&quot;kind&quot;:&quot;patient&quot;,&quot;heading&quo
                 moving: "Moving...",
                 back: "Back",
                 undo: "Undo last change",
+                undoMove: "Undo the move (the status is not put back)",
                 changeLine: "Change %s",
                 changeTitle: "Change %s",
                 loading: "Loading...",
@@ -481,6 +504,7 @@ New Patient" data-hover="{&quot;kind&quot;:&quot;patient&quot;,&quot;heading&quo
                     provider_unavailable_choose: "Provider not available, please choose another.",
                     slot_taken_choose: "This appointment slot is already used, please choose another.",
                     seen: "This appointment has been checked in. It is moved from the appointment dialog.",
+                    seen_block: "A patient on this block has been checked in. The block is moved from the appointment dialog.",
                     csrf: "Your session may have expired. Reload the calendar and try again."
                 },
                 failedOther: "The appointment was not moved.",

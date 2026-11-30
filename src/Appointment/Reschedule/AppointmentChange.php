@@ -82,8 +82,8 @@ final readonly class AppointmentChange
             }
         }
         $saved = $appointment->isBlock
-            ? $this->store->changeBlock($eventId, $field, $expect, $value)
-            : $this->store->change($eventId, $field, $expect, $value, $appointment->onVisitList);
+            ? $this->store->changeBlock($appointment, $field, $expect, $value)
+            : $this->store->change($appointment, $field, $expect, $value);
         if (!$saved) {
             return RescheduleResult::Changed;
         }

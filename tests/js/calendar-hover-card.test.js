@@ -1066,6 +1066,23 @@ describe('Changing a line', () => {
         await settle();
 
         expect(button(card, 'anyway')).toBeNull();
+        // Read out as it appears; focus stays on Back.
+        expect(card.querySelector('.pc-hover-error').getAttribute('role')).toBe('alert');
+    });
+
+    test('a block with a patient seen on it says so', async () => {
+        const { api, card } = setUpEditing({ move: { saved: false, reason: 'seen' } }, {
+            text: Object.assign({}, EDIT_TEXT, {
+                failed: Object.assign({}, EDIT_TEXT.failed, { seen: 'Checked in.', seen_block: 'A patient is checked in.' })
+            })
+        });
+        document.getElementById('block').setAttribute('data-hover', JSON.stringify(Object.assign({}, BLOCK, { reschedule: OFFER })));
+        api.show(document.getElementById('block'), { x: 10, y: 10 });
+        button(card, 'reschedule').click();
+        card.querySelector('[data-date="2026-03-16"]').click();
+        button(card, 'rs-move').click();
+        await settle();
+        expect(card.querySelector('.pc-hover-error').textContent).toBe('A patient is checked in.');
     });
 
     test('the date line opens the date picker and saves the picked date without asking', async () => {
@@ -1111,10 +1128,21 @@ describe('Undo', () => {
         button(card, 'rs-move').click();
         await settle();
 
+        // The move cleared its status ('@'), which undo doesn't put back.
+        expect(button(card, 'undo').title).toBe('Undo the move (the status is not put back)');
         button(card, 'undo').click();
         await settle();
         expect(calls.moves[1]).toEqual({ eid: 60, from: '2026-03-16', to: '2026-03-09', anyway: true });
         expect(button(card, 'undo')).toBeNull();
+    });
+
+    test('a line change is undone without that warning', async () => {
+        const { card } = setUpEditing();
+        line(card, 'provider').click();
+        await settle();
+        card.querySelectorAll('.pc-hover-choice')[1].click();
+        await settle();
+        expect(button(card, 'undo').title).toBe('Undo last change');
     });
 
     test('belongs to the appointment changed: another box has none, its own box keeps it', async () => {
@@ -1177,6 +1205,52 @@ describe('After the calendar redraws', () => {
         card.dispatchEvent(new MouseEvent('mouseleave', { relatedTarget: document.getElementById('appt-new') }));
         jest.advanceTimersByTime(500);
         expect(card.hidden).toBe(false);
+    });
+
+    test('a list open during the redraw goes back to the calendar\'s own values', async () => {
+        let redraw = null;
+        const { card } = setUpEditing({}, {
+            changed: () => new Promise((resolve) => { redraw = resolve; }).then(() => {
+                const fresh = document.createElement('div');
+                fresh.className = 'event';
+                fresh.id = 'appt-new';
+                const data = Object.assign({}, PATIENT, { fields: Object.assign({}, PATIENT.fields, { provider: 'Dana Lee (redrawn)' }) });
+                fresh.setAttribute('data-hover', JSON.stringify(data));
+                document.getElementById('appt').replaceWith(fresh);
+            })
+        });
+        line(card, 'provider').click();
+        await settle();
+        card.querySelectorAll('.pc-hover-choice')[1].click();
+        await settle();
+        line(card, 'facility').click();
+        await settle();
+
+        redraw();
+        await settle();
+        expect(line(card, 'provider')).toBeNull(); // the list is still open
+        button(card, 'back').click();
+        expect(line(card, 'provider').textContent).toBe('Dana Lee (redrawn)');
+    });
+
+    test('a box opened from the keyboard goes back to the calendar on Escape when its appointment left it', async () => {
+        const { api, card } = setUp({
+            reschedule: () => Promise.resolve({ saved: true }),
+            changed: () => {
+                document.getElementById('appt').remove(); // moved to a date the grid doesn't show
+            }
+        });
+        const link = document.querySelector('#appt .link_title');
+        link.focus();
+        api.show(document.getElementById('appt'), null, link);
+        button(card, 'reschedule').click();
+        card.querySelector('[data-date="2026-03-16"]').click();
+        button(card, 'rs-move').click();
+        await settle();
+
+        key(card.querySelector('button'), 'Escape');
+        expect(card.hidden).toBe(true);
+        expect(document.activeElement).toBe(document.getElementById('lunch'));
     });
 
     test('a box opened from the keyboard goes back to the redrawn appointment on Escape', async () => {

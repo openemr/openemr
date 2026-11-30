@@ -152,6 +152,7 @@ final class AppointmentRescheduleTest extends TestCase
             'a repeating block' => [FakeRescheduleStore::single(patientId: 0, repeats: true, isBlock: true), '2026-03-16', RescheduleResult::Repeating],
             'several providers' => [FakeRescheduleStore::single(hasCopies: true), '2026-03-16', RescheduleResult::MultipleProviders],
             'checked in, or on the Flow Board' => [FakeRescheduleStore::single(seen: true), '2026-03-16', RescheduleResult::Seen],
+            'a block with a patient seen on it' => [FakeRescheduleStore::single(patientId: 0, isBlock: true, seen: true), '2026-03-16', RescheduleResult::Seen],
             'moved since the calendar showed it' => [FakeRescheduleStore::single(date: '2026-03-10'), '2026-03-16', RescheduleResult::Changed],
             'the same date' => [FakeRescheduleStore::single(), '2026-03-09', RescheduleResult::Unchanged],
         ];

@@ -73,33 +73,33 @@ final class FakeRescheduleStore implements RescheduleStore
         return $this->appointment !== null && $eventId === $this->appointment->eventId ? $this->appointment : null;
     }
 
-    public function moveDate(int $eventId, DateTimeImmutable $from, DateTimeImmutable $to): bool
+    public function moveDate(RescheduleAppointment $appointment, DateTimeImmutable $to): bool
     {
-        $this->moves[] = sprintf('date %d %s>%s', $eventId, $from->format('Y-m-d'), $to->format('Y-m-d'));
+        $this->moves[] = sprintf('date %d %s>%s', $appointment->eventId, $appointment->date->format('Y-m-d'), $to->format('Y-m-d'));
         return $this->moveSucceeds;
     }
 
-    public function change(int $eventId, ChangeField $field, string $expect, string $value, bool $onVisitList): bool
+    public function change(RescheduleAppointment $appointment, ChangeField $field, string $expect, string $value): bool
     {
-        $this->moves[] = sprintf('%s %d %s>%s%s', $field->value, $eventId, $expect, $value, $onVisitList ? ' visitList' : '');
+        $this->moves[] = sprintf('%s %d %s>%s%s', $field->value, $appointment->eventId, $expect, $value, $appointment->onVisitList ? ' visitList' : '');
         return $this->moveSucceeds;
     }
 
-    public function moveBlock(int $eventId, DateTimeImmutable $from, DateTimeImmutable $to): bool
+    public function moveBlock(RescheduleAppointment $appointment, DateTimeImmutable $to): bool
     {
-        $this->moves[] = sprintf('block %d %s>%s', $eventId, $from->format('Y-m-d'), $to->format('Y-m-d'));
+        $this->moves[] = sprintf('block %d %s>%s', $appointment->eventId, $appointment->date->format('Y-m-d'), $to->format('Y-m-d'));
         return $this->moveSucceeds;
     }
 
-    public function changeBlock(int $eventId, ChangeField $field, string $expect, string $value): bool
+    public function changeBlock(RescheduleAppointment $appointment, ChangeField $field, string $expect, string $value): bool
     {
-        $this->moves[] = sprintf('block %s %d %s>%s', $field->value, $eventId, $expect, $value);
+        $this->moves[] = sprintf('block %s %d %s>%s', $field->value, $appointment->eventId, $expect, $value);
         return $this->moveSucceeds;
     }
 
-    public function moveVisitListPatient(int $eventId, DateTimeImmutable $from, DateTimeImmutable $to): bool
+    public function moveVisitListPatient(RescheduleAppointment $appointment, DateTimeImmutable $to): bool
     {
-        $this->moves[] = sprintf('visitList %d %s>%s', $eventId, $from->format('Y-m-d'), $to->format('Y-m-d'));
+        $this->moves[] = sprintf('visitList %d %s>%s', $appointment->eventId, $appointment->date->format('Y-m-d'), $to->format('Y-m-d'));
         return $this->moveSucceeds;
     }
 }

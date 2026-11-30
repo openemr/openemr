@@ -59,7 +59,8 @@ final readonly class AppointmentReschedule
         if ($to->format('Y-m-d') === $from->format('Y-m-d')) {
             return RescheduleResult::Unchanged;
         }
-        // A visit already begun belongs to its date; its status, tracking and encounter stay there.
+        // A visit already begun belongs to its date; its status, tracking and encounter stay
+        // there. A block with such a patient on it stays too, rather than leave the patient behind.
         if ($appointment->seen) {
             return RescheduleResult::Seen;
         }
@@ -69,9 +70,9 @@ final readonly class AppointmentReschedule
         }
 
         $moved = match (true) {
-            $appointment->isBlock => $this->store->moveBlock($eventId, $from, $to),
-            $appointment->onVisitList => $this->store->moveVisitListPatient($eventId, $from, $to),
-            default => $this->store->moveDate($eventId, $from, $to),
+            $appointment->isBlock => $this->store->moveBlock($appointment, $to),
+            $appointment->onVisitList => $this->store->moveVisitListPatient($appointment, $to),
+            default => $this->store->moveDate($appointment, $to),
         };
         if (!$moved) {
             return RescheduleResult::Changed;
