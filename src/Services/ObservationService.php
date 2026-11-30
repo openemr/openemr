@@ -447,6 +447,19 @@ class ObservationService extends BaseService
     }
 
     /**
+     * Whether the Observation form holds rows recorded from questionnaire answers (they carry the
+     * item's linkId). Such a form holds only those rows.
+     */
+    public function holdsRecordedObservations(int $formId, int $pid): bool
+    {
+        return QueryUtils::fetchSingleValue(
+            'SELECT `id` FROM `form_observation` WHERE `form_id` = ? AND `pid` = ? AND `questionnaire_item_link_id` IS NOT NULL LIMIT 1',
+            'id',
+            [$formId, $pid]
+        ) !== null;
+    }
+
+    /**
      * Get the next available form ID
      *
      * @return int

@@ -21,6 +21,7 @@ use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRObservation;
 use OpenEMR\Services\FHIR\Observation\FhirObservationObservationFormService;
+use OpenEMR\Services\FHIR\Observation\FhirObservationVitalsService;
 use OpenEMR\Services\ObservationFormIds;
 use OpenEMR\Services\ObservationService;
 use OpenEMR\Services\PatientService;
@@ -388,17 +389,51 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
             [$visit, $formId, $this->pid]
         );
 
-        // As delete_form.php does it.
+        // As delete_form.php does it: the retraction locks the response, then the form is deleted.
         QueryUtils::inTransaction(function () use ($formsId): void {
-            QueryUtils::sqlStatementThrowException('UPDATE `forms` SET `deleted` = 1 WHERE `id` = ?', [$formsId]);
             $this->extraction->retractForForm($formsId, 'admin');
+            QueryUtils::sqlStatementThrowException('UPDATE `forms` SET `deleted` = 1 WHERE `id` = ?', [$formsId]);
         });
 
         $rows = $this->observations($responseId);
         $this->assertSame([['entered-in-error', '0']], array_map(fn(array $row): array => [self::text($row['ob_status']), self::text($row['activity'])], $rows));
         $this->assertSame([$visit, 1], $this->form('observation', self::id($rows[0]['form_id'])), 'the Observations form is deleted');
         $vitalsId = self::id(QueryUtils::fetchSingleValue('SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', 'id', [$responseId]));
-        $this->assertSame([$visit, 1], $this->form('vitals', $vitalsId), 'the Vitals form is deleted, so FHIR no longer serves it');
+        $this->assertSame([$visit, 1], $this->form('vitals', $vitalsId), 'the Vitals form is deleted');
+        $puuid = QueryUtils::fetchSingleValue('SELECT `uuid` FROM `patient_data` WHERE `pid` = ?', 'uuid', [$this->pid]);
+        $this->assertIsString($puuid);
+        $served = (new FhirObservationVitalsService())->getAll([], UuidRegistry::uuidToString($puuid));
+        $this->assertTrue($served->isValid());
+        $this->assertSame([], $served->getData(), 'FHIR no longer serves the deleted vital signs');
+    }
+
+    /**
+     * A save commits its answers before it records them. A delete of its questionnaire form in
+     * between found nothing to take back, so the recording that follows takes back instead of
+     * recording.
+     */
+    public function testRecordingAfterTheQuestionnaireWasDeletedRecordsNothing(): void
+    {
+        $visit = $this->encounter();
+        $responseId = $this->response('completed', $visit, ['phq9-total' => 14, 'weight' => 70]);
+        QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
+        $formId = QueryUtils::sqlInsert(
+            "INSERT INTO `form_questionnaire_assessments` (`response_id`, `pid`, `form_name`) VALUES (?, ?, 'PHPUnit observations')",
+            [self::responseUuid($responseId), $this->pid]
+        );
+        QueryUtils::sqlInsert(
+            "INSERT INTO `forms` (`date`, `encounter`, `form_name`, `form_id`, `pid`, `user`, `formdir`, `deleted`)"
+            . " VALUES (NOW(), ?, 'PHPUnit observations', ?, ?, 'admin', 'questionnaire_assessments', 1)",
+            [$visit, $formId, $this->pid]
+        );
+
+        $count = QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
+
+        $this->assertSame(0, $count);
+        $rows = $this->observations($responseId);
+        $this->assertSame([['entered-in-error', '0']], array_map(fn(array $row): array => [self::text($row['ob_status']), self::text($row['activity'])], $rows));
+        $vitalsId = self::id(QueryUtils::fetchSingleValue('SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', 'id', [$responseId]));
+        $this->assertSame([$visit, 1], $this->form('vitals', $vitalsId));
     }
 
     /**

@@ -31,6 +31,9 @@ final readonly class ObservationExtractionRules
 
     private const DEFAULT_CATEGORY = 'survey';
 
+    private const OBSERVATION_CATEGORY_SYSTEM = 'http://terminology.hl7.org/CodeSystem/observation-category';
+    private const US_CORE_CATEGORY_SYSTEM = 'http://hl7.org/fhir/us/core/CodeSystem/us-core-category';
+
     /** http://terminology.hl7.org/CodeSystem/observation-category codes */
     private const OBSERVATION_CATEGORIES = ['social-history', 'vital-signs', 'imaging', 'laboratory', 'procedure', 'survey', 'exam', 'therapy', 'activity'];
 
@@ -129,10 +132,13 @@ final readonly class ObservationExtractionRules
         $concept = $extension['valueCodeableConcept'] ?? null;
         foreach (self::list(is_array($concept) ? ($concept['coding'] ?? null) : null) as $coding) {
             $code = self::string($coding['code'] ?? null);
-            if (in_array($code, self::US_CORE_CATEGORIES, true)) {
+            // A coding names its system; one that names none is read as the system its code
+            // belongs to, since the two systems share no code.
+            $system = self::string($coding['system'] ?? null);
+            if (in_array($system, ['', self::US_CORE_CATEGORY_SYSTEM], true) && in_array($code, self::US_CORE_CATEGORIES, true)) {
                 return [self::DEFAULT_CATEGORY, $code];
             }
-            if (in_array($code, self::OBSERVATION_CATEGORIES, true)) {
+            if (in_array($system, ['', self::OBSERVATION_CATEGORY_SYSTEM], true) && in_array($code, self::OBSERVATION_CATEGORIES, true)) {
                 return [$code, null];
             }
         }

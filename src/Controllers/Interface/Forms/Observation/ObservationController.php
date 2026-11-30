@@ -289,15 +289,25 @@ class ObservationController
             // Extract main observation data
             $observationId = (int)($postData['observation_id'] ?? 0);
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
+            // No form id (or a negative one) starts a new form from the allocator.
+            $formId = max(0, $formId);
             // A form id from the request must name one of this patient's Observation forms in
             // this encounter; otherwise an observation could join another form, or reuse an id
-            // the allocator never issued. With none, saving starts a new form.
+            // the allocator never issued.
             $sessionPid = $session->get('pid');
             $sessionEncounter = $session->get('encounter');
-            $formIsAllowed = $formId <= 0 || (is_numeric($sessionPid) && is_numeric($sessionEncounter)
-                && $this->observationService?->isObservationFormInEncounter($formId, (int) $sessionPid, (int) $sessionEncounter) === true);
+            $patientId = is_numeric($sessionPid) ? (int) $sessionPid : 0;
+            $encounterId = is_numeric($sessionEncounter) ? (int) $sessionEncounter : 0;
+            $formIsAllowed = $formId === 0 || ($patientId > 0
+                && $this->observationService?->isObservationFormInEncounter($formId, $patientId, $encounterId) === true);
             if (!$formIsAllowed) {
                 throw new \Exception("Observation form {$formId} is not in this patient's encounter.");
+            }
+            // A form recorded from questionnaire answers holds only those: it moves to another
+            // encounter when its questionnaire is filed, and is taken back when the questionnaire
+            // is deleted, so an observation added by hand would be left behind or deleted with it.
+            if ($observationId === 0 && $formId > 0 && $this->observationService?->holdsRecordedObservations($formId, $patientId) === true) {
+                throw new \Exception("Observation form {$formId} holds observations recorded from a questionnaire; add this observation to a new form.");
             }
             if ($observationId > 0) {
                 $observation = $this->observationService->getObservationById($observationId, $session->get('pid'));

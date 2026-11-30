@@ -89,6 +89,11 @@ final readonly class QuestionnaireObservationExtraction
         if (!is_array($row)) {
             return 0;
         }
+        // A save that commits its answers and then records them can lose a race with a delete of
+        // its questionnaire form in between: the delete found nothing to take back. Read under
+        // the response's lock (a delete takes it before marking the form deleted), a deleted form
+        // takes back whatever was recorded instead of recording again.
+        $retracting = $retracting || $this->formIsDeleted(self::text($row['response_id'] ?? null), $pid);
         $status = $retracting
             ? 'entered-in-error'
             : self::STATUSES[strtolower(self::text($row['status'] ?? null))] ?? null;
@@ -167,10 +172,36 @@ final readonly class QuestionnaireObservationExtraction
         ) !== null;
     }
 
+    /**
+     * Whether the response is held by Questionnaire Assessments forms that are all deleted. A
+     * response with no such form (a dashboard save, a FHIR write) is not.
+     */
+    private function formIsDeleted(string $responseId, int $pid): bool
+    {
+        if ($responseId === '') {
+            return false;
+        }
+        // A locking read, so a delete committed while this waited for the response is seen.
+        $flags = QueryUtils::fetchTableColumn(
+            'SELECT f.`deleted` FROM `form_questionnaire_assessments` AS q'
+            . " JOIN `forms` AS f ON f.`form_id` = q.`id` AND f.`formdir` = 'questionnaire_assessments' AND f.`pid` = q.`pid`"
+            . ' WHERE q.`response_id` = ? AND q.`pid` = ? LOCK IN SHARE MODE',
+            'deleted',
+            [$responseId, $pid]
+        );
+
+        return $flags !== [] && array_filter($flags, fn(mixed $deleted): bool => !is_numeric($deleted) || (int) $deleted !== 1) === [];
+    }
+
+    /**
+     * The response's id. A locking read, like record()'s: it is the first statement a FHIR or
+     * approval recording runs on the response, and a plain read here would fix the transaction's
+     * view before the lock is held, hiding the rows a recording that held the lock first wrote.
+     */
     private function idOf(string $responseId, int $pid): ?int
     {
         return self::int(QueryUtils::fetchSingleValue(
-            'SELECT `id` FROM `questionnaire_response` WHERE `response_id` = ? AND `patient_id` = ?',
+            'SELECT `id` FROM `questionnaire_response` WHERE `response_id` = ? AND `patient_id` = ? FOR UPDATE',
             'id',
             [$responseId, $pid]
         ));

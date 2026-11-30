@@ -520,6 +520,33 @@ class ObservationControllerTest extends TestCase
     }
 
     /**
+     * A negative form id starts a new form, as no form id does, so the allocator issues it.
+     */
+    public function testProcessEnhancedFormSaveTreatsANegativeFormIdAsANewForm(): void
+    {
+        $this->mockObservationService->method('getNewObservationTemplate')->willReturn(['id' => 0, 'form_id' => 0, 'sub_observations' => []]);
+        $this->mockObservationService->expects($this->once())
+            ->method('saveObservation')
+            ->with($this->callback(fn(array $observation): bool => $observation['form_id'] === 0))
+            ->willReturn(['id' => 1, 'form_id' => 9]);
+
+        $this->controller->processEnhancedFormSave(-1, ['observation_id' => 0, 'code' => 'TEST001', 'date' => '2024-01-01 10:00']);
+    }
+
+    /**
+     * A form recorded from questionnaire answers holds only those, so a new observation is not
+     * added to it by hand.
+     */
+    public function testProcessEnhancedFormSaveRefusesANewObservationOnARecordedForm(): void
+    {
+        $this->mockObservationService->method('holdsRecordedObservations')->with(5, 123)->willReturn(true);
+        $this->mockObservationService->expects($this->never())->method('saveObservation');
+
+        $this->expectExceptionMessage('Observation form 5 holds observations recorded from a questionnaire; add this observation to a new form.');
+        $this->controller->processEnhancedFormSave(5, ['observation_id' => 0, 'code' => 'TEST001']);
+    }
+
+    /**
      * AI Generated: Test shouldShowListView logic
      */
     public function testShouldShowListView(): void

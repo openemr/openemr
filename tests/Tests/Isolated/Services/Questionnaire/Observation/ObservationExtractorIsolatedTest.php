@@ -147,13 +147,16 @@ class ObservationExtractorIsolatedTest extends TestCase
         // system, which is ignored, so the Questionnaire's sdoh applies.
         $items[0]['extension'] = [$category('http://terminology.hl7.org/CodeSystem/observation-category', 'exam')];
         $items[1]['extension'] = [$category('http://example.org/local', 'local-thing')];
+        // A local code that collides with an observation-category code is not one either.
+        $items[2]['extension'] = [$category('http://example.org/local', 'exam')];
         $questionnaire['item'] = $items;
 
         $observations = ObservationExtractor::extract($questionnaire, self::phq9Response());
 
         $this->assertSame(['exam', null], [$observations[0]->rule->category, $observations[0]->rule->usCoreCategory]);
         $this->assertSame(['survey', 'sdoh'], [$observations[1]->rule->category, $observations[1]->rule->usCoreCategory]);
-        $this->assertSame(['survey', 'sdoh'], [$observations[2]->rule->category, $observations[2]->rule->usCoreCategory]);
+        $this->assertSame(['survey', 'sdoh'], [$observations[2]->rule->category, $observations[2]->rule->usCoreCategory], 'a local exam is ignored');
+        $this->assertSame(['survey', 'sdoh'], [$observations[3]->rule->category, $observations[3]->rule->usCoreCategory]);
     }
 
     public function testPressureRateAndSaturationGoToVitalsOnlyInTheirOwnUnits(): void

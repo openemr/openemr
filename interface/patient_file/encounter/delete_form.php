@@ -61,9 +61,11 @@ if (!empty($_POST['confirm'])) {
             // its answers, in the same transaction, so they never outlive it in the chart or FHIR.
             $formsId = $deleteRequest->getInt('id');
             $authUser = $session->get('authUser');
+            // The retraction locks the response first, the same order a recording takes its
+            // locks in, so the two never deadlock.
             QueryUtils::inTransaction(function () use ($formsId, $authUser): void {
-                QueryUtils::sqlStatementThrowException('UPDATE `forms` SET `deleted` = 1 WHERE `id` = ?', [$formsId]);
                 (new QuestionnaireObservationExtraction())->retractForForm($formsId, is_string($authUser) ? $authUser : '');
+                QueryUtils::sqlStatementThrowException('UPDATE `forms` SET `deleted` = 1 WHERE `id` = ?', [$formsId]);
             });
         } else {
             // set the deleted flag of the indicated form
