@@ -97,7 +97,7 @@ final class CodeSearchQueryBuilder
 
         $tokens = preg_split('/[\s+\-*"\'()~<>@]+/u', $trimmed, -1, PREG_SPLIT_NO_EMPTY);
 
-        return $tokens === false ? [] : array_values($tokens);
+        return $tokens === false ? [] : $tokens;
     }
 
     /**
