@@ -29,9 +29,12 @@
         <div class="main mb-1">
             <div class="row">
                 <div class="col-md-8 px-2">
+                    {# What PageRenderEvent listeners echo, above and below the page's cards. #}
+                    {{ chrome.beforeCards }}
                     {% for card in mainCards %}
                         {% include card.template with card.vars only %}
                     {% endfor %}
+                    {{ chrome.afterCards }}
                 </div>
                 <div class="col-md-4 px-2">
                     {% for card in sideCards %}

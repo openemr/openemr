@@ -18,14 +18,11 @@ namespace OpenEMR\Controllers\Interface\PatientFile\Summary;
 
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\Events\Patient\Summary\Card\CardInterface;
 use OpenEMR\Events\Patient\Summary\Card\SectionEvent;
 use OpenEMR\Patient\Cards\BillingViewCard;
 use OpenEMR\Patient\Cards\DemographicsViewCard;
-use OpenEMR\Patient\Cards\HiddenCards;
 use OpenEMR\Patient\Cards\InsuranceViewCard;
 use OpenEMR\Patient\Cards\PortalCard;
-use OpenEMR\Services\EmployerService;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -36,11 +33,14 @@ final readonly class DemographicsPageController
     /**
      * @param \Closure(string, string, string=, string|list<string>=): bool $aclCheck
      *        AclMain::aclCheckCore: section, value, user ('' for the current one), return value(s)
+     * @param list<string> $hiddenCards the cards the site hides (HiddenCards::forSite())
+     * @param \Closure(string): bool $initiallyCollapsed whether the user left a card collapsed, by element id
      */
     public function __construct(
         private Environment $twig,
         private PatientPageChrome $chrome,
         private int $pid,
+        private DemographicsRecords $records,
         private EventDispatcherInterface $dispatcher,
         private Request $request,
         private OEGlobalsBag $globals,
@@ -49,6 +49,8 @@ final readonly class DemographicsPageController
         private bool $rightJustifyLabels,
         private string $csrfToken,
         private string $optionsScript,
+        private array $hiddenCards,
+        private \Closure $initiallyCollapsed,
     ) {
     }
 
@@ -67,48 +69,23 @@ final readonly class DemographicsPageController
     }
 
     /**
-     * The primary section: cards modules add, then Demographics, Billing and Insurance.
+     * Cards modules add to the Demographics section, then Demographics, Billing and Insurance.
      *
      * @return list<CardView>
      */
     private function mainCards(): array
     {
-        $hiddenCards = HiddenCards::forSite();
-        $patient = getPatientData($this->pid, "*, DATE_FORMAT(DOB,'%Y-%m-%d') as DOB_YMD");
-        $primaryInsurance = getInsuranceData(
-            $this->pid,
-            'primary',
-            "copay,
-            provider,
-            DATE_FORMAT(`date`,'%Y-%m-%d') as effdate,
-            DATE_FORMAT(`date_end`,'%Y-%m-%d') as effdate_end"
-        );
-        $insuranceCompany = '';
-        $provider = is_array($primaryInsurance) ? ($primaryInsurance['provider'] ?? null) : null;
-        if (is_scalar($provider) && $provider !== '' && $provider !== '0' && $provider !== 0) {
-            // The provider, in case there is an insurance record with no company assigned.
-            $insuranceCompany = getInsuranceProvider($provider);
-        }
-
-        $section = $this->dispatcher->dispatch(new SectionEvent('primary'), SectionEvent::EVENT_HANDLE);
-        $employer = (new EmployerService())->getMostRecentEmployerData($this->pid);
-        $section->addCard(new DemographicsViewCard($patient, $employer, ['dispatcher' => $this->dispatcher]));
+        $records = $this->records;
+        $cards = [new DemographicsViewCard($records->patient, $records->employer, ['dispatcher' => $this->dispatcher])];
         if (!$this->globals->getBoolean('hide_billing_widget')) {
-            $section->addCard(new BillingViewCard($this->pid, $insuranceCompany, $patient['billing_note'] ?? '', $primaryInsurance, ['dispatcher' => $this->dispatcher]));
+            $billingNote = $records->patient['billing_note'] ?? '';
+            $cards[] = new BillingViewCard($this->pid, $records->insuranceCompany, $billingNote, $records->primaryInsurance, ['dispatcher' => $this->dispatcher]);
         }
-        if (!in_array('card_insurance', $hiddenCards, true)) {
-            $section->addCard(new InsuranceViewCard($this->pid, $this->request, ['dispatcher' => $this->dispatcher]));
-        }
-
-        $cards = [];
-        foreach ($section->getCards() as $card) {
-            if (!$card instanceof CardInterface || !$this->allowed($card->getAcl())) {
-                continue;
-            }
-            $cards[] = CardView::fromSectionCard($card);
+        if (!in_array('card_insurance', $this->hiddenCards, true)) {
+            $cards[] = new InsuranceViewCard($this->pid, $this->request, ['dispatcher' => $this->dispatcher]);
         }
 
-        return $cards;
+        return (new SectionCards($this->dispatcher, $this->aclCheck))->views(SectionEvent::DEMOGRAPHICS, $cards);
     }
 
     /**
@@ -148,7 +125,7 @@ final readonly class DemographicsPageController
             $cards[] = new CardView('patient/card/photo.html.twig', array_merge([
                 'title' => xl('ID Card / Photos'),
                 'id' => $id,
-                'initiallyCollapsed' => CardView::initiallyCollapsed($id),
+                'initiallyCollapsed' => ($this->initiallyCollapsed)($id),
                 'auth' => false,
                 'pid' => $this->pid,
                 'images' => $images,
@@ -213,20 +190,6 @@ final readonly class DemographicsPageController
         }
 
         return $images;
-    }
-
-    /**
-     * @param array<mixed> $acl [section, value], or empty for no check
-     */
-    private function allowed(array $acl): bool
-    {
-        if ($acl === []) {
-            return true;
-        }
-        $section = $acl[0] ?? null;
-        $value = $acl[1] ?? null;
-
-        return is_string($section) && is_string($value) && ($this->aclCheck)($section, $value);
     }
 
     /**

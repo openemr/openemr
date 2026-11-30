@@ -51,6 +51,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Twig\TwigContainer;
 use OpenEMR\Controllers\Interface\PatientFile\Summary\PatientSummaryEntryPoint;
 use OpenEMR\Controllers\Interface\PatientFile\Summary\PatientSummaryPage;
+use OpenEMR\Controllers\Interface\PatientFile\Summary\SectionCards;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Patient\Summary\Card\RenderEvent as CardRenderEvent;
@@ -1037,10 +1038,15 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         ]);
                     endif;
 
-                    // Modules render here, before the Dashboard's cards. This hook stays on the
-                    // Dashboard: the Demographics, Billing and Insurance cards (the primary
-                    // section) and the Notes cards moved to their own patient menu pages.
+                    // Modules render here, before the Dashboard's cards. The Demographics, Billing
+                    // and Insurance cards and the Notes cards moved to their own patient menu pages,
+                    // which send PageRenderEvent instead.
                     OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch(new RenderEvent($pid), RenderEvent::EVENT_SECTION_LIST_RENDER_BEFORE);
+
+                    // Cards modules add to the primary section still render at the top of the Dashboard.
+                    foreach ((new SectionCards($ed, AclMain::aclCheckCore(...)))->views(SectionEvent::PRIMARY) as $primaryCard) {
+                        echo $twig->getTwig()->render($primaryCard->template, $primaryCard->vars);
+                    }
 
                     if (AclMain::aclCheckCore('patients', 'lab')) :
                         $dispatchResult = $ed->dispatch(new CardRenderEvent('lab'), CardRenderEvent::EVENT_HANDLE);
@@ -1147,7 +1153,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                 <div class="col-md-4 px-2">
                     <!-- start right column div -->
                     <?php
-                    $sectionRenderEvents = $ed->dispatch(new SectionEvent('secondary'), SectionEvent::EVENT_HANDLE);
+                    $sectionRenderEvents = $ed->dispatch(new SectionEvent(SectionEvent::SECONDARY), SectionEvent::EVENT_HANDLE);
                     $sectionCards = $sectionRenderEvents->getCards();
 
                     $t = $twig->getTwig();
@@ -1189,7 +1195,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                     }
 
                     if (OEGlobalsBag::getInstance()->getBoolean('erx_enable')) :
-                        $dispatchResult = $ed->dispatch(new CardRenderEvent('demographics'), CardRenderEvent::EVENT_HANDLE);
+                        $dispatchResult = $ed->dispatch(new CardRenderEvent('erx'), CardRenderEvent::EVENT_HANDLE);
                         echo $twig->getTwig()->render('patient/partials/erx.html.twig', [
                             'prependedInjection' => $dispatchResult->getPrependedInjection(),
                             'appendedInjection' => $dispatchResult->getAppendedInjection(),

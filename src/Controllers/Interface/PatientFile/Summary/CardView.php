@@ -50,7 +50,8 @@ final readonly class CardView
             'card_text_color' => $card->getTextColorClass(),
             'forceAlwaysOpen' => !$card->canCollapse(),
             'btnLabel' => $btnLabel,
-            'btnLink' => 'test',
+            // Fallback only: a card with a button supplies its own btnLink.
+            'btnLink' => '#',
         ], $card->getTemplateVariables()));
     }
 

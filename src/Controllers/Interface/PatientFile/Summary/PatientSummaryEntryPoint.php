@@ -29,9 +29,12 @@ use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Events\Patient\Summary\PageRenderEvent;
 use OpenEMR\Events\PatientDemographics\ViewEvent;
 use OpenEMR\Menu\PatientMenuRole;
 use OpenEMR\OeUI\OemrUI;
+use OpenEMR\Patient\Cards\HiddenCards;
+use OpenEMR\Services\EmployerService;
 use Symfony\Component\HttpFoundation\Response;
 
 final class PatientSummaryEntryPoint
@@ -61,8 +64,9 @@ final class PatientSummaryEntryPoint
 
         return (new DemographicsPageController(
             ServiceContainer::getTwig(),
-            self::chrome('core.patient_demographics', $title, 'demographics'),
+            self::chrome(PageRenderEvent::PAGE_DEMOGRAPHICS, $title, 'demographics', $pid),
             $pid,
+            self::demographicsRecords($pid),
             $globals->getKernel()->getEventDispatcher(),
             CurrentRequest::get(),
             $globals,
@@ -73,6 +77,8 @@ final class PatientSummaryEntryPoint
             self::captured(static function () use ($globals): void {
                 require $globals->getSrcDir() . '/options.js.php';
             }),
+            HiddenCards::forSite(),
+            CardView::initiallyCollapsed(...),
         ))->render();
     }
 
@@ -92,12 +98,14 @@ final class PatientSummaryEntryPoint
 
         return (new NotesPageController(
             ServiceContainer::getTwig(),
-            self::chrome('core.patient_notes', $title, 'notes'),
+            self::chrome(PageRenderEvent::PAGE_NOTES, $title, 'notes', $pid),
             $pid,
             $globals->getKernel()->getEventDispatcher(),
             $globals,
             AclMain::aclCheckCore(...),
             CsrfUtils::collectCsrfToken(session: SessionWrapperFactory::getInstance()->getActiveSession()),
+            HiddenCards::forSite(),
+            CardView::initiallyCollapsed(...),
         ))->render();
     }
 
@@ -123,12 +131,13 @@ final class PatientSummaryEntryPoint
     }
 
     /**
-     * The OemrUI container class and below-container script, and the patient menu with the
-     * OemrUI heading controls at its end. The menu names the section, so the title is only
+     * The OemrUI container class and below-container script, the patient menu with the
+     * OemrUI heading controls at its end, and what PageRenderEvent listeners add around the
+     * cards. The menu names the section, so the title is only
      * a screen-reader heading. The pages share the Dashboard's expand setting, so the width
      * stays the same when moving between them.
      */
-    private static function chrome(string $pageId, string $title, string $menuId): PatientPageChrome
+    private static function chrome(string $pageId, string $title, string $menuId, int $pid): PatientPageChrome
     {
         $layout = new OemrUI([
             'page_id' => $pageId,
@@ -147,6 +156,50 @@ final class PatientSummaryEntryPoint
             $layout->oeContainer(),
             self::captured(static fn() => (new PatientMenuRole())->displayHorizNavBarMenu($layout->tabRowControls(), $menuId, $layout->screenReaderHeading())),
             self::captured($layout->oeBelowContainerDiv(...)),
+            self::pageHook(PageRenderEvent::EVENT_BEFORE_CARDS, $pageId, $pid),
+            self::pageHook(PageRenderEvent::EVENT_AFTER_CARDS, $pageId, $pid),
+        );
+    }
+
+    /**
+     * What PageRenderEvent listeners echo at one place on the page.
+     */
+    private static function pageHook(string $eventName, string $pageId, int $pid): string
+    {
+        $dispatcher = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
+
+        return self::captured(static function () use ($dispatcher, $eventName, $pageId, $pid): void {
+            $dispatcher->dispatch(new PageRenderEvent($pageId, $pid), $eventName);
+        });
+    }
+
+    /**
+     * The patient, employer and primary insurance records the Demographics page shows.
+     */
+    private static function demographicsRecords(int $pid): DemographicsRecords
+    {
+        $patient = getPatientData($pid, "*, DATE_FORMAT(DOB,'%Y-%m-%d') as DOB_YMD");
+        $primaryInsurance = getInsuranceData(
+            $pid,
+            'primary',
+            "copay,
+            provider,
+            DATE_FORMAT(`date`,'%Y-%m-%d') as effdate,
+            DATE_FORMAT(`date_end`,'%Y-%m-%d') as effdate_end"
+        );
+        $insuranceCompany = '';
+        $provider = is_array($primaryInsurance) ? ($primaryInsurance['provider'] ?? null) : null;
+        if (is_scalar($provider) && $provider !== '' && $provider !== '0' && $provider !== 0) {
+            // The provider, in case there is an insurance record with no company assigned.
+            $company = getInsuranceProvider($provider);
+            $insuranceCompany = is_string($company) ? $company : '';
+        }
+
+        return new DemographicsRecords(
+            $patient,
+            (new EmployerService())->getMostRecentEmployerData($pid),
+            $primaryInsurance,
+            $insuranceCompany,
         );
     }
 

@@ -20,6 +20,27 @@ use Symfony\Contracts\EventDispatcher\Event;
 class SectionEvent extends Event
 {
     /**
+     * The Dashboard's main column. Cards added here render at the top of the Dashboard.
+     */
+    public const PRIMARY = 'primary';
+
+    /**
+     * The Dashboard's right-hand column.
+     */
+    public const SECONDARY = 'secondary';
+
+    /**
+     * The main column of the patient's Demographics page, before the Demographics, Billing
+     * and Insurance cards.
+     */
+    public const DEMOGRAPHICS = 'demographics';
+
+    /**
+     * The main column of the patient's Notes page, after the Messages card.
+     */
+    public const NOTES = 'notes';
+
+    /**
      * The checkViewAuth event occurs when a user attempts to view a
      * patient record from the demographics screen
      */

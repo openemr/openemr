@@ -22,6 +22,8 @@ final readonly class PatientPageChrome
         public string $containerClass,
         public string $patientMenu,
         public string $belowContainer,
+        public string $beforeCards = '',
+        public string $afterCards = '',
     ) {
     }
 }

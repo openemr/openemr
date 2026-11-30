@@ -18,7 +18,7 @@ namespace OpenEMR\Controllers\Interface\PatientFile\Summary;
 
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\Patient\Cards\HiddenCards;
+use OpenEMR\Events\Patient\Summary\Card\SectionEvent;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Twig\Environment;
@@ -28,6 +28,8 @@ final readonly class NotesPageController
     /**
      * @param \Closure(string, string, string=, string|list<string>=): bool $aclCheck
      *        AclMain::aclCheckCore: section, value, user ('' for the current one), return value(s)
+     * @param list<string> $hiddenCards the cards the site hides (HiddenCards::forSite())
+     * @param \Closure(string): bool $initiallyCollapsed whether the user left a card collapsed, by element id
      */
     public function __construct(
         private Environment $twig,
@@ -37,12 +39,14 @@ final readonly class NotesPageController
         private OEGlobalsBag $globals,
         private \Closure $aclCheck,
         private string $csrfToken,
+        private array $hiddenCards,
+        private \Closure $initiallyCollapsed,
     ) {
     }
 
     public function render(): Response
     {
-        $hiddenCards = HiddenCards::forSite();
+        $hiddenCards = $this->hiddenCards;
         $mainCards = [];
         $sideCards = [];
         $fragments = [];
@@ -54,7 +58,7 @@ final readonly class NotesPageController
                 'id' => $id,
                 'btnLabel' => 'Edit',
                 'btnLink' => 'pnotes_full.php?form_active=1',
-                'initiallyCollapsed' => CardView::initiallyCollapsed($id),
+                'initiallyCollapsed' => ($this->initiallyCollapsed)($id),
                 'linkMethod' => 'html',
                 'bodyClass' => 'notab',
                 'auth' => $this->can('notes', 'write'),
@@ -72,7 +76,7 @@ final readonly class NotesPageController
             $sideCards[] = new CardView('patient/card/loader.html.twig', array_merge([
                 'title' => xl('Patient Reminders'),
                 'id' => $id,
-                'initiallyCollapsed' => CardView::initiallyCollapsed($id),
+                'initiallyCollapsed' => ($this->initiallyCollapsed)($id),
                 'btnLabel' => 'Edit',
                 'btnLink' => '../reminder/patient_reminders.php?mode=simple&patient_id=' . urlencode((string) $this->pid),
                 'linkMethod' => 'html',
@@ -87,7 +91,7 @@ final readonly class NotesPageController
             $sideCards[] = new CardView('patient/card/loader.html.twig', array_merge([
                 'title' => xl('Disclosures'),
                 'id' => $id,
-                'initiallyCollapsed' => CardView::initiallyCollapsed($id),
+                'initiallyCollapsed' => ($this->initiallyCollapsed)($id),
                 'btnLabel' => 'Edit',
                 'btnLink' => 'disclosure_full.php',
                 'linkMethod' => 'html',
@@ -106,7 +110,7 @@ final readonly class NotesPageController
             $sideCards[] = new CardView('patient/card/amendments.html.twig', array_merge([
                 'title' => xl('Amendments'),
                 'id' => $id,
-                'initiallyCollapsed' => CardView::initiallyCollapsed($id),
+                'initiallyCollapsed' => ($this->initiallyCollapsed)($id),
                 'btnLabel' => 'Edit',
                 'btnLink' => $this->globals->getWebRoot() . '/interface/patient_file/summary/list_amendments.php?id=' . urlencode((string) $this->pid),
                 'linkMethod' => 'html',
@@ -118,6 +122,12 @@ final readonly class NotesPageController
                 ),
             ], CardView::injections($this->dispatcher, 'amendment')));
         }
+
+        // Cards modules add to the Notes section follow Messages.
+        $mainCards = [
+            ...$mainCards,
+            ...(new SectionCards($this->dispatcher, $this->aclCheck))->views(SectionEvent::NOTES),
+        ];
 
         return new Response($this->twig->render('patient/summary/notes_page.html.twig', [
             'pageTitle' => xl('Notes'),
