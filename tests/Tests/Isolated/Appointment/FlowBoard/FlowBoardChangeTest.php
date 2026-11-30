@@ -126,19 +126,29 @@ class FlowBoardChangeTest extends TestCase
         $this->assertSame([], $repeating->createdEncounters);
     }
 
-    public function testASaveRefusedBecauseTheAppointmentNowRepeatsIsAConflict(): void
+    public function testASaveTheTrackerRefusesIsReportedAsRefused(): void
     {
         $store = new FakeFlowBoardStore(FakeFlowBoardStore::appointmentOn('2026-11-30'), refuseSave: true);
 
-        $this->assertSame(FlowBoardChangeResult::Repeating, self::change($store)->apply(768, null, '2', 'admin'));
+        $this->assertSame(FlowBoardChangeResult::Refused, self::change($store)->apply(768, null, '2', 'admin'));
         $this->assertSame([], $store->saved);
+    }
+
+    public function testTheAppointmentIsReadInsideTheTransaction(): void
+    {
+        $store = new FakeFlowBoardStore(FakeFlowBoardStore::appointmentOn(self::TODAY));
+
+        self::change($store)->apply(768, '@', null, 'admin');
+        self::change($store)->apply(768, 'zz', null, 'admin');
+
+        $this->assertSame(0, $store->unlockedReads);
     }
 
     public function testARefusedSaveRollsBackTheArrivalEncounterMadeForIt(): void
     {
         $store = new FakeFlowBoardStore(FakeFlowBoardStore::appointmentOn(self::TODAY), refuseSave: true);
 
-        $this->assertSame(FlowBoardChangeResult::Repeating, self::change($store)->apply(768, '@', null, 'admin'));
+        $this->assertSame(FlowBoardChangeResult::Refused, self::change($store)->apply(768, '@', null, 'admin'));
         $this->assertSame([], $store->createdEncounters);
         $this->assertSame([], $store->saved);
     }

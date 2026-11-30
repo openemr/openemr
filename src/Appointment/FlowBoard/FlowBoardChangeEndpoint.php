@@ -6,7 +6,8 @@
  * The response to the Flow Board's dropdowns: a POST of `eid` with `status` or `room` (or
  * both), or with `category` (visit type) or `provider` (or both), ids. {"saved": true} on
  * success; otherwise an error status with {"saved": false, "reason": ...} that the board turns
- * into a generic message.
+ * into a generic message. Any appointment access may change a status or room, as the old
+ * status popup allowed; a visit type or provider change needs appointment write access.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -24,9 +25,13 @@ use Symfony\Component\HttpFoundation\Request;
 
 final readonly class FlowBoardChangeEndpoint
 {
+    /**
+     * @param bool $canChangeDetails the user has write access to appointments
+     */
     public function __construct(
         private FlowBoardChange $change,
         private FlowBoardDetailChange $detailChange,
+        private bool $canChangeDetails,
     ) {
     }
 
@@ -56,6 +61,9 @@ final readonly class FlowBoardChangeEndpoint
                 || !self::isIdOrNull($provider)
             ) {
                 return self::failure('request', JsonResponse::HTTP_BAD_REQUEST);
+            }
+            if (!$this->canChangeDetails) {
+                return self::respondTo(FlowBoardChangeResult::NotAllowed);
             }
             return self::respondTo($this->detailChange->apply(
                 (int) $eventId,
@@ -96,6 +104,8 @@ final readonly class FlowBoardChangeEndpoint
             FlowBoardChangeResult::UnknownProvider => self::failure('provider', JsonResponse::HTTP_BAD_REQUEST),
             FlowBoardChangeResult::VisitList => self::failure('visit_list', JsonResponse::HTTP_CONFLICT),
             FlowBoardChangeResult::ProviderGroup => self::failure('provider_group', JsonResponse::HTTP_CONFLICT),
+            FlowBoardChangeResult::Refused => self::failure('refused', JsonResponse::HTTP_CONFLICT),
+            FlowBoardChangeResult::NotAllowed => self::failure('access', JsonResponse::HTTP_FORBIDDEN),
         };
     }
 

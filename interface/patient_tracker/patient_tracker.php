@@ -35,6 +35,7 @@ use OpenEMR\Appointment\FlowBoard\FlowBoardDetailChange;
 use OpenEMR\Appointment\FlowBoard\FlowBoardFilters;
 use OpenEMR\Appointment\FlowBoard\LegacyFlowBoardStore;
 use OpenEMR\Appointment\VisitList\VisitListFlowBoard;
+use OpenEMR\Appointment\VisitList\VisitListService;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
@@ -45,6 +46,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Globals\UserSettingsService;
+use OpenEMR\Services\PatientTrackerService;
 use OpenEMR\Services\Utils\DateFormatterUtils;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
@@ -55,19 +57,24 @@ if (!empty($_POST)) {
 
 // A status, room, visit type or provider change from the board's menus (library/js/flowBoard.js).
 if (CurrentRequest::get()->request->has('flb_change')) {
-    if (!AclMain::aclCheckCore('patients', 'appt', '', ['write', 'wsome'])) {
-        AccessDeniedHelper::deny('Flow Board change: patients/appt write required');
+    if (!AclMain::aclCheckCore('patients', 'appt')) {
+        AccessDeniedHelper::deny('Flow Board change: patients/appt required');
     }
     require_once OEGlobalsBag::getInstance()->getSrcDir() . '/encounter_events.inc.php';
     $flowBoardUser = $session->get('authUser');
-    $flowBoardStore = new LegacyFlowBoardStore(todaysEncounterCheck(...));
-    (new FlowBoardChangeEndpoint(new FlowBoardChange(
-        $flowBoardStore,
-        OEGlobalsBag::getInstance()->getInt('auto_create_new_encounters') !== 0,
-        ServiceContainer::getClock()
-    ), new FlowBoardDetailChange($flowBoardStore)))->respond(CurrentRequest::get(), is_string($flowBoardUser) ? $flowBoardUser : '')->send();
+    $flowBoardStore = new LegacyFlowBoardStore(new PatientTrackerService(), todaysEncounterCheck(...));
+    (new FlowBoardChangeEndpoint(
+        new FlowBoardChange($flowBoardStore, OEGlobalsBag::getInstance()->getInt('auto_create_new_encounters') !== 0, ServiceContainer::getClock()),
+        new FlowBoardDetailChange($flowBoardStore, OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()),
+        AclMain::aclCheckCore('patients', 'appt', '', ['write', 'wsome'])
+    ))->respond(CurrentRequest::get(), is_string($flowBoardUser) ? $flowBoardUser : '')->send();
     exit();
 }
+// View-only appointment access changes status and room, but not visit type or provider.
+$flowBoardCanChangeDetails = AclMain::aclCheckCore('patients', 'appt', '', ['write', 'wsome']);
+// A provider opening the board sees their own patients first, as before.
+$flowBoardAuthUserId = $session->get('authUserID');
+$flowBoardOwnProvider = $session->get('userauthorized') && is_numeric($flowBoardAuthUserId) ? (string) $flowBoardAuthUserId : '';
 
 // These settings are sticky user preferences linked to a given page.
 // mdsupport - user_settings prefix
@@ -206,7 +213,7 @@ if (!($_REQUEST['flb_table'] ?? null)) {
             <div class="jumbotron p-3 mb-3">
                 <div class="showRFlow text-center" id="show_flows" name="kiosk_hide">
                     <div name="div_response" id="div_response" class="nodisplay"></div>
-                    <?php echo ServiceContainer::getTwig()->render('patient_tracker/filters.html.twig', ['filters' => FlowBoardFilters::load(CurrentRequest::get()->request, OEGlobalsBag::getInstance()->getBoolean('enable_group_therapy')), 'dateRange' => OEGlobalsBag::getInstance()->getBoolean('ptkr_date_range'), 'fromDate' => oeFormatShortDate($from_date), 'toDate' => oeFormatShortDate($to_date), 'patientName' => $form_patient_name ?? '', 'patientId' => $form_patient_id ?? '', 'kiosk' => CurrentRequest::get()->request->getString('kiosk'), 'medex' => OEGlobalsBag::getInstance()->getBoolean('medex_enable'), 'medexOnline' => is_array($logged_in ?? null) && is_string($logged_in['token'] ?? null) && $logged_in['token'] !== '']); ?>
+                    <?php echo ServiceContainer::getTwig()->render('patient_tracker/filters.html.twig', ['filters' => FlowBoardFilters::load(CurrentRequest::get()->request, OEGlobalsBag::getInstance()->getBoolean('enable_group_therapy'), $flowBoardOwnProvider), 'dateRange' => OEGlobalsBag::getInstance()->getBoolean('ptkr_date_range'), 'fromDate' => oeFormatShortDate($from_date), 'toDate' => oeFormatShortDate($to_date), 'patientName' => $form_patient_name ?? '', 'patientId' => $form_patient_id ?? '', 'kiosk' => CurrentRequest::get()->request->getString('kiosk'), 'medex' => OEGlobalsBag::getInstance()->getBoolean('medex_enable'), 'medexOnline' => is_array($logged_in ?? null) && is_string($logged_in['token'] ?? null) && $logged_in['token'] !== '']); ?>
                 </div>
             </div>
         </div>
@@ -233,7 +240,7 @@ if (!($_REQUEST['flb_table'] ?? null)) {
     $datetime = date("Y-m-d H:i:s");
     $appointments = fetch_Patient_Tracker_Events($from_date, $to_date, $provider, $facility, $form_apptstatus, $form_apptcat, $form_patient_name, $form_patient_id);
     $appointments = sortAppointments($appointments, 'date');
-    $appointments = (new VisitListFlowBoard())->arrange(is_array($appointments) ? $appointments : [], OEGlobalsBag::getInstance()->getInt('time_display_format') === 1);
+    $appointments = (new VisitListFlowBoard(new VisitListService()))->arrange(is_array($appointments) ? $appointments : [], OEGlobalsBag::getInstance()->getInt('time_display_format') === 1);
     // Status and room titles for the rows, looked up once each.
     $listTitles = [];
     $listTitle = static function (string $list, mixed $option) use (&$listTitles) {
@@ -449,7 +456,7 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                         $appt_repeating = !empty($appointment['pc_recurrtype']);
                         echo ServiceContainer::getTwig()->render('patient_tracker/patient_cells.html.twig', ['showPid' => OEGlobalsBag::getInstance()->getBoolean('ptkr_show_pid'), 'pid' => $appt_pid, 'encounter' => $appt_enc, 'name' => $ptname, 'initials' => $ptname_short]);
                         ?>
-                        <?php echo ServiceContainer::getTwig()->render('patient_tracker/type_provider.html.twig', ['eventId' => $appt_eid, 'dateSquash' => $date_squash, 'repeating' => $appt_repeating, 'visitList' => isset($appointment['visit_list']), 'providerGroup' => is_numeric($appointment['pc_multiple'] ?? null) && (int) $appointment['pc_multiple'] > 0, 'showProvider' => count($chk_prov) > 1, 'provider' => ['value' => $appointment['uprovider_id'], 'label' => $docname], 'category' => ['value' => $appointment['pc_catid'], 'label' => $appointment['pc_title']]]); ?>
+                        <?php echo ServiceContainer::getTwig()->render('patient_tracker/type_provider.html.twig', ['canChange' => $flowBoardCanChangeDetails, 'eventId' => $appt_eid, 'dateSquash' => $date_squash, 'repeating' => $appt_repeating, 'visitList' => isset($appointment['visit_list']), 'providerGroup' => is_numeric($appointment['pc_multiple'] ?? null) && (int) $appointment['pc_multiple'] > 0, 'showProvider' => count($chk_prov) > 1, 'provider' => ['value' => $appointment['uprovider_id'], 'label' => $docname], 'category' => ['value' => $appointment['pc_catid'], 'label' => $appointment['pc_title']]]); ?>
                         <?php echo ServiceContainer::getTwig()->render('patient_tracker/status_room.html.twig', ['eventId' => $appt_eid, 'dateSquash' => $date_squash, 'repeating' => $appt_repeating, 'status' => ['value' => $status, 'label' => $listTitle('apptstat', $status)], 'room' => ['value' => $appt_room, 'label' => $listTitle('patient_flow_board_rooms', $appt_room)]]); ?>
 
                         <!-- reason -->
@@ -599,7 +606,7 @@ if (!($_REQUEST['flb_table'] ?? null)) { ?>
     </form>
 
     <?php myLocalJS($session); ?>
-    <?php echo ServiceContainer::getTwig()->render('patient_tracker/flow_board_script.html.twig', ['openPatientSettings' => ['newTab' => $uspfx . 'setting_new_tab', 'newWindow' => $uspfx . 'setting_new_window'], 'statuses' => ($flowBoardStore = new LegacyFlowBoardStore())->activeOptions(FlowBoardChange::STATUS_LIST), 'rooms' => $flowBoardStore->activeOptions(FlowBoardChange::ROOM_LIST), 'categories' => $flowBoardStore->categories(), 'providers' => $flowBoardStore->providers(), 'dateFormat' => OEGlobalsBag::getInstance()->getInt('date_display_format'), 'today' => date('Y-m-d'), 'firstDayOfWeek' => OEGlobalsBag::getInstance()->getInt('first_day_week')]); ?>
+    <?php echo ServiceContainer::getTwig()->render('patient_tracker/flow_board_script.html.twig', ['openPatientSettings' => ['newTab' => $uspfx . 'setting_new_tab', 'newWindow' => $uspfx . 'setting_new_window'], 'statuses' => ($flowBoardStore = new LegacyFlowBoardStore(new PatientTrackerService()))->activeOptions(FlowBoardChange::STATUS_LIST), 'rooms' => $flowBoardStore->activeOptions(FlowBoardChange::ROOM_LIST), 'categories' => $flowBoardStore->categories(), 'providers' => $flowBoardStore->providers(), 'dateFormat' => OEGlobalsBag::getInstance()->getInt('date_display_format'), 'today' => date('Y-m-d'), 'firstDayOfWeek' => OEGlobalsBag::getInstance()->getInt('first_day_week')]); ?>
 </body>
 </html>
     <?php

@@ -4,7 +4,7 @@
  * LegacyFlowBoardStore
  *
  * FlowBoardStore over the patient tracker service and the calendar's encounter helper, as
- * the status popup uses them. The caller loads library/encounter_events.inc.php.
+ * the old status popup used them. The caller loads library/encounter_events.inc.php.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -29,8 +29,8 @@ final readonly class LegacyFlowBoardStore implements FlowBoardStore
      *        create the arrival encounter
      */
     public function __construct(
+        private PatientTrackerService $tracker,
         private ?\Closure $encounterCheck = null,
-        private PatientTrackerService $tracker = new PatientTrackerService(),
     ) {
     }
 
@@ -39,7 +39,7 @@ final readonly class LegacyFlowBoardStore implements FlowBoardStore
         $row = QueryUtils::querySingleRow(
             'SELECT `pc_eid`, `pc_pid`, `pc_aid`, `pc_eventDate`, `pc_startTime`, `pc_recurrtype`, `pc_apptstatus`,'
             . ' `pc_room`, `pc_catid`, `pc_hometext`, `pc_facility`, `pc_billing_location`, `pc_visit_list`, `pc_multiple`'
-            . ' FROM `openemr_postcalendar_events` WHERE `pc_eid` = ?',
+            . ' FROM `openemr_postcalendar_events` WHERE `pc_eid` = ? FOR UPDATE',
             [$eventId]
         );
         return is_array($row) ? FlowBoardAppointment::fromRow($row) : null;
@@ -80,33 +80,28 @@ final readonly class LegacyFlowBoardStore implements FlowBoardStore
         );
     }
 
-    public function saveDetails(FlowBoardAppointment $appointment, ?int $categoryId, ?string $title, ?int $providerId): FlowBoardChangeResult
+    public function saveDetails(FlowBoardAppointment $appointment, ?int $categoryId, ?string $title, ?int $providerId): void
     {
-        // Read again, locked: it may have been made repeating, put on a Visit List or given
-        // more providers since.
-        $row = QueryUtils::querySingleRow(
-            'SELECT `pc_recurrtype`, `pc_visit_list`, `pc_multiple` FROM `openemr_postcalendar_events`'
-            . ' WHERE `pc_eid` = ? FOR UPDATE',
-            [$appointment->eventId]
-        );
-        $repeats = is_array($row) ? ($row['pc_recurrtype'] ?? null) : null;
-        if (!is_numeric($repeats) || (int) $repeats !== 0) {
-            return FlowBoardChangeResult::Repeating;
-        }
-        $visitList = $row['pc_visit_list'] ?? null;
-        if ($providerId !== null && is_numeric($visitList) && (int) $visitList === 1) {
-            return FlowBoardChangeResult::VisitList;
-        }
-        $multiple = $row['pc_multiple'] ?? null;
-        if ($providerId !== null && is_numeric($multiple) && (int) $multiple > 0) {
-            return FlowBoardChangeResult::ProviderGroup;
-        }
         QueryUtils::sqlStatementThrowException(
             'UPDATE `openemr_postcalendar_events` SET `pc_catid` = COALESCE(?, `pc_catid`),'
             . ' `pc_title` = COALESCE(?, `pc_title`), `pc_aid` = COALESCE(?, `pc_aid`) WHERE `pc_eid` = ?',
             [$categoryId, $title, $providerId, $appointment->eventId]
         );
-        return FlowBoardChangeResult::Saved;
+        if ($providerId === null) {
+            return;
+        }
+        // The arrival encounter was made with the old provider; a provider someone has since set
+        // on it, or one already on a claim, is left alone.
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE `form_encounter` AS `fe` JOIN `patient_tracker` AS `pt`'
+            . ' ON `pt`.`encounter` = `fe`.`encounter` AND `pt`.`pid` = `fe`.`pid`'
+            . ' SET `fe`.`provider_id` = ?'
+            . ' WHERE `pt`.`eid` = ? AND `pt`.`apptdate` = ? AND `pt`.`pid` = ? AND `pt`.`encounter` > 0'
+            . ' AND `fe`.`provider_id` = ?'
+            . ' AND NOT EXISTS (SELECT 1 FROM `billing` AS `b` WHERE `b`.`encounter` = `fe`.`encounter`'
+            . ' AND `b`.`pid` = `fe`.`pid` AND `b`.`activity` = 1 AND `b`.`billed` = 1)',
+            [$providerId, $appointment->eventId, $appointment->date, $appointment->patientId, $appointment->providerId]
+        );
     }
 
     /**
@@ -168,7 +163,8 @@ final readonly class LegacyFlowBoardStore implements FlowBoardStore
 
     public function save(FlowBoardAppointment $appointment, string $user, string $status, string $room, int $encounter): bool
     {
-        // It refuses, returning false, when the appointment repeats.
+        // It refuses, returning false, when the appointment repeats (checked before) or for a
+        // reason added to it later.
         return $this->tracker->manage_tracker_status(
             $appointment->date,
             $appointment->startTime,

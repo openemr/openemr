@@ -19,6 +19,9 @@ namespace OpenEMR\Appointment\FlowBoard;
 
 interface FlowBoardStore
 {
+    /**
+     * The appointment, read and locked until the transaction ends; called inside atomically().
+     */
     public function appointment(int $eventId): ?FlowBoardAppointment;
 
     /**
@@ -45,12 +48,12 @@ interface FlowBoardStore
     public function providers(): array;
 
     /**
-     * Records on the appointment each of the visit type, title and provider that is not null;
-     * the others are left as they are. Refused (Repeating; for a provider change, VisitList or
-     * ProviderGroup) when the appointment, read again and locked, now repeats, is on a Visit
-     * List or has several providers.
+     * Records on the appointment (read locked by appointment()) each of the visit type, title
+     * and provider that is not null; the others are left as they are. A new provider also goes
+     * on the arrival encounter, when the appointment's tracker has one that still has the old
+     * provider and nothing on it is billed yet.
      */
-    public function saveDetails(FlowBoardAppointment $appointment, ?int $categoryId, ?string $title, ?int $providerId): FlowBoardChangeResult;
+    public function saveDetails(FlowBoardAppointment $appointment, ?int $categoryId, ?string $title, ?int $providerId): void;
 
     public function isCheckIn(string $status): bool;
 
@@ -76,8 +79,7 @@ interface FlowBoardStore
 
     /**
      * Records the status and room on the tracker (creating it when needed) and on the
-     * appointment, with the encounter when it is not 0. False when the save was refused
-     * because the appointment repeats.
+     * appointment, with the encounter when it is not 0. False when the tracker refused the save.
      */
     public function save(FlowBoardAppointment $appointment, string $user, string $status, string $room, int $encounter): bool;
 }

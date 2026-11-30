@@ -11,7 +11,7 @@
 // with an encounter on the specified date. It does nothing unless the
 // feature to auto-update appointment statuses is enabled.
 
-// See sample code in: interface/patient_tracker/patient_tracker_status.php
+// See sample code in: src/Appointment/FlowBoard/FlowBoardChange.php
 // This updates the patient tracker board as well as the appointment.
 
 use OpenEMR\Common\Session\SessionWrapperFactory;

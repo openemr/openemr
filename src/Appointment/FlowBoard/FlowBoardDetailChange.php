@@ -7,7 +7,9 @@
  * becomes the appointment's title, as in the appointment dialog, since the board shows the
  * title; the appointment keeps its time and length. A Visit List patient belongs to its
  * provider's list, and an appointment with several providers is a set of copies, one per
- * provider, so their providers are changed in the appointment dialog instead.
+ * provider, so their providers are changed in the appointment dialog instead. After a save it
+ * sends AppointmentSetEvent, as the appointment dialog does, so modules that act on appointment
+ * changes (real-time eligibility, telehealth) see it.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -20,10 +22,14 @@ declare(strict_types=1);
 
 namespace OpenEMR\Appointment\FlowBoard;
 
+use OpenEMR\Events\Appointments\AppointmentSetEvent;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
+
 final readonly class FlowBoardDetailChange
 {
     public function __construct(
         private FlowBoardStore $store,
+        private EventDispatcherInterface $dispatcher,
     ) {
     }
 
@@ -33,49 +39,66 @@ final readonly class FlowBoardDetailChange
      */
     public function apply(int $eventId, ?int $categoryId, ?int $providerId): FlowBoardChangeResult
     {
-        $appointment = $this->store->appointment($eventId);
-        if ($appointment === null) {
-            return FlowBoardChangeResult::NotFound;
-        }
-        if ($appointment->repeating) {
-            return FlowBoardChangeResult::Repeating;
+        $saved = $this->store->atomically(function () use ($eventId, $categoryId, $providerId): FlowBoardChangeResult|FlowBoardAppointment {
+            // Read locked, so the checks below hold for the row that is written.
+            $appointment = $this->store->appointment($eventId);
+            if ($appointment === null) {
+                return FlowBoardChangeResult::NotFound;
+            }
+            if ($appointment->repeating) {
+                return FlowBoardChangeResult::Repeating;
+            }
+
+            // Only what changes is written. An unchanged value is kept even when no longer active.
+            if ($categoryId === $appointment->categoryId) {
+                $categoryId = null;
+            }
+            if ($providerId === $appointment->providerId) {
+                $providerId = null;
+            }
+            $title = null;
+            if ($categoryId !== null) {
+                $title = self::titleOf($this->store->categories(), $categoryId);
+                if ($title === null) {
+                    return FlowBoardChangeResult::UnknownCategory;
+                }
+            }
+            if ($providerId !== null) {
+                if ($appointment->visitList) {
+                    return FlowBoardChangeResult::VisitList;
+                }
+                if ($appointment->providerGroup) {
+                    return FlowBoardChangeResult::ProviderGroup;
+                }
+                if (self::titleOf($this->store->providers(), $providerId) === null) {
+                    return FlowBoardChangeResult::UnknownProvider;
+                }
+            }
+            if ($categoryId === null && $providerId === null) {
+                return FlowBoardChangeResult::Saved;
+            }
+
+            $this->store->saveDetails($appointment, $categoryId, $title, $providerId);
+            return $appointment->withDetails($categoryId, $providerId);
+        });
+        if ($saved instanceof FlowBoardChangeResult) {
+            return $saved;
         }
 
-        // Only what changes is written, so a change made meanwhile to the other field (by
-        // another user, say) is kept. An unchanged value is kept even when no longer active.
-        if ($categoryId === $appointment->categoryId) {
-            $categoryId = null;
-        }
-        if ($providerId === $appointment->providerId) {
-            $providerId = null;
-        }
-        $title = null;
-        if ($categoryId !== null) {
-            $title = self::titleOf($this->store->categories(), $categoryId);
-            if ($title === null) {
-                return FlowBoardChangeResult::UnknownCategory;
-            }
-        }
-        if ($providerId !== null) {
-            if ($appointment->visitList) {
-                return FlowBoardChangeResult::VisitList;
-            }
-            if ($appointment->providerGroup) {
-                return FlowBoardChangeResult::ProviderGroup;
-            }
-            if (self::titleOf($this->store->providers(), $providerId) === null) {
-                return FlowBoardChangeResult::UnknownProvider;
-            }
-        }
-        if ($categoryId === null && $providerId === null) {
-            return FlowBoardChangeResult::Saved;
-        }
-
-        // The store checks the locked row again: it may have been made repeating, or put on a
-        // Visit List, since it was read.
-        return $this->store->atomically(
-            fn(): FlowBoardChangeResult => $this->store->saveDetails($appointment, $categoryId, $title, $providerId)
-        );
+        // After the commit, so listeners read the saved appointment. Both naming conventions:
+        // the dialog posts form_*, and listeners also read pc_* (as Comlink reads pc_catid).
+        $event = new AppointmentSetEvent([
+            'pc_eid' => $saved->eventId,
+            'pc_pid' => $saved->patientId,
+            'pc_catid' => $saved->categoryId,
+            'pc_aid' => $saved->providerId,
+            'form_pid' => $saved->patientId,
+            'form_category' => $saved->categoryId,
+            'form_provider' => $saved->providerId,
+        ]);
+        $event->setEventId($saved->eventId);
+        $this->dispatcher->dispatch($event, AppointmentSetEvent::EVENT_HANDLE);
+        return FlowBoardChangeResult::Saved;
     }
 
     /**

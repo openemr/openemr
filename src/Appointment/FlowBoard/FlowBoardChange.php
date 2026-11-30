@@ -3,10 +3,11 @@
 /**
  * FlowBoardChange
  *
- * Changes an appointment's status or room from the Flow Board, the way the status popup
- * (interface/patient_tracker/patient_tracker_status.php) does: through the patient tracker,
- * which keeps the time columns and the appointment in step, creating the arrival encounter
- * when the new status is a check-in today and the tracker has no encounter yet.
+ * Changes an appointment's status or room from the Flow Board, the way the old status popup
+ * did: through the patient tracker, which keeps the time columns and the appointment in step,
+ * creating the arrival encounter when the new status is a check-in today and the tracker has
+ * no encounter yet. The appointment is read locked inside the transaction, so a reschedule
+ * made meanwhile can't leave the tracker and the encounter on the old date.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -20,7 +21,6 @@ declare(strict_types=1);
 namespace OpenEMR\Appointment\FlowBoard;
 
 use DateTimeZone;
-use Lcobucci\Clock\SystemClock;
 use Psr\Clock\ClockInterface;
 
 final readonly class FlowBoardChange
@@ -34,7 +34,7 @@ final readonly class FlowBoardChange
     public function __construct(
         private FlowBoardStore $store,
         private bool $autoCreateEncounters,
-        private ClockInterface $clock = new SystemClock(new DateTimeZone('UTC')),
+        private ClockInterface $clock,
     ) {
     }
 
@@ -44,28 +44,27 @@ final readonly class FlowBoardChange
      */
     public function apply(int $eventId, ?string $status, ?string $room, string $user): FlowBoardChangeResult
     {
-        $appointment = $this->store->appointment($eventId);
-        if ($appointment === null) {
-            return FlowBoardChangeResult::NotFound;
-        }
-        if ($appointment->repeating) {
-            return FlowBoardChangeResult::Repeating;
-        }
-
-        // An unchanged value is kept even when its list entry is no longer active.
-        $status ??= $appointment->status;
-        if ($status !== $appointment->status && !$this->isActive(self::STATUS_LIST, $status)) {
-            return FlowBoardChangeResult::UnknownStatus;
-        }
-        $room ??= $appointment->room;
-        if ($room !== '' && $room !== $appointment->room && !$this->isActive(self::ROOM_LIST, $room)) {
-            return FlowBoardChangeResult::UnknownRoom;
-        }
-
-        // The save is refused when the appointment was made repeating after it was read; the
-        // arrival encounter made for it is then rolled back with it.
+        // The arrival encounter made for a save the tracker then refuses is rolled back with it.
         try {
-            return $this->store->atomically(function () use ($appointment, $user, $status, $room): FlowBoardChangeResult {
+            return $this->store->atomically(function () use ($eventId, $user, $status, $room): FlowBoardChangeResult {
+                $appointment = $this->store->appointment($eventId);
+                if ($appointment === null) {
+                    return FlowBoardChangeResult::NotFound;
+                }
+                if ($appointment->repeating) {
+                    return FlowBoardChangeResult::Repeating;
+                }
+
+                // An unchanged value is kept even when its list entry is no longer active.
+                $status ??= $appointment->status;
+                if ($status !== $appointment->status && !$this->isActive(self::STATUS_LIST, $status)) {
+                    return FlowBoardChangeResult::UnknownStatus;
+                }
+                $room ??= $appointment->room;
+                if ($room !== '' && $room !== $appointment->room && !$this->isActive(self::ROOM_LIST, $room)) {
+                    return FlowBoardChangeResult::UnknownRoom;
+                }
+
                 $encounter = $this->store->trackerEncounter($appointment);
                 if (
                     $encounter === 0
@@ -81,7 +80,7 @@ final readonly class FlowBoardChange
                 return FlowBoardChangeResult::Saved;
             });
         } catch (FlowBoardSaveRefused) {
-            return FlowBoardChangeResult::Repeating;
+            return FlowBoardChangeResult::Refused;
         }
     }
 

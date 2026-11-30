@@ -15,7 +15,6 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Appointment\FlowBoard;
 
 use OpenEMR\Appointment\FlowBoard\FlowBoardAppointment;
-use OpenEMR\Appointment\FlowBoard\FlowBoardChangeResult;
 use OpenEMR\Appointment\FlowBoard\FlowBoardStore;
 
 final class FakeFlowBoardStore implements FlowBoardStore
@@ -28,6 +27,11 @@ final class FakeFlowBoardStore implements FlowBoardStore
 
     /** @var list<array{eventId: int, categoryId: ?int, title: ?string, providerId: ?int}> */
     public array $savedDetails = [];
+
+    /** Times the appointment was read outside a transaction, so not locked. */
+    public int $unlockedReads = 0;
+
+    private bool $inTransaction = false;
 
     /**
      * @param array<string, list<array{id: string, title: string}>> $lists
@@ -50,6 +54,9 @@ final class FakeFlowBoardStore implements FlowBoardStore
 
     public function appointment(int $eventId): ?FlowBoardAppointment
     {
+        if (!$this->inTransaction) {
+            $this->unlockedReads++;
+        }
         return $this->appointment?->eventId === $eventId ? $this->appointment : null;
     }
 
@@ -68,18 +75,14 @@ final class FakeFlowBoardStore implements FlowBoardStore
         return $this->providers;
     }
 
-    public function saveDetails(FlowBoardAppointment $appointment, ?int $categoryId, ?string $title, ?int $providerId): FlowBoardChangeResult
+    public function saveDetails(FlowBoardAppointment $appointment, ?int $categoryId, ?string $title, ?int $providerId): void
     {
-        if ($this->refuseSave) {
-            return FlowBoardChangeResult::Repeating;
-        }
         $this->savedDetails[] = [
             'eventId' => $appointment->eventId,
             'categoryId' => $categoryId,
             'title' => $title,
             'providerId' => $providerId,
         ];
-        return FlowBoardChangeResult::Saved;
     }
 
     public function isCheckIn(string $status): bool
@@ -106,6 +109,7 @@ final class FakeFlowBoardStore implements FlowBoardStore
         $saved = $this->saved;
         $createdEncounters = $this->createdEncounters;
         $savedDetails = $this->savedDetails;
+        $this->inTransaction = true;
         try {
             return $action();
         } catch (\Throwable $e) {
@@ -113,6 +117,8 @@ final class FakeFlowBoardStore implements FlowBoardStore
             $this->createdEncounters = $createdEncounters;
             $this->savedDetails = $savedDetails;
             throw $e;
+        } finally {
+            $this->inTransaction = false;
         }
     }
 

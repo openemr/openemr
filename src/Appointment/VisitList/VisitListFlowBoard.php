@@ -24,7 +24,7 @@ use DateTimeImmutable;
 final readonly class VisitListFlowBoard
 {
     public function __construct(
-        private VisitListService $service = new VisitListService(),
+        private VisitListService $service,
     ) {
     }
 

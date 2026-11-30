@@ -45,13 +45,15 @@ final readonly class FlowBoardFilters
     }
 
     /**
-     * The menus as the database has them, with the choices posted by the last filter.
-     * Providers start at All Providers.
+     * The menus as the database has them, with the choices posted by the last filter. Before
+     * the first filter, the provider menu starts at the user's own provider ID, as the board
+     * did before (All Providers when the user isn't a provider).
      *
      * @param InputBag<string> $post
      * @param bool $groupTherapy the enable_group_therapy setting: group categories are listed too
+     * @param string $ownProvider the user's ID when the user is a provider, else ''
      */
-    public static function load(InputBag $post, bool $groupTherapy): self
+    public static function load(InputBag $post, bool $groupTherapy, string $ownProvider = ''): self
     {
         // As fetchAppointmentCategories() in library/appointments.inc.php.
         $categories = self::options(
@@ -66,7 +68,8 @@ final readonly class FlowBoardFilters
         );
         $facilities = self::options('SELECT `id`, `name` AS `label` FROM `facility` ORDER BY `id`');
         $providers = self::options(
-            "SELECT `id`, CONCAT(`lname`, ', ', `fname`) AS `label` FROM `users`"
+            // Without a comma when there is no first name.
+            "SELECT `id`, CONCAT_WS(', ', `lname`, NULLIF(`fname`, '')) AS `label` FROM `users`"
             . " WHERE `authorized` = 1 AND `active` = 1 AND `username` > '' ORDER BY `lname`, `fname`"
         );
         $maxPid = QueryUtils::fetchSingleValue('SELECT MAX(`pid`) AS `pid` FROM `patient_data`', 'pid');
@@ -79,9 +82,18 @@ final readonly class FlowBoardFilters
             $post->getString('form_apptcat'),
             $post->getString('form_apptstatus'),
             $post->getString('form_facility'),
-            $post->getString('form_provider'),
+            self::provider($post->has('form_provider') ? $post->getString('form_provider') : null, $ownProvider),
             self::patientIdLength(is_numeric($maxPid) ? (string) $maxPid : ''),
         );
+    }
+
+    /**
+     * The posted provider ('' for All Providers), or before any filter is posted (null), the
+     * user's own.
+     */
+    public static function provider(?string $posted, string $ownProvider): string
+    {
+        return $posted ?? $ownProvider;
     }
 
     /**

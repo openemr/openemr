@@ -23,6 +23,7 @@ use OpenEMR\Appointment\FlowBoard\FlowBoardChangeEndpoint;
 use OpenEMR\Appointment\FlowBoard\FlowBoardDetailChange;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\HttpFoundation\Request;
 
 class FlowBoardChangeEndpointTest extends TestCase
@@ -31,11 +32,12 @@ class FlowBoardChangeEndpointTest extends TestCase
      * @param array<string, string|list<string>> $body
      * @return array{int, mixed}
      */
-    private static function respond(FakeFlowBoardStore $store, array $body, string $method = 'POST'): array
+    private static function respond(FakeFlowBoardStore $store, array $body, string $method = 'POST', bool $canChangeDetails = true): array
     {
         $endpoint = new FlowBoardChangeEndpoint(
             new FlowBoardChange($store, true, new FrozenClock(new DateTimeImmutable('2026-11-28 12:00:00'))),
-            new FlowBoardDetailChange($store)
+            new FlowBoardDetailChange($store, new EventDispatcher()),
+            $canChangeDetails
         );
         $response = $endpoint->respond(Request::create('/', $method, $body), 'admin');
         $content = $response->getContent();
@@ -122,5 +124,22 @@ class FlowBoardChangeEndpointTest extends TestCase
         $store = new FakeFlowBoardStore(FakeFlowBoardStore::appointmentOn('2026-11-30', repeating: true));
 
         $this->assertSame([409, ['saved' => false, 'reason' => 'repeating']], self::respond($store, ['eid' => '768', 'status' => '@']));
+    }
+
+    public function testViewOnlyAccessChangesStatusAndRoomButNotVisitTypeOrProvider(): void
+    {
+        $store = new FakeFlowBoardStore(FakeFlowBoardStore::appointmentOn('2026-11-30'));
+
+        $this->assertSame([200, ['saved' => true]], self::respond($store, ['eid' => '768', 'room' => '2'], canChangeDetails: false));
+        $this->assertSame([403, ['saved' => false, 'reason' => 'access']], self::respond($store, ['eid' => '768', 'category' => '9'], canChangeDetails: false));
+        $this->assertSame([403, ['saved' => false, 'reason' => 'access']], self::respond($store, ['eid' => '768', 'provider' => '8'], canChangeDetails: false));
+        $this->assertSame([], $store->savedDetails);
+    }
+
+    public function testASaveTheTrackerRefusesIsAConflict(): void
+    {
+        $store = new FakeFlowBoardStore(FakeFlowBoardStore::appointmentOn('2026-11-30'), refuseSave: true);
+
+        $this->assertSame([409, ['saved' => false, 'reason' => 'refused']], self::respond($store, ['eid' => '768', 'room' => '2']));
     }
 }

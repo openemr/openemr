@@ -41,4 +41,16 @@ class FlowBoardFiltersTest extends TestCase
     {
         $this->assertSame($expected, FlowBoardFilters::patientIdLength($longestId));
     }
+
+    public function testTheProviderMenuStartsAtTheUsersOwnProvider(): void
+    {
+        $this->assertSame('7', FlowBoardFilters::provider(null, '7'));
+        $this->assertSame('', FlowBoardFilters::provider(null, ''));
+    }
+
+    public function testAPostedProviderWinsEvenWhenItIsAllProviders(): void
+    {
+        $this->assertSame('', FlowBoardFilters::provider('', '7'));
+        $this->assertSame('8', FlowBoardFilters::provider('8', '7'));
+    }
 }

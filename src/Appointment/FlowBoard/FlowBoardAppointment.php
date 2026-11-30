@@ -51,6 +51,29 @@ final readonly class FlowBoardAppointment
     }
 
     /**
+     * This appointment with the new visit type and provider that are not null.
+     */
+    public function withDetails(?int $categoryId, ?int $providerId): self
+    {
+        return new self(
+            $this->eventId,
+            $this->patientId,
+            $providerId ?? $this->providerId,
+            $this->date,
+            $this->startTime,
+            $this->repeating,
+            $this->status,
+            $this->room,
+            $categoryId ?? $this->categoryId,
+            $this->reason,
+            $this->facilityId,
+            $this->billingFacilityId,
+            $this->visitList,
+            $this->providerGroup,
+        );
+    }
+
+    /**
      * An openemr_postcalendar_events row, or null when it is not a patient appointment with a
      * readable date and time.
      *
