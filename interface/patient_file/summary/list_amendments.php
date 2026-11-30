@@ -126,6 +126,7 @@ echo "<title>" . xlt('Amendment List') . "</title>";
                     <div class="btn-group">
                         <a href="javascript:AddAmendment();" class="btn btn-primary btn-add"><?php echo xlt("Add"); ?></a>
                         <a href="javascript:ListAmendments();" class="btn btn-primary"><?php echo xlt("List"); ?></a>
+                        <a href="demographics.php?page=notes" class="btn btn-secondary" onclick="top.restoreSession()"><?php echo xlt("Back"); ?></a>
                     </div>
                     <p class="text-danger">
                         <?php echo xlt("No amendment requests available"); ?>
