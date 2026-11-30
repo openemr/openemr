@@ -321,7 +321,7 @@ function restoreSession() {
             <div class="btn-group">
                     <a href="pnotes_full_add.php?<?php echo $urlparms; ?>" class="btn btn-primary btn-add note_modal" onclick='return top.restoreSession()'><?php echo xlt('Add'); ?></a>
                     <?php if (!$orderid) { ?>
-                        <a href="demographics.php" class="btn btn-secondary btn-back" onclick="top.restoreSession()"><?php echo xlt('Back to Patient'); ?></a>
+                        <a href="patient_notes.php" class="btn btn-secondary btn-back" onclick="top.restoreSession()"><?php echo xlt('Back to Patient'); ?></a>
                     <?php } ?>
                     <a href="pnotes_full.php?<?php echo $urlparms; ?>&<?php echo $activity_string_html;?>" class="btn btn-secondary btn-update" id='Submit' onclick='return top.restoreSession()'><?php echo xlt('Refresh'); ?></a>
                     <a href="#" class="change_activity btn btn-secondary btn"><?php echo xlt('Update Active'); ?></a>

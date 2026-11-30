@@ -1,0 +1,156 @@
+<?php
+
+/**
+ * Wires the patient's Demographics and Notes pages.
+ *
+ * The session, ACL, globals and legacy page helpers are read here, so the controllers take
+ * typed values. Each method backs one entry script in interface/patient_file/summary/:
+ * patient_demographics.php and patient_notes.php.
+ *
+ * Both pages ask for what the Dashboard asks for: a patient in the session, patients/demo,
+ * and no veto from a PatientDemographics ViewEvent listener.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    David Eschelbacher <psoas@tampabay.rr.com>
+ * @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Controllers\Interface\PatientFile\Summary;
+
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Session\PatientSessionUtil;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Events\PatientDemographics\ViewEvent;
+use OpenEMR\Menu\PatientMenuRole;
+use OpenEMR\OeUI\OemrUI;
+use Symfony\Component\HttpFoundation\Response;
+
+final class PatientSummaryEntryPoint
+{
+    /**
+     * The Demographics page.
+     */
+    public function demographics(): Response
+    {
+        $title = xl('Demographics');
+        $pid = PatientSessionUtil::getPid();
+        $denied = self::refusal($pid, $title);
+        if ($denied !== null) {
+            return $denied;
+        }
+
+        $globals = OEGlobalsBag::getInstance();
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+
+        return (new DemographicsPageController(
+            ServiceContainer::getTwig(),
+            self::chrome('core.patient_demographics', $title, 'demographics'),
+            $pid,
+            $globals->getKernel()->getEventDispatcher(),
+            CurrentRequest::get(),
+            $globals,
+            AclMain::aclCheckCore(...),
+            AclMain::aclCheckCore('admin', 'super'),
+            $globals->getBoolean('right_justify_labels_demographics') && $session->get('language_direction') === 'ltr',
+            CsrfUtils::collectCsrfToken(session: $session),
+            self::captured(static function () use ($globals): void {
+                require $globals->getSrcDir() . '/options.js.php';
+            }),
+        ))->render();
+    }
+
+    /**
+     * The Notes page.
+     */
+    public function notes(): Response
+    {
+        $title = xl('Notes');
+        $pid = PatientSessionUtil::getPid();
+        $denied = self::refusal($pid, $title);
+        if ($denied !== null) {
+            return $denied;
+        }
+
+        $globals = OEGlobalsBag::getInstance();
+
+        return (new NotesPageController(
+            ServiceContainer::getTwig(),
+            self::chrome('core.patient_notes', $title, 'notes'),
+            $pid,
+            $globals->getKernel()->getEventDispatcher(),
+            $globals,
+            AclMain::aclCheckCore(...),
+            CsrfUtils::collectCsrfToken(session: SessionWrapperFactory::getInstance()->getActiveSession()),
+        ))->render();
+    }
+
+    /**
+     * The refusal for a request without a patient, without patients/demo, or that a
+     * ViewEvent listener turns down; null when the page may be shown.
+     */
+    private static function refusal(int $pid, string $title): ?Response
+    {
+        if ($pid < 1) {
+            return AccessDeniedHelper::createDeniedResponse('No patient selected.', $title);
+        }
+        if (!AclMain::aclCheckCore('patients', 'demo')) {
+            return AccessDeniedHelper::createDeniedResponse('ACL check failed for patient demographics.', $title);
+        }
+        $viewEvent = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()
+            ->dispatch(new ViewEvent($pid), ViewEvent::EVENT_HANDLE);
+        if (!$viewEvent->authorized()) {
+            return AccessDeniedHelper::createDeniedResponse('Patient view refused by a ViewEvent listener.', $title);
+        }
+
+        return null;
+    }
+
+    /**
+     * The OemrUI container class and below-container script, and the patient menu with the
+     * OemrUI heading controls at its end. The menu names the section, so the title is only
+     * a screen-reader heading. The pages share the Dashboard's expand setting, so the width
+     * stays the same when moving between them.
+     */
+    private static function chrome(string $pageId, string $title, string $menuId): PatientPageChrome
+    {
+        $layout = new OemrUI([
+            'page_id' => $pageId,
+            'heading_title' => $title,
+            'include_patient_name' => true,
+            'expandable' => true,
+            'expandable_files' => ['demographics_xpd'],
+            'action' => '',
+            'action_title' => '',
+            'action_href' => '',
+            'show_help_icon' => false,
+            'help_file_name' => '',
+        ]);
+
+        return new PatientPageChrome(
+            $layout->oeContainer(),
+            self::captured(static fn() => (new PatientMenuRole())->displayHorizNavBarMenu($layout->tabRowControls(), $menuId, $layout->screenReaderHeading())),
+            self::captured($layout->oeBelowContainerDiv(...)),
+        );
+    }
+
+    /**
+     * What a helper echoes.
+     */
+    private static function captured(callable $echo): string
+    {
+        ob_start();
+        $echo();
+        $output = ob_get_clean();
+
+        return is_string($output) ? $output : '';
+    }
+}

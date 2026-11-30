@@ -1,0 +1,36 @@
+{#
+  Page styles shared by the patient's card pages: Dashboard, Demographics and Notes.
+  Moved unchanged from the Dashboard (demographics.php); the card restyle replaces them.
+
+  @package   OpenEMR
+  @link      https://www.open-emr.org
+  @author    David Eschelbacher <psoas@tampabay.rr.com>
+  @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+  @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+#}
+<style>
+  /* Bad practice to override here, will get moved to base style theme */
+  .card {
+    box-shadow: 1px 1px 1px hsl(0 0% 0% / .2);
+    border-radius: 0;
+  }
+
+  :root {
+    --white: #fff;
+    --bg: hsl(0 0% 90%);
+  }
+
+  body {
+    background: var(--bg) !important;
+  }
+
+  section {
+    background: var(--white);
+    margin-top: .25em;
+    padding: .25em;
+  }
+
+  .section-header-dynamic {
+    border-bottom: none;
+  }
+</style>

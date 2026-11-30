@@ -315,6 +315,26 @@ class TwigTemplateRenderTest extends TestCase
             $fixtureDir . '/autologin-no-pin.html',
         ];
 
+        // ID Card / Photos card on the patient's Demographics page: a viewable image opens in
+        // a dialog, any other file gets a View button.
+        yield 'patient/card/photo image and other file' => [
+            'patient/card/photo.html.twig',
+            [
+                'title'              => 'ID Card / Photos',
+                'id'                 => 'photos_ps_expand',
+                'initiallyCollapsed' => false,
+                'auth'               => false,
+                'pid'                => 15,
+                'thumbnails'         => false,
+                'webroot'            => '',
+                'images'             => [
+                    ['docId' => 7, 'category' => 'Patient Photograph', 'name' => 'front.jpg', 'viewable' => true],
+                    ['docId' => 8, 'category' => 'Patient ID card', 'name' => 'card.pdf', 'viewable' => false],
+                ],
+            ],
+            $fixtureDir . '/patient-photo-card.html',
+        ];
+
         // Appointments card test cases - verify display flag behavior
         // When user lacks permission, demographics.php doesn't render the card at all.
         // These tests verify the template correctly handles the display flags.

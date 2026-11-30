@@ -98,7 +98,7 @@ if ($mode == "simple") {
             'expandable_files' => ['patient_reminders_patient_xpd'],//all file names need suffix _xpd
             'action' => "back",//conceal, reveal, search, reset, link or back
             'action_title' => "",
-            'action_href' => "../summary/demographics.php",//only for actions - reset, link or back
+            'action_href' => "../summary/patient_notes.php",//only for actions - reset, link or back
             'show_help_icon' => false,
             'help_file_name' => ""
         ];

@@ -1,18 +1,35 @@
+{#
+  The ID Card / Photos card on the patient's Demographics page.
+
+  images: [{docId, category, name, viewable}], newest first. A viewable image shows as a
+  picture that opens full size in a dialog; any other file gets a View button.
+  thumbnails: true when the site makes document thumbnails, so the picture is not resized.
+
+  @package   OpenEMR
+  @link      https://www.open-emr.org
+  @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+#}
 {% extends "patient/card/card_base.html.twig" %}
 
 {% block content %}
-{% if patientIDCategoryID %}
-
-    {% for p in photos %}
-        {{ imageWidget(p, patientPhotoCategoryName)}}
-    {% endfor %}
-
-{% endif %}
-{% if idCardDocID %}
-
-    {% for p in idCardDocID %}
-        {{ imageWidget(p, patientIDCategoryID)}}
-    {% endfor %}
-
-{% endif %}
+{% for image in images %}
+    {% set retrieveUrl = webroot ~ '/controller.php?document&retrieve&patient_id=' ~ (pid|url_encode) ~ '&document_id=' ~ (image.docId|url_encode) %}
+    <table>
+        <tr>
+        {% if image.viewable %}
+            <td>
+                <a href="{{ (retrieveUrl ~ '&as_file=false&original_file=true&disable_exit=false&show_original=true')|attr }}" onclick="top.restoreSession();" class="image_modal">
+                    <img src="{{ (retrieveUrl ~ '&as_file=false')|attr }}"{% if not thumbnails %} width="100"{% endif %} alt="{{ (image.category ~ ':' ~ image.name)|attr }}">
+                </a>
+            </td>
+            <td class="align-middle">{{ image.category|text }}<br>&nbsp;{{ image.name|text }}</td>
+        {% else %}
+            <td>
+                <a href="{{ retrieveUrl|attr }}" onclick="top.restoreSession()" class="btn btn-primary btn-sm">{{ "View"|xlt }}</a>
+                &nbsp;<span>{{ (image.category ~ ' - ' ~ image.name)|text }}</span>
+            </td>
+        {% endif %}
+        </tr>
+    </table>
+{% endfor %}
 {% endblock %}

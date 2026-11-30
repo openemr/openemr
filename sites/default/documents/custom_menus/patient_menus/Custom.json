@@ -10,6 +10,28 @@
         "requirement": 0
     },
     {
+        "label": "Demographics",
+        "menu_id": "demographics",
+        "target": "main",
+        "on_click": "top.restoreSession()",
+        "url": "interface/patient_file/summary/patient_demographics.php",
+        "pid": "false",
+        "children": [],
+        "requirement": 0,
+        "acl_req": ["patients", "demo"]
+    },
+    {
+        "label": "Notes",
+        "menu_id": "notes",
+        "target": "main",
+        "on_click": "top.restoreSession()",
+        "url": "interface/patient_file/summary/patient_notes.php",
+        "pid": "false",
+        "children": [],
+        "requirement": 0,
+        "acl_req": ["patients", "demo"]
+    },
+    {
         "label": "History",
         "menu_id": "history",
         "target": "main",
