@@ -179,7 +179,7 @@ final class PatientSummaryEntryPoint
     private static function demographicsRecords(int $pid): DemographicsRecords
     {
         $patient = getPatientData($pid, "*, DATE_FORMAT(DOB,'%Y-%m-%d') as DOB_YMD");
-        $primaryInsurance = getInsuranceData(
+        $insuranceRow = getInsuranceData(
             $pid,
             'primary',
             "copay,
@@ -187,8 +187,9 @@ final class PatientSummaryEntryPoint
             DATE_FORMAT(`date`,'%Y-%m-%d') as effdate,
             DATE_FORMAT(`date_end`,'%Y-%m-%d') as effdate_end"
         );
+        $primaryInsurance = is_array($insuranceRow) ? $insuranceRow : false;
         $insuranceCompany = '';
-        $provider = is_array($primaryInsurance) ? ($primaryInsurance['provider'] ?? null) : null;
+        $provider = $primaryInsurance !== false ? ($primaryInsurance['provider'] ?? null) : null;
         if (is_scalar($provider) && $provider !== '' && $provider !== '0' && $provider !== 0) {
             // The provider, in case there is an insurance record with no company assigned.
             $company = getInsuranceProvider($provider);

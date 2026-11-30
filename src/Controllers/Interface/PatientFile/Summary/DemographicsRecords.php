@@ -19,13 +19,14 @@ final readonly class DemographicsRecords
     /**
      * @param array<mixed> $patient the patient_data row, with DOB_YMD
      * @param array<mixed>|false $employer the most recent employer_data row
-     * @param mixed $primaryInsurance the primary insurance_data row (copay, provider, effdate, effdate_end)
+     * @param array<mixed>|false $primaryInsurance the primary insurance_data row (copay, provider, effdate,
+     *        effdate_end), false when the patient has none
      * @param string $insuranceCompany the primary insurance company's name, '' when none
      */
     public function __construct(
         public array $patient,
         public array|false $employer,
-        public mixed $primaryInsurance,
+        public array|false $primaryInsurance,
         public string $insuranceCompany,
     ) {
     }
