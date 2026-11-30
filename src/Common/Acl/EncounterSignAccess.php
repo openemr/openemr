@@ -28,8 +28,7 @@ final class EncounterSignAccess
      * @param mixed $creator      forms.user of the encounter's newpatient row (a username)
      * @param mixed $providerId   form_encounter.provider_id
      * @param mixed $supervisorId form_encounter.supervisor_id (0 or null when there is none)
-     * @param mixed $authUser     the signed-in username
-     * @param mixed $authUserId   the signed-in user's id
+     * @param SigningUser $user   the signed-in user
      */
     public static function allows(
         bool $hasAuthAny,
@@ -38,8 +37,7 @@ final class EncounterSignAccess
         mixed $creator,
         mixed $providerId,
         mixed $supervisorId,
-        mixed $authUser,
-        mixed $authUserId
+        SigningUser $user
     ): bool {
         if ($hasAuthAny) {
             return true;
@@ -50,13 +48,12 @@ final class EncounterSignAccess
         if (filter_var($encounterId, FILTER_VALIDATE_INT) === false) {
             return false;
         }
-        if (is_string($creator) && $creator !== '' && $creator === $authUser) {
+        if (is_string($creator) && $creator !== '' && $creator === $user->username) {
             return true;
         }
-        $userId = filter_var($authUserId, FILTER_VALIDATE_INT);
         foreach ([$providerId, $supervisorId] as $candidate) {
             $id = filter_var($candidate, FILTER_VALIDATE_INT);
-            if ($id !== false && $id > 0 && $id === $userId) {
+            if ($id !== false && $id > 0 && $id === $user->id) {
                 return true;
             }
         }

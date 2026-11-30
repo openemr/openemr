@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Common\Acl;
 
 use OpenEMR\Common\Acl\EncounterSignAccess;
+use OpenEMR\Common\Acl\SigningUser;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -61,7 +62,7 @@ class EncounterSignAccessTest extends TestCase
     ): void {
         $this->assertSame(
             $expected,
-            EncounterSignAccess::allows($authAny, $authOwn, $encounterId, $creator, $providerId, $supervisorId, $authUser, $authUserId)
+            EncounterSignAccess::allows($authAny, $authOwn, $encounterId, $creator, $providerId, $supervisorId, SigningUser::fromSession($authUser, $authUserId))
         );
     }
 }

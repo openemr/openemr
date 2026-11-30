@@ -23,6 +23,7 @@ require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/En
 
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Acl\EncounterSignAccess;
+use OpenEMR\Common\Acl\SigningUser;
 use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -189,8 +190,7 @@ class Encounter_Controller extends Abstract_Controller
             $creator,
             $provider,
             $supervisor,
-            $session->get('authUser'),
-            $session->get('authUserID')
+            SigningUser::fromSession($session->get('authUser'), $session->get('authUserID'))
         );
     }
 }
