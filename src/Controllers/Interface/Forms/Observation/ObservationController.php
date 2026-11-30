@@ -406,8 +406,8 @@ class ObservationController
                 }
             }
             // The raw value is judged, not a cast of it: the database would match '99junk' to row
-            // 99. Only empty or zero (a new one) or a whole number it owns is accepted, and the
-            // save gets that number.
+            // 99. Only empty or zero (a new one) or a positive whole number it owns is accepted,
+            // and the save gets that number.
             $checkedObservations = [];
             foreach ($submittedObservations as $submitted) {
                 if (!is_array($submitted)) {
@@ -417,7 +417,7 @@ class ObservationController
                 $isNew = $submittedId === null || $submittedId === '' || $submittedId === 0 || $submittedId === '0';
                 $subId = match (true) {
                     $isNew => 0,
-                    is_int($submittedId) => $submittedId,
+                    is_int($submittedId) && $submittedId > 0 => $submittedId,
                     is_string($submittedId) && ctype_digit($submittedId) => (int) $submittedId,
                     default => null,
                 };

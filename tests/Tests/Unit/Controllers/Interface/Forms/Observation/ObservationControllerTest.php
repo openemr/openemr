@@ -664,6 +664,42 @@ class ObservationControllerTest extends TestCase
     }
 
     /**
+     * A negative id is refused when it arrives as an integer.
+     */
+    public function testProcessEnhancedFormSaveRefusesANegativeIntegerSubObservationId(): void
+    {
+        $this->expectNegativeSubObservationIdRefused(-1);
+    }
+
+    /**
+     * A negative id is refused when it arrives as text.
+     */
+    public function testProcessEnhancedFormSaveRefusesANegativeTextSubObservationId(): void
+    {
+        $this->expectNegativeSubObservationIdRefused('-1');
+    }
+
+    private function expectNegativeSubObservationIdRefused(int|string $negative): void
+    {
+        $this->mockObservationService->method('holdsRecordedObservations')->with(6, 123)->willReturn(false);
+        $this->mockObservationService->method('isRecordedObservation')->with(50, 123)->willReturn(false);
+        $this->mockObservationService->method('getObservationById')->with(50, 123)
+            ->willReturn(['id' => 50, 'form_id' => '6', 'pid' => 123, 'encounter' => 456, 'sub_observations' => []]);
+        $this->mockObservationService->method('getSubObservations')->with(50)->willReturn([['id' => '51', 'form_id' => '6']]);
+        $this->mockObservationService->expects($this->never())->method('saveObservation');
+
+        $this->expectExceptionMessage('A submitted sub-observation is not part of this observation.');
+        $this->controller->processEnhancedFormSave(6, [
+            'observation_id' => 50,
+            'code' => 'TEST001',
+            'date' => '2024-01-01 10:00',
+            'ob_type' => 'survey',
+            'sub_ob_value' => ['7'],
+            'sub_observation_id' => [$negative],
+        ]);
+    }
+
+    /**
      * An observation's own sub-observation, and a new one with an empty id, reach the save as
      * whole numbers.
      */
