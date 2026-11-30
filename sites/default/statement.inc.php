@@ -284,14 +284,7 @@ function create_HTML_statement($stmt)
         $out .= "\n";
         $out .= sprintf("_______________________ %s _______________________\n", $label_pgbrk);
         $out .= "\n";
-        if ($windowed) {
-        $headingWidth = max(1, StatementEnvelope::textPageColumns() - 20);
-        $out .= sprintf('%-10s  ', $label_visit)
-            . StatementEnvelope::fitColumns($label_desc, $headingWidth)
-            . sprintf('%8s', $label_amt) . "\n";
-    } else {
         $out .= sprintf("%-11s %-46s %s\n", $label_visit, $label_desc, $label_amt);
-    }
     }
 
     // This must be set to the number of lines generated above.
@@ -827,7 +820,16 @@ function create_statement($stmt): string
     $out .= "\n";
     $out .= sprintf("_______________________ %s _______________________\n", $label_pgbrk);
     $out .= "\n";
-    $out .= sprintf("%-11s %-46s %s\n", $label_visit, $label_desc, $label_amt);
+    if ($windowed) {
+        $out .= StatementEnvelope::textChargeHeading(
+            $label_visit,
+            $label_desc,
+            $label_amt,
+            StatementEnvelope::textPageColumns()
+        ) . "\n";
+    } else {
+        $out .= sprintf("%-11s %-46s %s\n", $label_visit, $label_desc, $label_amt);
+    }
     $out .= "\n";
 
     // Aging covers every charge. Stopping at the page break must not drop a later one.
@@ -1036,7 +1038,9 @@ function create_statement($stmt): string
         }
     }
     if ($windowed) {
-        $room = $pageLines > 0 ? $padTo : count($windowedLines);
+        $room = $pageLines > 0
+            ? StatementEnvelope::textDetailRoom($padTo, $count)
+            : count($windowedLines);
         $show = count($windowedLines);
         if ($pageLines > 0 && $show > $room) {
             $omitted = true;
