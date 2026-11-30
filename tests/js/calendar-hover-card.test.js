@@ -1449,6 +1449,7 @@ describe('After the calendar redraws', () => {
 function pointer(type, target, pointerType, at) {
     const event = new MouseEvent(type, Object.assign({ bubbles: true, cancelable: true, clientX: 50, clientY: 60 }, at || {}));
     Object.defineProperty(event, 'pointerType', { value: pointerType });
+    Object.defineProperty(event, 'pointerId', { value: pointerType === 'mouse' ? 1 : 2 });
     target.dispatchEvent(event);
 }
 
@@ -1520,6 +1521,22 @@ describe('Touch', () => {
         pointer('pointercancel', appt, 'touch');
         pointer('pointerup', appt, 'touch');
         expect(card.hidden).toBe(true);
+    });
+
+    test('a finger that moves away and comes back before lifting is not a tap', () => {
+        const { card } = setUp();
+        const appt = document.getElementById('appt');
+        pointer('pointerdown', appt, 'pen');
+        pointer('pointermove', appt, 'pen', { clientX: 100, clientY: 60 });
+        pointer('pointermove', appt, 'pen', { clientX: 50, clientY: 60 });
+        pointer('pointerup', appt, 'pen');
+        expect(card.hidden).toBe(true);
+
+        // A finger that stays within the tap's reach still taps.
+        pointer('pointerdown', appt, 'touch');
+        pointer('pointermove', appt, 'touch', { clientX: 55, clientY: 64 });
+        pointer('pointerup', appt, 'touch', { clientX: 55, clientY: 64 });
+        expect(card.hidden).toBe(false);
     });
 
     test('the box stays open, with no hover timer, until something else is tapped', () => {

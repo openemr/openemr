@@ -576,7 +576,7 @@ function pcSetUpHoverCards(root, config) {
     var byPointer = false;  // the box was last used with the pointer, not the keyboard
     var pointerIn = false;  // the pointer is on the box or its element
     var touch = false;      // the last pointer used was a finger or a pen, which has no hover
-    var tap = null;         // a finger down on an element with a box: {element, x, y}
+    var tap = null;         // a finger down on an element with a box: {element, x, y, id}
     var swallow = null;     // the element a tap just opened the box of: its click is held back
 
     var clearTimers = function () {
@@ -1364,7 +1364,7 @@ function pcSetUpHoverCards(root, config) {
         }
         var element = hoverTarget(e.target);
         if (element && !(e.target.closest && e.target.closest('.visit-list-add'))) {
-            tap = {element: element, x: e.clientX, y: e.clientY};
+            tap = {element: element, x: e.clientX, y: e.clientY, id: e.pointerId};
         }
     }, true);
     doc.addEventListener('pointercancel', function () {
@@ -1397,7 +1397,13 @@ function pcSetUpHoverCards(root, config) {
         }
     };
     doc.addEventListener('pointerover', mouseBack, true);
-    doc.addEventListener('pointermove', mouseBack, true);
+    doc.addEventListener('pointermove', function (e) {
+        mouseBack(e);
+        // A finger that went further than a tap allows is not tapping, even if it comes back.
+        if (tap && e.pointerId === tap.id && (Math.abs(e.clientX - tap.x) > 10 || Math.abs(e.clientY - tap.y) > 10)) {
+            tap = null;
+        }
+    }, true);
     doc.addEventListener('keydown', function () {
         touch = false;
     }, true);
