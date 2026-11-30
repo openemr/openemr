@@ -1598,7 +1598,8 @@ class AuthorizationController implements LoggerAwareInterface
             );
         }
         // Both consent-form controls carry the form's CSRF token; check it before acting on either.
-        $csrfToken = $request->request->get('csrf_token_form');
+        // Read through all() so an array value is rejected here instead of InputBag::get() throwing.
+        $csrfToken = $request->request->all()['csrf_token_form'] ?? null;
         if (!is_string($csrfToken) || !CsrfUtils::verifyCsrfToken($csrfToken, $this->session, 'oauth2')) {
             CsrfUtils::csrfViolation(toScreen: false);
             return $this->rejectConsentSubmission();

@@ -19,6 +19,8 @@
  *   - a deny submission with a bad CSRF token (rejected, no redirect)
  *   - a proceed submission with a bad CSRF token (rejected before any
  *     code is issued, no redirect)
+ *   - a csrf_token_form sent as an array (rejected the same way, and
+ *     the authorization request is spent)
  *   - a submission carrying neither proceed nor deny (rejected, no
  *     code; only the Authorize control issues one)
  *   - a consent POST that carries scope keys the client did not ask
@@ -406,6 +408,47 @@ class ConsentUxEdgeCasesTest extends TestCase
 
         self::assertSame(400, $resp->getStatusCode(), 'Body: ' . (string) $resp->getBody());
         self::assertSame('', $resp->getHeaderLine('Location'), 'A rejected proceed must not redirect');
+    }
+
+    /**
+     * A csrf_token_form sent as an array is rejected the same way as a
+     * wrong token: 400, no redirect, and the authorization request is
+     * spent, so a correct proceed POST afterwards gets no code.
+     */
+    #[Test]
+    public function testArrayCsrfTokenIsRejectedAndEndsRequest(): void
+    {
+        $prep = AuthCodeFlow::renderConsentPageForUserRole(
+            $this->baseUrl,
+            'ConsentUxEdgeCases-arraycsrf-' . bin2hex(random_bytes(3)),
+            'openid user/Patient.read',
+        );
+        $this->clientsToRemove[] = $prep['client_id'];
+        $actionUrl = $this->resolveActionUrl($this->baseUrl, $prep['consent_action']);
+
+        $resp = $prep['http']->post($actionUrl, [
+            'form_params' => [
+                'csrf_token_form' => [$prep['consent_csrf']],
+                'proceed' => '1',
+            ],
+            'allow_redirects' => false,
+        ]);
+        self::assertSame(400, $resp->getStatusCode(), 'Body: ' . (string) $resp->getBody());
+        self::assertSame('', $resp->getHeaderLine('Location'), 'A rejected submission must not redirect');
+
+        $retry = $prep['http']->post($actionUrl, [
+            'form_params' => [
+                'csrf_token_form' => $prep['consent_csrf'],
+                'proceed' => '1',
+                'scope' => ['openid' => 'openid', 'user/Patient.read' => 'user/Patient.read'],
+            ],
+            'allow_redirects' => false,
+        ]);
+        self::assertStringNotContainsString(
+            'code=',
+            $retry->getHeaderLine('Location'),
+            'The authorization request must be spent after a rejected submission. Status: ' . $retry->getStatusCode()
+        );
     }
 
     /**
