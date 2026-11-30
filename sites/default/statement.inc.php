@@ -284,7 +284,14 @@ function create_HTML_statement($stmt)
         $out .= "\n";
         $out .= sprintf("_______________________ %s _______________________\n", $label_pgbrk);
         $out .= "\n";
+        if ($windowed) {
+        $headingWidth = max(1, StatementEnvelope::textPageColumns() - 20);
+        $out .= sprintf('%-10s  ', $label_visit)
+            . StatementEnvelope::fitColumns($label_desc, $headingWidth)
+            . sprintf('%8s', $label_amt) . "\n";
+    } else {
         $out .= sprintf("%-11s %-46s %s\n", $label_visit, $label_desc, $label_amt);
+    }
     }
 
     // This must be set to the number of lines generated above.
@@ -972,6 +979,7 @@ function create_statement($stmt): string
     // A windowed sheet keeps the footer on this page. Charges that do not
     // fit are named once and are not moved onto a second sheet.
     $omitted = false;
+    $windowedLines = [];
     foreach ($chargeLines as $line) {
         if (!is_array($line)) {
             continue;
@@ -1013,28 +1021,35 @@ function create_statement($stmt): string
                 $desc = $description;
             }
 
-            if ($windowed && $pageLines > 0 && $count >= $padTo) {
-                $omitted = true;
-                break 2;
-            }
             $descWidth = 45;
             if ($windowed) {
                 $descWidth = max(1, StatementEnvelope::textPageColumns() - 20);
                 $descText = is_scalar($desc) ? (string) $desc : '';
-                $out .= sprintf('%-10s  ', oeFormatShortDate($dos))
+                $windowedLines[] = sprintf('%-10s  ', oeFormatShortDate($dos))
                     . StatementEnvelope::fitColumns($descText, $descWidth)
                     . sprintf('%8s', $amount) . "\n";
             } else {
                 $out .= sprintf("%-10s  %-" . $descWidth . "s%8s\n", oeFormatShortDate($dos), $desc, $amount);
+                ++$count;
             }
             $dos = '';
-            ++$count;
         }
     }
-
-    if ($omitted && $count < $padTo) {
-        $out .= xl('Further charges are not on this page.') . "\n";
-        ++$count;
+    if ($windowed) {
+        $room = $pageLines > 0 ? $padTo : count($windowedLines);
+        $show = count($windowedLines);
+        if ($pageLines > 0 && $show > $room) {
+            $omitted = true;
+            $show = max(0, $room - 1);
+        }
+        for ($shown = 0; $shown < $show; ++$shown) {
+            $out .= $windowedLines[$shown];
+            ++$count;
+        }
+        if ($omitted) {
+            $out .= xl('Further charges are not on this page.') . "\n";
+            ++$count;
+        }
     }
 
     while ($count < $padTo) {
