@@ -108,14 +108,14 @@ class FacilityValidator extends BaseValidator
                 $context->optional('website')->lengthBetween(1, 255);
                 $context->optional('email')->lengthBetween(1, 255);
                 $context->optional('color')->lengthBetween(1, 7);
-                $context->optional('service_location')->numeric()->between(0, 1);
-                $context->optional('billing_location')->numeric()->between(0, 1);
-                $context->optional('accepts_assignment')->numeric()->between(0, 1);
+                $context->optional('service_location')->integer()->between(0, 1);
+                $context->optional('billing_location')->integer()->between(0, 1);
+                $context->optional('accepts_assignment')->integer()->between(0, 1);
                 $context->optional('pos_code')->integer()->between(-128, 127);
                 $context->optional('domain_identifier')->regex('/^[A-Za-z0-9]{1,60}$/');
                 $context->optional('attn')->lengthBetween(1, 65);
                 $context->optional('tax_id_type')->inArray(['EI', 'SY']);
-                $context->optional('primary_business_entity')->numeric()->between(0, 1);
+                $context->optional('primary_business_entity')->integer()->between(0, 1);
                 $context->optional('facility_npi')->numeric()->lengthBetween(10, 15);
                 $context->optional('facility_taxonomy')->lengthBetween(1, 15);
                 $context->optional('facility_code')->lengthBetween(1, 31);
@@ -128,7 +128,7 @@ class FacilityValidator extends BaseValidator
                 $context->optional('iban')->lengthBetween(1, 50);
                 // info has no length constraint; kept optional with no rule.
                 $context->optional('info');
-                $context->optional('inactive')->numeric()->between(0, 1);
+                $context->optional('inactive')->integer()->between(0, 1);
                 $context->optional('organization_type')->lengthBetween(1, 50);
                 $context->optional('mammography_cert_number')->lengthBetween(1, 30);
             }
