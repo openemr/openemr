@@ -218,11 +218,9 @@ final readonly class StatementEnvelope
         if ($g === null) {
             return ['text' => '', 'lines' => 0];
         }
-        $cpi = 10.0;
         $lpi = 6.0;
-        $inset = self::WINDOW_INSET_IN;
-        $returnPad = str_repeat(' ', max(0, (int) round(($g['return']['left'] + $inset) * $cpi)));
-        $toPad = str_repeat(' ', max(0, (int) round(($g['to']['left'] + $inset) * $cpi)));
+        $returnPad = self::textWindowPad($g['return']['left']);
+        $toPad = self::textWindowPad($g['to']['left']);
         $returnLines = [$remitName];
         foreach (preg_split("/\n/", $remitStreet) ?: [] as $ln) {
             $ln = trim($ln);
@@ -235,19 +233,19 @@ final readonly class StatementEnvelope
         }
         $returnFitted = self::fitTextWindow(
             $returnLines,
-            $g['return']['w'] - 2.0 * $inset,
-            $g['return']['h'] - 2.0 * $inset
+            self::textWindowColumns($g['return']),
+            self::textRowsInWindow($g['return']['top'], $g['return']['h'])
         );
         $toFitted = self::fitTextWindow(
             $toLines,
-            $g['to']['w'] - 2.0 * $inset,
-            $g['to']['h'] - 2.0 * $inset
+            self::textWindowColumns($g['to']),
+            self::textRowsInWindow($g['to']['top'], $g['to']['h'])
         );
-        $out = self::padTextToLine('', (int) ceil(($g['return']['top'] + $inset) * $lpi));
+        $out = self::padTextToLine('', self::textWindowStartLine($g['return']['top']));
         foreach ($returnFitted as $ln) {
             $out .= $returnPad . $ln . "\n";
         }
-        $out = self::padTextToLine($out, (int) ceil(($g['to']['top'] + $inset) * $lpi));
+        $out = self::padTextToLine($out, self::textWindowStartLine($g['to']['top']));
         foreach ($toFitted as $ln) {
             if ($ln !== '') {
                 $out .= $toPad . $ln . "\n";
@@ -297,9 +295,8 @@ final readonly class StatementEnvelope
     }
 
     /**
-     * The text statement is Courier at 6 lines per inch. After the inset, the
-     * recipient window has to hold one of those rows. HTML still uses the
-     * shared 8-point check.
+     * The recipient window has a text row whose baseline stays inside the glass.
+     * HTML still uses the shared 8-point check.
      */
     public function textWindowFits(): bool
     {
@@ -307,9 +304,7 @@ final readonly class StatementEnvelope
         if ($g === null) {
             return false;
         }
-        $inner = $g['to']['h'] - (2.0 * self::WINDOW_INSET_IN);
-
-        return $inner + 1e-9 >= (1.0 / 6.0);
+        return self::textRowsInWindow($g['to']['top'], $g['to']['h']) >= 1;
     }
 
     /**
@@ -694,14 +689,14 @@ body { margin: 0; padding: 0; }
      */
     public static function unitFromText(string $text): ?string
     {
-        if (str_contains($text, '"')) {
+        $s = strtolower(trim($text));
+        if (str_ends_with($s, '"')) {
             return 'in';
         }
-        $s = strtolower($text);
-        if (preg_match('/\bcm\b|centimet/', $s) === 1) {
+        if (preg_match('/(?:centimeters|centimetres|centimeter|centimetre|cm)\.?$/', $s) === 1) {
             return 'cm';
         }
-        if (preg_match('/\bin\b|inch/', $s) === 1) {
+        if (preg_match('/(?:inches|inch|in)\.?$/', $s) === 1) {
             return 'in';
         }
         return null;
@@ -791,8 +786,14 @@ body { margin: 0; padding: 0; }
             return null;
         }
         $s = strtolower(trim($value));
-        $s = str_replace(['centimeters', 'centimetres', 'centimeter', 'centimetre', 'inches', 'inch', '"'], '', $s);
-        $s = preg_replace('/\b(in|cm)\.?\b/', '', $s) ?? $s;
+        $s = preg_replace(
+            '/(?:centimeters|centimetres|centimeter|centimetre|inches|inch|cm|in)\.?$/',
+            '',
+            $s
+        ) ?? $s;
+        if (str_ends_with($s, '"')) {
+            $s = substr($s, 0, -1);
+        }
         $s = trim(preg_replace('/\s+/', ' ', $s) ?? $s);
         if ($s === '') {
             return null;
@@ -925,15 +926,65 @@ body { margin: 0; padding: 0; }
     }
 
     /**
-     * Wrap and clip monospace lines at 10 cpi / 6 lpi. Prefer the last line.
+     * First column at or after the left inset, at 10 characters per inch.
+     */
+    private static function textWindowStartColumn(float $left): int
+    {
+        return (int) ceil((($left + self::WINDOW_INSET_IN) * 10.0) - 1e-9);
+    }
+
+    private static function textWindowPad(float $left): string
+    {
+        return str_repeat(' ', max(0, self::textWindowStartColumn($left)));
+    }
+
+    /**
+     * Character capacity between the aligned start and the right inset.
+     *
+     * @param array{left: float, w: float} $box
+     */
+    private static function textWindowColumns(array $box): int
+    {
+        $start = self::textWindowStartColumn($box['left']);
+        $end = (int) floor((($box['left'] + $box['w'] - self::WINDOW_INSET_IN) * 10.0) + 1e-9);
+
+        return max(0, $end - $start);
+    }
+
+    /**
+     * First source line at or after the top inset, at 6 lines per inch.
+     */
+    private static function textWindowStartLine(float $top): int
+    {
+        return (int) ceil((($top + self::WINDOW_INSET_IN) * 6.0) - 1e-9);
+    }
+
+    /**
+     * Rows whose Cezpdf baseline stays inside the glass.
+     *
+     * The text PDF advances one line before it draws, so source line i
+     * is painted at (i + 1) / 6 inches. A row that starts on the grid and
+     * whose baseline has already passed the glass is not usable.
+     */
+    private static function textRowsInWindow(float $top, float $height): int
+    {
+        $start = self::textWindowStartLine($top);
+        $last = (int) floor((($top + $height) * 6.0) + 1e-9) - 1;
+        if ($last < $start) {
+            return 0;
+        }
+
+        return $last - $start + 1;
+    }
+
+    /**
+     * Wrap and clip monospace lines to the aligned window. Prefer the last line.
      *
      * @param list<string> $lines
      * @return list<string>
      */
-    private static function fitTextWindow(array $lines, float $widthIn, float $heightIn): array
+    private static function fitTextWindow(array $lines, int $maxChars, int $maxLines): array
     {
-        $maxChars = (int) floor(($widthIn * 10.0) + 1e-9);
-        $maxLines = (int) floor(($heightIn * 6.0) + 1e-9);
         if ($maxChars < 1 || $maxLines < 1) {
             return [];
         }
