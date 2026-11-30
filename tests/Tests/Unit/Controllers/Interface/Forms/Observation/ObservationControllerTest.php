@@ -594,6 +594,28 @@ class ObservationControllerTest extends TestCase
     }
 
     /**
+     * A sub-observation from elsewhere is not moved into a recorded form by naming its id.
+     */
+    public function testProcessEnhancedFormSaveRefusesAnotherObservationsSubObservationOnARecordedForm(): void
+    {
+        $this->mockObservationService->method('holdsRecordedObservations')->with(5, 123)->willReturn(true);
+        $this->mockObservationService->method('getObservationById')->with(40, 123)
+            ->willReturn(['id' => 40, 'form_id' => 5, 'pid' => 123, 'encounter' => 456, 'sub_observations' => []]);
+        $this->mockObservationService->method('getSubObservations')->with(40)->willReturn([['id' => '41', 'form_id' => '5']]);
+        $this->mockObservationService->expects($this->never())->method('saveObservation');
+
+        $this->expectExceptionMessage('Observation form 5 holds observations recorded from a questionnaire; add this observation to a new form.');
+        $this->controller->processEnhancedFormSave(5, [
+            'observation_id' => 40,
+            'code' => 'TEST001',
+            'date' => '2024-01-01 10:00',
+            'ob_type' => 'survey',
+            'sub_ob_value' => ['7'],
+            'sub_observation_id' => [99],
+        ]);
+    }
+
+    /**
      * Editing a recorded observation and its own sub-observation is allowed.
      */
     public function testProcessEnhancedFormSaveEditsARecordedObservation(): void
@@ -601,6 +623,7 @@ class ObservationControllerTest extends TestCase
         $this->mockObservationService->method('holdsRecordedObservations')->with(5, 123)->willReturn(true);
         $existing = ['id' => 40, 'form_id' => '5', 'pid' => 123, 'encounter' => 456, 'sub_observations' => [['id' => 41]]];
         $this->mockObservationService->method('getObservationById')->with(40, 123)->willReturn($existing);
+        $this->mockObservationService->method('getSubObservations')->with(40)->willReturn([['id' => '41', 'form_id' => '5']]);
         $this->mockObservationService->expects($this->once())
             ->method('saveObservation')
             ->with($this->callback(function (array $observation): bool {

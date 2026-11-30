@@ -63,16 +63,24 @@ final readonly class QuestionnaireObservationExtraction
      */
     public function deleteQuestionnaireForm(int $formsId, string $deletedBy): void
     {
-        // Looked up before the transaction starts. Under REPEATABLE READ a plain read inside it
-        // would fix its snapshot before the response lock is held, and the writer's unlocked reads
-        // could then miss rows a recording committed while the delete waited for that lock. The
-        // form's response never changes, so reading it first is safe.
-        $response = $this->responseOfForm($formsId);
-        QueryUtils::inTransaction(function () use ($formsId, $deletedBy, $response): void {
-            // The response is locked first, the order a recording takes its locks in, so the two
-            // never deadlock; whichever gets the lock first finishes and the other sees its result.
-            if ($response !== null) {
-                $this->retract($response[0], $response[1], $deletedBy);
+        // The forms row's assessment and patient never change, so they are read before the
+        // transaction. Inside it, only locking reads run until the response is locked: under
+        // REPEATABLE READ a plain read would fix the snapshot early, and the writer's unlocked
+        // reads could then miss rows a recording committed while the delete waited for the lock.
+        $form = QueryUtils::querySingleRow(
+            "SELECT `form_id`, `pid` FROM `forms` WHERE `id` = ? AND `formdir` = 'questionnaire_assessments'",
+            [$formsId]
+        );
+        $assessmentId = is_array($form) ? self::int($form['form_id'] ?? null) : null;
+        $pid = is_array($form) ? self::int($form['pid'] ?? null) : null;
+        if ($assessmentId === null || $pid === null) {
+            return;
+        }
+        QueryUtils::inTransaction(function () use ($formsId, $deletedBy, $assessmentId, $pid): void {
+            $responseId = $this->lockAssessmentResponse($assessmentId, $pid);
+            $id = $responseId === null ? null : $this->idOf($responseId, $pid);
+            if ($id !== null) {
+                $this->retract($id, $pid, $deletedBy);
             }
             QueryUtils::sqlStatementThrowException(
                 "UPDATE `forms` SET `deleted` = 1 WHERE `id` = ? AND `formdir` = 'questionnaire_assessments'",
@@ -82,20 +90,31 @@ final readonly class QuestionnaireObservationExtraction
     }
 
     /**
-     * @return array{int, int}|null the questionnaire_response id and patient of the form's response
+     * Locks the response a Questionnaire Assessments form shows, for a delete or a filing of the
+     * form, and returns its response_id; null when the form shows none. Called inside the
+     * caller's transaction, before it locks the form's forms row.
+     *
+     * The assessment row is read under a shared lock first. A save that gives the form its first
+     * response writes that row, so either it commits first and its response is found here, or it
+     * waits until this transaction ends; its recording then sees the outcome. The response is
+     * locked next and the forms row last, the order a recording takes its locks in (response, then
+     * the forms rows it checks), so a delete, a filing and a recording never deadlock one another.
+     *
+     * @param int $assessmentId form_questionnaire_assessments.id
      */
-    private function responseOfForm(int $formsId): ?array
+    public function lockAssessmentResponse(int $assessmentId, int $pid): ?string
     {
-        $row = QueryUtils::querySingleRow(
-            'SELECT qr.`id`, qr.`patient_id` FROM `forms` AS f'
-            . ' JOIN `form_questionnaire_assessments` AS q ON q.`id` = f.`form_id`'
-            . ' JOIN `questionnaire_response` AS qr ON qr.`response_id` = q.`response_id` AND qr.`patient_id` = f.`pid`'
-            . " WHERE f.`id` = ? AND f.`formdir` = 'questionnaire_assessments'",
-            [$formsId]
-        );
-        $responseId = is_array($row) ? self::int($row['id'] ?? null) : null;
-        $pid = is_array($row) ? self::int($row['patient_id'] ?? null) : null;
-        return $responseId !== null && $pid !== null ? [$responseId, $pid] : null;
+        $responseId = self::text(QueryUtils::fetchSingleValue(
+            'SELECT `response_id` FROM `form_questionnaire_assessments` WHERE `id` = ? AND `pid` = ? LOCK IN SHARE MODE',
+            'response_id',
+            [$assessmentId, $pid]
+        ));
+        if ($responseId === '') {
+            return null;
+        }
+        $this->idOf($responseId, $pid);
+
+        return $responseId;
     }
 
     private function recordWith(int $responseId, int $pid, string $recordedBy, bool $retracting): int
