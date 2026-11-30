@@ -1,8 +1,9 @@
 {# A Flow Board row's Provider and Visit Type cells (headings in table_head.html.twig). Each
    value opens a menu of the providers or visit types it can change to (library/js/flowBoard.js).
    A repeating appointment's date has to be split off its series first, a Visit List patient
-   belongs to its provider's list, and an appointment with several providers is a set the
-   dialog keeps together, so those open the appointment dialog instead.
+   (pc_visit_list) belongs to its provider's list, and an appointment with several providers is
+   a set the dialog keeps alike, so those open the appointment dialog instead (for a Visit List
+   patient, only the provider).
 
    Without appointment write access (canChange false) the values are shown as text.
 
@@ -30,8 +31,9 @@
 <td class="detail text-left flb-cell" name="kiosk_hide">
     {% if not canChange %}
     {{ category.label|xlt }}
-    {% elseif repeating %}
-    <button type="button" class="flb-pick flb-appt" data-flb-eid="{{ eventId|attr }}" data-flb-date="{{ dateSquash|attr }}" title="{{ 'Repeating appointment: change it in the appointment dialog'|xla }}">{{ category.label|xlt }}</button>
+    {% elseif repeating or providerGroup %}
+    {% set why = repeating ? 'Repeating appointment: change it in the appointment dialog' : 'Appointment with several providers: change it in the appointment dialog' %}
+    <button type="button" class="flb-pick flb-appt" data-flb-eid="{{ eventId|attr }}" data-flb-date="{{ dateSquash|attr }}" title="{{ why|xla }}">{{ category.label|xlt }}</button>
     {% else %}
     <button type="button" class="flb-pick" data-flb-choice="category" data-flb-eid="{{ eventId|attr }}" data-flb-value="{{ category.value|attr }}" aria-haspopup="menu" aria-expanded="false">{{ category.label|xlt }}</button>
     {% endif %}

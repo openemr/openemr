@@ -85,13 +85,14 @@ class FlowBoardDetailChangeTest extends TestCase
         $this->assertSame([], $store->savedDetails);
     }
 
-    public function testOneOfSeveralProvidersIsChangedInTheDialog(): void
+    public function testAnAppointmentWithSeveralProvidersIsChangedInTheDialog(): void
     {
         $store = new FakeFlowBoardStore(FakeFlowBoardStore::appointmentOn('2026-11-30', providerGroup: true));
 
         $this->assertSame(FlowBoardChangeResult::ProviderGroup, self::change($store)->apply(768, null, 8));
-        $this->assertSame(FlowBoardChangeResult::Saved, self::change($store)->apply(768, 9, null));
-        $this->assertSame([['eventId' => 768, 'categoryId' => 9, 'title' => 'Established Patient', 'providerId' => null]], $store->savedDetails);
+        $this->assertSame(FlowBoardChangeResult::ProviderGroup, self::change($store)->apply(768, 9, null));
+        $this->assertSame(FlowBoardChangeResult::Saved, self::change($store)->apply(768, 5, 7));
+        $this->assertSame([], $store->savedDetails);
     }
 
     public function testAVisitListPatientCanChangeItsVisitType(): void

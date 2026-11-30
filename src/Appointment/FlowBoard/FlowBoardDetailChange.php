@@ -6,8 +6,9 @@
  * Changes an appointment's visit type or provider from the Flow Board. A new visit type also
  * becomes the appointment's title, as in the appointment dialog, since the board shows the
  * title; the appointment keeps its time and length. A Visit List patient belongs to its
- * provider's list, and an appointment with several providers is a set of copies, one per
- * provider, so their providers are changed in the appointment dialog instead. After a save it
+ * provider's list, so its provider is changed in the appointment dialog. An appointment with
+ * several providers is a set of copies, one per provider, that the dialog keeps alike, so its
+ * visit type and provider are both changed there. After a save it
  * sends AppointmentSetEvent, as the appointment dialog does, so modules that act on appointment
  * changes (real-time eligibility, telehealth) see it.
  *
@@ -67,15 +68,15 @@ final readonly class FlowBoardDetailChange
                 if ($appointment->visitList) {
                     return FlowBoardChangeResult::VisitList;
                 }
-                if ($appointment->providerGroup) {
-                    return FlowBoardChangeResult::ProviderGroup;
-                }
                 if (self::titleOf($this->store->providers(), $providerId) === null) {
                     return FlowBoardChangeResult::UnknownProvider;
                 }
             }
             if ($categoryId === null && $providerId === null) {
                 return FlowBoardChangeResult::Saved;
+            }
+            if ($appointment->providerGroup) {
+                return FlowBoardChangeResult::ProviderGroup;
             }
 
             $this->store->saveDetails($appointment, $categoryId, $title, $providerId);

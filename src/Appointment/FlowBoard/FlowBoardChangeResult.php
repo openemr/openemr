@@ -29,7 +29,7 @@ enum FlowBoardChangeResult
     case UnknownProvider;
     /** A provider change for a Visit List patient: its list moves in the appointment dialog. */
     case VisitList;
-    /** A provider change for one of an appointment's several providers: the dialog keeps the set. */
+    /** A visit type or provider change for an appointment with several providers: the dialog keeps the set alike. */
     case ProviderGroup;
     /** The patient tracker refused the save, for a reason the checks before it didn't catch. */
     case Refused;
