@@ -29,6 +29,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Services\CodeTypes\Search;
 
+use OpenEMR\Common\Database\QueryUtils;
+
 final class CodeSearchQueryBuilder
 {
     /**
@@ -173,8 +175,11 @@ final class CodeSearchQueryBuilder
 
     private function likeContains(string $token): string
     {
-        // Escape LIKE wildcards in the user token so they match literally.
-        return '%' . addcslashes($token, '%_\\') . '%';
+        // Wrap the token in "%...%" for a substring match. The token is escaped via
+        // QueryUtils::escapeForLike so any LIKE metacharacters (%, _) the user typed match
+        // literally rather than acting as wildcards - parameter binding alone does not do
+        // this. See QueryUtils::escapeForLike for the full rationale.
+        return '%' . QueryUtils::escapeForLike($token) . '%';
     }
 
     private function normalizeMinTokenLength(int $minTokenLength): int

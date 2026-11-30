@@ -53,8 +53,10 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Codes\ExternalCodesCreatedEvent;
+use OpenEMR\Services\CodeTypes\Search\CodeSearchQueryBuilder;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 
 $isStaticAnalysis = defined('OPENEMR_STATIC_ANALYSIS') && OPENEMR_STATIC_ANALYSIS;
@@ -691,11 +693,15 @@ function code_set_search($form_code_type, $search_term = "", $count = false, $ac
                 // whole term, or a LIKE fallback when the column has no FULLTEXT index.
                 // The caller still owns the one thing the builder cannot do without a
                 // database: detect whether the description column has a FULLTEXT index.
-                $hasFulltextIndex = !empty(sqlQuery(
-                    "SHOW INDEX FROM " . $table . " WHERE Column_name = ? AND Index_type = 'FULLTEXT'",
+                // $table comes from the legacy, untyped $table_info array; narrow it to a
+                // string before using it as an identifier. A non-string value (never
+                // expected) degrades safely to the LIKE path below.
+                $hasFulltextIndex = is_string($table) && QueryUtils::fetchRecords(
+                    "SHOW INDEX FROM " . QueryUtils::escapeTableName($table)
+                        . " WHERE Column_name = ? AND Index_type = 'FULLTEXT'",
                     [$code_text_col]
-                ));
-                $descriptionWhere = (new \OpenEMR\Services\CodeTypes\Search\CodeSearchQueryBuilder())
+                ) !== [];
+                $descriptionWhere = (new CodeSearchQueryBuilder())
                     ->buildDescriptionWhere(
                         (string) $search_term,
                         $table_dot . $code_text_col,
