@@ -185,9 +185,7 @@ final class UserTaxonomyService
             if ($id === false || !is_string($row['extra_code'])) {
                 continue;
             }
-            if (!isset($byUser[$id])) {
-                $byUser[$id] = [is_string($row['primary_code']) ? strtoupper(trim($row['primary_code'])) : ''];
-            }
+            $byUser[$id] ??= [is_string($row['primary_code']) ? strtoupper(trim($row['primary_code'])) : ''];
             if (!in_array($row['extra_code'], $byUser[$id], true)) {
                 $byUser[$id][] = $row['extra_code'];
             }
