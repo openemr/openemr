@@ -33,8 +33,12 @@ final readonly class CalendarHoverDetails
     /**
      * @param callable(string, list<int>): list<array<mixed>>|null $fetchRecords runs a query with its binds
      * @param callable(string): string|null                        $translate    turns a list title into the user's language
+     * @param bool $withPatientDetails whether the user may see patients' demographics (patients/demo):
+     *                                 without it, no phones are loaded and each event's date of
+     *                                 birth, age and address are taken out, so neither the box nor
+     *                                 the tooltip shows them
      */
-    public function __construct(?callable $fetchRecords = null, ?callable $translate = null)
+    public function __construct(?callable $fetchRecords = null, ?callable $translate = null, private bool $withPatientDetails = true)
     {
         $this->fetchRecords = $fetchRecords === null
             ? static fn(string $sql, array $binds): array => QueryUtils::fetchRecords($sql, $binds)
@@ -43,7 +47,8 @@ final readonly class CalendarHoverDetails
     }
 
     /**
-     * The same events, each with hover_room, hover_phone_cell and hover_phone_home where known.
+     * The same events, each with hover_room, hover_phone_cell and hover_phone_home where known,
+     * and without patient details the user may not see (see the constructor).
      *
      * @param array<string, list<array<string, mixed>>> $eventsByDate the calendar's events by date
      * @return array<string, list<array<string, mixed>>>
@@ -67,16 +72,20 @@ final readonly class CalendarHoverDetails
                 }
             }
         }
-        if ($eventIds === []) {
+        if ($eventIds === [] && $this->withPatientDetails) {
             return $eventsByDate;
         }
 
-        $rooms = $this->rooms(array_values($eventIds));
-        $phones = $patientIds === [] ? [] : $this->phones(array_values($patientIds));
+        $rooms = $eventIds === [] ? [] : $this->rooms(array_values($eventIds));
+        $phones = $patientIds === [] || !$this->withPatientDetails ? [] : $this->phones(array_values($patientIds));
 
         foreach ($eventsByDate as $date => $events) {
             foreach ($events as $index => $event) {
+                if (!$this->withPatientDetails) {
+                    unset($event['patient_dob'], $event['patient_age'], $event['patient_address']);
+                }
                 if (self::isBusyOnly($event)) {
+                    $events[$index] = $event;
                     continue;
                 }
                 $eventId = self::positiveInt($event['eid'] ?? null);

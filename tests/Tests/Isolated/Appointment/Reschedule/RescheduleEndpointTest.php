@@ -17,9 +17,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Appointment\Reschedule;
 
-use OpenEMR\Appointment\Reschedule\AppointmentChange;
-use OpenEMR\Appointment\Reschedule\AppointmentReschedule;
 use OpenEMR\Appointment\Reschedule\RescheduleEndpoint;
+use OpenEMR\Appointment\Reschedule\ScheduleWarning;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -30,18 +29,20 @@ final class RescheduleEndpointTest extends TestCase
 {
     private FakeRescheduleStore $store;
 
+    private FakeScheduleCheck $schedule;
+
+    private bool $mayOverride = true;
+
     protected function setUp(): void
     {
         $this->store = FakeRescheduleStore::single();
+        $this->schedule = new FakeScheduleCheck();
     }
 
     private function endpoint(): RescheduleEndpoint
     {
-        return new RescheduleEndpoint(
-            new AppointmentReschedule($this->store),
-            new AppointmentChange($this->store, new FakeChangeChoices()),
-            static fn(string $token): bool => $token === 'good-token'
-        );
+        [$reschedule, $change] = $this->schedule->services($this->store);
+        return new RescheduleEndpoint($reschedule, $change, static fn(string $token): bool => $token === 'good-token', $this->mayOverride);
     }
 
     /**
@@ -117,6 +118,50 @@ final class RescheduleEndpointTest extends TestCase
 
         $this->assertSame(409, $response->getStatusCode());
         $this->assertSame('repeating', self::json((string) $response->getContent())['reason'] ?? null);
+    }
+
+    public function testAWarningAsksToSaveAnywayAndAnywaySaves(): void
+    {
+        $this->schedule = new FakeScheduleCheck(ScheduleWarning::Holiday);
+        $move = ['csrf_token_form' => 'good-token', 'eid' => '60', 'from' => '2026-03-09', 'to' => '2026-03-16'];
+
+        $response = $this->endpoint()->respond(self::post($move));
+        $this->assertSame(409, $response->getStatusCode());
+        $this->assertSame(['saved' => false, 'reason' => 'holiday', 'confirm' => true], self::json((string) $response->getContent()));
+        $this->assertSame([], $this->store->moves);
+
+        $response = $this->endpoint()->respond(self::post($move + ['anyway' => '1']));
+        $this->assertSame(['saved' => true], self::json((string) $response->getContent()));
+        $this->assertSame(['date 60 2026-03-09>2026-03-16'], $this->store->moves);
+    }
+
+    public function testAUserWhoMayNotOverrideIsToldToChooseAnother(): void
+    {
+        $this->schedule = new FakeScheduleCheck(ScheduleWarning::SlotTaken);
+        $this->mayOverride = false;
+
+        $response = $this->endpoint()->respond(self::postChange(['field' => 'time', 'expect' => '09:30', 'value' => '10:00', 'anyway' => '1']));
+
+        $this->assertSame(['saved' => false, 'reason' => 'slot_taken_choose'], self::json((string) $response->getContent()));
+        $this->assertSame([], $this->store->moves);
+    }
+
+    public function testAProviderNotAvailableAsksBeforeALineChange(): void
+    {
+        $this->schedule = new FakeScheduleCheck(ScheduleWarning::ProviderUnavailable);
+
+        $response = $this->endpoint()->respond(self::postChange(['field' => 'provider', 'expect' => '7', 'value' => '8']));
+
+        $this->assertSame(['saved' => false, 'reason' => 'provider_unavailable', 'confirm' => true], self::json((string) $response->getContent()));
+    }
+
+    public function testAVisitAlreadySeenIsAConflict(): void
+    {
+        $this->store = FakeRescheduleStore::single(seen: true);
+        $response = $this->endpoint()->respond(self::post(['csrf_token_form' => 'good-token', 'eid' => '60', 'from' => '2026-03-09', 'to' => '2026-03-16', 'anyway' => '1']));
+
+        $this->assertSame(409, $response->getStatusCode());
+        $this->assertSame(['saved' => false, 'reason' => 'seen'], self::json((string) $response->getContent()));
     }
 
     /**

@@ -27,6 +27,8 @@ final readonly class AppointmentChange
     public function __construct(
         private RescheduleStore $store,
         private ChangeChoices $choices,
+        private ScheduleCheck $schedule,
+        private AppointmentSetNotice $notice,
     ) {
     }
 
@@ -43,8 +45,9 @@ final readonly class AppointmentChange
     /**
      * @param string $expect the value the calendar showed
      * @param string $value  the new value: one of options(), or the typed comment
+     * @param bool   $anyway save a time or provider even when the provider isn't available
      */
-    public function change(int $eventId, ChangeField $field, string $expect, string $value): RescheduleResult
+    public function change(int $eventId, ChangeField $field, string $expect, string $value, bool $anyway = false): RescheduleResult
     {
         $appointment = $this->store->find($eventId);
         $refusal = self::refusal($appointment, $field);
@@ -67,12 +70,25 @@ final readonly class AppointmentChange
         if ($field->isPicked() && !$this->offered($field, $appointment, $value)) {
             return RescheduleResult::UnknownChoice;
         }
+        if (!$anyway && ($field === ChangeField::Time || $field === ChangeField::Provider)) {
+            $warning = $this->schedule->warning(
+                $appointment,
+                $appointment->date,
+                $field === ChangeField::Time ? $value : $appointment->startTime,
+                $field === ChangeField::Provider ? (int) $value : $appointment->providerId
+            );
+            if ($warning !== null) {
+                return $warning->result();
+            }
+        }
         $saved = $appointment->isBlock
             ? $this->store->changeBlock($eventId, $field, $expect, $value)
             : $this->store->change($eventId, $field, $expect, $value, $appointment->onVisitList);
-        return $saved
-            ? RescheduleResult::Saved
-            : RescheduleResult::Changed;
+        if (!$saved) {
+            return RescheduleResult::Changed;
+        }
+        $this->notice->announce($eventId);
+        return RescheduleResult::Saved;
     }
 
     private function offered(ChangeField $field, RescheduleAppointment $appointment, string $value): bool

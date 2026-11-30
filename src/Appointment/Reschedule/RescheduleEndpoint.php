@@ -34,12 +34,16 @@ use Symfony\Component\HttpFoundation\Request;
 final readonly class RescheduleEndpoint
 {
     /**
-     * @param Closure(string): bool $verifyCsrf whether a posted CSRF token is the session's
+     * @param Closure(string): bool $verifyCsrf  whether a posted CSRF token is the session's
+     * @param bool                  $mayOverride whether the user may save despite a warning (a
+     *                                           holiday, the provider not available), as the
+     *                                           dialog lets only patients/appt write users
      */
     public function __construct(
         private AppointmentReschedule $reschedule,
         private AppointmentChange $change,
         private Closure $verifyCsrf,
+        private bool $mayOverride,
     ) {
     }
 
@@ -69,7 +73,7 @@ final readonly class RescheduleEndpoint
         if ($from === null || $to === null) {
             return self::failure('request', JsonResponse::HTTP_BAD_REQUEST);
         }
-        return self::result($this->reschedule->move($eventId, $from, $to));
+        return $this->result($this->reschedule->move($eventId, $from, $to, $this->anyway($body)));
     }
 
     /**
@@ -88,7 +92,7 @@ final readonly class RescheduleEndpoint
         if (($body['options'] ?? null) === '1') {
             $options = $this->change->options($eventId, $field);
             if ($options->refusal !== null) {
-                return self::result($options->refusal);
+                return $this->result($options->refusal);
             }
             return new JsonResponse([
                 'current' => $options->current,
@@ -105,10 +109,10 @@ final readonly class RescheduleEndpoint
         if (!is_string($expect) || !is_string($value) || ($field->isPicked() && ($expect === '' || $value === ''))) {
             return self::failure('request', JsonResponse::HTTP_BAD_REQUEST);
         }
-        return self::result($this->change->change($eventId, $field, $expect, $value));
+        return $this->result($this->change->change($eventId, $field, $expect, $value, $this->anyway($body)));
     }
 
-    private static function result(RescheduleResult $result): JsonResponse
+    private function result(RescheduleResult $result): JsonResponse
     {
         return match ($result) {
             RescheduleResult::Saved => new JsonResponse(['saved' => true]),
@@ -121,7 +125,32 @@ final readonly class RescheduleEndpoint
             RescheduleResult::NotChangeable => self::failure('not_changeable', JsonResponse::HTTP_CONFLICT),
             RescheduleResult::UnknownChoice => self::failure('unknown_choice', JsonResponse::HTTP_BAD_REQUEST),
             RescheduleResult::TooLong => self::failure('too_long', JsonResponse::HTTP_BAD_REQUEST),
+            RescheduleResult::Holiday => $this->warning('holiday'),
+            RescheduleResult::ProviderUnavailable => $this->warning('provider_unavailable'),
+            RescheduleResult::SlotTaken => $this->warning('slot_taken'),
+            RescheduleResult::Seen => self::failure('seen', JsonResponse::HTTP_CONFLICT),
         };
+    }
+
+    /**
+     * Whether the user chose to save despite a warning (anyway=1), and may.
+     *
+     * @param array<mixed> $body
+     */
+    private function anyway(array $body): bool
+    {
+        return $this->mayOverride && ($body['anyway'] ?? null) === '1';
+    }
+
+    /**
+     * A warning: the box asks whether to save anyway, or, when the user may not, says to choose
+     * another (the reason ends in _choose).
+     */
+    private function warning(string $reason): JsonResponse
+    {
+        return $this->mayOverride
+            ? self::failure($reason, JsonResponse::HTTP_CONFLICT, true)
+            : self::failure($reason . '_choose', JsonResponse::HTTP_CONFLICT);
     }
 
     /**
@@ -144,8 +173,15 @@ final readonly class RescheduleEndpoint
         return $date !== false && $date->format('Y-m-d') === $value ? $date : null;
     }
 
-    private static function failure(string $reason, int $status): JsonResponse
+    /**
+     * @param bool $confirm the box may ask the user and post again with anyway=1
+     */
+    private static function failure(string $reason, int $status, bool $confirm = false): JsonResponse
     {
-        return new JsonResponse(['saved' => false, 'reason' => $reason], $status);
+        $answer = ['saved' => false, 'reason' => $reason];
+        if ($confirm) {
+            $answer['confirm'] = true;
+        }
+        return new JsonResponse($answer, $status);
     }
 }

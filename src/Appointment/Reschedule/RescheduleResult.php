@@ -47,4 +47,16 @@ enum RescheduleResult
 
     /** A typed value longer than the box allows (AppointmentChange::MAX_COMMENT). */
     case TooLong;
+
+    /** The new date is a holiday or closed date (ScheduleWarning): saved only when asked again anyway. */
+    case Holiday;
+
+    /** The provider isn't in the office then (ScheduleWarning): saved only when asked again anyway. */
+    case ProviderUnavailable;
+
+    /** The time is booked already (ScheduleWarning): saved only when asked again anyway. */
+    case SlotTaken;
+
+    /** Checked in or out, or on the Flow Board, on its date: the dialog moves it. */
+    case Seen;
 }

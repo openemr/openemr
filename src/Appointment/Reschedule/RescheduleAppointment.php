@@ -32,6 +32,7 @@ final readonly class RescheduleAppointment
      * @param string $status    the status code (apptstat option_id)
      * @param string $comment   the comment as stored (pc_hometext)
      * @param bool   $isBlock   a Visit List block (the Visit List category), which has no patient
+     * @param bool   $seen      checked in or out (its status), or on the Flow Board, on its date
      */
     public function __construct(
         public int $eventId,
@@ -50,6 +51,7 @@ final readonly class RescheduleAppointment
         public string $status = '',
         public string $comment = '',
         public bool $isBlock = false,
+        public bool $seen = false,
     ) {
     }
 

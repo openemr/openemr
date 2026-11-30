@@ -26,15 +26,19 @@ use DateTimeImmutable;
 
 final readonly class AppointmentReschedule
 {
-    public function __construct(private RescheduleStore $store)
-    {
+    public function __construct(
+        private RescheduleStore $store,
+        private ScheduleCheck $schedule,
+        private AppointmentSetNotice $notice,
+    ) {
     }
 
     /**
      * @param DateTimeImmutable $from the date the calendar showed the appointment on
      * @param DateTimeImmutable $to   the new date
+     * @param bool              $anyway move even on a holiday, or when the provider isn't available
      */
-    public function move(int $eventId, DateTimeImmutable $from, DateTimeImmutable $to): RescheduleResult
+    public function move(int $eventId, DateTimeImmutable $from, DateTimeImmutable $to, bool $anyway = false): RescheduleResult
     {
         $appointment = $this->store->find($eventId);
         if ($appointment === null) {
@@ -55,12 +59,24 @@ final readonly class AppointmentReschedule
         if ($to->format('Y-m-d') === $from->format('Y-m-d')) {
             return RescheduleResult::Unchanged;
         }
+        // A visit already begun belongs to its date; its status, tracking and encounter stay there.
+        if ($appointment->seen) {
+            return RescheduleResult::Seen;
+        }
+        $warning = $anyway ? null : $this->schedule->warning($appointment, $to, $appointment->startTime, $appointment->providerId);
+        if ($warning !== null) {
+            return $warning->result();
+        }
 
         $moved = match (true) {
             $appointment->isBlock => $this->store->moveBlock($eventId, $from, $to),
             $appointment->onVisitList => $this->store->moveVisitListPatient($eventId, $from, $to),
             default => $this->store->moveDate($eventId, $from, $to),
         };
-        return $moved ? RescheduleResult::Saved : RescheduleResult::Changed;
+        if (!$moved) {
+            return RescheduleResult::Changed;
+        }
+        $this->notice->announce($eventId);
+        return RescheduleResult::Saved;
     }
 }

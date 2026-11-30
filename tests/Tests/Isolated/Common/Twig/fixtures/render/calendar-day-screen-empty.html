@@ -319,6 +319,9 @@
         return pcRedrawQueued;
     }
 
+    // How long a redraw may take, fetching and reading the grid, before the page reloads instead.
+    var PC_REDRAW_DEADLINE_MS = 20000;
+
     function pcRedrawOnce() {
         var form = document.forms[0];
         var grid = document.getElementById('bigCal');
@@ -326,8 +329,16 @@
             refreshme();
             return Promise.resolve();
         }
+        // The date this page shows, so the grid is redrawn for it and not for the date another
+        // calendar tab in this session showed last.
+        var body = new FormData(form);
+        if (pcDate) {
+            body.set('Date', pcDate);
+        }
+        var abort = typeof AbortController === 'function' ? new AbortController() : null;
+        var deadline = abort ? setTimeout(function () { abort.abort(); }, PC_REDRAW_DEADLINE_MS) : null;
         top.restoreSession();
-        return fetch(form.action, {method: 'POST', body: new FormData(form), credentials: 'same-origin'})
+        return fetch(form.action, {method: 'POST', body: body, credentials: 'same-origin', signal: abort ? abort.signal : undefined})
             .then(function (response) {
                 if (!response.ok) {
                     throw new Error('calendar not redrawn');
@@ -347,7 +358,11 @@
                 pcBindCalendar(fresh, true);
             })
             .catch(function () {
+                // Not redrawn, or not in time (the save itself is done): reload the page.
                 refreshme();
+            })
+            .finally(function () {
+                clearTimeout(deadline);
             });
     }
 
@@ -409,6 +424,7 @@
                 noMatch: "No matches",
                 save: "Save",
                 cancel: "Cancel",
+                anyway: "Use it anyway",
                 failed: {
                     changed: "Someone else changed this appointment. Reload the calendar and try again.",
                     not_found: "This appointment no longer exists.",
@@ -418,6 +434,13 @@
                     not_changeable: "This line is changed from the appointment dialog.",
                     unknown_choice: "That choice is no longer available.",
                     too_long: "The comment is too long.",
+                    holiday: "On this date there is a holiday, use it anyway?",
+                    provider_unavailable: "Provider not available, use it anyway?",
+                    slot_taken: "This appointment slot is already used, use it anyway?",
+                    holiday_choose: "On this date there is a holiday, please choose another.",
+                    provider_unavailable_choose: "Provider not available, please choose another.",
+                    slot_taken_choose: "This appointment slot is already used, please choose another.",
+                    seen: "This appointment has been checked in. It is moved from the appointment dialog.",
                     csrf: "Your session may have expired. Reload the calendar and try again."
                 },
                 failedOther: "The appointment was not moved.",
@@ -434,14 +457,14 @@
             openGroup: goGid,
             // Moves the appointment to another date (index.php answers {saved, reason}).
             reschedule: function (move) {
-                return pcHoverPost({pc_reschedule: '1', eid: String(move.eid), from: move.from, to: move.to});
+                return pcHoverPost({pc_reschedule: '1', eid: String(move.eid), from: move.from, to: move.to, anyway: move.anyway ? '1' : ''});
             },
             // A line's choices, and saving one (index.php answers {current, options} or {saved, reason}).
             options: function (line) {
                 return pcHoverPost({pc_change: '1', eid: String(line.eid), field: line.field, options: '1'});
             },
             change: function (line) {
-                return pcHoverPost({pc_change: '1', eid: String(line.eid), field: line.field, expect: line.expect, value: line.value});
+                return pcHoverPost({pc_change: '1', eid: String(line.eid), field: line.field, expect: line.expect, value: line.value, anyway: line.anyway ? '1' : ''});
             },
             changed: pcRedrawCalendar,
             datePicker: typeof datetimepickerTranslated === 'function' && $.fn.datetimepicker ? function (container, onPick, from) {

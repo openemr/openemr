@@ -20,6 +20,7 @@ use OpenEMR\Appointment\Reschedule\AppointmentChange;
 use OpenEMR\Appointment\Reschedule\ChangeField;
 use OpenEMR\Appointment\Reschedule\ChangeOption;
 use OpenEMR\Appointment\Reschedule\RescheduleResult;
+use OpenEMR\Appointment\Reschedule\ScheduleWarning;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -27,6 +28,11 @@ use PHPUnit\Framework\TestCase;
 #[Group('isolated')]
 final class AppointmentChangeTest extends TestCase
 {
+    private static function change(FakeRescheduleStore $store, ?FakeScheduleCheck $schedule = null): AppointmentChange
+    {
+        return ($schedule ?? new FakeScheduleCheck())->services($store)[1];
+    }
+
     /**
      * @return array<string, array{ChangeField, string, string}>
      *
@@ -50,7 +56,7 @@ final class AppointmentChangeTest extends TestCase
     {
         $store = FakeRescheduleStore::single();
 
-        $result = (new AppointmentChange($store, new FakeChangeChoices()))->change(60, $field, $expect, $value);
+        $result = self::change($store)->change(60, $field, $expect, $value);
 
         $this->assertSame(RescheduleResult::Saved, $result);
         $this->assertSame([sprintf('%s 60 %s>%s', $field->value, $expect, $value)], $store->moves);
@@ -60,7 +66,7 @@ final class AppointmentChangeTest extends TestCase
     {
         $store = FakeRescheduleStore::single();
 
-        $result = (new AppointmentChange($store, new FakeChangeChoices()))->change(60, ChangeField::Comment, 'Call first', " Gate code\r\n 4411 ");
+        $result = self::change($store)->change(60, ChangeField::Comment, 'Call first', " Gate code\r\n 4411 ");
 
         $this->assertSame(RescheduleResult::Saved, $result);
         $this->assertSame(['comment 60 Call first>Gate code 4411'], $store->moves);
@@ -70,7 +76,7 @@ final class AppointmentChangeTest extends TestCase
     {
         $store = FakeRescheduleStore::single(onVisitList: true);
 
-        $result = (new AppointmentChange($store, new FakeChangeChoices()))->change(60, ChangeField::Provider, '7', '8');
+        $result = self::change($store)->change(60, ChangeField::Provider, '7', '8');
 
         $this->assertSame(RescheduleResult::Saved, $result);
         $this->assertSame(['provider 60 7>8 visitList'], $store->moves);
@@ -95,7 +101,7 @@ final class AppointmentChangeTest extends TestCase
     {
         $store = FakeRescheduleStore::single(patientId: 0, isBlock: true);
 
-        $result = (new AppointmentChange($store, new FakeChangeChoices()))->change(60, $field, $expect, $value);
+        $result = self::change($store)->change(60, $field, $expect, $value);
 
         $this->assertSame(RescheduleResult::Saved, $result);
         $this->assertSame(['block ' . $field->value . ' 60 ' . $expect . '>' . $value], $store->moves);
@@ -140,22 +146,74 @@ final class AppointmentChangeTest extends TestCase
         string $value,
         RescheduleResult $expected
     ): void {
-        $this->assertSame($expected, (new AppointmentChange($store, new FakeChangeChoices()))->change(60, $field, $expect, $value));
+        $this->assertSame($expected, self::change($store)->change(60, $field, $expect, $value));
         $this->assertSame([], $store->moves);
+    }
+
+    public function testAChangeTellsTheRestOfOpenEmr(): void
+    {
+        $store = FakeRescheduleStore::single();
+        $announced = [];
+        [, $change] = (new FakeScheduleCheck())->services($store, $announced);
+
+        $change->change(60, ChangeField::Facility, '3', '4');
+
+        $this->assertCount(1, $announced);
+        $this->assertSame(60, $announced[0]->eid);
+    }
+
+    /**
+     * @return array<string, array{ChangeField, string, string, list<string>}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function checkedLineProvider(): array
+    {
+        return [
+            'the time, at the new time' => [ChangeField::Time, '09:30', '10:00', ['2026-03-09 10:00 7']],
+            'the provider, for the new provider' => [ChangeField::Provider, '7', '8', ['2026-03-09 09:30 8']],
+            'the facility, not checked' => [ChangeField::Facility, '3', '4', []],
+            'the status, not checked' => [ChangeField::Status, '-', '@', []],
+        ];
+    }
+
+    /**
+     * @param list<string> $asked
+     */
+    #[DataProvider('checkedLineProvider')]
+    public function testATimeOrProviderIsCheckedAgainstTheSchedule(ChangeField $field, string $expect, string $value, array $asked): void
+    {
+        $schedule = new FakeScheduleCheck();
+
+        self::change(FakeRescheduleStore::single(), $schedule)->change(60, $field, $expect, $value);
+
+        $this->assertSame($asked, $schedule->asked);
+    }
+
+    public function testAProviderNotAvailableStopsTheChangeUntilItIsMadeAnyway(): void
+    {
+        $store = FakeRescheduleStore::single();
+        $change = self::change($store, new FakeScheduleCheck(ScheduleWarning::ProviderUnavailable));
+
+        $this->assertSame(RescheduleResult::ProviderUnavailable, $change->change(60, ChangeField::Time, '09:30', '10:00'));
+        $this->assertSame([], $store->moves);
+
+        $this->assertSame(RescheduleResult::Saved, $change->change(60, ChangeField::Time, '09:30', '10:00', true));
+        $this->assertSame(['time 60 09:30>10:00'], $store->moves);
     }
 
     public function testAChangeTheStoreCouldNotMakeIsAChange(): void
     {
         $store = FakeRescheduleStore::single(moveSucceeds: false);
 
-        $result = (new AppointmentChange($store, new FakeChangeChoices()))->change(60, ChangeField::Facility, '3', '4');
+        $result = self::change($store)->change(60, ChangeField::Facility, '3', '4');
 
         $this->assertSame(RescheduleResult::Changed, $result);
     }
 
     public function testTheOptionsComeWithTheCurrentValue(): void
     {
-        $options = (new AppointmentChange(FakeRescheduleStore::single(), new FakeChangeChoices()))->options(60, ChangeField::Provider);
+        $options = self::change(FakeRescheduleStore::single())->options(60, ChangeField::Provider);
 
         $this->assertNull($options->refusal);
         $this->assertSame('7', $options->current);
@@ -164,7 +222,7 @@ final class AppointmentChangeTest extends TestCase
 
     public function testNoOptionsForALineThatCannotChange(): void
     {
-        $options = (new AppointmentChange(FakeRescheduleStore::single(onVisitList: true), new FakeChangeChoices()))->options(60, ChangeField::Time);
+        $options = self::change(FakeRescheduleStore::single(onVisitList: true))->options(60, ChangeField::Time);
 
         $this->assertSame(RescheduleResult::NotChangeable, $options->refusal);
         $this->assertSame([], $options->options);

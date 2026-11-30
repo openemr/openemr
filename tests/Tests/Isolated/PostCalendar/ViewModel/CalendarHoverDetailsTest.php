@@ -64,6 +64,31 @@ final class CalendarHoverDetailsTest extends TestCase
         ], $result);
     }
 
+    public function testWithoutDemographicsAccessNoPhonesAndNoBirthDateAgeOrAddress(): void
+    {
+        $queries = [];
+        $details = new CalendarHoverDetails(
+            static function (string $sql, array $binds) use (&$queries): array {
+                $queries[] = $sql;
+                return str_contains($sql, 'list_options') ? [['pc_eid' => '60', 'title' => 'Room 2']] : [];
+            },
+            static fn(string $title): string => $title,
+            false
+        );
+
+        $result = $details->attach(['2026-03-09' => [
+            ['eid' => '60', 'pid' => '12', 'patient_dob' => '1976-09-19', 'patient_age' => '50', 'patient_address' => '365 Nader Forge'],
+            ['eid' => '61', 'pid' => '13', 'busy_only' => true, 'patient_dob' => '1980-01-01'],
+        ]]);
+
+        $this->assertCount(1, $queries);
+        $this->assertStringContainsString('list_options', $queries[0]);
+        $this->assertSame(['2026-03-09' => [
+            ['eid' => '60', 'pid' => '12', 'hover_room' => 'Room 2'],
+            ['eid' => '61', 'pid' => '13', 'busy_only' => true],
+        ]], $result);
+    }
+
     public function testABusyOnlyEventGetsNoPhones(): void
     {
         $queries = 0;

@@ -37,7 +37,7 @@ final readonly class LegacyStatusTracker implements StatusTracker
         private string $userName,
         private bool $autoCreateEncounters,
         private ClockInterface $clock,
-        private PatientTrackerService $tracker = new PatientTrackerService(),
+        private PatientTrackerService $tracker,
     ) {
     }
 

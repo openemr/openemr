@@ -36,12 +36,23 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
     private const NO_COPIES = ' AND `c`.`pc_eid` IS NULL';
 
     /**
+     * Whether the appointment `e` has been seen on its date: a Flow Board row for it (which an
+     * encounter made from the board hangs on), or a check-in or check-out status.
+     */
+    private const SEEN = 'EXISTS (SELECT 1 FROM `patient_tracker` `t` WHERE `t`.`eid` = `e`.`pc_eid` AND `t`.`apptdate` = `e`.`pc_eventDate`)'
+        . " OR EXISTS (SELECT 1 FROM `list_options` `o` WHERE `o`.`list_id` = 'apptstat' AND `o`.`option_id` = `e`.`pc_apptstatus`"
+        . ' AND (`o`.`toggle_setting_1` = 1 OR `o`.`toggle_setting_2` = 1))';
+
+    /** The status of an appointment with none (apptstat), which a moved appointment starts with. */
+    private const NO_STATUS = '-';
+
+    /**
      * @param string $informant the user making the change, recorded as the dialog records it (pc_informant)
      */
     public function __construct(
         private string $informant,
         private StatusTracker $statusTracker,
-        private VisitListService $visitLists = new VisitListService(),
+        private VisitListService $visitLists,
     ) {
     }
 
@@ -53,6 +64,7 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             'SELECT `e`.`pc_pid`, `e`.`pc_gid`, `e`.`pc_eventDate`, `e`.`pc_recurrtype`, `e`.`pc_visit_list`,'
             . ' `e`.`pc_startTime`, `e`.`pc_duration`, `e`.`pc_alldayevent`, `e`.`pc_aid`, `e`.`pc_facility`, `e`.`pc_catid`,'
             . ' `e`.`pc_apptstatus`, `e`.`pc_hometext`,'
+            . ' (' . self::SEEN . ') AS `seen`,'
             . ' (SELECT COUNT(*) FROM `openemr_postcalendar_events` `c`'
             . ' WHERE `e`.`pc_multiple` > 0 AND `c`.`pc_multiple` = `e`.`pc_multiple` AND `c`.`pc_eid` <> `e`.`pc_eid`) AS `copies`'
             . ' FROM `openemr_postcalendar_events` `e` WHERE `e`.`pc_eid` = ?',
@@ -82,6 +94,7 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             status: self::text($row['pc_apptstatus'] ?? null),
             comment: self::text($row['pc_hometext'] ?? null),
             isBlock: self::number($row['pc_catid'] ?? null) === $this->visitLists->categoryId(),
+            seen: self::number($row['seen'] ?? null) === 1,
         );
     }
 
@@ -237,9 +250,10 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
 
     /**
      * Move the date of the appointment only while it is still on $from, still single and
-     * non-repeating, with no other providers' copies, and still on (or off) a Visit List as the
-     * caller found it. $startTime (H:i:s), when given, becomes its start and end (a Visit List
-     * patient has no length).
+     * non-repeating, with no other providers' copies, not seen on its date, and still on (or off)
+     * a Visit List as the caller found it. $startTime (H:i:s), when given, becomes its start and
+     * end (a Visit List patient has no length). Its status described its old date: it starts
+     * again with none.
      */
     private function write(int $eventId, DateTimeImmutable $from, DateTimeImmutable $to, bool $onVisitList, ?string $startTime = null): bool
     {
@@ -249,10 +263,10 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             'UPDATE `openemr_postcalendar_events` `e`' . self::COPIES . ' SET `e`.`pc_eventDate` = ?,'
             . ' `e`.`pc_endDate` = CASE WHEN `e`.`pc_endDate` = ? THEN ? ELSE `e`.`pc_endDate` END,'
             . ' `e`.`pc_startTime` = COALESCE(?, `e`.`pc_startTime`), `e`.`pc_endTime` = COALESCE(?, `e`.`pc_endTime`),'
-            . ' `e`.`pc_time` = NOW(), `e`.`pc_informant` = ?'
+            . ' `e`.`pc_apptstatus` = ?, `e`.`pc_time` = NOW(), `e`.`pc_informant` = ?'
             . ' WHERE `e`.`pc_eid` = ? AND `e`.`pc_eventDate` = ? AND `e`.`pc_recurrtype` = 0 AND `e`.`pc_visit_list` = ?'
-            . self::NO_COPIES,
-            [$toDate, $fromDate, $toDate, $startTime, $startTime, $this->informant, $eventId, $fromDate, $onVisitList ? 1 : 0]
+            . self::NO_COPIES . ' AND NOT (' . self::SEEN . ')',
+            [$toDate, $fromDate, $toDate, $startTime, $startTime, self::NO_STATUS, $this->informant, $eventId, $fromDate, $onVisitList ? 1 : 0]
         );
         return QueryUtils::affectedRows() === 1;
     }

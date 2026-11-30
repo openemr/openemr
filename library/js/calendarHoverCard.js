@@ -316,12 +316,27 @@ function pcBuildDatePicker(panel, from, config, onPick) {
 }
 
 /**
+ * Why a save was refused; when the calendar warned (a holiday, the provider not available) and
+ * the change may be made anyway, with a button that makes it (step.anyway).
+ */
+function pcHoverRefusal(panel, step, text) {
+    pcHoverMessage(panel, step.message, 'pc-hover-error');
+    if (typeof step.anyway !== 'function') {
+        return;
+    }
+    var row = panel.ownerDocument.createElement('div');
+    row.className = 'pc-hover-panel-actions';
+    row.appendChild(pcHoverButton(panel.ownerDocument, 'anyway', text.anyway || 'Save anyway', 'pc-hover-btn pc-hover-btn-primary', 'check'));
+    panel.appendChild(row);
+}
+
+/**
  * Fills the reschedule panel for one step:
  *   {view: 'menu'}: the preset dates and Other date;
  *   {view: 'picker'}: a date picker, opened on the appointment's month;
  *   {view: 'confirm', date, dateText}: "Move to ...?" with Move;
  *   {view: 'saving', ...}: the same, while the move is saved;
- *   {view: 'error', message}: why it didn't move.
+ *   {view: 'error', message, anyway}: why it didn't move (see pcHoverRefusal).
  * onPick(date, dateText) is called when a date is picked.
  */
 function pcBuildReschedule(panel, offer, step, config, onPick) {
@@ -355,7 +370,7 @@ function pcBuildReschedule(panel, offer, step, config, onPick) {
     }
 
     if (step.view === 'error') {
-        pcHoverMessage(panel, step.message, 'pc-hover-error');
+        pcHoverRefusal(panel, step, text);
         return;
     }
 
@@ -376,7 +391,7 @@ function pcBuildReschedule(panel, offer, step, config, onPick) {
  *   {view: 'list', options: [{value, label, text}], current}: the choices, the current one
  *     checked, with a search box when there are more than 10;
  *   {view: 'saving'} while a choice is saved;
- *   {view: 'error', message}: why it didn't change.
+ *   {view: 'error', message, anyway}: why it didn't change (see pcHoverRefusal).
  * onPick(option) is called with the option picked.
  */
 function pcBuildChoices(panel, step, config, onPick) {
@@ -389,7 +404,7 @@ function pcBuildChoices(panel, step, config, onPick) {
         return;
     }
     if (step.view === 'error') {
-        pcHoverMessage(panel, step.message, 'pc-hover-error');
+        pcHoverRefusal(panel, step, text);
         return;
     }
 
@@ -489,13 +504,15 @@ function pcPlaceHoverCard(card, rect, pointer) {
  *   labels: field labels by key (see PC_HOVER_FIELDS); a field with none is a note,
  *   text: {edit, editBlock, openPatient, openGroup, details, reschedule, rescheduleTitle, rescheduleOther,
  *          pickDate, moveTo, move, moving, back, undo, changeLine, changeTitle, loading, saving,
- *          search, noMatch, failed: {reason: message, ...}, failedOther},
+ *          search, noMatch, anyway, failed: {reason: message, ...}, failedOther},
  *   edit(element), openPatient(pid), openGroup(gid): what the buttons do,
- *   reschedule({eid, from, to}): saves a move; returns a promise of {saved, reason}. Without it
+ *   reschedule({eid, from, to, anyway}): saves a move; returns a promise of {saved, reason,
+ *     confirm}; confirm true offers to save anyway, which calls it again with anyway true. Without it
  *     there is no Reschedule button and the date can't be changed,
  *   options({eid, field}): a promise of a line's choices, {current, options: [{value, label,
  *     text}]}, or {saved: false, reason},
- *   change({eid, field, expect, value}): saves a line; a promise of {saved, reason}. Without
+ *   change({eid, field, expect, value, anyway}): saves a line; a promise of {saved, reason,
+ *     confirm}, as reschedule. Without
  *     options and change, the lines other than the date can't be changed,
  *   changed(): after a change, shows the calendar as it now is; may return a promise that
  *     settles once it does,
@@ -937,9 +954,11 @@ function pcSetUpHoverCards(root, config) {
         }
     };
 
-    // Finds the redrawn element of an appointment, to keep its box open on it.
-    var relink = function (eid) {
-        if (!current || card.hidden || pcHoverCardEventId(shown) !== eid) {
+    // After any redraw, whichever save it followed: finds the redrawn element of the
+    // appointment whose box is open, to keep the box open on it.
+    var relink = function () {
+        var eid = pcHoverCardEventId(shown);
+        if (!current || card.hidden || eid <= 0) {
             return;
         }
         var found = null;
@@ -977,8 +996,9 @@ function pcSetUpHoverCards(root, config) {
     };
 
     /**
-     * Saves a change made in the box: request() returns a promise of {saved, reason}. While it
-     * runs the panel shows step 'saving'. On success the box comes back with the new value, undo
+     * Saves a change made in the box: request(anyway) returns a promise of {saved, reason,
+     * confirm}. While it runs the panel shows step 'saving'. A refusal with confirm (a holiday,
+     * the provider not available) offers to save anyway, which asks again with anyway true. On success the box comes back with the new value, undo
      * remembers it (or forgets it, for an undo), and the calendar is redrawn; a box that has
      * moved on to another appointment is left alone.
      */
@@ -990,12 +1010,16 @@ function pcSetUpHoverCards(root, config) {
         };
         // An error thrown by the save, not only a rejected promise, ends in the message.
         new Promise(function (resolve) {
-            resolve(request());
+            resolve(request(false));
         })
             .then(function (result) {
                 if (!(result && result.saved)) {
                     if (ours()) {
-                        failed(waiting, record, failureMessage(result && result.reason, moving));
+                        var anyway = result && result.confirm === true ? function () {
+                            showPanel(waiting);
+                            commit(function () { return request(true); }, record, isUndo, moving, focusSelector);
+                        } : null;
+                        failed(waiting, record, failureMessage(result && result.reason, moving), anyway);
                     }
                     return;
                 }
@@ -1013,9 +1037,7 @@ function pcSetUpHoverCards(root, config) {
                     }
                 }
                 if (config.changed) {
-                    Promise.resolve(config.changed()).then(function () {
-                        relink(record.eid);
-                    }, function () {});
+                    Promise.resolve(config.changed()).then(relink, function () {});
                 }
             }, function () {
                 if (ours()) {
@@ -1026,12 +1048,12 @@ function pcSetUpHoverCards(root, config) {
 
     // A refused save says why where it was made: in a typed line's editor, keeping what was
     // typed, or in the panel.
-    var failed = function (waiting, record, message) {
+    var failed = function (waiting, record, message, anyway) {
         if (waiting && waiting.kind === 'inline') {
             showInline({kind: 'inline', field: waiting.field, draft: waiting.draft, view: 'error', message: message}, true);
             return;
         }
-        showPanel({kind: waiting ? waiting.kind : 'change', field: record.field, step: {view: 'error', message: message}});
+        showPanel({kind: waiting ? waiting.kind : 'change', field: record.field, step: {view: 'error', message: message, anyway: anyway}});
     };
 
     var dateRecord = function (date, dateText) {
@@ -1044,8 +1066,8 @@ function pcSetUpHoverCards(root, config) {
     };
 
     var moveTo = function (record) {
-        return function () {
-            return config.reschedule({eid: record.eid, from: record.before.value, to: record.after.value});
+        return function (anyway) {
+            return config.reschedule({eid: record.eid, from: record.before.value, to: record.after.value, anyway: !!anyway});
         };
     };
 
@@ -1073,8 +1095,8 @@ function pcSetUpHoverCards(root, config) {
             after: {value: option.value, text: option.text}
         };
         showPanel({kind: 'change', field: field, step: {view: 'saving'}});
-        commit(function () {
-            return config.change({eid: record.eid, field: field, expect: record.before.value, value: record.after.value});
+        commit(function (anyway) {
+            return config.change({eid: record.eid, field: field, expect: record.before.value, value: record.after.value, anyway: !!anyway});
         }, record, false, false, '[data-field="' + field + '"]');
     };
 
@@ -1152,12 +1174,13 @@ function pcSetUpHoverCards(root, config) {
         if (!record || record.eid !== pcHoverCardEventId(shown)) {
             return;
         }
+        // Undo puts back what was there, so it doesn't ask again whether the provider is free.
         var request = record.field === 'date'
             ? function () {
-                return config.reschedule({eid: record.eid, from: record.after.value, to: record.before.value});
+                return config.reschedule({eid: record.eid, from: record.after.value, to: record.before.value, anyway: true});
             }
             : function () {
-                return config.change({eid: record.eid, field: record.field, expect: record.after.value, value: record.before.value});
+                return config.change({eid: record.eid, field: record.field, expect: record.after.value, value: record.before.value, anyway: true});
             };
         showPanel({kind: 'change', field: record.field, step: {view: 'saving'}});
         commit(request, record, true, record.field === 'date', '[data-field="' + record.field + '"]');
@@ -1174,6 +1197,12 @@ function pcSetUpHoverCards(root, config) {
         }
         if (action === 'reschedule') {
             showPanel({kind: 'reschedule', step: {view: 'menu'}});
+            return;
+        }
+        if (action === 'anyway') {
+            if (panel && panel.step && typeof panel.step.anyway === 'function') {
+                panel.step.anyway();
+            }
             return;
         }
         if (action === 'change') {

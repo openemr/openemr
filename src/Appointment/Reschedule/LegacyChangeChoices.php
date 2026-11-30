@@ -60,7 +60,9 @@ final readonly class LegacyChangeChoices implements ChangeChoices
         $step = max(5, $this->interval);
         $start = new DateTimeImmutable('2000-01-01 00:00');
         $options = [];
-        for ($minute = max(0, $this->dayStart) * 60; $minute < min(24, $this->dayEnd) * 60; $minute += $step) {
+        // Only the times it can start at and still end by the end of the day.
+        $last = min(24, $this->dayEnd) * 60 - intdiv(max(0, $duration), 60);
+        for ($minute = max(0, $this->dayStart) * 60; $minute < min(24, $this->dayEnd) * 60 && $minute <= $last; $minute += $step) {
             $time = $start->modify('+' . $minute . ' minutes');
             $label = $time->format($format);
             $text = $duration > 0 ? $label . '–' . $time->modify('+' . $duration . ' seconds')->format($format) : $label;
