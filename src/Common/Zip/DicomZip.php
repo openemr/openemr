@@ -33,8 +33,9 @@ final class DicomZip
 
     /**
      * True when every entry other than the ignored ones is a DICOM file (the "DICM" marker at offset 128),
-     * and there is at least one. Entries whose extension is not exactly lowercase .dcm (none, or e.g. .DCM) are renamed, keeping their folder, so
-     * the viewer accepts them.
+     * and there is at least one. Entries whose name does not end in lowercase .dcm are renamed in place (keeping their folder): a .DCM
+     * suffix is lowercased, any other name gets .dcm appended, so the viewer accepts them. False is also returned
+     * when an entry cannot be read or renamed.
      */
     public static function normalizeIfDicom(ZipArchive $zip): bool
     {
@@ -49,7 +50,7 @@ final class DicomZip
             if (self::isIgnoredEntry($name)) {
                 continue;
             }
-            $stream = $zip->getStream($name);
+            $stream = $zip->getStreamIndex($i);
             if ($stream === false) {
                 return false;
             }
@@ -60,17 +61,20 @@ final class DicomZip
                 return false;
             }
             $images++;
-            $info = pathinfo($name);
-            if (($info['extension'] ?? '') !== 'dcm') {
-                $folder = ($info['dirname'] ?? '.') === '.' ? '' : $info['dirname'] . '/';
-                $renames[$i] = $folder . $info['filename'] . '.dcm';
+            if (!str_ends_with($name, '.dcm')) {
+                // Only a .DCM suffix (any case) is replaced. Anything else gets .dcm appended to the whole name,
+                // so UID-named files such as "1.2.840.1.5" and "1.2.840.1.6" stay distinct.
+                $base = preg_match('/\.dcm$/i', $name) === 1 ? substr($name, 0, -4) : $name;
+                $renames[$i] = $base . '.dcm';
             }
         }
         if ($images === 0) {
             return false;
         }
         foreach ($renames as $index => $newName) {
-            $zip->renameIndex($index, $newName);
+            if (!$zip->renameIndex($index, $newName)) {
+                return false;
+            }
         }
         return true;
     }

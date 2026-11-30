@@ -56,7 +56,10 @@ class DicomZipTest extends TestCase
         return $reopened;
     }
 
-    /** @return array<string, array{string, bool}> */
+    /**
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     * @return array<string, array{string, bool}>
+     */
     public static function ignoredEntries(): array
     {
         return [
@@ -122,6 +125,25 @@ class DicomZipTest extends TestCase
         $check = new ZipArchive();
         $check->open($this->path);
         $this->assertSame(['a/IM0001.dcm', 'b/IM0002.dcm'], [$check->getNameIndex(0), $check->getNameIndex(1)]);
+    }
+
+    public function testUidNamedFilesKeepDistinctNamesWhenDcmIsAppended(): void
+    {
+        $zip = $this->zip(['1.2.840.1.5' => self::dicom(), '1.2.840.1.6' => self::dicom(), 'x/1.2.840.1.7.DCM' => self::dicom()]);
+        $this->assertTrue(DicomZip::normalizeIfDicom($zip));
+        $zip->close();
+        $check = new ZipArchive();
+        $check->open($this->path);
+        $this->assertSame(
+            ['1.2.840.1.5.dcm', '1.2.840.1.6.dcm', 'x/1.2.840.1.7.dcm'],
+            [$check->getNameIndex(0), $check->getNameIndex(1), $check->getNameIndex(2)]
+        );
+    }
+
+    public function testRenameCollisionMakesTheZipInvalid(): void
+    {
+        $zip = $this->zip(['a/1' => self::dicom(), 'a/1.dcm' => self::dicom()]);
+        $this->assertFalse(DicomZip::normalizeIfDicom($zip));
     }
 
     public function testDicomFileWithADotNameDoesNotCrash(): void
