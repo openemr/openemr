@@ -449,6 +449,12 @@ body {
   #{$right}: 0.75rem;
 }
 
+// On a hovered row, follow the row's text color so the caret stays visible
+// against theme hover backgrounds (the dark theme's is close to --gray).
+.menuEntries li:hover > .closeButton {
+  color: inherit;
+}
+
 .logo {
   padding: 10px 0;
 }

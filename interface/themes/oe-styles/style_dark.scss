@@ -108,10 +108,17 @@ input.list-group-item {
 }
 
 .appMenu .appMenu > span:hover,
-.appMenu li:not(:has(> .menuDisabled)):hover,
+.appMenu li:hover,
 .appMenu > span:hover {
   background-color: #cbd8e7 !important;
   color: var(--white);
+}
+
+/* Disabled entries don't highlight. Kept in its own rule so browsers
+ * without :has() still apply the hover rule above. !important is needed
+ * to beat the hover rule's own !important. */
+.appMenu li:has(> .menuDisabled):hover {
+  background-color: transparent !important;
 }
 
 .menuEntries li .menuLabel:hover {
