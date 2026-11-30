@@ -604,7 +604,7 @@ class ObservationControllerTest extends TestCase
         $this->mockObservationService->method('getSubObservations')->with(40)->willReturn([['id' => '41', 'form_id' => '5']]);
         $this->mockObservationService->expects($this->never())->method('saveObservation');
 
-        $this->expectExceptionMessage('Observation form 5 holds observations recorded from a questionnaire; add this observation to a new form.');
+        $this->expectExceptionMessage('Sub-observation 99 is not part of this observation.');
         $this->controller->processEnhancedFormSave(5, [
             'observation_id' => 40,
             'code' => 'TEST001',
@@ -612,6 +612,50 @@ class ObservationControllerTest extends TestCase
             'ob_type' => 'survey',
             'sub_ob_value' => ['7'],
             'sub_observation_id' => [99],
+        ]);
+    }
+
+    /**
+     * An ordinary observation can't pull in another observation's sub-observation by naming
+     * its id, such as one recorded from a questionnaire in another form.
+     */
+    public function testProcessEnhancedFormSaveRefusesAnotherObservationsSubObservationOnAnOrdinaryForm(): void
+    {
+        $this->mockObservationService->method('holdsRecordedObservations')->with(6, 123)->willReturn(false);
+        $this->mockObservationService->method('isRecordedObservation')->with(50, 123)->willReturn(false);
+        $this->mockObservationService->method('getObservationById')->with(50, 123)
+            ->willReturn(['id' => 50, 'form_id' => '6', 'pid' => 123, 'encounter' => 456, 'sub_observations' => []]);
+        $this->mockObservationService->method('getSubObservations')->with(50)->willReturn([['id' => '51', 'form_id' => '6']]);
+        $this->mockObservationService->expects($this->never())->method('saveObservation');
+
+        $this->expectExceptionMessage('Sub-observation 41 is not part of this observation.');
+        $this->controller->processEnhancedFormSave(6, [
+            'observation_id' => 50,
+            'code' => 'TEST001',
+            'date' => '2024-01-01 10:00',
+            'ob_type' => 'survey',
+            'sub_ob_value' => ['7'],
+            'sub_observation_id' => [41],
+        ]);
+    }
+
+    /**
+     * A new observation's sub-observations are new too: none can name an existing row.
+     */
+    public function testProcessEnhancedFormSaveRefusesAnExistingSubObservationOnANewObservation(): void
+    {
+        $this->mockObservationService->method('getNewObservationTemplate')->willReturn(['id' => 0, 'form_id' => 0, 'sub_observations' => []]);
+        $this->mockObservationService->expects($this->never())->method('getSubObservations');
+        $this->mockObservationService->expects($this->never())->method('saveObservation');
+
+        $this->expectExceptionMessage('Sub-observation 41 is not part of this observation.');
+        $this->controller->processEnhancedFormSave(0, [
+            'observation_id' => 0,
+            'code' => 'TEST001',
+            'date' => '2024-01-01 10:00',
+            'ob_type' => 'survey',
+            'sub_ob_value' => ['7'],
+            'sub_observation_id' => [41],
         ]);
     }
 

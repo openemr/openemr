@@ -393,21 +393,26 @@ class ObservationController
 
             // Extract sub-observations data
             $submittedObservations = $this->extractSubObservationsData($observation, $postData);
-            if ($formIsRecorded) {
-                // Each one must already be a sub-observation of this observation, so none is
-                // added, and none is moved in from another form by naming its id.
-                $ownSubIds = [];
-                foreach ($this->observationService->getSubObservations($observationId) as $own) {
+            // A submitted sub-observation id must already be one of this observation's own, so no
+            // row is pulled in from another observation or form by naming its id (the save would
+            // give it this observation's form and response). A recorded form takes no new one.
+            $ownSubIds = [];
+            if ($observationId > 0) {
+                foreach ($this->observationService?->getSubObservations($observationId) ?? [] as $own) {
                     $ownId = is_array($own) ? ($own['id'] ?? null) : null;
                     if (is_numeric($ownId)) {
                         $ownSubIds[] = (int) $ownId;
                     }
                 }
-                foreach ($submittedObservations as $submitted) {
-                    $submittedId = is_array($submitted) ? ($submitted['id'] ?? null) : null;
-                    if (!is_numeric($submittedId) || !in_array((int) $submittedId, $ownSubIds, true)) {
-                        throw new \Exception($recordedFormError);
-                    }
+            }
+            foreach ($submittedObservations as $submitted) {
+                $submittedId = is_array($submitted) ? ($submitted['id'] ?? null) : null;
+                $subId = is_numeric($submittedId) ? (int) $submittedId : 0;
+                if ($subId > 0 && !in_array($subId, $ownSubIds, true)) {
+                    throw new \Exception("Sub-observation {$subId} is not part of this observation.");
+                }
+                if ($subId <= 0 && $formIsRecorded) {
+                    throw new \Exception($recordedFormError);
                 }
             }
             // we cleanup the sub observations first so the final save will return the correct data structure
