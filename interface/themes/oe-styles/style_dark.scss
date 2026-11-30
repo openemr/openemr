@@ -104,7 +104,7 @@ input.list-group-item {
 }
 
 .appMenu .appMenu > span:hover,
-.appMenu li:hover,
+.appMenu li:not(:has(> .menuDisabled)):hover,
 .appMenu > span:hover {
   background-color: #cbd8e7 !important;
   color: var(--white);

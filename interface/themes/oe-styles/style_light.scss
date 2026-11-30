@@ -170,7 +170,7 @@ input[type="password"]:focus {
 
 /* App menu hover */
 .appMenu .appMenu > span:hover,
-.appMenu li:hover,
+.appMenu li:not(:has(> .menuDisabled)):hover,
 .appMenu > span:hover {
   background-color: #e5e7eb !important;
   color: $black !important;
