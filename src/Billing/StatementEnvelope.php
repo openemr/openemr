@@ -267,6 +267,10 @@ final readonly class StatementEnvelope
      */
     public function geometry(): ?array
     {
+        // None is the stock text statement. Do not construct mPDF to learn that.
+        if ($this->profile === self::PROFILE_DEFAULT) {
+            return null;
+        }
         if (self::pageSizeInches() === null) {
             return null;
         }
@@ -304,7 +308,9 @@ final readonly class StatementEnvelope
         if ($g === null) {
             return false;
         }
-        return self::textRowsInWindow($g['to']['top'], $g['to']['h']) >= 1;
+        return self::textWindowColumns($g['return']) >= 1
+            && self::textWindowColumns($g['to']) >= 1
+            && self::textRowsInWindow($g['to']['top'], $g['to']['h']) >= 1;
     }
 
     /**
@@ -1235,14 +1241,13 @@ body { margin: 0; padding: 0; }
             $unsupported[$format] = true;
             return null;
         }
-        if (!isset($cache[$format])) {
-            $cache[$format] = new \Mpdf\Mpdf([
-                'mode' => 'utf-8',
-                'format' => $format,
-                'default_font' => self::WINDOW_FONT,
-                'tempDir' => sys_get_temp_dir(),
-            ]);
-        }
+        $cache[$format] ??= new \Mpdf\Mpdf([
+            'mode' => 'utf-8',
+            'format' => $format,
+            'default_font' => self::WINDOW_FONT,
+            'tempDir' => sys_get_temp_dir(),
+        ]);
+
         return $cache[$format];
     }
 }
