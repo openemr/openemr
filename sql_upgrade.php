@@ -541,10 +541,15 @@ header('Content-type: text/html; charset=utf-8');
                             foreach ($grparr as $fldid => $fldarr) {
                                 [$fldname, $fldtype, $flddef, $flddesc] = $fldarr;
                                 if (is_array($fldtype) || (!str_starts_with((string) $fldtype, 'm_'))) {
-                                    $row = sqlQuery("SELECT count(*) AS count FROM globals WHERE gl_name = '$fldid'");
+                                    $row = sqlQuery(
+                                        "SELECT count(*) AS count FROM globals WHERE gl_name = ?",
+                                        [$fldid]
+                                    );
                                     if (empty($row['count'])) {
-                                        sqlStatement("INSERT INTO globals ( gl_name, gl_index, gl_value ) " .
-                                        "VALUES ( '$fldid', '0', '$flddef' )");
+                                        sqlStatement(
+                                            "INSERT INTO globals (gl_name, gl_index, gl_value) VALUES (?, 0, ?)",
+                                            [$fldid, is_scalar($flddef) ? (string) $flddef : '']
+                                        );
                                     }
                                 }
                             }
