@@ -804,6 +804,14 @@ $twig = ServiceContainer::getTwig();
     <script>
         ko.applyBindings(app_view_model);
 
+        // Collapsed main menu sidebar: size it to its longest item plus 1rem and push the page over by the same width
+        $('#mainMenu').on('shown.bs.collapse', function () {
+            const mainBox = document.getElementById('mainBox');
+            mainBox.style.removeProperty('--oe-collapsed-menu-width');
+            const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+            mainBox.style.setProperty('--oe-collapsed-menu-width', Math.ceil(this.getBoundingClientRect().width + rem) + 'px');
+        });
+
         $(function () {
             $('.dropdown-toggle').dropdown();
             $('#patient_caret').click(function () {

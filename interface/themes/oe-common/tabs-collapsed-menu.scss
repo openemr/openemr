@@ -13,8 +13,6 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-$oe-collapsed-menu-width: 12rem;
-
 /* Matches Bootstrap's xl breakpoint used by navbar-expand-xl in main.php */
 @media (width < 1200px) {
   #mainBox > nav #mainMenu {
@@ -27,7 +25,8 @@ $oe-collapsed-menu-width: 12rem;
     min-height: calc(100vh - 100%);
     position: absolute;
     top: 100%;
-    width: $oe-collapsed-menu-width;
+    /* main.php sets the variable to the longest item plus 1rem when the menu opens */
+    width: var(--oe-collapsed-menu-width, max-content);
     z-index: 1000;
 
     /* Open and close in place; the default height animation reads oddly for a sidebar */
@@ -62,6 +61,6 @@ $oe-collapsed-menu-width: 12rem;
 
   /* Push the page over by the width of the open sidebar */
   #mainBox:has(> nav #mainMenu.show) > :not(nav) {
-    margin-inline-start: $oe-collapsed-menu-width;
+    margin-inline-start: var(--oe-collapsed-menu-width, 0);
   }
 }
