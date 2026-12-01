@@ -20,12 +20,16 @@
 
 // Set $sessionAllowWrite to true to prevent session concurrency issues during authorization and app setup related code
 $sessionAllowWrite = true;
+// This page checks the second factor, so auth.inc.php may resume a login held for it
+$resumesPendingMfaLogin = true;
 require_once('../globals.php');
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\AuthEvent;
 use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Auth\LoginFacility;
 use OpenEMR\Common\Auth\MfaUtils;
+use OpenEMR\Common\Auth\PendingMfaLogin;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Logging\EventAuditLogger;
@@ -119,40 +123,64 @@ function generate_html_top(): void
     echo '<body>';
 }
 
+// The challenge form sends back only what marks it as a login. The session
+// remembers who passed the first factor (PendingMfaLogin), so the password and
+// any external sign-in token never travel through the form.
 function generate_html_middle(): void
 {
     posted_to_hidden('new_login_session_management');
-    posted_to_hidden('languageChoice');
-    posted_to_hidden('authUser');
-    posted_to_hidden('clearPass');
 }
 
 function generate_html_end(): int
 {
-    // to be safe, remove clearPass from memory now (if it is not empty yet)
-    if (!empty($_POST["clearPass"])) {
-        if (function_exists('sodium_memzero')) {
-            sodium_memzero($_POST["clearPass"]);
-        } else {
-            $_POST["clearPass"] = '';
-        }
-    }
     echo "</div></body></html>\n";
-    SessionWrapperFactory::getInstance()->destroyCoreSession();
     return 0;
 }
+
+$clearPostedPassword = static function (): void {
+    if (!isset($_POST['clearPass']) || !is_string($_POST['clearPass'])) {
+        return;
+    }
+    if (function_exists('sodium_memzero')) {
+        sodium_memzero($_POST['clearPass']);
+    } else {
+        $_POST['clearPass'] = '';
+    }
+};
 
 if (isset($_POST['new_login_session_management'])) {
 ///////////////////////////////////////////////////////////////////////
 // Begin code to support U2F and APP Based TOTP logic.
 ///////////////////////////////////////////////////////////////////////
+    // An answer to the challenge resumes the login held when the challenge was
+    // shown. auth.inc.php has already resumed it. Otherwise the first factor
+    // passed in this request and the session holds the signed-in user.
+    $pendingMfaLogin = CurrentRequest::get()->request->has('form_response')
+        ? PendingMfaLogin::resume($session, ServiceContainer::getClock())
+        : null;
+    if ($pendingMfaLogin instanceof PendingMfaLogin) {
+        $mfaUserId = $pendingMfaLogin->userId;
+        $mfaUsername = $pendingMfaLogin->username;
+        $mfaAuthGroup = $pendingMfaLogin->authGroup;
+    } else {
+        $mfaUserId = $session->get('authUserID');
+        $mfaUsername = $session->get('authUser');
+        $mfaAuthGroup = $session->get('authProvider');
+    }
+    if (!is_int($mfaUserId) && !(is_string($mfaUserId) && $mfaUserId !== '')) {
+        // Neither a pending login nor a signed-in user, as when the pending
+        // login expired between auth.inc.php and here.
+        authCloseSession();
+        authLoginScreen();
+    }
+
     $errormsg = '';
     $regs = [];          // for mapping device handles to their names
     $registrations = []; // the array of stored registration objects
     $res1 = sqlStatement(
         "SELECT a.name, a.method, a.var1 FROM login_mfa_registrations AS a " .
         "WHERE a.user_id = ? AND (a.method = 'TOTP' OR a.method = 'U2F') ORDER BY a.name",
-        [$session->get('authUserID')]
+        [$mfaUserId]
     );
 
     $registrationAttempt = false;
@@ -170,6 +198,14 @@ if (isset($_POST['new_login_session_management'])) {
         }
     }
 
+    if (!$registrationAttempt && $pendingMfaLogin instanceof PendingMfaLogin) {
+        // The user's second factors were removed while the challenge was
+        // open. Only a second factor may complete a held login.
+        PendingMfaLogin::discard($session);
+        authCloseSession();
+        authLoginScreen();
+    }
+
     if ($registrationAttempt) {
         $requests = '';
         $errortype = '';
@@ -180,7 +216,7 @@ if (isset($_POST['new_login_session_management'])) {
             $appId = $scheme . $_SERVER['HTTP_HOST'];
             $u2f = new u2flib_server\U2F($appId);
         }
-        $userid = $session->get('authUserID');
+        $userid = $mfaUserId;
         $form_response = empty($_POST['form_response']) ? '' : $_POST['form_response'];
         if ($form_response) {
             // TOTP METHOD enabled if TOTP is visible in post request
@@ -202,20 +238,17 @@ if (isset($_POST['new_login_session_management'])) {
                     // Keep track of when challenges were last answered correctly.
                     privStatement(
                         "UPDATE users_secure SET last_challenge_response = NOW() WHERE id = ?",
-                        [$session->get('authUserID')]
+                        [$mfaUserId]
                     );
                     // Full auth (password + MFA) succeeded — zero the
                     // MFA-specific counters so the next login session
                     // starts fresh.
                     $ip = collectIpAddresses();
-                    $mfaUsername = $session->get('authUser');
                     AuthUtils::resetMfaChallengeCounters(
                         is_string($mfaUsername) ? $mfaUsername : null,
                         $ip['ip']
                     );
                 } else {
-                    $mfaUsername = $session->get('authUser');
-                    $mfaAuthGroup = $session->get('authProvider');
                     EventAuditLogger::getInstance()->logAuthFailure(
                         AuthEvent::mfa(),
                         is_string($mfaUsername) ? $mfaUsername : null,
@@ -253,13 +286,11 @@ if (isset($_POST['new_login_session_management'])) {
                     // Keep track of when challenges were last answered correctly.
                     sqlStatement(
                         "UPDATE users_secure SET last_challenge_response = NOW() WHERE id = ?",
-                        [$session->get('authUserID')]
+                        [$mfaUserId]
                     );
                 } catch (\u2flib_server\Error $e) {
                     // Authentication failed so we will build the U2F form again.
                     $form_response = '';
-                    $mfaUsername = $session->get('authUser');
-                    $mfaAuthGroup = $session->get('authProvider');
                     EventAuditLogger::getInstance()->logAuthFailure(
                         AuthEvent::mfa(),
                         is_string($mfaUsername) ? $mfaUsername : null,
@@ -275,6 +306,16 @@ if (isset($_POST['new_login_session_management'])) {
             }
         }
         if (!$form_response) {
+            if (!$pendingMfaLogin instanceof PendingMfaLogin) {
+                // Hold the first factor until the second passes, so the
+                // session does not count as signed in meanwhile.
+                PendingMfaLogin::hold(
+                    $session,
+                    CurrentRequest::get()->request->getString('facility'),
+                    ServiceContainer::getClock()
+                );
+            }
+            $clearPostedPassword();
             generate_html_start();
             if ($isU2F) {
                 generate_html_u2f();
@@ -362,6 +403,10 @@ if (isset($_POST['new_login_session_management'])) {
             }
             exit(generate_html_end());
         }
+
+        if ($pendingMfaLogin instanceof PendingMfaLogin) {
+            $pendingMfaLogin->complete($session);
+        }
     }
     ///////////////////////////////////////////////////////////////////////
     // End of U2F and APP Based TOTP logic.
@@ -379,11 +424,7 @@ if (isset($_POST['new_login_session_management'])) {
     // This is a new login, so create a new session id and remove the old session
     $session->migrate(true);
     // Also need to delete clearPass from memory
-    if (function_exists('sodium_memzero')) {
-        sodium_memzero($_POST["clearPass"]);
-    } else {
-        $_POST["clearPass"] = '';
-    }
+    $clearPostedPassword();
     // Set up the csrf private_key
     //  Note this key always remains private and never leaves server session. It is used to create
     //  the csrf tokens.
@@ -396,7 +437,9 @@ if (isset($_POST['new_login_session_management'])) {
     if (OEGlobalsBag::getInstance()->getBoolean('login_into_facility')) {
         $authUserId = $session->get('authUserID');
         $session->set('facilityId', (new LoginFacility(new FacilityService()))->chosen(
-            CurrentRequest::get()->request->getString('facility'),
+            $pendingMfaLogin instanceof PendingMfaLogin
+                ? $pendingMfaLogin->facility
+                : CurrentRequest::get()->request->getString('facility'),
             is_numeric($authUserId) ? (int) $authUserId : 0,
         ));
         if (OEGlobalsBag::getInstance()->getBoolean('set_facility_cookie')) {

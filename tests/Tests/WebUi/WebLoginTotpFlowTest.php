@@ -271,6 +271,29 @@ class WebLoginTotpFlowTest extends TestCase
             (string) $pageResp->getBody(),
             'A page other than the challenge must send a pending session back to the login screen'
         );
+
+        // Only main_screen.php resumes a held login. Another page that gets
+        // a challenge answer still treats the session as signed out.
+        $http->post($this->baseUrl . '/interface/main/main_screen.php?auth=login&site=default', [
+            'form_params' => [
+                'authUser' => 'admin',
+                'clearPass' => 'pass',
+                'languageChoice' => '1',
+                'new_login_session_management' => '1',
+            ],
+        ]);
+        $answerResp = $http->post($this->baseUrl . '/interface/main/about_page.php?auth=login&site=default', [
+            'form_params' => [
+                'new_login_session_management' => '1',
+                'totp' => '000000',
+                'form_response' => 'true',
+            ],
+        ]);
+        $this->assertStringContainsString(
+            'login_screen',
+            (string) $answerResp->getBody(),
+            'A challenge answer posted to another page must not resume the held login'
+        );
     }
 
     #[Test]

@@ -11,12 +11,17 @@
  * @author    ViCarePlus <visolve_emr@visolve.com>
  * @author    Ken Chapple <ken@mi-squared.com>
  * @author    cfapress
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\AuthUtils;
+use OpenEMR\Common\Auth\PendingMfaLogin;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionTracker;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -25,8 +30,27 @@ use OpenEMR\Core\OEGlobalsBag;
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 $incoming_site_id = '';
-// This is the conditional that ensures that the submission has the required parameters to attempt a login
+// An answer to the MFA challenge resumes the login whose first factor already
+// passed in this session, rather than checking a first factor again. Only the
+// page that checks the second factor (main_screen.php) opts in; every other
+// page treats a held login as signed out.
+$pendingMfaLogin = null;
+$authRequest = CurrentRequest::get();
 if (
+    ($resumesPendingMfaLogin ?? false) === true
+    && $authRequest->query->getString('auth') === 'login'
+    && $authRequest->request->has('new_login_session_management')
+    && $authRequest->request->has('form_response')
+) {
+    $pendingMfaLogin = PendingMfaLogin::resume($session, ServiceContainer::getClock());
+}
+
+if ($pendingMfaLogin instanceof PendingMfaLogin) {
+    // main_screen.php checks the second factor and completes the login.
+    // Skip the session expiration check below since the entry in session_tracker is not ready yet
+    $skipSessionExpirationCheck = true;
+} elseif (
+    // This is the conditional that ensures that the submission has the required parameters to attempt a login
     isset($_GET['auth'])
     && ($_GET['auth'] == "login")
     && isset($_POST['new_login_session_management'])
@@ -36,7 +60,8 @@ if (
         || (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(OEGlobalsBag::getInstance()->getString('google_signin_client_id')) && !empty($_POST['used_google_signin']) && !empty($_POST['google_signin_token']))
     )
 ) {
-    // Attempt login
+    // Attempt login. A new first factor replaces any login still waiting on its second.
+    PendingMfaLogin::discard($session);
 
     // set the language
     $session->set('language_choice', (!empty($_POST['languageChoice']) ? $_POST['languageChoice'] : 1));
@@ -44,8 +69,8 @@ if (
     // set language direction according to language choice. Later in globals.php we'll override main theme name if needed.
     $session->set('language_direction', getLanguageDir($session->get('language_choice')));
 
-    // Note we are purposefully keeping $_POST['clearPass'], which is needed for MFA to work. It is cleared from memory after a
-    //  unsuccessful or successful login
+    // $_POST['clearPass'] is cleared from memory after an unsuccessful login below, and by main_screen.php
+    //  after a successful one
     $passTemp = $_POST['clearPass'];
 
     $login_success = false;

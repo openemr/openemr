@@ -1,0 +1,150 @@
+<?php
+
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Tests\Isolated\Common\Auth;
+
+use Lcobucci\Clock\FrozenClock;
+use OpenEMR\Common\Auth\PendingMfaLogin;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
+
+#[Group('isolated')]
+class PendingMfaLoginTest extends TestCase
+{
+    private const AUTH_KEYS = ['authUser', 'authPass', 'authUserID', 'authProvider', 'userauthorized'];
+
+    public function testHoldSignsTheSessionOut(): void
+    {
+        $session = $this->signedInSession();
+
+        $pending = PendingMfaLogin::hold($session, '3', $this->clockAt(1000));
+
+        foreach (self::AUTH_KEYS as $key) {
+            $this->assertFalse($session->has($key), "{$key} must leave the session while the login is held");
+        }
+        $this->assertSame('7', $pending->userId);
+        $this->assertSame('admin', $pending->username);
+        $this->assertSame('Default', $pending->authGroup);
+        $this->assertSame('3', $pending->facility);
+    }
+
+    public function testCompleteRestoresTheSignedInUser(): void
+    {
+        $session = $this->signedInSession();
+        $before = $this->authValues($session);
+        PendingMfaLogin::hold($session, '', $this->clockAt(1000));
+
+        $pending = PendingMfaLogin::resume($session, $this->clockAt(1000 + PendingMfaLogin::TIMEOUT_SECONDS));
+        $this->assertInstanceOf(PendingMfaLogin::class, $pending);
+        $pending->complete($session);
+
+        $this->assertSame($before, $this->authValues($session));
+        $this->assertFalse($session->has(PendingMfaLogin::SESSION_KEY));
+    }
+
+    public function testCompleteKeepsANullAuthorizedFlag(): void
+    {
+        $session = $this->signedInSession();
+        $session->set('authUserID', 7);
+        $session->set('userauthorized', null);
+        PendingMfaLogin::hold($session, '', $this->clockAt(1000));
+
+        $pending = PendingMfaLogin::resume($session, $this->clockAt(1000));
+        $this->assertInstanceOf(PendingMfaLogin::class, $pending);
+        $pending->complete($session);
+
+        $this->assertSame(7, $session->get('authUserID'));
+        $this->assertTrue($session->has('userauthorized'));
+        $this->assertNull($session->get('userauthorized'));
+    }
+
+    public function testResumeWithoutAHeldLoginReturnsNull(): void
+    {
+        $this->assertNull(PendingMfaLogin::resume(new Session(new MockArraySessionStorage()), $this->clockAt(1000)));
+    }
+
+    public function testAnExpiredLoginIsDiscarded(): void
+    {
+        $session = $this->signedInSession();
+        PendingMfaLogin::hold($session, '', $this->clockAt(1000));
+
+        $this->assertNull(PendingMfaLogin::resume($session, $this->clockAt(1001 + PendingMfaLogin::TIMEOUT_SECONDS)));
+        $this->assertFalse($session->has(PendingMfaLogin::SESSION_KEY));
+    }
+
+    public function testAMalformedEntryIsDiscarded(): void
+    {
+        $session = new Session(new MockArraySessionStorage());
+        $session->set(PendingMfaLogin::SESSION_KEY, ['userId' => 7, 'username' => 'admin']);
+
+        $this->assertNull(PendingMfaLogin::resume($session, $this->clockAt(1000)));
+        $this->assertFalse($session->has(PendingMfaLogin::SESSION_KEY));
+    }
+
+    public function testANonArrayEntryIsDiscarded(): void
+    {
+        $session = new Session(new MockArraySessionStorage());
+        $session->set(PendingMfaLogin::SESSION_KEY, 'admin');
+
+        $this->assertNull(PendingMfaLogin::resume($session, $this->clockAt(1000)));
+        $this->assertFalse($session->has(PendingMfaLogin::SESSION_KEY));
+    }
+
+    public function testDiscardRemovesTheHeldLogin(): void
+    {
+        $session = $this->signedInSession();
+        PendingMfaLogin::hold($session, '', $this->clockAt(1000));
+
+        PendingMfaLogin::discard($session);
+
+        $this->assertNull(PendingMfaLogin::resume($session, $this->clockAt(1000)));
+    }
+
+    public function testHoldRequiresASignedInUser(): void
+    {
+        $session = $this->signedInSession();
+        $session->remove('authPass');
+
+        $this->expectException(\UnexpectedValueException::class);
+        PendingMfaLogin::hold($session, '', $this->clockAt(1000));
+    }
+
+    private function signedInSession(): Session
+    {
+        $session = new Session(new MockArraySessionStorage());
+        $session->set('authUser', 'admin');
+        $session->set('authPass', '$2y$10$abcdefghijklmnopqrstuv');
+        $session->set('authUserID', '7');
+        $session->set('authProvider', 'Default');
+        $session->set('userauthorized', '1');
+        return $session;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function authValues(Session $session): array
+    {
+        $values = [];
+        foreach (self::AUTH_KEYS as $key) {
+            $values[$key] = $session->get($key);
+        }
+        return $values;
+    }
+
+    private function clockAt(int $timestamp): FrozenClock
+    {
+        return new FrozenClock(new \DateTimeImmutable('@' . $timestamp));
+    }
+}
