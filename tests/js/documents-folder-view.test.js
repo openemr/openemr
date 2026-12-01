@@ -167,6 +167,41 @@ describe('small screens', () => {
     });
 });
 
+describe('the setting', () => {
+    const template = fs.readFileSync(path.resolve(__dirname, '../../templates/documents/general_list.html'), 'utf8');
+    // The template without the parts inside {if $documents_folder_view_on} ... {/if}, nested {if} blocks included.
+    const stripped = (text) => {
+        let result = '';
+        let depth = 0;
+        for (const part of text.split(/(\{if [^}]*\}|\{\/if\})/)) {
+            if (part === '{if $documents_folder_view_on}' && depth === 0) {
+                depth = 1;
+            } else if (depth > 0 && part.startsWith('{if ')) {
+                depth++;
+            } else if (depth > 0 && part === '{/if}') {
+                depth--;
+            } else if (depth === 0) {
+                result += part;
+            }
+        }
+        return result;
+    };
+
+    test('everything of the Folders view sits inside the setting check, so the classic page is the stock page when it is off', () => {
+        const off = stripped(template);
+        expect(off).not.toContain('documents_folder_view.js');
+        expect(off).not.toContain('oeDocumentsFolderViewConfig');
+        expect(off).not.toContain('documentsViewBar');
+        expect(off).not.toContain('documentsFolderView');
+        expect(off).not.toContain('.doc-table');
+    });
+
+    test('the classic columns keep their stock widths when the setting is off', () => {
+        expect(template).toContain('{if $documents_folder_view_on}col-sm-auto{else}col-sm-3{/if}');
+        expect(template).toContain('{if $documents_folder_view_on}col-sm{else}col-sm-9{/if}');
+    });
+});
+
 describe('list height', () => {
     test('is clamped to the allowed range and falls back for bad values', () => {
         const api = load(window);
@@ -569,7 +604,7 @@ describe('page wiring', () => {
             if (String(url).indexOf('document&upload') !== -1) {
                 uploads.push(options.body.getAll('file[]').map((f) => f.name));
                 const failing = uploads.length === 1;
-                const html = '<div id="documents_actions">' + (failing ? '<h3>Error number: 1 while uploading a.pdf</h3>' : '') + '</div>';
+                const html = '<div id="documents_actions">' + (failing ? '<div class="alert alert-danger" role="alert">Error number: 1 while uploading a.pdf</div>' : '') + '</div>';
                 return Promise.resolve({ ok: true, text: () => Promise.resolve(html) });
             }
             return Promise.resolve({ ok: true, json: () => Promise.resolve({ categories, documents }) });
@@ -792,6 +827,47 @@ describe('page wiring', () => {
         expect(window.fetch.mock.calls[0][0]).toContain('list_data&patient_id=7');
         expect(document.getElementById('docCrumb').textContent).toContain('Studies › Imaging');
         delete window.dlgopen;
+    });
+
+    test('a file the preview cannot show opens through its document link; a PDF through the file link', async () => {
+        const ccda = doc(9, 'Summary of care.xml', 3, '2026-11-20', 'text/xml');
+        documents.push(ccda);
+        try {
+            setUp();
+            await flush();
+            await flush();
+            window.open = jest.fn();
+            const rowOf = (name) => [...document.querySelectorAll('#docRows tr')].find((r) => r.textContent.includes(name));
+            rowOf('Summary of care').click();
+            document.getElementById('docOpen').click();
+            rowOf('CBC panel').click();
+            document.getElementById('docOpen').click();
+            expect(window.open.mock.calls.map((call) => call[0])).toEqual(['/v/9', '/r/1&as_file=false']);
+        } finally {
+            documents.pop();
+            delete window.open;
+        }
+    });
+
+    test('imdeleted belongs to the Folders view only: the classic tree keeps what the page had', async () => {
+        const stock = jest.fn();
+        window.imdeleted = stock;
+        try {
+            setUp();
+            await flush();
+            expect(window.imdeleted).not.toBe(stock);
+            document.getElementById('docViewClassic').click();
+            expect(window.imdeleted).toBe(stock);
+            document.getElementById('docViewFolders').click();
+            expect(window.imdeleted).not.toBe(stock);
+            delete window.imdeleted;
+            setUp();
+            await flush();
+            document.getElementById('docViewClassic').click();
+            expect('imdeleted' in window).toBe(false);
+        } finally {
+            delete window.imdeleted;
+        }
     });
 
     test('refits the preview frame when the Folders view is shown again', async () => {

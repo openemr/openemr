@@ -1,0 +1,106 @@
+<?php
+
+/**
+ * Isolated tests for DocumentFolderListService: the folders the user may open, their paths and the document query.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Tests\Isolated\Services;
+
+use OpenEMR\Services\DocumentFolderListService;
+use PHPUnit\Framework\TestCase;
+
+class DocumentFolderListServiceTest extends TestCase
+{
+    /**
+     * Folders: 1 root, 2 Studies > 3 Lab Report, 4 Restricted > 5 Notes (Notes itself is open to the user).
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function rows(): array
+    {
+        return [
+            ['id' => '1', 'name' => 'Categories', 'parent' => '0', 'aco_spec' => 'patients|docs'],
+            ['id' => '2', 'name' => 'Studies', 'parent' => '1', 'aco_spec' => 'patients|docs'],
+            ['id' => '3', 'name' => 'Lab Report', 'parent' => '2', 'aco_spec' => 'patients|docs'],
+            ['id' => '4', 'name' => 'Restricted', 'parent' => '1', 'aco_spec' => 'admin|super'],
+            ['id' => '5', 'name' => 'Notes', 'parent' => '4', 'aco_spec' => 'patients|docs'],
+        ];
+    }
+
+    private static function service(): DocumentFolderListService
+    {
+        return new DocumentFolderListService(
+            static fn (string $acoSpec): bool => $acoSpec !== 'admin|super',
+            static fn (string $name): string => strtoupper($name),
+        );
+    }
+
+    public function testRootAndFoldersTheUserCannotOpenAreNotListed(): void
+    {
+        $result = self::service()->foldersFromRows(self::rows());
+
+        $this->assertSame([2, 3, 5], array_column($result['categories'], 'id'));
+        $this->assertSame([2 => true, 3 => true, 5 => true], $result['accessible']);
+    }
+
+    public function testNamesAreTranslatedAndPathsJoinTheParents(): void
+    {
+        $result = self::service()->foldersFromRows(self::rows());
+
+        $this->assertSame('LAB REPORT', $result['categories'][1]['name']);
+        $this->assertSame("STUDIES \u{203A} LAB REPORT", $result['categories'][1]['path']);
+        $this->assertSame(2, $result['categories'][1]['parent']);
+    }
+
+    public function testAPathLeavesOutAParentTheUserCannotOpen(): void
+    {
+        $result = self::service()->foldersFromRows(self::rows());
+
+        $this->assertSame('NOTES', $result['categories'][2]['path'], 'the name of the restricted parent must not appear');
+    }
+
+    public function testACircularParentChainEndsInsteadOfLooping(): void
+    {
+        $rows = [
+            ['id' => '1', 'name' => 'Categories', 'parent' => '0', 'aco_spec' => 'patients|docs'],
+            ['id' => '2', 'name' => 'A', 'parent' => '3', 'aco_spec' => 'patients|docs'],
+            ['id' => '3', 'name' => 'B', 'parent' => '2', 'aco_spec' => 'patients|docs'],
+        ];
+
+        $result = self::service()->foldersFromRows($rows);
+
+        $this->assertCount(2, $result['categories']);
+        $this->assertNotSame('', $result['categories'][0]['path']);
+    }
+
+    public function testDocumentQueryOfAPatientBindsThePid(): void
+    {
+        $query = self::service()->documentQuery('7');
+
+        $this->assertNotNull($query);
+        $this->assertSame([7], $query['binds']);
+        $this->assertStringContainsString('d.`foreign_id` = ?', $query['sql']);
+        $this->assertStringContainsString('d.`deleted` = 0', $query['sql']);
+        $this->assertCount(substr_count($query['sql'], '?'), $query['binds']);
+    }
+
+    public function testDocumentQueryOfNoPatientBindsNothing(): void
+    {
+        $query = self::service()->documentQuery('0');
+
+        $this->assertNotNull($query);
+        $this->assertSame([], $query['binds']);
+        $this->assertStringContainsString('d.`foreign_id` IS NULL', $query['sql']);
+    }
+
+    public function testDocumentQueryRefusesANonNumericPatientId(): void
+    {
+        $this->assertNull(self::service()->documentQuery('7 OR 1=1'));
+    }
+}

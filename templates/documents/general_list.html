@@ -36,6 +36,7 @@ border-radius: 4px 0 0 4px!important;
 	min-width: 20vw !important;
 }
 </style>
+{if $documents_folder_view_on}
 <style>
 .doc-table {
     table-layout: fixed;
@@ -111,6 +112,7 @@ border-radius: 4px 0 0 4px!important;
     align-items: center;
     min-width: 0;
     line-height: 1.25;
+    margin-bottom: 2px;
 }
 .doc-folder-row.active {
     background-color: #0b2a66;
@@ -136,7 +138,7 @@ border-radius: 4px 0 0 4px!important;
     align-items: center;
     justify-content: space-between;
     min-width: 0;
-    padding: 1px 4px;
+    padding: 4px 8px;
     border: 0;
     background: transparent;
     font-size: 0.8rem;
@@ -336,8 +338,11 @@ border-radius: 4px 0 0 4px!important;
     }
 }
 </style>
+{/if}
 <script src="{$GLOBALS.webroot}/library/js/DocumentTreeMenu.js?v={assetVersionNumber}"></script>
+{if $documents_folder_view_on}
 <script src="{$GLOBALS.webroot}/library/js/documents_folder_view.js?v={assetVersionNumber}"></script>
+{/if}
 <script src="{$GLOBALS.assets_static_relative}/dropzone/dist/dropzone.js?v={assetVersionNumber}"></script>
 
 <script>
@@ -396,6 +401,7 @@ border-radius: 4px 0 0 4px!important;
         </div>
     </div>
 {/if}
+{if $documents_folder_view_on}
     <div class="row mb-2" id="documentsViewBar">
         <div class="col-12 d-flex flex-wrap align-items-center">
             <div class="btn-group mr-3" role="group" aria-label="{xla t='Documents view'}">
@@ -448,13 +454,12 @@ border-radius: 4px 0 0 4px!important;
                 <div class="card">
                     <div class="card-header d-flex align-items-center justify-content-between py-1 px-2">
                         <span>{xlt t='Folders'}</span>
-                        <span class="small">
-                            <button type="button" class="btn btn-link btn-sm p-0" id="docExpandAll">{xlt t='Expand all'}</button>
-                            <span aria-hidden="true">|</span>
-                            <button type="button" class="btn btn-link btn-sm p-0" id="docCollapseAll">{xlt t='Collapse all'}</button>
-                        </span>
+                        <div class="btn-group btn-group-sm" role="group" aria-label="{xla t='Folders'}">
+                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" id="docExpandAll" title="{xla t='Expand all'}" aria-label="{xla t='Expand all'}"><i class="fa fa-angles-down" aria-hidden="true"></i></button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" id="docCollapseAll" title="{xla t='Collapse all'}" aria-label="{xla t='Collapse all'}"><i class="fa fa-angles-up" aria-hidden="true"></i></button>
+                        </div>
                     </div>
-                    <div class="card-body p-1" id="docFolderTree"></div>
+                    <div class="card-body p-2" id="docFolderTree"></div>
                     <div class="card-footer p-1">
                         <button type="button" class="btn btn-link btn-sm" id="docEmptyToggle"></button>
                     </div>
@@ -536,9 +541,9 @@ border-radius: 4px 0 0 4px!important;
             </div>
         </div>
     </div>
-
-    <div class="row" id="documentsClassic">
-		<div class="col-sm-auto" id="docClassicTreeCol">
+{/if}
+    <div class="row"{if $documents_folder_view_on} id="documentsClassic"{/if}>
+		<div class="{if $documents_folder_view_on}col-sm-auto{else}col-sm-3{/if}"{if $documents_folder_view_on} id="docClassicTreeCol"{/if}>
 			<div id="documents_list">
 				<fieldset>
                     <legend>{xlt t='Documents List'}</legend>
@@ -549,7 +554,7 @@ border-radius: 4px 0 0 4px!important;
 			    </fieldset>
             </div>
 		</div>
-		<div class="col-sm" id="docClassicActionsCol">
+		<div class="{if $documents_folder_view_on}col-sm{else}col-sm-9{/if}"{if $documents_folder_view_on} id="docClassicActionsCol"{/if}>
 			<div id="documents_actions">
 				<fieldset>
 					<legend>{xlt t='Document Uploader/Viewer'}</legend>
@@ -568,6 +573,7 @@ border-radius: 4px 0 0 4px!important;
 	</div>
 </div><!--end of container div-->
 
+{if $documents_folder_view_on}
 <script>
 window.oeDocumentsFolderViewConfig = {
     webroot: {$GLOBALS.webroot|js_escape},
@@ -607,6 +613,7 @@ window.oeDocumentsFolderViewConfig = {
     }
 };
 </script>
+{/if}
 <script>
 const curpid = {$cur_pid|js_escape};
 const curpat = {$place_hld|js_escape};

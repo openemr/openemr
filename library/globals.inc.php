@@ -1704,14 +1704,15 @@ $GLOBALS_METADATA = [
             xl('Expand All Document Categories by Default')
         ],
 
-        'documents_default_view' => [
-            xl('Documents Default View'),
+        'documents_folder_view' => [
+            xl('Documents Folders View'),
             [
-                'tree' => xl('Classic folder tree'),
-                'folders' => xl('Folders (only folders in use, with a document list)'),
+                'off' => xl('Off (classic folder tree only)'),
+                'tree' => xl('Available, opens in the classic folder tree'),
+                'folders' => xl('Available, opens in Folders (only folders in use, with a document list)'),
             ],
-            'tree',                           // default = classic folder tree
-            xl("Choose the view the Documents page opens in. A user's last choice is remembered in the browser.")
+            'off',                            // default = the stock Documents page, nothing changes
+            xl("Adds a Folders view to the Documents page, next to the classic folder tree. A user's last choice is remembered in the browser.")
         ],
 
         'documents_hide_empty_categories' => [

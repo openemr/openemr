@@ -537,8 +537,14 @@
                 + '&patient_id=' + encodeURIComponent(cfg.patientId) + '&document_id=' + encodeURIComponent(item.id);
         }
 
+        // A file the preview cannot show opens through the document link, so that a listener's viewer (the
+        // Carecoordination viewer for a CCDA, for example) is used, as in the classic tree.
         function openUrl(item) {
-            return previewKind(item) === 'dicom' ? dicomUrl(item) : item.retrieve_url;
+            var kind = previewKind(item);
+            if (kind === 'dicom') {
+                return dicomUrl(item);
+            }
+            return kind === 'other' && item.view_url ? item.view_url : item.retrieve_url;
         }
 
         // Size the preview frame to the space left in the window, so the page itself does not scroll
@@ -656,6 +662,7 @@
             view.folders.hidden = !folders;
             view.classic.hidden = folders;
             view.uploadWrap.hidden = !folders;
+            syncImdeleted(folders);
             view.btnFolders.setAttribute('aria-pressed', folders ? 'true' : 'false');
             view.btnClassic.setAttribute('aria-pressed', folders ? 'false' : 'true');
             view.btnFolders.classList.toggle('active', folders);
@@ -936,14 +943,14 @@
                     return response.text();
                 })
                 .then(function (html) {
-                    // The upload page shows a failure as the heading of its upload form.
+                    // The upload page shows a failure as an alert above its upload form.
                     var parsed = new root.DOMParser().parseFromString(html, 'text/html');
                     // A reply without the uploader (for example the login redirect of an expired session) is no success.
                     if (!parsed.querySelector('#documents_actions')) {
                         return i18n.uploadFailed;
                     }
-                    var heading = parsed.querySelector('#documents_actions h3');
-                    return heading ? heading.textContent.trim() : '';
+                    var alert = parsed.querySelector('#documents_actions .alert-danger');
+                    return alert ? alert.textContent.trim() : '';
                 })
                 .catch(function () {
                     return i18n.uploadFailed;
@@ -1145,10 +1152,23 @@
             }
         }
 
-        root.imdeleted = function () {
+        // The stock delete dialog calls imdeleted() when a document is gone. The Folders view reloads its list then;
+        // while the classic tree is shown, the page keeps whatever it had (nothing, in the stock page).
+        var stockImdeleted = root.imdeleted;
+        var hadImdeleted = Object.prototype.hasOwnProperty.call(root, 'imdeleted');
+        function foldersImdeleted() {
             restoreSession();
             load(true);
-        };
+        }
+        function syncImdeleted(folders) {
+            if (folders) {
+                root.imdeleted = foldersImdeleted;
+            } else if (hadImdeleted) {
+                root.imdeleted = stockImdeleted;
+            } else {
+                delete root.imdeleted;
+            }
+        }
 
         // ---- resizable list columns ----
         function wireColumns() {

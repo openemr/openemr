@@ -33,6 +33,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\PatientDocuments\PatientDocumentTreeViewFilterEvent;
 use OpenEMR\Events\PatientDocuments\PatientRetrieveOffsiteDocument;
 use OpenEMR\Menu\PatientMenuRole;
+use OpenEMR\Services\DocumentFolderListService;
 use OpenEMR\Services\DocumentTemplates\DocumentTemplateService;
 use OpenEMR\Services\FacilityService;
 use OpenEMR\Services\PatientService;
@@ -122,8 +123,10 @@ class C_Document extends Controller
         $category_name = $this->tree->get_node_name($category_id);
         $this->assign("category_id", $category_id);
         $this->assign("category_name", $category_name);
-        // The tree opens on the folder the upload goes to, so a new file is visible there.
-        $this->openCategoryIds = $this->categoryPathIds(self::listDataInt($category_id));
+        // With the Folders view on, the tree opens on the folder the upload goes to, so a new file is visible there.
+        if (self::folderViewEnabled()) {
+            $this->openCategoryIds = $this->categoryPathIds(self::listDataInt($category_id));
+        }
         $this->assign("hide_encryption", OEGlobalsBag::getInstance()->getBoolean('hide_document_encryption'));
         $this->assign("patient_id", $patient_id);
 
@@ -1359,7 +1362,8 @@ class C_Document extends Controller
         $this->assign('used_msg', $used_msg);
         $this->assign('is_new_referer', $is_new_referer);
         $this->assign('new_title', xlt("New Documents"));
-        $this->assign('documents_default_view', OEGlobalsBag::getInstance()->getString('documents_default_view', 'tree'));
+        $this->assign('documents_folder_view_on', self::folderViewEnabled());
+        $this->assign('documents_default_view', OEGlobalsBag::getInstance()->getString('documents_folder_view', 'off') === 'folders' ? 'folders' : 'tree');
         $this->assign('documents_hide_empty', implode(',', $hiddenWhenEmpty));
         // The same checks the stock view page makes before it offers Move and Delete.
         $this->assign('documents_can_move', AclMain::aclCheckCore('patients', 'docs', '', ['write', 'addonly']));
@@ -1389,8 +1393,8 @@ class C_Document extends Controller
     /**
      * JSON data for the "Folders" view of the Documents page.
      *
-     * Returns the document categories and the documents of one patient that the current user may
-     * open. It applies the same per-category access check and view filter event as the tree.
+     * Returns the document folders and the documents of one patient that the current user may open. It applies the
+     * same per-folder access check and view filter event as the tree; DocumentFolderListService does the work.
      *
      * @param string|null $patient_id pid of the patient, "00" for documents that belong to no patient
      */
@@ -1399,117 +1403,46 @@ class C_Document extends Controller
         if (!AclMain::aclCheckCore('patients', 'docs')) {
             $this->throwAccessDenied("ACL check failed for patients/docs: Documents list data", xl("Documents"));
         }
-        $globals = OEGlobalsBag::getInstance();
-        $webroot = $globals->getString('webroot');
         $patientId = (string) $patient_id;
-        $separator = " \u{203A} ";
-
-        $categoryRows = [];
-        foreach (QueryUtils::fetchRecords("SELECT `id`, `name`, `parent`, `aco_spec` FROM `categories` ORDER BY `lft`") as $row) {
-            $categoryRows[self::listDataInt($row['id'] ?? null)] = $row;
+        // Documents that belong to no patient are the New Documents uploads: same right as list_action asks for.
+        if ($patientId === '00' && !AclMain::aclCheckCore('patients', 'docs', '', ['write', 'addonly'])) {
+            $this->throwAccessDenied("ACL check failed for patients/docs write|addonly: Documents list data", xl("Documents"));
         }
-        $pathOf = static function (int $id) use ($categoryRows, $separator): string {
-            $names = [];
-            $guard = 0;
-            while (isset($categoryRows[$id]) && self::listDataInt($categoryRows[$id]['parent'] ?? null) !== 0 && $guard++ < 32) {
-                array_unshift($names, xl_document_category(self::listDataString($categoryRows[$id]['name'] ?? null)));
-                $id = self::listDataInt($categoryRows[$id]['parent'] ?? null);
-            }
-            return implode($separator, $names);
-        };
-
-        // The root category is only the tree's anchor, so it is not listed.
-        $categories = [];
-        $accessible = [];
-        foreach ($categoryRows as $id => $row) {
-            if (self::listDataInt($row['parent'] ?? null) === 0 || !AclMain::aclCheckAcoSpec(self::listDataString($row['aco_spec'] ?? null))) {
-                continue;
-            }
-            $accessible[$id] = true;
-            $categories[] = [
-                'id' => $id,
-                'name' => xl_document_category(self::listDataString($row['name'] ?? null)),
-                'parent' => self::listDataInt($row['parent'] ?? null),
-                'path' => $pathOf($id),
-            ];
-        }
-
         $tree = $this->tree;
         if (!$tree instanceof CategoryTree) {
             throw new \LogicException('The document category tree is not available.');
         }
-        $documents = [];
-        if (is_numeric($patientId)) {
-            $sql = "SELECT d.`id`, d.`name`, d.`docdate`, d.`date`, d.`size`, d.`mimetype`, c2d.`category_id`"
-                . " FROM `documents` AS d"
-                . " INNER JOIN `categories_to_documents` AS c2d ON c2d.`document_id` = d.`id`"
-                . " WHERE d.`deleted` = 0 AND ";
-            $binds = [];
-            if ((int) $patientId === 0) {
-                $sql .= "(d.`foreign_id` = 0 OR d.`foreign_id` IS NULL)";
-            } else {
-                $sql .= "d.`foreign_id` = ?";
-                $binds[] = (int) $patientId;
-            }
-            $sql .= " ORDER BY d.`docdate` DESC, d.`id` DESC";
+        $globals = OEGlobalsBag::getInstance();
 
-            $base = $webroot . '/controller.php?document';
-            $pidParam = '&patient_id=' . urlencode($patientId);
-            foreach (QueryUtils::fetchRecords($sql, $binds) as $row) {
-                $categoryId = self::listDataInt($row['category_id'] ?? null);
-                if (!isset($accessible[$categoryId])) {
-                    continue;
-                }
-                $documentId = self::listDataInt($row['id'] ?? null);
-                $documentName = self::listDataString($row['name'] ?? null);
-                $viewUrl = $base . '&view' . $pidParam . '&doc_id=' . $documentId;
-
-                // Let listeners change the document link, as they can in the tree.
-                $htmlNode = new HTML_TreeNode([
-                    'text' => $documentName,
-                    'link' => $viewUrl,
-                    'icon' => 'file3.png',
-                    'expandedIcon' => 'folder-expanded.gif',
-                ]);
-                $filterEvent = new PatientDocumentTreeViewFilterEvent();
-                $filterEvent->setCategoryTreeNode($tree);
-                $filterEvent->setDocumentId($documentId);
-                $filterEvent->setDocumentName($documentName);
-                $filterEvent->setCategoryId($categoryId);
-                $categoryInfo = $tree->get_node_info($categoryId);
-                $filterEvent->setCategoryInfo(is_array($categoryInfo) ? $categoryInfo : []);
-                $filterEvent->setPid($patientId);
-                $filterEvent->setHtmlTreeNode($htmlNode);
-                $filteredEvent = $globals->getKernel()->getEventDispatcher()->dispatch($filterEvent, PatientDocumentTreeViewFilterEvent::EVENT_NAME);
-                $filteredLink = $filteredEvent->getHtmlTreeNode()->link;
-                if ($filteredLink !== '') {
-                    $viewUrl = $filteredLink;
-                }
-
-                $docDate = self::listDataString($row['docdate'] ?? null);
-                if ($docDate === '' || str_starts_with($docDate, '0000')) {
-                    $docDate = substr(self::listDataString($row['date'] ?? null), 0, 10);
-                }
-                $retrieveUrl = $base . '&retrieve' . $pidParam . '&document_id=' . $documentId;
-                $documents[] = [
-                    'id' => $documentId,
-                    'name' => $documentName,
-                    'category_id' => $categoryId,
-                    'path' => $pathOf($categoryId),
-                    'date' => $docDate,
-                    'size' => self::listDataInt($row['size'] ?? null),
-                    'mimetype' => self::listDataString($row['mimetype'] ?? null),
-                    'view_url' => $viewUrl,
-                    'retrieve_url' => $retrieveUrl . '&as_file=false',
-                    'download_url' => $retrieveUrl . '&as_file=true',
-                ];
-            }
-        }
+        $service = new DocumentFolderListService(
+            static fn (string $acoSpec): bool => AclMain::aclCheckAcoSpec($acoSpec),
+            static fn (string $name): string => xl_document_category($name),
+        );
+        // Let listeners change the document link, as they can in the tree.
+        $viewLink = static function (int $documentId, string $documentName, int $categoryId, string $viewUrl) use ($tree, $globals, $patientId): string {
+            $htmlNode = new HTML_TreeNode([
+                'text' => $documentName,
+                'link' => $viewUrl,
+                'icon' => 'file3.png',
+                'expandedIcon' => 'folder-expanded.gif',
+            ]);
+            $filterEvent = new PatientDocumentTreeViewFilterEvent();
+            $filterEvent->setCategoryTreeNode($tree);
+            $filterEvent->setDocumentId($documentId);
+            $filterEvent->setDocumentName($documentName);
+            $filterEvent->setCategoryId($categoryId);
+            $categoryInfo = $tree->get_node_info($categoryId);
+            $filterEvent->setCategoryInfo(is_array($categoryInfo) ? $categoryInfo : []);
+            $filterEvent->setPid($patientId);
+            $filterEvent->setHtmlTreeNode($htmlNode);
+            $filteredEvent = $globals->getKernel()->getEventDispatcher()->dispatch($filterEvent, PatientDocumentTreeViewFilterEvent::EVENT_NAME);
+            return $filteredEvent->getHtmlTreeNode()->link;
+        };
 
         header('Content-Type: application/json; charset=utf-8');
         header('X-Content-Type-Options: nosniff');
         return json_encode(
-            ['categories' => $categories, 'documents' => $documents],
+            $service->listData($patientId, $globals->getString('webroot'), $viewLink),
             JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE
         );
     }
@@ -1579,6 +1512,14 @@ class C_Document extends Controller
             $kept[$id] = $this->pruneEmptyHiddenCategories($child, $categories, $hiddenNames);
         }
         return $kept;
+    }
+
+    /**
+     * Whether the administrator turned the Folders view of the Documents page on (Globals, Documents).
+     */
+    private static function folderViewEnabled(): bool
+    {
+        return in_array(OEGlobalsBag::getInstance()->getString('documents_folder_view', 'off'), ['tree', 'folders'], true);
     }
 
     private static function listDataString(mixed $value): string
