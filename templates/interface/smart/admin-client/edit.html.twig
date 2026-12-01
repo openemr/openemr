@@ -1,11 +1,13 @@
 {#
- # An OAuth client's admin page: its registration, its limits, and its users and tokens.
+ # An OAuth client's admin page: its registration, its limits and scopes, and its users and tokens.
  #
  # @package   OpenEMR
  # @link      https://www.open-emr.org
  # @author    Stephen Nielson <snielson@discoverandchange.com>
  # @author    Jerry Padgett <sjpadgett@gmail.com>
+ # @author    Michael A. Smith <michael@opencoreemr.com>
  # @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ # @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  #}
 
@@ -97,13 +99,39 @@
                             {{ "Caution: FHIR writes are experimental and pending audit. Review these permissions before enabling this client."|xlt }}
                         </div>
                     {% endif %}
-                    <ul>
+                    <form method="post" action="{{ scopesLink|attr }}" onsubmit="top.restoreSession()">
+                        {# The scopes this page showed, so a save can't undo someone else's edit made since. #}
                         {% for scope in scopes %}
-                            <li{% if scope in fhirWriteScopes %} class="text-warning"{% endif %}>
-                                {{ scope|text }}
-                            </li>
+                            <input type="hidden" name="expected_scopes[]" value="{{ scope|attr }}">
                         {% endfor %}
-                    </ul>
+                        <ul class="list-unstyled">
+                            {% for scope in scopes %}
+                                <li{% if scope in fhirWriteScopes %} class="text-warning"{% endif %}>
+                                    <label class="mb-0">
+                                        <input type="checkbox" name="scopes[]" value="{{ scope|attr }}" checked>
+                                        {{ scope|text }}
+                                    </label>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                        {% if addableScopes|length > 0 %}
+                            <details class="mb-2">
+                                <summary>{{ "Add Scopes"|xlt }}</summary>
+                                <ul class="list-unstyled">
+                                    {% for scope in addableScopes %}
+                                        <li>
+                                            <label class="mb-0">
+                                                <input type="checkbox" name="scopes[]" value="{{ scope|attr }}">
+                                                {{ scope|text }}
+                                            </label>
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            </details>
+                        {% endif %}
+                        <small class="form-text text-muted mb-2">{{ "Removing a scope revokes every token this client holds, and its users must authorize it again. An added scope reaches a user's tokens only when that user next authorizes the client; refreshing a token does not add it."|xlt }}</small>
+                        <button type="submit" class="btn btn-sm btn-primary">{{ "Save Scopes"|xlt }}</button>
+                    </form>
                 </div>
             </div>
             <div class="row">

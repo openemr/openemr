@@ -35,6 +35,7 @@ use OpenEMR\Services\UserService;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
 use Ramsey\Uuid\Uuid;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 class CustomClientCredentialsGrantTest extends TestCase
@@ -291,11 +292,9 @@ class CustomClientCredentialsGrantTest extends TestCase
         return $clientRepo;
     }
 
-    private function loadJSONFile($fileName)
+    private function loadJSONFile(string $fileName): string
     {
-        $filePath = __DIR__ . "/../../../../../data/Unit/Common/Auth/Grant/" . $fileName;
-        $jsonData = file_get_contents($filePath);
-        return $jsonData;
+        return (new Filesystem())->readFile(__DIR__ . '/../../../../../data/Unit/Common/Auth/Grant/' . $fileName);
     }
 
     private function createJWTForKeys($iss, $aud): string
