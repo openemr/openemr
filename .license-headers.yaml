@@ -25,6 +25,15 @@ licenses:
   reason: Port of phpGACL, which is LGPL 2.1.
   paths:
   - src/Gacl/*
+- value: https://opensource.org/licenses/MIT MIT
+  reason: Port of steverhoades/oauth2-openid-connect-server, which is MIT.
+  paths:
+  - src/Common/Auth/OpenIDConnect/ClaimExtractor.php
+  - src/Common/Auth/OpenIDConnect/Entities/ClaimSetEntity.php
+  - src/Common/Auth/OpenIDConnect/Entities/ClaimSetEntityInterface.php
+  - src/Common/Auth/OpenIDConnect/Entities/ClaimSetInterface.php
+  - src/Common/Auth/OpenIDConnect/Repositories/ClaimSetRepositoryInterface.php
+  - src/Common/Auth/OpenIDConnect/Repositories/IdentityProviderInterface.php
 - value: http://www.gnu.org/licenses/licenses.html#GPL GNU GPL V3+
   reason: Files that grant GPL version 3 or later.
   paths:

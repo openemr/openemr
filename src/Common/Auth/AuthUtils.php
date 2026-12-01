@@ -1536,6 +1536,53 @@ class AuthUtils
     }
 
     /**
+     * Gate a sign-in that does not go through confirmPassword(), such as
+     * an OIDC ID token, on the per-IP failed-login counter. A blocked IP
+     * gets the same audit entry, email notification and timing delay as a
+     * blocked password attempt.
+     *
+     * @param string $beginLog audit-log prefix, for example 'OIDC failure'
+     * @return bool true when the caller's IP may attempt to sign in
+     */
+    public function isExternalLoginAllowed(string $beginLog): bool
+    {
+        $ip = collectIpAddresses();
+        $this->setupIpLoginFailedCounter($ip['ip']);
+        $returnArray = $this->checkIpLoginFailedCounter($ip['ip']);
+        if ($returnArray['pass']) {
+            return true;
+        }
+
+        $this->incrementIpLoginFailedCounter($ip['ip']);
+        $reason = $returnArray['force_block']
+            ? 'IP address has been manually blocked'
+            : 'IP address exceeded maximum number of failed logins';
+        EventAuditLogger::getInstance()->newEvent('login', '', '', 0, $beginLog . ": " . $ip['ip_string'] . ". " . $reason);
+        if ($returnArray['email_notification']) {
+            $this->notifyIpBlock($ip['ip'], $ip['ip_string']);
+        }
+        if (!$returnArray['skip_timing_attack']) {
+            $this->preventTimingAttack();
+        }
+        return false;
+    }
+
+    /**
+     * Record a successful sign-in that did not go through confirmPassword().
+     * Clears the per-IP failed-login counter only when the
+     * clear_ip_counter_on_auth_success global allows it, matching the
+     * password path.
+     */
+    public function recordSuccessfulExternalLogin(): void
+    {
+        if (!self::shouldClearIpCounterOnAuthSuccess()) {
+            return;
+        }
+        $ip = collectIpAddresses();
+        $this->resetIpLoginFailedCounter($ip['ip']);
+    }
+
+    /**
      * Bump the MFA-specific per-user + per-IP failure counters. Kept
      * separate from recordFailedAuthChallenge / login_fail_counter so
      * an in-progress MFA brute force is not zeroed out by the
