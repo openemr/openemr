@@ -14,7 +14,7 @@ require_once("../globals.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
-use OpenEMR\Common\Auth\IpLoginRateLimiter;
+use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -248,9 +248,9 @@ $showOnlyAutoBlocked = !empty($_POST['showOnlyAutoBlocked']);
                 <tbody>
                 <!-- added for better print-ability -->
                 <?php
-                $ipLoginFails = IpLoginRateLimiter::collectFailedLogins($showOnlyWithCount, $showOnlyManuallyBlocked, $showOnlyAutoBlocked);
+                $ipLoginFailsSql = AuthUtils::collectIpLoginFailsSql($showOnlyWithCount, $showOnlyManuallyBlocked, $showOnlyAutoBlocked);
 
-                foreach ($ipLoginFails as $row) {
+                while ($row = sqlFetchArray($ipLoginFailsSql)) {
                     ?>
 
                     <tr valign='top' bgcolor='<?php echo attr($bgcolor ?? ''); ?>'>

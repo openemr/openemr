@@ -17,11 +17,9 @@
  */
 
 use OpenEMR\Common\Auth\AuthUtils;
-use OpenEMR\Common\Auth\IpLoginRateLimiter;
 use OpenEMR\Common\Auth\Oidc\Event\OidcLoginRequestEvent;
 use OpenEMR\Common\Auth\Oidc\Event\OidcLogoutEvent;
 use OpenEMR\Common\Auth\Oidc\Session\OidcSessionHelper;
-use OpenEMR\Common\Auth\TrustedProxyClientIpResolver;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionTracker;
@@ -58,42 +56,17 @@ if (
     // Dispatch OIDC login event — if a module handles it, skip password/Google auth
     $login_success = false;
 
-    // IP-based rate limiting for the OIDC path (password path handles its own via AuthUtils).
-    // The rate-limit key is computed by TrustedProxyClientIpResolver:
-    //   - With no trusted proxies configured: returns REMOTE_ADDR
-    //     (round-2 #3 / CWE-807 — XFF is attacker-controlled, ignore it).
-    //   - With trusted proxies configured AND REMOTE_ADDR matching one:
-    //     returns the right-most untrusted XFF entry (round-3 #4 /
-    //     CWE-400 — proxy deployments must not collapse all clients onto
-    //     a single bucket which would be a DoS amplifier).
-    // The full $ip['ip_string'] is still used in audit-log messages
-    // below for forensic value (it preserves what the proxy claimed).
-    $ipRateLimiter = new IpLoginRateLimiter();
+    // IP-based rate limiting for the OIDC path uses the same per-IP
+    // counter as the password path, through AuthUtils.
+    $oidcAuthUtils = new AuthUtils('login');
     $ip = collectIpAddresses();
-    $trustedProxiesConfig = OEGlobalsBag::getInstance()->getString('trusted_proxies');
-    $ipForRateLimit = TrustedProxyClientIpResolver::fromConfigString($trustedProxiesConfig)
-        ->resolveClientIp(
-            $ip['ip'],
-            $ip['forward_ip'] !== '' ? $ip['forward_ip'] : null,
-        );
-    $ipRateLimiter->ensureTracked($ipForRateLimit);
 
     $oidcIdToken = filter_input(INPUT_POST, 'oidc_id_token') ?? '';
     $isOidcAttempt = $oidcIdToken !== '';
 
     if ($isOidcAttempt) {
         // Check IP block status before OIDC dispatch
-        $ipBlockStatus = $ipRateLimiter->checkBlocked($ipForRateLimit);
-        if (!$ipBlockStatus->allowed) {
-            $ipRateLimiter->recordFailedAttempt($ipForRateLimit);
-            if ($ipBlockStatus->forceBlocked) {
-                EventAuditLogger::getInstance()->newEvent('login', '', '', 0, 'OIDC failure: ' . $ip['ip_string'] . '. IP address has been manually blocked');
-            } else {
-                EventAuditLogger::getInstance()->newEvent('login', '', '', 0, 'OIDC failure: ' . $ip['ip_string'] . '. IP address exceeded maximum number of failed logins');
-            }
-            if ($ipBlockStatus->requiresEmailNotification) {
-                $ipRateLimiter->notifyBlock($ipForRateLimit);
-            }
+        if (!$oidcAuthUtils->isExternalLoginAllowed('OIDC failure')) {
             $session->set('loginfailure', 1);
             authLoginScreen();
         }
@@ -117,7 +90,7 @@ if (
             $oidcCsrfOk = false;
         }
         if (!$oidcCsrfOk) {
-            $ipRateLimiter->recordFailedAttempt($ipForRateLimit);
+            $oidcAuthUtils->recordFailedAuthChallenge(null);
             EventAuditLogger::getInstance()->newEvent('login', '', '', 0, 'OIDC failure: ' . $ip['ip_string'] . '. CSRF token validation failed');
             $session->set('loginfailure', 1);
             authLoginScreen();
@@ -143,7 +116,7 @@ if (
                 $oidcLoginEvent->getUserInfo(),
                 $oidcLoginEvent->getAuthGroup(),
             );
-            $ipRateLimiter->recordSuccessfulLogin($ipForRateLimit);
+            $oidcAuthUtils->recordSuccessfulExternalLogin();
             $login_success = true;
         }
         // If $oidcIdToken was POSTed but no listener handled it, $login_success
@@ -165,7 +138,7 @@ if (
     if ($login_success !== true) {
         // login attempt failed
         if ($isOidcAttempt) {
-            $ipRateLimiter->recordFailedAttempt($ipForRateLimit);
+            $oidcAuthUtils->recordFailedAuthChallenge(null);
         }
         $session->set('loginfailure', 1);
         if (filter_input(INPUT_POST, 'clearPass') !== null) {

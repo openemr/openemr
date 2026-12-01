@@ -10,13 +10,13 @@
  * prevents cross-section ACL leakage), and the right column
  * extraction. Integration-tier coverage hits a real DB to pin those.
  *
- * Mirrors the IpLoginRateLimiterTest pattern: skip when the
- * DISABLE_DATABASE env var is set, seed test rows with a marker
- * prefix, scrub on tearDown.
+ * Skips when the DISABLE_DATABASE env var is set, seeds test rows with
+ * a marker prefix, and scrubs them on tearDown.
  *
  * @link      https://www.open-emr.org
  * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 declare(strict_types=1);
