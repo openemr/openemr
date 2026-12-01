@@ -54,6 +54,22 @@ final readonly class DatabaseConnectionOptions
 {
     private const REDACTED = '[REDACTED]';
 
+    /**
+     * Turns off MariaDB's innodb_snapshot_isolation for the session.
+     *
+     * MariaDB 11.6.2 turned it on by default. With it on, a REPEATABLE READ
+     * transaction that has done a plain read fails with ERROR 1020 when it then
+     * updates or locks a row another session committed in the meantime. OpenEMR's
+     * transactions are written for MySQL's behavior, where the statement acts on
+     * the latest committed row, so every connection turns it off.
+     *
+     * The executable comment runs only on MariaDB 11.6.2 and later. MySQL and
+     * older MariaDB treat it as a comment, since MySQL has no such variable.
+     *
+     * @see https://github.com/openemr/openemr/issues/15656
+     */
+    public const SNAPSHOT_ISOLATION_OFF_SQL = '/*M!110602 SET SESSION innodb_snapshot_isolation = OFF */';
+
     public string $charset;
 
     /**
@@ -261,7 +277,11 @@ final readonly class DatabaseConnectionOptions
 
         $params['charset'] = $this->charset;
 
-        $driverOptions = [];
+        // PHP 8.5+ moved MySQL-specific PDO attributes to Pdo\Mysql
+        $attrInitCommand = class_exists(\Pdo\Mysql::class) ? \Pdo\Mysql::ATTR_INIT_COMMAND : PDO::MYSQL_ATTR_INIT_COMMAND;
+        $driverOptions = [
+            $attrInitCommand => self::SNAPSHOT_ISOLATION_OFF_SQL,
+        ];
         if ($this->sslCaPath !== null) {
             // PHP 8.5+ moved MySQL-specific PDO attributes to Pdo\Mysql
             $attrSslCa = class_exists(\Pdo\Mysql::class) ? \Pdo\Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA;
@@ -273,9 +293,7 @@ final readonly class DatabaseConnectionOptions
             $driverOptions[$attrSslCert] = $this->sslClientCert['cert'];
             $driverOptions[$attrSslKey] = $this->sslClientCert['key'];
         }
-        if ($driverOptions !== []) {
-            $params['driverOptions'] = $driverOptions;
-        }
+        $params['driverOptions'] = $driverOptions;
 
         return $params;
     }
