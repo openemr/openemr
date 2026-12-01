@@ -817,8 +817,8 @@ $config = ' . $configMarker . '; /////////////
         }
         // @codeCoverageIgnoreEnd
 
-        $siteDir = $GLOBALS['OE_SITE_DIR'] ?? '';
-        if (is_string($siteDir) && $siteDir !== '') {
+        $siteDir = dirname($this->conffile);
+        if ($siteDir !== '' && $siteDir !== '.') {
             \OpenEMR\BC\DatabaseConnectionOptions::forget($siteDir);
         }
 
