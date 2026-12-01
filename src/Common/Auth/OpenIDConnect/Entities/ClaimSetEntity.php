@@ -13,7 +13,8 @@
  * @author    Steve Rhoades <sedonami@gmail.com>
  * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
  * @copyright Copyright (c) 2018 Steve Rhoades <sedonami@gmail.com>
- * @copyright Copyright (c) 2026 Milan Zivkovic <zivkovic.milan@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://opensource.org/licenses/MIT MIT
  */
 
 declare(strict_types=1);
