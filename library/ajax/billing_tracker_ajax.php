@@ -16,6 +16,7 @@
 require_once __DIR__ . "/../../interface/globals.php";
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Billing\BillingProcessor\X12RemoteSendLock;
 use OpenEMR\Billing\BillingProcessor\X12RemoteTracker;
 use OpenEMR\Billing\BillingProcessor\X12RemoteTrackerActions;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
@@ -40,7 +41,7 @@ if ($isAction) {
     $user = $session->get('authUser');
     $user = is_string($user) ? $user : '';
     $id = $request->request->getInt('id');
-    $actions = new X12RemoteTrackerActions(ServiceContainer::getClock());
+    $actions = new X12RemoteTrackerActions(ServiceContainer::getClock(), new X12RemoteSendLock());
     $done = match ($request->request->getString('action')) {
         'send_again' => $actions->sendAgain($id, $user),
         'resolve' => $actions->resolve($id, $user, $request->request->getString('note')),

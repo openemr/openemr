@@ -17,6 +17,7 @@ namespace OpenEMR\Tests\Services\Billing;
 
 use DateTimeImmutable;
 use Lcobucci\Clock\FrozenClock;
+use OpenEMR\Billing\BillingProcessor\X12RemoteSendLock;
 use OpenEMR\Billing\BillingProcessor\X12RemoteTracker;
 use OpenEMR\Billing\BillingProcessor\X12RemoteTrackerActions;
 use OpenEMR\Common\Database\QueryUtils;
@@ -40,7 +41,7 @@ class X12RemoteTrackerActionsTest extends TestCase
             "INSERT INTO x12_partners (id, name) VALUES (?, 'Tracker Actions Test Partner')",
             [self::PARTNER]
         );
-        $this->actions = new X12RemoteTrackerActions(new FrozenClock(new DateTimeImmutable(self::NOW)));
+        $this->actions = new X12RemoteTrackerActions(new FrozenClock(new DateTimeImmutable(self::NOW)), new X12RemoteSendLock());
     }
 
     protected function tearDown(): void

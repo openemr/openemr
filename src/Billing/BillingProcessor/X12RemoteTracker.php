@@ -17,6 +17,7 @@
 namespace OpenEMR\Billing\BillingProcessor;
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\BaseService;
 use phpseclib3\Net\SFTP;
@@ -69,6 +70,7 @@ class X12RemoteTracker extends BaseService
         $remoteTracker = new X12RemoteTracker();
         $x12_remotes = $remoteTracker->fetchByStatus(self::STATUS_WAITING);
         $cryptoGen = ServiceContainer::getCrypto();
+        $sendLock = new X12RemoteSendLock();
         foreach ($x12_remotes as $x12_remote) {
             if (!is_array($x12_remote)) {
                 continue;
@@ -140,16 +142,53 @@ class X12RemoteTracker extends BaseService
                 continue;
             }
 
-            // Change status from waiting to in-progress
+            // Change status from waiting to in-progress, upload the file and record the outcome
+            try {
+                $remoteTracker->sendUnderLock(
+                    $sendLock,
+                    $x12_remote,
+                    static fn(array $taken): array => self::uploadClaimFile($sftp, $taken, $claim_file_contents)
+                );
+            } finally {
+                // Disconnect from the remote server
+                $sftp->disconnect();
+            }
+        }
+    }
+
+    /**
+     * Send one waiting file while holding its send lock: mark it in progress,
+     * run the upload, and record the outcome the upload returns. The lock is
+     * held from before the file is marked until after the outcome is stored,
+     * so the file cannot be marked as resolved in between (see
+     * X12RemoteTrackerActions::resolve()), and two runs cannot send it twice.
+     *
+     * @param array<mixed> $x12_remote The tracker row as this run read it
+     * @param \Closure(array<mixed>): array<mixed> $upload Uploads the file and returns the row with the outcome
+     * @return bool false when the file was left alone: another run holds it, or it is no longer waiting
+     */
+    public function sendUnderLock(X12RemoteSendLock $sendLock, array $x12_remote, \Closure $upload): bool
+    {
+        $id = $x12_remote['id'] ?? null;
+        if (!is_numeric($id)) {
+            return false;
+        }
+        $id = (int) $id;
+        if (!$sendLock->acquire($id)) {
+            return false;
+        }
+        try {
+            // The row was read before the lock was taken: another run may have sent it since.
+            $status = QueryUtils::fetchSingleValue('SELECT `status` FROM `x12_remote_tracker` WHERE `id` = ?', 'status', [$id]);
+            if ($status !== self::STATUS_WAITING) {
+                return false;
+            }
             $x12_remote['status'] = self::STATUS_IN_PROGRESS;
-            $remoteTracker->update($x12_remote);
-
-            // Upload the file and record the outcome
-            $x12_remote = self::uploadClaimFile($sftp, $x12_remote, $claim_file_contents);
-            $remoteTracker->update($x12_remote);
-
-            // Disconnect from the remote server
-            $sftp->disconnect();
+            $this->update($x12_remote);
+            $this->update($upload($x12_remote));
+            return true;
+        } finally {
+            $sendLock->release($id);
         }
     }
 

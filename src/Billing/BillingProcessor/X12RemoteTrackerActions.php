@@ -33,7 +33,7 @@ final readonly class X12RemoteTrackerActions
     /** The longest note kept with a file marked as resolved. */
     public const NOTE_MAX_LENGTH = 255;
 
-    public function __construct(private ClockInterface $clock)
+    public function __construct(private ClockInterface $clock, private X12RemoteSendLock $sendLock)
     {
     }
 
@@ -49,6 +49,8 @@ final readonly class X12RemoteTrackerActions
     /**
      * A file that failed can be marked as resolved, and so can one left in
      * progress by a send that was interrupted, which nothing else moves on.
+     * A file a send is uploading right now is in progress too, and only
+     * resolve() can tell the two apart: it refuses that one.
      */
     public static function canResolve(string $status): bool
     {
@@ -96,17 +98,29 @@ final readonly class X12RemoteTrackerActions
     /**
      * Mark a file that was not sent as resolved, with who did it and why.
      *
-     * @return bool false when the file is not one that can be resolved (nothing changed)
+     * A send holds the file's send lock from before it marks the file in
+     * progress until it has recorded the outcome. This takes the same lock, so
+     * a file that is being uploaded is refused, and a file left in progress by
+     * a send that was interrupted, whose lock went with it, is not.
+     *
+     * @return bool false when the file is not one that can be resolved, or is being sent now (nothing changed)
      */
     public function resolve(int $id, string $user, string $note): bool
     {
         $note = mb_substr(trim($note), 0, self::NOTE_MAX_LENGTH);
-        return $this->move(
-            $id,
-            [...self::FAILED_STATUSES, X12RemoteTracker::STATUS_IN_PROGRESS],
-            X12RemoteTracker::STATUS_RESOLVED,
-            sprintf('Marked as resolved by %s on %s', $user, $this->now()) . ($note !== '' ? ': ' . $note : '')
-        );
+        if (!$this->sendLock->acquire($id)) {
+            return false;
+        }
+        try {
+            return $this->move(
+                $id,
+                [...self::FAILED_STATUSES, X12RemoteTracker::STATUS_IN_PROGRESS],
+                X12RemoteTracker::STATUS_RESOLVED,
+                sprintf('Marked as resolved by %s on %s', $user, $this->now()) . ($note !== '' ? ': ' . $note : '')
+            );
+        } finally {
+            $this->sendLock->release($id);
+        }
     }
 
     /**

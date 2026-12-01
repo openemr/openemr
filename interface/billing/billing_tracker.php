@@ -201,10 +201,10 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
                     'json'
                 ).done(function (result) {
                     if (!result || !result.success) {
-                        alert(<?php echo xlj('Nothing was changed. The file may have been sent or changed by someone else: the list has been refreshed.'); ?>);
+                        alert(<?php echo xlj('Nothing was changed. The file is being sent now, or was sent or changed by someone else: the list has been refreshed.'); ?>);
                     }
                 }).fail(function () {
-                    alert(<?php echo xlj('The request failed. Nothing was changed.'); ?>);
+                    alert(<?php echo xlj('The request did not complete, so it is not known whether the file was changed. The list has been refreshed.'); ?>);
                 }).always(function () {
                     oTable.ajax.reload(null, false);
                 });
