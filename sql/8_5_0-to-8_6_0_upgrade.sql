@@ -468,8 +468,8 @@ INSERT INTO `layout_options` (`form_id`, `field_id`, `group_id`, `title`, `seq`,
 
 -- Patient Finder column lists: named after the finder and its tabs, so they sit together in
 -- Administration > Lists. Only a name still at its default changes; a site's own name stays.
-UPDATE `list_options` SET `title` = 'Patient Finder ΓÇô Patient List Columns' WHERE `list_id` = 'lists' AND `option_id` = 'ptlistcols' AND `title` = 'Patient List Columns';
-UPDATE `list_options` SET `title` = 'Patient Finder ΓÇô Recent Patients Columns' WHERE `list_id` = 'lists' AND `option_id` = 'recent_patient_columns' AND `title` = 'Recent Patient Columns';
+UPDATE `list_options` SET `title` = 'Patient Finder – Patient List Columns' WHERE `list_id` = 'lists' AND `option_id` = 'ptlistcols' AND `title` = 'Patient List Columns';
+UPDATE `list_options` SET `title` = 'Patient Finder – Recent Patients Columns' WHERE `list_id` = 'lists' AND `option_id` = 'recent_patient_columns' AND `title` = 'Recent Patient Columns';
 
 -- Recent Patients Use Patient List Columns: on for new installs, off here so an existing
 -- site's Recent Patients tab keeps its own columns until an administrator turns it on.
