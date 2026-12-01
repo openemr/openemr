@@ -119,6 +119,7 @@ class TaskFhirApiWriteLevelTest extends TestCase
         if ($this->userId !== null) {
             QueryUtils::sqlStatementThrowException('DELETE FROM `groups` WHERE user = ?', [self::USERNAME]);
             QueryUtils::sqlStatementThrowException('DELETE FROM users_secure WHERE id = ?', [$this->userId]);
+            QueryUtils::sqlStatementThrowException("DELETE FROM uuid_registry WHERE table_name = 'users' AND uuid = (SELECT uuid FROM users WHERE id = ?)", [$this->userId]);
             QueryUtils::sqlStatementThrowException('DELETE FROM users WHERE id = ?', [$this->userId]);
         }
     }
