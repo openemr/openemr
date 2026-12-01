@@ -3,7 +3,9 @@
 /**
  * Contract for recording OIDC login-flow audit events.
  *
- * One method per distinct outcome of the login pipeline. Implementations
+ * One method per way the login pipeline can fail. Core's
+ * AuthUtils::startOidcSession() writes the success row, after its own account
+ * checks pass. Implementations
  * translate these calls into whatever audit-sink format the deployment
  * uses; the domain code stays free of sink-specific details and
  * string-wrangling.
@@ -62,7 +64,4 @@ interface OidcLoginAuditLoggerInterface
      * @param list<string> $allowedTenantIds non-empty list of permitted tenant IDs
      */
     public function tenantMismatch(array $allowedTenantIds, ?string $tokenTenantId): void;
-
-    /** Login succeeded end-to-end; user is about to be set on the session. */
-    public function loginSucceeded(string $username, string $authGroup): void;
 }

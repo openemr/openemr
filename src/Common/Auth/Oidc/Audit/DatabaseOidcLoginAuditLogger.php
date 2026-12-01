@@ -5,7 +5,7 @@
  * OpenEMR `log` table via the core {@see EventAuditLogger} singleton.
  *
  * Centralizes the `'login'` event type, empty user/group defaults, and the
- * success/failure flags, so handlers can call intention-revealing methods
+ * failure flag, so handlers can call intention-revealing methods
  * instead of repeating the 5-argument `newEvent()` scaffolding.
  *
  * @package   OpenEMR
@@ -27,7 +27,6 @@ final class DatabaseOidcLoginAuditLogger implements OidcLoginAuditLoggerInterfac
 {
     private const EVENT_TYPE = 'login';
     private const FAIL = 0;
-    private const SUCCESS = 1;
 
     public function moduleNotConfigured(): void
     {
@@ -89,17 +88,6 @@ final class DatabaseOidcLoginAuditLogger implements OidcLoginAuditLoggerInterfac
         $actual = $tokenTenantId ?? '(none)';
         $expected = implode(',', $allowedTenantIds);
         $this->failure('', '', 'OIDC tenant mismatch — expected one of [' . $expected . '], got ' . $actual);
-    }
-
-    public function loginSucceeded(string $username, string $authGroup): void
-    {
-        EventAuditLogger::getInstance()->newEvent(
-            self::EVENT_TYPE,
-            $username,
-            $authGroup,
-            self::SUCCESS,
-            'success via OIDC',
-        );
     }
 
     private function failure(string $user, string $group, string $comment): void
