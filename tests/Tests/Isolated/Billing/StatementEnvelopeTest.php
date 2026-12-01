@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Billing;
 
 use OpenEMR\Billing\StatementEnvelope;
+use OpenEMR\Billing\TextWindowProblem;
 use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\TestCase;
 
@@ -802,6 +803,7 @@ final class StatementEnvelopeTest extends TestCase
         );
 
         $this->assertFalse($env->textWindowFits());
+        $this->assertSame(TextWindowProblem::RecipientWindow, $env->textWindowProblem());
         $this->assertStringContainsString('9 Clinic St', $block['text']);
         $this->assertStringNotContainsString('Pat Patient', $block['text']);
         $this->assertStringNotContainsString('1 Main', $block['text']);
@@ -827,6 +829,77 @@ final class StatementEnvelopeTest extends TestCase
         } finally {
             self::restorePdfSize($had, $previous);
         }
+    }
+
+    public function testAReturnWindowWithNoTextRowIsRefused(): void
+    {
+        $custom = self::defaultCarton();
+        $custom['return_height'] = '0.27';
+        $custom['return_bottom'] = '2.05';
+        $env = new StatementEnvelope(StatementEnvelope::PROFILE_CUSTOM, $custom);
+        $html = $env->windowHtml('Clinic', '9 Clinic St', 'Town, ND, 11111', ['Pat Patient', '1 Main', 'Town']);
+
+        $this->assertNotNull($env->geometry());
+        $this->assertSame(TextWindowProblem::ReturnWindow, $env->textWindowProblem());
+        $this->assertFalse($env->textWindowFits());
+        $this->assertNotSame('', $html);
+        $this->assertStringContainsString('Pat Patient', $html);
+    }
+
+    public function testAPunctuatedPaperSizeIsNotTreatedAsLetter(): void
+    {
+        $had = array_key_exists('pdf_size', $GLOBALS);
+        $previous = $had ? $GLOBALS['pdf_size'] : null;
+        try {
+            OEGlobalsBag::getInstance()->set('pdf_size', 'Letter!');
+            $this->assertSame('Letter!', StatementEnvelope::sheetFormat());
+            $this->assertFalse(StatementEnvelope::paperIsSupported());
+
+            OEGlobalsBag::getInstance()->remove('pdf_size');
+            unset($GLOBALS['pdf_size']);
+            $this->assertSame('LETTER', StatementEnvelope::sheetFormat());
+            $this->assertTrue(StatementEnvelope::paperIsSupported());
+        } finally {
+            self::restorePdfSize($had, $previous);
+        }
+    }
+
+    public function testPortalTextStaysOffTheEnvelope(): void
+    {
+        $windowed = new StatementEnvelope(StatementEnvelope::PROFILE_HASH9);
+        $stock = new StatementEnvelope(StatementEnvelope::PROFILE_DEFAULT);
+
+        $this->assertFalse($windowed->usesWindowedText(true));
+        $this->assertTrue($windowed->usesWindowedText(false));
+        $this->assertFalse($stock->usesWindowedText(false));
+    }
+
+    public function testAWrappedCityLineReservesAnotherHeaderRow(): void
+    {
+        $short = 'Town, ND 00000 Total: 1.00';
+        $this->assertSame(20, StatementEnvelope::textHeaderRows(2, $short));
+
+        $had = array_key_exists('pdf_size', $GLOBALS);
+        $previous = $had ? $GLOBALS['pdf_size'] : null;
+        try {
+            OEGlobalsBag::getInstance()->set('pdf_size', 'A5');
+            $long = sprintf('%-30s %-s: %-s', str_repeat('Cityname ', 8), 'Total amount due', '100.00');
+            $rows = StatementEnvelope::textRows($long, StatementEnvelope::textPageColumns());
+            $this->assertGreaterThan(1, $rows);
+            $this->assertSame(2 + 17 + $rows, StatementEnvelope::textHeaderRows(2, $long));
+        } finally {
+            self::restorePdfSize($had, $previous);
+        }
+    }
+
+    public function testTheWindowedHtmlHeadingMatchesTheDetailColumns(): void
+    {
+        $heading = StatementEnvelope::htmlChargeHeading('Visit Date', 'Description', 'Amount');
+        $detail = sprintf('%-10s  %-45s%8s', '01/01/2026', 'Office visit', '10.00');
+
+        $this->assertSame(12, strpos($heading, 'Description'));
+        $this->assertSame(12, strpos($detail, 'Office visit'));
+        $this->assertSame(strlen($detail), strlen($heading));
     }
 
     private static function defaultCarton(): array

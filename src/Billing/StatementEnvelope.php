@@ -302,19 +302,50 @@ final readonly class StatementEnvelope
     }
 
     /**
-     * The recipient window can hold a name, a street, and a city line.
+     * The recipient window can hold a name, a street, and a city line,
+     * and the return window can hold one line.
      * Each baseline clears the glass by a Courier descender.
      * HTML still uses the shared 8-point check.
      */
     public function textWindowFits(): bool
     {
+        return $this->geometry() !== null && $this->textWindowProblem() === null;
+    }
+
+    /**
+     * Portal copies stay on the stock text layout. A printed or downloaded
+     * statement uses the envelope when that profile fits the page.
+     */
+    public function usesWindowedText(bool $portalDelivery): bool
+    {
+        return !$portalDelivery && $this->isWindowed();
+    }
+
+    /**
+     * Which text window cannot hold its lines, or null when both can.
+     * Missing geometry is reported as a measurement problem, not here.
+     */
+    public function textWindowProblem(): ?TextWindowProblem
+    {
         $g = $this->geometry();
         if ($g === null) {
-            return false;
+            return null;
         }
-        return self::textWindowColumns($g['return']) >= 1
-            && self::textWindowColumns($g['to']) >= 1
+        $returnOk = self::textWindowColumns($g['return']) >= 1
+            && self::textRowsInWindow($g['return']['top'], $g['return']['h']) >= 1;
+        $recipientOk = self::textWindowColumns($g['to']) >= 1
             && self::textRowsInWindow($g['to']['top'], $g['to']['h']) >= 3;
+        if ($returnOk && $recipientOk) {
+            return null;
+        }
+        if (!$returnOk && !$recipientOk) {
+            return TextWindowProblem::Both;
+        }
+        if (!$returnOk) {
+            return TextWindowProblem::ReturnWindow;
+        }
+
+        return TextWindowProblem::RecipientWindow;
     }
 
     /**
@@ -332,6 +363,7 @@ final readonly class StatementEnvelope
         $cfg['margin_bottom'] = 0;
         $cfg['margin_header'] = 0;
         $cfg['margin_footer'] = 0;
+        $cfg['format'] = self::sheetFormat();
         return $cfg;
     }
 
@@ -1198,6 +1230,29 @@ body { margin: 0; padding: 0; }
     }
 
     /**
+     * Column heading for one windowed HTML charge row.
+     *
+     * The visit field is ten columns and two spaces, the same widths as
+     * the detail rows under it. The stock heading is left alone.
+     */
+    public static function htmlChargeHeading(string $visit, string $description, string $amount): string
+    {
+        return sprintf('%-10s  %-45s%8s', $visit, $description, $amount);
+    }
+
+    /**
+     * Rows already used before the first charge on a windowed text sheet.
+     *
+     * The address block is counted by the caller. Five clinic lines and
+     * thirteen payment-stub lines follow. The city line is one of those
+     * five, and a wrap of that line is reserved here.
+     */
+    public static function textHeaderRows(int $addressLines, string $cityAmountLine): int
+    {
+        return $addressLines + 17 + self::textRows($cityAmountLine, self::textPageColumns());
+    }
+
+    /**
      * Detail rows that still fit before the footer.
      *
      * $padTo is the first footer row. Rows already printed are not room.
@@ -1223,18 +1278,24 @@ body { margin: 0; padding: 0; }
         return self::pageSizeInches() !== null;
     }
 
+    /**
+     * The paper size stored in Globals.
+     *
+     * Letter is used only when no size is stored. A nonempty value is
+     * returned as stored, including a size this site cannot print.
+     */
     public static function sheetFormat(): string
     {
-        $name = 'LETTER';
         try {
             $raw = OEGlobalsBag::getInstance()->get('pdf_size');
-            if (is_string($raw) && preg_match('/^[A-Za-z0-9]+$/', $raw) === 1) {
-                $name = $raw;
-            }
         } catch (\RuntimeException) {
-            $name = 'LETTER';
+            return 'LETTER';
         }
-        return $name;
+        if (!is_string($raw) || $raw === '') {
+            return 'LETTER';
+        }
+
+        return $raw;
     }
 
     /**
