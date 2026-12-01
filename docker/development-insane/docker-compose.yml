@@ -50,7 +50,7 @@
 services:
   openemr-8-4:
     restart: always
-    image: openemr/openemr:flex-3.24-php-8.4@sha256:ab2f8945b4348234110a414818fd2c16cc55432d10838c1e1acc19c445836bd7
+    image: openemr/openemr:flex-3.24-php-8.4@sha256:67cb59ac61af2b6121b033a4d54e1edd4fa9410f100f7b70f079ebf0d5d58109
     ports:
     - 8086:80
     - 9086:443
@@ -84,7 +84,7 @@ services:
       timeout: 5s
   openemr-8-5:
     restart: always
-    image: openemr/openemr:flex-3.24-php-8.5@sha256:40f1266545846a9117b5d9c71f4764067245aba3fa7355e16d0b5b4fbe548120
+    image: openemr/openemr:flex-3.24-php-8.5@sha256:e0a84c0c8485dd5dd055b211d67e45c4a6a59f1cd201bd60cd11cb5a8adee433
     ports:
     - 8087:80
     - 9087:443
@@ -158,7 +158,7 @@ services:
       timeout: 5s
   openemr-edge:
     restart: always
-    image: openemr/openemr:flex-edge@sha256:5f5eaad867d2827b8fabe319a96978a1bcbf423bba22436ea757c3eddf13a2f1
+    image: openemr/openemr:flex-edge@sha256:2e48f4032c5872965a193b05ff82b300b8efaa8aa0d139ba170e3f2dc6c800d9
     ports:
     - 8088:80
     - 9088:443
@@ -192,7 +192,7 @@ services:
       timeout: 5s
   openemr-8-4-redis:
     restart: always
-    image: openemr/openemr:flex-3.24-php-8.4@sha256:ab2f8945b4348234110a414818fd2c16cc55432d10838c1e1acc19c445836bd7
+    image: openemr/openemr:flex-3.24-php-8.4@sha256:67cb59ac61af2b6121b033a4d54e1edd4fa9410f100f7b70f079ebf0d5d58109
     ports:
     - 8096:80
     - 9096:443
@@ -227,7 +227,7 @@ services:
       timeout: 5s
   openemr-8-5-redis:
     restart: always
-    image: openemr/openemr:flex-3.24-php-8.5@sha256:40f1266545846a9117b5d9c71f4764067245aba3fa7355e16d0b5b4fbe548120
+    image: openemr/openemr:flex-3.24-php-8.5@sha256:e0a84c0c8485dd5dd055b211d67e45c4a6a59f1cd201bd60cd11cb5a8adee433
     ports:
     - 8097:80
     - 9097:443
@@ -262,7 +262,7 @@ services:
       timeout: 5s
   openemr-edge-redis:
     restart: always
-    image: openemr/openemr:flex-edge@sha256:5f5eaad867d2827b8fabe319a96978a1bcbf423bba22436ea757c3eddf13a2f1
+    image: openemr/openemr:flex-edge@sha256:2e48f4032c5872965a193b05ff82b300b8efaa8aa0d139ba170e3f2dc6c800d9
     ports:
     - 8098:80
     - 9098:443
@@ -595,7 +595,7 @@ services:
       retries: 3
   mailpit:
     restart: unless-stopped
-    image: axllent/mailpit:v1.34.0@sha256:23a2ef85bc50853ab3093645d1d64679afd8887e89da5e48a88940c172591a4e
+    image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
     ports:
     - 8025:8025    # Web UI and API
     - 1025:1025    # SMTP server
