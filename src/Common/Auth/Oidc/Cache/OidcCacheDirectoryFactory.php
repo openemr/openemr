@@ -6,7 +6,7 @@
  * OIDC discovery metadata).
  *
  * Aisle round-3 finding #6 (CWE-377). The previous inline
- * `is_dir() + mkdir(0o755)` pattern in `oidc_session_refresh.php` was
+ * `is_dir() + mkdir(0o755)` pattern in the session refresh endpoint was
  * vulnerable to two related issues when `temporary_files_dir` happens
  * to be a shared world-writable location like `/tmp`:
  *
