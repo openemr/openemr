@@ -295,28 +295,38 @@
         return stripped;
     }
 
-    // A codeless Coding { display: text } reduced to its text, when the other operand is a
-    // string. getAnswerOptionValue stores a scored string option (one with an ordinalValue)
-    // as such a Coding, so an authored answerString must still match it by its display.
-    function codelessCodingText(value) {
-        if (value !== null && typeof value === 'object' && !Array.isArray(value)
-            && typeof value.display === 'string' && value.code === undefined && value.system === undefined) {
-            return value.display;
-        }
-        return value;
+    // A Coding that has a display but no code: its logical identity is system + display.
+    function isCodelessCoding(value) {
+        return value !== null && typeof value === 'object' && !Array.isArray(value)
+            && typeof value.display === 'string' && value.code === undefined;
     }
 
-    // enableWhen `=`/`!=` compares a stored answer (which may carry element metadata,
-    // e.g. a scored Coding's ordinalValue extension) against an authored answer[x]
-    // that omits it. Match on logical value by stripping metadata from both sides, and
-    // bridge a scored string option (stored as a codeless Coding) to an answerString.
+    // A display-only Coding reduced to its text, when the other operand is a string.
+    // getAnswerOptionValue stores a scored string option (one with an ordinalValue) as such a
+    // Coding, so an authored answerString must still match it by its display.
+    function codelessCodingText(value) {
+        return isCodelessCoding(value) && value.system === undefined ? value.display : value;
+    }
+
+    // enableWhen `=`/`!=` compares a stored answer against an authored answer[x]. The stored
+    // value can carry element metadata the authored value omits (e.g. a scored Coding's nested
+    // ordinalValue), so the comparison is on logical value only:
+    //   - string vs display-only Coding: a scored string option is stored as a Coding, matched
+    //     by its display;
+    //   - codeless Coding vs codeless Coding: compared on system + display alone, which ignores
+    //     extensions and property order (a Coding is the only object enableWhen nests an
+    //     extension into);
+    //   - everything else (coded Codings, References, ...): element metadata is stripped
+    //     recursively and value equality is delegated to equalPrimitive, so FHIRPath `=` is
+    //     unchanged.
     function enableWhenEqual(actual, expected) {
-        const strippedActual = stripElementMetadata(actual);
-        const strippedExpected = stripElementMetadata(expected);
-        if (typeof strippedActual === 'string' || typeof strippedExpected === 'string') {
-            return codelessCodingText(strippedActual) === codelessCodingText(strippedExpected);
+        if (typeof actual === 'string' || typeof expected === 'string') {
+            return codelessCodingText(actual) === codelessCodingText(expected);
         }
-        return equalPrimitive(strippedActual, strippedExpected);
+        if (isCodelessCoding(actual) && isCodelessCoding(expected)) {
+            return (actual.system ?? '') === (expected.system ?? '') && actual.display === expected.display;
+        }
+        return equalPrimitive(stripElementMetadata(actual), stripElementMetadata(expected));
     }
 
     // FHIRPath = on two collections: true, false, or null (empty) when either is empty or an

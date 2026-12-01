@@ -251,6 +251,29 @@ describe('enableWhen operators', () => {
             expect(runtime.isEnabled('exerciseDays')).toBe(false);
         });
 
+        test('codeless Codings match on system + display regardless of property order', () => {
+            // Codeless Codings are compared field-by-field, so a stored answer and the authored
+            // answerCoding match even when their keys are serialized in a different order.
+            const { runtime } = mountDependent({
+                controller: {
+                    linkId: 'reason',
+                    type: 'choice',
+                    text: 'Reason',
+                    answerOption: [{ valueCoding: { system: 'http://example.org/cs', display: 'Other' } }],
+                },
+                dependent: {
+                    linkId: 'detail',
+                    type: 'string',
+                    text: 'Detail',
+                    enableWhen: [{ question: 'reason', operator: '=', answerCoding: { display: 'Other', system: 'http://example.org/cs' } }],
+                },
+            });
+            runtime.setAnswers('reason', [{ valueKey: 'valueCoding', value: { system: 'http://example.org/cs', display: 'Other' } }]);
+            expect(runtime.isEnabled('detail')).toBe(true);
+            runtime.setAnswers('reason', [{ valueKey: 'valueCoding', value: { system: 'http://example.org/cs', display: 'Different' } }]);
+            expect(runtime.isEnabled('detail')).toBe(false);
+        });
+
         test('nested element metadata on a reference answer does not block an answerReference match', () => {
             // Metadata must be ignored at every depth, not just the top level: a
             // stored Reference whose identifier carries an extension must still match
