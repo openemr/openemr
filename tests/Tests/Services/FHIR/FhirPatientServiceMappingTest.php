@@ -239,8 +239,8 @@ class FhirPatientServiceMappingTest extends TestCase
         $dob = $this->fhirPatientFixture->getBirthDate();
         $this->assertEquals($dob, $actualResult['DOB']);
 
-        $sex = $this->fhirPatientFixture->getGender();
-        $this->assertEquals($sex, $actualResult['sex']);
+        // patient_data.sex stores a list option ID, not the FHIR gender code
+        $this->assertEquals('Female', $actualResult['sex']);
 
         $ss = $this->findIdentiferCodeValue($this->fhirPatientFixture, 'SS');
         $this->assertEquals($ss, $actualResult['ss']);
