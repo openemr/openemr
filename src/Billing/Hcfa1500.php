@@ -589,7 +589,7 @@ class Hcfa1500
                 $this->putHcfa($lino, 68, 10, $claim->providerNumber($this->hcfa_proc_index));
             } elseif ($claim->claimType() == 'MC') {
                 $this->putHcfa($lino, 65, 2, 'ZZ');
-                $this->putHcfa($lino, 68, 14, $claim->providerTaxonomy());
+                $this->putHcfa($lino, 68, 14, $claim->providerTaxonomy($this->hcfa_proc_index));
             }
 
             ++$lino;
