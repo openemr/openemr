@@ -468,8 +468,8 @@ INSERT INTO `layout_options` (`form_id`, `field_id`, `group_id`, `title`, `seq`,
 
 -- Patient Finder column lists: named after the finder and its tabs, so they sit together in
 -- Administration > Lists. Only a name still at its default changes; a site's own name stays.
-UPDATE `list_options` SET `title` = 'Patient Finder – Patient List Columns' WHERE `list_id` = 'lists' AND `option_id` = 'ptlistcols' AND `title` = 'Patient List Columns';
-UPDATE `list_options` SET `title` = 'Patient Finder – Recent Patients Columns' WHERE `list_id` = 'lists' AND `option_id` = 'recent_patient_columns' AND `title` = 'Recent Patient Columns';
+UPDATE `list_options` SET `title` = 'Patient Finder ΓÇô Patient List Columns' WHERE `list_id` = 'lists' AND `option_id` = 'ptlistcols' AND `title` = 'Patient List Columns';
+UPDATE `list_options` SET `title` = 'Patient Finder ΓÇô Recent Patients Columns' WHERE `list_id` = 'lists' AND `option_id` = 'recent_patient_columns' AND `title` = 'Recent Patient Columns';
 
 -- Recent Patients Use Patient List Columns: on for new installs, off here so an existing
 -- site's Recent Patients tab keeps its own columns until an administrator turns it on.
@@ -632,7 +632,49 @@ CREATE TABLE `era_auto_post_claim` (
 ALTER TABLE `facility` ADD `mammography_cert_number` varchar(30) DEFAULT NULL COMMENT 'FDA (MQSA) mammography certification number, sent as REF*EW on the 837P';
 #EndIf
 
--- v_database 584: claim filing history (#15530 step 2): every claim status a 277 reports,
+-- v_database 584: the Service Category for codes billed for reporting only, at no charge. A claim
+-- line whose code is in it is not warned about for having no charge.
+#IfNotRow2D list_options list_id superbill option_id quality_measures
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`) VALUES ('superbill', 'quality_measures', 'Quality Measures', 10);
+#EndIf
+
+-- v_database 585: the ERA worklist's "worked" mark, with who set it and when, on a claim payment
+-- left for review and on a received 835 that was not posted unattended.
+#IfMissingColumn era_auto_post_claim worked_by
+ALTER TABLE `era_auto_post_claim` ADD `worked_by` bigint(20) NOT NULL DEFAULT 0 COMMENT 'users.id of who marked the claim payment worked on the ERA worklist; 0 when not marked';
+#EndIf
+
+#IfMissingColumn era_auto_post_claim worked_at
+ALTER TABLE `era_auto_post_claim` ADD `worked_at` datetime DEFAULT NULL COMMENT 'when the claim payment was marked worked; NULL when not marked';
+#EndIf
+
+#IfMissingColumn x12_remote_received worked_by
+ALTER TABLE `x12_remote_received` ADD `worked_by` bigint(20) NOT NULL DEFAULT 0 COMMENT 'users.id of who marked the file worked on the ERA worklist; 0 when not marked';
+#EndIf
+
+#IfMissingColumn x12_remote_received worked_at
+ALTER TABLE `x12_remote_received` ADD `worked_at` datetime DEFAULT NULL COMMENT 'when the file was marked worked; NULL when not marked';
+#EndIf
+
+-- v_database 586: the Service Category for CLIA-covered laboratory codes. A claim that bills a code in it
+-- carries the billing facility's CLIA number (837P loop 2300 REF*X4) for any payer; Medicare Part B always does.
+#IfNotRow2D list_options list_id superbill option_id laboratory
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`) VALUES ('superbill', 'laboratory', 'Laboratory', 20);
+#EndIf
+
+-- v_database 587: a provider can hold more than one taxonomy code; users.taxonomy stays the primary one.
+#IfNotTable users_taxonomy
+CREATE TABLE `users_taxonomy` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'row id',
+  `user_id` bigint(20) NOT NULL COMMENT 'users.id',
+  `taxonomy` varchar(30) NOT NULL COMMENT 'additional NUCC provider taxonomy code; users.taxonomy stays the primary',
+  `seq` int(11) NOT NULL DEFAULT 0 COMMENT 'order of the additional codes, from 0',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `user_taxonomy` (`user_id`, `taxonomy`)
+) ENGINE=InnoDB COMMENT='additional taxonomy codes of a provider (users.taxonomy is the primary)';
+#EndIf
+
+-- v_database 588: claim filing history (#15530 step 2): every claim status a 277 reports,
 -- kept when a 277 is processed or received, so acknowledgments can be found by encounter
 -- without opening files. The CSV tables are unchanged.
 #IfNotTable x12_claim_ack_277
@@ -697,4 +739,3 @@ CREATE TABLE `x12_claim_ref_277` (
   KEY `qualifier_value` (`qualifier`,`ref_value`)
 ) ENGINE=InnoDB;
 #EndIf
-
