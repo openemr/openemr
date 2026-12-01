@@ -587,10 +587,10 @@ class WebLoginTotpFlowTest extends TestCase
         foreach ($ipIds as $ipId) {
             $cell = $report->filterXPath('//td[@id="fail-counter-' . $ipId . '"]');
             self::assertCount(1, $cell, "IP Tracker should show a failed-login counter for entry {$ipId}");
-            if (preg_match('/\d+/', $cell->text(), $matches) !== 1) {
-                self::fail("IP Tracker entry {$ipId} should show a numeric failed-login counter");
-            }
-            $total += intval($matches[0]);
+            // The cell holds the count, then a reset button when the count is not zero.
+            $count = trim($cell->getNode(0)->firstChild->textContent ?? '');
+            self::assertTrue(ctype_digit($count), "IP Tracker entry {$ipId} should show a numeric failed-login counter");
+            $total += (int) $count;
         }
         return $total;
     }
@@ -620,19 +620,17 @@ class WebLoginTotpFlowTest extends TestCase
             return;
         }
         $page = (string) $admin->get($this->baseUrl . '/interface/reports/ip_tracker.php')->getBody();
-        self::assertMatchesRegularExpression(
-            '/request\.append\("csrf_token_form", "([a-f0-9]+)"\)/',
-            $page,
-            'ip_tracker.php should embed the token its block checkboxes send'
-        );
-        preg_match('/request\.append\("csrf_token_form", "([a-f0-9]+)"\)/', $page, $matches);
-        self::assertArrayHasKey(1, $matches);
+        // The page's script sends this token with each checkbox change.
+        $afterAppend = explode('request.append("csrf_token_form", "', $page, 2);
+        self::assertCount(2, $afterAppend, 'ip_tracker.php should embed the token its block checkboxes send');
+        $token = explode('"', $afterAppend[1], 2)[0];
+        self::assertMatchesRegularExpression('/^[a-f0-9]+$/', $token, 'ip_tracker.php should embed a hex token');
         foreach ($ipIds as $ipId) {
             $admin->post($this->baseUrl . '/library/ajax/login_counter_ip_tracker.php', [
                 'form_params' => [
                     'function' => $blocked ? 'disableIp' : 'enableIp',
                     'ipId' => $ipId,
-                    'csrf_token_form' => $matches[1],
+                    'csrf_token_form' => $token,
                 ],
             ]);
         }
