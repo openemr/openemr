@@ -25,6 +25,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Services\Questionnaire\Observation;
 
+use Psr\Log\LoggerInterface;
+
 final readonly class ObservationExtractor
 {
     public const LOINC = 'http://loinc.org';
@@ -34,11 +36,12 @@ final readonly class ObservationExtractor
     /**
      * @param array<array-key, mixed> $questionnaire
      * @param array<array-key, mixed> $response
+     * @param LoggerInterface $logger told about items that are flagged but can't be recorded
      * @return list<ExtractedObservation>
      */
-    public static function extract(array $questionnaire, array $response): array
+    public static function extract(array $questionnaire, array $response, LoggerInterface $logger): array
     {
-        $rules = ObservationExtractionRules::fromQuestionnaire($questionnaire);
+        $rules = ObservationExtractionRules::fromQuestionnaire($questionnaire, $logger);
         if ($rules === []) {
             return [];
         }

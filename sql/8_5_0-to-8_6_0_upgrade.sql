@@ -707,5 +707,10 @@ ALTER TABLE `form_vitals` ADD KEY `questionnaire_response` (`questionnaire_respo
 CREATE TABLE `form_observation_sequence` (
   `id` bigint(20) unsigned NOT NULL DEFAULT 0 COMMENT 'the last form_id given to an Observation form; one row'
 ) ENGINE=InnoDB COMMENT='Hands out form_observation.form_id, through the ObservationFormIds service';
-INSERT INTO `form_observation_sequence` (`id`) SELECT GREATEST(COALESCE(MAX(`id`), 0), COALESCE(MAX(`form_id`), 0)) FROM `form_observation`;
+#EndIf
+
+-- Seeded apart from the create, and only while the table is empty, so an upgrade stopped
+-- between the two seeds it on the next run, and a seeded table is never seeded again.
+#IfTable form_observation_sequence
+INSERT INTO `form_observation_sequence` (`id`) SELECT `seed`.`id` FROM (SELECT GREATEST(COALESCE(MAX(`id`), 0), COALESCE(MAX(`form_id`), 0)) AS `id` FROM `form_observation`) AS `seed` WHERE NOT EXISTS (SELECT 1 FROM `form_observation_sequence`);
 #EndIf

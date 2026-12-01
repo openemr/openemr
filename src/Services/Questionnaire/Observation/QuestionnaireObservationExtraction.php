@@ -28,6 +28,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Services\Questionnaire\Observation;
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
 
@@ -159,7 +160,7 @@ final readonly class QuestionnaireObservationExtraction
         $answers = self::json($row['questionnaire_response'] ?? null);
         $observations = $status === 'entered-in-error'
             ? []
-            : ObservationExtractor::extract($this->questionnaire($row), $answers);
+            : ObservationExtractor::extract($this->questionnaire($row), $answers, ServiceContainer::getLogger());
         $creator = self::int($row['creator_user_id'] ?? null);
         $answeredBy = $creator === null ? '' : self::text(QueryUtils::fetchSingleValue(
             'SELECT `username` FROM `users` WHERE `id` = ?',

@@ -21,6 +21,8 @@ use OpenEMR\Services\Questionnaire\Observation\ObservationExtractionRules;
 use OpenEMR\Services\Questionnaire\Observation\ObservationExtractor;
 use OpenEMR\Services\Questionnaire\Observation\VitalSignColumns;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 
 class ObservationExtractorIsolatedTest extends TestCase
 {
@@ -28,7 +30,7 @@ class ObservationExtractorIsolatedTest extends TestCase
 
     public function testAQuestionnaireWithoutTheSdcFlagRecordsNothing(): void
     {
-        $this->assertSame([], ObservationExtractor::extract(self::phq9(), self::phq9Response()));
+        $this->assertSame([], self::extract(self::phq9(), self::phq9Response()));
     }
 
     /**
@@ -37,13 +39,18 @@ class ObservationExtractorIsolatedTest extends TestCase
      */
     public function testAnItemWhoseLinkIdIsTooLongToStoreIsNotRecorded(): void
     {
-        $long = str_repeat('\u{e9}', 128);
+        $long = str_repeat("\u{e9}", 128);
+        $this->assertSame(ObservationExtractionRules::MAX_LINK_ID_BYTES + 1, strlen($long));
         $atLimit = str_repeat('a', ObservationExtractionRules::MAX_LINK_ID_BYTES);
         $questionnaire = self::withLinkIds(self::phq9(), [$long, $atLimit]);
         $questionnaire['extension'] = [self::flag(true)];
         $response = self::withLinkIds(self::phq9Response(), [$long, $atLimit]);
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('warning')
+            ->with($this->stringContains('linkId is longer than'), $this->callback(fn(array $context): bool => $context['bytes'] === 256));
 
-        $linkIds = array_map(fn(ExtractedObservation $o): string => $o->rule->linkId, ObservationExtractor::extract($questionnaire, $response));
+        $observations = ObservationExtractor::extract($questionnaire, $response, $logger);
+        $linkIds = array_map(fn(ExtractedObservation $o): string => $o->rule->linkId, $observations);
 
         $this->assertCount(10, $linkIds);
         $this->assertNotContains($long, $linkIds);
@@ -55,7 +62,7 @@ class ObservationExtractorIsolatedTest extends TestCase
         $questionnaire = self::phq9();
         $questionnaire['extension'] = [self::flag(true)];
 
-        $observations = ObservationExtractor::extract($questionnaire, self::phq9Response());
+        $observations = self::extract($questionnaire, self::phq9Response());
 
         $this->assertCount(11, $observations);
         $first = $observations[0];
@@ -88,7 +95,7 @@ class ObservationExtractorIsolatedTest extends TestCase
         }
         $questionnaire['item'] = $items;
 
-        $observations = ObservationExtractor::extract($questionnaire, self::phq9Response());
+        $observations = self::extract($questionnaire, self::phq9Response());
 
         $this->assertCount(10, $observations);
         $this->assertNotContains('69722-7', array_map(fn(ExtractedObservation $o): string => $o->rule->code, $observations));
@@ -97,7 +104,7 @@ class ObservationExtractorIsolatedTest extends TestCase
 
     public function testAGroupFlaggedItselfIsAPanelAndItsVitalSignsGoToVitalsColumns(): void
     {
-        $observations = ObservationExtractor::extract(self::homeVitals(), [
+        $observations = self::extract(self::homeVitals(), [
             'item' => [
                 ['linkId' => 'bp', 'item' => [
                     ['linkId' => 'systolic', 'answer' => [['valueInteger' => 120]]],
@@ -126,7 +133,7 @@ class ObservationExtractorIsolatedTest extends TestCase
 
     public function testAVitalSignInAUnitThatCannotBeConvertedHasNoColumnButIsStillAVitalSign(): void
     {
-        $observations = ObservationExtractor::extract(self::homeVitals(), [
+        $observations = self::extract(self::homeVitals(), [
             'item' => [['linkId' => 'weight', 'answer' => [['valueQuantity' => ['value' => 11, 'code' => '[stone_av]']]]]],
         ]);
 
@@ -139,7 +146,7 @@ class ObservationExtractorIsolatedTest extends TestCase
     {
         $questionnaire = self::homeVitals();
         $questionnaire['extension'] = [self::flag(true)];
-        $observations = ObservationExtractor::extract($questionnaire, [
+        $observations = self::extract($questionnaire, [
             'item' => [
                 ['linkId' => 'bp', 'item' => [['linkId' => 'systolic', 'answer' => [['valueInteger' => 120]]]]],
                 ['linkId' => 'weight', 'answer' => [['valueQuantity' => ['value' => 70, 'code' => 'kg']]]],
@@ -170,7 +177,7 @@ class ObservationExtractorIsolatedTest extends TestCase
         $items[2]['extension'] = [$category('http://example.org/local', 'exam')];
         $questionnaire['item'] = $items;
 
-        $observations = ObservationExtractor::extract($questionnaire, self::phq9Response());
+        $observations = self::extract($questionnaire, self::phq9Response());
 
         $this->assertSame(['exam', null], [$observations[0]->rule->category, $observations[0]->rule->usCoreCategory]);
         $this->assertSame(['survey', 'sdoh'], [$observations[1]->rule->category, $observations[1]->rule->usCoreCategory]);
@@ -196,7 +203,7 @@ class ObservationExtractorIsolatedTest extends TestCase
         ];
         $answer = static fn(string $linkId, float $value): array => ['linkId' => $linkId, 'answer' => [['valueDecimal' => $value]]];
 
-        $observations = ObservationExtractor::extract($questionnaire, ['item' => [
+        $observations = self::extract($questionnaire, ['item' => [
             $answer('systolic-kpa', 16),
             $answer('pulse', 72),
             $answer('pulse-hz', 1.2),
@@ -225,7 +232,7 @@ class ObservationExtractorIsolatedTest extends TestCase
             ['linkId' => 'visit', 'item' => [['linkId' => 'pain', 'answer' => [['valueInteger' => 0]]]]],
         ]];
 
-        $observations = ObservationExtractor::extract($questionnaire, $response);
+        $observations = self::extract($questionnaire, $response);
 
         $this->assertSame([[0, '4'], [1, '0']], array_map(fn(ExtractedObservation $o): array => [$o->answerIndex, $o->value], $observations));
     }
@@ -249,7 +256,7 @@ class ObservationExtractorIsolatedTest extends TestCase
             ['linkId' => 'uncoded', 'answer' => [['valueInteger' => 3]]],
         ]];
 
-        $observations = ObservationExtractor::extract($questionnaire, $response);
+        $observations = self::extract($questionnaire, $response);
 
         $this->assertCount(2, $observations);
         $this->assertSame([ExtractedValueType::Coding, 'LA32-8', 'No'], [$observations[0]->valueType, $observations[0]->value, $observations[0]->valueDisplay]);
@@ -313,6 +320,16 @@ class ObservationExtractorIsolatedTest extends TestCase
             }
         }
         self::fail('No observation with code ' . $code);
+    }
+
+    /**
+     * @param array<array-key, mixed> $questionnaire
+     * @param array<array-key, mixed> $response
+     * @return list<ExtractedObservation>
+     */
+    private static function extract(array $questionnaire, array $response): array
+    {
+        return ObservationExtractor::extract($questionnaire, $response, new NullLogger());
     }
 
     /**

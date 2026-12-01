@@ -23,7 +23,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Services\Questionnaire\Observation;
 
-use OpenEMR\BC\ServiceContainer;
+use Psr\Log\LoggerInterface;
 
 final readonly class ObservationExtractionRules
 {
@@ -53,16 +53,18 @@ final readonly class ObservationExtractionRules
      * The rules for the items the Questionnaire records, by linkId.
      *
      * @param array<array-key, mixed> $questionnaire
+     * @param LoggerInterface $logger told about items that are flagged but can't be recorded
      * @return array<string, ExtractionRule>
      */
-    public static function fromQuestionnaire(array $questionnaire): array
+    public static function fromQuestionnaire(array $questionnaire, LoggerInterface $logger): array
     {
         $rules = [];
         self::collect(
             self::list($questionnaire['item'] ?? null),
             self::flag($questionnaire) ?? false,
             self::category($questionnaire) ?? [self::DEFAULT_CATEGORY, null],
-            $rules
+            $rules,
+            $logger
         );
 
         return $rules;
@@ -73,7 +75,7 @@ final readonly class ObservationExtractionRules
      * @param array{string, ?string} $inheritedCategory the category and US Core category
      * @param array<string, ExtractionRule> $rules
      */
-    private static function collect(array $items, bool $inheritedFlag, array $inheritedCategory, array &$rules): void
+    private static function collect(array $items, bool $inheritedFlag, array $inheritedCategory, array &$rules, LoggerInterface $logger): void
     {
         foreach ($items as $item) {
             $linkId = self::string($item['linkId'] ?? null);
@@ -88,7 +90,7 @@ final readonly class ObservationExtractionRules
             $coding = self::firstCoding($item['code'] ?? null);
             $recorded = $isGroup ? $ownFlag === true : $flag;
             if ($recorded && $coding !== null && strlen($linkId) > self::MAX_LINK_ID_BYTES) {
-                ServiceContainer::getLogger()->warning(
+                $logger->warning(
                     'A questionnaire item was not recorded as an observation: its linkId is longer than the ' . self::MAX_LINK_ID_BYTES . ' bytes an observation can store.',
                     ['linkId' => substr($linkId, 0, 64) . '...', 'bytes' => strlen($linkId)]
                 );
@@ -108,7 +110,7 @@ final readonly class ObservationExtractionRules
                     usCoreCategory: $category[1],
                 );
             }
-            self::collect(self::list($item['item'] ?? null), $flag, $category, $rules);
+            self::collect(self::list($item['item'] ?? null), $flag, $category, $rules, $logger);
         }
     }
 
