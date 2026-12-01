@@ -52,9 +52,11 @@ $form_abook_type = trim($_REQUEST['form_abook_type'] ?? '');
 $form_external = !empty($_POST['form_external']) ? 1 : 0;
 
 $sqlBindArray = [];
+// An inactive type still names the row. Filtering on activity would drop
+// a lab, vendor, or organization, and the list would warn as if it were a person.
 $query = "SELECT u.*, lo.option_id AS ab_name, lo.option_value as ab_option FROM users AS u " .
   "LEFT JOIN list_options AS lo ON " .
-  "list_id = 'abook_type' AND option_id = u.abook_type AND activity = 1 " .
+  "list_id = 'abook_type' AND option_id = u.abook_type " .
   "WHERE u.active = 1 AND ( u.authorized = 1 OR ( u.username = '' OR u.username IS NULL )) ";
 if ($form_organization) {
     $query .= "AND u.organization LIKE ? ";
