@@ -233,14 +233,25 @@ final readonly class ObservationExtractionWriter
      * delete of the form committed after a plain read here would be undone when the form is
      * updated below, so the delete waits instead, and then finds the form as recorded. The
      * response's rows are still read unlocked (see writeObservations()); this locks one forms row
-     * by id, after the response, the order a filing takes them in too.
+     * by its primary key, after the response, the order a filing takes them in too. The row is
+     * found with a plain read first: a locking read through the non-unique form_id index would
+     * also lock the gap below the entry, which a recording that then adds a form of its own can
+     * deadlock on with another one doing the same.
      */
     private function formIsDeleted(RecordedResponse $response, int $formId, string $formdir): bool
     {
-        $deleted = QueryUtils::fetchSingleValue(
-            'SELECT `deleted` FROM `forms` WHERE `formdir` = ? AND `form_id` = ? AND `pid` = ? ORDER BY `id` LIMIT 1 FOR UPDATE',
-            'deleted',
+        $formsId = self::int(QueryUtils::fetchSingleValue(
+            'SELECT `id` FROM `forms` WHERE `formdir` = ? AND `form_id` = ? AND `pid` = ? ORDER BY `id` LIMIT 1',
+            'id',
             [$formdir, $formId, $response->pid]
+        ));
+        if ($formsId === null) {
+            return false;
+        }
+        $deleted = QueryUtils::fetchSingleValue(
+            'SELECT `deleted` FROM `forms` WHERE `id` = ? FOR UPDATE',
+            'deleted',
+            [$formsId]
         );
 
         return is_numeric($deleted) && (int) $deleted !== 0;

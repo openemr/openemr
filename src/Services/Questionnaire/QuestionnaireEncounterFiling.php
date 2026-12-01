@@ -155,12 +155,19 @@ final readonly class QuestionnaireEncounterFiling
             $responseId = $this->observations->lockAssessmentResponse($formId, $pid);
             // Then the form, with a lock: a competing filing of the same form waits here, then
             // finds it already in an encounter and is refused; a delete that went first leaves
-            // it deleted, and it is refused too.
+            // it deleted, and it is refused too. The row is found with a plain read and locked by
+            // its primary key, which locks no gap in the non-unique form_id index; the locking
+            // read sees the latest deleted and encounter values.
             $formsId = self::int(QueryUtils::fetchSingleValue(
                 "SELECT `id` FROM `forms` WHERE `formdir` = 'questionnaire_assessments' AND `form_id` = ? AND `pid` = ?"
-                . ' AND `deleted` = 0 AND `encounter` = 0 FOR UPDATE',
+                . ' ORDER BY `id` LIMIT 1',
                 'id',
                 [$formId, $pid]
+            ));
+            $formsId = $formsId === null ? null : self::int(QueryUtils::fetchSingleValue(
+                'SELECT `id` FROM `forms` WHERE `id` = ? AND `deleted` = 0 AND `encounter` = 0 FOR UPDATE',
+                'id',
+                [$formsId]
             ));
             if ($formsId === null) {
                 throw new \InvalidArgumentException("The form is not one of the patient's forms waiting for an encounter");
