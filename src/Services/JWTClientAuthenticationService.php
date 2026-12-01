@@ -35,8 +35,6 @@ use Lcobucci\JWT\Validation\Validator;
 use League\OAuth2\Server\Exception\OAuthServerException;
 use League\OAuth2\Server\Repositories\ClientRepositoryInterface;
 use OpenEMR\BC\ServiceContainer;
-use OpenEMR\Common\Auth\Oidc\Discovery\OidcUrlValidator;
-use OpenEMR\Common\Auth\Oidc\Discovery\SsrfSafeHttpClient;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\JsonWebKeySet;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\JWKValidatorException;
@@ -88,10 +86,6 @@ class JWTClientAuthenticationService
      * @param ClientRepository $clientRepository Repository for client operations
      * @param JWTRepository $jwtRepository Repository for JWT tracking (replay prevention)
      * @param ClientInterface|null $httpClient HTTP client for fetching JWKS
-     * @param OidcUrlValidator|null $urlValidator SSRF guard applied before any outbound JWKS fetch.
-     *     Production wiring should always inject this with strict flags (require https,
-     *     block private IPs); a null validator means JWKS URIs go unchecked, which is only
-     *     acceptable in tests that supply a mocked HTTP client.
      */
     public function __construct(
         private readonly string $authTokenUrl,
@@ -101,7 +95,6 @@ class JWTClientAuthenticationService
          * The http client that retrieves JWK URIs
          */
         private ?ClientInterface $httpClient = null,
-        private readonly ?OidcUrlValidator $urlValidator = null,
     ) {
         $this->logger = ServiceContainer::getLogger();
     }
@@ -122,19 +115,7 @@ class JWTClientAuthenticationService
      */
     public function getHttpClient(): ClientInterface
     {
-        if (!isset($this->httpClient)) {
-            // If a URL validator was injected (production wiring), wrap the
-            // lazy-default Guzzle client in SsrfSafeHttpClient so DNS
-            // resolution and the network connection use the same validated
-            // IPs (CURLOPT_RESOLVE pin) — closing the rebinding/TOCTOU gap.
-            // Without a validator (older test paths) we keep the bare
-            // Guzzle client; tests pinning a mocked client via setHttpClient()
-            // are unaffected.
-            $client = new Client();
-            $this->httpClient = $this->urlValidator !== null
-                ? new SsrfSafeHttpClient($client, $this->urlValidator)
-                : $client;
-        }
+        $this->httpClient ??= new Client();
         return $this->httpClient;
     }
 
@@ -380,7 +361,6 @@ class JWTClientAuthenticationService
                 $jwksClient,
                 $client->getJwksUri(),
                 $client->getJwks(),
-                urlValidator: $this->urlValidator,
             );
 
             // Parse the JWT before constructing constraints. We need the

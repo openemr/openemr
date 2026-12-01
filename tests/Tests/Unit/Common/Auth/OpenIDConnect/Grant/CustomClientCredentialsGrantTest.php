@@ -23,7 +23,6 @@ use League\OAuth2\Server\Exception\OAuthServerException;
 use League\OAuth2\Server\Repositories\ClientRepositoryInterface;
 use League\OAuth2\Server\Repositories\ScopeRepositoryInterface;
 use League\OAuth2\Server\ResponseTypes\ResponseTypeInterface;
-use OpenEMR\Common\Auth\Oidc\Discovery\OidcUrlValidator;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\AccessTokenEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Grant\CustomClientCredentialsGrant;
@@ -431,8 +430,7 @@ class CustomClientCredentialsGrantTest extends TestCase
     }
 
     /**
-     * Shared SSRF assertion: build a client-credentials grant with the strict
-     * URL validator wired into the JWT auth service, set the client's stored
+     * Shared SSRF assertion: build a client-credentials grant, set the client's stored
      * `jwks_uri` to the supplied (unsafe) value, and assert that the token
      * request is rejected as `invalid_client` with no outbound HTTP issued.
      *
@@ -476,7 +474,6 @@ class CustomClientCredentialsGrantTest extends TestCase
         $scopeRepo = $this->getMockScopeRepository();
         $grant->setScopeRepository($scopeRepo);
 
-        $strictValidator = new OidcUrlValidator(requireHttps: true, blockPrivateIps: true);
         /** @var JWTRepository&MockObject $jwtRepo */
         $jwtRepo = $this->getMockJwtRepository();
         $jwtAuthService = new JWTClientAuthenticationService(
@@ -484,16 +481,14 @@ class CustomClientCredentialsGrantTest extends TestCase
             $clientRepository,
             $jwtRepo,
             $httpClient,
-            $strictValidator,
         );
         $grant->setJWTAuthenticationService($jwtAuthService);
 
         $response = $this->createMock(ResponseTypeInterface::class);
         $response->expects($this->never())->method('setAccessToken');
 
-        // The URL validator throws OidcUrlValidationException; JsonWebKeySet wraps
-        // it as JWKValidatorException; JWTClientAuthenticationService catches that
-        // and surfaces invalid_client to the caller.
+        // JWTClientAuthenticationService checks the stored jwks_uri with
+        // SsrfSafeUrlValidator before any fetch and answers invalid_client.
         $this->expectException(OAuthServerException::class);
         $this->expectExceptionMessage(self::OAUTH_INVALID_CLIENT_MESSAGE);
 

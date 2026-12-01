@@ -43,7 +43,6 @@ use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Auth\MfaUtils;
 use OpenEMR\Common\Auth\OAuth2KeyConfig;
 use OpenEMR\Common\Auth\OAuth2KeyException;
-use OpenEMR\Common\Auth\Oidc\Discovery\OidcUrlValidator;
 use OpenEMR\Common\Auth\OpenIDConnect\ClaimExtractor;
 use OpenEMR\Common\Auth\OpenIDConnect\ClientGrantTypePolicy;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClaimSetEntity;
@@ -656,24 +655,6 @@ class AuthorizationController implements LoggerAwareInterface
         }
     }
 
-    /**
-     * Build the SSRF safety gate applied before any outbound JWKS fetch
-     * (`jwks_uri` from `oauth_clients`, the `jwks_uri` value submitted at
-     * Dynamic Client Registration). Strict in production: HTTPS required,
-     * private/loopback/link-local addresses rejected so an attacker who
-     * controls a stored `jwks_uri` cannot pivot the server into hitting
-     * cloud metadata or internal services. Relaxed in dev so the docker
-     * dev mock services keep working without TLS.
-     */
-    private function buildJwksUrlValidator(): OidcUrlValidator
-    {
-        $strictPolicy = !$this->globalsBag->getKernel()->isDev();
-        return new OidcUrlValidator(
-            requireHttps: $strictPolicy,
-            blockPrivateIps: $strictPolicy,
-        );
-    }
-
     private function createServerResponse(): ResponseInterface
     {
         return (new Psr17Factory())->createResponse();
@@ -1054,7 +1035,6 @@ class AuthorizationController implements LoggerAwareInterface
             $this->getClientRepository(),
             new JWTRepository(),
             null, // HTTP client will be created as needed
-            $this->buildJwksUrlValidator(),
         );
         $jwtAuthService->setLogger($this->logger);
 
