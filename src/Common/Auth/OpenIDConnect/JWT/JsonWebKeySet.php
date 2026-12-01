@@ -30,6 +30,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\Oidc\Discovery\OidcUrlValidationException;
 use OpenEMR\Common\Auth\Oidc\Discovery\OidcUrlValidator;
 use OpenEMR\Common\Utils\HttpUtils;
+use OpenEMR\Common\Utils\Json;
 use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Math\BigInteger;
 use Psr\Http\Client\ClientInterface;
@@ -143,7 +144,7 @@ class JsonWebKeySet implements Key
     private function parseKeys(string $json): array
     {
         try {
-            $decoded = json_decode($json, false, 512, JSON_THROW_ON_ERROR);
+            $decoded = Json::decodeObjects($json);
         } catch (\JsonException $exception) {
             throw new JWKValidatorException('Malformed JWKS: invalid JSON', 0, $exception);
         }

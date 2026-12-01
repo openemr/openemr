@@ -36,15 +36,16 @@ use League\OAuth2\Server\Entities\AccessTokenEntityInterface;
 use League\OAuth2\Server\Entities\ScopeEntityInterface;
 use League\OAuth2\Server\Entities\UserEntityInterface;
 use League\OAuth2\Server\ResponseTypes\BearerTokenResponse;
-use LogicException;
 use Nyholm\Psr7\Stream;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\IdentityProviderInterface;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use RuntimeException;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
@@ -103,11 +104,7 @@ class OEIdTokenResponse extends BearerTokenResponse implements LoggerAwareInterf
             'access_token' => (string) $this->accessToken,
         ];
 
-        $responseBody = json_encode(array_merge($this->getExtraParams($this->accessToken), $responseParams));
-
-        if ($responseBody === false) {
-            throw new LogicException('Error encountered JSON encoding response parameters');
-        }
+        $responseBody = Json::encode(array_merge($this->getExtraParams($this->accessToken), $responseParams));
 
         return $response
             ->withStatus(Response::HTTP_OK)
@@ -177,7 +174,7 @@ class OEIdTokenResponse extends BearerTokenResponse implements LoggerAwareInterf
 
         $keyContents = $this->privateKey->getKeyContents();
         if ($keyContents === '') {
-            $keyContents = (string) file_get_contents($this->privateKey->getKeyPath());
+            $keyContents = (new Filesystem())->readFile($this->privateKey->getKeyPath());
         }
         if ($keyContents === '') {
             throw new RuntimeException('Unable to read private signing key for id_token issuance');

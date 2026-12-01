@@ -19,13 +19,15 @@ namespace OpenEMR\Common\Auth\Oidc\Discovery;
 
 final readonly class SystemOidcDnsResolver implements OidcDnsResolverInterface
 {
-    public function getRecords(string $host): array|false
+    public function getRecords(string $host): array
     {
-        // The `@` suppresses the warning emitted on transient DNS
-        // failures (e.g. SERVFAIL); the validator translates `false`
-        // into a structured OidcUrlValidationException for the caller.
-        /** @var list<array<string, mixed>>|false $records */
+        // This is the wrapper that turns dns_get_record's `false` into an
+        // exception. The `@` suppresses the warning it emits on transient
+        // DNS failures (e.g. SERVFAIL); the exception reports the failure.
         $records = @dns_get_record($host, DNS_A + DNS_AAAA);
+        if ($records === false) {
+            throw new OidcUrlValidationException('URL host could not be resolved');
+        }
         return $records;
     }
 }

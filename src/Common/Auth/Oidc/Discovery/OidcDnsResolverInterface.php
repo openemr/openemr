@@ -30,11 +30,12 @@ interface OidcDnsResolverInterface
      *
      * Returns the same shape as PHP's native `dns_get_record`: a list
      * of associative arrays with at least a `type` key and either an
-     * `ip` (A) or `ipv6` (AAAA) key. Return `false` on resolution
-     * failure (host unknown, transient DNS error) and `[]` for
-     * "host has no A/AAAA records of this type".
+     * `ip` (A) or `ipv6` (AAAA) key. Returns `[]` when the host has no
+     * A or AAAA records.
      *
-     * @return list<array<string, mixed>>|false
+     * @return list<array<mixed>>
+     * @throws OidcUrlValidationException When resolution fails (host
+     *   unknown, transient DNS error).
      */
-    public function getRecords(string $host): array|false;
+    public function getRecords(string $host): array;
 }

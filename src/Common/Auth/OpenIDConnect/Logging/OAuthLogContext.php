@@ -72,6 +72,9 @@ final class OAuthLogContext
      */
     private const MAX_JWT_SCALAR_LEN = 64;
 
+    /** Bytes a sanitized JWT scalar keeps; every other byte becomes `_`. */
+    private const SAFE_JWT_SCALAR_BYTES = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-';
+
     /**
      * Maximum number of claim/header key names in a sanitized list.
      * Real JWTs carry a handful of claims; 50 leaves margin without
@@ -212,21 +215,21 @@ final class OAuthLogContext
 
     /**
      * Sanitize a single JWT-derived scalar for log context. Returns
-     * '' for non-strings, empty strings, and anything that fails the
-     * shape check. Otherwise strips any character outside the safe
-     * set (alphanumeric, dot, underscore, hyphen — covers RFC 7519
-     * jti/kid forms) and caps length at MAX_JWT_SCALAR_LEN.
+     * '' for non-strings and empty strings. Otherwise caps the length
+     * at MAX_JWT_SCALAR_LEN and replaces each byte outside the safe set
+     * (alphanumeric, dot, underscore, hyphen — covers RFC 7519 jti/kid
+     * forms) with an underscore.
      */
     private static function sanitizeJwtScalar(mixed $value): string
     {
         if (!is_string($value) || $value === '') {
             return '';
         }
-        $stripped = preg_replace('/[^A-Za-z0-9._-]/', '_', $value);
-        if (!is_string($stripped)) {
-            return '';
+        $sanitized = '';
+        foreach (str_split(substr($value, 0, self::MAX_JWT_SCALAR_LEN)) as $byte) {
+            $sanitized .= str_contains(self::SAFE_JWT_SCALAR_BYTES, $byte) ? $byte : '_';
         }
-        return substr($stripped, 0, self::MAX_JWT_SCALAR_LEN);
+        return $sanitized;
     }
 
     /**

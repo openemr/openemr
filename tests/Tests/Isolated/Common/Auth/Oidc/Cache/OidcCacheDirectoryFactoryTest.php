@@ -15,27 +15,30 @@ namespace OpenEMR\Tests\Isolated\Common\Auth\Oidc\Cache;
 use OpenEMR\Common\Auth\Oidc\Cache\OidcCacheDirectoryFactory;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
+use Symfony\Component\Filesystem\Filesystem;
 
 final class OidcCacheDirectoryFactoryTest extends TestCase
 {
     private string $baseTempDir;
 
+    private Filesystem $filesystem;
+
     protected function setUp(): void
     {
         // Per-test base under the system temp dir so concurrent test
         // runs don't trip on each other and tearDown can scrub safely.
+        $this->filesystem = new Filesystem();
         $this->baseTempDir = sys_get_temp_dir()
             . DIRECTORY_SEPARATOR
             . 'oidc_cache_factory_test_'
             . bin2hex(random_bytes(8));
-        if (!mkdir($this->baseTempDir, 0o700, true)) {
-            self::fail('Could not create per-test base: ' . $this->baseTempDir);
-        }
+        $this->filesystem->mkdir($this->baseTempDir, 0o700);
     }
 
     protected function tearDown(): void
     {
-        $this->recursiveCleanup($this->baseTempDir);
+        // Filesystem::remove() unlinks symlinks instead of following them.
+        $this->filesystem->remove($this->baseTempDir);
     }
 
     public function testCreatesDirectoryWhenAbsentAndReturnsCanonicalPath(): void
@@ -44,7 +47,7 @@ final class OidcCacheDirectoryFactoryTest extends TestCase
         $cacheDir = $factory->create($this->baseTempDir);
 
         self::assertSame(
-            realpath($this->baseTempDir) . DIRECTORY_SEPARATOR . OidcCacheDirectoryFactory::DIRECTORY_NAME,
+            $this->canonicalCachePath(),
             $cacheDir,
         );
         self::assertDirectoryExists($cacheDir);
@@ -58,9 +61,7 @@ final class OidcCacheDirectoryFactoryTest extends TestCase
         // Strip the file-type bits, keep the permission bits. Expect 0700
         // — only the PHP process user can read/write/execute. Anything
         // looser leaks cached JWKS/discovery metadata to other local users.
-        $perms = fileperms($cacheDir);
-        self::assertNotFalse($perms);
-        self::assertSame(0o700, $perms & 0o777);
+        self::assertSame(0o700, $this->permissionBits($cacheDir));
     }
 
     public function testReturnsExistingDirectoryWithoutRecreating(): void
@@ -72,7 +73,7 @@ final class OidcCacheDirectoryFactoryTest extends TestCase
         // Sentinel file inside the cache dir — if the factory recreated
         // the directory the file would be gone.
         $sentinel = $first . DIRECTORY_SEPARATOR . 'sentinel';
-        file_put_contents($sentinel, 'x');
+        $this->filesystem->dumpFile($sentinel, 'x');
 
         $second = $factory->create($this->baseTempDir);
 
@@ -107,11 +108,11 @@ final class OidcCacheDirectoryFactoryTest extends TestCase
         // Create a dummy directory that the symlink will point at —
         // worst case, this is what the attacker would have hijacked.
         $hijackedTarget = $this->baseTempDir . DIRECTORY_SEPARATOR . 'hijacked_target';
-        mkdir($hijackedTarget, 0o700);
+        $this->filesystem->mkdir($hijackedTarget, 0o700);
 
         // Pre-create the cache path as a symlink. This is the attack.
         $cachePath = $this->baseTempDir . DIRECTORY_SEPARATOR . OidcCacheDirectoryFactory::DIRECTORY_NAME;
-        symlink($hijackedTarget, $cachePath);
+        $this->filesystem->symlink($hijackedTarget, $cachePath);
         self::assertTrue(is_link($cachePath), 'Test fixture: symlink should be in place');
 
         $factory = new OidcCacheDirectoryFactory();
@@ -127,13 +128,10 @@ final class OidcCacheDirectoryFactoryTest extends TestCase
             // Belt-and-braces: assert nothing was written to the
             // hijacked target during this attempted run. If the
             // symlink check is ever silently removed, this catches it.
-            // scandir on an empty dir returns ['.', '..']; ?: [] guards
-            // against the false return on read failure (won't happen
-            // here since we just created the dir, but it satisfies the
-            // type checker without a dead callable filter).
+            // FilesystemIterator skips the dot entries, so an empty dir counts 0.
             self::assertSame(
-                ['.', '..'],
-                scandir($hijackedTarget) ?: [],
+                0,
+                iterator_count(new \FilesystemIterator($hijackedTarget)),
                 'Hijacked target must remain empty — factory must reject before any I/O',
             );
         }
@@ -153,7 +151,7 @@ final class OidcCacheDirectoryFactoryTest extends TestCase
     public function testThrowsWhenCachePathIsRegularFile(): void
     {
         $cachePath = $this->baseTempDir . DIRECTORY_SEPARATOR . OidcCacheDirectoryFactory::DIRECTORY_NAME;
-        file_put_contents($cachePath, 'not a directory');
+        $this->filesystem->dumpFile($cachePath, 'not a directory');
         self::assertFileExists($cachePath);
         self::assertFalse(is_dir($cachePath), 'Test fixture: cache path should be a regular file');
 
@@ -180,21 +178,20 @@ final class OidcCacheDirectoryFactoryTest extends TestCase
     public function testTightensPermsOnPreexistingLooseDirectory(): void
     {
         $cachePath = $this->baseTempDir . DIRECTORY_SEPARATOR . OidcCacheDirectoryFactory::DIRECTORY_NAME;
-        mkdir($cachePath, 0o755, true);
+        $this->filesystem->mkdir($cachePath, 0o755);
         // Some umasks would have stripped bits during mkdir; force the
         // exact mode the legacy deployments left behind.
-        chmod($cachePath, 0o755);
-        self::assertSame(0o755, fileperms($cachePath) & 0o777, 'Test fixture: pre-existing dir should be 0755');
+        $this->filesystem->chmod($cachePath, 0o755);
+        self::assertSame(0o755, $this->permissionBits($cachePath), 'Test fixture: pre-existing dir should be 0755');
 
         $factory = new OidcCacheDirectoryFactory();
 
         $result = $factory->create($this->baseTempDir);
 
-        self::assertSame($cachePath, $result);
-        clearstatcache(true, $cachePath);
+        self::assertSame($this->canonicalCachePath(), $result);
         self::assertSame(
             0o700,
-            fileperms($cachePath) & 0o777,
+            $this->permissionBits($cachePath),
             'Pre-existing dir must be tightened to 0700 — otherwise cached JWKS leak to other local users',
         );
     }
@@ -210,16 +207,15 @@ final class OidcCacheDirectoryFactoryTest extends TestCase
     public function testLeavesAlreadyCorrectPermsAlone(): void
     {
         $cachePath = $this->baseTempDir . DIRECTORY_SEPARATOR . OidcCacheDirectoryFactory::DIRECTORY_NAME;
-        mkdir($cachePath, 0o700, true);
-        chmod($cachePath, 0o700);
+        $this->filesystem->mkdir($cachePath, 0o700);
+        $this->filesystem->chmod($cachePath, 0o700);
 
         $factory = new OidcCacheDirectoryFactory();
 
         $result = $factory->create($this->baseTempDir);
 
-        self::assertSame($cachePath, $result);
-        clearstatcache(true, $cachePath);
-        self::assertSame(0o700, fileperms($cachePath) & 0o777);
+        self::assertSame($this->canonicalCachePath(), $result);
+        self::assertSame(0o700, $this->permissionBits($cachePath));
     }
 
     public function testConcurrentCreateRaceIsHandledIdempotently(): void
@@ -229,47 +225,35 @@ final class OidcCacheDirectoryFactoryTest extends TestCase
         // must succeed without throwing — the `&& !is_dir` guard.
         $factory = new OidcCacheDirectoryFactory();
         $cachePath = $this->baseTempDir . DIRECTORY_SEPARATOR . OidcCacheDirectoryFactory::DIRECTORY_NAME;
-        mkdir($cachePath, 0o700, true);
+        $this->filesystem->mkdir($cachePath, 0o700);
 
         $result = $factory->create($this->baseTempDir);
 
         self::assertSame(
-            realpath($this->baseTempDir) . DIRECTORY_SEPARATOR . OidcCacheDirectoryFactory::DIRECTORY_NAME,
+            $this->canonicalCachePath(),
             $result,
         );
     }
 
     /**
-     * Recursive teardown: the symlink test deliberately creates
-     * symlinks and target dirs; the cache test seeds files. Use
-     * `lstat`-aware logic so we delete symlinks themselves instead of
-     * accidentally walking through them.
+     * Read the rwx bits fresh from disk; the factory may have just changed them.
+     *
+     * @phpstan-impure
      */
-    private function recursiveCleanup(string $path): void
+    private function permissionBits(string $path): int
     {
-        if (!file_exists($path) && !is_link($path)) {
-            return;
-        }
+        clearstatcache(true, $path);
+        return (new \SplFileInfo($path))->getPerms() & 0o777;
+    }
 
-        if (is_link($path)) {
-            @unlink($path);
-            return;
-        }
-
-        if (is_dir($path)) {
-            $entries = scandir($path);
-            if ($entries !== false) {
-                foreach ($entries as $entry) {
-                    if ($entry === '.' || $entry === '..') {
-                        continue;
-                    }
-                    $this->recursiveCleanup($path . DIRECTORY_SEPARATOR . $entry);
-                }
-            }
-            @rmdir($path);
-            return;
-        }
-
-        @unlink($path);
+    /**
+     * The cache path the factory returns: under the base dir with symlinks
+     * resolved (on macOS the system temp dir is a symlink into /private).
+     */
+    private function canonicalCachePath(): string
+    {
+        $canonicalBase = $this->filesystem->readlink($this->baseTempDir, canonicalize: true);
+        self::assertNotNull($canonicalBase, 'the per-test base dir must exist');
+        return $canonicalBase . DIRECTORY_SEPARATOR . OidcCacheDirectoryFactory::DIRECTORY_NAME;
     }
 }

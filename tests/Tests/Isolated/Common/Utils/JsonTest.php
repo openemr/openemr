@@ -58,4 +58,22 @@ class JsonTest extends TestCase
         $this->expectException(JsonException::class);
         Json::decode('');
     }
+
+    public function testDecodeThrowsWhenNestingExceedsTheGivenDepth(): void
+    {
+        $this->expectException(JsonException::class);
+        Json::decode('[[[1]]]', 2);
+    }
+
+    public function testDecodeObjectsReturnsObjectsAsStdClass(): void
+    {
+        $decoded = Json::decodeObjects('{"a":1,"b":{"c":true}}');
+        $this->assertEquals((object) ['a' => 1, 'b' => (object) ['c' => true]], $decoded);
+    }
+
+    public function testDecodeObjectsThrowsOnInvalidJson(): void
+    {
+        $this->expectException(JsonException::class);
+        Json::decodeObjects('<html>not json</html>');
+    }
 }

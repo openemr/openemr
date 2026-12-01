@@ -26,6 +26,10 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Auth\Oidc\Discovery;
 
+use GuzzleHttp\Psr7\Exception\MalformedUriException;
+use GuzzleHttp\Psr7\Uri;
+use OpenEMR\Common\Utils\ValidationUtils;
+
 final readonly class OidcUrlValidator implements OidcHostResolverInterface
 {
     /**
@@ -73,13 +77,25 @@ final readonly class OidcUrlValidator implements OidcHostResolverInterface
     {
         $expectedHost = null;
         if ($issuerUrl !== null) {
-            $host = parse_url($issuerUrl, PHP_URL_HOST);
-            if (is_string($host) && $host !== '') {
+            $host = self::parse($issuerUrl)->getHost();
+            if ($host !== '') {
                 $expectedHost = $host;
             }
         }
 
         $this->validate($jwksUri, $expectedHost);
+    }
+
+    /**
+     * @throws OidcUrlValidationException When the URL cannot be parsed.
+     */
+    private static function parse(string $url): Uri
+    {
+        try {
+            return new Uri($url);
+        } catch (MalformedUriException $e) {
+            throw new OidcUrlValidationException('URL is malformed', 0, $e);
+        }
     }
 
     /**
@@ -93,12 +109,10 @@ final readonly class OidcUrlValidator implements OidcHostResolverInterface
             throw new OidcUrlValidationException('URL is required');
         }
 
-        $parts = parse_url($url);
-        if ($parts === false) {
-            throw new OidcUrlValidationException('URL is malformed');
-        }
+        $uri = self::parse($url);
 
-        $scheme = strtolower($parts['scheme'] ?? '');
+        // Uri lowercases the scheme and host.
+        $scheme = $uri->getScheme();
         if ($this->requireHttps) {
             if ($scheme !== 'https') {
                 throw new OidcUrlValidationException('URL must use https');
@@ -109,11 +123,11 @@ final readonly class OidcUrlValidator implements OidcHostResolverInterface
             }
         }
 
-        if (isset($parts['user']) || isset($parts['pass'])) {
+        if ($uri->getUserInfo() !== '') {
             throw new OidcUrlValidationException('URL must not contain credentials');
         }
 
-        $host = $parts['host'] ?? '';
+        $host = $uri->getHost();
         if ($host === '') {
             throw new OidcUrlValidationException('URL host is required');
         }
@@ -135,8 +149,8 @@ final readonly class OidcUrlValidator implements OidcHostResolverInterface
      * connect-time. {@see SsrfSafeHttpClient} is the primary consumer.
      *
      * IP-literal hosts pass through without DNS resolution. IPv6 literals
-     * may arrive with surrounding brackets (parse_url leaves them in for
-     * `[::1]`-style URLs); strip them for filter_var/return.
+     * may arrive with surrounding brackets (Uri leaves them in for
+     * `[::1]`-style URLs); strip them before validating and returning the IP.
      *
      * Honors the constructor flags: `blockPrivateIps=false` skips the
      * privacy check (dev mode allows docker private IPs) but still
@@ -156,7 +170,7 @@ final readonly class OidcUrlValidator implements OidcHostResolverInterface
             ? substr($host, 1, -1)
             : $host;
 
-        if (filter_var($bareHost, FILTER_VALIDATE_IP) !== false) {
+        if (ValidationUtils::isValidIpAddress($bareHost)) {
             if ($this->blockPrivateIps && $this->isPrivateOrLocalIp($bareHost)) {
                 throw new OidcUrlValidationException('URL host is a private/local address');
             }
@@ -164,7 +178,7 @@ final readonly class OidcUrlValidator implements OidcHostResolverInterface
         }
 
         $records = $this->dnsResolver->getRecords($host);
-        if ($records === false || $records === []) {
+        if ($records === []) {
             throw new OidcUrlValidationException('URL host could not be resolved');
         }
 
@@ -224,11 +238,6 @@ final readonly class OidcUrlValidator implements OidcHostResolverInterface
         // FILTER_FLAG_NO_RES_RANGE blocks loopback (127/8, ::1), link-local
         // (169.254/16, fe80::/10), multicast, and reserved ranges including
         // the cloud metadata IP.
-        $valid = filter_var(
-            $ip,
-            FILTER_VALIDATE_IP,
-            FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE,
-        );
-        return $valid === false;
+        return !ValidationUtils::isValidIpAddress($ip, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE);
     }
 }

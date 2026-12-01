@@ -320,19 +320,19 @@ final class OidcUrlValidatorTest extends TestCase
     }
 
     /**
-     * @param list<array<string, mixed>>|false $records
+     * @param list<array<string, mixed>> $records
      */
-    private function stubResolver(array|false $records): OidcDnsResolverInterface
+    private function stubResolver(array $records): OidcDnsResolverInterface
     {
         return new class ($records) implements OidcDnsResolverInterface {
             /**
-             * @param list<array<string, mixed>>|false $records
+             * @param list<array<string, mixed>> $records
              */
-            public function __construct(private readonly array|false $records)
+            public function __construct(private readonly array $records)
             {
             }
 
-            public function getRecords(string $host): array|false
+            public function getRecords(string $host): array
             {
                 return $this->records;
             }

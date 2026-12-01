@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OpenEMR\Common\Auth\Oidc\Discovery;
 
 use GuzzleHttp\Psr7\Request;
+use OpenEMR\Common\Utils\Json;
 use Psr\Http\Client\ClientInterface;
 use Psr\SimpleCache\CacheInterface;
 
@@ -140,7 +141,7 @@ readonly class OidcDiscoveryClient
         $body = $response->getBody()->getContents();
 
         try {
-            $document = json_decode($body, true, 64, JSON_THROW_ON_ERROR);
+            $document = Json::decode($body, 64);
         } catch (\JsonException $e) {
             throw new OidcDiscoveryException(
                 'OIDC discovery document is not valid JSON',

@@ -8,7 +8,7 @@
  * `/tmp`, so the directory must resist a local attacker (CWE-377, CWE-367,
  * CWE-732):
  *
- *   - canonicalize the base with `realpath()` so a path such as
+ *   - canonicalize the base with Filesystem::readlink() so a path such as
  *     `/tmp/../etc` can't escape;
  *   - call `mkdir()` once, then `lstat()` the result and require a real
  *     directory (S_IFDIR). `lstat()` does not follow symlinks, so a symlink
@@ -32,6 +32,7 @@ declare(strict_types=1);
 namespace OpenEMR\Common\Auth\Oidc\Cache;
 
 use RuntimeException;
+use Symfony\Component\Filesystem\Filesystem;
 
 final readonly class OidcCacheDirectoryFactory
 {
@@ -61,8 +62,8 @@ final readonly class OidcCacheDirectoryFactory
      */
     public function create(string $baseTempDir): string
     {
-        $baseReal = realpath($baseTempDir);
-        if ($baseReal === false) {
+        $baseReal = (new Filesystem())->readlink($baseTempDir, canonicalize: true);
+        if ($baseReal === null) {
             throw new RuntimeException(
                 'temporary_files_dir does not exist or is not a directory: ' . $baseTempDir,
             );
@@ -73,8 +74,8 @@ final readonly class OidcCacheDirectoryFactory
         // Single mkdir attempt. Failure is not fatal here — the path
         // may already exist from a concurrent refresh (benign race),
         // or from a hostile pre-create (lstat below catches it). We
-        // intentionally do NOT pass `recursive: true`: `realpath()`
-        // above already canonicalized and verified the parent, so
+        // intentionally do NOT pass `recursive: true`: `readlink(canonicalize: true)`
+        // above already resolved and verified the parent, so
         // there are no intermediate dirs to create, and recursive
         // mkdir has fiddly partial-failure semantics we don't need.
         @mkdir($cacheDir, self::DIRECTORY_PERMISSIONS);

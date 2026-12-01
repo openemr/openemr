@@ -19,6 +19,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Auth\Oidc\Audit;
 
+use GuzzleHttp\Psr7\Exception\MalformedUriException;
+use GuzzleHttp\Psr7\Uri;
 use OpenEMR\Common\Logging\EventAuditLogger;
 
 final class DatabaseOidcLoginAuditLogger implements OidcLoginAuditLoggerInterface
@@ -55,8 +57,12 @@ final class DatabaseOidcLoginAuditLogger implements OidcLoginAuditLoggerInterfac
      */
     public static function formatAccountNotProvisionedComment(string $issuer, string $externalId): string
     {
-        $issuerHost = parse_url($issuer, PHP_URL_HOST);
-        if (!is_string($issuerHost) || $issuerHost === '') {
+        try {
+            $issuerHost = (new Uri($issuer))->getHost();
+        } catch (MalformedUriException) {
+            $issuerHost = '';
+        }
+        if ($issuerHost === '') {
             $issuerHost = '(invalid_iss)';
         }
         $subFingerprint = substr(hash('sha256', $externalId), 0, 12);
