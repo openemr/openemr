@@ -632,10 +632,7 @@ if ($type) { // note this only happens when its new
 </script>
 
 <form method='post' name='theform' id="theform" action='addrbook_edit.php?userid=<?php echo attr_url($userid) ?>'>
-<input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
-<?php if ($info_msg !== '') { ?>
-<div class="alert alert-danger"><?php echo text($info_msg); ?></div>
-<?php } ?>
+<input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session) . '" />' . ($info_msg !== '' ? '<div class="alert alert-danger">' . text($info_msg) . '</div>' : '') . '<input type="hidden" value="'; ?>" />
 
 <!-- NPI Lookup Results Container -->
 <div id="npi-lookup-results"></div>
@@ -913,11 +910,10 @@ if ($type) { // note this only happens when its new
             <input type='text' size='10' id='form_npi' name='form_npi' maxlength='10' value='<?php echo attr($row['npi'] ?? ''); ?>' class='form-control form-control-sm inputtext' />
             <div class="input-group-append">
                 <button type="button" id="btn-npi-lookup" class="btn btn-sm btn-info" onclick="lookupNPI()" title="<?php echo xla('Search NPPES Registry'); ?>">
-                    <i class="fa fa-search"></i> <?php echo xlt('Lookup'); ?>
+                    <i class="fa fa-search"></i> <?php echo xlt('Lookup') . ' <span class="text-muted">(' . xlt('Fills name, NPI, and address from NPPES.') . ')</span>'; ?>
                 </button>
             </div>
         </div>
-        <small class="text-muted"><?php echo xlt('Fills name, NPI, and address from NPPES.'); ?></small>
    </div>
    <div class="col-auto">
         <label for="form_federaltaxid" class="font-weight-bold col-form-label col-form-label-sm"><?php echo xlt('TIN'); ?>:</label>
