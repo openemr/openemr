@@ -67,16 +67,10 @@ class CreateClientCredentialsAssertionCommand implements IOpenEMRCommand
             return;
         }
 
-        if (!(isset($opts['i']) && isset($opts['a']))) {
-            echo "Missing required arguments.\n";
-            $this->printUsage($context);
-            return;
-        }
-
-        $oauthTokenUrl = $opts['a'];
-        $clientId = $opts['i'];
+        $oauthTokenUrl = $opts['a'] ?? null;
+        $clientId = $opts['i'] ?? null;
         if (!is_string($oauthTokenUrl) || $oauthTokenUrl === '' || !is_string($clientId) || $clientId === '') {
-            echo "Arguments -a and -i must be non-empty strings.\n";
+            echo "Missing required arguments: -a and -i must be non-empty strings.\n";
             $this->printUsage($context);
             return;
         }
