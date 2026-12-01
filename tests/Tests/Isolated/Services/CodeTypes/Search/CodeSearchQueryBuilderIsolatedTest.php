@@ -143,6 +143,27 @@ class CodeSearchQueryBuilderIsolatedTest extends TestCase
             'underscore is kept inside a prefix word' => [
                 'diabetes_mell', true, 4, $match, ['+diabetes_mell*'],
             ],
+            // A quoted phrase whose words are all below the index minimum can never match via
+            // FULLTEXT, so it degrades to a literal LIKE contains instead of returning nothing.
+            'phrase with no indexable word falls back to LIKE' => [
+                '"hi"', true, 4, '(1=1 AND codes.code_text LIKE ?)', ['%hi%'],
+            ],
+            // Apostrophe tokenisation differs between MySQL (word char) and MariaDB (boundary),
+            // so a token containing one is matched with an engine-neutral literal LIKE rather
+            // than a non-portable "+word*".
+            'apostrophe token uses an engine-neutral LIKE' => [
+                "O'Brien", true, 4, '(1=1 AND codes.code_text LIKE ?)', ["%O'Brien%"],
+            ],
+            'apostrophe token alongside a normal prefix word' => [
+                "O'Brien heart", true, 4,
+                '(1=1 AND MATCH(codes.code_text) AGAINST (? IN BOOLEAN MODE) AND codes.code_text LIKE ?)',
+                ['+heart*', "%O'Brien%"],
+            ],
+            // A punctuation-only term has no FULLTEXT word; it must still add a (restrictive)
+            // escaped LIKE instead of degrading to "(1=1)" and matching every row.
+            'punctuation-only term stays restrictive via escaped LIKE' => [
+                '%', true, 4, '(1=1 AND codes.code_text LIKE ?)', ['%\\%%'],
+            ],
             'empty term is a harmless tautology' => [
                 '   ', true, 4, '(1=1)', [],
             ],
