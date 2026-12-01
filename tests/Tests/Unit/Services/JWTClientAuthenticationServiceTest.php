@@ -429,10 +429,10 @@ final class JWTClientAuthenticationServiceTest extends TestCase
     {
         $repo = $this->createMock(JWTRepository::class);
         $repo->method('saveJwtHistory')->willReturn($insertSucceeds);
-        // UniqueID's SELECT pre-check — return null so the constraint
+        // UniqueID's SELECT pre-check — return no rows so the constraint
         // sees "no prior row" and lets the assertion through to the
         // saveJwtHistory race-victim signal at the end of validation.
-        $repo->method('getJwtGrantHistoryForJTI')->willReturn(null);
+        $repo->method('getJwtGrantHistoryForJTI')->willReturn([]);
         return $repo;
     }
 }

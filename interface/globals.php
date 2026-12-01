@@ -739,7 +739,8 @@ if (($ignoreAuth_onsite_portal === true) && ($globalsBag->getInt('portal_onsite_
 // Currently it is applicable only to the "Search or Add Patient" form.
 $globalsBag->set('layout_search_color', '#ff9919');
 
-// Override temporary_files_dir
+// Use PHP's temporary directory. Set it with sys_temp_dir in php.ini or the
+// TMPDIR environment variable (TMP or TEMP on Windows).
 $globalsBag->set('temporary_files_dir', rtrim(sys_get_temp_dir(), '/'));
 
 // User PHP debug reporting mode.

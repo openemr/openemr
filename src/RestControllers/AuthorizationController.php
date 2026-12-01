@@ -43,7 +43,6 @@ use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Auth\MfaUtils;
 use OpenEMR\Common\Auth\OAuth2KeyConfig;
 use OpenEMR\Common\Auth\OAuth2KeyException;
-use OpenEMR\Common\Auth\Oidc\Discovery\OidcUrlValidationException;
 use OpenEMR\Common\Auth\Oidc\Discovery\OidcUrlValidator;
 use OpenEMR\Common\Auth\OpenIDConnect\ClaimExtractor;
 use OpenEMR\Common\Auth\OpenIDConnect\ClientGrantTypePolicy;
@@ -486,22 +485,6 @@ class AuthorizationController implements LoggerAwareInterface
                     }
                 }
             }
-            // Reject unsafe jwks_uri values at the storage boundary so they never
-            // reach the token endpoint as an SSRF sink. The same gate is enforced
-            // again at fetch time in JsonWebKeySet, but stopping here keeps the
-            // attacker surface entirely off the persistence layer. $jwksUri is
-            // already type-narrowed above (round-5 #1); no need to re-check.
-            if ($jwksUri !== null) {
-                try {
-                    $this->buildJwksUrlValidator()->validateJwksUri($jwksUri);
-                } catch (OidcUrlValidationException $exception) {
-                    $this->logger->warning(
-                        'AuthorizationController::clientRegistration rejected unsafe jwks_uri',
-                        ['exception' => $exception->getMessage()]
-                    );
-                    throw new OAuthServerException('jwks_uri is invalid', 0, 'invalid_client_metadata');
-                }
-            }
             // The grant types this client may use, enforced at the token endpoint by
             // ClientGrantTypeGuardTrait. Validated when sent; derived when omitted.
             $payload = $data->all();
@@ -887,8 +870,11 @@ class AuthorizationController implements LoggerAwareInterface
         );
 
         $this->grantType = 'authorization_code';
-        $server = $this->getAuthorizationServer($this->getScopeRepository($this->session));
         try {
+            // Build the server inside the try so a configuration error
+            // (for example an empty token URL) reaches the generic 500
+            // handler below instead of escaping with its message.
+            $server = $this->getAuthorizationServer($this->getScopeRepository($this->session));
             // RFC 6749 §4.1.2.1 — a missing or empty response_type is
             // `invalid_request` (REQUIRED parameter), not
             // `unsupported_response_type` (which is reserved for
