@@ -64,8 +64,12 @@ if (
     // Dispatch OIDC login event — if a module handles it, skip password/Google auth
     $login_success = false;
 
-    // IP-based rate limiting for the OIDC path uses the same per-IP
-    // counter as the password path, through AuthUtils.
+    // An IP blocked by the per-IP failed-login counter cannot sign in
+    // through OIDC either. OIDC failures do not add to that counter: an ID
+    // token is signed by the identity provider and cannot be guessed, so a
+    // failure is not a brute-force signal, and counting misconfiguration or
+    // provider outages would lock everyone behind a shared IP out of the
+    // password fallback.
     $oidcAuthUtils = new AuthUtils('login');
     $ip = collectIpAddresses();
 
@@ -83,8 +87,8 @@ if (
         // `verifyCsrfToken` throws RuntimeException when the session lacks
         // `csrf_private_key`, which happens when a pre-auth POST comes from a
         // session that never rendered the login form. Treat the throw as a
-        // CSRF failure so the request fails closed through the same audit,
-        // rate-limit and re-render path as a bad token (CWE-248).
+        // CSRF failure so the request fails closed through the same audit
+        // and re-render path as a bad token (CWE-248).
         $oidcCsrfToken = $loginPost['oidc_csrf_token'] ?? '';
         try {
             $oidcCsrfOk = CsrfUtils::verifyCsrfToken(is_string($oidcCsrfToken) ? $oidcCsrfToken : '', $session, 'oidc_login');
@@ -92,7 +96,6 @@ if (
             $oidcCsrfOk = false;
         }
         if (!$oidcCsrfOk) {
-            $oidcAuthUtils->recordFailedAuthChallenge(null);
             EventAuditLogger::getInstance()->newEvent('login', '', '', 0, 'OIDC failure: ' . $ip['ip_string'] . '. CSRF token validation failed');
             $session->set('loginfailure', 1);
             authLoginScreen();
@@ -134,7 +137,10 @@ if (
     if ($login_success !== true) {
         // login attempt failed
         if ($isOidcAttempt) {
-            $oidcAuthUtils->recordFailedAuthChallenge(null);
+            // The handling module audits its own rejection reasons. Record the
+            // outcome here too, so a sign-in that no module accepted (none
+            // installed, or a listener that never handled it) still leaves a row.
+            EventAuditLogger::getInstance()->newEvent('login', '', '', 0, 'OIDC failure: ' . $ip['ip_string'] . '. ID token was not accepted');
         }
         $session->set('loginfailure', 1);
         if (isset($loginPost['clearPass'])) {
