@@ -295,11 +295,28 @@
         return stripped;
     }
 
+    // A codeless Coding { display: text } reduced to its text, when the other operand is a
+    // string. getAnswerOptionValue stores a scored string option (one with an ordinalValue)
+    // as such a Coding, so an authored answerString must still match it by its display.
+    function codelessCodingText(value) {
+        if (value !== null && typeof value === 'object' && !Array.isArray(value)
+            && typeof value.display === 'string' && value.code === undefined && value.system === undefined) {
+            return value.display;
+        }
+        return value;
+    }
+
     // enableWhen `=`/`!=` compares a stored answer (which may carry element metadata,
     // e.g. a scored Coding's ordinalValue extension) against an authored answer[x]
-    // that omits it. Match on logical value by stripping metadata from both sides.
+    // that omits it. Match on logical value by stripping metadata from both sides, and
+    // bridge a scored string option (stored as a codeless Coding) to an answerString.
     function enableWhenEqual(actual, expected) {
-        return equalPrimitive(stripElementMetadata(actual), stripElementMetadata(expected));
+        const strippedActual = stripElementMetadata(actual);
+        const strippedExpected = stripElementMetadata(expected);
+        if (typeof strippedActual === 'string' || typeof strippedExpected === 'string') {
+            return codelessCodingText(strippedActual) === codelessCodingText(strippedExpected);
+        }
+        return equalPrimitive(strippedActual, strippedExpected);
     }
 
     // FHIRPath = on two collections: true, false, or null (empty) when either is empty or an
@@ -817,10 +834,16 @@
     // (answerOption.valueString) as a Coding holding only the text, valueCoding { display: 'Yes' }.
     // Read it as the string option it stands for, so it shows as chosen and enableWhen on
     // answerString matches it.
+    //
+    // A Coding that carries an extension is NOT that legacy shape: getAnswerOptionValue stores a
+    // scored string option (ordinalValue) as a Coding { display, extension: [...] } so its score
+    // survives. Leaving it as a Coding keeps the ordinal and the valueKey the option renders with,
+    // so the saved answer reloads as selected and re-scores the same.
     function fromLhcFormsAnswer(item, value) {
         const coding = value?.valueKey === 'valueCoding' ? value.value : null;
         if (coding === null || typeof coding !== 'object' || typeof coding.display !== 'string'
             || coding.code !== undefined || coding.system !== undefined
+            || (Array.isArray(coding.extension) && coding.extension.length > 0)
             || (item?.type !== 'choice' && item?.type !== 'open-choice')) {
             return value;
         }

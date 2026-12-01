@@ -299,6 +299,81 @@ describe('enableWhen operators', () => {
             expect(runtime.isEnabled('consentDetail')).toBe(true);
         });
 
+        test('a freshly selected scored string option matches an answerString condition', () => {
+            // A valueString option carrying an ordinalValue is stored as a codeless
+            // Coding { display, extension } (getAnswerOptionValue), so an answerString
+            // enableWhen must match it by display. Driven through the rendered control.
+            const ordinalUrl = 'http://hl7.org/fhir/StructureDefinition/ordinalValue';
+            const { container, runtime } = mountDependent({
+                controller: {
+                    linkId: 'exercise',
+                    type: 'choice',
+                    text: 'Do you exercise regularly?',
+                    answerOption: [
+                        { extension: [{ url: ordinalUrl, valueDecimal: 1 }], valueString: 'Yes' },
+                        { extension: [{ url: ordinalUrl, valueDecimal: 0 }], valueString: 'No' },
+                    ],
+                },
+                dependent: {
+                    linkId: 'exerciseDays',
+                    type: 'integer',
+                    text: 'How many days per week do you exercise?',
+                    enableWhen: [{ question: 'exercise', operator: '=', answerString: 'Yes' }],
+                },
+            });
+            expect(runtime.isEnabled('exerciseDays')).toBe(false);
+            const yesRadio = itemNode(container, 'exercise').querySelectorAll('input[type="radio"]')[0];
+            yesRadio.checked = true;
+            yesRadio.dispatchEvent(new Event('change', { bubbles: true }));
+            expect(runtime.isEnabled('exerciseDays')).toBe(true);
+        });
+
+        test('a scored string option stays selected and keeps its score across a save/reload', () => {
+            const ordinalUrl = 'http://hl7.org/fhir/StructureDefinition/ordinalValue';
+            const questionnaire = baseQuestionnaire([
+                {
+                    linkId: 'exercise',
+                    type: 'choice',
+                    text: 'Do you exercise regularly?',
+                    answerOption: [
+                        { extension: [{ url: ordinalUrl, valueDecimal: 1 }], valueString: 'Yes' },
+                        { extension: [{ url: ordinalUrl, valueDecimal: 0 }], valueString: 'No' },
+                    ],
+                },
+                {
+                    linkId: 'exerciseDays',
+                    type: 'integer',
+                    text: 'How many days per week do you exercise?',
+                    enableWhen: [{ question: 'exercise', operator: '=', answerString: 'Yes' }],
+                },
+            ]);
+
+            // First session: select Yes through the rendered control, then save.
+            const first = createContainer();
+            const firstRuntime = runtimeApi.mount({ questionnaire, container: first });
+            const yesRadio = itemNode(first, 'exercise').querySelectorAll('input[type="radio"]')[0];
+            yesRadio.checked = true;
+            yesRadio.dispatchEvent(new Event('change', { bubbles: true }));
+            const saved = firstRuntime.getQuestionnaireResponse();
+
+            const savedCoding = saved.item.find((entry) => entry.linkId === 'exercise').answer[0].valueCoding;
+            expect(savedCoding.display).toBe('Yes');
+            expect(savedCoding.extension.some((ext) => ext.url === ordinalUrl && ext.valueDecimal === 1)).toBe(true);
+
+            // Second session: reload the saved response.
+            const second = createContainer();
+            const secondRuntime = runtimeApi.mount({ questionnaire, questionnaireResponse: saved, container: second });
+
+            // The option is still shown as selected...
+            expect(itemNode(second, 'exercise').querySelectorAll('input[type="radio"]')[0].checked).toBe(true);
+            // ...the answerString enableWhen still matches...
+            expect(secondRuntime.isEnabled('exerciseDays')).toBe(true);
+            // ...and the ordinal survived, so re-saving scores the same.
+            const reloadedCoding = secondRuntime.getQuestionnaireResponse().item
+                .find((entry) => entry.linkId === 'exercise').answer[0].valueCoding;
+            expect(reloadedCoding.extension.some((ext) => ext.url === ordinalUrl && ext.valueDecimal === 1)).toBe(true);
+        });
+
         test('condition referencing an unknown question disables the item', () => {
             const { runtime } = mountDependent({
                 controller: { linkId: 'q1', type: 'string', text: 'Controller' },
