@@ -348,6 +348,7 @@ $check_sum = isset($_GET['check_sum']);
     }
 
     $chainWarnings = 0;
+    $chainRows = '';
     foreach (AuditChainReader::failures($start_date, $end_date) as $chainFailure) {
         $chainId = $chainFailure->id;
         $chainText = match ($chainFailure->kind) {
@@ -366,10 +367,11 @@ $check_sum = isset($_GET['check_sum']);
         } else {
             $dispArr[] = $icnt++;
         }
-        echo '<tr><td colspan="6" class="text tamperColor">' . text($chainText) . '</td></tr>';
+        $chainRows .= '<tr><td colspan="6" class="text tamperColor">' . text($chainText) . '</td></tr>';
     }
 
-    if (count($dispArr) == 0 && $chainWarnings === 0) {?>
+    $chainClear = count($dispArr) == 0 && $chainWarnings === 0;
+    if ($chainClear) {?>
      <TR class="oneresult">
                 <?php
                 $colspan = 4;
@@ -377,7 +379,9 @@ $check_sum = isset($_GET['check_sum']);
                     $colspan = 6;
                 }
                 ?>
-        <TD class="text" colspan="<?php echo attr($colspan);?>" align="center"><?php echo xlt('No audit log tampering detected in the selected date range.'); ?></TD>
+        <TD class="text" colspan="<?php echo attr($colspan);?>" align="center"><?php }
+    echo $chainRows . ($chainClear ? xlt('No audit log tampering detected in the selected date range.') : '');
+    if ($chainClear) { ?></TD>
      </TR>
         <?php
     } elseif (count($dispArr) > 0) {?>
