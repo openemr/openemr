@@ -27,16 +27,28 @@ final class CacheFactory
     /**
      * Build the cache for one site.
      *
-     * Uses APCu when it is enabled, which covers web requests on the official
-     * images. Otherwise, as on the CLI or on hosts without APCu, it falls back
-     * to an in-memory cache that lasts for the current request. Neither
+     * Uses APCu when it is enabled for this process, which covers web requests
+     * on the official images. Otherwise, as on the CLI (where APCu is off
+     * unless apc.enable_cli is set) or on hosts without APCu, it falls back to
+     * an in-memory cache that lasts for the current request. Neither
      * backend touches the filesystem.
      *
      * @param string $siteDir Absolute path of the site directory, unique per install and site.
      */
     public static function forSite(string $siteDir): Psr16Cache
     {
-        return new Psr16Cache(self::adapterForSite($siteDir, ApcuAdapter::isSupported()));
+        return new Psr16Cache(self::adapterForSite($siteDir, self::apcuEnabled()));
+    }
+
+    /**
+     * ApcuAdapter::isSupported() only checks apc.enabled, which is true on the
+     * CLI even when apc.enable_cli is off. There every APCu write is a silent
+     * no-op, so the cache would never hold anything. apcu_enabled() answers
+     * for the current process.
+     */
+    private static function apcuEnabled(): bool
+    {
+        return ApcuAdapter::isSupported() && apcu_enabled();
     }
 
     /**
