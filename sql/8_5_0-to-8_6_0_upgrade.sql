@@ -662,7 +662,19 @@ ALTER TABLE `x12_remote_received` ADD `worked_at` datetime DEFAULT NULL COMMENT 
 INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`) VALUES ('superbill', 'laboratory', 'Laboratory', 20);
 #EndIf
 
--- v_database 587: observations and vitals recorded from a questionnaire's answers name the item
+-- v_database 587: a provider can hold more than one taxonomy code; users.taxonomy stays the primary one.
+#IfNotTable users_taxonomy
+CREATE TABLE `users_taxonomy` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'row id',
+  `user_id` bigint(20) NOT NULL COMMENT 'users.id',
+  `taxonomy` varchar(30) NOT NULL COMMENT 'additional NUCC provider taxonomy code; users.taxonomy stays the primary',
+  `seq` int(11) NOT NULL DEFAULT 0 COMMENT 'order of the additional codes, from 0',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `user_taxonomy` (`user_id`, `taxonomy`)
+) ENGINE=InnoDB COMMENT='additional taxonomy codes of a provider (users.taxonomy is the primary)';
+#EndIf
+
+-- v_database 588: observations and vitals recorded from a questionnaire's answers name the item
 -- and answer they came from, so recording them again updates them instead of adding more.
 #IfMissingColumn form_observation questionnaire_item_link_id
 ALTER TABLE `form_observation` ADD `questionnaire_item_link_id` varbinary(255) DEFAULT NULL COMMENT 'linkId of the questionnaire item an observation was recorded from; binary, so it compares case-sensitively, as FHIR linkIds do';
@@ -684,7 +696,7 @@ ALTER TABLE `form_vitals` ADD `questionnaire_response_id` bigint(21) DEFAULT NUL
 ALTER TABLE `form_vitals` ADD KEY `questionnaire_response` (`questionnaire_response_id`);
 #EndIf
 
--- v_database 587: Observation form ids come from one sequence row, so two saves at once can no
+-- v_database 588: Observation form ids come from one sequence row, so two saves at once can no
 -- longer both take MAX + 1. It starts at the largest id or form_id already used.
 #IfNotTable form_observation_sequence
 CREATE TABLE `form_observation_sequence` (
