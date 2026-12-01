@@ -16167,6 +16167,41 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../tests/Tests/Isolated/Billing/BillingClaimBatchTest.php',
 ];
 $ignoreErrors[] = [
+    'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Billing\\\\EdiHistory\\\\ClaimStatusSummaryTest\\:\\:statusRow\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Billing/EdiHistory/ClaimStatusSummaryTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Billing\\\\EdiHistory\\\\ClaimStatusSummaryTest\\:\\:summary\\(\\) has parameter \\$refRows with no value type specified in iterable type array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Billing/EdiHistory/ClaimStatusSummaryTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Billing\\\\EdiHistory\\\\ClaimStatusSummaryTest\\:\\:summary\\(\\) has parameter \\$statusRows with no value type specified in iterable type array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Billing/EdiHistory/ClaimStatusSummaryTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Billing\\\\EdiHistory\\\\ClaimStatusSummaryTest\\:\\:summary\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Billing/EdiHistory/ClaimStatusSummaryTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Billing\\\\EdiHistory\\\\Edih277CsvDataTest\\:\\:claims\\(\\) has parameter \\$ret with no value type specified in iterable type array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Billing/EdiHistory/Edih277CsvDataTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Billing\\\\EdiHistory\\\\Edih277CsvDataTest\\:\\:claims\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Billing/EdiHistory/Edih277CsvDataTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Billing\\\\EdiHistory\\\\Edih277CsvDataTest\\:\\:parse\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Billing/EdiHistory/Edih277CsvDataTest.php',
+];
+$ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Common\\\\Twig\\\\TwigContainerIsolatedTest\\:\\:renderDataProvider\\(\\) return type has no value type specified in iterable type iterable\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../tests/Tests/Isolated/Common/Twig/TwigContainerIsolatedTest.php',
