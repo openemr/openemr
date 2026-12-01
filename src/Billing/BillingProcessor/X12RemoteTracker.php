@@ -34,9 +34,17 @@ class X12RemoteTracker extends BaseService
 
     const TABLE_NAME = 'x12_remote_tracker';
 
+    /** The port an SFTP server listens on; used when a partner's SFTP Port is left empty. */
+    public const DEFAULT_SFTP_PORT = 22;
+
+    /**
+     * The SFTP settings a partner must have, with their labels. The port is not
+     * one of them: see sftpPort().
+     *
+     * @var array<string, string>
+     */
     protected static $x12_partner_field_keys = [
         'x12_sftp_host' => 'X12 SFTP Host',
-        'x12_sftp_port' => 'X12 SFTP Port',
         'x12_sftp_login' => 'X12 SFTP Login',
         'x12_sftp_pass' => 'X12 SFTP Password',
         'x12_sftp_remote_dir' => 'X12 SFTP Remote Dir',
@@ -100,7 +108,8 @@ class X12RemoteTracker extends BaseService
             $connector = new SftpConnector(logger: ServiceContainer::getLogger());
             $sftp = $connector->connect(
                 is_string($sftpHost) ? $sftpHost : '',
-                is_numeric($sftpPort) ? (int) $sftpPort : 22,
+                // A port that is not a port number was reported above and never gets here.
+                self::sftpPort($sftpPort) ?? self::DEFAULT_SFTP_PORT,
                 is_string($sftpLogin) ? $sftpLogin : '',
                 $decrypted_password
             );
@@ -165,20 +174,72 @@ class X12RemoteTracker extends BaseService
         return $x12_remote;
     }
 
-    protected function validateSFTPCredentials($credentials)
+    /**
+     * @param array<mixed> $credentials A tracker row joined to its x12_partners row
+     */
+    protected function validateSFTPCredentials(array $credentials): bool
     {
-        $this->validationMessages = [];
-        $valid = true;
-        foreach (self::$x12_partner_field_keys as $key => $label) {
-            if (empty($credentials[$key])) {
-                $this->validationMessages[] = "`$label` is required";
-                $valid = false;
-            }
-        }
-        return $valid;
+        $this->validationMessages = self::sftpSettingProblems($credentials);
+        return $this->validationMessages === [];
     }
 
-    public static function create($fields)
+    /**
+     * The port to connect to for a partner's SFTP Port setting: the setting
+     * when it is a port number, DEFAULT_SFTP_PORT when it is empty, and null
+     * when it is anything else.
+     */
+    public static function sftpPort(mixed $setting): ?int
+    {
+        if ($setting === null) {
+            return self::DEFAULT_SFTP_PORT;
+        }
+        if (is_int($setting)) {
+            $setting = (string) $setting;
+        }
+        if (!is_string($setting)) {
+            return null;
+        }
+        $setting = trim($setting);
+        if ($setting === '') {
+            return self::DEFAULT_SFTP_PORT;
+        }
+        if (!ctype_digit($setting)) {
+            return null;
+        }
+        // Leading zeros do not change the number: "000022" is port 22.
+        $digits = ltrim($setting, '0');
+        if ($digits === '' || strlen($digits) > 5) {
+            return null;
+        }
+        $port = (int) $digits;
+        return $port <= 65535 ? $port : null;
+    }
+
+    /**
+     * What keeps a claim file from being sent with a partner's SFTP settings,
+     * as messages for the tracker row; none when the settings are usable.
+     *
+     * @param array<mixed> $partner An x12_partners row (the x12_sftp_* columns)
+     * @return list<string>
+     */
+    public static function sftpSettingProblems(array $partner): array
+    {
+        $problems = [];
+        foreach (self::$x12_partner_field_keys as $key => $label) {
+            if (empty($partner[$key])) {
+                $problems[] = "`$label` is required";
+            }
+        }
+        if (self::sftpPort($partner['x12_sftp_port'] ?? null) === null) {
+            $problems[] = '`X12 SFTP Port` must be a port number (1 to 65535), or empty for port ' . self::DEFAULT_SFTP_PORT;
+        }
+        return $problems;
+    }
+
+    /**
+     * @param array<mixed> $fields
+     */
+    public static function create(array $fields)
     {
         $now = self::formatTimestamp(time());
         $fields['created_at'] = $now;
@@ -187,7 +248,10 @@ class X12RemoteTracker extends BaseService
         return $remoteTracker->insert($fields);
     }
 
-    public function insert($fields)
+    /**
+     * @param array<mixed> $fields
+     */
+    public function insert(array $fields)
     {
         $setQueryPart = $this->buildInsertColumns($this->onlyRealFields($fields));
         $sql = " INSERT INTO x12_remote_tracker SET ";
@@ -201,7 +265,10 @@ class X12RemoteTracker extends BaseService
         return $results;
     }
 
-    public function update($fields)
+    /**
+     * @param array<mixed> $fields
+     */
+    public function update(array $fields)
     {
         if (is_array($fields['messages'])) {
             $fields['messages'] = json_encode($fields['messages']);
@@ -224,7 +291,11 @@ class X12RemoteTracker extends BaseService
         return date('Y-m-d H:i:s', $timestamp);
     }
 
-    protected function onlyRealFields($passed_in): array
+    /**
+     * @param array<mixed> $passed_in
+     * @return array<mixed>
+     */
+    protected function onlyRealFields(array $passed_in): array
     {
         $realFields = [];
         foreach ($passed_in as $key => $value) {
