@@ -310,10 +310,12 @@ class WebLoginTotpFlowTest extends TestCase
 
         // Block every tracked address that is not blocked yet. The test
         // client's address is among them, since the login above recorded it.
-        self::assertInstanceOf(Client::class, $this->adminHttp);
-        $this->blockedIpIds = $this->unblockedTrackedIpIds($this->adminHttp);
+        $admin = $this->adminHttp;
+        self::assertInstanceOf(Client::class, $admin);
+        $this->blockedIpIds = $this->unblockedTrackedIpIds($admin);
         $this->assertNotSame([], $this->blockedIpIds, 'The login should have recorded the client address');
-        $this->setIpsBlocked($this->adminHttp, $this->blockedIpIds, true);
+        $this->setIpsBlocked($admin, $this->blockedIpIds, true);
+        $failsBefore = $this->ipFailCount($admin, $this->blockedIpIds);
 
         $tfa = new TwoFactorAuth(new BaconQrCodeProvider(4, '#ffffff', '#000000', 'svg'));
         $resp = $http->post($url, [
@@ -325,6 +327,11 @@ class WebLoginTotpFlowTest extends TestCase
         ]);
         $this->assertNotSame(302, $resp->getStatusCode(), 'A blocked address must not complete the held login');
         $this->assertStringContainsString('login_screen', (string) $resp->getBody());
+        $this->assertSame(
+            $failsBefore + 1,
+            $this->ipFailCount($admin, $this->blockedIpIds),
+            'The refused answer should count as a failed login from the blocked address'
+        );
     }
 
     /**
@@ -557,6 +564,39 @@ class WebLoginTotpFlowTest extends TestCase
      */
     private function unblockedTrackedIpIds(Client $admin): array
     {
+        $ids = [];
+        $boxes = $this->ipTrackerReport($admin)->filterXPath('//input[starts-with(@id, "manual-block-")]');
+        foreach ($boxes as $box) {
+            if (!$box instanceof \DOMElement || $box->hasAttribute('checked')) {
+                continue;
+            }
+            $ids[] = substr($box->getAttribute('id'), strlen('manual-block-'));
+        }
+        return $ids;
+    }
+
+    /**
+     * Sum the failed-login counters the IP Tracker report shows for $ipIds.
+     *
+     * @param list<string> $ipIds
+     */
+    private function ipFailCount(Client $admin, array $ipIds): int
+    {
+        $report = $this->ipTrackerReport($admin);
+        $total = 0;
+        foreach ($ipIds as $ipId) {
+            $cell = $report->filterXPath('//td[@id="fail-counter-' . $ipId . '"]');
+            self::assertCount(1, $cell, "IP Tracker should show a failed-login counter for entry {$ipId}");
+            if (preg_match('/\d+/', $cell->text(), $matches) !== 1) {
+                self::fail("IP Tracker entry {$ipId} should show a numeric failed-login counter");
+            }
+            $total += intval($matches[0]);
+        }
+        return $total;
+    }
+
+    private function ipTrackerReport(Client $admin): Crawler
+    {
         $page = $admin->get($this->baseUrl . '/interface/reports/ip_tracker.php');
         $this->assertSame(200, $page->getStatusCode(), 'GET ip_tracker.php should render');
         $report = $admin->post($this->baseUrl . '/interface/reports/ip_tracker.php', [
@@ -565,15 +605,7 @@ class WebLoginTotpFlowTest extends TestCase
                 'form_refresh' => 'true',
             ],
         ]);
-        $ids = [];
-        $boxes = (new Crawler((string) $report->getBody()))->filterXPath('//input[starts-with(@id, "manual-block-")]');
-        foreach ($boxes as $box) {
-            if (!$box instanceof \DOMElement || $box->hasAttribute('checked')) {
-                continue;
-            }
-            $ids[] = substr($box->getAttribute('id'), strlen('manual-block-'));
-        }
-        return $ids;
+        return new Crawler((string) $report->getBody());
     }
 
     /**

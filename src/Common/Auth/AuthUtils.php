@@ -1311,6 +1311,7 @@ class AuthUtils
         if ($result['pass']) {
             return false;
         }
+        $this->incrementIpLoginFailedCounter($ip['ip']);
         $reason = $result['force_block']
             ? 'IP address has been manually blocked'
             : 'IP address exceeded maximum number of failed logins';
