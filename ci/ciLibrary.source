@@ -710,6 +710,32 @@ dump_error_log() {
 }
 
 ##
+# Fail when the webserver logged an exception that reached OpenEMR's top-level
+# handler (src/Core/ErrorHandler.php). Each one is a request that died with
+# "An error has occurred.", which no test sees unless it asserts on that page.
+# Arguments:
+#   $1 - webserver type (apache or nginx)
+assert_no_uncaught_exceptions() {
+    local logs matches count
+    # Keep xtrace from echoing every log line again; `local -` restores it on return.
+    local -
+    set +x
+    logs=$(dc logs --no-color openemr 2>&1)
+    if [[ ${1} = apache ]]; then
+        logs=$(printf '%s\n' "${logs}"; dump_error_log apache 2>&1)
+    fi
+    matches=$(grep -F 'OpenEMR.CRITICAL: Uncaught exception!' <<< "${logs}") || true
+    if [[ -z ${matches} ]]; then
+        echo 'No uncaught exceptions in the webserver logs.'
+        return 0
+    fi
+    count=$(grep -c '' <<< "${matches}")
+    printf '::error::%d request(s) died on an uncaught exception. The first is below; the E2e container and error logs steps have all of them.\n' "${count}"
+    head -n 1 <<< "${matches}" | cut -c 1-2000
+    return 1
+}
+
+##
 # --- Redis Sentinel diagnostics -------------------------------------------
 # The redis-sentinel e2e failures (pages hang on "Loading" until
 # TimeoutException, then cascade) leave no evidence once the job's containers
