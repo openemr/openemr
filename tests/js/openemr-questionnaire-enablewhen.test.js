@@ -446,6 +446,35 @@ describe('enableWhen operators', () => {
             expect(reloaded.valueString).toBe('Red');
         });
 
+        test('a string option weighted only by itemWeight still reloads selected', () => {
+            // itemWeight (the replacement for the deprecated ordinalValue) is not nested into a
+            // Coding by getAnswerOptionValue, so such an option renders as a valueString. The reload
+            // decision must track the rendered valueKey, not getOrdinalValue (which is also true for
+            // itemWeight) — otherwise the saved Coding is kept and the control shows unselected.
+            const itemWeightUrl = 'http://hl7.org/fhir/StructureDefinition/itemWeight';
+            const questionnaire = baseQuestionnaire([
+                {
+                    linkId: 'color',
+                    type: 'choice',
+                    text: 'Colour',
+                    answerOption: [
+                        { extension: [{ url: itemWeightUrl, valueDecimal: 5 }], valueString: 'Red' },
+                        { valueString: 'Blue' },
+                    ],
+                },
+            ]);
+            const saved = {
+                resourceType: 'QuestionnaireResponse',
+                status: 'in-progress',
+                item: [{ linkId: 'color', answer: [{ valueCoding: { display: 'Red' } }] }],
+            };
+            const container = createContainer();
+            const runtime = runtimeApi.mount({ questionnaire, questionnaireResponse: saved, container });
+            expect(itemNode(container, 'color').querySelectorAll('input[type="radio"]')[0].checked).toBe(true);
+            const reloaded = runtime.getQuestionnaireResponse().item.find((entry) => entry.linkId === 'color').answer[0];
+            expect(reloaded.valueString).toBe('Red');
+        });
+
         test('condition referencing an unknown question disables the item', () => {
             const { runtime } = mountDependent({
                 controller: { linkId: 'q1', type: 'string', text: 'Controller' },

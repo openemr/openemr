@@ -847,12 +847,15 @@
     // Read it as the string option it stands for, so it shows as chosen and enableWhen on
     // answerString matches it.
     //
-    // Whether the saved Coding converts back to a string is decided by the matching option, not by
-    // the Coding: getAnswerOptionValue stores a *scored* string option (one with an ordinalValue)
-    // as a Coding { display, extension: [...] } and the option renders as a Coding, so keep it as a
-    // Coding to preserve the score and the valueKey it renders with. An unscored string option
-    // renders as a valueString, so its saved Coding reads back as the string it stands for and
-    // stays selected — regardless of any (non-scoring) extension the Coding happens to carry.
+    // Whether the saved Coding converts back to a string is decided by the shape the matching option
+    // renders with, not by the Coding: getAnswerOptionValue stores a string option as a Coding
+    // { display, extension: [...] } only when it carries an ordinalValue (a scored option), so keep
+    // the saved Coding when the option renders as a Coding to preserve the score and that valueKey.
+    // An option that renders as a valueString (a plain string option, or one weighted only by
+    // itemWeight — which getAnswerOptionValue does not nest into a Coding) reads back as the string
+    // it stands for and stays selected, regardless of any (non-scoring) extension the Coding carries.
+    // Keying off getAnswerOptionValue's valueKey (rather than getOrdinalValue, which is true for
+    // itemWeight too) keeps this decision in lockstep with how the option actually renders.
     function fromLhcFormsAnswer(item, value) {
         const coding = value?.valueKey === 'valueCoding' ? value.value : null;
         if (coding === null || typeof coding !== 'object' || typeof coding.display !== 'string'
@@ -861,7 +864,7 @@
             return value;
         }
         const option = (item.answerOption ?? []).find((candidate) => candidate?.valueString === coding.display);
-        if (!option || getOrdinalValue(option) !== null) {
+        if (!option || getAnswerOptionValue(option)?.valueKey !== 'valueString') {
             return value;
         }
         return { valueKey: 'valueString', value: coding.display };
