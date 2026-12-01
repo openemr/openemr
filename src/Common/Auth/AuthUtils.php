@@ -1315,6 +1315,9 @@ class AuthUtils
             ? 'IP address has been manually blocked'
             : 'IP address exceeded maximum number of failed logins';
         EventAuditLogger::getInstance()->newEvent('login', $username, '', 0, 'failure: ' . $ip['ip_string'] . '. ' . $reason);
+        if ($result['email_notification']) {
+            $this->notifyIpBlock($ip['ip'], $ip['ip_string']);
+        }
         return true;
     }
 
