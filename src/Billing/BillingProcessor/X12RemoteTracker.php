@@ -17,6 +17,7 @@
 namespace OpenEMR\Billing\BillingProcessor;
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Crypto\CryptoInterface;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\BaseService;
@@ -75,99 +76,113 @@ class X12RemoteTracker extends BaseService
             if (!is_array($x12_remote)) {
                 continue;
             }
-            // A file queued to be sent again still has its earlier messages, stored as JSON.
-            $x12_remote['messages'] = X12RemoteTrackerActions::decodeMessages($x12_remote['messages'] ?? null);
-
-            // Make sure required parameters are filled in on the X12 partner form, otherwise, log a message
-            if (false === $remoteTracker->validateSFTPCredentials($x12_remote)) {
-                // there was a problem, get messages, log them and continue
-                $x12_remote['status'] = self::STATUS_PARAMETER_ERROR;
-                $x12_remote['messages'] = array_merge($x12_remote['messages'], $remoteTracker->validationMessages);
-                $remoteTracker->update($x12_remote);
-                continue;
-            }
-
-            // Make sure local claim file exists and can we have permission to read it
-            // We try both the SFTP directory and the edi root directory
-            $claim_file = $x12_remote['x12_sftp_local_dir'] . $x12_remote['x12_filename'];
-            if (!file_exists($claim_file)) {
-                $claim_file = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/documents/edi/" . $x12_remote['x12_filename'];
-            }
-
-            $claim_file_contents = file_get_contents($claim_file);
-            if (false === $claim_file_contents) {
-                $x12_remote['status'] = self::STATUS_CLAIM_FILE_ERROR;
-                $x12_remote['messages'][] = "Could not open local claim file: `$claim_file`";
-                $remoteTracker->update($x12_remote);
-                continue;
-            }
-
-            // Attempt to login. See SftpConnector for why a thrown exception
-            // and a false return are handled differently.
-            $sftpHost = $x12_remote['x12_sftp_host'];
-            $sftpPort = $x12_remote['x12_sftp_port'];
-            $sftpLogin = $x12_remote['x12_sftp_login'];
-            $decrypted_password = $cryptoGen->decryptFromDatabase(is_string($x12_remote['x12_sftp_pass']) ? $x12_remote['x12_sftp_pass'] : null);
-            $connector = new SftpConnector(logger: ServiceContainer::getLogger());
-            $sftp = $connector->connect(
-                is_string($sftpHost) ? $sftpHost : '',
-                // A port that is not a port number was reported above and never gets here.
-                self::sftpPort($sftpPort) ?? self::DEFAULT_SFTP_PORT,
-                is_string($sftpLogin) ? $sftpLogin : '',
-                $decrypted_password
+            // Every write this run makes to the file happens while it holds the file's send lock.
+            $remoteTracker->sendUnderLock(
+                $sendLock,
+                $x12_remote,
+                static fn(array $taken): array => self::sendTakenFile($remoteTracker, $taken, $cryptoGen)
             );
-            if ($sftp === null || $connector->credentialsRejected()) {
-                if ($sftp === null) {
-                    $loginFailure = sprintf(
-                        'Could not connect to the SFTP host after %d attempts. See the server log for details.',
-                        $connector->getAttempts()
-                    );
-                    $loginDetails = [];
-                } else {
-                    $loginFailure = "Invalid Username or Password.";
-                    $loginDetails = $sftp->getSFTPErrors();
-                }
-                $x12_remote['status'] = self::STATUS_LOGIN_ERROR;
-                $x12_remote['messages'][] = $loginFailure;
-                $x12_remote['messages'] = array_merge($x12_remote['messages'], $loginDetails);
-                $remoteTracker->update($x12_remote);
-                continue;
-            }
-
-            if (false === $sftp->chdir($x12_remote['x12_sftp_remote_dir'])) {
-                $x12_remote['status'] = self::STATUS_CHDIR_ERROR;
-                $x12_remote['messages'][] = "Could not change to SFTP remote DIR.";
-                $x12_remote['messages'] = array_merge($x12_remote['messages'], $sftp->getSFTPErrors());
-                $remoteTracker->update($x12_remote);
-                continue;
-            }
-
-            // Change status from waiting to in-progress, upload the file and record the outcome
-            try {
-                $remoteTracker->sendUnderLock(
-                    $sendLock,
-                    $x12_remote,
-                    static fn(array $taken): array => self::uploadClaimFile($sftp, $taken, $claim_file_contents)
-                );
-            } finally {
-                // Disconnect from the remote server
-                $sftp->disconnect();
-            }
         }
     }
 
     /**
-     * Send one waiting file while holding its send lock: mark it in progress,
-     * run the upload, and record the outcome the upload returns. The lock is
-     * held from before the file is marked until after the outcome is stored,
-     * so the file cannot be marked as resolved in between (see
-     * X12RemoteTrackerActions::resolve()), and two runs cannot send it twice.
+     * Send one file this run holds the send lock of, and return the tracker row
+     * with the outcome for sendUnderLock() to record: sent, or the error that
+     * stopped it with its messages added.
+     *
+     * @param array<mixed> $x12_remote The tracker row joined to its x12_partners row, messages as a list
+     * @return array<mixed>
+     */
+    private static function sendTakenFile(X12RemoteTracker $remoteTracker, array $x12_remote, CryptoInterface $cryptoGen): array
+    {
+        // sendUnderLock() hands over the stored messages as a list; this keeps that type known here.
+        $x12_remote['messages'] = X12RemoteTrackerActions::decodeMessages($x12_remote['messages'] ?? null);
+
+        // Make sure required parameters are filled in on the X12 partner form, otherwise, log a message
+        if (false === $remoteTracker->validateSFTPCredentials($x12_remote)) {
+            // there was a problem: the caller records these messages
+            $x12_remote['status'] = self::STATUS_PARAMETER_ERROR;
+            $x12_remote['messages'] = array_merge($x12_remote['messages'], $remoteTracker->validationMessages);
+            return $x12_remote;
+        }
+
+        // Make sure local claim file exists and can we have permission to read it
+        // We try both the SFTP directory and the edi root directory
+        $claim_file = $x12_remote['x12_sftp_local_dir'] . $x12_remote['x12_filename'];
+        if (!file_exists($claim_file)) {
+            $claim_file = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/documents/edi/" . $x12_remote['x12_filename'];
+        }
+
+        $claim_file_contents = file_get_contents($claim_file);
+        if (false === $claim_file_contents) {
+            $x12_remote['status'] = self::STATUS_CLAIM_FILE_ERROR;
+            $x12_remote['messages'][] = "Could not open local claim file: `$claim_file`";
+            return $x12_remote;
+        }
+
+        // Attempt to login. See SftpConnector for why a thrown exception
+        // and a false return are handled differently.
+        $sftpHost = $x12_remote['x12_sftp_host'];
+        $sftpPort = $x12_remote['x12_sftp_port'];
+        $sftpLogin = $x12_remote['x12_sftp_login'];
+        $decrypted_password = $cryptoGen->decryptFromDatabase(is_string($x12_remote['x12_sftp_pass']) ? $x12_remote['x12_sftp_pass'] : null);
+        $connector = new SftpConnector(logger: ServiceContainer::getLogger());
+        $sftp = $connector->connect(
+            is_string($sftpHost) ? $sftpHost : '',
+            // A port that is not a port number was reported above and never gets here.
+            self::sftpPort($sftpPort) ?? self::DEFAULT_SFTP_PORT,
+            is_string($sftpLogin) ? $sftpLogin : '',
+            $decrypted_password
+        );
+        if ($sftp === null || $connector->credentialsRejected()) {
+            if ($sftp === null) {
+                $loginFailure = sprintf(
+                    'Could not connect to the SFTP host after %d attempts. See the server log for details.',
+                    $connector->getAttempts()
+                );
+                $loginDetails = [];
+            } else {
+                $loginFailure = "Invalid Username or Password.";
+                $loginDetails = $sftp->getSFTPErrors();
+            }
+            $x12_remote['status'] = self::STATUS_LOGIN_ERROR;
+            $x12_remote['messages'][] = $loginFailure;
+            $x12_remote['messages'] = array_merge($x12_remote['messages'], $loginDetails);
+            return $x12_remote;
+        }
+
+        if (false === $sftp->chdir($x12_remote['x12_sftp_remote_dir'])) {
+            $x12_remote['status'] = self::STATUS_CHDIR_ERROR;
+            $x12_remote['messages'][] = "Could not change to SFTP remote DIR.";
+            $x12_remote['messages'] = array_merge($x12_remote['messages'], $sftp->getSFTPErrors());
+            return $x12_remote;
+        }
+
+        // Change status from waiting to in-progress
+        $x12_remote['status'] = self::STATUS_IN_PROGRESS;
+        $remoteTracker->update($x12_remote);
+
+        try {
+            // Upload the file; the caller records the outcome
+            return self::uploadClaimFile($sftp, $x12_remote, $claim_file_contents);
+        } finally {
+            // Disconnect from the remote server
+            $sftp->disconnect();
+        }
+    }
+
+    /**
+     * Send one waiting file while holding its send lock, and record the outcome
+     * the send returns. The lock is held from before anything is written to the
+     * row until after the outcome is stored, so the file cannot be marked as
+     * resolved in between (see X12RemoteTrackerActions::resolve()), and a run
+     * that read the row earlier cannot write over what another run did to it.
      *
      * @param array<mixed> $x12_remote The tracker row as this run read it
-     * @param \Closure(array<mixed>): array<mixed> $upload Uploads the file and returns the row with the outcome
+     * @param \Closure(array<mixed>): array<mixed> $send Sends the file and returns the row with the outcome
      * @return bool false when the file was left alone: another run holds it, or it is no longer waiting
      */
-    public function sendUnderLock(X12RemoteSendLock $sendLock, array $x12_remote, \Closure $upload): bool
+    public function sendUnderLock(X12RemoteSendLock $sendLock, array $x12_remote, \Closure $send): bool
     {
         $id = $x12_remote['id'] ?? null;
         if (!is_numeric($id)) {
@@ -178,14 +193,14 @@ class X12RemoteTracker extends BaseService
             return false;
         }
         try {
-            // The row was read before the lock was taken: another run may have sent it since.
-            $status = QueryUtils::fetchSingleValue('SELECT `status` FROM `x12_remote_tracker` WHERE `id` = ?', 'status', [$id]);
-            if ($status !== self::STATUS_WAITING) {
+            // The row was read before the lock was taken. Another run may have sent it since, or
+            // it may have failed and been queued again, with messages this run has not seen.
+            $current = QueryUtils::fetchRecords('SELECT `status`, `messages` FROM `x12_remote_tracker` WHERE `id` = ?', [$id])[0] ?? null;
+            if (!is_array($current) || ($current['status'] ?? null) !== self::STATUS_WAITING) {
                 return false;
             }
-            $x12_remote['status'] = self::STATUS_IN_PROGRESS;
-            $this->update($x12_remote);
-            $this->update($upload($x12_remote));
+            $x12_remote['messages'] = X12RemoteTrackerActions::decodeMessages($current['messages'] ?? null);
+            $this->update($send($x12_remote));
             return true;
         } finally {
             $sendLock->release($id);

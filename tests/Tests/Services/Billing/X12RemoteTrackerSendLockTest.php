@@ -72,12 +72,23 @@ class X12RemoteTrackerSendLockTest extends TestCase
         QueryUtils::sqlStatementThrowException('DELETE FROM x12_partners WHERE id = ?', [self::PARTNER]);
     }
 
-    private function file(string $status): int
+    /**
+     * @param ?list<string> $messages
+     */
+    private function file(string $status, ?array $messages = null): int
     {
         return QueryUtils::sqlInsert(
             'INSERT INTO x12_remote_tracker (x12_partner_id, x12_filename, status, claims, messages, created_at, updated_at) '
-            . 'VALUES (?, ?, ?, ?, NULL, ?, ?)',
-            [self::PARTNER, self::FILE_PREFIX . $status . '.txt', $status, '[]', self::QUEUED_AT, self::QUEUED_AT]
+            . 'VALUES (?, ?, ?, ?, ?, ?, ?)',
+            [
+                self::PARTNER,
+                self::FILE_PREFIX . $status . '.txt',
+                $status,
+                '[]',
+                $messages === null ? null : json_encode($messages, JSON_THROW_ON_ERROR),
+                self::QUEUED_AT,
+                self::QUEUED_AT,
+            ]
         );
     }
 
@@ -157,21 +168,64 @@ class X12RemoteTrackerSendLockTest extends TestCase
         $this->fail('The database kept the closed connection');
     }
 
-    public function testASendMarksTheFileInProgressForTheUploadAndRecordsItsOutcome(): void
+    public function testASendHoldsTheLockWhileItRunsAndRecordsItsOutcome(): void
     {
         $id = $this->file(X12RemoteTracker::STATUS_WAITING);
-        $duringUpload = null;
+        $duringSend = null;
 
-        $sent = $this->tracker->sendUnderLock($this->sendLock, $this->asRead($id), function (array $taken) use ($id, &$duringUpload): array {
-            $duringUpload = [$this->statusOf($id), $this->otherTakes($id)];
+        $sent = $this->tracker->sendUnderLock($this->sendLock, $this->asRead($id), function (array $taken) use ($id, &$duringSend): array {
+            $duringSend = $this->otherTakes($id);
             $taken['status'] = X12RemoteTracker::STATUS_SUCCESS;
             return $taken;
         });
 
         $this->assertTrue($sent);
-        $this->assertSame([X12RemoteTracker::STATUS_IN_PROGRESS, 0], $duringUpload, 'In progress and locked while the upload runs');
+        $this->assertSame(0, $duringSend, 'Locked while the send runs');
         $this->assertSame(X12RemoteTracker::STATUS_SUCCESS, $this->statusOf($id));
         $this->assertSame(1, $this->otherTakes($id), 'The lock is free once the outcome is recorded');
+    }
+
+    public function testASendWorksFromTheMessagesStoredNowNotTheOnesItReadEarlier(): void
+    {
+        // Since this run read the file, another run failed it and a biller queued it again.
+        $stored = ['Invalid Username or Password.', 'Queued to be sent again by biller on ' . self::NOW];
+        $id = $this->file(X12RemoteTracker::STATUS_WAITING, $stored);
+        $handedOver = null;
+
+        $this->assertTrue($this->tracker->sendUnderLock($this->sendLock, $this->asRead($id), static function (array $taken) use (&$handedOver): array {
+            $handedOver = $taken['messages'] ?? null;
+            $taken['status'] = X12RemoteTracker::STATUS_CHDIR_ERROR;
+            $taken['messages'] = [...X12RemoteTrackerActions::decodeMessages($handedOver), 'Could not change to SFTP remote DIR.'];
+            return $taken;
+        }));
+
+        $this->assertSame($stored, $handedOver);
+        $this->assertSame(X12RemoteTracker::STATUS_CHDIR_ERROR, $this->statusOf($id));
+        $this->assertSame([...$stored, 'Could not change to SFTP remote DIR.'], $this->messagesOf($id));
+    }
+
+    public function testASenderRunWritesNothingToAFileAnotherSendHolds(): void
+    {
+        // The partner has no SFTP settings, so a run that took this file would record a
+        // parameter error: the first thing it checks, long before any upload.
+        $id = $this->file(X12RemoteTracker::STATUS_WAITING);
+        $this->anotherSendHolds($id);
+
+        X12RemoteTracker::sftpSendWaitingFiles();
+
+        $this->assertSame(X12RemoteTracker::STATUS_WAITING, $this->statusOf($id));
+        $this->assertSame([], $this->messagesOf($id));
+    }
+
+    public function testASenderRunRecordsAnErrorFoundBeforeTheUploadAndFreesTheLock(): void
+    {
+        $id = $this->file(X12RemoteTracker::STATUS_WAITING);
+
+        X12RemoteTracker::sftpSendWaitingFiles();
+
+        $this->assertSame(X12RemoteTracker::STATUS_PARAMETER_ERROR, $this->statusOf($id));
+        $this->assertContains('`X12 SFTP Host` is required', $this->messagesOf($id));
+        $this->assertSame(1, $this->otherTakes($id));
     }
 
     public function testASendRecordsAFailedUploadWithItsMessages(): void
@@ -229,12 +283,15 @@ class X12RemoteTrackerSendLockTest extends TestCase
         ));
     }
 
-    public function testAnUploadThatThrowsLeavesTheFileInProgressAndTheLockFree(): void
+    public function testASendThatThrowsDuringTheUploadLeavesTheFileInProgressAndTheLockFree(): void
     {
         $id = $this->file(X12RemoteTracker::STATUS_WAITING);
 
         try {
-            $this->tracker->sendUnderLock($this->sendLock, $this->asRead($id), static function (): array {
+            $this->tracker->sendUnderLock($this->sendLock, $this->asRead($id), function (array $taken): array {
+                // As the sender does just before it uploads.
+                $taken['status'] = X12RemoteTracker::STATUS_IN_PROGRESS;
+                $this->tracker->update($taken);
                 throw new \RuntimeException('connection lost');
             });
             $this->fail('The upload error should reach the caller');
