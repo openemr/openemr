@@ -30,24 +30,11 @@ use OpenEMR\Core\OEGlobalsBag;
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 $incoming_site_id = '';
-// An answer to the MFA challenge resumes the login whose first factor already
-// passed in this session, rather than checking a first factor again. Only the
-// page that checks the second factor (main_screen.php) opts in; every other
-// page treats a held login as signed out.
-// A post that carries a first factor starts a new login instead.
-$pendingMfaLogin = null;
-$authRequest = CurrentRequest::get();
-if (
-    ($resumesPendingMfaLogin ?? false) === true
-    && $authRequest->query->getString('auth') === 'login'
-    && $authRequest->request->has('new_login_session_management')
-    && $authRequest->request->has('form_response')
-    && $authRequest->request->getString('clearPass') === ''
-    && $authRequest->request->getString('google_signin_token') === ''
-) {
-    $pendingMfaLogin = PendingMfaLogin::resume($session, ServiceContainer::getClock());
-}
-
+// Only the page that checks the second factor (main_screen.php) may resume a
+// login held for it; every other page treats a held login as signed out.
+$pendingMfaLogin = ($resumesPendingMfaLogin ?? false) === true
+    ? PendingMfaLogin::resumeForChallengeAnswer(CurrentRequest::get(), $session, ServiceContainer::getClock())
+    : null;
 if (
     $pendingMfaLogin instanceof PendingMfaLogin
     && (new AuthUtils('login'))->isLoginIpBlocked($pendingMfaLogin->username)
@@ -173,7 +160,7 @@ function authCloseSession(): void
     SessionWrapperFactory::getInstance()->destroyCoreSession();
 }
 
-function authLoginScreen($timed_out = false): void
+function authLoginScreen($timed_out = false): never
 {
   // See comment in authCloseSession().
     global $incoming_site_id;

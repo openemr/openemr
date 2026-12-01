@@ -14,8 +14,10 @@ namespace OpenEMR\Tests\Isolated\Common\Auth;
 
 use Lcobucci\Clock\FrozenClock;
 use OpenEMR\Common\Auth\PendingMfaLogin;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
@@ -118,6 +120,62 @@ class PendingMfaLoginTest extends TestCase
 
         $this->expectException(\UnexpectedValueException::class);
         PendingMfaLogin::hold($session, '', $this->clockAt(1000));
+    }
+
+    public function testAChallengeAnswerResumesTheHeldLogin(): void
+    {
+        $session = $this->signedInSession();
+        PendingMfaLogin::hold($session, '', $this->clockAt(1000));
+
+        $pending = PendingMfaLogin::resumeForChallengeAnswer($this->challengeAnswer(), $session, $this->clockAt(1000));
+
+        $this->assertInstanceOf(PendingMfaLogin::class, $pending);
+        $this->assertSame('admin', $pending->username);
+    }
+
+    /**
+     * @param array<string, string> $query
+     * @param array<string, string> $post
+     */
+    #[DataProvider('notAChallengeAnswerProvider')]
+    public function testOnlyAChallengeAnswerResumesTheHeldLogin(array $query, array $post): void
+    {
+        $session = $this->signedInSession();
+        PendingMfaLogin::hold($session, '', $this->clockAt(1000));
+        $request = Request::create(
+            '/interface/main/main_screen.php?' . http_build_query($query),
+            'POST',
+            $post
+        );
+
+        $this->assertNull(PendingMfaLogin::resumeForChallengeAnswer($request, $session, $this->clockAt(1000)));
+        $this->assertTrue($session->has(PendingMfaLogin::SESSION_KEY), 'A post that resumes nothing must leave the held login alone');
+    }
+
+    /**
+     * @return array<string, array{array<string, string>, array<string, string>}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function notAChallengeAnswerProvider(): array
+    {
+        $answer = ['new_login_session_management' => '1', 'form_response' => '123456'];
+        return [
+            'not a login' => [[], $answer],
+            'no login marker' => [['auth' => 'login'], ['form_response' => '123456']],
+            'no answer' => [['auth' => 'login'], ['new_login_session_management' => '1']],
+            'carries a password' => [['auth' => 'login'], $answer + ['clearPass' => 'pass']],
+            'carries a sign-in token' => [['auth' => 'login'], $answer + ['google_signin_token' => 'token']],
+        ];
+    }
+
+    private function challengeAnswer(): Request
+    {
+        return Request::create(
+            '/interface/main/main_screen.php?auth=login',
+            'POST',
+            ['new_login_session_management' => '1', 'form_response' => '123456']
+        );
     }
 
     private function signedInSession(): Session

@@ -23,6 +23,7 @@ declare(strict_types=1);
 namespace OpenEMR\Common\Auth;
 
 use Psr\Clock\ClockInterface;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 final readonly class PendingMfaLogin
@@ -106,6 +107,25 @@ final readonly class PendingMfaLogin
             return null;
         }
         return $pending;
+    }
+
+    /**
+     * The held login that $request answers the MFA challenge for. A post that
+     * carries a first factor (a password or an external sign-in token)
+     * starts a new login instead, so it resumes nothing.
+     */
+    public static function resumeForChallengeAnswer(Request $request, SessionInterface $session, ClockInterface $clock): ?self
+    {
+        if (
+            $request->query->getString('auth') !== 'login'
+            || !$request->request->has('new_login_session_management')
+            || !$request->request->has('form_response')
+            || $request->request->getString('clearPass') !== ''
+            || $request->request->getString('google_signin_token') !== ''
+        ) {
+            return null;
+        }
+        return self::resume($session, $clock);
     }
 
     /** Sign the user in, once the second factor has passed. */

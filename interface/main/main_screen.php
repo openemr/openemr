@@ -28,6 +28,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\AuthEvent;
 use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Auth\LoginFacility;
+use OpenEMR\Common\Auth\MfaChallengeUser;
 use OpenEMR\Common\Auth\MfaUtils;
 use OpenEMR\Common\Auth\PendingMfaLogin;
 use OpenEMR\Common\Csrf\CsrfUtils;
@@ -152,24 +153,10 @@ if (isset($_POST['new_login_session_management'])) {
 ///////////////////////////////////////////////////////////////////////
 // Begin code to support U2F and APP Based TOTP logic.
 ///////////////////////////////////////////////////////////////////////
-    // An answer to the challenge resumes the login held when the challenge was
-    // shown. auth.inc.php has already resumed it. Otherwise the first factor
-    // passed in this request and the session holds the signed-in user.
-    $pendingMfaLogin = CurrentRequest::get()->request->has('form_response')
-        ? PendingMfaLogin::resume($session, ServiceContainer::getClock())
-        : null;
-    if ($pendingMfaLogin instanceof PendingMfaLogin) {
-        $mfaUserId = $pendingMfaLogin->userId;
-        $mfaUsername = $pendingMfaLogin->username;
-        $mfaAuthGroup = $pendingMfaLogin->authGroup;
-    } else {
-        $mfaUserId = $session->get('authUserID');
-        $mfaUsername = $session->get('authUser');
-        $mfaAuthGroup = $session->get('authProvider');
-    }
-    if (!is_int($mfaUserId) && !(is_string($mfaUserId) && $mfaUserId !== '')) {
-        // Neither a pending login nor a signed-in user, as when the pending
-        // login expired between auth.inc.php and here.
+    $pendingMfaLogin = PendingMfaLogin::resumeForChallengeAnswer(CurrentRequest::get(), $session, ServiceContainer::getClock());
+    $mfaUser = MfaChallengeUser::of($pendingMfaLogin, $session);
+    if (!$mfaUser instanceof MfaChallengeUser) {
+        // As when the held login expired between auth.inc.php and here
         authCloseSession();
         authLoginScreen();
     }
@@ -180,7 +167,7 @@ if (isset($_POST['new_login_session_management'])) {
     $res1 = sqlStatement(
         "SELECT a.name, a.method, a.var1 FROM login_mfa_registrations AS a " .
         "WHERE a.user_id = ? AND (a.method = 'TOTP' OR a.method = 'U2F') ORDER BY a.name",
-        [$mfaUserId]
+        [$mfaUser->id]
     );
 
     $registrationAttempt = false;
@@ -216,7 +203,7 @@ if (isset($_POST['new_login_session_management'])) {
             $appId = $scheme . $_SERVER['HTTP_HOST'];
             $u2f = new u2flib_server\U2F($appId);
         }
-        $userid = $mfaUserId;
+        $userid = $mfaUser->id;
         $form_response = empty($_POST['form_response']) ? '' : $_POST['form_response'];
         if ($form_response) {
             // TOTP METHOD enabled if TOTP is visible in post request
@@ -238,21 +225,21 @@ if (isset($_POST['new_login_session_management'])) {
                     // Keep track of when challenges were last answered correctly.
                     privStatement(
                         "UPDATE users_secure SET last_challenge_response = NOW() WHERE id = ?",
-                        [$mfaUserId]
+                        [$mfaUser->id]
                     );
                     // Full auth (password + MFA) succeeded — zero the
                     // MFA-specific counters so the next login session
                     // starts fresh.
                     $ip = collectIpAddresses();
                     AuthUtils::resetMfaChallengeCounters(
-                        is_string($mfaUsername) ? $mfaUsername : null,
+                        $mfaUser->username,
                         $ip['ip']
                     );
                 } else {
                     EventAuditLogger::getInstance()->logAuthFailure(
                         AuthEvent::mfa(),
-                        is_string($mfaUsername) ? $mfaUsername : null,
-                        is_string($mfaAuthGroup) ? $mfaAuthGroup : '',
+                        $mfaUser->username,
+                        $mfaUser->authGroup,
                         'TOTP code incorrect'
                     );
                     // MfaUtils::checkTOTP / checkU2F both bump the
@@ -286,15 +273,15 @@ if (isset($_POST['new_login_session_management'])) {
                     // Keep track of when challenges were last answered correctly.
                     sqlStatement(
                         "UPDATE users_secure SET last_challenge_response = NOW() WHERE id = ?",
-                        [$mfaUserId]
+                        [$mfaUser->id]
                     );
                 } catch (\u2flib_server\Error $e) {
                     // Authentication failed so we will build the U2F form again.
                     $form_response = '';
                     EventAuditLogger::getInstance()->logAuthFailure(
                         AuthEvent::mfa(),
-                        is_string($mfaUsername) ? $mfaUsername : null,
-                        is_string($mfaAuthGroup) ? $mfaAuthGroup : '',
+                        $mfaUser->username,
+                        $mfaUser->authGroup,
                         'U2F authentication error: ' . $e->getMessage()
                     );
                     $errormsg = xl('U2F Key Authentication error') . ": " . $e->getMessage();
