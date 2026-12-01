@@ -2318,6 +2318,7 @@
             <column name="info" comments="Additional information about the facility EMPTY in Export" exclude="true"/>
             <column name="weno_id" comments="WENO ID for the facility" exclude="true"/>
             <column name="inactive" comments="Indicates if the facility is inactive (0-Active, 1-Inactive)"/>
+            <column name="mammography_cert_number" comments="FDA (MQSA) mammography certification number of the facility, sent as REF*EW on the 837P"/>
         </table>
 
         <table name="users" comments="Contains actors in the system that are not patients.  This includes providers, employees, and external organizations/contacts records as well as system processes.  This does not include API actors">
@@ -2548,6 +2549,86 @@
             <column name="created_by" comments="The id of the user that initially created this record">
                 <foreignKey table="users" column="id" />
             </column>
+        </table>
+        <table name="era_auto_post_check" comments="One row per check (payment) of an 835 that was run through unattended ERA posting, posted or held">
+            <column name="id" comments="Surrogate id of the check record"/>
+            <column name="received_id" comments="The received 835 file the check came in">
+                <foreignKey table="x12_remote_received" column="id" />
+            </column>
+            <column name="sequence" comments="Position of the check in the file, from 1"/>
+            <column name="check_number" comments="Check or EFT trace number (TRN02)"/>
+            <column name="check_date" comments="Check date (BPR16), yyyymmdd"/>
+            <column name="payer_name" comments="Payer name as the payer sent it (N1*PR)"/>
+            <column name="payer_id" comments="The insurance company the check was posted for; 0 when none was found">
+                <foreignKey table="insurance_companies" column="id" />
+            </column>
+            <column name="check_amount" comments="Amount of the check (BPR02)"/>
+            <column name="claim_total" comments="Sum of the claim payments of the check (CLP04)"/>
+            <column name="plb_total" comments="Sum of the provider-level adjustments (PLB), which the payer takes off the claim payments"/>
+            <column name="plb_reasons" comments="PLB adjustment reason codes, comma separated"/>
+            <column name="status" comments="posted or held"/>
+            <column name="hold_reason" comments="Why the check was held; empty when it was posted"/>
+            <column name="session_id" comments="The payment session the check was posted to; 0 when held">
+                <foreignKey table="ar_session" column="session_id" />
+            </column>
+            <column name="processed_at" comments="When the run processed the check"/>
+        </table>
+        <table name="era_auto_post_claim" comments="One row per claim payment of an 835 that was run through unattended ERA posting, with its outcome">
+            <column name="id" comments="Surrogate id of the claim payment record"/>
+            <column name="check_id" comments="The check the claim payment belongs to">
+                <foreignKey table="era_auto_post_check" column="id" />
+            </column>
+            <column name="sequence" comments="Position of the claim payment in the check, from 1"/>
+            <column name="our_claim_id" comments="The claim number the practice sent (CLP01)"/>
+            <column name="payer_claim_id" comments="The payer's claim control number (CLP07)"/>
+            <column name="patient_name" comments="Patient name as the payer sent it (NM1*QC)"/>
+            <column name="pid" comments="The patient the claim payment was matched to; 0 when the claim was not found">
+                <foreignKey table="patient_data" column="pid" />
+            </column>
+            <column name="encounter" comments="The encounter the claim payment was matched to; 0 when the claim was not found">
+                <foreignKey table="form_encounter" column="encounter" />
+            </column>
+            <column name="payer_level" comments="Insurance level the payer processed the claim at, 1 to 3"/>
+            <column name="claim_status_code" comments="Claim status code (CLP02)"/>
+            <column name="outcome" comments="posted, review or skipped"/>
+            <column name="reasons" comments="Why the claim payment needs review or was skipped, comma separated; empty when posted"/>
+            <column name="claim_payment" comments="Amount the payer paid on the claim (CLP04)"/>
+            <column name="payments_posted" comments="Sum of the payments the run posted for the claim payment"/>
+            <column name="adjustments_posted" comments="Sum of the adjustments the run posted for the claim payment"/>
+            <column name="charges_added" comments="Sum of the charges the run added for codes the payer reported that were not on the claim"/>
+            <column name="level_closed" comments="1 when the run closed the payer's insurance level on the encounter"/>
+            <column name="secondary_queued" comments="1 when the run queued the claim for the next payer"/>
+            <column name="worked_by" comments="The user who marked the claim payment worked on the ERA worklist; 0 when not marked">
+                <foreignKey table="users" column="id" />
+            </column>
+            <column name="worked_at" comments="When the claim payment was marked worked; NULL when not marked"/>
+        </table>
+        <table name="x12_remote_received" comments="One row per file fetched from an X12 partner's remote folders">
+            <column name="id" comments="Surrogate id of the received file record"/>
+            <column name="remote_key" comments="sha256 of partner, folder, name, size and modified time: one row per remote file"/>
+            <column name="x12_partner_id" comments="x12_partners.id of the partner the file was fetched from. That table holds the partner's connection settings and is not part of the export, so this is not a relation"/>
+            <column name="remote_dir" comments="Folder on the partner's server the file was fetched from"/>
+            <column name="remote_name" comments="File name on the partner's server"/>
+            <column name="remote_size" comments="File size on the partner's server, in bytes"/>
+            <column name="remote_mtime" comments="Modified time on the partner's server, Unix seconds"/>
+            <column name="file_type" comments="f835, f277 or f997; empty when the file was none of the kinds its folder is for"/>
+            <column name="status" comments="stored, duplicate, rejected or failed"/>
+            <column name="stored_name" comments="File name it was stored under on the site"/>
+            <column name="message" comments="Why the file was not stored"/>
+            <column name="received_at" comments="When the file was fetched"/>
+            <column name="auto_post_status" comments="Empty when the file is not for unattended posting; else pending, running, done, unreadable or interrupted"/>
+            <column name="worked_by" comments="The user who marked the file worked on the ERA worklist; 0 when not marked">
+                <foreignKey table="users" column="id" />
+            </column>
+            <column name="worked_at" comments="When the file was marked worked; NULL when not marked"/>
+        </table>
+        <table name="users_taxonomy" comments="Additional NUCC provider taxonomy codes of a user; users.taxonomy stays the primary code">
+            <column name="id" comments="Row id"/>
+            <column name="user_id" comments="The user the additional taxonomy code belongs to">
+                <foreignKey table="users" column="id" />
+            </column>
+            <column name="taxonomy" comments="NUCC provider taxonomy code (10 characters)"/>
+            <column name="seq" comments="Order of the additional codes, from 0"/>
         </table>
     </tables>
 </schemaMeta>
