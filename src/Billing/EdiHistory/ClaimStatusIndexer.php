@@ -21,9 +21,9 @@ use RuntimeException;
  * dates that are not dates stay null, amounts stay as written, and pid/encounter are
  * filled only when the claim reference is exactly pid-encounter, as OpenEMR's 837 sends it.
  */
-final class ClaimStatusIndexer
+final readonly class ClaimStatusIndexer
 {
-    public function __construct(private readonly ClaimStatusIndexStore $store)
+    public function __construct(private ClaimStatusIndexStore $store)
     {
     }
 

@@ -4,6 +4,7 @@
  * edih_csv_data.php
  *
  * Copyright 2016 Kevin McCormick Longview, Texas
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  *
  *
  * This program is distributed in the hope that it will be useful,

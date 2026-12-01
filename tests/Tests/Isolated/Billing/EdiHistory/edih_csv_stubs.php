@@ -14,7 +14,7 @@
 declare(strict_types=1);
 
 if (!function_exists('csv_edihist_log')) {
-    function csv_edihist_log($msg_str)
+    function csv_edihist_log($msg_str): int
     {
         $GLOBALS['edih_test_log'][] = $msg_str;
         return 0;
