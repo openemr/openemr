@@ -137,6 +137,10 @@ final readonly class OidcSessionRefreshEndpoint
         $urlValidator = new OidcUrlValidator(
             requireHttps: $strictUrlPolicy,
             blockPrivateIps: $strictUrlPolicy,
+            // Allow the same cross-host jwks_uri the login path allows (for
+            // example Firebase's www.googleapis.com), so refresh re-validates
+            // the token the same way sign-in did.
+            allowedJwksHosts: OidcUrlValidator::parseHostList($this->globals->getString('oidc_jwks_allowed_hosts')),
         );
 
         // SsrfSafeHttpClient resolves DNS once through the validator and pins

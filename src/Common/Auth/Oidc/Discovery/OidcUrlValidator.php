@@ -11,7 +11,8 @@
  *  - URL is parseable and has a host
  *  - scheme is https (or http when {@see $requireHttps} is false)
  *  - URL has no userinfo component (`user:pass@host`)
- *  - host matches an optional expected host (case-insensitive)
+ *  - host matches an optional expected host (case-insensitive), unless it is an
+ *    allow-listed cross-host jwks_uri target ({@see $allowedJwksHosts})
  *  - host does not resolve to a private/loopback/link-local/reserved IP range
  *    (only when {@see $blockPrivateIps} is true)
  *
@@ -46,11 +47,34 @@ final readonly class OidcUrlValidator implements OidcHostResolverInterface
      */
     public const MAX_IPS_PER_HOST = 16;
 
+    /**
+     * @param list<string> $allowedJwksHosts Hosts that may serve a `jwks_uri`
+     *        on a different host than the issuer (e.g. Firebase/GCIP, whose
+     *        issuer is securetoken.google.com but whose JWKS is on
+     *        www.googleapis.com). Such a host skips only the same-host pin;
+     *        every other SSRF check (scheme, no userinfo, no private IP, DNS
+     *        pinning) still applies. Empty means strict same-host for all.
+     */
     public function __construct(
         private bool $requireHttps = true,
         private bool $blockPrivateIps = true,
         private OidcDnsResolverInterface $dnsResolver = new SystemOidcDnsResolver(),
+        private array $allowedJwksHosts = [],
     ) {
+    }
+
+    /**
+     * Parse a comma-separated host list, such as the oidc_jwks_allowed_hosts
+     * global, into a clean list, dropping blank entries and surrounding
+     * whitespace.
+     *
+     * @return list<string>
+     */
+    public static function parseHostList(string $csv): array
+    {
+        $hosts = array_map(trim(...), explode(',', $csv));
+
+        return array_values(array_filter($hosts, static fn(string $host): bool => $host !== ''));
     }
 
     /**
@@ -83,7 +107,27 @@ final readonly class OidcUrlValidator implements OidcHostResolverInterface
             }
         }
 
+        // A jwks_uri on an explicitly trusted host may serve keys cross-host.
+        // Drop only the same-host pin and leave every other SSRF check in place.
+        if ($expectedHost !== null && $this->isAllowedJwksHost(self::parse($jwksUri)->getHost())) {
+            $expectedHost = null;
+        }
+
         $this->validate($jwksUri, $expectedHost);
+    }
+
+    private function isAllowedJwksHost(string $host): bool
+    {
+        if ($host === '') {
+            return false;
+        }
+        foreach ($this->allowedJwksHosts as $allowed) {
+            if (strcasecmp($host, $allowed) === 0) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

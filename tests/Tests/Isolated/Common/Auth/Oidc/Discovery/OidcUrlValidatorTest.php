@@ -129,6 +129,84 @@ final class OidcUrlValidatorTest extends TestCase
         $this->expectNotToPerformAssertions();
     }
 
+    public function testJwksUriAllowsTrustedCrossHost(): void
+    {
+        // Firebase/GCIP: issuer securetoken.google.com, jwks on www.googleapis.com.
+        $validator = new OidcUrlValidator(blockPrivateIps: false, allowedJwksHosts: ['www.googleapis.com']);
+
+        $validator->validateJwksUri(
+            'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com',
+            'https://securetoken.google.com/my-project',
+        );
+        $this->expectNotToPerformAssertions();
+    }
+
+    public function testJwksUriAllowlistIsCaseInsensitive(): void
+    {
+        $validator = new OidcUrlValidator(blockPrivateIps: false, allowedJwksHosts: ['WWW.GoogleAPIs.com']);
+
+        $validator->validateJwksUri('https://www.googleapis.com/jwks', 'https://securetoken.google.com/my-project');
+        $this->expectNotToPerformAssertions();
+    }
+
+    public function testJwksUriAllowlistStillRejectsUntrustedCrossHost(): void
+    {
+        $validator = new OidcUrlValidator(blockPrivateIps: false, allowedJwksHosts: ['www.googleapis.com']);
+
+        $this->expectException(OidcUrlValidationException::class);
+        $this->expectExceptionMessage('does not match expected host');
+
+        $validator->validateJwksUri('https://evil.example.com/jwks', 'https://securetoken.google.com/my-project');
+    }
+
+    public function testJwksUriAllowlistedHostStillEnforcesUrlSafety(): void
+    {
+        // The allowlist drops only the same-host pin; other SSRF checks remain.
+        $validator = new OidcUrlValidator(allowedJwksHosts: ['www.googleapis.com']);
+
+        $this->expectException(OidcUrlValidationException::class);
+        $this->expectExceptionMessage('must use https');
+
+        $validator->validateJwksUri('http://www.googleapis.com/jwks', 'https://securetoken.google.com/my-project');
+    }
+
+    public function testJwksUriEmptyAllowlistRejectsCrossHost(): void
+    {
+        $validator = new OidcUrlValidator(blockPrivateIps: false);
+
+        $this->expectException(OidcUrlValidationException::class);
+        $this->expectExceptionMessage('does not match expected host');
+
+        $validator->validateJwksUri('https://www.googleapis.com/jwks', 'https://securetoken.google.com/my-project');
+    }
+
+    public function testJwksUriSameHostStillPassesWithPopulatedAllowlist(): void
+    {
+        $validator = new OidcUrlValidator(blockPrivateIps: false, allowedJwksHosts: ['www.googleapis.com']);
+
+        $validator->validateJwksUri('https://accounts.example.com/jwks', 'https://accounts.example.com');
+        $this->expectNotToPerformAssertions();
+    }
+
+    public function testJwksUriWithoutHostIsRejectedEvenWhenAllowlisted(): void
+    {
+        $validator = new OidcUrlValidator(blockPrivateIps: false, allowedJwksHosts: ['www.googleapis.com']);
+
+        $this->expectException(OidcUrlValidationException::class);
+
+        $validator->validateJwksUri('https:///jwks', 'https://securetoken.google.com/my-project');
+    }
+
+    public function testParseHostListTrimsAndDropsBlanks(): void
+    {
+        self::assertSame(
+            ['www.googleapis.com', 'keys.example.org'],
+            OidcUrlValidator::parseHostList(' www.googleapis.com , , keys.example.org '),
+        );
+        self::assertSame([], OidcUrlValidator::parseHostList(''));
+        self::assertSame([], OidcUrlValidator::parseHostList('  ,  ,'));
+    }
+
     public function testJwksUriWithoutIssuerSkipsHostPinningButStillEnforcesUrlSafety(): void
     {
         $validator = new OidcUrlValidator(blockPrivateIps: false);
