@@ -399,11 +399,20 @@ $refType = RefType::tryFrom($requestedRefType);
 if ($refType !== null) {
     $REFTYPE = $refType->value;
 
-    // Map the rx_type numeric code passed from view.php to a display string and
-    // set the corresponding checkbox state. Default to Single (0) if the value
-    // is missing or not one of the four expected codes.
+    // Map the lens type to a display string and set the corresponding checkbox
+    // state. The dialog opens with the numeric rx_type code from the Eye Form,
+    // but its own radios (and the print/save-PDF POST) carry the case name in
+    // RXTYPE. The posted label is the provider's current choice, so it wins over
+    // the code in the query string; otherwise printing would revert the Rx to
+    // whatever the Eye Form held when the dialog opened.
     $requestedRxType = CurrentRequest::get()->request->get('rx_type', CurrentRequest::get()->query->get('rx_type')) ?? '';
-    $rxType = is_string($requestedRxType) ? RxType::tryFrom($requestedRxType) ?? RxType::DEFAULT : RxType::DEFAULT;
+    $rxType = is_string($requestedRxType) ? RxType::tryFrom($requestedRxType) : null;
+    $postedRxTypeLabel = CurrentRequest::get()->request->get('RXTYPE');
+    if (is_string($postedRxTypeLabel)) {
+        $rxType = RxType::fromLabel($postedRxTypeLabel) ?? $rxType;
+    }
+
+    $rxType ??= RxType::DEFAULT;
     $RXTYPE = $rxType->name;
 
     $Single = RxType::Single->checkedAttribute($rxType);
@@ -1801,6 +1810,54 @@ if ($refType?->isContactLens()) {
                                               name="COMMENTS" onchange="submit_form();"><?php echo text($COMMENTS); ?></textarea>
                                     </td>
                                 </tr>
+                                <?php
+                                // Lens material and treatments are part of the Rx itself,
+                                // not the ancillary lab data, so the dialog shows them
+                                // without the provider having to expand a collapsed
+                                // section. MPD/BPD cells never print (the PD row above
+                                // covers it); material prints only when selected and
+                                // treatments only when indicated.
+                                $matPrint = trim(EyeFormData::text($LENS_MATERIAL)) !== '';
+                                $treatPrint = false;
+                                $treatTitles = [];
+                                foreach (explode('|', EyeFormData::text($LENS_TREATMENTS)) as $treatOne) {
+                                    $treatOne = trim($treatOne);
+                                    if ($treatOne === '') {
+                                        continue;
+                                    }
+                                    $treatPrint = true;
+                                    $treatTitle = EyeFormData::text(getListItemTitle('Eye_Lens_Treatments', $treatOne));
+                                    $treatTitles[] = $treatTitle !== '' ? $treatTitle : $treatOne;
+                                }
+                                $matTitle = EyeFormData::text(getListItemTitle('Eye_Lens_Material', EyeFormData::text($LENS_MATERIAL)));
+                                if ($matTitle === '') {
+                                    $matTitle = EyeFormData::text($LENS_MATERIAL);
+                                }
+                                ?>
+                                <?php if (!$isPdfRequest) { ?>
+                                <tr class="dispense_data<?php echo $matPrint ? '' : ' no-print'; ?>" style="font-weight:bold;text-align:center;">
+                                    <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>"><?php echo xlt('Lens Material'); ?>:</td>
+                                </tr>
+                                <tr class="<?php echo $matPrint ? '' : 'no-print'; ?>">
+                                    <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>" style="text-align:center;">
+                                        <div class="rx-options-block"><?php
+                                        echo generate_select_list("LENS_MATERIAL", "Eye_Lens_Material", "$LENS_MATERIAL", '', ' ', '', 'restoreSession;submit_form();', '', ['style' => 'width:120px;height:25px;']);
+                                    ?></div>
+                                    </td>
+                                </tr>
+                                <tr style="font-weight:bold;text-align:center;" class="<?php echo $treatPrint ? '' : 'no-print'; ?>">
+                                    <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>"><?php echo xlt('Lens Treatments'); ?>
+                                    </td>
+                                </tr>
+                                <tr style="text-align:center;vertical-align:top;" class="<?php echo $treatPrint ? '' : 'no-print'; ?>">
+                                    <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>" class="bold center">
+                                        <div class="rx-options-block dispense-treatment-list">
+                                        <input type="hidden" name="LENS_TREATMENTS" value="">
+                                        <?php echo generate_lens_treatments($W ?? '', $LENS_TREATMENTS); ?>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <?php } ?>
                                 <!-- start Dispense data -->
                                 <tr class="header closeButton no-print">
                                     <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>" class="right">
@@ -1853,27 +1910,6 @@ if ($refType?->isContactLens()) {
                                         <hr/>
                                     </td>
                                 </tr>
-                                <?php
-                                // Print scope (owner): MPD/BPD cells never print (PD above
-                                // covers it); material prints only when selected,
-                                // treatments only when indicated. Screen editing kept.
-                                $matPrint = trim(EyeFormData::text($LENS_MATERIAL)) !== '';
-                                $treatPrint = false;
-                                $treatTitles = [];
-                                foreach (explode('|', EyeFormData::text($LENS_TREATMENTS)) as $treatOne) {
-                                    $treatOne = trim($treatOne);
-                                    if ($treatOne === '') {
-                                        continue;
-                                    }
-                                    $treatPrint = true;
-                                    $treatTitle = EyeFormData::text(getListItemTitle('Eye_Lens_Treatments', $treatOne));
-                                    $treatTitles[] = $treatTitle !== '' ? $treatTitle : $treatOne;
-                                }
-                                $matTitle = EyeFormData::text(getListItemTitle('Eye_Lens_Material', EyeFormData::text($LENS_MATERIAL)));
-                                if ($matTitle === '') {
-                                    $matTitle = EyeFormData::text($LENS_MATERIAL);
-                                }
-                                ?>
                                 <?php if ($isPdfRequest) { ?>
                                     <?php if ($matPrint) { ?>
                                     <tr class="dispense_data" style="font-weight:bold;text-align:center;">
@@ -1891,29 +1927,6 @@ if ($refType?->isContactLens()) {
                                         <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>" style="text-align:center;"><?php echo text(implode(', ', $treatTitles)); ?></td>
                                     </tr>
                                     <?php } ?>
-                                <?php } else { ?>
-                                <tr class="dispense_data<?php echo $matPrint ? '' : ' no-print'; ?>" style="font-weight:bold;text-align:center;">
-                                    <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>"><?php echo xlt('Lens Material'); ?>:</td>
-                                </tr>
-                                <tr class="<?php echo $matPrint ? '' : 'no-print'; ?>">
-                                    <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>" style="text-align:center;">
-                                        <div class="rx-options-block"><?php
-                                        echo generate_select_list("LENS_MATERIAL", "Eye_Lens_Material", "$LENS_MATERIAL", '', ' ', '', 'restoreSession;submit_form();', '', ['style' => 'width:120px;height:25px;']);
-                                    ?></div>
-                                    </td>
-                                </tr>
-                                <tr style="font-weight:bold;text-align:center;" class="<?php echo $treatPrint ? '' : 'no-print'; ?>">
-                                    <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>"><?php echo xlt('Lens Treatments'); ?>
-                                    </td>
-                                </tr>
-                                <tr style="text-align:center;vertical-align:top;" class="<?php echo $treatPrint ? '' : 'no-print'; ?>">
-                                    <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>" class="bold center">
-                                        <div class="rx-options-block dispense-treatment-list">
-                                        <input type="hidden" name="LENS_TREATMENTS" value="">
-                                        <?php echo generate_lens_treatments($W ?? '', $LENS_TREATMENTS); ?>
-                                        </div>
-                                    </td>
-                                </tr>
                                 <?php } ?>
                             </table>&nbsp;<br/><br/><br/>
                             <?php

@@ -3206,11 +3206,11 @@ function report_header($pid, $direction = 'shell', $allowLogoEdit = false)
     $facility = $pc_facility ? $facilityService->getById($pc_facility) : $facilityService->getPrimaryBillingLocation();
 
     $DOB = oeFormatShortDate($titleres['DOB']);
-    // Browser images fill their third of the header. mPDF resolves image
-    // percentages against the page, so give it a column-safe physical size.
-    $logoStyle = $direction === 'web'
-        ? 'display:block;width:100%;max-width:100%;height:auto;'
-        : 'max-height:22mm;width:auto;max-width:55mm;height:auto;';
+    // The dialog and the saved Rx PDF share one physical logo box, so the
+    // printed prescription matches what the provider saw on screen. A
+    // percentage width let the browser fill its third of the table, which
+    // dwarfed the rest of the header.
+    $logoStyle = 'display:block;max-height:22mm;max-width:55mm;width:auto;height:auto;';
     $siteDirectory = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
     /******************************************************************/
     ob_start();

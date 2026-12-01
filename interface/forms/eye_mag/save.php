@@ -1789,14 +1789,20 @@ if ($_REQUEST['canvas'] ?? '') {
     }
     $rawImage = EyeFormData::text($posted['imgBase64']);
 
+    $rawEncounter = $request->request->get('encounter', $request->query->get('encounter', ''));
     $drawingForm = EyeFormData::row(QueryUtils::querySingleRow(
-        'SELECT form_id FROM forms WHERE form_id=? AND pid=? AND encounter=? AND formdir=? AND deleted=0 LIMIT 1',
-        [EyeFormData::integer($id), EyeFormData::integer($pid), EyeFormData::integer($encounter), 'eye_mag']
+        'SELECT form_id, encounter FROM forms WHERE form_id=? AND pid=? AND formdir=? AND deleted=0 LIMIT 1',
+        [EyeFormData::integer($id), EyeFormData::integer($pid), 'eye_mag']
     ));
-    if (EyeFormData::integer($drawingForm['form_id'] ?? 0) <= 0 || EyeFormData::text($posted['canvas'] ?? '') !== $zone) {
+    $formEncounter = EyeFormData::integer($drawingForm['encounter'] ?? 0);
+    $requestedEncounter = EyeFormData::integer($rawEncounter);
+    if (EyeFormData::integer($drawingForm['form_id'] ?? 0) <= 0
+        || ($requestedEncounter > 0 && $requestedEncounter !== $formEncounter)
+        || EyeFormData::text($input['canvas'] ?? '') !== $zone) {
         http_response_code(404);
         exit;
     }
+    $encounter = (string) $formEncounter;
 
     $side = "OU";
     $base_name = $pid . "_" . $encounter . "_" . $side . "_" . $zone . "_VIEW";
