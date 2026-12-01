@@ -191,8 +191,7 @@
     ],
     "autoload": {
         "psr-4": {
-            "OpenEMR\\": "src",
-            "OpenEMR\\Modules\\GcipAuth\\": "interface/modules/custom_modules/oe-module-gcip-auth/src"
+            "OpenEMR\\": "src"
         },
         "classmap": [
             "library/classes",
