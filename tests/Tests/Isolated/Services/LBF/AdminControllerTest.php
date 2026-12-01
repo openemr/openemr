@@ -29,5 +29,22 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
             $this->assertSame('', AdminController::mutationFormId('LBFold', $active));
             $this->assertSame('', AdminController::mutationFormId('', $active));
         }
+
+        /**
+         * A saved rule opens the editor again. The address is not the POST.
+         */
+        public function testEditorLocationLeavesThePost(): void
+        {
+            $url = AdminController::editorLocation(
+                '/interface/forms/LBF/new.php?statement=admin',
+                'LBFecho',
+                'rule'
+            );
+            $this->assertSame(
+                '/interface/forms/LBF/new.php?statement=admin&form_id=LBFecho&notice=rule',
+                $url
+            );
+            $this->assertSame('', AdminController::noticeText('other'));
+        }
     }
 }

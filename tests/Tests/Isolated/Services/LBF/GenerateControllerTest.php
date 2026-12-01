@@ -16,6 +16,7 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
 
     use OpenEMR\Services\LBF\Controller\GenerateController;
     use OpenEMR\Services\LBF\LayoutCatalog;
+    use OpenEMR\Services\LBF\StatementEngine;
     use PHPUnit\Framework\TestCase;
 
     final class GenerateControllerTest extends TestCase
@@ -223,6 +224,43 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
                 'Stored. Proposed.',
                 GenerateController::textareaAfterSave('Stored.', 'Proposed.', 'Typed.', false, false)
             );
+        }
+
+        /**
+         * A later measurement gets its own sentence. The saved page must not
+         * keep the proposal from the value it replaced.
+         */
+        public function testActionsFollowTheMeasurementsJustRead(): void
+        {
+            $rules = [
+                [
+                    'form_id' => 'LBFecho',
+                    'source_field_id' => 'ef',
+                    'op' => 'band',
+                    'min_value' => '50',
+                    'max_value' => '70',
+                    'min_inclusive' => 1,
+                    'max_inclusive' => 1,
+                    'statement_text' => 'EF is normal.',
+                    'enabled' => 1,
+                ],
+                [
+                    'form_id' => 'LBFecho',
+                    'source_field_id' => 'ef',
+                    'op' => 'band',
+                    'min_value' => '30',
+                    'max_value' => '49',
+                    'min_inclusive' => 1,
+                    'max_inclusive' => 1,
+                    'statement_text' => 'EF is reduced.',
+                    'enabled' => 1,
+                ],
+            ];
+            $engine = new StatementEngine();
+            $normal = GenerateController::actionsForValues($engine, 'LBFecho', ['ef' => '55'], $rules, null);
+            $reduced = GenerateController::actionsForValues($engine, 'LBFecho', ['ef' => '40'], $rules, null);
+            $this->assertSame('EF is normal.', $normal[0]['sentence']);
+            $this->assertSame('EF is reduced.', $reduced[0]['sentence']);
         }
     }
 }
