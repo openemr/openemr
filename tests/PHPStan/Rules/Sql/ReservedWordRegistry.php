@@ -60,6 +60,7 @@ final readonly class ReservedWordRegistry
         'cume_dist',
         'delete_domain_id',
         'dense_rank',
+        'deny',
         'do_domain_ids',
         'empty',
         'external',
@@ -96,7 +97,6 @@ final readonly class ReservedWordRegistry
         'stats_persistent',
         'stats_sample_pages',
         'system',
-        'to_date',
         'window',
     ];
 
