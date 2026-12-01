@@ -46,6 +46,7 @@ use OpenEMR\Forms\EyeMag\EyeFormData;
 use OpenEMR\Forms\EyeMag\ProviderSignature;
 use OpenEMR\Forms\EyeMag\ReportRenderer;
 use OpenEMR\Services\FacilityService;
+use function OpenEMR\Forms\EyeMag\Clinical\eye_mag_dilation_med_options;
 use function OpenEMR\Forms\EyeMag\Clinical\eye_mag_embed_materials;
 use function OpenEMR\Forms\EyeMag\Clinical\eye_mag_iop_method_labels;
 use function OpenEMR\Forms\EyeMag\Clinical\eye_mag_materials_for_report;
@@ -659,7 +660,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full', ?Mpdf $m
                                 if ($reportPdf instanceof Mpdf) {
                                     // Keep large photos out of the HTML parser while retaining the original bytes in memory.
                                     $photoKey = 'eye_patient_photo_' . EyeFormData::integer($pid) . '_' . EyeFormData::integer($result['id']);
-                                    $reportPdf->imageVars[$photoKey] = $fileTemp;
+                                    $reportPdf->imageVars = array_merge(is_array($reportPdf->imageVars) ? $reportPdf->imageVars : [], [$photoKey => $fileTemp]);
                                     echo "<img src='var:" . attr($photoKey) . "' style='width:140px;'>";
                                 } else {
                                     $photoMime = str_starts_with($fileTemp, "\x89PNG") ? 'image/png' : (str_starts_with($fileTemp, 'GIF8') ? 'image/gif' : 'image/jpeg');
@@ -773,7 +774,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full', ?Mpdf $m
                                 <td><?php echo text($SCOSVA); ?></td>
                             </tr>
                         <?php }
-                        if (trim((string)$ODVA_1) !== '' || trim((string)$OSVA_1) !== '') { ?>
+                        if (trim(EyeFormData::text($ODVA_1)) !== '' || trim(EyeFormData::text($OSVA_1)) !== '') { ?>
                                 <tr>
                                     <td><?php echo xlt('cc{{with correction}}'); ?></td>
                                     <td><?php echo text($ODVA_1); ?></td>
@@ -974,32 +975,32 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full', ?Mpdf $m
                         </tr>
                         <tr>
                             <td style="border-right:1pt solid black;border-bottom:1pt solid black;text-align:center;">
-                                <?php echo $ODVF['1']; ?>
+                                <?php echo text($ODVF['1']); ?>
                             </td>
                             <td style="border-left:1pt solid black;border-bottom:1pt solid black;text-align:center;">
-                                <?php echo $ODVF['2']; ?>
+                                <?php echo text($ODVF['2']); ?>
                             </td>
                             <td></td>
                             <td style="border-right:1pt solid black;border-bottom:1pt solid black;text-align:center;">
-                                <?php echo $OSVF['1']; ?>
+                                <?php echo text($OSVF['1']); ?>
                             </td>
                             <td style="border-left:1pt solid black;border-bottom:1pt solid black;text-align:center;">
-                                <?php echo $OSVF['2']; ?>
+                                <?php echo text($OSVF['2']); ?>
                             </td>
                         </tr>
                         <tr>
                             <td style="border-right:1pt solid black;border-top:1pt solid black;text-align:center;">
-                                <?php echo $ODVF['3']; ?>
+                                <?php echo text($ODVF['3']); ?>
                             </td>
                             <td style="border-left:1pt solid black;border-top:1pt solid black;text-align:center;">
-                                <?php echo $ODVF['4']; ?>
+                                <?php echo text($ODVF['4']); ?>
                             </td>
                             <td></td>
                             <td style="border-right:1pt solid black;border-top:1pt solid black;text-align:center;">
-                                <?php echo $OSVF['3']; ?>
+                                <?php echo text($OSVF['3']); ?>
                             </td>
                             <td style="border-left:1pt solid black;border-top:1pt solid black;text-align:center;">
-                                <?php echo $OSVF['4']; ?>
+                                <?php echo text($OSVF['4']); ?>
                             </td>
                         </tr>
                     </table>
@@ -1132,11 +1133,11 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full', ?Mpdf $m
         </table>
         <?php
 
-        $hasDimPupils = trim((string)($DIMODPUPILSIZE1 ?? '')) !== ''
-            || trim((string)($DIMODPUPILSIZE2 ?? '')) !== ''
-            || trim((string)($DIMOSPUPILSIZE1 ?? '')) !== ''
-            || trim((string)($DIMOSPUPILSIZE2 ?? '')) !== ''
-            || trim((string)($PUPIL_COMMENTS ?? '')) !== '';
+        $hasDimPupils = trim(EyeFormData::text($DIMODPUPILSIZE1 ?? '')) !== ''
+            || trim(EyeFormData::text($DIMODPUPILSIZE2 ?? '')) !== ''
+            || trim(EyeFormData::text($DIMOSPUPILSIZE1 ?? '')) !== ''
+            || trim(EyeFormData::text($DIMOSPUPILSIZE2 ?? '')) !== ''
+            || trim(EyeFormData::text($PUPIL_COMMENTS ?? '')) !== '';
         if ($hasDimPupils || $AMSLEROD || $AMSLEROS) { ?>
             <!-- start of slide down pupils_panel -->
             <br/>
@@ -1549,7 +1550,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full', ?Mpdf $m
     <?php
     $hasExternalExam = false;
     foreach ([$RBROW, $LBROW, $RUL, $LUL, $RLL, $LLL, $RMCT, $LMCT, $RADNEXA, $LADNEXA, $EXT_COMMENTS] as $externalValue) {
-        if (trim((string) ($externalValue ?? '')) !== '') {
+        if (trim(EyeFormData::text($externalValue ?? '')) !== '') {
             $hasExternalExam = true;
             break;
         }
@@ -1781,7 +1782,15 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full', ?Mpdf $m
         $additionalSection = null;
         $additionalEyeFields = ['RLF', 'LLF', 'RMRD', 'LMRD', 'RVFISSURE', 'LVFISSURE', 'RCAROTID', 'LCAROTID', 'RTEMPART', 'LTEMPART', 'RCNV', 'LCNV', 'RCNVII', 'LCNVII', 'ODCOLOR', 'OSCOLOR', 'ODREDDESAT', 'OSREDDESAT', 'ODCOINS', 'OSCOINS', 'ODNPA', 'OSNPA', 'HERTELBASE'];
         $additionalOtherFields = ['NPA', 'NPC', 'STEREOPSIS', 'STEREO_FLY', 'STEREO_ANIMALS', 'STEREO_CIRCLES', 'STEREO_FIXATION_PREF', 'DACCDIST', 'DACCNEAR', 'CACCDIST', 'CACCNEAR', 'VERTFUSAMPS'];
-        $hasAdditionalValues = static fn(array $fields): bool => array_filter($fields, static fn(string $field): bool => trim(EyeFormData::text($reportRow[$field] ?? '')) !== '') !== [];
+        $hasAdditionalValues = static function (array $fields) use ($reportRow): bool {
+            foreach ($fields as $field) {
+                $key = EyeFormData::text($field);
+                if ($key !== '' && trim(EyeFormData::text($reportRow[$key] ?? '')) !== '') {
+                    return true;
+                }
+            }
+            return false;
+        };
         if ($hasAdditionalValues($additionalEyeFields) || $hasAdditionalValues($additionalOtherFields)) {
             ?>
                 <?php
@@ -2468,7 +2477,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full', ?Mpdf $m
                     if ($PDF_OUTPUT && $reportPdf instanceof Mpdf) {
                         try {
                             $rxBytes = (new Document($rxDocId))->get_data();
-                        } catch (\Throwable) {
+                        } catch (\BadMethodCallException | \RuntimeException) {
                             $rxBytes = '';
                         }
                         if (is_string($rxBytes) && $rxBytes !== '') {
@@ -2488,7 +2497,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full', ?Mpdf $m
                             }
                             if (function_exists('eye_mag_append_handout_pages') && !eye_mag_append_handout_pages($reportPdf, $rxBytes)) {
                                 $reportPdf->AddPage();
-                                $reportPdf->WriteHTML('<p>' . xlt('The dispensed Rx PDF could not be rendered as pages. Its original is included as an attachment.') . '</p><p>' . text($rxDoc['name'] ?? '') . '</p>');
+                                $reportPdf->WriteHTML('<p>' . xlt('The dispensed Rx PDF could not be rendered as pages. Its original is included as an attachment.') . '</p><p>' . text(EyeFormData::text($rxDoc['name'] ?? '')) . '</p>');
                             }
                         }
                     }
@@ -2552,7 +2561,7 @@ function display_draw_image($zone, $encounter, $pid): void
             echo '<td>' . xlt('Note') . ' #' . EyeFormData::text($note->get_id()) . '</td>';
             echo '</tr>';
             echo '<tr>';
-            echo '<td>' . xlt('Date') . ': ' . text(oeFormatShortDate($note->get_date())) . '</td>';
+            echo '<td>' . xlt('Date') . ': ' . text(EyeFormData::text(oeFormatShortDate($note->get_date()))) . '</td>';
             echo '</tr>';
             echo '<tr>';
             echo '<td>' . text($note->get_note()) . '<br /><br /></td>';

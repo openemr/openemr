@@ -240,7 +240,7 @@ $materialsRow = QueryUtils::querySingleRow(
 $materialsToPrint = $materialsRow['content'] ?? '';
 $materialsTextIncluded = EyeFormData::integer($materialsRow['include_text'] ?? 0) === 1;
 $materialsHandoutIds = eye_mag_material_ids($materialsRow ?: []);
-$materialsReportDocuments = eye_mag_report_documents($pid, $encounter);
+$materialsReportDocuments = eye_mag_report_documents(EyeFormData::integer($pid), EyeFormData::integer($encounter));
 $materialsHandouts = [];
 $materialsHandoutResult = QueryUtils::sqlStatementThrowException(
     "SELECT DISTINCT d.id, d.name, d.url, d.foreign_id
@@ -1974,23 +1974,22 @@ try {
         if (!isset($map[$rt])) { continue; }
         foreach ($map[$rt] as $dk => $sk) {
             $dv = trim((string)($dr[$dk] ?? ''));
-            $sv = trim((string)($$sk ?? ''));
+            $sv = trim(EyeFormData::text($$sk ?? ''));
             if ($dv !== $sv) { $refractionAdjusted = true; break; }
         }
         $pdField = $rt . 'BPDD';
-        $pdSource = '';
-        if (isset($$pdField) && trim((string)($$pdField)) !== '') {
-            $pdSource = $$pdField;
-        } elseif (isset($clinicalBPDD) && trim((string)$clinicalBPDD) !== '') {
-            $pdSource = $clinicalBPDD;
-        } elseif (isset($BPDD)) {
-            $pdSource = $BPDD;
+        $pdSource = EyeFormData::text($$pdField ?? '');
+        if ($pdSource === '') {
+            $pdSource = EyeFormData::text($clinicalBPDD);
         }
-        $dispPd = trim((string)($dr['BPDD'] ?? ''));
-        $srcPd = trim((string)$pdSource);
+        if ($pdSource === '' && isset($BPDD)) {
+            $pdSource = EyeFormData::text($BPDD);
+        }
+        $dispPd = trim(EyeFormData::text($dr['BPDD'] ?? ''));
+        $srcPd = trim($pdSource);
         if ($dispPd !== $srcPd) { $pdAdjusted = true; }
     }
-} catch (\Throwable $e) { /* ignore */ }
+} catch (\RuntimeException) { /* ignore */ }
 $adjustedLabel = '';
 if ($refractionAdjusted && $pdAdjusted) {
     $adjustedLabel = xlt('Refraction and PD were adjusted');
@@ -2088,19 +2087,19 @@ if ($adjustedLabel !== '') {
                                     ?>
                                   <select id="CTLMANUFACTUREROD" name="CTLMANUFACTUREROD" tabindex="10230">
                                     <option></option>
-                                    <?php echo $CTLMANUFACTURER_list_OD ?? ''; ?>
+                                    <?php echo $CTLMANUFACTURER_list_OD; ?>
                                   </select>
                                 </td>
                                 <td>
                                   <select id="CTLSUPPLIEROD" name="CTLSUPPLIEROD" tabindex="10231">
                                     <option></option>
-                                    <?php echo $CTLSUPPLIER_list_OD ?? ''; ?>
+                                    <?php echo $CTLSUPPLIER_list_OD; ?>
                                   </select>
                                 </td>
                                 <td>
                                   <select id="CTLBRANDOD" name="CTLBRANDOD" tabindex="10232">
                                     <option></option>
-                                    <?php echo $CTLBRAND_list_OD ?? ''; ?>
+                                    <?php echo $CTLBRAND_list_OD; ?>
                                   </select>
                                 </td>
                               </tr>
@@ -2109,19 +2108,19 @@ if ($adjustedLabel !== '') {
                                 <td>
                                   <select id="CTLMANUFACTUREROS" name="CTLMANUFACTUREROS" tabindex="10233">
                                     <option></option>
-                                    <?php echo $CTLMANUFACTURER_list_OS ?? ''; ?>
+                                    <?php echo $CTLMANUFACTURER_list_OS; ?>
                                   </select>
                                 </td>
                                 <td>
                                   <select id="CTLSUPPLIEROS" name="CTLSUPPLIEROS" tabindex="10234">
                                     <option></option>
-                                    <?php echo $CTLSUPPLIER_list_OS ?? ''; ?>
+                                    <?php echo $CTLSUPPLIER_list_OS; ?>
                                   </select>
                                 </td>
                                 <td>
                                   <select id="CTLBRANDOS" name="CTLBRANDOS" tabindex="10235">
                                     <option></option>
-                                    <?php echo $CTLBRAND_list_OS ?? ''; ?>
+                                    <?php echo $CTLBRAND_list_OS; ?>
                                   </select>
                                 </td>
                               </tr>
@@ -4305,7 +4304,7 @@ if ($adjustedLabel !== '') {
                                                                    */
                                                                 echo '<td class="' . $class1 . ' ">';
                                                                 echo "<input type='checkbox' class='TESTS indent20' id='TEST_$counter' data-codetext='" . attr($codetext) . "' data-title='" . attr($codetext) . "' name='TEST[]' $checked value='" . attr($row['codes']) . "'> ";
-                                                                $label = text(substr((string) $row['title'], 0, 30));
+                                                                $label = text(substr(EyeFormData::text($row['title']), 0, 30));
                                                                 echo "<label for='TEST_$counter' class='input-helper input-helper--checkbox'>";
                                                                 echo $label . "</label>";
                                                                 echo '<div id="TEST_' . $counter . '_justmods" class="' . $class2 . ' indent20" style="margin-bottom: 5px;">' . xlt('Modifier(s)') . ': <input type="text" style="width:100px;" id="TEST_' . $counter . '_modifier" value="' . attr($row['modifier'] ?? '') . '">';
@@ -4438,7 +4437,7 @@ if ($adjustedLabel !== '') {
                                                     }
                                                     // <!-- <i title="Build your plan." class="fa fa-mail-forward fa-flip-horizontal" id="make_blank_PLAN" name="make_blank_PLAN"></i>-->
                                                     echo "<input type='checkbox' id='PLAN$counter' name='PLAN[]' $checked value='" . attr($row['title']) . "'> ";
-                                                    $label = text(substr((string) $row['title'], 0, 30));
+                                                    $label = text(substr(EyeFormData::text($row['title']), 0, 30));
                                                     echo "<label for='PLAN$counter' class='input-helper input-helper--checkbox' title='" . attr($row['notes']) . "'>";
                                                     echo $label . "</label><br />";
                                                     $count++;
@@ -4599,7 +4598,7 @@ if ($adjustedLabel !== '') {
                                                         if ($FAX_REF['ID'] ?? '') { //it is here already, make them print and manually fax it.  Show icon ?>
                                                              <span id='ref_fax'><?php echo text($ref_data['fax']); ?></span>
                                                              <span id='ref_fax_info'>
-                                                                 <a onclick="openNewForm('<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/controller.php?document&view&patient_id=<?php echo attr($pid); ?>&doc_id=<?php echo attr($FAX_REF['DOC_ID']); ?>', 'Refer: Fax Report');"
+                                                                 <a onclick="openNewForm('<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/controller.php?document&view&patient_id=<?php echo attr(EyeFormData::text($pid)); ?>&doc_id=<?php echo attr(EyeFormData::text($FAX_REF['DOC_ID'])); ?>', 'Refer: Fax Report');"
                                                                     href='JavaScript:void(0);'
                                                                     title='<?php echo xla('View the Summary Report sent via Fax Server on') . "\t " . attr($FAX_REF['COMPLETED_DATE']); ?>'>
                                                                   <i class='far fa-file-pdf fa-fw'></i></a>
@@ -4707,9 +4706,9 @@ if ($adjustedLabel !== '') {
                                               </td>
                                           </tr>
                                           <tr><td>&nbsp;</td></tr>
-                                          <tr><td class="top bold"><?php echo xlt('Insurance'); ?>:</td><td><?php echo text($ins_coA); ?></td></tr>
+                                          <tr><td class="top bold"><?php echo xlt('Insurance'); ?>:</td><td><?php echo text(EyeFormData::text($ins_coA)); ?></td></tr>
                                             <?php if ((EyeFormData::text($ins_coB ?? '') !== '')) { ?>
-                                          <tr><td class="top bold"><?php echo xlt('Secondary'); ?>:</td><td><?php echo text($ins_coB); ?></td></tr>
+                                          <tr><td class="top bold"><?php echo xlt('Secondary'); ?>:</td><td><?php echo text(EyeFormData::text($ins_coB)); ?></td></tr>
                                             <?php } ?>
                                           <tr><td class="top bold"><?php echo xlt('Pharmacy'); ?>:</td>
                                                 <?php
@@ -4739,7 +4738,7 @@ if ($adjustedLabel !== '') {
                                           <textarea name="MATERIALS_TO_PRINT" id="MATERIALS_TO_PRINT"
                                               class="form-control form-control-sm" rows="3"
                                               placeholder="<?php echo xla('Enter text or use a Phrase to populate'); ?>"
-                                              style="box-sizing:border-box;width:100%;"><?php echo text($materialsToPrint); ?></textarea>
+                                              style="box-sizing:border-box;width:100%;"><?php echo text(EyeFormData::text($materialsToPrint)); ?></textarea>
                                           <input type="hidden" name="MATERIALS_TEXT_INCLUDED" id="MATERIALS_TEXT_INCLUDED" value="<?php echo $materialsTextIncluded ? '1' : '0'; ?>">
                                           <div class="d-flex align-items-center justify-content-between mt-2 mb-1">
                                               <label class="bold mb-0" for="MATERIALS_HANDOUT_PICKER"><?php echo xlt('PDF Handouts'); ?>:</label>
@@ -4807,7 +4806,7 @@ if ($adjustedLabel !== '') {
                                               <?php foreach ($materialsReportDocuments as $document) {
                                                     if (EyeFormData::integer($document['encounter_id'] ?? 0) !== $encounter) {
                                                         continue; } ?>
-                                                  <div><?php echo text($document['name'] ?? ''); ?></div>
+                                                  <div><?php echo text(EyeFormData::text($document['name'] ?? '')); ?></div>
                                               <?php } ?>
                                           </div>
                                           <?php if (($materialsHandouts === [])) { ?>
@@ -5111,7 +5110,7 @@ if ($adjustedLabel !== '') {
     </script>
     <?php require __DIR__ . '/php/neuro_pattern_strings.php'; ?>
     <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/neuro_patterns.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>&amp;overaction=1"></script>
-    <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/eye_base.php?enc=<?php echo attr($encounter); ?>&providerID=<?php echo attr($provider_id); ?>&v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>&amp;feedback=16"></script>
+    <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/eye_base.php?enc=<?php echo attr(EyeFormData::text($encounter)); ?>&providerID=<?php echo attr($provider_id); ?>&v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>&amp;feedback=16"></script>
     <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/visual_acuity_history.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
     <script>
       window.eyeMagDocumentNotesStrings = {

@@ -836,7 +836,7 @@ function eye_mag_materials_for_report(int $formId, int $pid): PatientMaterials
                     $data = $bytes;
                 } elseif (is_string($bytes)) {
                     $image = @getimagesizefromstring($bytes);
-                    $detected = is_array($image) ? EyeFormData::text($image['mime'] ?? '') : '';
+                    $detected = is_array($image) ? EyeFormData::text($image['mime']) : '';
                     if (in_array($detected, ['image/jpeg', 'image/png', 'image/gif'], true)) {
                         $mime = $detected;
                         $data = $bytes;
@@ -960,7 +960,7 @@ function eye_mag_append_report_materials(Mpdf $pdf, int $formId, int $pid): void
         $scale = min(180 / $size[0], 235 / $size[1]);
         $width = max(1, round($size[0] * $scale, 2));
         $imageKey = 'eye_report_document_' . $pid . '_' . $formId . '_' . $document->documentId;
-        $pdf->imageVars[$imageKey] = $document->data;
+        $pdf->imageVars = array_merge(is_array($pdf->imageVars) ? $pdf->imageVars : [], [$imageKey => $document->data]);
         $pdf->AddPage();
         $pdf->WriteHTML('<h2>' . text($document->name) . '</h2><div style="text-align:center;">'
             . '<img src="var:' . attr($imageKey) . '" style="width:' . $width . 'mm;height:auto;" /></div>');

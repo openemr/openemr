@@ -16,6 +16,7 @@
 
 require_once(__DIR__ . "/../../globals.php");
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
@@ -127,7 +128,7 @@ foreach ([['ODMPDD','OSMPDD'],['ODMPDN','OSMPDN'],['ODPDMeasured','OSPDMeasured'
 }
 $pdCandidates = array_values(array_unique($pdCandidates));
 $pdHighestRecorded = count($pdCandidates) > 1;
-if (!empty($pdCandidates)) {
+if ($pdCandidates !== []) {
     $bestPd = max($pdCandidates);
     $data['BPDD'] = rtrim(rtrim(number_format($bestPd, 2, '.', ''), '0'), '.');
 }
@@ -192,14 +193,14 @@ foreach (CurrentRequest::get()->request->all() as $pKey => $pVal) {
         }
     }
 }
-if (!empty($postedTreatPicked)) {
+if ($postedTreatPicked !== []) {
     $LENS_TREATMENTS = implode('|', $postedTreatPicked);
 } elseif (CurrentRequest::get()->request->has('LENS_TREATMENTS') || CurrentRequest::get()->request->get('save_pdf')) {
     // Hidden LENS_TREATMENTS is always posted; if no checkboxes selected, clear.
     $postedTreatments = CurrentRequest::get()->request->get('LENS_TREATMENTS', null);
     if (is_string($postedTreatments)) {
         $LENS_TREATMENTS = trim($postedTreatments);
-    } elseif (empty($postedTreatPicked)) {
+    } elseif ($postedTreatPicked === []) {
         // save_pdf with no selected treatment checkboxes means none selected.
         $hasTreatField = false;
         foreach (array_keys(CurrentRequest::get()->request->all()) as $k) {
@@ -208,7 +209,7 @@ if (!empty($postedTreatPicked)) {
         if ($hasTreatField) { $LENS_TREATMENTS = ''; }
     }
 }
-$hasPostedLensTreatments = !empty($postedTreatPicked) || CurrentRequest::get()->request->has('LENS_TREATMENTS');
+$hasPostedLensTreatments = $postedTreatPicked !== [] || CurrentRequest::get()->request->has('LENS_TREATMENTS');
 // Pull PD values from Wear Rx rows so non-Wear dispense (MR/CR/AR/CTL etc.)
 // can use the highest recorded PD, including Wear-only PDs.
 $wearPdRows = QueryUtils::fetchRecords(
@@ -217,17 +218,17 @@ $wearPdRows = QueryUtils::fetchRecords(
 );
 foreach ($wearPdRows as $wearPdRow) {
     foreach (['BPDD','BPDN','ODMPDD','OSMPDD','ODMPDN','OSMPDN'] as $pdKey) {
-        $v = trim((string)($wearPdRow[$pdKey] ?? ''));
+        $v = trim(EyeFormData::text($wearPdRow[$pdKey] ?? ''));
         if ($v !== '' && is_numeric($v)) { $pdCandidates[] = (float)$v; }
     }
     foreach ([['ODMPDD','OSMPDD'],['ODMPDN','OSMPDN']] as $pair) {
-        $a = trim((string)($wearPdRow[$pair[0]] ?? '')); $b = trim((string)($wearPdRow[$pair[1]] ?? ''));
+        $a = trim(EyeFormData::text($wearPdRow[$pair[0]] ?? '')); $b = trim(EyeFormData::text($wearPdRow[$pair[1]] ?? ''));
         if ($a !== '' && $b !== '' && is_numeric($a) && is_numeric($b)) { $pdCandidates[] = (float)$a + (float)$b; }
     }
 }
 $pdCandidates = array_values(array_unique($pdCandidates));
 $pdHighestRecorded = count($pdCandidates) > 1;
-if (!empty($pdCandidates)) {
+if ($pdCandidates !== []) {
     $bestPd = max($pdCandidates);
     $data['BPDD'] = rtrim(rtrim(number_format($bestPd, 2, '.', ''), '0'), '.');
     $BPDD = $data['BPDD'];
@@ -240,11 +241,10 @@ if (!empty($pdCandidates)) {
         $ODMPDD = $ODPDMeasured;
         $OSMPDD = $OSPDMeasured;
     }
-    $BPDD = trim(EyeFormData::text($data['BPDD'] ?? $BPDD ?? ''));
-if ($BPDD === '' && is_numeric($ODMPDD) && is_numeric($OSMPDD)) {
-    $BPDD = rtrim(rtrim(number_format(EyeFormData::number($ODMPDD) + EyeFormData::number($OSMPDD), 2, '.', ''), '0'), '.');
+    $BPDD = trim(EyeFormData::text($data['BPDD']));
+if ($BPDD === '' && is_numeric($data['ODMPDD'] ?? null) && is_numeric($data['OSMPDD'] ?? null)) {
+    $BPDD = rtrim(rtrim(number_format(EyeFormData::number($data['ODMPDD']) + EyeFormData::number($data['OSMPDD']), 2, '.', ''), '0'), '.');
 }
-$pdHighestRecorded = $pdHighestRecorded ?? (count($pdCandidates ?? []) > 1);
 
     // Mutation branches below (mode=update/remove, RXTYPE=..., dispensed=1)
     // do not send an encounter, so the querySingleRow above returns [] and
@@ -369,6 +369,8 @@ $OSMIDADD = '';
 $OSBC = '';
 $OSDIAM = '';
 $OSVA = '';
+$ODMPDD = '';
+$OSMPDD = '';
 $COMMENTS = '';
 $CTLBRANDOD = '';
 $CTLBRANDOS = '';
@@ -376,6 +378,7 @@ $CTLMANUFACTUREROD = '';
 $CTLMANUFACTUREROS = '';
 $CTLSUPPLIEROD = '';
 $CTLSUPPLIEROS = '';
+$rxTypeLabel = '';
 $insert_this_id = null;
 // The print/save-PDF pass renders a plain-text copy of the lens options below;
 // the interactive dialog keeps its editable selects and checkboxes.
@@ -469,16 +472,16 @@ if ($refType !== null) {
                 if ($n < 0) { return '-' . $s; }
                 return '0.00';
             };
-            $orAdd = static function ($base, $delta) use ($round025, $fmtVal): ?string {
-                $b = trim((string)($base ?? ''));
-                $d = trim((string)($delta ?? ''));
+            $orAdd = static function ($base, $delta) use ($fmtVal): ?string {
+                $b = trim(EyeFormData::text($base));
+                $d = trim(EyeFormData::text($delta));
                 if ($d === '' || !is_numeric($d)) { return $b === '' ? null : $b; }
                 $bv = ($b === '' || !is_numeric($b)) ? 0.0 : (float)$b;
                 return $fmtVal($bv + (float)$d);
             };
             $orParsePrism = static function ($v): array {
                 $h = 0.0; $vt = 0.0; $has = false;
-                $s = strtoupper(trim((string)($v ?? '')));
+                $s = strtoupper(trim(EyeFormData::text($v)));
                 if ($s === '') { return ['h' => 0.0, 'v' => 0.0, 'has' => false]; }
                 if (preg_match_all('/([+-]?\d+(?:\.\d+)?)\s*(BI|BO|BU|BD)/', $s, $m, PREG_SET_ORDER)) {
                     foreach ($m as $p) {
@@ -498,13 +501,13 @@ if ($refType !== null) {
             $orFmtPrismAmt = static function (float $n): string {
                 $a = round(abs($n) * 100) / 100;
                 $out = number_format($a, 2, '.', '');
-                $out = preg_replace('/\.00$/', '', $out);
-                $out = preg_replace('/(\.\d)0$/', '$1', $out);
-                return $out ?? (string)$a;
+                $out = (string) preg_replace('/\.00$/', '', $out);
+                $out = (string) preg_replace('/(\.\d)0$/', '$1', $out);
+                return $out;
             };
             $orAddPrism = static function ($base, $delta) use ($orParsePrism, $orFmtPrismAmt): string {
                 $d = $orParsePrism($delta);
-                $b = trim((string)($base ?? ''));
+                $b = trim(EyeFormData::text($base));
                 if (!$d['has']) { return $b; }
                 $bp = $orParsePrism($b);
                 $h = $bp['h'] + $d['h'];
@@ -515,11 +518,12 @@ if ($refType !== null) {
                 return implode(' ', $parts);
             };
             $orSphCyl = static function ($sph, $cyl, $axis, $dSph, $dCyl, $dAxis) use ($round025): array {
-                $sphRaw = trim((string)($sph ?? ''));
-                $cylRaw = trim((string)($cyl ?? ''));
-                $dSphRaw = trim((string)($dSph ?? ''));
-                $dCylRaw = trim((string)($dCyl ?? ''));
-                $dAxisRaw = trim((string)($dAxis ?? ''));
+                $sphRaw = trim(EyeFormData::text($sph));
+                $cylRaw = trim(EyeFormData::text($cyl));
+                $dSphRaw = trim(EyeFormData::text($dSph));
+                $dCylRaw = trim(EyeFormData::text($dCyl));
+                $dAxisRaw = trim(EyeFormData::text($dAxis));
+                $axisRaw = trim(EyeFormData::text($axis));
                 if ($sphRaw === '' && $cylRaw === '' && $dSphRaw === '' && $dCylRaw === '' && $dAxisRaw === '') {
                     return ['', '', '', false];
                 }
@@ -531,7 +535,7 @@ if ($refType !== null) {
                 }
                 $sph = is_numeric($sphRaw) ? (float)$sphRaw : 0.0;
                 $cyl = is_numeric($cylRaw) ? (float)$cylRaw : 0.0;
-                $axis = is_numeric($axis) ? (float)$axis : 0.0;
+                $axis = is_numeric($axisRaw) ? (float)$axisRaw : 0.0;
                 // A blank OR sphere means no sphere delta; cylinder/axis-only
                 // over-refractions still process against the wear values.
                 $dSph = ($dSphRaw === '') ? 0.0 : (float)$dSphRaw;
@@ -634,10 +638,10 @@ if ($refType !== null) {
             $orOdPrism = trim((string)($wearing['ORODPRISM'] ?? ''));
             $orOsPrism = trim((string)($wearing['OROSPRISM'] ?? ''));
             if ($orOdHas && $orOdPrism !== '') {
-                $ODPRISM = $orAddPrism($ODPRISM ?? '', $orOdPrism);
+                $ODPRISM = $orAddPrism($ODPRISM, $orOdPrism);
             }
             if ($orOsHas && $orOsPrism !== '') {
-                $OSPRISM = $orAddPrism($OSPRISM ?? '', $orOsPrism);
+                $OSPRISM = $orAddPrism($OSPRISM, $orOsPrism);
             }
         }
         $ODMPDD = $wearing['ODMPDD'] ?? '';
@@ -652,12 +656,12 @@ if ($refType !== null) {
             if ($v !== '' && is_numeric($v)) { $pdCandidates[] = (float)$v; }
         }
         foreach ([['ODMPDD','OSMPDD'],['ODMPDN','OSMPDN']] as $pair) {
-            $a = trim((string)($wearing[$pair[0]] ?? '')); $b = trim((string)($wearing[$pair[1]] ?? ''));
+            $a = trim(EyeFormData::text($wearing[$pair[0]] ?? '')); $b = trim(EyeFormData::text($wearing[$pair[1]] ?? ''));
             if ($a !== '' && $b !== '' && is_numeric($a) && is_numeric($b)) { $pdCandidates[] = (float)$a + (float)$b; }
         }
         $pdCandidates = array_values(array_unique($pdCandidates));
         $pdHighestRecorded = count($pdCandidates) > 1;
-        if (!empty($pdCandidates)) {
+        if ($pdCandidates !== []) {
             $bestPd = max($pdCandidates);
             $BPDD = rtrim(rtrim(number_format($bestPd, 2, '.', ''), '0'), '.');
             $data['BPDD'] = $BPDD;
@@ -1156,8 +1160,8 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
                                                         <td colspan="5" class="text-left align-middle align-middle align-top" style="padding-left:10px;">
                                                             <?php echo text(getListItemTitle('CTLBrand', $row['CTLBRANDOD'] ?? null)); ?>
                                                             <?php
-                                                            if ((bool) ($row['CTLMANUFACTUREROD'] ?? null)) {
-                                                                echo "(" . text(getListItemTitle('CTLManufacturer', $row['CTLMANUFACTUREROD'] ?? null)) . ")";
+                                                            if (isset($row['CTLMANUFACTUREROD']) && (bool) $row['CTLMANUFACTUREROD']) {
+                                                                echo "(" . text(getListItemTitle('CTLManufacturer', $row['CTLMANUFACTUREROD'])) . ")";
                                                             } ?>
                                                             <br />
                                                             <?php echo text($row['CTLODQUANTITY']); ?><br />
@@ -1210,8 +1214,8 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
                                                             <?php echo xlt('Supplier'); ?>: </td>
                                                         <td colspan="5" class="text-left align-middle align-top" style="padding-left:10px;"><?php echo text(getListItemTitle('CTLBrand', $row['CTLBRANDOS'] ?? null)); ?>
                                                             <?php
-                                                            if ((bool) ($row['CTLMANUFACTUREROS'] ?? null)) {
-                                                                echo "(" . text(getListItemTitle('CTLManufacturer', $row['CTLMANUFACTUREROS'] ?? null)) . ")";
+                                                            if (isset($row['CTLMANUFACTUREROS']) && (bool) $row['CTLMANUFACTUREROS']) {
+                                                                echo "(" . text(getListItemTitle('CTLManufacturer', $row['CTLMANUFACTUREROS'])) . ")";
                                                             } ?>
                                                             <br />
                                                             <?php echo text($row['CTLOSQUANTITY']); ?><br />
@@ -1519,9 +1523,9 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
             var rxPdfTitle = (function () {
                 var d = new Date();
                 function pad(n) { return String(n).padStart(2, '0'); }
-                var ptName = <?php echo js_escape(preg_replace('/[^A-Za-z0-9_-]+/', '_', trim((string)($pat_data['fname'] ?? '') . '_' . (string)($pat_data['lname'] ?? '')))); ?>;
-                var ptId = <?php echo js_escape(preg_replace('/[^A-Za-z0-9_-]+/', '_', (string)($pat_data['pubpid'] ?? $pid))); ?>;
-                var ref = <?php echo js_escape(preg_replace('/[^A-Za-z0-9_-]+/', '_', (string)($REFTYPE ?? 'Rx'))); ?>;
+                var ptName = <?php echo js_escape((string) preg_replace('/[^A-Za-z0-9_-]+/', '_', trim(EyeFormData::text($pat_data['fname'] ?? '') . '_' . EyeFormData::text($pat_data['lname'] ?? '')))); ?>;
+                var ptId = <?php echo js_escape((string) preg_replace('/[^A-Za-z0-9_-]+/', '_', EyeFormData::text($pat_data['pubpid'] ?? $pid))); ?>;
+                var ref = <?php echo js_escape((string) preg_replace('/[^A-Za-z0-9_-]+/', '_', EyeFormData::text($REFTYPE))); ?>;
                 var base = 'Glasses_Rx_' + (ptName ? ptName + '_' : '') + ptId + '_' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '_' + ref;
                 return base;
             })();
@@ -1775,13 +1779,13 @@ if ($refType?->isContactLens()) {
                                         <div class="dispense-pd-values">
                                             <input type="text" class="dispense-pd-input" id="BPDD" name="BPDD" required
                                                    value="<?php echo attr($BPDD); ?>" onchange="submit_form();">
-                                            <?php if (!empty($pdHighestRecorded)) { ?>
+                                            <?php if ($pdHighestRecorded) { ?>
                                                 <span style="color:red;font-size:0.85em;margin-left:6px;">* <?php echo xlt('highest recorded'); ?></span>
                                             <?php } ?>
                                         </div>
                                     </td>
                                 </tr>
-                                <?php $orAxisChangeOD = $orAxisChangeOD ?? false; $orAxisChangeOS = $orAxisChangeOS ?? false; if ($orAxisChangeOD || $orAxisChangeOS) { ?>
+                                <?php if ($orAxisChangeOD || $orAxisChangeOS) { ?>
                                 <tr class="no-print">
                                     <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>" style="color:red;font-weight:bold;">
                                         <span style="color:red;font-weight:bold;">*</span> <?php echo xlt('Values recalculated based on cylinder/axis changes. Confirm before printing.'); ?>
@@ -1862,12 +1866,12 @@ if ($refType?->isContactLens()) {
                                         continue;
                                     }
                                     $treatPrint = true;
-                                    $treatTitle = getListItemTitle('Eye_Lens_Treatments', $treatOne);
-                                    $treatTitles[] = ($treatTitle !== '' && $treatTitle !== null) ? $treatTitle : $treatOne;
+                                    $treatTitle = EyeFormData::text(getListItemTitle('Eye_Lens_Treatments', $treatOne));
+                                    $treatTitles[] = $treatTitle !== '' ? $treatTitle : $treatOne;
                                 }
-                                $matTitle = getListItemTitle('Eye_Lens_Material', $LENS_MATERIAL);
-                                if ($matTitle === '' || $matTitle === null) {
-                                    $matTitle = $LENS_MATERIAL;
+                                $matTitle = EyeFormData::text(getListItemTitle('Eye_Lens_Material', EyeFormData::text($LENS_MATERIAL)));
+                                if ($matTitle === '') {
+                                    $matTitle = EyeFormData::text($LENS_MATERIAL);
                                 }
                                 ?>
                                 <?php if ($isPdfRequest) { ?>
@@ -2282,29 +2286,35 @@ if ($refType?->isContactLens()) {
 </html>
 
 <?php
-    $content = ob_get_clean();
+    $content = (string) ob_get_clean();
 
     $savePdf = CurrentRequest::get()->request->get('save_pdf', CurrentRequest::get()->query->get('save_pdf')) ?? '';
     if ($savePdf === '1' || $savePdf === 1 || $savePdf === true) {
         header('Content-Type: application/json');
         try {
-            $config_mpdf = Config_Mpdf::getConfigMpdf();
-            $pdf = new Mpdf($config_mpdf);
-            if ($session->get('language_direction') === 'rtl') {
-                $pdf->SetDirectionality('rtl');
+            try {
+                $config_mpdf = Config_Mpdf::getConfigMpdf();
+                $pdf = new Mpdf($config_mpdf);
+                if ($session->get('language_direction') === 'rtl') {
+                    $pdf->SetDirectionality('rtl');
+                }
+                $pdf->WriteHTML($content);
+                $pdfBytes = EyeFormData::text($pdf->Output('', 'S'));
+            } catch (\Mpdf\MpdfException $e) {
+                // mPDF reports render failures as ErrorException subclasses; re-wrap
+                // them so the ordinary error response below handles the failure.
+                throw new \RuntimeException('Eye Form Rx PDF render failed', 0, $e);
             }
-            $pdf->WriteHTML($content);
-            $pdfBytes = $pdf->Output('', 'S');
 
             $pid = EyeFormData::integer(CurrentRequest::get()->request->get('pid', CurrentRequest::get()->query->get('pid')) ?? $pid);
             $encounter = EyeFormData::integer(CurrentRequest::get()->request->get('encounter', CurrentRequest::get()->query->get('encounter')) ?? $encounter);
             $categoryId = 37; // Glasses Rx - Eye
-            $ptName = trim((string)($pat_data['fname'] ?? '') . '_' . (string)($pat_data['lname'] ?? ''));
-            $ptName = preg_replace('/[^A-Za-z0-9_-]+/', '_', $ptName);
-            $ptName = trim((string)$ptName, '_');
-            $ptId = (string)($pat_data['pubpid'] ?? $pid);
-            $ptId = preg_replace('/[^A-Za-z0-9_-]+/', '_', $ptId);
-            $ref = preg_replace('/[^A-Za-z0-9_-]+/', '_', (string)($REFTYPE ?? 'Rx'));
+            $ptName = trim(EyeFormData::text($pat_data['fname'] ?? '') . '_' . EyeFormData::text($pat_data['lname'] ?? ''));
+            $ptName = (string) preg_replace('/[^A-Za-z0-9_-]+/', '_', $ptName);
+            $ptName = trim($ptName, '_');
+            $ptId = EyeFormData::text($pat_data['pubpid'] ?? $pid);
+            $ptId = (string) preg_replace('/[^A-Za-z0-9_-]+/', '_', $ptId);
+            $ref = (string) preg_replace('/[^A-Za-z0-9_-]+/', '_', EyeFormData::text($REFTYPE));
             $name = date('Y-m-d') . '_' . $ptId . '_' . ($ptName !== '' ? $ptName . '_' : '') . $ref . '.pdf';
 
             $document = new Document();
@@ -2317,8 +2327,8 @@ if ($refType?->isContactLens()) {
             } else {
                 echo json_encode(['success' => true, 'message' => xlt('Glasses Rx saved as PDF.')]);
             }
-        } catch (Throwable $e) {
-            error_log('SpectacleRx PDF save failed: ' . $e->getMessage());
+        } catch (\RuntimeException $e) {
+            ServiceContainer::getLogger()->error('SpectacleRx PDF save failed', ['exception' => $e]);
             echo json_encode(['success' => false, 'error' => xlt('The PDF could not be generated.')]);
         }
         exit;

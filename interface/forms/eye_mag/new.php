@@ -14,10 +14,13 @@
 
 require_once("../../globals.php");
 
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Forms\EyeMag\EyeFormData;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
+$request = CurrentRequest::get();
 
 $form_name = "Eye Exam";
 $table_name = "form_eye_base";
@@ -26,10 +29,10 @@ include_once("../../forms/" . $form_folder . "/php/" . $form_folder . "_function
 formHeader("Form: " . $form_name);
 $returnurl = 'encounter_top.php';
 
-$pid = $_REQUEST['pid'] ?? null;
+$pid = EyeFormData::identifier($request->request->get('pid', $request->query->get('pid')));
 
-if (!$pid) {
-    $pid = $session->get('pid');
+if ($pid === 0) {
+    $pid = EyeFormData::identifier($session->get('pid'));
 } else {
     SessionUtil::setSession('pid', $pid);
 }
@@ -67,12 +70,12 @@ $erow = sqlQuery($query, [$pid, $encounter_date, $form_folder, $encounter]);
 
 if (!empty($erow['form_id']) && ($erow['form_id'] > '0')) {
     formHeader("Redirecting....");
-    formJump('./view_form.php?formname=' . $form_folder . '&id=' . attr($erow['form_id']) . '&pid=' . attr($pid) . '&encounter=' . $encounterAttr);
+    formJump('./view_form.php?formname=' . $form_folder . '&id=' . attr(EyeFormData::text($erow['form_id'])) . '&pid=' . attr(EyeFormData::text($pid)) . '&encounter=' . $encounterAttr);
     formFooter();
     exit;
 } else {
     $id = (!empty($erow2['count'])) ? $erow2['count']++ : null; //erow2['count'] is not defined and formSubmit doesn't use it since we are inserting...
-    $providerid = findProvider(attr($pid), $encounter);
+    $providerid = findProvider(EyeFormData::text($pid), $encounter);
     $newid = formSubmit($table_name, $_POST, $id, $providerid);
     $tables = ['form_eye_hpi','form_eye_ros','form_eye_vitals',
         'form_eye_acuity','form_eye_refraction','form_eye_biometrics',
@@ -93,6 +96,6 @@ if (!empty($erow['form_id']) && ($erow['form_id'] > '0')) {
 }
 
     formHeader("Redirecting....");
-    formJump('./view_form.php?formname=' . $form_folder . '&id=' . attr($newid) . '&pid=' . attr($pid) . '&encounter=' . $encounterAttr);
+    formJump('./view_form.php?formname=' . $form_folder . '&id=' . attr(EyeFormData::text($newid)) . '&pid=' . attr(EyeFormData::text($pid)) . '&encounter=' . $encounterAttr);
     formFooter();
     exit;

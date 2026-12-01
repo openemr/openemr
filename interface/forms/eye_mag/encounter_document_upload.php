@@ -14,6 +14,7 @@ require_once __DIR__ . '/../../globals.php';
 require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/patient.inc.php';
 require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/sanitize.inc.php';
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
@@ -37,7 +38,8 @@ if ($pid <= 0 || $encounter <= 0 || $categoryId <= 0
     AccessDeniedHelper::deny('Not authorized to upload encounter documents');
 }
 $patient = EyeFormData::row(getPatientData($pid, 'squad'));
-if (($patient['squad'] ?? '') !== '' && !AclMain::aclCheckCore('squads', $patient['squad'])) {
+$squad = EyeFormData::text($patient['squad'] ?? '');
+if ($squad !== '' && !AclMain::aclCheckCore('squads', $squad)) {
     AccessDeniedHelper::deny('Not authorized for patient squad');
 }
 $visit = QueryUtils::querySingleRow(
@@ -77,16 +79,21 @@ if ($request->isMethod('POST')) {
         }
         if ($error === '') {
             foreach ($files as $file) {
-                $bytes = file_get_contents($file->getPathname());
-                $name = basename(str_replace('\\', '/', $file->getClientOriginalName()));
-                if (!is_string($bytes) || $bytes === '' || $name === '') {
+                if (!$file instanceof UploadedFile) {
                     $error = xl('One or more files could not be uploaded.');
                     break;
                 }
                 try {
+                    $bytes = $file->getContent();
+                    $name = basename(str_replace('\\', '/', $file->getClientOriginalName()));
+                    $mime = $file->getMimeType();
+                    if ($bytes === '' || $name === '' || $mime === null) {
+                        $error = xl('One or more files could not be uploaded.');
+                        break;
+                    }
                     $document = new Document();
                     $result = $document->createDocument(
-                        (string) $pid, $categoryId, $name, mime_content_type($file->getPathname()), $bytes,
+                        (string) $pid, $categoryId, $name, $mime, $bytes,
                         '', 1, 0, $file->getPathname(), null, null, null, (string) $encounter
                     );
                     if ($result !== '') {
@@ -94,8 +101,8 @@ if ($request->isMethod('POST')) {
                         break;
                     }
                     $uploaded[] = $name;
-                } catch (Throwable $exception) {
-                    error_log('Eye Form encounter document upload failed: ' . get_class($exception));
+                } catch (\RuntimeException | \InvalidArgumentException | \BadMethodCallException $exception) {
+                    ServiceContainer::getLogger()->error('Eye Form encounter document upload failed', ['exception' => $exception]);
                     $error = xl('One or more files could not be uploaded.');
                     break;
                 }
@@ -107,7 +114,7 @@ if ($request->isMethod('POST')) {
 <!doctype html>
 <html><head><?php Header::setupHeader(); ?><title><?php echo xlt('Upload encounter documents'); ?></title></head>
 <body class="body_top"><main class="container-fluid p-3">
-    <h3><?php echo xlt('Upload encounter documents'); ?> — <?php echo text($category['name']); ?></h3>
+    <h3><?php echo xlt('Upload encounter documents'); ?> — <?php echo text(EyeFormData::text($category['name'])); ?></h3>
     <p><?php echo xlt('Files uploaded here are linked to this encounter and included in its Eye Form report.'); ?></p>
     <?php if ($error !== '') {
         ?><p class="text-danger" role="alert"><?php echo text($error); ?></p><?php } ?>

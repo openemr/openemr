@@ -23,6 +23,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Forms\EyeMag\CodeTypeResolver;
 use OpenEMR\Forms\EyeMag\CopyForward;
 use OpenEMR\Forms\EyeMag\CopyMode;
 use OpenEMR\Forms\EyeMag\EyeFormData;
@@ -773,70 +774,6 @@ function send_json_values($PMSFH = ""): void
 }
 
 /**
- * Resolve a code saved with the CQM VALUESET code type to the code set that owns it.
- *
- * The code finder searches several diagnosis code sets at once. Some popup
- * versions label every result in a mixed search VALUESET, but billing must use
- * the owning code type (ICD10, SNOMED, etc.). Older issues saved that way are
- * normalized here when Eye Form reads them, instead of putting "VALUESET" rows
- * on the fee sheet.
- *
- * @param string $codetype Code type stored with the code.
- * @param string $code Billing code.
- * @param string $codedesc Description saved with the code, used to prefer an exact match.
- * @return string The owning code type, or the original type when it cannot be resolved.
- */
-function eye_mag_resolve_code_type($codetype, $code, $codedesc = '')
-{
-    $codetype = trim((string) $codetype);
-    $code = trim((string) $code);
-    if ($codetype === '' || stripos($codetype, 'VALUESET') === false || $code === '') {
-        return $codetype;
-    }
-
-    global $code_types;
-    if (!is_array($code_types)) {
-        return $codetype;
-    }
-
-    $candidates = [];
-    foreach ($code_types as $type => $meta) {
-        if (empty($meta['active']) || $type === 'VALUESET' || $type === 'OID') {
-            continue;
-        }
-        $description = trim(lookup_code_descriptions($type . ':' . $code));
-        if ($description !== '') {
-            $candidates[] = ['type' => $type, 'description' => $description];
-        }
-    }
-
-    $wanted = trim((string) $codedesc);
-    if ($wanted !== '') {
-        foreach ($candidates as $candidate) {
-            if (strcasecmp($candidate['description'], $wanted) === 0) {
-                return $candidate['type'];
-            }
-        }
-    }
-
-    return $candidates[0]['type'] ?? $codetype;
-}
-
-/**
- * Normalize a single "type:code" saved by an older Eye Form code search.
- */
-function eye_mag_normalize_code_string($value, $codedesc = '')
-{
-    $value = trim((string) $value);
-    if ($value === '' || !str_contains($value, ':')) {
-        return $value;
-    }
-    [$codetype, $code] = explode(':', $value, 2);
-    $resolved = eye_mag_resolve_code_type($codetype, $code, $codedesc);
-    return $resolved === $codetype ? $value : $resolved . ':' . $code;
-}
-
-/**
  *  This function builds the complete PMSFH array for a given patient, including the ROS for this encounter.
  *
  *  It returns the PMSFH array to be used to display it anyway you like.
@@ -890,7 +827,7 @@ function build_PMSFH($pid): array
                     $codedesc = lookup_code_descriptions($diag);
                     if (str_contains($diag, ':')) {
                         [$codetype, $code] = explode(':', $diag, 2);
-                        $resolvedType = eye_mag_resolve_code_type($codetype, $code, $codedesc);
+                        $resolvedType = CodeTypeResolver::resolve($codetype, $code, $codedesc);
                         if ($resolvedType !== $codetype) {
                             $codetype = $resolvedType;
                             $diag = $codetype . ':' . $code;
@@ -2311,8 +2248,10 @@ function canvas_select($zone, $encounter, $pid): string
         }
     }
     usort($canvi, static function ($a, $b): int {
-        return EyeFormData::integer($b['encounter_timestamp'] ?? 0) <=> EyeFormData::integer($a['encounter_timestamp'] ?? 0)
-            ?: EyeFormData::integer($b['document_id'] ?? 0) <=> EyeFormData::integer($a['document_id'] ?? 0);
+        $aRow = EyeFormData::row($a);
+        $bRow = EyeFormData::row($b);
+        return EyeFormData::integer($bRow['encounter_timestamp'] ?? 0) <=> EyeFormData::integer($aRow['encounter_timestamp'] ?? 0)
+            ?: EyeFormData::integer($bRow['document_id'] ?? 0) <=> EyeFormData::integer($aRow['document_id'] ?? 0);
     });
     if (!empty($canvi)) {
         $currentIndex = null;
@@ -2672,7 +2611,7 @@ function build_IMPPLAN_items($pid, $form_id)
         $IMPPLAN_items[$i]['id'] = $frow['id'];
         $IMPPLAN_items[$i]['title'] = $frow['title'];
         $IMPPLAN_items[$i]['code'] = $frow['code'];
-        $resolvedType = eye_mag_resolve_code_type($frow['codetype'] ?? '', $frow['code'] ?? '', $frow['codedesc'] ?? '');
+        $resolvedType = CodeTypeResolver::resolve($frow['codetype'] ?? '', $frow['code'] ?? '', $frow['codedesc'] ?? '');
         $IMPPLAN_items[$i]['codetype'] = $resolvedType;
         $IMPPLAN_items[$i]['codedesc'] = $frow['codedesc'];
         $codetext = (string) ($frow['codetext'] ?? '');
@@ -4018,11 +3957,11 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday', mixed $currentDate =
         }
     }
 
-    $date_OU = array_unique($list);
+    $date_OU = array_values(array_unique(array_map(EyeFormData::text(...), $list)));
     usort($date_OU, cmp(...));
     $dateLabelsOU = array_map(
         /** Format each GFS visit date using the practice's OpenEMR display format. */
-        static fn(string $date): string => oeFormatShortDate($date),
+        static fn(string $date): string => EyeFormData::text(oeFormatShortDate($date)),
         $date_OU
     );
     $times_OU = $time_OU;
@@ -5523,12 +5462,12 @@ function generate_specRx($W)
     </div>
     <div id="LayerVision_OR_<?php echo attr($W); ?>" class="refraction current_W borderShadow nodisplay">
       <i class="closeButton fa fa-times or-toggle" data-rx="<?php echo attr($W); ?>" title="<?php echo xla('Close Over Refraction panel'); ?>"></i>
-      <i onclick="top.restoreSession(); doscript('OR','<?php echo attr($pid); ?>','<?php echo attr($encounter); ?>','<?php echo attr($W); ?>'); return false;" title="<?php echo xla('Dispense Over Refraction'); ?>" class="closeButton_3 fa fa-print"></i>
+      <i onclick="top.restoreSession(); doscript('OR','<?php echo attr(EyeFormData::text($pid)); ?>','<?php echo attr(EyeFormData::text($encounter)); ?>','<?php echo attr($W); ?>'); return false;" title="<?php echo xla('Dispense Over Refraction'); ?>" class="closeButton_3 fa fa-print"></i>
       <table style="width:100%;border-collapse:collapse;">
         <tr><th colspan="6" class="right" style="text-align:left;"><?php echo xlt('Over Refraction'); ?> — <?php echo xlt('Current Glasses'); ?> #<?php echo attr($W); ?></th></tr>
         <tr><td></td><td><?php echo xlt('Sph'); ?></td><td><?php echo xlt('Cyl'); ?></td><td><?php echo xlt('Axis'); ?></td><td><?php echo xlt('Add'); ?></td><td><?php echo xlt('Prism'); ?></td></tr>
-        <tr style="background:#f7f7f7;color:#555;"><td><b><?php echo xlt('Wearing OD'); ?></b></td><td id="ORWEAR_ODSPH_<?php echo attr($W); ?>"><?php echo text($ODSPH ?? ''); ?></td><td id="ORWEAR_ODCYL_<?php echo attr($W); ?>"><?php echo text($ODCYL ?? ''); ?></td><td id="ORWEAR_ODAXIS_<?php echo attr($W); ?>"><?php echo text($ODAXIS ?? ''); ?></td><td id="ORWEAR_ODADD_<?php echo attr($W); ?>"><?php echo text($ODADD ?? ''); ?></td><td id="ORWEAR_ODPRISM_<?php echo attr($W); ?>"><?php echo text($ODPRISM ?? ''); ?></td></tr>
-        <tr style="background:#f7f7f7;color:#555;"><td><b><?php echo xlt('Wearing OS'); ?></b></td><td id="ORWEAR_OSSPH_<?php echo attr($W); ?>"><?php echo text($OSSPH ?? ''); ?></td><td id="ORWEAR_OSCYL_<?php echo attr($W); ?>"><?php echo text($OSCYL ?? ''); ?></td><td id="ORWEAR_OSAXIS_<?php echo attr($W); ?>"><?php echo text($OSAXIS ?? ''); ?></td><td id="ORWEAR_OSADD_<?php echo attr($W); ?>"><?php echo text($OSADD ?? ''); ?></td><td id="ORWEAR_OSPRISM_<?php echo attr($W); ?>"><?php echo text($OSPRISM ?? ''); ?></td></tr>
+        <tr style="background:#f7f7f7;color:#555;"><td><b><?php echo xlt('Wearing OD'); ?></b></td><td id="ORWEAR_ODSPH_<?php echo attr($W); ?>"><?php echo text($wear['ODSPH'] ?? ''); ?></td><td id="ORWEAR_ODCYL_<?php echo attr($W); ?>"><?php echo text($wear['ODCYL'] ?? ''); ?></td><td id="ORWEAR_ODAXIS_<?php echo attr($W); ?>"><?php echo text($wear['ODAXIS'] ?? ''); ?></td><td id="ORWEAR_ODADD_<?php echo attr($W); ?>"><?php echo text($wear['ODADD'] ?? ''); ?></td><td id="ORWEAR_ODPRISM_<?php echo attr($W); ?>"><?php echo text($wear['ODPRISM'] ?? ''); ?></td></tr>
+        <tr style="background:#f7f7f7;color:#555;"><td><b><?php echo xlt('Wearing OS'); ?></b></td><td id="ORWEAR_OSSPH_<?php echo attr($W); ?>"><?php echo text($wear['OSSPH'] ?? ''); ?></td><td id="ORWEAR_OSCYL_<?php echo attr($W); ?>"><?php echo text($wear['OSCYL'] ?? ''); ?></td><td id="ORWEAR_OSAXIS_<?php echo attr($W); ?>"><?php echo text($wear['OSAXIS'] ?? ''); ?></td><td id="ORWEAR_OSADD_<?php echo attr($W); ?>"><?php echo text($wear['OSADD'] ?? ''); ?></td><td id="ORWEAR_OSPRISM_<?php echo attr($W); ?>"><?php echo text($wear['OSPRISM'] ?? ''); ?></td></tr>
         <tr><td><b><?php echo xlt('OR OD'); ?></b></td>
           <td><input type="text" class="sphere" name="ORODSPH_<?php echo attr($W); ?>" value="<?php echo attr($wear['ORODSPH'] ?? ''); ?>" style="width:60px;"></td>
           <td><input type="text" class="cylinder" name="ORODCYL_<?php echo attr($W); ?>" value="<?php echo attr($wear['ORODCYL'] ?? ''); ?>" style="width:60px;"></td>
@@ -5930,7 +5869,7 @@ function display_refractive_data($encounter_data): void
               <td><?php echo text($OSLT); ?></td>
               <td><?php echo text($OSW2W); ?></td>
               <td><?php echo text($OSECL); ?></td>
-              <!--  <td><input type=text id="pend" name="pend" value="<?php echo attr($pend); ?>"></td> -->
+              <!--  <td><input type=text id="pend" name="pend" value="<?php echo attr(EyeFormData::text($pend)); ?>"></td> -->
             </tr>
           </table>
           </td>

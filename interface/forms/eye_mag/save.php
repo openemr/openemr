@@ -45,6 +45,7 @@ use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Forms\EyeMag\CodeTypeResolver;
 use OpenEMR\Forms\EyeMag\CopyMode;
 use OpenEMR\Forms\EyeMag\EyeFormData;
 use OpenEMR\Forms\EyeMag\FamilyHistory;
@@ -682,6 +683,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
 
     if ($is92060Selection) {
         header('Content-Type: application/json');
+        $billingLocked = false;
         try {
             QueryUtils::inTransaction(static function () use ($selectionPatient, $selectionEncounter, $selectionForm, $selectionValue): void {
                 $neuro = QueryUtils::querySingleRow('SELECT id,CPT_92060_SELECTED,CPT_92060_REMOVED_IDS FROM form_eye_neuro WHERE id=? AND pid=? FOR UPDATE', [$selectionForm, $selectionPatient]);
@@ -697,7 +699,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
                         [$selectionPatient, $selectionEncounter]
                     );
                     foreach ($charges as $charge) {
-                        if (EyeFormData::integer($charge['billed'] ?? 0) !== 0 || EyeFormData::integer($charge['bill_process'] ?? 0) !== 0 || !empty($charge['bill_date'])) {
+                        if (EyeFormData::integer($charge['billed'] ?? 0) !== 0 || EyeFormData::integer($charge['bill_process'] ?? 0) !== 0 || !in_array(EyeFormData::text($charge['bill_date'] ?? ''), ['', '0'], true)) {
                             throw new \DomainException('Already billed');
                         }
                         $removedIds[] = EyeFormData::identifier($charge['id'] ?? null);
@@ -726,6 +728,9 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
                 QueryUtils::sqlStatementThrowException('UPDATE form_eye_neuro SET CPT_92060_SELECTED=?,CPT_92060_REMOVED_IDS=? WHERE id=? AND pid=?', [(int) $selectionValue, $selectionValue === '0' ? json_encode($removedIds) : null, $selectionForm, $selectionPatient]);
             });
         } catch (\DomainException) {
+            $billingLocked = true;
+        }
+        if ($billingLocked) {
             http_response_code(409);
             echo json_encode(['ok' => false, 'error' => xl('This charge has already entered billing and cannot be removed here.')]);
             exit;
@@ -1203,7 +1208,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
 
     if (($_REQUEST['action'] ?? '') == 'code_PMSFH') {
         $parts = array_map(
-            static fn($part) => eye_mag_normalize_code_string($part),
+            static fn($part) => CodeTypeResolver::normalize($part),
             explode(';', EyeFormData::text($_POST['code'] ?? ''))
         );
         $diagnosis = implode(';', array_filter($parts, static fn($part) => $part !== ''));
@@ -1218,6 +1223,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             http_response_code(400);
             exit;
         }
+        $billingLocked = false;
         try {
             QueryUtils::inTransaction(static function () use ($CODING, $form_id, $pid, $encounter, $providerID): void {
                 // Serialize against the 92060 choice so a stale submission cannot re-add an opted-out charge.
@@ -1230,7 +1236,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
                 }
                 $existing = QueryUtils::fetchRecords('SELECT billed,bill_process,bill_date FROM billing WHERE pid=? AND encounter=? AND activity=1 FOR UPDATE', [$pid, $encounter]);
                 foreach ($existing as $line) {
-                    if (EyeFormData::integer($line['billed'] ?? 0) !== 0 || EyeFormData::integer($line['bill_process'] ?? 0) !== 0 || !empty($line['bill_date'])) {
+                    if (EyeFormData::integer($line['billed'] ?? 0) !== 0 || EyeFormData::integer($line['bill_process'] ?? 0) !== 0 || !in_array(EyeFormData::text($line['bill_date'] ?? ''), ['', '0'], true)) {
                         throw new \DomainException('Already billed');
                     }
                 }
@@ -1253,7 +1259,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
                     $codeType = is_string($item['codetype'] ?? null) ? $item['codetype'] : '';
                     $code = is_string($item['code'] ?? null) ? $item['code'] : '';
                     $codedesc = is_string($item['codedesc'] ?? null) ? $item['codedesc'] : '';
-                    $resolvedType = eye_mag_resolve_code_type($codeType, $code, $codedesc);
+                    $resolvedType = CodeTypeResolver::resolve($codeType, $code, $codedesc);
                     if ($resolvedType !== $codeType) {
                         $codeType = $resolvedType;
                         $item['codetype'] = $codeType;
@@ -1281,6 +1287,9 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
                 }
             });
         } catch (\DomainException) {
+            $billingLocked = true;
+        }
+        if ($billingLocked) {
             http_response_code(409);
             echo xlt('The fee sheet cannot be replaced after charges have entered billing.');
             exit;
@@ -1382,7 +1391,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
         $_POST['PLAN'] = mb_substr(($fields['PLAN'] ?? ''), 0, -1); //get rid of trailing "|"
     }
 
-    $M = empty($_POST['TEST']) ? 0 : count($_POST['TEST']);
+    $M = is_array($posted['TEST'] ?? null) ? count($posted['TEST']) : 0;
     if ($M > '0') {
         for ($i = 0; $i < $M; $i++) {
             $_POST['Resource'] .= $_POST['TEST'][$i] . "|"; //this makes an entry for form_eyemag: Resource
@@ -1650,7 +1659,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
         $query = "DELETE FROM form_eye_mag_wearing where ENCOUNTER=? and PID=? and FORM_ID=? and RX_NUMBER=?";
         sqlQuery($query, [$encounter, $pid, $form_id, '2']);
     }
-    if ($_POST['W_3'] == '1') {
+    if (($posted['W_3'] ?? '') == '1') {
         //store W_3
         $query = "REPLACE INTO `form_eye_mag_wearing` (`ENCOUNTER` ,`FORM_ID` ,`PID` ,`RX_NUMBER` ,`ODSPH` ,`ODCYL` ,`ODAXIS` ,
         `ODVA` ,`ODADD` ,`ODNEARVA` ,`OSSPH` ,`OSCYL` ,`OSAXIS` ,
@@ -1663,23 +1672,23 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             `ORODSPH`,`ORODCYL`,`ORODAXIS`,`ORODADD`,`ORODMIDADD`,`ORODPRISM`,`ORODVA`,`ORODNEARVA`,
             `OROSSPH`,`OROSCYL`,`OROSAXIS`,`OROSADD`,`OROSMIDADD`,`OROSPRISM`,`OROSVA`,`OROSNEARVA`,`ORCOMMENTS`
         ) VALUES (" . implode(',', array_fill(0, 59, '?')) . ")";
-        $LENS_TREATMENTS_3 = implode("|", $_POST['LENS_TREATMENTS_3'] ?? []);
-        sqlQuery($query, [$encounter, $form_id, $pid, $rx_number, $_POST['ODSPH_3'], $_POST['ODCYL_3'], $_POST['ODAXIS_3'],
-            $_POST['ODVA_3'], $_POST['ODADD_3'], $_POST['ODNEARVA_3'] ?? '', $_POST['OSSPH_3'], $_POST['OSCYL_3'], $_POST['OSAXIS_3'],
-            $_POST['OSVA_3'], $_POST['OSADD_3'], $_POST['OSNEARVA_3'] ?? '', $_POST['ODMIDADD_3'], $_POST['OSMIDADD_3'],
-            0 + $_POST['RX_TYPE_3'] ?? '', $_POST['COMMENTS_3'] ?? '',
-            $_POST['ODHPD_3'], $_POST['ODHBASE_3'], $_POST['ODVPD_3'], $_POST['ODVBASE_3'], $_POST['ODSLABOFF_3'], $_POST['ODVERTEXDIST_3'],
-            $_POST['OSHPD_3'], $_POST['OSHBASE_3'], $_POST['OSVPD_3'], $_POST['OSVBASE_3'], $_POST['OSSLABOFF_3'], $_POST['OSVERTEXDIST_3'],
-            $_POST['ODMPDD_3'], $_POST['ODMPDN_3'], $_POST['OSMPDD_3'], $_POST['OSMPDN_3'], $_POST['BPDD_3'], $_POST['BPDN_3'], $_POST['LENS_MATERIAL_3'],
+        $LENS_TREATMENTS_3 = implode("|", array_map(EyeFormData::text(...), is_array($posted['LENS_TREATMENTS_3'] ?? null) ? $posted['LENS_TREATMENTS_3'] : []));
+        sqlQuery($query, [$encounter, $form_id, $pid, $rx_number, $posted['ODSPH_3'] ?? '', $posted['ODCYL_3'] ?? '', $posted['ODAXIS_3'] ?? '',
+            $posted['ODVA_3'] ?? '', $posted['ODADD_3'] ?? '', $posted['ODNEARVA_3'] ?? '', $posted['OSSPH_3'] ?? '', $posted['OSCYL_3'] ?? '', $posted['OSAXIS_3'] ?? '',
+            $posted['OSVA_3'] ?? '', $posted['OSADD_3'] ?? '', $posted['OSNEARVA_3'] ?? '', $posted['ODMIDADD_3'] ?? '', $posted['OSMIDADD_3'] ?? '',
+            EyeFormData::integer($posted['RX_TYPE_3'] ?? 0), $posted['COMMENTS_3'] ?? '',
+            $posted['ODHPD_3'] ?? '', $posted['ODHBASE_3'] ?? '', $posted['ODVPD_3'] ?? '', $posted['ODVBASE_3'] ?? '', $posted['ODSLABOFF_3'] ?? '', $posted['ODVERTEXDIST_3'] ?? '',
+            $posted['OSHPD_3'] ?? '', $posted['OSHBASE_3'] ?? '', $posted['OSVPD_3'] ?? '', $posted['OSVBASE_3'] ?? '', $posted['OSSLABOFF_3'] ?? '', $posted['OSVERTEXDIST_3'] ?? '',
+            $posted['ODMPDD_3'] ?? '', $posted['ODMPDN_3'] ?? '', $posted['OSMPDD_3'] ?? '', $posted['OSMPDN_3'] ?? '', $posted['BPDD_3'] ?? '', $posted['BPDN_3'] ?? '', $posted['LENS_MATERIAL_3'] ?? '',
             $LENS_TREATMENTS_3, $posted['ODPRISM_3'] ?? '', $posted['OSPRISM_3'] ?? '',
-            $_POST['ORODSPH_3'] ?? '', $_POST['ORODCYL_3'] ?? '', $_POST['ORODAXIS_3'] ?? '', $_POST['ORODADD_3'] ?? '', $_POST['ORODMIDADD_3'] ?? '', $posted['ORODPRISM_3'] ?? '', $_POST['ORODVA_3'] ?? '', $_POST['ORODNEARVA_3'] ?? '',
-            $_POST['OROSSPH_3'] ?? '', $_POST['OROSCYL_3'] ?? '', $_POST['OROSAXIS_3'] ?? '', $_POST['OROSADD_3'] ?? '', $_POST['OROSMIDADD_3'] ?? '', $posted['OROSPRISM_3'] ?? '', $_POST['OROSVA_3'] ?? '', $_POST['OROSNEARVA_3'] ?? '', $_POST['ORCOMMENTS_3'] ?? '']);
+            $posted['ORODSPH_3'] ?? '', $posted['ORODCYL_3'] ?? '', $posted['ORODAXIS_3'] ?? '', $posted['ORODADD_3'] ?? '', $posted['ORODMIDADD_3'] ?? '', $posted['ORODPRISM_3'] ?? '', $posted['ORODVA_3'] ?? '', $posted['ORODNEARVA_3'] ?? '',
+            $posted['OROSSPH_3'] ?? '', $posted['OROSCYL_3'] ?? '', $posted['OROSAXIS_3'] ?? '', $posted['OROSADD_3'] ?? '', $posted['OROSMIDADD_3'] ?? '', $posted['OROSPRISM_3'] ?? '', $posted['OROSVA_3'] ?? '', $posted['OROSNEARVA_3'] ?? '', $posted['ORCOMMENTS_3'] ?? '']);
         $rx_number++;
     } else {
         $query = "DELETE FROM form_eye_mag_wearing where ENCOUNTER=? and PID=? and FORM_ID=? and RX_NUMBER=?";
         sqlQuery($query, [$encounter, $pid, $form_id, '3']);
     }
-    if ($_POST['W_4'] == '1') {
+    if (($posted['W_4'] ?? '') == '1') {
         //store W_4
         $query = "REPLACE INTO `form_eye_mag_wearing` (`ENCOUNTER` ,`FORM_ID` ,`PID` ,`RX_NUMBER` ,`ODSPH` ,`ODCYL` ,`ODAXIS` ,
         `ODVA` ,`ODADD` ,`ODNEARVA` ,`OSSPH` ,`OSCYL` ,`OSAXIS` ,
@@ -1692,17 +1701,17 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             `ORODSPH`,`ORODCYL`,`ORODAXIS`,`ORODADD`,`ORODMIDADD`,`ORODPRISM`,`ORODVA`,`ORODNEARVA`,
             `OROSSPH`,`OROSCYL`,`OROSAXIS`,`OROSADD`,`OROSMIDADD`,`OROSPRISM`,`OROSVA`,`OROSNEARVA`,`ORCOMMENTS`
         ) VALUES (" . implode(',', array_fill(0, 59, '?')) . ")";
-        $LENS_TREATMENTS_4 = implode("|", $_POST['LENS_TREATMENTS_4'] ?? []);
-        sqlQuery($query, [$encounter, $form_id, $pid, $rx_number, $_POST['ODSPH_4'], $_POST['ODCYL_4'], $_POST['ODAXIS_4'],
-            $_POST['ODVA_4'], $_POST['ODADD_4'], $_POST['ODNEARVA_4'] ?? '', $_POST['OSSPH_4'], $_POST['OSCYL_4'], $_POST['OSAXIS_4'],
-            $_POST['OSVA_4'], $_POST['OSADD_4'], $_POST['OSNEARVA_4'] ?? '', $_POST['ODMIDADD_4'], $_POST['OSMIDADD_4'],
-            0 + $_POST['RX_TYPE_4'] ?? '', $_POST['COMMENTS_4'] ?? '',
-            $_POST['ODHPD_4'], $_POST['ODHBASE_4'], $_POST['ODVPD_4'], $_POST['ODVBASE_4'], $_POST['ODSLABOFF_4'], $_POST['ODVERTEXDIST_4'],
-            $_POST['OSHPD_4'], $_POST['OSHBASE_4'], $_POST['OSVPD_4'], $_POST['OSVBASE_4'], $_POST['OSSLABOFF_4'], $_POST['OSVERTEXDIST_4'],
-            $_POST['ODMPDD_4'], $_POST['ODMPDN_4'], $_POST['OSMPDD_4'], $_POST['OSMPDN_4'], $_POST['BPDD_4'], $_POST['BPDN_4'], $_POST['LENS_MATERIAL_4'],
+        $LENS_TREATMENTS_4 = implode("|", array_map(EyeFormData::text(...), is_array($posted['LENS_TREATMENTS_4'] ?? null) ? $posted['LENS_TREATMENTS_4'] : []));
+        sqlQuery($query, [$encounter, $form_id, $pid, $rx_number, $posted['ODSPH_4'] ?? '', $posted['ODCYL_4'] ?? '', $posted['ODAXIS_4'] ?? '',
+            $posted['ODVA_4'] ?? '', $posted['ODADD_4'] ?? '', $posted['ODNEARVA_4'] ?? '', $posted['OSSPH_4'] ?? '', $posted['OSCYL_4'] ?? '', $posted['OSAXIS_4'] ?? '',
+            $posted['OSVA_4'] ?? '', $posted['OSADD_4'] ?? '', $posted['OSNEARVA_4'] ?? '', $posted['ODMIDADD_4'] ?? '', $posted['OSMIDADD_4'] ?? '',
+            EyeFormData::integer($posted['RX_TYPE_4'] ?? 0), $posted['COMMENTS_4'] ?? '',
+            $posted['ODHPD_4'] ?? '', $posted['ODHBASE_4'] ?? '', $posted['ODVPD_4'] ?? '', $posted['ODVBASE_4'] ?? '', $posted['ODSLABOFF_4'] ?? '', $posted['ODVERTEXDIST_4'] ?? '',
+            $posted['OSHPD_4'] ?? '', $posted['OSHBASE_4'] ?? '', $posted['OSVPD_4'] ?? '', $posted['OSVBASE_4'] ?? '', $posted['OSSLABOFF_4'] ?? '', $posted['OSVERTEXDIST_4'] ?? '',
+            $posted['ODMPDD_4'] ?? '', $posted['ODMPDN_4'] ?? '', $posted['OSMPDD_4'] ?? '', $posted['OSMPDN_4'] ?? '', $posted['BPDD_4'] ?? '', $posted['BPDN_4'] ?? '', $posted['LENS_MATERIAL_4'] ?? '',
             $LENS_TREATMENTS_4, $posted['ODPRISM_4'] ?? '', $posted['OSPRISM_4'] ?? '',
-            $_POST['ORODSPH_4'] ?? '', $_POST['ORODCYL_4'] ?? '', $_POST['ORODAXIS_4'] ?? '', $_POST['ORODADD_4'] ?? '', $_POST['ORODMIDADD_4'] ?? '', $posted['ORODPRISM_4'] ?? '', $_POST['ORODVA_4'] ?? '', $_POST['ORODNEARVA_4'] ?? '',
-            $_POST['OROSSPH_4'] ?? '', $_POST['OROSCYL_4'] ?? '', $_POST['OROSAXIS_4'] ?? '', $_POST['OROSADD_4'] ?? '', $_POST['OROSMIDADD_4'] ?? '', $posted['OROSPRISM_4'] ?? '', $_POST['OROSVA_4'] ?? '', $_POST['OROSNEARVA_4'] ?? '', $_POST['ORCOMMENTS_4'] ?? '']);
+            $posted['ORODSPH_4'] ?? '', $posted['ORODCYL_4'] ?? '', $posted['ORODAXIS_4'] ?? '', $posted['ORODADD_4'] ?? '', $posted['ORODMIDADD_4'] ?? '', $posted['ORODPRISM_4'] ?? '', $posted['ORODVA_4'] ?? '', $posted['ORODNEARVA_4'] ?? '',
+            $posted['OROSSPH_4'] ?? '', $posted['OROSCYL_4'] ?? '', $posted['OROSAXIS_4'] ?? '', $posted['OROSADD_4'] ?? '', $posted['OROSMIDADD_4'] ?? '', $posted['OROSPRISM_4'] ?? '', $posted['OROSVA_4'] ?? '', $posted['OROSNEARVA_4'] ?? '', $posted['ORCOMMENTS_4'] ?? '']);
         $rx_number++;
     } else {
         $query = "DELETE FROM form_eye_mag_wearing where ENCOUNTER=? and PID=? and FORM_ID=? and RX_NUMBER=?";
@@ -1730,8 +1739,8 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             $posted['OSHPD_5'] ?? '', $posted['OSHBASE_5'] ?? '', $posted['OSVPD_5'] ?? '', $posted['OSVBASE_5'] ?? '', $posted['OSSLABOFF_5'] ?? '', $posted['OSVERTEXDIST_5'] ?? '',
             $posted['ODMPDD_5'] ?? '', $posted['ODMPDN_5'] ?? '', $posted['OSMPDD_5'] ?? '', $posted['OSMPDN_5'] ?? '', $posted['BPDD_5'] ?? '', $posted['BPDN_5'] ?? '', $posted['LENS_MATERIAL_5'] ?? '',
             $LENS_TREATMENTS_5, $posted['ODPRISM_5'] ?? '', $posted['OSPRISM_5'] ?? '',
-            $_POST['ORODSPH_5'] ?? '', $_POST['ORODCYL_5'] ?? '', $_POST['ORODAXIS_5'] ?? '', $_POST['ORODADD_5'] ?? '', $_POST['ORODMIDADD_5'] ?? '', $posted['ORODPRISM_5'] ?? '', $_POST['ORODVA_5'] ?? '', $_POST['ORODNEARVA_5'] ?? '',
-            $_POST['OROSSPH_5'] ?? '', $_POST['OROSCYL_5'] ?? '', $_POST['OROSAXIS_5'] ?? '', $_POST['OROSADD_5'] ?? '', $_POST['OROSMIDADD_5'] ?? '', $posted['OROSPRISM_5'] ?? '', $_POST['OROSVA_5'] ?? '', $_POST['OROSNEARVA_5'] ?? '', $_POST['ORCOMMENTS_5'] ?? '']);
+            $posted['ORODSPH_5'] ?? '', $posted['ORODCYL_5'] ?? '', $posted['ORODAXIS_5'] ?? '', $posted['ORODADD_5'] ?? '', $posted['ORODMIDADD_5'] ?? '', $posted['ORODPRISM_5'] ?? '', $posted['ORODVA_5'] ?? '', $posted['ORODNEARVA_5'] ?? '',
+            $posted['OROSSPH_5'] ?? '', $posted['OROSCYL_5'] ?? '', $posted['OROSAXIS_5'] ?? '', $posted['OROSADD_5'] ?? '', $posted['OROSMIDADD_5'] ?? '', $posted['OROSPRISM_5'] ?? '', $posted['OROSVA_5'] ?? '', $posted['OROSNEARVA_5'] ?? '', $posted['ORCOMMENTS_5'] ?? '']);
         $rx_number++;
     } else {
         $query = "DELETE FROM form_eye_mag_wearing where ENCOUNTER=? and PID=? and FORM_ID=? and RX_NUMBER=?";
@@ -1778,12 +1787,13 @@ if ($_REQUEST['canvas'] ?? '') {
         http_response_code(400);
         exit;
     }
+    $rawImage = EyeFormData::text($posted['imgBase64']);
 
     $drawingForm = EyeFormData::row(QueryUtils::querySingleRow(
         'SELECT form_id FROM forms WHERE form_id=? AND pid=? AND encounter=? AND formdir=? AND deleted=0 LIMIT 1',
         [EyeFormData::integer($id), EyeFormData::integer($pid), EyeFormData::integer($encounter), 'eye_mag']
     ));
-    if (EyeFormData::integer($drawingForm['form_id'] ?? 0) <= 0 || ($_REQUEST['canvas'] ?? '') !== $zone) {
+    if (EyeFormData::integer($drawingForm['form_id'] ?? 0) <= 0 || EyeFormData::text($posted['canvas'] ?? '') !== $zone) {
         http_response_code(404);
         exit;
     }
@@ -1818,7 +1828,7 @@ if ($_REQUEST['canvas'] ?? '') {
     }
     $rasterBase = null;
     $hadRasterBase = false;
-    if ($zone === 'NEURO' && $rasterMode !== '') {
+    if ($zone === 'NEURO') {
         if (!in_array($rasterMode, ['separate', 'legacy'], true)) {
             http_response_code(400);
             exit;
@@ -1844,7 +1854,7 @@ if ($_REQUEST['canvas'] ?? '') {
                 exit;
             }
             $rasterSize = getimagesizefromstring($decodedRaster);
-            if ($rasterSize === false || $rasterSize[0] !== 450 || $rasterSize[1] !== 250 || ($rasterSize['mime'] ?? '') !== 'image/png') {
+            if ($rasterSize === false || $rasterSize[0] !== 450 || $rasterSize[1] !== 250 || $rasterSize['mime'] !== 'image/png') {
                 http_response_code(400);
                 exit;
             }
@@ -1869,20 +1879,21 @@ if ($_REQUEST['canvas'] ?? '') {
     // Retain the previous image until the replacement and its separate raster are saved.
     $sql = "SELECT * from documents where documents.name = ? AND foreign_id = ? AND encounter_id = ? AND deleted = 0 ORDER BY id DESC";
     $ans1 = sqlQuery($sql, [$filename, EyeFormData::integer($pid), EyeFormData::integer($encounter)]);
-    $category_id = null;
+    $category_id = 1; // addNewDocument() falls back to the default category when none matches.
     $catRes = sqlStatement("SELECT id FROM categories WHERE name = 'Drawings - Eye' OR name LIKE 'Drawings%' ORDER BY (name = 'Drawings - Eye') DESC LIMIT 1");
     $catRow = sqlFetchArray($catRes);
-    if (!empty($catRow['id'])) {
-        $category_id = (int) $catRow['id'];
+    $catId = EyeFormData::integer($catRow['id'] ?? 0);
+    if ($catId > 0) {
+        $category_id = $catId;
     }
 
     $type = "image/jpeg"; // all our canvases are this type
-    $data = $_POST["imgBase64"];
-    $data = substr((string) $data, strpos((string) $data, ",") + 1);
+    $data = $rawImage;
+    $data = substr($data, strpos($data, ",") + 1);
     $data = base64_decode($data);
     $size = strlen($data);
 
-    $return = addNewDocument($filename, $type, $_POST["imgBase64"], 0, $size, $session->get('authUserID'), $pid, $category_id);
+    $return = addNewDocument($filename, $type, $rawImage, 0, $size, $session->get('authUserID'), $pid, $category_id);
     $doc_id = is_array($return) ? EyeFormData::integer($return['doc_id'] ?? 0) : 0;
     if ($doc_id <= 0) {
         http_response_code(500);
@@ -1891,7 +1902,7 @@ if ($_REQUEST['canvas'] ?? '') {
     $sql = "UPDATE documents set encounter_id=? where id=?"; //link it to this encounter
     sqlQuery($sql, [$encounter, $doc_id]);
 
-    if ($zone === 'NEURO' && $rasterMode !== '') {
+    if ($zone === 'NEURO') {
         // Do not write patient image bytes into the SQL audit log.
         QueryUtils::sqlStatementThrowException(
             'UPDATE form_eye_mag_drawing_overlays SET raster_base=?, raster_legacy=? WHERE form_id=? AND pid=? AND zone=?',
