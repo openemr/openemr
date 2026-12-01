@@ -42,6 +42,7 @@ class ObservationController
 
     const DATE_FORMAT_SAVE = 'Y-m-d H:i:s';
     const DEFAULT_STATUS = 'preliminary';
+    private const RECORDED_READ_ONLY = "This observation was recorded from a questionnaire's answers and can't be changed here; change the questionnaire's answers instead.";
     private Environment $twig;
     private CodeTypesService $codeTypeService;
 
@@ -268,6 +269,9 @@ class ObservationController
             return $this->createRedirectResponse(
                 $this->buildObservationFormUrl((int) $observation['form_id'], 'saved')
             );
+        } catch (\DomainException) {
+            // A recorded observation, which is read-only here; nothing was saved.
+            return $this->createResponse(xlt(self::RECORDED_READ_ONLY), Response::HTTP_FORBIDDEN);
         } catch (\Throwable $e) {
             $this->getSystemLogger()->error("Error saving observation", [
                 'exception' => $e,
@@ -291,51 +295,42 @@ class ObservationController
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
             // No form id (or a negative one) starts a new form from the allocator.
             $formId = max(0, $formId);
-            // A form id from the request must name one of this patient's Observation forms in
-            // this encounter; otherwise an observation could join another form, or reuse an id
-            // the allocator never issued.
+            // A form id from the request must name one of this patient's Observation forms that
+            // is not deleted; otherwise an observation could join another form, or reuse an id the
+            // allocator never issued. The observation goes in that form's encounter, so a form
+            // opened from another encounter (the patient's history, a report) saves where it is.
+            // A new form goes in the open encounter.
             $sessionPid = $session->get('pid');
             $sessionEncounter = $session->get('encounter');
             $patientId = is_numeric($sessionPid) ? (int) $sessionPid : 0;
-            $encounterId = is_numeric($sessionEncounter) ? (int) $sessionEncounter : 0;
-            $formIsAllowed = $formId === 0 || ($patientId > 0
-                && $this->observationService?->isObservationFormInEncounter($formId, $patientId, $encounterId) === true);
-            if (!$formIsAllowed) {
-                throw new \Exception("Observation form {$formId} is not in this patient's encounter.");
+            $encounterId = $formId === 0
+                ? (is_numeric($sessionEncounter) ? (int) $sessionEncounter : 0)
+                : ($patientId > 0 ? $this->observationService?->observationFormEncounter($formId, $patientId) : null);
+            if ($encounterId === null) {
+                throw new \Exception("Observation form {$formId} is not one of this patient's forms.");
             }
-            // A form recorded from questionnaire answers holds only those: it moves to another
-            // encounter when its questionnaire is filed, and is taken back when the questionnaire
-            // is deleted, so an observation added by hand would be left behind or deleted with it.
-            // Only its own observations can be edited there: no new one, no sub-observation that
-            // isn't already the observation's own (checked below), and no observation moved in
-            // from another form.
+            // Observations recorded from questionnaire answers are read-only here, and so is the
+            // form holding them, which holds only those. The answers are their source: recording
+            // again rewrites them from the answers, so a hand edit would be silently undone, and
+            // filing or deleting the questionnaire moves or takes back the whole form, so an
+            // observation added by hand would be left behind or deleted with it. To change one,
+            // change the questionnaire's answers.
             $formIsRecorded = $formId > 0 && $this->observationService?->holdsRecordedObservations($formId, $patientId) === true;
-            $recordedFormError = "Observation form {$formId} holds observations recorded from a questionnaire; add this observation to a new form.";
-            if ($formIsRecorded && $observationId <= 0) {
-                throw new \Exception($recordedFormError);
-            }
-            // An observation recorded from questionnaire answers stays in its form and keeps its
-            // response: filing and taking back find it by both.
             $isRecorded = $observationId > 0 && $this->observationService?->isRecordedObservation($observationId, $patientId) === true;
+            if ($formIsRecorded || $isRecorded) {
+                throw new \DomainException(self::RECORDED_READ_ONLY);
+            }
             if ($observationId > 0) {
                 $observation = $this->observationService->getObservationById($observationId, $session->get('pid'));
                 if (empty($observation)) {
                     throw new \Exception("Observation with ID {$observationId} not found for patient.");
-                }
-                $currentFormId = $observation['form_id'] ?? null;
-                $staysInForm = is_numeric($currentFormId) && (int) $currentFormId === $formId;
-                if ($formIsRecorded && !$staysInForm) {
-                    throw new \Exception($recordedFormError);
-                }
-                if ($isRecorded && !$staysInForm) {
-                    throw new \Exception("Observation {$observationId} was recorded from a questionnaire and stays in its own form.");
                 }
             } else {
                 $observation = $this->observationService->getNewObservationTemplate();
             }
             $observation['form_id'] = $formId;
             $observation['pid'] = $session->get('pid');
-            $observation['encounter'] = $session->get('encounter');
+            $observation['encounter'] = $encounterId;
             $observation['user'] = $session->get('authUser');
             $observation['groupname'] = $session->get('authProvider');
             $observation['authorized'] = $session->get('userauthorized') ?? 0;
@@ -371,15 +366,12 @@ class ObservationController
             }
             $observation['date'] = $postData["date"];
             // AI Generated: Handle QuestionnaireResponse ID conversion
-            // A recorded observation keeps the response it was recorded from, whatever the request says.
-            if (!$isRecorded) {
-                if (!empty($postData['questionnaire_response_fhir_id'])) {
-                    $fhirId = $postData['questionnaire_response_fhir_id'];
-                    $localId = $this->convertFhirIdToLocalId($fhirId);
-                    $observation['questionnaire_response_id'] = $localId;
-                } else {
-                    $observation['questionnaire_response_id'] = null; // empty this out as there's no link
-                }
+            if (!empty($postData['questionnaire_response_fhir_id'])) {
+                $fhirId = $postData['questionnaire_response_fhir_id'];
+                $localId = $this->convertFhirIdToLocalId($fhirId);
+                $observation['questionnaire_response_id'] = $localId;
+            } else {
+                $observation['questionnaire_response_id'] = null; // empty this out as there's no link
             }
 
             // Validate observation data
@@ -395,7 +387,7 @@ class ObservationController
             $submittedObservations = $this->extractSubObservationsData($observation, $postData);
             // A submitted sub-observation id must already be one of this observation's own, so no
             // row is pulled in from another observation or form by naming its id (the save would
-            // give it this observation's form and response). A recorded form takes no new one.
+            // give it this observation's form and response).
             $ownSubIds = [];
             if ($observationId > 0) {
                 foreach ($this->observationService?->getSubObservations($observationId) ?? [] as $own) {
@@ -424,9 +416,6 @@ class ObservationController
                 if ($subId === null || ($subId > 0 && !in_array($subId, $ownSubIds, true))) {
                     throw new \Exception('A submitted sub-observation is not part of this observation.');
                 }
-                if ($subId === 0 && $formIsRecorded) {
-                    throw new \Exception($recordedFormError);
-                }
                 $submitted['id'] = $subId;
                 $checkedObservations[] = $submitted;
             }
@@ -435,9 +424,8 @@ class ObservationController
             $submittedIds = array_filter(array_column($submittedObservations, 'id'));
             $idsToDelete = array_diff($originalIds, $submittedIds);
             $pid = $session->get('pid');
-            $encounter = $session->get('encounter');
             foreach ($idsToDelete as $idToDelete) {
-                $this->observationService->deleteObservationById($idToDelete, $formId, $pid, $encounter);
+                $this->observationService->deleteObservationById($idToDelete, $formId, $pid, $encounterId);
             }
             $observation['sub_observations'] = $submittedObservations;
             // Save main observation with sub-observations
@@ -608,6 +596,9 @@ class ObservationController
             }
             if ($observation['encounter'] != $encounter) {
                 throw new InvalidArgumentException('Mismatched encounter id');
+            }
+            if (is_numeric($pid) && $this->observationService?->isRecordedObservation($observationId, (int) $pid) === true) {
+                throw new InvalidArgumentException(self::RECORDED_READ_ONLY);
             }
             $this->observationService->deleteObservationById($observationId, $formId, $pid, $encounter);
             QueryUtils::commitTransaction();

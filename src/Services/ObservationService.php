@@ -433,17 +433,20 @@ class ObservationService extends BaseService
     }
 
     /**
-     * Whether the form id is one of the patient's Observation forms in the encounter that is not
-     * deleted: the only form a saved observation may join. A new form's id comes from
-     * getNextFormId(), never from the caller.
+     * The encounter of the patient's Observation form with this form id, when it is not deleted;
+     * null for any other id. Only such a form may take a saved observation, which goes in the
+     * form's encounter, whichever encounter is open. A new form's id comes from getNextFormId(),
+     * never from the caller.
      */
-    public function isObservationFormInEncounter(int $formId, int $pid, int $encounter): bool
+    public function observationFormEncounter(int $formId, int $pid): ?int
     {
-        return QueryUtils::fetchSingleValue(
-            'SELECT `id` FROM `forms` WHERE `form_id` = ? AND `formdir` = ? AND `pid` = ? AND `encounter` = ? AND `deleted` = 0 LIMIT 1',
-            'id',
-            [$formId, self::FORM_DIR, $pid, $encounter]
-        ) !== null;
+        $encounter = QueryUtils::fetchSingleValue(
+            'SELECT `encounter` FROM `forms` WHERE `form_id` = ? AND `formdir` = ? AND `pid` = ? AND `deleted` = 0 ORDER BY `id` LIMIT 1',
+            'encounter',
+            [$formId, self::FORM_DIR, $pid]
+        );
+
+        return is_numeric($encounter) ? (int) $encounter : null;
     }
 
     /**

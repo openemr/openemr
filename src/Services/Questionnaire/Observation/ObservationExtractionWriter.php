@@ -8,6 +8,8 @@
  * - Each observation row is keyed on (response, linkId, answer index) and updated in place when
  *   the response is recorded again. A row whose answer is gone is marked entered-in-error and
  *   made inactive, not deleted. A form left with nothing in it is marked deleted.
+ * - A form a clinician deleted stays deleted: recording again neither restores it nor writes into
+ *   it. Its observations are made inactive, so FHIR, which serves active rows, drops them too.
  * - Both forms are in the response's encounter, or in none (encounter 0).
  * - An observation someone linked to the response by hand on the Observation form (it has no
  *   linkId) is never changed, moved or taken over.
@@ -156,7 +158,7 @@ final readonly class ObservationExtractionWriter
         // take turns. Locking here would take a gap lock on a first recording, which two first
         // recordings of different responses share and then deadlock on with their inserts.
         $existing = QueryUtils::fetchRecords(
-            'SELECT `id`, `form_id`, `questionnaire_item_link_id`, `answer_index`, `ob_status` FROM `form_observation`'
+            'SELECT `id`, `form_id`, `questionnaire_item_link_id`, `answer_index`, `ob_status`, `activity` FROM `form_observation`'
             . ' WHERE `questionnaire_response_id` = ? AND `pid` = ? AND ' . self::RECORDED,
             [$response->id, $response->pid]
         );
@@ -172,6 +174,15 @@ final readonly class ObservationExtractionWriter
             if ($index !== null) {
                 $rowIds[self::key(self::text($row['questionnaire_item_link_id'] ?? null), $index)] = $id;
             }
+        }
+
+        if ($formId !== null && $this->deletedByHand($response, $formId, $existing)) {
+            QueryUtils::sqlStatementThrowException(
+                'UPDATE `form_observation` SET `activity` = 0 WHERE `questionnaire_response_id` = ? AND `pid` = ? AND ' . self::RECORDED,
+                [$response->id, $response->pid]
+            );
+
+            return 0;
         }
 
         $kept = [];
@@ -193,6 +204,39 @@ final readonly class ObservationExtractionWriter
         }
 
         return count($kept);
+    }
+
+    /**
+     * Whether a clinician deleted the response's Observations form. This writer deletes the form
+     * only once every row in it is entered in error; a form deleted with a row still in another
+     * status was deleted by hand. Its rows are then made inactive but keep their status, so the
+     * form still reads as deleted by hand on every later recording.
+     *
+     * @param list<array<mixed>> $existing the response's recorded rows
+     */
+    private function deletedByHand(RecordedResponse $response, int $formId, array $existing): bool
+    {
+        if (!$this->formIsDeleted($response, $formId, self::OBSERVATION_FORMDIR)) {
+            return false;
+        }
+        foreach ($existing as $row) {
+            if (($row['ob_status'] ?? null) !== self::ENTERED_IN_ERROR) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function formIsDeleted(RecordedResponse $response, int $formId, string $formdir): bool
+    {
+        $deleted = QueryUtils::fetchSingleValue(
+            'SELECT `deleted` FROM `forms` WHERE `formdir` = ? AND `form_id` = ? AND `pid` = ? ORDER BY `id` LIMIT 1',
+            'deleted',
+            [$formdir, $formId, $response->pid]
+        );
+
+        return is_numeric($deleted) && (int) $deleted !== 0;
     }
 
     /**
@@ -320,13 +364,21 @@ final readonly class ObservationExtractionWriter
     private function writeVitals(RecordedResponse $response, array $vitals): int
     {
         // A plain read, for the reason writeObservations() gives.
-        $id = self::int(QueryUtils::fetchSingleValue(
-            'SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ? AND `pid` = ? ORDER BY `id` LIMIT 1',
-            'id',
+        $row = QueryUtils::querySingleRow(
+            'SELECT `id`, `activity` FROM `form_vitals` WHERE `questionnaire_response_id` = ? AND `pid` = ? ORDER BY `id` LIMIT 1',
             [$response->id, $response->pid]
-        ));
+        );
+        $id = is_array($row) ? self::int($row['id'] ?? null) : null;
+        // This writer makes the row inactive when it deletes the form; a deleted form whose row
+        // is still active was deleted by a clinician, and is left as they left it. FHIR serves
+        // no vital sign from a deleted form.
+        if ($id !== null && self::int($row['activity'] ?? null) !== 0
+            && $this->formIsDeleted($response, $id, self::VITALS_FORMDIR)) {
+            return 0;
+        }
         if ($vitals === []) {
             if ($id !== null) {
+                QueryUtils::sqlStatementThrowException('UPDATE `form_vitals` SET `activity` = 0 WHERE `id` = ?', [$id]);
                 $this->updateForm($response, $id, self::VITALS_FORMDIR, false);
             }
 

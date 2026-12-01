@@ -122,17 +122,20 @@ class AssessmentSaveControllerTest extends TestCase
     }
 
     /**
-     * The answers are kept when what they record cannot be: it can be recorded again later.
+     * A failed recording is not hidden: it reaches the caller, and the saved answers are kept,
+     * so saving again records them.
      */
     #[Test]
-    public function aFailedRecordingStillSavesTheResponse(): void
+    public function aFailedRecordingIsReportedAndKeepsTheSavedResponse(): void
     {
         $this->store->recordingFails = true;
 
-        $response = $this->controller()->dispatchAction($this->post([]));
-
-        $this->assertSame(200, $response->getStatusCode());
-        $this->assertSame(['success' => true, 'id' => 99, 'response_id' => 'qr-new', 'new' => true], self::body($response->getContent()));
+        try {
+            $this->controller()->dispatchAction($this->post([]));
+            $this->fail('A failed recording reaches the caller');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('recording failed', $e->getMessage());
+        }
         $this->assertCount(1, $this->store->saved);
         $this->assertSame([], $this->store->recorded);
     }

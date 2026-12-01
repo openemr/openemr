@@ -229,6 +229,53 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
         $this->assertSame([], $this->observations($responseId));
     }
 
+    public function testAReopenedResponseTakesBackWhatItRecordedUntilItIsCompletedAgain(): void
+    {
+        $responseId = $this->response('completed', 0, ['phq9-total' => 14, 'weight' => 70]);
+        QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
+        $rows = $this->observations($responseId);
+        $formId = self::id($rows[0]['form_id']);
+        $vitalsId = self::id(QueryUtils::fetchSingleValue('SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', 'id', [$responseId]));
+
+        $this->setStatus($responseId, 'in-progress');
+        $this->assertSame(0, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')));
+        $this->assertSame(['entered-in-error', '0'], [self::text($this->observations($responseId)[0]['ob_status']), self::text($this->observations($responseId)[0]['activity'])]);
+        $this->assertSame([0, 1], $this->form('observation', $formId));
+        $this->assertSame([0, 1], $this->form('vitals', $vitalsId));
+
+        $this->setStatus($responseId, 'completed');
+        $this->assertSame(2, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')));
+        $this->assertSame(['final', '1'], [self::text($this->observations($responseId)[0]['ob_status']), self::text($this->observations($responseId)[0]['activity'])]);
+        $this->assertSame([0, 0], $this->form('observation', $formId));
+        $this->assertSame([0, 0], $this->form('vitals', $vitalsId));
+    }
+
+    public function testFormsAClinicianDeletedStayDeletedWhenRecordingAgain(): void
+    {
+        $responseId = $this->response('completed', 0, ['phq9-total' => 14, 'weight' => 70]);
+        QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
+        $formId = self::id($this->observations($responseId)[0]['form_id']);
+        $vitalsId = self::id(QueryUtils::fetchSingleValue('SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', 'id', [$responseId]));
+        QueryUtils::sqlStatementThrowException(
+            "UPDATE `forms` SET `deleted` = 1 WHERE `pid` = ? AND ((`formdir` = 'observation' AND `form_id` = ?) OR (`formdir` = 'vitals' AND `form_id` = ?))",
+            [$this->pid, $formId, $vitalsId]
+        );
+
+        $this->replaceAnswers($responseId, ['phq9-total' => 9, 'weight' => 80]);
+        foreach ([1, 2] as $recording) {
+            $count = QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
+
+            $this->assertSame(0, $count, 'recording ' . $recording);
+            $row = $this->observations($responseId)[0];
+            $this->assertSame(['14', 'final', '0'], [self::text($row['ob_value']), self::text($row['ob_status']), self::text($row['activity'])], 'made inactive, not rewritten');
+            $this->assertSame([0, 1], $this->form('observation', $formId), 'recording ' . $recording);
+            $this->assertSame([0, 1], $this->form('vitals', $vitalsId), 'recording ' . $recording);
+            $weight = QueryUtils::fetchSingleValue('SELECT `weight` FROM `form_vitals` WHERE `id` = ?', 'weight', [$vitalsId]);
+            $this->assertIsNumeric($weight);
+            $this->assertEqualsWithDelta(154.323584, (float) $weight, 0.000001, 'the vitals are left as they were');
+        }
+    }
+
     public function testAFailureUndoesWhatWasRecorded(): void
     {
         $responseId = $this->response('completed', 0, ['phq9-total' => 14, 'weight' => 70]);
@@ -399,7 +446,7 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
         $this->assertIsArray($before);
         $this->assertCount(1, $before, 'FHIR serves the recorded weight');
 
-        $this->extraction->deleteQuestionnaireForm($formsId, 'admin');
+        $this->assertTrue($this->extraction->deleteQuestionnaireForm($formsId, 'admin'));
 
         $this->assertSame([$visit, 1], $this->form('questionnaire_assessments', $formId), 'the questionnaire form is deleted');
         $rows = $this->observations($responseId);
@@ -417,6 +464,21 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
      * between found nothing to take back, so the recording that follows takes back instead of
      * recording.
      */
+    public function testDeletingAFormThatIsNotAQuestionnaireIsLeftToTheOrdinaryDelete(): void
+    {
+        $responseId = $this->response('completed', 0, ['weight' => 70]);
+        QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
+        $vitalsFormsId = self::id(QueryUtils::fetchSingleValue(
+            "SELECT f.`id` FROM `forms` AS f JOIN `form_vitals` AS v ON v.`id` = f.`form_id` WHERE f.`formdir` = 'vitals' AND v.`questionnaire_response_id` = ?",
+            'id',
+            [$responseId]
+        ));
+        $this->assertNotNull($vitalsFormsId);
+
+        $this->assertFalse($this->extraction->deleteQuestionnaireForm($vitalsFormsId, 'admin'));
+        $this->assertSame('0', self::text(QueryUtils::fetchSingleValue('SELECT `deleted` FROM `forms` WHERE `id` = ?', 'deleted', [$vitalsFormsId])));
+    }
+
     public function testRecordingAfterTheQuestionnaireWasDeletedRecordsNothing(): void
     {
         $visit = $this->encounter();
@@ -548,6 +610,11 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
         $this->replaceAnswers($id, $answers);
 
         return $id;
+    }
+
+    private function setStatus(int $responseId, string $status): void
+    {
+        QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_response` SET `status` = ? WHERE `id` = ?', [$status, $responseId]);
     }
 
     /**

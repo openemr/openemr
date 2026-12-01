@@ -55,15 +55,16 @@ if (!empty($_POST['confirm'])) {
 
     if ($_POST['id'] != "*" && $_POST['id'] != '') {
         $deleteRequest = CurrentRequest::get()->request;
-        if ($deleteRequest->getString('formname') === 'questionnaire_assessments') {
-            // A deleted questionnaire takes back the observations and vital signs recorded from
-            // its answers, in the same transaction, so they never outlive it in the chart or FHIR.
-            $authUser = $session->get('authUser');
-            (new QuestionnaireObservationExtraction())->deleteQuestionnaireForm(
+        // A deleted questionnaire takes back the observations and vital signs recorded from its
+        // answers, in the same transaction, so they never outlive it in the chart or FHIR. A forms
+        // id that is not a questionnaire's gets the ordinary delete, as before.
+        $authUser = $session->get('authUser');
+        $deletedQuestionnaire = $deleteRequest->getString('formname') === 'questionnaire_assessments'
+            && (new QuestionnaireObservationExtraction())->deleteQuestionnaireForm(
                 $deleteRequest->getInt('id'),
                 is_string($authUser) ? $authUser : ''
             );
-        } else {
+        if (!$deletedQuestionnaire) {
             // set the deleted flag of the indicated form
             $sql = "update forms set deleted=1 where id=?";
             sqlStatement($sql, [$_POST['id']]);

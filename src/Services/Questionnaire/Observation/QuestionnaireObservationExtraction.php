@@ -4,13 +4,18 @@
  * Records the observations a stored QuestionnaireResponse's Questionnaire asks for.
  *
  * Callers call it once answers are accepted into the chart: a staff member saves a questionnaire,
- * charts or audits a portal questionnaire, or approves a patient app response. A held, draft or
- * in-progress response records nothing. A completed response records final observations, an
- * amended one amended observations, and one entered in error marks what it recorded entered in
- * error. Recording again is safe and updates what was recorded.
+ * charts or audits a portal questionnaire, or approves a patient app response. A completed
+ * response records final observations, an amended one amended observations, and one entered in
+ * error marks what it recorded entered in error. A response in any other status (held, draft,
+ * in-progress, stopped) records nothing; one that recorded before, and was then reopened, has
+ * what it recorded marked entered in error, so its old answers don't stay current in the chart.
+ * Recording again is safe and updates what was recorded.
  *
- * It starts no transaction: the caller runs it inside its own, so a failure undoes the save or
- * approval that triggered it.
+ * It starts no transaction. The save paths (the encounter form, the dashboard, a FHIR write)
+ * commit the answers first and record in a transaction of their own, which a failure rolls back
+ * alone: the answers stay saved, the failure reaches the user as an error, and saving the
+ * answers again records them. An approval records in the approval's transaction, so a failure
+ * undoes the approval.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -60,8 +65,11 @@ final readonly class QuestionnaireObservationExtraction
      * transaction, takes back what its response recorded. A form with no response, or a response
      * that recorded nothing, is only marked deleted. Starts its own transaction, so it must not be
      * called inside another.
+     *
+     * @return bool false when the forms.id is not a Questionnaire Assessments form, which is left
+     *     for the caller's ordinary delete
      */
-    public function deleteQuestionnaireForm(int $formsId, string $deletedBy): void
+    public function deleteQuestionnaireForm(int $formsId, string $deletedBy): bool
     {
         // The forms row's assessment and patient never change, so they are read before the
         // transaction. Inside it, only locking reads run until the response is locked: under
@@ -74,7 +82,7 @@ final readonly class QuestionnaireObservationExtraction
         $assessmentId = is_array($form) ? self::int($form['form_id'] ?? null) : null;
         $pid = is_array($form) ? self::int($form['pid'] ?? null) : null;
         if ($assessmentId === null || $pid === null) {
-            return;
+            return false;
         }
         QueryUtils::inTransaction(function () use ($formsId, $deletedBy, $assessmentId, $pid): void {
             $responseId = $this->lockAssessmentResponse($assessmentId, $pid);
@@ -87,6 +95,8 @@ final readonly class QuestionnaireObservationExtraction
                 [$formsId]
             );
         });
+
+        return true;
     }
 
     /**
@@ -140,7 +150,11 @@ final readonly class QuestionnaireObservationExtraction
             ? 'entered-in-error'
             : self::STATUSES[strtolower(self::text($row['status'] ?? null))] ?? null;
         if ($status === null) {
-            return 0;
+            // Reopened after it recorded: what the old answers recorded is taken back.
+            if (!$this->recordedAnything($responseId, $pid)) {
+                return 0;
+            }
+            $status = 'entered-in-error';
         }
         $answers = self::json($row['questionnaire_response'] ?? null);
         $observations = $status === 'entered-in-error'

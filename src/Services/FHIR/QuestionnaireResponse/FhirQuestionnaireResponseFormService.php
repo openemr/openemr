@@ -687,20 +687,15 @@ class FhirQuestionnaireResponseFormService extends FhirServiceBase implements
      * Records the observations and vital signs the saved response's questionnaire asks for, as
      * the API user, in a transaction of its own after the save: a completed response records,
      * an amended one updates what it recorded, and one entered in error takes it back. A
-     * failure is logged and the saved response is kept, as a staff save in the EHR does.
+     * failure is not caught: it rolls back only the recording and fails the request, so the
+     * client learns the chart did not take the answers; the saved response is kept, and writing
+     * it again records them.
      */
     private function recordObservations(string $responseId, int $patientId): void
     {
         $user = SessionWrapperFactory::getInstance()->getActiveSession()->get('authUser');
-        try {
-            QueryUtils::inTransaction(fn(): int => $this->getQuestionnaireObservationExtraction()
-                ->recordByResponseId($responseId, $patientId, is_string($user) ? $user : ''));
-        } catch (\RuntimeException | \LogicException $exception) {
-            ServiceContainer::getLogger()->error(
-                'Recording observations from a QuestionnaireResponse written over FHIR failed; the response is saved.',
-                ['exception' => $exception, 'responseId' => $responseId]
-            );
-        }
+        QueryUtils::inTransaction(fn(): int => $this->getQuestionnaireObservationExtraction()
+            ->recordByResponseId($responseId, $patientId, is_string($user) ? $user : ''));
     }
 
     /**

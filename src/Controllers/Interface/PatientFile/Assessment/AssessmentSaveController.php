@@ -120,7 +120,9 @@ final readonly class AssessmentSaveController
 
     /**
      * Staff saving answers accept them into the chart, so the observations the questionnaire
-     * asks for are recorded, as an encounter save records them.
+     * asks for are recorded, as an encounter save records them. A failure is not caught: the
+     * answers stay saved, and the error tells staff the chart did not take them; saving again
+     * records them.
      */
     private function recordObservations(?int $savedId): void
     {
@@ -128,14 +130,7 @@ final readonly class AssessmentSaveController
             return;
         }
         $user = $this->session->get('authUser');
-        try {
-            $this->store->recordObservations($savedId, $this->pid, is_string($user) ? $user : '');
-        } catch (\RuntimeException | \LogicException $e) {
-            // The answers are saved; what they record can be recorded again later. A database,
-            // runtime or logic failure is logged rather than failing a save that worked; the
-            // project's catch rule leaves \Error and \ErrorException to the global handler.
-            $this->logger->error('Recording observations from a questionnaire response failed.', ['exception' => $e]);
-        }
+        $this->store->recordObservations($savedId, $this->pid, is_string($user) ? $user : '');
     }
 
     /**

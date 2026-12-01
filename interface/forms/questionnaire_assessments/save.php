@@ -285,19 +285,11 @@ $savedResponseId = is_array($savedResponse ?? null) ? $nonNegativeInt($savedResp
 if (!$isPortal && $savedResponseId !== null && $savedResponseId > 0) {
     $recordedPid = $auditForm->pid ?? $nonNegativeInt($pid) ?? 0;
     $recordedBy = $session->get('authUser');
-    try {
-        QueryUtils::inTransaction(fn(): int => (new QuestionnaireObservationExtraction())
-            ->record($savedResponseId, $recordedPid, is_string($recordedBy) ? $recordedBy : ''));
-    } catch (\RuntimeException | \LogicException $e) {
-        // The answers are saved; what they record can be recorded again later. A database,
-        // runtime or logic failure is logged rather than turning a save that worked into an
-        // error page. \Exception and \Throwable would also catch \ErrorException and \Error,
-        // which the project's catch rule leaves to the global handler.
-        ServiceContainer::getLogger()->error(
-            'Recording observations from a questionnaire response failed.',
-            ['exception' => $e]
-        );
-    }
+    // In a transaction of its own, after the answers are saved. A failure is not caught: it
+    // rolls back only the recording and reaches the global handler, which logs it and shows an
+    // error, so staff know the chart did not take the answers. Saving again records them.
+    QueryUtils::inTransaction(fn(): int => (new QuestionnaireObservationExtraction())
+        ->record($savedResponseId, $recordedPid, is_string($recordedBy) ? $recordedBy : ''));
 }
 
 if ($isPortal || $patientPortalOther) {
