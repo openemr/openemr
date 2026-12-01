@@ -101,10 +101,7 @@ class ADODB_mysqli_log extends ADODB_mysqli
             return parent::BeginTrans();
         }
         $this->transCnt = $this->transactionDepth() + 1;
-        if (!$this->transactionLost && $this->ExecuteNoLog('SAVEPOINT ' . $this->savepointName()) === false) {
-            // Without a savepoint this level cannot be undone on its own.
-            $this->transactionLost = true;
-        }
+        $this->savepointCommand('SAVEPOINT ' . $this->savepointName());
         return true;
     }
 
@@ -128,10 +125,7 @@ class ADODB_mysqli_log extends ADODB_mysqli
         if ($this->transactionDepth() > 1) {
             $savepoint = $this->savepointName();
             $this->transCnt = $this->transactionDepth() - 1;
-            if (!$this->transactionLost && $this->ExecuteNoLog('RELEASE SAVEPOINT ' . $savepoint) === false) {
-                // The savepoint is gone, so the transaction it was in has ended.
-                $this->transactionLost = true;
-            }
+            $this->savepointCommand('RELEASE SAVEPOINT ' . $savepoint);
             return true;
         }
         if ($this->transactionLost) {
@@ -158,15 +152,8 @@ class ADODB_mysqli_log extends ADODB_mysqli
         if ($this->transactionDepth() > 1) {
             $savepoint = $this->savepointName();
             $this->transCnt = $this->transactionDepth() - 1;
-            if (
-                !$this->transactionLost
-                && (
-                    $this->ExecuteNoLog('ROLLBACK TO SAVEPOINT ' . $savepoint) === false
-                    || $this->ExecuteNoLog('RELEASE SAVEPOINT ' . $savepoint) === false
-                )
-            ) {
-                $this->transactionLost = true;
-            }
+            $this->savepointCommand('ROLLBACK TO SAVEPOINT ' . $savepoint);
+            $this->savepointCommand('RELEASE SAVEPOINT ' . $savepoint);
             return true;
         }
         $this->transactionLost = false;
@@ -211,6 +198,18 @@ class ADODB_mysqli_log extends ADODB_mysqli
     public function transactionDepth(): int
     {
         return is_int($this->transCnt) && $this->transCnt > 0 ? $this->transCnt : 0;
+    }
+
+    /**
+     * Runs a savepoint command. When it fails, the savepoint is gone because
+     * the server ended the transaction it was in, so the transaction is marked
+     * lost and no further savepoint commands are sent for it.
+     */
+    private function savepointCommand(string $sql): void
+    {
+        if (!$this->transactionLost && $this->ExecuteNoLog($sql) === false) {
+            $this->transactionLost = true;
+        }
     }
 
     private function savepointName(): string

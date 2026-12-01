@@ -134,6 +134,20 @@ final class NestedTransactionTest extends TestCase
         $this->assertSame(['first', 'second'], $this->committed());
     }
 
+    public function testCommittingAnInnerLevelWithFailureRollsBackOnlyThatLevel(): void
+    {
+        $database = self::database();
+        QueryUtils::inTransaction(function () use ($database): void {
+            $this->insert('outer');
+            $database->BeginTrans();
+            $this->insert('inner');
+            $database->CommitTrans(false);
+            $this->assertSame(1, $database->transactionDepth());
+        });
+
+        $this->assertSame(['outer'], $this->committed());
+    }
+
     public function testASmartTransactionInsideATransactionIsALevelOfIt(): void
     {
         $database = self::database();

@@ -152,7 +152,7 @@ class DecisionSupportInterventionService extends BaseService
                 }
                 $currentAttribute = $currentAttributesMap[$optionId];
                 if (isset($currentAttribute['id'])) {
-                    if ($currentAttribute['value'] !== $attribute['value']) {
+                    if ($currentAttribute['source_value'] !== $attribute['value']) {
                         $this->updateAttribute($currentAttribute['id'], $attribute['value'], $userId);
                     }
                 } else {
@@ -183,6 +183,7 @@ class DecisionSupportInterventionService extends BaseService
      * then it will return the default attributes for the list.
      * @param $listId
      * @param $dsiServiceId
+     * @return list<array<mixed>>
      */
     private function getAttributes($listId, ?string $dsiServiceId): array
     {
