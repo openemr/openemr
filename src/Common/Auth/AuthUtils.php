@@ -31,10 +31,12 @@
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Ken Chapple <ken@mi-squared.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2013 Kevin Yeh <kevin.y@integralemr.com>
  * @copyright Copyright (c) 2013 OEMR
  * @copyright Copyright (c) 2018-2021 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -1295,6 +1297,27 @@ class AuthUtils
      * @param string $ipString
      * @return void
      */
+    /**
+     * Whether logins from the caller's IP address are blocked, by hand or by
+     * its failed-login count, as confirmPassword() checks. For a login step
+     * that skips confirmPassword(), such as resuming a login held for its
+     * second factor. Logs a refusal as a failed login for $username.
+     */
+    public function isLoginIpBlocked(string $username): bool
+    {
+        $ip = collectIpAddresses();
+        $this->setupIpLoginFailedCounter($ip['ip']);
+        $result = $this->checkIpLoginFailedCounter($ip['ip']);
+        if ($result['pass']) {
+            return false;
+        }
+        $reason = $result['force_block']
+            ? 'IP address has been manually blocked'
+            : 'IP address exceeded maximum number of failed logins';
+        EventAuditLogger::getInstance()->newEvent('login', $username, '', 0, 'failure: ' . $ip['ip_string'] . '. ' . $reason);
+        return true;
+    }
+
     private function setupIpLoginFailedCounter(string $ipString): void
     {
         if (empty($ipString)) {

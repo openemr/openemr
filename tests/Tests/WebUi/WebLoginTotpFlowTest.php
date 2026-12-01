@@ -53,6 +53,8 @@ class WebLoginTotpFlowTest extends TestCase
     private string $baseUrl;
     /** Admin session used for the mfa_totp.php enrollment + tearDown deletion. */
     private ?Client $adminHttp = null;
+    /** @var list<string> ip_tracking ids a test blocked, for tearDown to unblock. */
+    private array $blockedIpIds = [];
 
     protected function setUp(): void
     {
@@ -73,8 +75,10 @@ class WebLoginTotpFlowTest extends TestCase
 
     protected function tearDown(): void
     {
-        if ($this->adminHttp !== null) {
-            $this->deleteAdminTotpEnrollment($this->adminHttp);
+        $admin = $this->adminHttp;
+        if ($admin instanceof Client) {
+            $this->setIpsBlocked($admin, $this->blockedIpIds, false);
+            $this->deleteAdminTotpEnrollment($admin);
         }
     }
 
@@ -243,6 +247,84 @@ class WebLoginTotpFlowTest extends TestCase
         ]);
         $this->assertSame(302, $rightResp->getStatusCode(), 'The right code should then complete the login');
         $this->assertStringContainsString('/interface/main/tabs/main.php', $rightResp->getHeaderLine('Location'));
+    }
+
+    /**
+     * A post that carries a first factor starts a new login, even while
+     * an earlier one is held for its second factor.
+     */
+    #[Test]
+    public function testFirstFactorPostDuringHeldLoginStartsANewLogin(): void
+    {
+        $secret = $this->enrollAdminTotp();
+        $http = $this->buildHttp(allowRedirects: false);
+        $url = $this->baseUrl . '/interface/main/main_screen.php?auth=login&site=default';
+
+        $http->post($url, [
+            'form_params' => [
+                'authUser' => 'admin',
+                'clearPass' => 'pass',
+                'languageChoice' => '1',
+                'new_login_session_management' => '1',
+            ],
+        ]);
+        $tfa = new TwoFactorAuth(new BaconQrCodeProvider(4, '#ffffff', '#000000', 'svg'));
+        $resp = $http->post($url, [
+            'form_params' => [
+                'authUser' => 'admin',
+                'clearPass' => 'wrong-password',
+                'languageChoice' => '1',
+                'new_login_session_management' => '1',
+                'totp' => $tfa->getCode($secret),
+                'form_response' => 'true',
+            ],
+        ]);
+        $this->assertNotSame(302, $resp->getStatusCode(), 'A wrong password must not complete the held login');
+        $this->assertStringContainsString(
+            'login_screen',
+            (string) $resp->getBody(),
+            'A wrong password should send the browser back to the login screen'
+        );
+    }
+
+    /**
+     * Resuming a held login refuses a blocked IP address, as the password
+     * check does.
+     */
+    #[Test]
+    public function testBlockedIpCannotResumeAHeldLogin(): void
+    {
+        $secret = $this->enrollAdminTotp();
+        $http = $this->buildHttp(allowRedirects: false);
+        $url = $this->baseUrl . '/interface/main/main_screen.php?auth=login&site=default';
+
+        $formResp = $http->post($url, [
+            'form_params' => [
+                'authUser' => 'admin',
+                'clearPass' => 'pass',
+                'languageChoice' => '1',
+                'new_login_session_management' => '1',
+            ],
+        ]);
+        $this->assertSame(200, $formResp->getStatusCode(), 'Login POST should render the TOTP challenge form');
+
+        // Block every tracked address that is not blocked yet. The test
+        // client's address is among them, since the login above recorded it.
+        self::assertInstanceOf(Client::class, $this->adminHttp);
+        $this->blockedIpIds = $this->unblockedTrackedIpIds($this->adminHttp);
+        $this->assertNotSame([], $this->blockedIpIds, 'The login should have recorded the client address');
+        $this->setIpsBlocked($this->adminHttp, $this->blockedIpIds, true);
+
+        $tfa = new TwoFactorAuth(new BaconQrCodeProvider(4, '#ffffff', '#000000', 'svg'));
+        $resp = $http->post($url, [
+            'form_params' => [
+                'new_login_session_management' => '1',
+                'totp' => $tfa->getCode($secret),
+                'form_response' => 'true',
+            ],
+        ]);
+        $this->assertNotSame(302, $resp->getStatusCode(), 'A blocked address must not complete the held login');
+        $this->assertStringContainsString('login_screen', (string) $resp->getBody());
     }
 
     /**
@@ -465,6 +547,63 @@ class WebLoginTotpFlowTest extends TestCase
                 'form_delete_name' => 'App Based 2FA',
             ],
         ]);
+    }
+
+    /**
+     * Read the IP Tracker report as admin and return the ids of addresses
+     * that are not manually blocked.
+     *
+     * @return list<string>
+     */
+    private function unblockedTrackedIpIds(Client $admin): array
+    {
+        $page = $admin->get($this->baseUrl . '/interface/reports/ip_tracker.php');
+        $this->assertSame(200, $page->getStatusCode(), 'GET ip_tracker.php should render');
+        $report = $admin->post($this->baseUrl . '/interface/reports/ip_tracker.php', [
+            'form_params' => [
+                'csrf_token_form' => $this->extractCsrfToken((string) $page->getBody(), 'ip_tracker.php'),
+                'form_refresh' => 'true',
+            ],
+        ]);
+        $ids = [];
+        $boxes = (new Crawler((string) $report->getBody()))->filterXPath('//input[starts-with(@id, "manual-block-")]');
+        foreach ($boxes as $box) {
+            if (!$box instanceof \DOMElement || $box->hasAttribute('checked')) {
+                continue;
+            }
+            $ids[] = substr($box->getAttribute('id'), strlen('manual-block-'));
+        }
+        return $ids;
+    }
+
+    /**
+     * Block or unblock IP Tracker entries through the endpoint its
+     * checkboxes post to.
+     *
+     * @param list<string> $ipIds
+     */
+    private function setIpsBlocked(Client $admin, array $ipIds, bool $blocked): void
+    {
+        if ($ipIds === []) {
+            return;
+        }
+        $page = (string) $admin->get($this->baseUrl . '/interface/reports/ip_tracker.php')->getBody();
+        self::assertMatchesRegularExpression(
+            '/request\.append\("csrf_token_form", "([a-f0-9]+)"\)/',
+            $page,
+            'ip_tracker.php should embed the token its block checkboxes send'
+        );
+        preg_match('/request\.append\("csrf_token_form", "([a-f0-9]+)"\)/', $page, $matches);
+        self::assertArrayHasKey(1, $matches);
+        foreach ($ipIds as $ipId) {
+            $admin->post($this->baseUrl . '/library/ajax/login_counter_ip_tracker.php', [
+                'form_params' => [
+                    'function' => $blocked ? 'disableIp' : 'enableIp',
+                    'ipId' => $ipId,
+                    'csrf_token_form' => $matches[1],
+                ],
+            ]);
+        }
     }
 
     private function extractCsrfToken(string $body, string $where): string

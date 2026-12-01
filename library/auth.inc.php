@@ -34,6 +34,7 @@ $incoming_site_id = '';
 // passed in this session, rather than checking a first factor again. Only the
 // page that checks the second factor (main_screen.php) opts in; every other
 // page treats a held login as signed out.
+// A post that carries a first factor starts a new login instead.
 $pendingMfaLogin = null;
 $authRequest = CurrentRequest::get();
 if (
@@ -41,8 +42,20 @@ if (
     && $authRequest->query->getString('auth') === 'login'
     && $authRequest->request->has('new_login_session_management')
     && $authRequest->request->has('form_response')
+    && $authRequest->request->getString('clearPass') === ''
+    && $authRequest->request->getString('google_signin_token') === ''
 ) {
     $pendingMfaLogin = PendingMfaLogin::resume($session, ServiceContainer::getClock());
+}
+
+if (
+    $pendingMfaLogin instanceof PendingMfaLogin
+    && (new AuthUtils('login'))->isLoginIpBlocked($pendingMfaLogin->username)
+) {
+    // The password check refuses a blocked IP address, so resuming must too.
+    PendingMfaLogin::discard($session);
+    $session->set('loginfailure', 1);
+    authLoginScreen();
 }
 
 if ($pendingMfaLogin instanceof PendingMfaLogin) {
