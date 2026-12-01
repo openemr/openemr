@@ -28,5 +28,12 @@ interface OidcRefreshAuditLoggerInterface
 
     public function subjectMismatch(string $username): void;
 
+    /**
+     * The account checks or a provider module refused to extend the session.
+     *
+     * @param non-empty-string $reason
+     */
+    public function refreshRejected(string $username, string $reason): void;
+
     public function refreshSucceeded(string $username): void;
 }

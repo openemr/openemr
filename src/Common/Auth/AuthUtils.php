@@ -2125,41 +2125,60 @@ class AuthUtils
     {
         $event = 'login';
         $ip = collectIpAddresses();
-        $failure = $beginLog . ': ' . $ip['ip_string'] . ' ' . $who;
 
-        $username = $user['username'] ?? null;
-        if (!is_string($username) || $username === '') {
-            EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $failure . ' not in user table');
+        $status = self::checkExternalAccount($user);
+        if ($status->failure !== null) {
+            EventAuditLogger::getInstance()->newEvent(
+                $event,
+                $status->username,
+                $status->authGroup,
+                0,
+                $beginLog . ': ' . $ip['ip_string'] . ' ' . $who . ' ' . $status->failure,
+            );
             return false;
         }
 
+        EventAuditLogger::getInstance()->newEvent($event, $status->username, $status->authGroup, 1, $successLog . ' ' . $who . ' : ' . $ip['ip_string']);
+        self::setUserSessionVariables($status->username, $status->passwordHash, $user, $status->authGroup);
+        return true;
+    }
+
+    /**
+     * Run the account checks every external sign-in applies, at sign-in and
+     * again whenever an external session is extended: the account is active,
+     * belongs to an auth group and an access-control group, and is configured
+     * for login.
+     *
+     * @param array<mixed> $user users row with at least username and active.
+     */
+    public static function checkExternalAccount(array $user): ExternalAccountStatus
+    {
+        $username = $user['username'] ?? null;
+        if (!is_string($username) || $username === '') {
+            return ExternalAccountStatus::denied('not in user table');
+        }
+
         if (!in_array($user['active'] ?? null, [1, '1'], true)) {
-            EventAuditLogger::getInstance()->newEvent($event, $username, '', 0, $failure . ' is not active');
-            return false;
+            return ExternalAccountStatus::denied('is not active', $username);
         }
 
         $authGroup = (new UserService())->getAuthGroupForUser($username);
         if (!is_string($authGroup) || $authGroup === '') {
-            EventAuditLogger::getInstance()->newEvent($event, $username, '', 0, $failure . ' does not belong to a group');
-            return false;
+            return ExternalAccountStatus::denied('does not belong to a group', $username);
         }
 
         $aclGroups = AclExtended::aclGetGroupTitles($username);
         if (!is_array($aclGroups) || $aclGroups === []) {
-            EventAuditLogger::getInstance()->newEvent($event, $username, $authGroup, 0, $failure . ' is not in any phpGACL groups');
-            return false;
+            return ExternalAccountStatus::denied('is not in any phpGACL groups', $username, $authGroup);
         }
 
         $userSecure = QueryUtils::querySingleRow('SELECT `password` FROM `users_secure` WHERE BINARY `username` = ?', [$username], log: false);
         $hash = is_array($userSecure) ? ($userSecure['password'] ?? null) : null;
         if (!is_string($hash) || $hash === '') {
-            EventAuditLogger::getInstance()->newEvent($event, $username, $authGroup, 0, $failure . ' is not configured for login');
-            return false;
+            return ExternalAccountStatus::denied('is not configured for login', $username, $authGroup);
         }
 
-        EventAuditLogger::getInstance()->newEvent($event, $username, $authGroup, 1, $successLog . ' ' . $who . ' : ' . $ip['ip_string']);
-        self::setUserSessionVariables($username, $hash, $user, $authGroup);
-        return true;
+        return ExternalAccountStatus::allowed($username, $authGroup, $hash);
     }
 
     /**

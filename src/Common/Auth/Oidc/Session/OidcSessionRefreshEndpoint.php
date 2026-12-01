@@ -28,6 +28,7 @@ use OpenEMR\Common\Auth\Oidc\Audit\DatabaseOidcRefreshAuditLogger;
 use OpenEMR\Common\Auth\Oidc\Discovery\OidcDiscoveryClient;
 use OpenEMR\Common\Auth\Oidc\Discovery\OidcUrlValidator;
 use OpenEMR\Common\Auth\Oidc\Discovery\SsrfSafeHttpClient;
+use OpenEMR\Common\Auth\Oidc\Identity\ExternalIdentityRepository;
 use OpenEMR\Common\Auth\Oidc\Identity\MinimalClaimMapper;
 use OpenEMR\Common\Auth\Oidc\Token\OidcTokenValidator;
 use OpenEMR\Common\Auth\Oidc\Token\TokenRevocationService;
@@ -65,6 +66,8 @@ final readonly class OidcSessionRefreshEndpoint
         }
 
         $username = is_string($session->get('authUser')) ? $session->get('authUser') : '';
+        $rawUserId = $session->get('authUserID');
+        $sessionUserId = is_numeric($rawUserId) ? (int) $rawUserId : 0;
 
         // A session that never rendered a page has no CSRF key, and
         // verifyCsrfToken throws; treat that as a failed check.
@@ -109,7 +112,7 @@ final readonly class OidcSessionRefreshEndpoint
         // lookups).
         OidcSessionHelper::recordRefresh(time());
 
-        $result = $handler->handle($idToken, $sessionIssuer, $sessionAudience, $sessionSubject, $username);
+        $result = $handler->handle($idToken, $sessionIssuer, $sessionAudience, $sessionSubject, $username, $sessionUserId);
 
         if ($result->success && $result->validatedToken !== null) {
             // Store the validator's revocation key: the literal jti when
@@ -164,7 +167,9 @@ final readonly class OidcSessionRefreshEndpoint
             ),
             new OidcDiscoveryClient($httpClient, $cache, urlValidator: $urlValidator),
             new DatabaseOidcRefreshAuditLogger(),
+            new LocalOidcAccountPolicy(new ExternalIdentityRepository()),
             $this->globals->getInt('oidc_clock_skew_seconds'),
+            $this->globals->getKernel()->getEventDispatcher(),
         );
     }
 

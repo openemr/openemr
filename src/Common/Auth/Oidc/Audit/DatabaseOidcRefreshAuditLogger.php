@@ -43,6 +43,11 @@ final class DatabaseOidcRefreshAuditLogger implements OidcRefreshAuditLoggerInte
         $this->failure($username, 'OIDC refresh failed: subject mismatch');
     }
 
+    public function refreshRejected(string $username, string $reason): void
+    {
+        $this->failure($username, 'OIDC refresh denied: ' . $reason);
+    }
+
     public function refreshSucceeded(string $username): void
     {
         EventAuditLogger::getInstance()->newEvent(
