@@ -276,8 +276,8 @@
     // value's logical identity and they must not influence enableWhen answer matching:
     // a selected answerOption can carry an ordinalValue extension on its Coding for SDC
     // scoring (see getAnswerOptionValue), while the enableWhen answerCoding that targets
-    // it omits that extension. This is used only on the enableWhen matching path;
-    // FHIRPath `=` (equalPrimitive via itemsEqual) keeps comparing all properties per spec.
+    // it omits that extension. This is used only on the enableWhen matching path; equalPrimitive
+    // (and therefore FHIRPath `=` via itemsEqual) is not changed by this PR.
     function stripElementMetadata(value) {
         if (Array.isArray(value)) {
             return value.map(stripElementMetadata);
@@ -313,9 +313,9 @@
     // ordinalValue), so the comparison is on logical value only:
     //   - string vs display-only Coding: a scored string option is stored as a Coding, matched
     //     by its display;
-    //   - codeless Coding vs codeless Coding: compared on system + display alone, which ignores
-    //     extensions and property order (a Coding is the only object enableWhen nests an
-    //     extension into);
+    //   - codeless Coding vs codeless Coding: compared on its value properties (system, version,
+    //     display), which ignores extensions, element metadata, and property order (a Coding is
+    //     the only object enableWhen nests an extension into);
     //   - everything else (coded Codings, References, ...): element metadata is stripped
     //     recursively and value equality is delegated to equalPrimitive, so FHIRPath `=` is
     //     unchanged.
@@ -324,7 +324,9 @@
             return codelessCodingText(actual) === codelessCodingText(expected);
         }
         if (isCodelessCoding(actual) && isCodelessCoding(expected)) {
-            return (actual.system ?? '') === (expected.system ?? '') && actual.display === expected.display;
+            return (actual.system ?? '') === (expected.system ?? '')
+                && (actual.version ?? '') === (expected.version ?? '')
+                && actual.display === expected.display;
         }
         return equalPrimitive(stripElementMetadata(actual), stripElementMetadata(expected));
     }
@@ -845,20 +847,24 @@
     // Read it as the string option it stands for, so it shows as chosen and enableWhen on
     // answerString matches it.
     //
-    // A Coding that carries an extension is NOT that legacy shape: getAnswerOptionValue stores a
-    // scored string option (ordinalValue) as a Coding { display, extension: [...] } so its score
-    // survives. Leaving it as a Coding keeps the ordinal and the valueKey the option renders with,
-    // so the saved answer reloads as selected and re-scores the same.
+    // Whether the saved Coding converts back to a string is decided by the matching option, not by
+    // the Coding: getAnswerOptionValue stores a *scored* string option (one with an ordinalValue)
+    // as a Coding { display, extension: [...] } and the option renders as a Coding, so keep it as a
+    // Coding to preserve the score and the valueKey it renders with. An unscored string option
+    // renders as a valueString, so its saved Coding reads back as the string it stands for and
+    // stays selected — regardless of any (non-scoring) extension the Coding happens to carry.
     function fromLhcFormsAnswer(item, value) {
         const coding = value?.valueKey === 'valueCoding' ? value.value : null;
         if (coding === null || typeof coding !== 'object' || typeof coding.display !== 'string'
             || coding.code !== undefined || coding.system !== undefined
-            || (Array.isArray(coding.extension) && coding.extension.length > 0)
             || (item?.type !== 'choice' && item?.type !== 'open-choice')) {
             return value;
         }
-        const isOption = (item.answerOption ?? []).some((option) => option?.valueString === coding.display);
-        return isOption ? { valueKey: 'valueString', value: coding.display } : value;
+        const option = (item.answerOption ?? []).find((candidate) => candidate?.valueString === coding.display);
+        if (!option || getOrdinalValue(option) !== null) {
+            return value;
+        }
+        return { valueKey: 'valueString', value: coding.display };
     }
 
     function answerDisplay(answer) {

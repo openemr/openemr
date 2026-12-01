@@ -274,6 +274,28 @@ describe('enableWhen operators', () => {
             expect(runtime.isEnabled('detail')).toBe(false);
         });
 
+        test('codeless Codings with the same system and display but different versions do not match', () => {
+            // version is a value property of a Coding, not element metadata, so it is compared.
+            const { runtime } = mountDependent({
+                controller: {
+                    linkId: 'reason',
+                    type: 'choice',
+                    text: 'Reason',
+                    answerOption: [{ valueCoding: { system: 'http://example.org/cs', version: '1', display: 'Other' } }],
+                },
+                dependent: {
+                    linkId: 'detail',
+                    type: 'string',
+                    text: 'Detail',
+                    enableWhen: [{ question: 'reason', operator: '=', answerCoding: { system: 'http://example.org/cs', version: '1', display: 'Other' } }],
+                },
+            });
+            runtime.setAnswers('reason', [{ valueKey: 'valueCoding', value: { system: 'http://example.org/cs', version: '2', display: 'Other' } }]);
+            expect(runtime.isEnabled('detail')).toBe(false);
+            runtime.setAnswers('reason', [{ valueKey: 'valueCoding', value: { system: 'http://example.org/cs', version: '1', display: 'Other' } }]);
+            expect(runtime.isEnabled('detail')).toBe(true);
+        });
+
         test('nested element metadata on a reference answer does not block an answerReference match', () => {
             // Metadata must be ignored at every depth, not just the top level: a
             // stored Reference whose identifier carries an extension must still match
@@ -395,6 +417,33 @@ describe('enableWhen operators', () => {
             const reloadedCoding = secondRuntime.getQuestionnaireResponse().item
                 .find((entry) => entry.linkId === 'exercise').answer[0].valueCoding;
             expect(reloadedCoding.extension.some((ext) => ext.url === ordinalUrl && ext.valueDecimal === 1)).toBe(true);
+        });
+
+        test('an unscored string option saved as a Coding still reloads selected', () => {
+            // The round-trip decision keys off the option (scored or not), not the Coding: an
+            // unscored string option whose saved Coding carries a non-scoring extension must still
+            // read back as the string it stands for, so it shows selected after reload.
+            const questionnaire = baseQuestionnaire([
+                {
+                    linkId: 'color',
+                    type: 'choice',
+                    text: 'Colour',
+                    answerOption: [{ valueString: 'Red' }, { valueString: 'Blue' }],
+                },
+            ]);
+            const saved = {
+                resourceType: 'QuestionnaireResponse',
+                status: 'in-progress',
+                item: [{
+                    linkId: 'color',
+                    answer: [{ valueCoding: { display: 'Red', extension: [{ url: 'http://example.org/ext', valueString: 'meta' }] } }],
+                }],
+            };
+            const container = createContainer();
+            const runtime = runtimeApi.mount({ questionnaire, questionnaireResponse: saved, container });
+            expect(itemNode(container, 'color').querySelectorAll('input[type="radio"]')[0].checked).toBe(true);
+            const reloaded = runtime.getQuestionnaireResponse().item.find((entry) => entry.linkId === 'color').answer[0];
+            expect(reloaded.valueString).toBe('Red');
         });
 
         test('condition referencing an unknown question disables the item', () => {
