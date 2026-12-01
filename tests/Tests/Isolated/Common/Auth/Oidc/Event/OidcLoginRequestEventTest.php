@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Common\Auth\Oidc\Event;
 
 use OpenEMR\Common\Auth\Oidc\Event\OidcLoginRequestEvent;
+use OpenEMR\Common\Auth\Oidc\Identity\ExternalIdentityMapping;
 use PHPUnit\Framework\TestCase;
 
 final class OidcLoginRequestEventTest extends TestCase
@@ -22,7 +23,7 @@ final class OidcLoginRequestEventTest extends TestCase
         $event = new OidcLoginRequestEvent(['key' => 'value']);
 
         self::assertFalse($event->isHandled());
-        self::assertNull($event->getUserId());
+        self::assertNull($event->getAuthenticatedIdentity());
     }
 
     public function testExposesPostData(): void
@@ -53,14 +54,15 @@ final class OidcLoginRequestEventTest extends TestCase
         self::assertSame($get, $event->getGetData());
     }
 
-    public function testSetAuthenticatedUserIdMarksHandled(): void
+    public function testSetAuthenticatedIdentityMarksHandled(): void
     {
         $event = new OidcLoginRequestEvent([]);
+        $identity = ExternalIdentityMapping::create(42, 'https://issuer.example', 'subject-1');
 
-        $event->setAuthenticatedUserId(42);
+        $event->setAuthenticatedIdentity($identity);
 
         self::assertTrue($event->isHandled());
-        self::assertSame(42, $event->getUserId());
+        self::assertSame($identity, $event->getAuthenticatedIdentity());
     }
 
     public function testHasEventNameConstant(): void

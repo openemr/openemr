@@ -45,6 +45,7 @@ use MyMailer;
 use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Auth\AuthHash;
+use OpenEMR\Common\Auth\Oidc\Identity\ExternalIdentityMapping;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -2087,17 +2088,19 @@ class AuthUtils
     }
 
     /**
-     * Start a session for the local user an OIDC module resolved from a
-     * validated ID token. The module only names the user; this loads the
-     * account and applies the same checks as Google sign-in.
+     * Start a session for the local user an OIDC module linked to a validated
+     * ID token. The module only names the user and the provider identity it
+     * came from; this loads the account and applies the same checks as Google
+     * sign-in.
      *
-     * @param int $userId users.id reported by the module's listener.
+     * @param ExternalIdentityMapping $identity The link the module's listener reported.
      * @return bool true when the session was started
      */
-    public static function startOidcSession(int $userId): bool
+    public static function startOidcSession(ExternalIdentityMapping $identity): bool
     {
+        $userId = $identity->userId;
         $user = QueryUtils::querySingleRow('SELECT `id`, `username`, `authorized`, `see_auth`, `active` FROM `users` WHERE `id` = ?', [$userId], log: false);
-        $who = 'user ID ' . $userId;
+        $who = 'user ID ' . $userId . " (subject '" . $identity->externalId . "' at issuer '" . $identity->issuer . "')";
         if (!is_array($user)) {
             $ip = collectIpAddresses();
             EventAuditLogger::getInstance()->newEvent('login', '', '', 0, 'OIDC failure: ' . $ip['ip_string'] . ' ' . $who . ' not in user table');

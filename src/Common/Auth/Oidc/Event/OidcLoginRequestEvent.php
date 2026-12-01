@@ -4,12 +4,12 @@
  * Dispatched in auth.inc.php before existing Google/password authentication.
  *
  * auth.inc.php dispatches it only for a POST carrying a non-empty
- * `oidc_id_token`. An OIDC module listener validates the token, resolves the
- * local user, and reports that user's ID. Core then loads the user and runs
- * the same account checks as every other sign-in path before starting the
- * session, so a listener only says who signed in, never what their session
- * holds. If no listener handles it, the login fails; it never falls through
- * to password or Google sign-in.
+ * `oidc_id_token`. An OIDC module listener validates the token, finds the
+ * local user linked to its issuer and subject, and reports that link. Core
+ * then loads the user and runs the same account checks as every other
+ * sign-in path before starting the session, so a listener only says who
+ * signed in, never what their session holds. If no listener handles it, the
+ * login fails; it never falls through to password or Google sign-in.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -22,13 +22,14 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Auth\Oidc\Event;
 
+use OpenEMR\Common\Auth\Oidc\Identity\ExternalIdentityMapping;
 use Symfony\Contracts\EventDispatcher\Event;
 
 final class OidcLoginRequestEvent extends Event
 {
     public const EVENT_NAME = 'oidc.login.request';
 
-    private ?int $userId = null;
+    private ?ExternalIdentityMapping $identity = null;
 
     /**
      * @param array<mixed> $postData The login form's POST body, unparsed.
@@ -65,27 +66,30 @@ final class OidcLoginRequestEvent extends Event
         return is_string($value) ? $value : null;
     }
 
+
     /**
-     * Called by the module listener after it validates the ID token and
-     * resolves the local user it is linked to.
+     * Called by the module listener after it validates the ID token and finds
+     * the local user the token's issuer and subject are linked to.
      *
-     * @param positive-int $userId users.id of the local user.
+     * The listener reports the whole link, not just the user ID, so that core
+     * knows which provider vouched for the sign-in. Core records it in the
+     * audit log, and a future authorization check can decide on it.
      */
-    public function setAuthenticatedUserId(int $userId): void
+    public function setAuthenticatedIdentity(ExternalIdentityMapping $identity): void
     {
-        $this->userId = $userId;
+        $this->identity = $identity;
     }
 
     public function isHandled(): bool
     {
-        return $this->userId !== null;
+        return $this->identity instanceof ExternalIdentityMapping;
     }
 
     /**
-     * The local user a listener resolved, or null when no listener handled the event.
+     * The identity link a listener reported, or null when no listener handled the event.
      */
-    public function getUserId(): ?int
+    public function getAuthenticatedIdentity(): ?ExternalIdentityMapping
     {
-        return $this->userId;
+        return $this->identity;
     }
 }

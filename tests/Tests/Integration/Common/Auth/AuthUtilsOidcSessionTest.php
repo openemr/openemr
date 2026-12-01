@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Integration\Common\Auth;
 
 use OpenEMR\Common\Auth\AuthUtils;
+use OpenEMR\Common\Auth\Oidc\Identity\ExternalIdentityMapping;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use PHPUnit\Framework\TestCase;
@@ -68,7 +69,7 @@ final class AuthUtilsOidcSessionTest extends TestCase
     {
         QueryUtils::sqlStatementThrowException('UPDATE `users` SET `active` = 1 WHERE `id` = ?', [$this->adminId]);
 
-        self::assertTrue(AuthUtils::startOidcSession($this->adminId));
+        self::assertTrue(AuthUtils::startOidcSession(self::identityFor($this->adminId)));
 
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         self::assertSame('admin', $session->get('authUser'));
@@ -81,7 +82,7 @@ final class AuthUtilsOidcSessionTest extends TestCase
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $session->set('authUser', null);
 
-        self::assertFalse(AuthUtils::startOidcSession($this->adminId));
+        self::assertFalse(AuthUtils::startOidcSession(self::identityFor($this->adminId)));
         self::assertNull($session->get('authUser'));
     }
 
@@ -90,6 +91,11 @@ final class AuthUtilsOidcSessionTest extends TestCase
         $row = QueryUtils::querySingleRow('SELECT MAX(`id`) AS `max_id` FROM `users`');
         $maxId = is_array($row) && is_numeric($row['max_id'] ?? null) ? (int) $row['max_id'] : 0;
 
-        self::assertFalse(AuthUtils::startOidcSession($maxId + 1000));
+        self::assertFalse(AuthUtils::startOidcSession(self::identityFor($maxId + 1000)));
+    }
+
+    private static function identityFor(int $userId): ExternalIdentityMapping
+    {
+        return ExternalIdentityMapping::create($userId, 'https://issuer.example', 'auth-utils-oidc-session-test');
     }
 }

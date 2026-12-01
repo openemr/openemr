@@ -111,9 +111,9 @@ if (
 
         // The listener only names the user. startOidcSession() loads the
         // account and applies the active, group and login checks itself.
-        $oidcUserId = $oidcLoginEvent->getUserId();
-        $oidcUnhandled = $oidcUserId === null;
-        if ($oidcUserId !== null && AuthUtils::startOidcSession($oidcUserId)) {
+        $oidcIdentity = $oidcLoginEvent->getAuthenticatedIdentity();
+        $oidcUnhandled = $oidcIdentity === null;
+        if ($oidcIdentity !== null && AuthUtils::startOidcSession($oidcIdentity)) {
             $oidcAuthUtils->recordSuccessfulExternalLogin();
             $login_success = true;
         }
