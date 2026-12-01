@@ -14,6 +14,7 @@ namespace OpenEMR\Tests\Unit\FHIR\SMART;
 use OpenEMR\Common\Acl\AccessDeniedException;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
+use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ScopeRepository;
 use OpenEMR\Common\Csrf\CsrfInvalidException;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Core\Kernel;
@@ -73,6 +74,8 @@ class ClientAdminControllerTest extends TestCase
             $this->actionURL,
         );
         $this->controller->setTwig($mockTwig);
+        // The edit page lists the scopes a client could be given; keep that off the real scope catalog.
+        $this->controller->setScopeRepository($this->createStub(ScopeRepository::class));
 
         // Set up global variables that might be needed
         $GLOBALS['oauth_ehr_launch_authorization_flow_skip'] = '1';
