@@ -1,6 +1,14 @@
 <?php
 
-# https://getrector.com/documentation
+/**
+ * Rector configuration.
+ *
+ * https://getrector.com/documentation
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 declare(strict_types=1);
 
@@ -8,7 +16,6 @@ use OpenEMR\Rector\Rules\CatchExceptionToThrowableRector;
 use OpenEMR\Rector\Rules\ConsolidateImportsRector;
 use OpenEMR\Rector\Rules\OEGlobalsBagTypedGettersRector;
 use Rector\Caching\ValueObject\Storage\FileCacheStorage;
-use Rector\CodeQuality\Rector\If_\SimplifyIfElseToTernaryRector;
 use Rector\CodeQuality\Rector\Ternary\UnnecessaryTernaryExpressionRector;
 use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstClassCallableRector;
 use Rector\CodingStyle\Rector\FuncCall\CallUserFuncArrayToVariadicRector;
@@ -113,7 +120,6 @@ return RectorConfig::configure()
         CatchExceptionToThrowableRector::class,
         ConsolidateImportsRector::class,
         OEGlobalsBagTypedGettersRector::class,
-        SimplifyIfElseToTernaryRector::class,
         UnnecessaryTernaryExpressionRector::class,
     ])
     ->withPhpSets()
