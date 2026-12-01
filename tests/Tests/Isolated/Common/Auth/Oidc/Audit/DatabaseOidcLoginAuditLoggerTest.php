@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Aisle round-5 #4 (CWE-532) regression tests for
+ * CWE-532 regression tests for
  * {@see DatabaseOidcLoginAuditLogger}.
  *
  * The pre-fix `accountNotProvisioned()` wrote raw OIDC iss + sub

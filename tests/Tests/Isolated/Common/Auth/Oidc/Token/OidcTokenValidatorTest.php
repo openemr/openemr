@@ -586,7 +586,7 @@ final class OidcTokenValidatorTest extends TestCase
     }
 
     /**
-     * Aisle round-2 finding #5 (CWE-294). Without `exp`, the saveJwtHistory
+     * CWE-294. Without `exp`, the saveJwtHistory
      * call wrote `jti_exp = NULL` and the replay-lookup filter
      * `jti_exp > FROM_UNIXTIME(?)` excluded NULL rows, letting the same
      * token be replayed forever. Reject up front so the storage layer
@@ -700,7 +700,7 @@ final class OidcTokenValidatorTest extends TestCase
 
     public function testTokenWithoutJtiIsValidatedByRevocationCheckViaSyntheticKey(): void
     {
-        // Aisle round-2 finding #6 (CWE-287). Before the fix, jti-less
+        // CWE-287. Before the fix, jti-less
         // tokens skipped the revocation check entirely — they could never
         // be revoked. Now the check uses the validator's replay key
         // (synthetic `oidc-synthetic:hash(iss|sub|iat)` when jti is
@@ -749,7 +749,7 @@ final class OidcTokenValidatorTest extends TestCase
     }
 
     /**
-     * Aisle finding (CWE-362). Even a token that's never been
+     * CWE-362. Even a token that's never been
      * seen by *this* request can race against a concurrent one that
      * already finished saveJwtHistory. The pre-validation SELECT happens
      * first and finds nothing, but by the time we INSERT IGNORE, the other

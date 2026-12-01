@@ -212,7 +212,7 @@ final class OidcUrlValidatorTest extends TestCase
     }
 
     /**
-     * Aisle round-4 #5 (CWE-400) regression. An attacker controlling
+     * CWE-400 regression. An attacker controlling
      * authoritative DNS for an allow-listed host can publish thousands
      * of A/AAAA records to inflate the per-IP validation loop and the
      * downstream `CURLOPT_RESOLVE` string. The validator must fail

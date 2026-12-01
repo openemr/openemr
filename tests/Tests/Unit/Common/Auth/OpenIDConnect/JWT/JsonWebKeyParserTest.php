@@ -244,7 +244,7 @@ final class JsonWebKeyParserTest extends TestCase
     }
 
     /**
-     * Aisle round-6 #3 (CWE-287) regression. Pre-fix the access-
+     * CWE-287 regression. Pre-fix the access-
      * token introspection check enforced only `exp` via
      * `isExpired()`. A JWT with valid signature and a future `nbf`
      * was reported as active:true — resource servers relying on

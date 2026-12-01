@@ -78,7 +78,7 @@ final class JWTRepositoryTest extends TestCase
     }
 
     /**
-     * SSRF/replay regression for Aisle round-2 #2 (CWE-287). Pins the SQL
+     * SSRF/replay regression (CWE-287). Pins the SQL
      * boundary of `jti_exp > FROM_UNIXTIME(?)`: when the lookup threshold
      * equals the stored value (which is what happens if a caller passes the
      * token's *own* exp instead of the current clock), the strict `>`
@@ -112,7 +112,7 @@ final class JWTRepositoryTest extends TestCase
     }
 
     /**
-     * Aisle round-2 finding #5 (CWE-294) regression. Legacy rows could have
+     * CWE-294 regression. Legacy rows could have
      * `jti_exp = NULL` (a token without `exp` was once accepted, stored
      * NULL, and the replay-lookup filter `jti_exp > FROM_UNIXTIME(?)`
      * silently excluded them — `NULL > x` is `NULL`, not true). The
@@ -141,7 +141,7 @@ final class JWTRepositoryTest extends TestCase
     }
 
     /**
-     * Aisle finding (CWE-362) regression. Replay protection used
+     * CWE-362 regression. Replay protection used
      * to be a check-then-insert sequence on a non-UNIQUE column, so two
      * concurrent presentations of the same JWT could both pass the SELECT
      * and both INSERT. The fix adds `UNIQUE KEY uq_jti (jti)` and switches
@@ -188,7 +188,7 @@ final class JWTRepositoryTest extends TestCase
     }
 
     /**
-     * Aisle round-5 #9 (CWE-20) regression. The pre-fix schema stored
+     * CWE-20 regression. The pre-fix schema stored
      * `jti` as VARCHAR(100) with the UNIQUE constraint on the raw
      * column. IdP-issued JTIs and the validator's synthetic replay
      * keys can exceed 100 chars; under non-strict SQL mode the insert

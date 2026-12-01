@@ -79,7 +79,7 @@ final readonly class OidcCacheDirectoryFactory
         // mkdir has fiddly partial-failure semantics we don't need.
         @mkdir($cacheDir, self::DIRECTORY_PERMISSIONS);
 
-        // Round-4 #3 (CWE-367) — TOCTOU defense. The previous shape
+        // CWE-367: TOCTOU defense. The previous shape
         // of this method had `is_link()` *before* mkdir and `is_dir()`
         // *after*, leaving a race window: an attacker could create a
         // symlink between the two checks, mkdir would EEXIST, and
@@ -101,7 +101,7 @@ final readonly class OidcCacheDirectoryFactory
             );
         }
 
-        // Round-4 #6 (CWE-732). The mkdir above only sets 0700 on the
+        // CWE-732. The mkdir above only sets 0700 on the
         // creation path; a pre-existing directory (legacy 0755 deploy,
         // or hostile pre-create in a shared world-writable temp dir)
         // would otherwise keep its looser perms and the cache would

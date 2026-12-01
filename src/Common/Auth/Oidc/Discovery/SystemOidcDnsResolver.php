@@ -4,8 +4,7 @@
  * Default DNS resolver used by {@see OidcUrlValidator} in production.
  *
  * Thin wrapper around `dns_get_record(DNS_A + DNS_AAAA)`. Exists so the
- * validator can stay testable through {@see OidcDnsResolverInterface}
- * (Aisle round-4 #5).
+ * validator can stay testable through {@see OidcDnsResolverInterface}.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org

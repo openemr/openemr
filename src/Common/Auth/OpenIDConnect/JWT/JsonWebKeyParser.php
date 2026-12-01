@@ -90,7 +90,7 @@ class JsonWebKeyParser
             $result['status'] = 'invalid_signature';
         }
 
-        // Round-6 #3 (CWE-287). Enforce the full validity window —
+        // CWE-287. Enforce the full validity window —
         // not just exp. The pre-fix check used `isExpired()`, which
         // gates on `exp` only; a JWT with valid signature and a
         // future `nbf` (not-before) or implausible-future `iat`

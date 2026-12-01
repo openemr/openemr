@@ -367,12 +367,12 @@ class JWTClientAuthenticationService
             // `kid` header to resolve the right JWK, which the lcobucci
             // Signer interface (verify(expected, payload, key)) can't
             // access — the key has to be pre-resolved at the call site.
-            // (This is Aisle round-4 finding #1 / CWE-400. The previous
+            // (CWE-400. The previous
             // shape passed the JsonWebKeySet to a custom signer that
             // tried to read kid from its `$this->headers`, which is only
             // populated during signing — empty during verification — so
             // it fell through to the legacy `getJSONWebKey()` resolver
-            // that bypassed all of round-3 #5's size/use/alg caps.)
+            // that bypassed the JWK size, use and alg caps.)
             $token = (new Parser(new JoseEncoder()))->parse($jwt);
 
             // The standard lcobucci Parser produces Plain (unencrypted
@@ -391,7 +391,7 @@ class JWTClientAuthenticationService
                 throw OAuthServerException::invalidClient($request);
             }
 
-            // Round-5 #3 (CWE-532 / CWE-117 / CWE-400). The full
+            // CWE-532, CWE-117 and CWE-400. The full
             // claims and headers come from an attacker-supplied JWT —
             // logging them dumped sensitive material to debug logs,
             // let an attacker forge log lines via control characters
@@ -418,8 +418,8 @@ class JWTClientAuthenticationService
             }
 
             // Resolve the signing key through the hardened path. This
-            // applies all of round-3 #5's caps (RSA modulus / exponent
-            // length, use=sig, alg-match) and round-3 #6's strict kid
+            // applies the JWK caps (RSA modulus / exponent
+            // length, use=sig, alg-match) and the strict kid
             // matching. Returns a PEM that lcobucci's stock Sha384
             // signer accepts directly via Key\InMemory.
             $publicKey = $jsonWebKeySet->getSigningKeyAsPem($kid, self::ALG_RS384);

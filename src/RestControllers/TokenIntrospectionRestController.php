@@ -311,7 +311,7 @@ class TokenIntrospectionRestController {
         $result = ['active' => false];
         // the ride starts. had to use a try because PHP doesn't support tryhard yet!
         try {
-            // Round-6 #1 (CWE-287). Handle JWT client authentication if
+            // CWE-287. Handle JWT client authentication if
             // *either* parameter is present. The pre-fix gate required
             // BOTH client_assertion AND client_assertion_type to be
             // non-empty before entering the JWT branch — and even then,

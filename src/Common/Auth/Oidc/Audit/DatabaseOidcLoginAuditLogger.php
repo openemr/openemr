@@ -44,7 +44,7 @@ final class DatabaseOidcLoginAuditLogger implements OidcLoginAuditLoggerInterfac
 
     public function accountNotProvisioned(string $issuer, string $externalId): void
     {
-        // Round-5 #4 (CWE-532).
+        // CWE-532: log a redacted comment, not the raw issuer and subject.
         $this->failure('', '', self::formatAccountNotProvisionedComment($issuer, $externalId));
     }
 

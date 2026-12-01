@@ -38,7 +38,7 @@ final class TokenRevocationService implements TokenRevocationCheckerInterface
             return;
         }
 
-        // Aisle round-5 #10 (CWE-362). The pre-fix SELECT-then-INSERT
+        // CWE-362. The pre-fix SELECT-then-INSERT
         // had a TOCTOU race window: two concurrent revoke calls for
         // the same jti could both pass the SELECT (no row), then one
         // INSERT would fail on the `uq_jti_hash` UNIQUE constraint and

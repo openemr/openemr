@@ -30,7 +30,7 @@ final readonly class OidcUrlValidator implements OidcHostResolverInterface
 {
     /**
      * Maximum number of distinct IPs accepted from DNS for a single
-     * host (Aisle round-4 #5 / CWE-400). Real-world A+AAAA RR sets
+     * host (CWE-400). Real-world A+AAAA RR sets
      * for production OIDC providers are well under 10 even with
      * dual-stack and anycast rotations. 16 leaves comfortable margin
      * while keeping the worst-case `CURLOPT_RESOLVE` string under a
@@ -171,7 +171,7 @@ final readonly class OidcUrlValidator implements OidcHostResolverInterface
         // Dedup keyed by IP — `dns_get_record` can legitimately return
         // duplicates (CNAME chains, rotating answers in caches) and an
         // attacker controlling DNS for an allow-listed host can pad the
-        // answer with repeats to inflate the loop. Round-4 #5.
+        // answer with repeats to inflate the loop.
         $ipSet = [];
         foreach ($records as $rec) {
             $ip = null;

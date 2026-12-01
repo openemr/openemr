@@ -372,7 +372,7 @@ class ClientCredentialsAssertionGeneratorTest extends TestCase
     }
 
     /**
-     * Round-4 #1 follow-up. SMART Backend Services / RFC 7515 §4.1.4
+     * SMART Backend Services / RFC 7515 §4.1.4
      * require a `kid` header so the OAuth server can pick the right
      * JWK out of the client's registered set. The generator must
      * thread an optional kid into the JWT header when supplied,

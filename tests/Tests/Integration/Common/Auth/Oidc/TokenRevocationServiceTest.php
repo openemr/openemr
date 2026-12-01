@@ -73,7 +73,7 @@ final class TokenRevocationServiceTest extends TestCase
     }
 
     /**
-     * Aisle round-5 #10 (CWE-362) regression. The pre-fix SELECT-
+     * CWE-362 regression. The pre-fix SELECT-
      * then-INSERT pattern left a TOCTOU window where two parallel
      * revoke() calls for the same jti could both pass the SELECT
      * (no row yet), then one INSERT would fail on `uq_jti_hash` and

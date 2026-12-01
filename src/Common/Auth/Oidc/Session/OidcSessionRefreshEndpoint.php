@@ -103,7 +103,7 @@ final readonly class OidcSessionRefreshEndpoint
 
         $handler = $this->buildHandler();
 
-        // Aisle round-5 #6 (CWE-400). Record the attempt before running the
+        // CWE-400. Record the attempt before running the
         // handler, so failed attempts also feed the cooldown gate above.
         // Otherwise a caller with a valid session and CSRF token could send
         // invalid ID tokens without limit, each one running the full
@@ -132,7 +132,7 @@ final readonly class OidcSessionRefreshEndpoint
     {
         // The factory refuses symlinks, canonicalizes the base with
         // realpath, restricts permissions to 0700, and fails loudly on mkdir
-        // errors (CWE-377, round-3 finding #6). Its RuntimeException
+        // errors (CWE-377). Its RuntimeException
         // propagates to the global error handler.
         $cacheDir = (new OidcCacheDirectoryFactory())->create(
             $this->globals->getString('temporary_files_dir'),

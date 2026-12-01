@@ -21,7 +21,7 @@ use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
 /**
- * Round-4 Aisle finding #2 (CWE-532) regression. The
+ * CWE-532 regression. The
  * AuthorizationController used to dump $this->session->all() and
  * $request->getQueryParams() into debug logs during the
  * authorization_code token exchange. The session bag carries CSRF
@@ -187,7 +187,7 @@ final class OAuthLogContextTest extends TestCase
     }
 
     /**
-     * Aisle round-5 #3 (CWE-532 / CWE-117 / CWE-400) — primary
+     * CWE-532, CWE-117 and CWE-400: primary
      * happy-path contract for forJwtAssertion: returns the
      * non-attacker-controlled client_id, sanitized scalar
      * identifiers (kid/alg/jti), and the *names* of claims and
@@ -229,7 +229,7 @@ final class OAuthLogContextTest extends TestCase
     }
 
     /**
-     * Aisle round-5 #3 (CWE-117) — log-injection regression. JWT
+     * CWE-117: log-injection regression. JWT
      * scalars and claim/header names are attacker-controlled. A
      * value with embedded newlines, CR, or other control characters
      * could forge log lines if dumped verbatim into a structured
@@ -258,7 +258,7 @@ final class OAuthLogContextTest extends TestCase
     }
 
     /**
-     * Aisle round-5 #3 (CWE-400) — log amplification regression.
+     * CWE-400: log amplification regression.
      * An attacker who can submit a JWT with a megabyte-scale
      * `kid` or `jti` value would otherwise expand each request
      * into a giant log record. The sanitizer caps scalars at 64
@@ -279,7 +279,7 @@ final class OAuthLogContextTest extends TestCase
     }
 
     /**
-     * Aisle round-5 #3 (CWE-400) — log amplification via huge
+     * CWE-400: log amplification via huge
      * claim/header bags. A JWT with thousands of synthetic claims
      * would otherwise produce a thousand-entry list in the log.
      * The sanitizer caps the key list at 50 entries.

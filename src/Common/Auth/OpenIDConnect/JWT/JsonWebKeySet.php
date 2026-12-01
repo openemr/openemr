@@ -133,7 +133,7 @@ class JsonWebKeySet implements Key
     /**
      * Decode a JWKS document and return its keys, or throw if it is not a usable key set.
      *
-     * Aisle finding (CWE-248): malformed JSON must not reach property_exists() as null and fatal.
+     * CWE-248: malformed JSON must not reach property_exists() as null and fatal.
      * Every path that stores or caches a document parses it here first, so an error page or
      * other junk from the endpoint is never kept.
      *
@@ -332,7 +332,7 @@ class JsonWebKeySet implements Key
             throw new JWKValidatorException('RSA JWK missing "n" or "e" parameter');
         }
 
-        // Round-3 finding #5 (CWE-400). Cap RSA modulus and exponent
+        // CWE-400. Cap RSA modulus and exponent
         // sizes so an attacker-supplied JWK can't drive expensive
         // BigInteger / PublicKeyLoader::load work. Two checks per
         // value: the encoded-string length is checked first (bounds the
@@ -345,7 +345,7 @@ class JsonWebKeySet implements Key
             throw new JWKValidatorException('RSA JWK parameters exceed permitted size');
         }
 
-        // Round-5 #7 (CWE-248). HttpUtils::base64url_decode delegates
+        // CWE-248. HttpUtils::base64url_decode delegates
         // to ParagonIE's Base64UrlSafe::decode, which throws
         // RangeException on malformed input. Without the try/catch,
         // a JWK with garbage `n` or `e` propagates the raw exception
@@ -449,7 +449,7 @@ class JsonWebKeySet implements Key
                 throw new JWKValidatorException('JWKS endpoint returned HTTP status ' . $status);
             }
 
-            // Round-3 finding #5 (CWE-400). Bound the response body so an
+            // CWE-400. Bound the response body so an
             // attacker-controlled jwks_uri can't drive memory exhaustion
             // by returning a huge document. Two checks for belt-and-braces:
             //   1. Honest server with Content-Length: bail before reading.

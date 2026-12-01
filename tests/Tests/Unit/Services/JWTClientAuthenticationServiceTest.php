@@ -6,7 +6,7 @@
  * The service was previously only exercised through the larger
  * CustomClientCredentialsGrantTest integration path. This file pins
  * each documented validation rule (RFC 7523 § 3, SMART Backend
- * Services, Aisle round-3 / round-4 fixes) as its own focused test
+ * Services, the JWK hardening) as its own focused test
  * so a future regression on any single branch is unambiguous.
  *
  * Helpers at the bottom mirror CustomClientCredentialsGrantTest's
@@ -119,11 +119,11 @@ final class JWTClientAuthenticationServiceTest extends TestCase
 
     public function testRejectsJwtMissingKidHeader(): void
     {
-        // Aisle round-4 #1 (CWE-400). RFC 7515 §4.1.4 + SMART Backend
+        // CWE-400. RFC 7515 §4.1.4 + SMART Backend
         // Services require kid so the verifier can pick the right JWK
         // out of a multi-key set. The previous implementation fell
         // through to a "first matching key" path that bypassed the
-        // round-3 #5 size/use/alg caps. The hardened resolver throws
+        // JWK size/use/alg caps. The hardened resolver throws
         // JWKValidatorException without a kid; the service catches and
         // remaps to invalidClient.
         $client = $this->buildClient();
@@ -138,7 +138,7 @@ final class JWTClientAuthenticationServiceTest extends TestCase
 
     public function testRejectsJwtWithKidNotInJwks(): void
     {
-        // Round-3 #6 (strict kid match) regression. Even with a valid
+        // Strict kid match regression. Even with a valid
         // RS384 signature, a kid that isn't in the JWKS must fail —
         // the resolver no longer falls back to "first key matching alg".
         $client = $this->buildClient();
@@ -202,7 +202,7 @@ final class JWTClientAuthenticationServiceTest extends TestCase
 
     public function testRejectsJwtMissingExpClaim(): void
     {
-        // Aisle round-3 (CWE-294). Without `exp` the saved
+        // CWE-294. Without `exp` the saved
         // jwt_grant_history row carries jti_exp = NULL, and the
         // replay-lookup filter `jti_exp > ?` evaluates NULL as not-true
         // — letting the same assertion be replayed forever. The service
@@ -294,7 +294,7 @@ final class JWTClientAuthenticationServiceTest extends TestCase
 
     public function testRejectsReplayWhenSaveJwtHistoryReportsRaceVictim(): void
     {
-        // Aisle (CWE-362). Even when UniqueID::assert()'s SELECT
+        // CWE-362. Even when UniqueID::assert()'s SELECT
         // pre-check finds nothing, a concurrent client-assertion
         // submission can already have inserted by the time
         // saveJwtHistory() runs. With the UNIQUE KEY uq_jti, the

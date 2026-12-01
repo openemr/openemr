@@ -195,7 +195,7 @@ class CustomClientCredentialsGrantTest extends TestCase
     }
 
     /**
-     * Aisle finding (CWE-362). Even when UniqueID::assert()'s
+     * CWE-362. Even when UniqueID::assert()'s
      * SELECT pre-check finds nothing, a concurrent client-assertion
      * submission can already have inserted by the time saveJwtHistory()
      * runs. With the new UNIQUE KEY uq_jti, the second INSERT IGNORE
@@ -262,10 +262,10 @@ class CustomClientCredentialsGrantTest extends TestCase
     }
 
     /**
-     * Aisle round-4 finding #1 (CWE-400). The JWT client-assertion path
+     * CWE-400. The JWT client-assertion path
      * previously ran signature verification through a custom signer that
      * resolved the JWK via JsonWebKeySet's legacy getJSONWebKey() method,
-     * which bypassed all of round-3 #5's caps (RSA modulus / exponent
+     * which bypassed the JWK caps (RSA modulus / exponent
      * length, use=sig requirement, alg-match). After the refactor to
      * pre-resolve the PEM via getSigningKeyAsPem() at the call site,
      * an attacker-controlled inline JWKS with an oversized RSA modulus
@@ -287,7 +287,7 @@ class CustomClientCredentialsGrantTest extends TestCase
         self::assertNotSame('', $clientId);
 
         // Inline JWKS with a 2000-char base64url-shaped `n`, which
-        // exceeds round-3 #5's MAX_RSA_MODULUS_BASE64URL_LEN cap (1366).
+        // exceeds the MAX_RSA_MODULUS_BASE64URL_LEN cap (1366).
         // The kid must match what createJWTForKeys puts in the JWT
         // header so we exercise the cap branch, not the kid-mismatch
         // branch.
@@ -342,7 +342,7 @@ class CustomClientCredentialsGrantTest extends TestCase
     }
 
     /**
-     * Aisle round-2 finding #5 / round-1 finding #2 (CWE-294). Without `exp`,
+     * CWE-294. Without `exp`,
      * the assertion's saveJwtHistory() call would store `jti_exp = NULL`
      * and the replay-lookup filter `jti_exp > FROM_UNIXTIME(?)` would
      * exclude NULL rows, letting the same client assertion be replayed
@@ -656,7 +656,7 @@ class CustomClientCredentialsGrantTest extends TestCase
             // SMART Backend Services / RFC 7515 §4.1.4: kid is required
             // so the verifier can resolve the right JWK from the JWKS.
             // Matches the kid in tests/data/.../jwk-public-valid.json.
-            // Round-4 #1's hardened resolver requires this; the legacy
+            // The hardened kid resolver requires this; the legacy
             // path silently fell back to "first matching key".
             ->withHeader('kid', '5c17409c-87f0-4713-814f-c864bfe876bc');
 

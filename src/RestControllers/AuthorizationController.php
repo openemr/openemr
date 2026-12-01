@@ -328,7 +328,7 @@ class AuthorizationController implements LoggerAwareInterface
             ];
 
             $params['client_role'] = 'patient';
-            // Round-5 #1 (CWE-20). Validate the *shape* of jwks/jwks_uri
+            // CWE-20. Validate the *shape* of jwks/jwks_uri
             // up front, before the system-scope gate consults them.
             // `$data->has(...)` returns true for any value — including
             // non-string scalars like `1`, `true`, or `[]` — so a check
@@ -841,7 +841,7 @@ class AuthorizationController implements LoggerAwareInterface
             $session->set('nonce', $httpRequest->getQueryParam('nonce'));
         }
 
-        // Round-4 finding #2 (CWE-532): the previous payload dumped the
+        // CWE-532: the previous payload dumped the
         // raw query params, including state (CSRF), nonce, code_challenge,
         // and the raw SMART launch token. Replace with a redacted summary
         // — keys + OAuth-public params + has_* presence flags.
@@ -888,7 +888,7 @@ class AuthorizationController implements LoggerAwareInterface
             }
             $session->set('launch', $request->getQueryParams()['launch'] ?? null);
             $session->set('redirect_uri', $authRequest->getRedirectUri() ?? null);
-            // Round-4 finding #2 (CWE-532): never log the raw session bag.
+            // CWE-532: never log the raw session bag.
             // At this point in the flow it carries csrf, the raw SMART
             // launch token, redirect_uri, scopes — every value an attacker
             // would need to forge an authorization. Log a sanitized
@@ -931,7 +931,7 @@ class AuthorizationController implements LoggerAwareInterface
             $httpRequest->getSession()->invalidate();
             return $exception->generateHttpResponse($response);
         } catch (\Throwable $exception) {
-            // Round-5 #5 (CWE-209). The exception message is logged
+            // CWE-209. The exception message is logged
             // server-side but never reflected to the client — internal
             // details (config errors, file paths, library internals)
             // would otherwise leak into the HTTP 500 body.
@@ -1959,7 +1959,7 @@ class AuthorizationController implements LoggerAwareInterface
                 // TODO: @adunsulag should we throw an exception here?
             }
 
-            // Round-4 finding #2 (CWE-532): the prior payload dumped the
+            // CWE-532: the prior payload dumped the
             // entire restored session, which at this point holds csrf,
             // nonce, the raw SMART launch token, the PKCE codeChallenge
             // (inside authRequestSerial), and the authenticated user's
@@ -2002,7 +2002,7 @@ class AuthorizationController implements LoggerAwareInterface
             $this->session->invalidate();
             return $exception->generateHttpResponse($response);
         } catch (\Throwable $exception) {
-            // Round-5 #5 (CWE-209). Log full details server-side; do
+            // CWE-209. Log full details server-side; do
             // not reflect $exception->getMessage() to the client.
             $this->logger->error(
                 "AuthorizationController->oauthAuthorizeToken() unexpected exception",

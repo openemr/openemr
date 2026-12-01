@@ -255,7 +255,7 @@ class AuthorizationControllerTest extends TestCase
     }
 
     /**
-     * Round-4 finding #2 (CWE-532) regression. The fix moved the
+     * CWE-532 regression. The fix moved the
      * authorize-flow log payload from raw `$session->all()` to a
      * sanitized fingerprint built by `OAuthLogContext::forSession()`.
      * That helper depends on the controller actually populating these
@@ -299,14 +299,14 @@ class AuthorizationControllerTest extends TestCase
         // The controller writes these three slots after
         // validateAuthorizationRequest succeeds. OAuthLogContext::forSession()
         // checks `has_*` flags on each — emptying any of them makes the
-        // round-4 #2 redaction misleading without the test suite noticing.
+        // log redaction misleading without the test suite noticing.
         $this->assertSame('csrf-token-from-client', $session->get('csrf'), 'csrf populated from request state');
         $this->assertSame($scope, $session->get('scopes'), 'scopes populated from request');
         $this->assertSame($clientId, $session->get('client_id'), 'client_id populated from request');
     }
 
     /**
-     * Aisle round-5 #1 (CWE-20) regression. Pre-fix, `$data->has('jwks_uri')`
+     * CWE-20 regression. Pre-fix, `$data->has('jwks_uri')`
      * returned true for *any* value — including non-string scalars
      * — so a registration body of `{"jwks_uri": 1, "scope":
      * "system/Patient.read"}` would (a) satisfy the system-scope
@@ -333,7 +333,7 @@ class AuthorizationControllerTest extends TestCase
     }
 
     /**
-     * Boundary case for round-5 #1: empty string is also invalid,
+     * Boundary case for the jwks shape check: empty string is also invalid,
      * even though `is_string('') === true`. The new gate combines
      * type + non-empty so empty strings fall through to the throw.
      */
@@ -359,7 +359,7 @@ class AuthorizationControllerTest extends TestCase
     /**
      * Pre-existing system-scope policy: confidential clients
      * requesting `system/*` must supply usable JWKS material. The
-     * round-5 #1 fix tightened the *shape* of "supplied" but the
+     * jwks shape check tightened the *shape* of "supplied" but the
      * gate itself is older — pin it so a future refactor doesn't
      * relax the policy along with the type check.
      */
@@ -420,7 +420,7 @@ class AuthorizationControllerTest extends TestCase
     }
 
     /**
-     * Aisle round-5 #5 (CWE-209) regression — oauthAuthorizationFlow.
+     * CWE-209 regression: oauthAuthorizationFlow.
      *
      * `getAuthorizationServer()` throws RuntimeException on missing
      * config (e.g. empty token URL). Pre-fix that call sat outside
@@ -463,7 +463,7 @@ class AuthorizationControllerTest extends TestCase
     }
 
     /**
-     * Aisle round-5 #5 (CWE-209) regression — oauthAuthorizeToken.
+     * CWE-209 regression: oauthAuthorizeToken.
      *
      * Same shape as oauthAuthorizationFlow: the construction of
      * the auth server moved inside the try block, and the

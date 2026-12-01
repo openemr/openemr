@@ -91,8 +91,7 @@ final class OidcCacheDirectoryFactoryTest extends TestCase
     }
 
     /**
-     * Aisle round-3 finding #6 (CWE-377) + round-4 finding #3
-     * (CWE-367) regression. If a local attacker can write to
+     * CWE-377 and CWE-367 regression. If a local attacker can write to
      * `temporary_files_dir` (e.g. the classic world-writable /tmp),
      * they can pre-create the cache path as a symlink to an
      * attacker-controlled directory. `is_dir()` follows symlinks so
@@ -118,7 +117,7 @@ final class OidcCacheDirectoryFactoryTest extends TestCase
         $factory = new OidcCacheDirectoryFactory();
 
         $this->expectException(RuntimeException::class);
-        // New message after round-4 #3 — lstat() reports the dirent
+        // lstat() reports the dirent
         // type honestly and we reject any non-S_IFDIR result.
         $this->expectExceptionMessage('not a real directory');
 
@@ -141,7 +140,7 @@ final class OidcCacheDirectoryFactoryTest extends TestCase
     }
 
     /**
-     * Aisle round-4 finding #3 (CWE-367) — the lstat() post-check is
+     * CWE-367: the lstat() post-check is
      * the single gate for *all* non-directory dirent types, not just
      * symlinks. Regression coverage for the case where the cache
      * path collides with a regular file (operator misconfiguration,
@@ -167,7 +166,7 @@ final class OidcCacheDirectoryFactoryTest extends TestCase
     }
 
     /**
-     * Aisle round-4 #6 (CWE-732) regression. Round-3's mkdir-with-0700
+     * CWE-732 regression. The earlier mkdir-with-0700
      * only set perms on the creation path; a pre-existing directory
      * (legacy 0755 deploy, or hostile pre-create in a shared /tmp)
      * kept its looser perms and the cache would write JWKS/discovery
@@ -227,7 +226,7 @@ final class OidcCacheDirectoryFactoryTest extends TestCase
     {
         // Simulate the race: another process won and created the dir
         // *exactly as the factory would*. Subsequent factory calls
-        // must succeed without throwing — Aisle's `&& !is_dir` guard.
+        // must succeed without throwing — the `&& !is_dir` guard.
         $factory = new OidcCacheDirectoryFactory();
         $cachePath = $this->baseTempDir . DIRECTORY_SEPARATOR . OidcCacheDirectoryFactory::DIRECTORY_NAME;
         mkdir($cachePath, 0o700, true);

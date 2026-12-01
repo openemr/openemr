@@ -288,7 +288,7 @@ final class JsonWebKeySetSigningKeyTest extends TestCase
     }
 
     /**
-     * Aisle round-5 #7 (CWE-248) regression. JWK `n`/`e` go through
+     * CWE-248 regression. JWK `n`/`e` go through
      * `HttpUtils::base64url_decode`, which delegates to
      * ParagonIE's `Base64UrlSafe::decode` — that library throws
      * `RangeException` on malformed input. Pre-fix the raw
@@ -391,7 +391,7 @@ final class JsonWebKeySetSigningKeyTest extends TestCase
     }
 
     /**
-     * Aisle finding (CWE-248) regression. Before the fix,
+     * CWE-248 regression. Before the fix,
      * json_decode of malformed content returned null and the
      * property_exists($jwks, 'keys') call hit PHP 8's TypeError
      * ("argument must be of type object|string, null given") — which
@@ -440,7 +440,7 @@ final class JsonWebKeySetSigningKeyTest extends TestCase
     }
 
     /**
-     * Aisle round-3 finding #5 (CWE-400) regression. Server is honest
+     * CWE-400 regression. Server is honest
      * about the body size via Content-Length — bail before touching the
      * stream so a hostile endpoint can't drive memory exhaustion just by
      * advertising a huge response.
@@ -474,7 +474,7 @@ final class JsonWebKeySetSigningKeyTest extends TestCase
     }
 
     /**
-     * Round-3 #5 — too many keys. Real-world JWKS documents publish 1-5;
+     * JWK cap: too many keys. Real-world JWKS documents publish 1-5;
      * 51 is pathological. Reject before iterating to bound cumulative
      * per-key parsing cost.
      */
@@ -501,7 +501,7 @@ final class JsonWebKeySetSigningKeyTest extends TestCase
     }
 
     /**
-     * Round-3 #5 — RSA modulus exceeds permitted size. Caps the input
+     * JWK cap: RSA modulus exceeds permitted size. Caps the input
      * BEFORE phpseclib's BigInteger / PublicKeyLoader::load runs; both
      * scale poorly with input size.
      */
@@ -531,7 +531,7 @@ final class JsonWebKeySetSigningKeyTest extends TestCase
     }
 
     /**
-     * Round-3 #5 — RSA exponent exceeds permitted size. Real exponents
+     * JWK cap: RSA exponent exceeds permitted size. Real exponents
      * are 3 bytes (65537); 100 base64url chars is pathological.
      */
     public function testRejectsJwkWithOversizedRsaExponent(): void

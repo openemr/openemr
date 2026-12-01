@@ -4,7 +4,7 @@
  * Indirection for DNS A/AAAA lookups in the OIDC SSRF-defense path.
  *
  * Sole purpose: give {@see OidcUrlValidator} a stub-able seam for unit
- * tests of the DNS-results-cap branch (Aisle round-4 #5 / CWE-400).
+ * tests of the DNS-results-cap branch (CWE-400).
  * Production code wires {@see SystemOidcDnsResolver} which calls PHP's
  * `dns_get_record(DNS_A + DNS_AAAA)` directly.
  *

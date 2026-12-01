@@ -175,7 +175,7 @@ final class OAuthLogContext
      *     entries each) so operators can see the *shape* of the
      *     assertion without seeing the values
      *
-     * Aisle round-5 #3 (CWE-532 / CWE-117 / CWE-400).
+     * Guards against CWE-532, CWE-117 and CWE-400.
      *
      * @return array{
      *     client_id: string,

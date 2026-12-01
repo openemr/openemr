@@ -172,7 +172,7 @@ final class TokenIntrospectionRestControllerTest extends TestCase
     }
 
     /**
-     * Aisle round-6 #1 (CWE-287) regression — the authentication-
+     * CWE-287 regression: the authentication-
      * bypass scenario. Pre-fix, the JWT-branch gate required both
      * `client_assertion` and `client_assertion_type` non-empty to
      * enter the branch, then the inner `hasJWTClientAssertion`

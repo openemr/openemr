@@ -47,7 +47,7 @@ final readonly class SsrfSafeHttpClient implements ClientInterface
      * already, so under the production wiring this guard is never hit.
      * It exists to fail closed if the resolver contract is ever weakened
      * (custom resolver swap, validator cap raised) — keeps the resolve
-     * string from growing into a cURL-option-parsing DoS. Aisle round-4 #5.
+     * string from growing into a cURL-option-parsing DoS.
      */
     private const MAX_RESOLVE_ENTRY_BYTES = 4096;
 
