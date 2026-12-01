@@ -125,6 +125,18 @@ class CodeSearchQueryBuilderIsolatedTest extends TestCase
                 '(1=1 AND codes.code_text LIKE ?)',
                 ['%50\\%%'],
             ],
+            // A FULLTEXT word boundary inside one token (here the comma) is split out, so each
+            // emitted "+word*" stays a single word and keeps its prefix wildcard. Previously
+            // "diab,mell" became "+diab,mell*", which MySQL reads as an exact "diab".
+            'embedded delimiter is split into separate prefix words' => [
+                'diab,mell', true, 4, $match, ['+diab* +mell*'],
+            ],
+            // An explicit phrase is bound verbatim, so internal punctuation MySQL keeps - the
+            // apostrophe in "Crohn's disease" - survives instead of being re-joined as a
+            // non-matching "Crohn s disease".
+            'explicit phrase preserves an internal apostrophe' => [
+                "\"Crohn's disease\"", true, 4, $match, ["\"Crohn's disease\""],
+            ],
             'empty term is a harmless tautology' => [
                 '   ', true, 4, '(1=1)', [],
             ],

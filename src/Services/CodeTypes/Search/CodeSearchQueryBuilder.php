@@ -74,7 +74,7 @@ final class CodeSearchQueryBuilder
         }
 
         if ($this->isExplicitPhrase($trimmed)) {
-            return $this->phraseMatch($qualifiedColumn, $tokens);
+            return $this->phraseMatch($qualifiedColumn, $trimmed);
         }
 
         return $this->booleanPrefixMatch(
@@ -87,7 +87,10 @@ final class CodeSearchQueryBuilder
     /**
      * Split on whitespace and the MySQL boolean-mode operator characters in one pass, which
      * both tokenises the phrase and strips operator characters that would otherwise change
-     * the meaning of the generated boolean expression.
+     * the meaning of the generated boolean expression. Ordinary punctuation that is not a
+     * boolean operator (commas, periods, %, _ ...) is deliberately kept here so the LIKE
+     * fallback can match it literally; the FULLTEXT path splits it off separately via
+     * fulltextWords() where a stray delimiter would corrupt a "+tok*" term.
      *
      * @return list<string>
      */
@@ -103,6 +106,23 @@ final class CodeSearchQueryBuilder
     }
 
     /**
+     * Break a single whitespace/operator token into the words MySQL's built-in FULLTEXT
+     * parser would recognise, by splitting on every run of non-alphanumeric characters.
+     * This catches ordinary punctuation the operator-only tokenize() keeps - e.g. the comma
+     * in "diab,mell" - which must not survive inside a "+tok*" term: MySQL splits "+diab,mell*"
+     * on the comma and demotes the required word to an exact "diab" (dropping the "*" prefix),
+     * so "Diabetes mellitus" would no longer match.
+     *
+     * @return list<string>
+     */
+    private function fulltextWords(string $token): array
+    {
+        $words = preg_split('/[^\p{L}\p{N}]+/u', $token, -1, PREG_SPLIT_NO_EMPTY);
+
+        return $words === false ? [] : $words;
+    }
+
+    /**
      * Opt-in phrase search: the user wrapped the whole input in double quotes.
      */
     private function isExplicitPhrase(string $trimmed): bool
@@ -113,44 +133,56 @@ final class CodeSearchQueryBuilder
     }
 
     /**
-     * @param list<string> $tokens
+     * Explicit phrase search. The surrounding double quotes are stripped and the inner text is
+     * bound verbatim, so MySQL's own parser decides the word boundaries inside the phrase. Re-
+     * joining the tokenised words instead would discard internal punctuation the parser keeps -
+     * notably the apostrophe in "Crohn's disease", which tokenize() splits into "Crohn" and "s",
+     * turning the phrase into a non-matching "Crohn s disease". Any embedded double quote is
+     * removed because it would otherwise terminate the bound phrase early.
+     *
+     * @param string $trimmedPhrase The trimmed term, including its surrounding double quotes.
      */
-    private function phraseMatch(string $qualifiedColumn, array $tokens): CodeSearchExpr
+    private function phraseMatch(string $qualifiedColumn, string $trimmedPhrase): CodeSearchExpr
     {
+        $inner = str_replace('"', '', substr($trimmedPhrase, 1, -1));
+
         return new CodeSearchExpr(
             '(1=1 AND MATCH(' . $qualifiedColumn . ') AGAINST (? IN BOOLEAN MODE))',
-            ['"' . implode(' ', $tokens) . '"'],
+            ['"' . $inner . '"'],
         );
     }
 
     /**
-     * Required prefix match on each token long enough for the FULLTEXT index ("+tok*"),
-     * with any sub-minimum tokens handled by an additional LIKE so they still constrain
-     * the result instead of silently emptying it.
+     * Required prefix match on each FULLTEXT word long enough for the index ("+word*"), with
+     * any sub-minimum words handled by an additional LIKE so they still constrain the result
+     * instead of silently emptying it. Tokens are first broken into FULLTEXT words (see
+     * fulltextWords()) so that embedded punctuation cannot corrupt a "+word*" term.
      *
      * @param list<string> $tokens
      */
     private function booleanPrefixMatch(string $qualifiedColumn, array $tokens, int $minTokenLength): CodeSearchExpr
     {
-        $longTokens = [];
-        $shortTokens = [];
+        $longWords = [];
+        $shortWords = [];
         foreach ($tokens as $token) {
-            if (mb_strlen($token) >= $minTokenLength) {
-                $longTokens[] = $token;
-            } else {
-                $shortTokens[] = $token;
+            foreach ($this->fulltextWords($token) as $word) {
+                if (mb_strlen($word) >= $minTokenLength) {
+                    $longWords[] = $word;
+                } else {
+                    $shortWords[] = $word;
+                }
             }
         }
 
         $sql = '(1=1';
         $binds = [];
 
-        if ($longTokens !== []) {
+        if ($longWords !== []) {
             $sql .= ' AND MATCH(' . $qualifiedColumn . ') AGAINST (? IN BOOLEAN MODE)';
-            $binds[] = implode(' ', array_map(static fn(string $token): string => '+' . $token . '*', $longTokens));
+            $binds[] = implode(' ', array_map(static fn(string $word): string => '+' . $word . '*', $longWords));
         }
 
-        foreach ($shortTokens as $token) {
+        foreach ($shortWords as $token) {
             $sql .= ' AND ' . $qualifiedColumn . ' LIKE ?';
             $binds[] = $this->likeContains($token);
         }
