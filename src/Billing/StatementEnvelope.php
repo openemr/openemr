@@ -37,6 +37,9 @@ final readonly class StatementEnvelope
     /** 2 mm inside the glass (Royal Mail window-internal minimum). */
     public const WINDOW_INSET_IN = 10.0 / 127.0;
 
+    /** 12 pt Courier descenders extend this far below the baseline. */
+    private const TEXT_DESCENDER_IN = 2.5 / 72.0;
+
     /** US #9 double-window carton, flap-up height. */
     public const HASH9_ENVELOPE_IN = 3.875;
 
@@ -236,11 +239,11 @@ final readonly class StatementEnvelope
             self::textWindowColumns($g['return']),
             self::textRowsInWindow($g['return']['top'], $g['return']['h'])
         );
-        $toFitted = self::fitTextWindow(
-            $toLines,
-            self::textWindowColumns($g['to']),
-            self::textRowsInWindow($g['to']['top'], $g['to']['h'])
-        );
+        $toColumns = self::textWindowColumns($g['to']);
+        $toRows = self::textRowsInWindow($g['to']['top'], $g['to']['h']);
+        $toWrapped = self::wrappedWindowLines($toLines, $toColumns);
+        // A partial recipient drops the street and still looks mailable.
+        $toFitted = count($toWrapped) <= $toRows ? $toWrapped : [];
         $out = self::padTextToLine('', self::textWindowStartLine($g['return']['top']));
         foreach ($returnFitted as $ln) {
             $out .= $returnPad . $ln . "\n";
@@ -299,7 +302,8 @@ final readonly class StatementEnvelope
     }
 
     /**
-     * The recipient window has a text row whose baseline stays inside the glass.
+     * The recipient window can hold a name, a street, and a city line.
+     * Each baseline clears the glass by a Courier descender.
      * HTML still uses the shared 8-point check.
      */
     public function textWindowFits(): bool
@@ -310,7 +314,7 @@ final readonly class StatementEnvelope
         }
         return self::textWindowColumns($g['return']) >= 1
             && self::textWindowColumns($g['to']) >= 1
-            && self::textRowsInWindow($g['to']['top'], $g['to']['h']) >= 1;
+            && self::textRowsInWindow($g['to']['top'], $g['to']['h']) >= 3;
     }
 
     /**
@@ -969,13 +973,15 @@ body { margin: 0; padding: 0; }
      * Rows whose Cezpdf baseline stays inside the glass.
      *
      * The text PDF advances one line before it draws, so source line i
-     * is painted at (i + 1) / 6 inches. A row that starts on the grid and
-     * whose baseline has already passed the glass is not usable.
+     * is painted at (i + 1) / 6 inches. The baseline has to clear the
+     * glass by a Courier descender, so a row that ends on the edge is
+     * not usable.
      */
     private static function textRowsInWindow(float $top, float $height): int
     {
         $start = self::textWindowStartLine($top);
-        $last = (int) floor((($top + $height) * 6.0) + 1e-9) - 1;
+        $bottom = $top + $height - self::TEXT_DESCENDER_IN;
+        $last = (int) floor(($bottom * 6.0) + 1e-9) - 1;
         if ($last < $start) {
             return 0;
         }
@@ -994,6 +1000,19 @@ body { margin: 0; padding: 0; }
         if ($maxChars < 1 || $maxLines < 1) {
             return [];
         }
+
+        return self::keepLastLines(self::wrappedWindowLines($lines, $maxChars), $maxLines);
+    }
+
+    /**
+     * @param list<string> $lines
+     * @return list<string>
+     */
+    private static function wrappedWindowLines(array $lines, int $maxChars): array
+    {
+        if ($maxChars < 1) {
+            return [];
+        }
         $wrapped = [];
         foreach ($lines as $line) {
             $line = trim($line);
@@ -1004,7 +1023,8 @@ body { margin: 0; padding: 0; }
                 $wrapped[] = $piece;
             }
         }
-        return self::keepLastLines($wrapped, $maxLines);
+
+        return $wrapped;
     }
 
     /**
@@ -1185,6 +1205,14 @@ body { margin: 0; padding: 0; }
     public static function textDetailRoom(int $padTo, int $rowsUsed): int
     {
         return max(0, $padTo - $rowsUsed);
+    }
+
+    /**
+     * The footer starts on the next sheet when the header already used its rows.
+     */
+    public static function textFooterContinues(int $rowsUsed, int $footerRows): bool
+    {
+        return $rowsUsed + $footerRows > self::textPageLines();
     }
 
     /**
