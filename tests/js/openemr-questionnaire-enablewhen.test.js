@@ -324,6 +324,25 @@ describe('enableWhen operators', () => {
             expect(runtime.isEnabled('subjectDetail')).toBe(false);
         });
 
+        test('reference answers with the same display but different targets do not match', () => {
+            // A Reference also carries a display, so it must not be compared as a codeless
+            // Coding (display only) — the reference target is part of its identity. Two
+            // references that share a display but point at different patients must not match.
+            const { runtime } = mountDependent({
+                controller: { linkId: 'subject', type: 'string', text: 'Subject' },
+                dependent: {
+                    linkId: 'subjectDetail',
+                    type: 'string',
+                    text: 'Subject detail',
+                    enableWhen: [{ question: 'subject', operator: '=', answerReference: { reference: 'Patient/1', display: 'Alex Doe' } }],
+                },
+            });
+            runtime.setAnswers('subject', [{ valueKey: 'valueReference', value: { reference: 'Patient/2', display: 'Alex Doe' } }]);
+            expect(runtime.isEnabled('subjectDetail')).toBe(false);
+            runtime.setAnswers('subject', [{ valueKey: 'valueReference', value: { reference: 'Patient/1', display: 'Alex Doe' } }]);
+            expect(runtime.isEnabled('subjectDetail')).toBe(true);
+        });
+
         test('a primitive-element companion (_display) carrying only metadata does not block the match', () => {
             // FHIR JSON keeps a primitive's id/extension in a companion `_x` property.
             // A stored Coding with a metadata-only `_display` must still match an

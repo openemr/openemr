@@ -296,9 +296,15 @@
     }
 
     // A Coding that has a display but no code: its logical identity is system + display.
+    // A Reference also carries a display, so exclude objects bearing Reference-only
+    // identity fields (reference, identifier, type — none of which a Coding has);
+    // those go through the recursive strip + equalPrimitive path, which keeps their
+    // reference/identifier significant rather than matching on display alone.
     function isCodelessCoding(value) {
         return value !== null && typeof value === 'object' && !Array.isArray(value)
-            && typeof value.display === 'string' && value.code === undefined;
+            && typeof value.display === 'string' && value.code === undefined
+            && value.reference === undefined && value.identifier === undefined
+            && value.type === undefined;
     }
 
     // A display-only Coding reduced to its text, when the other operand is a string.
