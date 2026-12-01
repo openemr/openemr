@@ -1,6 +1,7 @@
 <?php
 
 /**
+ * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
@@ -35,6 +36,16 @@ final class OidcLoginRequestEventTest extends TestCase
         self::assertSame($post, $event->getPostData());
         self::assertSame('jwt-string', $event->getPostParam('oidc_token'));
         self::assertNull($event->getPostParam('nonexistent'));
+    }
+
+    public function testGetPostParamReturnsNullForNonStringValue(): void
+    {
+        // A request like `oidc_id_token[]=x` arrives as an array, which must
+        // read as absent rather than reach a listener's string parameter.
+        $event = new OidcLoginRequestEvent(['oidc_id_token' => ['x'], 'count' => 3]);
+
+        self::assertNull($event->getPostParam('oidc_id_token'));
+        self::assertNull($event->getPostParam('count'));
     }
 
     public function testExposesGetData(): void

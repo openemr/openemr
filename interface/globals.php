@@ -818,21 +818,16 @@ const OPENEMR_GLOBALS_LOADED = true;
 // the payloads auth.inc.php consumes (password, Google sign-in, or OIDC ID
 // token), so a forged form marker alone does not force the bootstrap.
 // Upgrade fails for versions prior to 4.2.0 since no modules table.
-$authAction = $_GET['auth'] ?? null; // @phpstan-ignore openemr.forbiddenRequestGlobals
+$preAuthQuery = $restRequest->query->all();
+$preAuthPost = $restRequest->request->all();
 $sessionAuthUser = $session->get('authUser');
 $hasAuthenticatedSession = is_string($sessionAuthUser) && $sessionAuthUser !== '';
-$oidcIdToken = filter_input(INPUT_POST, 'oidc_id_token');
-$isLoginSubmission = filter_input(INPUT_SERVER, 'REQUEST_METHOD') === 'POST'
-    && $authAction === 'login'
+$oidcIdToken = $preAuthPost['oidc_id_token'] ?? null;
+$isLoginSubmission = $restRequest->getMethod() === 'POST'
+    && ($preAuthQuery['auth'] ?? null) === 'login'
     && (
-        (
-            filter_input(INPUT_POST, 'authUser') !== null
-            && filter_input(INPUT_POST, 'clearPass') !== null
-        )
-        || (
-            filter_input(INPUT_POST, 'used_google_signin') !== null
-            && filter_input(INPUT_POST, 'google_signin_token') !== null
-        )
+        (isset($preAuthPost['authUser']) && isset($preAuthPost['clearPass']))
+        || (isset($preAuthPost['used_google_signin']) && isset($preAuthPost['google_signin_token']))
         || (is_string($oidcIdToken) && $oidcIdToken !== '')
     );
 $needsPreAuthModules = $ignoreAuth

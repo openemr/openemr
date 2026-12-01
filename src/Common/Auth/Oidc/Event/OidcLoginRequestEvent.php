@@ -3,11 +3,12 @@
 /**
  * Dispatched in auth.inc.php before existing Google/password authentication.
  *
- * An OIDC module listener inspects the request data (e.g., a POSTed ID token)
- * and, if it can handle the authentication, validates the token, resolves the
- * local user, and marks the event as handled. If no listener handles the event,
- * the existing auth paths (password, Google Sign-In) run unchanged.
+ * auth.inc.php dispatches it only for a POST carrying a non-empty
+ * `oidc_id_token`. An OIDC module listener validates the token, resolves the
+ * local user, and marks the event as handled. If no listener handles it, the
+ * login fails; it never falls through to password or Google sign-in.
  *
+ * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
@@ -36,8 +37,8 @@ final class OidcLoginRequestEvent extends Event
     private string $passwordHash = '';
 
     /**
-     * @param array<string, string> $postData  The POST parameters from the login form.
-     * @param array<string, string> $getData   The GET parameters from the request.
+     * @param array<mixed> $postData The login form's POST body, unparsed.
+     * @param array<mixed> $getData  The request's query parameters, unparsed.
      */
     public function __construct(
         private readonly array $postData,
@@ -46,7 +47,7 @@ final class OidcLoginRequestEvent extends Event
     }
 
     /**
-     * @return array<string, string>
+     * @return array<mixed>
      */
     public function getPostData(): array
     {
@@ -54,7 +55,7 @@ final class OidcLoginRequestEvent extends Event
     }
 
     /**
-     * @return array<string, string>
+     * @return array<mixed>
      */
     public function getGetData(): array
     {
@@ -62,11 +63,12 @@ final class OidcLoginRequestEvent extends Event
     }
 
     /**
-     * Get a specific POST parameter.
+     * Null when the parameter is missing or is not a string (for example `name[]=x`).
      */
     public function getPostParam(string $key): ?string
     {
-        return $this->postData[$key] ?? null;
+        $value = $this->postData[$key] ?? null;
+        return is_string($value) ? $value : null;
     }
 
     /**
