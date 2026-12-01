@@ -21,6 +21,46 @@ namespace OpenEMR\Billing;
 
 class BillingReport
 {
+    /**
+     * Search criteria key for the primary insurance company in effect on the
+     * date of service. It is not a column of the report queries: the company
+     * is looked up per encounter by primaryInsuranceCondition().
+     */
+    public const PRIMARY_INSURANCE_KEY = 'insurance_companies.id';
+
+    /**
+     * The companies offered for the primary insurance criteria, in the
+     * name and id columns buildArrayForReport() expects.
+     */
+    public const PRIMARY_INSURANCE_OPTIONS_QUERY = 'SELECT name, id FROM insurance_companies ORDER BY name, id';
+
+    /**
+     * SQL condition for encounters whose primary insurance on the date of
+     * service is the given company.
+     *
+     * The "Insurance Company" criteria goes by claims.payer_id, and a claims
+     * row exists only once a claim has been generated, so it cannot find
+     * charges that were never billed. This one reads the policy instead,
+     * picked the way getEffectiveInsurances() picks it: the latest primary
+     * policy in effect on the date of service.
+     *
+     * @param string $companyId insurance_companies.id as sent by the search form
+     * @return string Condition for a WHERE clause of a query on form_encounter
+     */
+    public static function primaryInsuranceCondition(string $companyId): string
+    {
+        if (!ctype_digit($companyId)) {
+            // Not a company id, so no encounter can match it.
+            return '1 = 0';
+        }
+
+        return "(SELECT primary_insurance.provider FROM insurance_data AS primary_insurance " .
+            "WHERE primary_insurance.pid = form_encounter.pid AND primary_insurance.type = 'primary' " .
+            "AND (primary_insurance.date <= DATE(form_encounter.date) OR primary_insurance.date IS NULL) " .
+            "AND (primary_insurance.date_end >= DATE(form_encounter.date) OR primary_insurance.date_end IS NULL) " .
+            "ORDER BY primary_insurance.date DESC LIMIT 1) = '" . $companyId . "'";
+    }
+
     public static function generateTheQueryPart($daysheet = false)
     {
         global $query_part, $query_part2, $billstring, $auth;
@@ -75,6 +115,8 @@ class BillingReport
                     }
                     $sanitizedEncounters = substr($sanitizedEncounters, 0, -1);
                     $query_part .= ' AND form_encounter.encounter in (' . $sanitizedEncounters . ')';
+                } elseif (is_string($criteria_value) && str_starts_with($criteria_value, self::PRIMARY_INSURANCE_KEY . '|=|')) {
+                    $query_part .= ' AND ' . self::primaryInsuranceCondition(substr($criteria_value, strlen(self::PRIMARY_INSURANCE_KEY . '|=|')));
                 } elseif (str_contains((string) $criteria_value, "insurance_data.provider|=|1")) {
                     $query_part .= ' AND ' . "insurance_data.provider > '0' and (insurance_data.date <= form_encounter.date OR insurance_data.date IS NULL)";
                 } elseif (str_contains((string) $criteria_value, "insurance_data.provider|=|0")) {
@@ -271,7 +313,10 @@ class BillingReport
         $array_data = [];
         $res = sqlStatement($Query);
         while ($row = sqlFetchArray($res)) {
-            $array_data[$row['id']] = attr($row['name']);
+            // Not escaped here: the criteria template escapes the names where
+            // it prints them, and escaping twice shows "&amp;" for an "&".
+            $name = $row['name'];
+            $array_data[$row['id']] = is_string($name) ? $name : '';
         }
 
         return $array_data;
