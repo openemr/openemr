@@ -228,10 +228,17 @@ final readonly class ObservationExtractionWriter
         return false;
     }
 
+    /**
+     * Whether the form is deleted. A locking read, held until the recording commits: a clinician's
+     * delete of the form committed after a plain read here would be undone when the form is
+     * updated below, so the delete waits instead, and then finds the form as recorded. The
+     * response's rows are still read unlocked (see writeObservations()); this locks one forms row
+     * by id, after the response, the order a filing takes them in too.
+     */
     private function formIsDeleted(RecordedResponse $response, int $formId, string $formdir): bool
     {
         $deleted = QueryUtils::fetchSingleValue(
-            'SELECT `deleted` FROM `forms` WHERE `formdir` = ? AND `form_id` = ? AND `pid` = ? ORDER BY `id` LIMIT 1',
+            'SELECT `deleted` FROM `forms` WHERE `formdir` = ? AND `form_id` = ? AND `pid` = ? ORDER BY `id` LIMIT 1 FOR UPDATE',
             'deleted',
             [$formdir, $formId, $response->pid]
         );

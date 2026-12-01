@@ -186,7 +186,9 @@ class ObservationController
 
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $pid = $session->get('pid') ?? 0;
-        $encounter = $session->get('encounter') ?? 0;
+        // A form lists in its own encounter, where a save puts its observations, so a form opened
+        // from another encounter still shows what was just saved in it.
+        $encounter = $this->formEncounter($request->query->getInt('id'), $pid) ?? $session->get('encounter') ?? 0;
 
         try {
             // Get observations with filtering
@@ -211,6 +213,9 @@ class ObservationController
                 $templateData['statusMessage'] = xl('Observation deleted successfully.');
                 $templateData['statusType'] = 'success';
                 $templateData['refreshParent'] = true;
+            } elseif ($request->query->get('status') === 'delete_refused') {
+                $templateData['statusMessage'] = xl(self::RECORDED_READ_ONLY);
+                $templateData['statusType'] = 'warning';
             } elseif ($request->query->get('status') === 'delete_failed') {
                 $templateData['statusMessage'] = xl('Failed to delete observation. Please try again.');
                 $templateData['statusType'] = 'danger';
@@ -283,6 +288,19 @@ class ObservationController
                 Response::HTTP_INTERNAL_SERVER_ERROR
             );
         }
+    }
+
+    /**
+     * The encounter of the patient's Observation form with this form id; null when there is no
+     * such form, or no form id.
+     */
+    private function formEncounter(int $formId, mixed $pid): ?int
+    {
+        if ($formId <= 0 || !is_numeric($pid) || (int) $pid <= 0) {
+            return null;
+        }
+
+        return $this->observationService?->observationFormEncounter($formId, (int) $pid);
     }
 
     public function processEnhancedFormSave(int $formId, array $postData): array
@@ -572,8 +590,10 @@ class ObservationController
         }
         $observationId = $request->query->getInt('id');
         $pid = $session->get('pid');
-        $encounter = $session->get('encounter');
         $formId = $request->query->getInt('form_id', 0);
+        // The form's own encounter, as a save uses, so a form opened from another encounter can
+        // delete its observations.
+        $encounter = $this->formEncounter($formId, $pid) ?? $session->get('encounter');
         $committed = false;
         try {
             if ($observationId <= 0) {
@@ -598,7 +618,10 @@ class ObservationController
                 throw new InvalidArgumentException('Mismatched encounter id');
             }
             if (is_numeric($pid) && $this->observationService?->isRecordedObservation($observationId, (int) $pid) === true) {
-                throw new InvalidArgumentException(self::RECORDED_READ_ONLY);
+                // Read-only here; retrying can't change that, so the list says why.
+                return $this->createRedirectResponse(
+                    $this->buildObservationFormUrl($formId, 'delete_refused')
+                );
             }
             $this->observationService->deleteObservationById($observationId, $formId, $pid, $encounter);
             QueryUtils::commitTransaction();

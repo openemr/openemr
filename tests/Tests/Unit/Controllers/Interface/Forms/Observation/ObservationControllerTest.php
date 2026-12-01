@@ -297,6 +297,61 @@ class ObservationControllerTest extends TestCase
     }
 
     /**
+     * A recorded observation is read-only, and retrying can't change that, so the list says why
+     * rather than asking to try again.
+     */
+    public function testDeleteActionRefusesARecordedObservation(): void
+    {
+        $request = new Request(['id' => 1, 'form_id' => 123, 'csrf_token' => CsrfUtils::collectCsrfToken($this->session)]);
+        $this->mockFormService->method('hasFormPermission')->with('observation')->willReturn(true);
+        $this->mockObservationService->method('getObservationById')->with(1, 123)
+            ->willReturn(['id' => 1, 'form_id' => 123, 'pid' => 123, 'encounter' => 456]);
+        $this->mockObservationService->method('isRecordedObservation')->with(1, 123)->willReturn(true);
+        $this->mockObservationService->expects($this->never())->method('deleteObservationById');
+
+        $response = $this->controller->deleteAction($request);
+
+        $this->assertEquals(Response::HTTP_SEE_OTHER, $response->getStatusCode());
+        $this->assertStringContainsString('delete_refused', (string) $response->headers->get('Location'));
+    }
+
+    /**
+     * A form opened from another encounter deletes its observation in the form's encounter.
+     */
+    public function testDeleteActionUsesTheFormsOwnEncounter(): void
+    {
+        $this->formEncounter = 789;
+        $request = new Request(['id' => 1, 'form_id' => 123, 'csrf_token' => CsrfUtils::collectCsrfToken($this->session)]);
+        $this->mockFormService->method('hasFormPermission')->with('observation')->willReturn(true);
+        $this->mockObservationService->method('getObservationById')->with(1, 123)
+            ->willReturn(['id' => 1, 'form_id' => 123, 'pid' => 123, 'encounter' => 789]);
+        $this->mockObservationService->expects($this->once())->method('deleteObservationById')->with(1, 123, 123, 789);
+
+        $response = $this->controller->deleteAction($request);
+
+        $this->assertStringContainsString('delete_success', (string) $response->headers->get('Location'));
+    }
+
+    /**
+     * A form lists in its own encounter, so a save into a form from another encounter shows on
+     * the page it returns to.
+     */
+    public function testListActionListsAFormInItsOwnEncounter(): void
+    {
+        $this->formEncounter = 789;
+        $this->mockFormService->method('hasFormPermission')->with('observation')->willReturn(true);
+        $this->mockObservationService->expects($this->once())
+            ->method('searchAndPopulateChildObservations')
+            ->with($this->callback(fn(array $search): bool => $search['encounter'] === 789 && $search['pid'] === 123))
+            ->willReturn(new ProcessingResult());
+        $this->mockTwig->method('render')->willReturn('');
+
+        $response = $this->controller->listAction(new Request(['id' => '77', 'status' => 'saved']));
+
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
+    }
+
+    /**
      * AI Generated: Test report action success
      */
     public function testReportActionSuccess(): void

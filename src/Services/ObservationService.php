@@ -244,14 +244,17 @@ class ObservationService extends BaseService
         if (!empty($record['sub_observations']) && is_array($record['sub_observations'])) {
             $record['sub_observations'] = array_map($this->createResultRecordFromDatabaseResult(...), $record['sub_observations']);
         }
-        $record['ob_reason_status_display'] = $this->getReasonStatusDisplay($record['ob_reason_status']);
+        // The column is text, or NULL on rows recorded from questionnaire answers.
+        $reasonStatus = $record['ob_reason_status'] ?? null;
+        $record['ob_reason_status_display'] = $this->getReasonStatusDisplay(is_string($reasonStatus) ? $reasonStatus : null);
         return $record;
     }
 
-    private function getReasonStatusDisplay(mixed $status): string
+    private function getReasonStatusDisplay(?string $status): string
     {
-        // Rows recorded from questionnaire answers have no reason status (NULL).
-        $status = is_scalar($status) ? (string) $status : '';
+        if ($status === null) {
+            return '';
+        }
         $this->reasonCodes ??= ReasonStatusCodes::getCodesWithDescriptions();
         return $this->reasonCodes[$status]['description'] ?? $status;
     }
