@@ -27,7 +27,7 @@ The `interface/`, `portal/` and `library/` directories, including `interface/mod
 
 - **Logic** goes in classes under `src/`. To fix a bug in a legacy file, move the code you need to change into a `src/` class and call it from the legacy file.
 - **Markup** goes in Twig templates. Twig is the only template engine for new work; do not add Smarty (`.tpl`) templates.
-- **Static assets** such as JavaScript, CSS and images go under `public/`, for example in `public/js/` and `public/css/`. Do not add files to `public/assets/` or `public/themes/`, which hold installed npm packages and compiled themes. JavaScript modules get Jest tests in `tests/js/`. Inline `<script>` in pages and templates is limited to setup calls, such as loading a module and passing it page data.
+- **Static assets** such as JavaScript, CSS and images go under `public/`, for example in `public/js/` and `public/css/`. JavaScript modules get Jest tests in `tests/js/`. Inline `<script>` in pages and templates is limited to setup calls, such as loading a module and passing it page data.
 - **New modules** belong in their own repositories, installed with Composer (as `oe-module-claimrev-connect` is). Do not add modules under `interface/modules/`.
 
 Pull requests that grow `interface/`, `portal/` or `library/` without moving at least as much code out to `src/` may be closed without review. A repository admin can override this by approving the pull request, so a bugfix that can't reasonably extract code can still land. See [#14764](https://github.com/openemr/openemr/issues/14764) for the rationale.
