@@ -355,6 +355,13 @@ class GenerateController
                                     try {
                                         $values = $reader->readValues($instanceId);
                                         $paragraphCurrent = $values[$paragraphField] ?? '';
+                                        $actions = self::actionsForValues(
+                                            $engine,
+                                            $formId,
+                                            $values,
+                                            $rules,
+                                            $reader->patientSex($pid)
+                                        );
                                         $instances = $this->visibleInstances(
                                             $reader->instancesForPatient($formId, $pid),
                                             $notesAny,
@@ -543,6 +550,32 @@ class GenerateController
      * Text stored on the form: the note already there, plus generated
      * sentences that are not already in it.
      */
+    /**
+     * Sentences for the measurements on this response.
+     *
+     * The page reads the form again after a save. The proposal has to
+     * use that read. An earlier copy can name a value the page no longer shows.
+     *
+     * @param array<string, string> $values
+     * @param list<array<string, mixed>> $rules
+     * @return list<array{
+     *   sentence: string,
+     *   source_field_id: string,
+     *   source_value: string,
+     *   source_field_id_2: ?string,
+     *   source_value_2: ?string
+     * }>
+     */
+    public static function actionsForValues(
+        StatementEngine $engine,
+        string $formId,
+        array $values,
+        array $rules,
+        ?string $patientSex
+    ): array {
+        return $engine->evaluate($formId, $values, $rules, $patientSex);
+    }
+
     public static function editorParagraph(string $current, string $proposed): string
     {
         if ($proposed === '') {

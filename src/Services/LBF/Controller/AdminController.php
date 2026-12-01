@@ -77,6 +77,7 @@ class AdminController
 
         $message = '';
         $error = '';
+        $notice = '';
         $postedFormId = $this->stringParam($request, 'form_id');
         $activeIds = [];
         foreach ($layouts as $layout) {
@@ -102,6 +103,7 @@ class AdminController
                     try {
                         $catalog->saveParagraphField($formId, $this->stringParam($request, 'paragraph_field_id'));
                         $message = xl('Paragraph field saved.');
+                        $notice = 'paragraph';
                     } catch (\InvalidArgumentException) {
                         $error = xl('Choose a textarea on this layout.');
                     }
@@ -109,6 +111,7 @@ class AdminController
                     try {
                         $catalog->ensureParagraphField($formId);
                         $message = xl('Paragraph field added.');
+                        $notice = 'added';
                     } catch (\InvalidArgumentException) {
                         $error = xl('This layout already has a paragraph field that is not a textarea.');
                     }
@@ -118,6 +121,7 @@ class AdminController
                     try {
                         $repo->setEnabled($rid, $enabled);
                         $message = $enabled ? xl('Rule enabled.') : xl('Rule disabled.');
+                        $notice = $enabled ? 'enabled' : 'disabled';
                     } catch (InvertedBoundsException) {
                         $error = xl('Minimum must be less than or equal to maximum.');
                     } catch (BandOverlapException) {
@@ -157,6 +161,7 @@ class AdminController
                         $id = Values::asInt($this->stringParam($request, 'rule_id'));
                         $repo->saveRule($data, $id > 0 ? $id : null);
                         $message = xl('Rule saved.');
+                        $notice = 'rule';
                     } catch (InvertedBoundsException) {
                         $error = xl('Minimum must be less than or equal to maximum.');
                         $edit = $data;
@@ -184,6 +189,10 @@ class AdminController
                     }
                 }
             }
+        }
+
+        if ($request->isMethod('POST') && $notice !== '' && $error === '') {
+            $this->redirectAfterChange($formId, $notice);
         }
 
         // Empty or retired posted form_id is display-only. Do not pick another
@@ -235,6 +244,10 @@ class AdminController
             ];
         }
 
+        if ($message === '' && $error === '') {
+            $message = self::noticeText($this->stringParam($request, 'notice'));
+        }
+
         echo $twig->render('admin.html.twig', [
             'layouts' => $layouts,
             'form_id' => $formId,
@@ -254,6 +267,48 @@ class AdminController
             'assetBase' => $this->bootstrap->getPublicUrl() . 'assets/',
             'assetVersion' => OEGlobalsBag::getInstance()->getString('v_js_includes'),
         ]);
+    }
+
+    /**
+     * Editor address after a successful change. A reload of this address
+     * does not submit the form again.
+     */
+    public static function editorLocation(string $pageUrl, string $formId, string $notice): string
+    {
+        $url = $pageUrl;
+        if ($formId !== '') {
+            $url .= '&form_id=' . rawurlencode($formId);
+        }
+        if ($notice !== '') {
+            $url .= '&notice=' . rawurlencode($notice);
+        }
+
+        return $url;
+    }
+
+    /**
+     * Confirmation for a redirected editor. An unknown notice is blank.
+     */
+    public static function noticeText(string $notice): string
+    {
+        return match ($notice) {
+            'rule' => xl('Rule saved.'),
+            'paragraph' => xl('Paragraph field saved.'),
+            'added' => xl('Paragraph field added.'),
+            'enabled' => xl('Rule enabled.'),
+            'disabled' => xl('Rule disabled.'),
+            default => '',
+        };
+    }
+
+    /**
+     * Leave the POST. The editor opens on the layout that was just saved.
+     */
+    private function redirectAfterChange(string $formId, string $notice): never
+    {
+        $url = self::editorLocation($this->bootstrap->pageUrl('admin'), $formId, $notice);
+        header('Location: ' . $url, true, 302);
+        exit;
     }
 
     /**
