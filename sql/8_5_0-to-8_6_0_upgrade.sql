@@ -691,8 +691,7 @@ CREATE TABLE `oidc_external_identity` (
     `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'When the link last changed',
     PRIMARY KEY (`id`),
     UNIQUE KEY `uq_issuer_external_id_hash` (`issuer_sha256`, `external_id_sha256`),
-    UNIQUE KEY `uq_user_id` (`user_id`),
-    KEY `idx_issuer_external_id` (`issuer`(255), `external_id`(255))
+    UNIQUE KEY `uq_user_id` (`user_id`)
 ) ENGINE=InnoDB COMMENT='Links a local user to one external OIDC identity (issuer and subject)';
 #EndIf
 
@@ -706,8 +705,7 @@ CREATE TABLE `oidc_token_revocation` (
     `revoked_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'When the token was revoked',
     `token_expiry` DATETIME NOT NULL COMMENT 'When the token expires; the row may be purged after this',
     PRIMARY KEY (`id`),
-    UNIQUE KEY `uq_jti_hash` (`jti_sha256`),
-    KEY `idx_jti` (`jti`(255))
+    UNIQUE KEY `uq_jti_hash` (`jti_sha256`)
 ) ENGINE=InnoDB COMMENT='OIDC tokens revoked before they expire';
 #EndIf
 

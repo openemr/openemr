@@ -22,11 +22,18 @@ class ExternalIdentityRepository
 
     /**
      * Find a mapping by external identity (issuer + subject).
+     *
+     * Matches on the SHA-256 columns, which compare exact bytes. The text
+     * columns use the table's case- and accent-insensitive collation, but
+     * OIDC subjects are case-sensitive, so `Admin` must never match a row
+     * linked for `admin`. The hashes are also what the unique key covers,
+     * so at most one row matches.
      */
     public function findByExternal(string $issuer, string $externalId): ?ExternalIdentityMapping
     {
         $rows = QueryUtils::fetchRecords(
-            'SELECT * FROM `' . self::TABLE_NAME . '` WHERE `issuer` = ? AND `external_id` = ?',
+            'SELECT * FROM `' . self::TABLE_NAME . '`'
+            . ' WHERE `issuer_sha256` = UNHEX(SHA2(?, 256)) AND `external_id_sha256` = UNHEX(SHA2(?, 256))',
             [$issuer, $externalId],
         );
 

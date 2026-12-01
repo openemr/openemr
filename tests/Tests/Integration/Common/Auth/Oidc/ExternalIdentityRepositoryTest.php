@@ -71,6 +71,21 @@ final class ExternalIdentityRepositoryTest extends TestCase
         self::assertNotNull($found->createdAt);
     }
 
+    /**
+     * OIDC subjects are case-sensitive. Two subjects that differ only in
+     * case are different people, so each must find only its own user.
+     */
+    public function testFindByExternalMatchesSubjectCaseExactly(): void
+    {
+        $this->repository->save(ExternalIdentityMapping::create(1, 'https://accounts.example.com', 'admin'));
+        $this->repository->save(ExternalIdentityMapping::create(2, 'https://accounts.example.com', 'Admin'));
+
+        self::assertSame(1, $this->repository->findByExternal('https://accounts.example.com', 'admin')?->userId);
+        self::assertSame(2, $this->repository->findByExternal('https://accounts.example.com', 'Admin')?->userId);
+        self::assertNull($this->repository->findByExternal('https://accounts.example.com', 'ADMIN'));
+        self::assertNull($this->repository->findByExternal('https://accounts.example.com', 'admín'));
+    }
+
     public function testFindByUserId(): void
     {
         $mapping = ExternalIdentityMapping::create(2, 'https://issuer.example.com', 'ext-2');

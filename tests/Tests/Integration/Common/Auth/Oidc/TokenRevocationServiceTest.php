@@ -57,6 +57,14 @@ final class TokenRevocationServiceTest extends TestCase
         self::assertTrue($this->service->isRevoked('jti-123'));
     }
 
+    public function testIsRevokedMatchesJtiCaseExactly(): void
+    {
+        $this->service->revoke('jti-Case', new \DateTimeImmutable('+1 hour'));
+
+        self::assertTrue($this->service->isRevoked('jti-Case'));
+        self::assertFalse($this->service->isRevoked('jti-case'));
+    }
+
     public function testIsRevokedReturnsFalseForUnknownJti(): void
     {
         self::assertFalse($this->service->isRevoked('nonexistent-jti'));

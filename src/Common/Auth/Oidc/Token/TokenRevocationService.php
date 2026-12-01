@@ -70,6 +70,9 @@ final class TokenRevocationService implements TokenRevocationCheckerInterface
 
     /**
      * Check whether a JTI has been revoked.
+     *
+     * Matches on the SHA-256 column, which compares exact bytes, because
+     * the text column's collation ignores case and JTIs are case-sensitive.
      */
     public function isRevoked(string $jti): bool
     {
@@ -78,7 +81,7 @@ final class TokenRevocationService implements TokenRevocationCheckerInterface
         }
 
         $rows = QueryUtils::fetchRecords(
-            'SELECT 1 FROM `' . self::TABLE_NAME . '` WHERE `jti` = ?',
+            'SELECT 1 FROM `' . self::TABLE_NAME . '` WHERE `jti_sha256` = UNHEX(SHA2(?, 256))',
             [$jti],
         );
 
