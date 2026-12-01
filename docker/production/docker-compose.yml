@@ -29,7 +29,7 @@ services:
       retries: 3
   openemr:
     restart: always
-    image: openemr/openemr:latest@sha256:a65acfd389a469b179e21c7f76c00832ffcd4bab852f528783a2279a0601e464
+    image: openemr/openemr:latest@sha256:32bb5e47def63ec96b8c270bfc3d426db9585e7857037d88c17e5c990fb0642a
     ports:
     - 80:80
     - 443:443
