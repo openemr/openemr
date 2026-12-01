@@ -33,39 +33,11 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 //require_once './codes/edih_997_codes.php';
 
 /**
- * Look up file name by control number
- *
- * @param string $icn
- * @param string $filetype
- *
- * @return string
- */
-function edih_997_sbmtfile($icn, $filetype)
-{
-    //
-    if (strlen((string) $icn) == 13) {
-        $bticn = substr((string) $icn, 0, 9);
-        $stn = substr((string) $icn, -4);
-    } else {
-        $bticn = $icn;
-    }
-
-    $ftp = is_numeric($filetype) ? 'f' . $filetype : $filetype;
-
-    //
-    $btfn = csv_file_by_controlnum($ftp, $bticn);
-    $bfullpath = ($btfn) ? csv_check_filepath($btfn, $ftp) : '';
-    //
-    return $bfullpath;
-}
-
-/**
  * Extract information on rejected files or transactions
  *
  * @param mixed $obj997
- * @return array
  */
-function edih_997_errdata($obj997)
+function edih_997_errdata($obj997): array
 {
     //
     $segments = $obj997->edih_segments();
@@ -225,9 +197,8 @@ function edih_997_errdata($obj997)
  * @uses edih_rsp_st_match()
  *
  * @param mixed $err_array
- * @return array
  */
-function edih_997_err_report($err_array)
+function edih_997_err_report($err_array): string
 {
     //
     if (!is_array($err_array) || !count($err_array)) {
@@ -250,7 +221,7 @@ function edih_997_err_report($err_array)
         $str_html .= (isset($ackcode)) ? " TA1 $ackcode : " . text(edih_997_ta1_code($ackcode)) . " <br />" : "";
         $str_html .= (isset($acknote)) ? " TA1 $acknote : " . text(edih_997_ta1_code($acknote)) . " <br />" . PHP_EOL : "<br />" . PHP_EOL;
         if (isset($fg_type)) {
-            $fgtp = csv_file_type($fg_type);
+            $fgtp = is_string($fg_type) ? csv_file_type($fg_type) : '';
             $str_html .= " <em>Functional Group Type</em> " . text($fg_type) . " (" . text($fgtp) . ")";
             $str_html .= (isset($fg_id)) ? " <em>GS06</em> " . text($fg_id) . " <br />" . PHP_EOL : "<br />" . PHP_EOL;
         }
@@ -344,7 +315,7 @@ function edih_997_err_report($err_array)
  * @param string $filepath
  * @return string
  */
-function edih_997_error($filepath)
+function edih_997_error($filepath): string
 {
     //
     $html_str = '';

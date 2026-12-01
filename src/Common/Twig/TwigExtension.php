@@ -42,9 +42,7 @@ class TwigExtension extends AbstractExtension implements GlobalsInterface
 
     protected function getOemrUiInstance($oemrSettings = []): OemrUI
     {
-        if (null === $this->oemrUI) {
-            $this->oemrUI = new OemrUI($oemrSettings);
-        }
+        $this->oemrUI ??= new OemrUI($oemrSettings);
 
         return $this->oemrUI;
     }
@@ -100,13 +98,28 @@ class TwigExtension extends AbstractExtension implements GlobalsInterface
         ];
     }
 
+    /**
+     * The page header for a Twig template, returned and never echoed.
+     *
+     * Header::setupHeader() echoes its markup as well as returning it, and Twig prints the
+     * return. Rendering buffers the echo, so letting it echo put every script and stylesheet
+     * in the page twice, and Bootstrap then handled each click twice. A second argument
+     * from a template, as in setupHeader([...], false), is accepted and ignored.
+     *
+     * @param array<string>|string $assets
+     */
+    public static function setupHeader(array|string $assets = []): string
+    {
+        return Header::setupHeader($assets, false);
+    }
+
     public function getFunctions(): array
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         return [
             new TwigFunction(
                 'setupHeader',
-                Header::setupHeader(...)
+                self::setupHeader(...)
             ),
 
             new TwigFunction(
@@ -211,7 +224,7 @@ class TwigExtension extends AbstractExtension implements GlobalsInterface
             ),
             new TwigFunction(
                 'csrfTokenRaw',
-                fn(string $subject = 'default') => CsrfUtils::collectCsrfToken($session, $subject)
+                fn(string $subject = 'default'): string => CsrfUtils::collectCsrfToken($session, $subject)
             ),
             new TwigFunction(
                 'jqueryDateTimePicker',
@@ -311,7 +324,7 @@ class TwigExtension extends AbstractExtension implements GlobalsInterface
             new TwigFilter('shortDate', oeFormatShortDate(...)),
             new TwigFilter(
                 'oeFormatDateTime',
-                fn($string, $formatTime = "global", bool $seconds = false) => DateFormatterUtils::oeFormatDateTime($string, $formatTime, $seconds)
+                fn($string, $formatTime = "global", bool $seconds = false): string => DateFormatterUtils::oeFormatDateTime($string, $formatTime, $seconds)
             ),
             new TwigFilter('xlLayoutLabel', xl_layout_label(...)),
             new TwigFilter('xlListLabel', xl_list_label(...)),

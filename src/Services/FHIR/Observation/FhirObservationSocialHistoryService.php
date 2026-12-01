@@ -81,7 +81,7 @@ class FhirObservationSocialHistoryService extends FhirServiceBase implements IPa
         $this->service = new SocialHistoryService();
     }
 
-    public function getResourcePathForCode($code)
+    public function getResourcePathForCode($code): string
     {
         return "category=" . self::CATEGORY . "&code=" . $code;
     }
@@ -101,12 +101,12 @@ class FhirObservationSocialHistoryService extends FhirServiceBase implements IPa
         }
     }
 
-    public function supportsCategory($category)
+    public function supportsCategory($category): bool
     {
         return ($category === self::CATEGORY);
     }
 
-    public function supportsCode($code)
+    public function supportsCode($code): bool
     {
         return array_search($code, array_keys(self::COLUMN_MAPPINGS)) !== false;
     }
@@ -115,7 +115,7 @@ class FhirObservationSocialHistoryService extends FhirServiceBase implements IPa
     /**
      * Returns an array mapping FHIR Resource search parameters to OpenEMR search parameters
      */
-    protected function loadSearchParameters()
+    protected function loadSearchParameters(): array
     {
         return [
             'patient' => $this->getPatientContextSearchField(),
@@ -236,6 +236,7 @@ class FhirObservationSocialHistoryService extends FhirServiceBase implements IPa
                 continue;
             }
 
+            $providerUuid = is_array($record) ? ($record['provider_uuid'] ?? null) : null;
             $observation = [
                 "code" => $mapping['fullcode']
                 ,"description" => $this->getDescriptionForCode($code)
@@ -243,7 +244,7 @@ class FhirObservationSocialHistoryService extends FhirServiceBase implements IPa
                 ,"ob_status" => 'final' // we always set this to final as there's no in-between state
                 ,"puuid" => $record['puuid']
                 ,"uuid" => UuidRegistry::uuidToString($uuidMappings[$code])
-                ,"user_uuid" => 'provider_uuid'
+                ,"user_uuid" => $providerUuid
                 ,"date" => $record['date']
                 ,"last_updated" => $record['date']
                 ,"profiles" => $this->getProfileForVersions(self::USCGI_PROFILE_SMOKING_STATUS, $this->getSupportedVersions())
@@ -254,7 +255,7 @@ class FhirObservationSocialHistoryService extends FhirServiceBase implements IPa
         }
     }
 
-    private function getDescriptionForCode($code)
+    private function getDescriptionForCode($code): string
     {
         $codeMapping = self::COLUMN_MAPPINGS[$code] ?? null;
         if (isset($codeMapping)) {

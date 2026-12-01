@@ -33,11 +33,7 @@ use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Services\Utils\DateFormatterUtils;
 
 $srcDir = OEGlobalsBag::getInstance()->getSrcDir();
-require_once("$srcDir/pnotes.inc.php");
-require_once("$srcDir/patient.inc.php");
 require_once("$srcDir/options.inc.php");
-require_once("$srcDir/gprelations.inc.php");
-require_once "$srcDir/user.inc.php";
 require_once("$srcDir/MedEx/API.php");
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -395,7 +391,7 @@ if (!empty($_REQUEST['go'])) { ?>
                             $delete_id = $_POST['delete_id'];
                             for ($i = 0; $i < count($delete_id); $i++) {
                                 // IDOR protection: verify note is assigned to current user
-                                if (!checkPnotesNoteId($delete_id[$i], $_SESSION['authUser'])) {
+                                if (!checkPnotesNoteId($delete_id[$i], $session->get('authUser'))) {
                                     continue; // skip notes not assigned to user
                                 }
                                 deletePnote($delete_id[$i]);
@@ -569,7 +565,7 @@ if (!empty($_REQUEST['go'])) { ?>
                                             $body = preg_replace('/(:\d{2}\s\()' . $result['pid'] . '(\sto\s)/', '${1}' . $patientname . '${2}', (string) $body);
                                             $body = preg_replace('/(\d{4}-\d{2}-\d{2} \d{2}:\d{2}\s\([^)(]+\s)(to)(\s[^)(]+\))/', '${1}' . xl('to{{Destination}}') . '${3}', (string) $body);
                                             $body = pnoteConvertLinks(nl2br(text(oeFormatPatientNote($body))));
-                                            echo "<div style='height: 120px; resize: vertical;' class='border overflow-auto text text-light bg-dark oe-margin-t-3 p-2 mb-2 w-100'>" . $body . "</div>";
+                                            echo "<div style='height: 120px; resize: vertical;' class='border overflow-auto text-light bg-dark oe-margin-t-3 p-2 mb-2 w-100'>" . $body . "</div>";
                                         }
                                         ?>
                                         <textarea name='note' id='note' class='form-control oe-margin-t-3 p-1 text-dark bg-light' rows="5"><?php echo nl2br(text($note)); ?></textarea>

@@ -19,7 +19,6 @@ namespace OpenEMR\RestControllers;
 use League\OAuth2\Server\Exception\OAuthServerException;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\OAuth2KeyConfig;
-use OpenEMR\Common\Auth\Oidc\Discovery\OidcUrlValidator;
 use OpenEMR\Common\Auth\OpenIDConnect\FhirUserClaim;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\JsonWebKeyParser;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\AccessTokenRepository;
@@ -121,9 +120,7 @@ class TokenIntrospectionRestController {
      */
     public function getPsr17Factory(): ?Psr17Factory
     {
-        if (!isset($this->psr17Factory)) {
-            $this->psr17Factory = new Psr17Factory();
-        }
+        $this->psr17Factory ??= new Psr17Factory();
         return $this->psr17Factory;
     }
 
@@ -136,16 +133,12 @@ class TokenIntrospectionRestController {
     }
 
     public function getAccessTokenRepository(SessionInterface $session): AccessTokenRepository {
-        if (!isset($this->accessTokenRepository)) {
-            $this->accessTokenRepository = new AccessTokenRepository($this->getServerConfig(), $session);
-        }
+        $this->accessTokenRepository ??= new AccessTokenRepository($this->getServerConfig(), $session);
         return $this->accessTokenRepository;
     }
 
     public function getRefreshTokenRepository(): RefreshTokenRepository {
-        if (!isset($this->refreshTokenRepository)) {
-            $this->refreshTokenRepository = new RefreshTokenRepository();
-        }
+        $this->refreshTokenRepository ??= new RefreshTokenRepository();
         return $this->refreshTokenRepository;
     }
 
@@ -158,9 +151,7 @@ class TokenIntrospectionRestController {
     }
 
     public function getTrustedUserService(): TrustedUserService {
-        if (!isset($this->trustedUserService)) {
-            $this->trustedUserService = new TrustedUserService();
-        }
+        $this->trustedUserService ??= new TrustedUserService();
         return $this->trustedUserService;
     }
 
@@ -173,9 +164,7 @@ class TokenIntrospectionRestController {
     }
 
     public function getCryptoGen(): CryptoInterface {
-        if (!isset($this->cryptoGen)) {
-            $this->cryptoGen = ServiceContainer::getCrypto();
-        }
+        $this->cryptoGen ??= ServiceContainer::getCrypto();
         return $this->cryptoGen;
     }
 
@@ -211,9 +200,7 @@ class TokenIntrospectionRestController {
     }
 
     public function getJWTRepository(): JWTRepository {
-        if (!isset($this->jwtRepository)) {
-            $this->jwtRepository = new JWTRepository();
-        }
+        $this->jwtRepository ??= new JWTRepository();
         return $this->jwtRepository;
     }
 
@@ -233,7 +220,6 @@ class TokenIntrospectionRestController {
                 $this->getClientRepository(),
                 $this->getJWTRepository(),
                 null,
-                $this->buildJwksUrlValidator(),
             );
             $service->setLogger($this->getSystemLogger());
             $this->jwtClientAuthenticationService = $service;
@@ -246,26 +232,9 @@ class TokenIntrospectionRestController {
         $this->jwtClientAuthenticationService = $service;
     }
 
-    /**
-     * Build the SSRF safety gate applied before any outbound JWKS fetch in
-     * the JWT client-assertion path. Strict in production (https-only,
-     * private/loopback/link-local rejected); relaxed in dev so docker mock
-     * services keep working.
-     */
-    private function buildJwksUrlValidator(): OidcUrlValidator
-    {
-        $strictPolicy = !$this->getGlobalsBag()->getKernel()->isDev();
-        return new OidcUrlValidator(
-            requireHttps: $strictPolicy,
-            blockPrivateIps: $strictPolicy,
-        );
-    }
-
     public function getServerConfig(): ServerConfig
     {
-        if (!isset($this->serverConfig)) {
-            $this->serverConfig = new ServerConfig();
-        }
+        $this->serverConfig ??= new ServerConfig();
         return $this->serverConfig;
     }
 
@@ -385,11 +354,7 @@ class TokenIntrospectionRestController {
                     throw new OAuthServerException('Not a registered client', 0, 'invalid_request', Response::HTTP_UNAUTHORIZED);
                 }
 
-                // `$client` is array<string, mixed> from the
-                // repository — narrow `is_enabled` to scalar before
-                // casting so phpstan doesn't flag intval(mixed).
-                $isEnabled = $client['is_enabled'] ?? 0;
-                if (!is_scalar($isEnabled) || (int) $isEnabled !== 1) {
+                if (!in_array($client['is_enabled'] ?? null, [1, '1'], true)) {
                     throw new OAuthServerException('Client failed security', 0, 'invalid_request', Response::HTTP_UNAUTHORIZED);
                 }
 
@@ -410,10 +375,8 @@ class TokenIntrospectionRestController {
                 if (empty($clientSecret) && !empty($client['is_confidential'])) {
                     throw new OAuthServerException('Invalid client app type', 0, 'invalid_request', Response::HTTP_BAD_REQUEST);
                 }
-                // Same narrow-then-cast pattern as the JWT-assertion
-                // path above; `$client['is_enabled']` is mixed.
-                $isEnabled = $client['is_enabled'] ?? 0;
-                if (!is_scalar($isEnabled) || (int) $isEnabled !== 1) {
+                // lets verify secret to prevent bad guys.
+                if (!in_array($client['is_enabled'] ?? null, [1, '1'], true)) {
                     // client is disabled and we don't allow introspection of tokens for disabled clients.
                     throw new OAuthServerException('Client failed security', 0, 'invalid_request', Response::HTTP_UNAUTHORIZED);
                 }
@@ -424,7 +387,7 @@ class TokenIntrospectionRestController {
                     } catch (CryptoGenException) {
                         throw new OAuthServerException('Client failed security', 0, 'invalid_request', Response::HTTP_UNAUTHORIZED);
                     }
-                    if ($decryptedSecret !== $clientSecret) {
+                    if (!is_string($clientSecret) || !hash_equals($decryptedSecret, $clientSecret)) {
                         throw new OAuthServerException('Client failed security', 0, 'invalid_request', Response::HTTP_UNAUTHORIZED);
                     }
                 }
@@ -500,8 +463,7 @@ class TokenIntrospectionRestController {
             if (isset($result['exp']) && $result['exp'] instanceof \DateTimeImmutable) {
                 $result['exp'] = $result['exp']->getTimestamp();
             }
-        }
-        catch (\Throwable $exception) {
+        } catch (\Throwable $exception) {
             // something else went wrong
             $this->getSystemLogger()->error($exception->getMessage(), ['exception' => $exception, 'client_id' => $clientId]);
             // something else went wrong

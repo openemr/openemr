@@ -21,8 +21,10 @@
 require_once("../../interface/globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\PatientFinder\PatientFinderColumnList;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 //verify csrf
@@ -42,6 +44,28 @@ $list_id = $_GET['listid'];
 $title = trim((string) $_GET['newitem']);
 $option_id = trim((string) $_GET['newitem_abbr']);
 $option_value = 0;
+
+// The Patient Finder's column lists store `option_id` values the finder turns into
+// SQL: its Name column, a combined column it builds itself, or a `patient_data`
+// column. Validate the identifier at the write seam so stored rows always resolve.
+// `escape_sql_column_name()` short-circuits `*` without checking the schema, so
+// isValidColumnId() rejects that before the schema check.
+if (PatientFinderColumnList::isColumnList($list_id)) {
+    $isPatientDataField = static function (string $field): bool {
+        try {
+            escape_sql_column_name($field, ['patient_data'], false, true);
+            return true;
+        } catch (SqlQueryException) {
+            return false;
+        }
+    };
+    $moduleColumnKeys = PatientFinderColumnList::tryFrom(is_string($list_id) ? $list_id : '')
+        ?->moduleColumnKeys(OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()) ?? [];
+    if (!PatientFinderColumnList::isValidColumnId($option_id, $isPatientDataField, $moduleColumnKeys)) {
+        echo json_encode(["error" => xl('Invalid column name')]);
+        exit;
+    }
+}
 
 // make sure we're not adding a duplicate title or id
 $exists_title = sqlQuery("SELECT * FROM list_options WHERE " .

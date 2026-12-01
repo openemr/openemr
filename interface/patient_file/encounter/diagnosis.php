@@ -15,7 +15,6 @@ $session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActi
 $encounter = $session->get('encounter', 0);
 $pid = $session->get('pid', 0);
 $userauthorized = $session->get('userauthorized', 0);
-require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/patient.inc.php");
 
 use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Common\Acl\AclMain;
@@ -219,13 +218,6 @@ if (!$thisauth) {
     "encounter = ? AND formdir = 'newpatient' LIMIT 1", [$encounter]);
     if ($erow['user'] == $session->get('authUser')) {
         $thisauth = AclMain::aclCheckCore('encounters', 'coding');
-    }
-}
-
-if ($thisauth) {
-    $tmp = getPatientData($pid, "squad");
-    if ($tmp['squad'] && ! AclMain::aclCheckCore('squads', $tmp['squad'])) {
-        $thisauth = 0;
     }
 }
 

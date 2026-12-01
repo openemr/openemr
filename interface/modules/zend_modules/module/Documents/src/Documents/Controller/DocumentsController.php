@@ -46,7 +46,7 @@ class DocumentsController extends AbstractActionController
         return $this->Documents();
     }
 
-    public function isZipUpload($request = null)
+    public function isZipUpload($request = null): bool
     {
         if (!$request) {
             $request = $this->getRequest();
@@ -150,7 +150,7 @@ class DocumentsController extends AbstractActionController
 
         $request = $this->getRequest();
         $documentId = $this->params()->fromRoute('id');
-        $doEncryption = ($this->params()->fromRoute('doencryption') == '1') ? true : false;
+        $doEncryption = $this->params()->fromRoute('doencryption') == '1';
         $encryptionKey = $this->params()->fromRoute('key');
         $type = ($this->params()->fromRoute('download') == '1') ? "attachment" : "inline";
 

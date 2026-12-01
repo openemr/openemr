@@ -14,13 +14,20 @@
  */
 
 require_once("../globals.php");
-require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/patient.inc.php");
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+
+// Patient-roster report; align the permission check with the other
+// `patients/pat_rep` reports in this directory.
+if (!AclMain::aclCheckCore('patients', 'pat_rep')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/pat_rep: Patient List", xl("Patient List"));
+}
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST)) {
@@ -186,17 +193,17 @@ $(function () {
 if (!empty($_POST['form_refresh']) || !empty($_POST['form_csvexport'])) {
     if ($_POST['form_csvexport']) {
         // CSV headers:
-        echo csvEscape(xl('Last Visit')) . ',';
-        echo csvEscape(xl('First{{Name}}')) . ',';
-        echo csvEscape(xl('Last{{Name}}')) . ',';
-        echo csvEscape(xl('Middle{{Name}}')) . ',';
-        echo csvEscape(xl('ID')) . ',';
-        echo csvEscape(xl('Street')) . ',';
-        echo csvEscape(xl('City')) . ',';
-        echo csvEscape(xl('State')) . ',';
-        echo csvEscape(xl('Zip')) . ',';
-        echo csvEscape(xl('Home Phone')) . ',';
-        echo csvEscape(xl('Work Phone')) . "\n";
+        echo xlc('Last Visit') . ',';
+        echo xlc('First{{Name}}') . ',';
+        echo xlc('Last{{Name}}') . ',';
+        echo xlc('Middle{{Name}}') . ',';
+        echo xlc('ID') . ',';
+        echo xlc('Street') . ',';
+        echo xlc('City') . ',';
+        echo xlc('State') . ',';
+        echo xlc('Zip') . ',';
+        echo xlc('Home Phone') . ',';
+        echo xlc('Work Phone') . "\n";
     } else {
         ?>
 

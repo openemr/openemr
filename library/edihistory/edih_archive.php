@@ -8,7 +8,9 @@
  * @subpackage ediHistory
  * @link       https://www.open-emr.org
  * @author     Kevin McCormick
+ * @author     Michael A. Smith <michael@opencoreemr.com>
  * @copyright  Copyright (c) 2016 Kevin McCormick    Longview, Texas
+ * @copyright  Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license    https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -30,10 +32,8 @@
  * @uses csv_assoc_array()
  *
  * @param string $period archive date in CCYYMMDD format
- *
- * @return array   array[i] = filename
  */
-function edih_archive_report($period = '')
+function edih_archive_report($period = ''): string
 {
     //
     $str_html = '';
@@ -573,9 +573,9 @@ function edih_archive_csv_array($filetype, $csv_type, $filepath = '')
  * @param string $filetype
  * @param string $csvtype
  *
- * @return string
+ * @return int count of rows written, including the header row
  */
-function edih_archive_csv_combine($filetype, $csvtype)
+function edih_archive_csv_combine($filetype, $csvtype): int
 {
     //
     $str_out = '';
@@ -728,8 +728,15 @@ function edih_archive_csv_combine($filetype, $csvtype)
  *
  * @return string
  */
-function edih_archive_restore($archive_name)
+function edih_archive_restore($archive_name): string
 {
+    // Archive names must be plain filenames matching the format used at
+    // archive creation time (e.g. "<date>_archive.zip"). Reject anything
+    // else to keep restore constrained to well-formed archive entries.
+    if (!preg_match('/\A[\w.-]+\.zip\z/', $archive_name)) {
+        csv_edihist_log("edih_archive_restore: rejected archive name");
+        return "Archive: invalid archive file name<br />";
+    }
     //
     $str_out = '';
     $bdir = csv_edih_basedir();
@@ -872,7 +879,7 @@ function edih_archive_restore($archive_name)
  *
  * @return string
  */
-function edih_archive_undo()
+function edih_archive_undo(): string
 {
     //
     // archive process creates files in /history/tmp
@@ -956,7 +963,7 @@ function edih_archive_undo()
  *
  * @return int count the rows written
  */
-function edih_archive_rewrite_csv($csv_path, $csv_keys, $row_array)
+function edih_archive_rewrite_csv($csv_path, $csv_keys, $row_array): int
 {
     // @param string $csv_path -- the tmp csv file path is expected
     // @param array $heading_ar -- the column heading for the csv file
@@ -1015,7 +1022,7 @@ function edih_archive_rewrite_csv($csv_path, $csv_keys, $row_array)
  *
  * @return string
  */
-function edih_archive_cleanup($archivename, $types_ar)
+function edih_archive_cleanup($archivename, $types_ar): string
 {
     //
     $str_out = '';
@@ -1087,7 +1094,7 @@ function edih_archive_cleanup($archivename, $types_ar)
  *
  * @return string       descriptive message in html format
  */
-function edih_archive_main($period)
+function edih_archive_main($period): string
 {
     //
     $out_html = '';

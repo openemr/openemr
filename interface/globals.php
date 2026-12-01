@@ -14,20 +14,33 @@
  */
 
 use Dotenv\Dotenv;
+use OpenEMR\BC\Deprecation;
+use OpenEMR\BC\DeprecationMode;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
-use OpenEMR\Common\Http\HttpRestRequest;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\CoreEventSubscribers;
 use OpenEMR\Core\Kernel;
 use OpenEMR\Core\ModulesApplication;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Core\VersionFile;
 
 // Set up autoloader as early as possible
 require_once dirname(__DIR__) . '/vendor/autoload.php';
+
+// Refuse to run as root from the CLI. No OpenEMR CLI script needs root,
+// and a root-owned write here would brick the web server later. See
+// RootCliGuard for details. Skipped under PHPUnit so CI bootstraps that
+// load globals.php as root aren't tripped — RootCliGuard's own tests
+// invoke the guard directly and bypass this carveout.
+if (!defined('PHPUNIT_COMPOSER_INSTALL')) {
+    OpenEMR\Common\Command\RootCliGuard::assertNotRoot();
+}
 
 // Checks if the server's PHP version is compatible with OpenEMR:
 $response = OpenEMR\Common\Compatibility\Checker::checkPhpVersion();
@@ -44,6 +57,9 @@ if (!defined('IS_WINDOWS')) {
 // If not working, can set manually below.
 // Auto collect the full absolute directory path for openemr.
 $webserver_root = dirname(__FILE__, 2);
+if (IS_WINDOWS) {
+    $webserver_root = str_replace("\\", "/", $webserver_root);
+}
 
 /**
  * Allow a `.env` file to be read in and applied as $_SERVER variables.
@@ -56,6 +72,10 @@ $webserver_root = dirname(__FILE__, 2);
  */
 if (file_exists("{$webserver_root}/.env")) {
     Dotenv::createImmutable($webserver_root)->load();
+}
+
+if (($_ENV['OPENEMR_DEPRECATION_MODE'] ?? null) === 'error') {
+    Deprecation::$mode = DeprecationMode::Error;
 }
 
 $logger = ServiceContainer::getLogger();
@@ -78,13 +98,15 @@ $handler->installExceptionHandler();
 if (!(extension_loaded('openssl'))) {
     http_response_code(500);
     $logger->critical('OpenEMR is not working since the php openssl module is not installed');
-    die("OpenEMR Error : OpenEMR is not working since the php openssl module is not installed.");
+    echo "OpenEMR Error : OpenEMR is not working since the php openssl module is not installed.";
+    exit(1);
 }
 // Throw error if the openssl aes-256-cbc cipher is not available.
 if (!(in_array('aes-256-cbc', openssl_get_cipher_methods()))) {
     http_response_code(500);
     $logger->critical('OpenEMR is not working since the openssl aes-256-cbc cipher is not available');
-    die("OpenEMR Error : OpenEMR is not working since the openssl aes-256-cbc cipher is not available.");
+    echo "OpenEMR Error : OpenEMR is not working since the openssl aes-256-cbc cipher is not available.";
+    exit(1);
 }
 
 
@@ -152,20 +174,14 @@ if (!empty($GLOBALS['http_ca_cert']) && !$GLOBALS['http_verify_ssl']) {
     );
 }
 
-// Unless specified explicitly, apply Auth functions
-if (!isset($ignoreAuth)) {
-    $ignoreAuth = false;
-}
+$ignoreAuth ??= false;
 
-// Same for onsite
-if (!isset($ignoreAuth_onsite_portal)) {
-    $ignoreAuth_onsite_portal = false;
-}
+$ignoreAuth_onsite_portal ??= false;
 
 // Collect the apache server document root (and convert to windows slashes, if needed)
 $server_document_root = realpath($_SERVER['DOCUMENT_ROOT']);
 if (IS_WINDOWS) {
- //convert windows path separators
+    //convert windows path separators
     $server_document_root = str_replace("\\", "/", $server_document_root);
 }
 
@@ -220,36 +236,43 @@ $GLOBALS['OE_SITES_BASE'] = "$webserver_root/sites";
 $GLOBALS['vendor_dir'] = "$webserver_root/vendor";
 
 /*
-* If a session does not yet exist, then will start the core OpenEMR session.
-* If a session already exists, then this means portal or oauth2 or api is being used, which
-*   has already created a portal session/cookie, so will bypass setting of
-*   the core OpenEMR session/cookie.
-* $sessionAllowWrite = 1 | true | string then normal operation
-* $sessionAllowWrite = undefined | null | 0  session start for read only then auto
-*   immediate session_write_close.
-* Unless $sessionAllowWrite is true, ensure no session writes are used within the calling
-*   scope of this globals instance. Goal is to unlock session file as quickly as possible
-*   instead of waiting for calling script to complete before releasing flock.
+ * Adopt the request the entry point published, or build one on first use for a
+ * plain web request. In the REST and OAuth2 paths this file is included from
+ * SiteSetupListener, whose scope cannot see the dispatcher's $request — reading
+ * through CurrentRequest is what keeps this from becoming a second instance
+ * without the api type, token scopes, and session the run has attached.
  */
-if (empty($restRequest)) {
-    $restRequest = HttpRestRequest::createFromGlobals();
-}
-if (isset($globalsBag)) {
-    assert($globalsBag instanceof OEGlobalsBag);
-} else {
-    // Initially this was too early. We now reinit at bottom to ensure all values are collected.
-    $globalsBag = OEGlobalsBag::getInstance();
-}
+$restRequest = CurrentRequest::get();
+
+/*
+ * OEGlobalsBag is a singleton; reassigning here is safe even if an earlier
+ * include already populated it. Selected values are re-set onto the bag
+ * throughout the rest of this file.
+ */
+$globalsBag = OEGlobalsBag::getInstance();
 $globalsBag->set('webserver_root', $webserver_root);
 $globalsBag->set('web_root', $web_root);
 // Absolute path to the location of documentroot directory for use with include statements:
 $globalsBag->set('webroot', $web_root);
-$globalsBag->set('vendor_dir', $GLOBALS['vendor_dir'] ?? "$webserver_root/vendor"); // @phpstan-ignore nullCoalesce.offset ($GLOBALS key may not exist yet)
+$globalsBag->set('vendor_dir', $GLOBALS['vendor_dir'] ?? "$webserver_root/vendor");
 $globalsBag->set('restRequest', $restRequest);
-$globalsBag->set('OE_SITES_BASE', $GLOBALS['OE_SITES_BASE'] ?? "$webserver_root/sites"); // @phpstan-ignore nullCoalesce.offset
-$globalsBag->set('debug_ssl_mysql_connection', $GLOBALS['debug_ssl_mysql_connection'] ?? false); // @phpstan-ignore nullCoalesce.offset
+$globalsBag->set('OE_SITES_BASE', $GLOBALS['OE_SITES_BASE'] ?? "$webserver_root/sites");
+$globalsBag->set('debug_ssl_mysql_connection', $GLOBALS['debug_ssl_mysql_connection'] ?? false);
 $globalsBag->set('eventDispatcher', $eventDispatcher ?? null);
 $globalsBag->set('ignoreAuth_onsite_portal', $ignoreAuth_onsite_portal);
+
+/*
+ * If a session does not yet exist, then will start the core OpenEMR session.
+ * If a session already exists, then this means portal or oauth2 or api is being used, which
+ *   has already created a portal session/cookie, so will bypass setting of
+ *   the core OpenEMR session/cookie.
+ * $sessionAllowWrite = 1 | true | string then normal operation
+ * $sessionAllowWrite = undefined | null | 0  session start for read only then auto
+ *   immediate session_write_close.
+ * Unless $sessionAllowWrite is true, ensure no session writes are used within the calling
+ *   scope of this globals instance. Goal is to unlock session file as quickly as possible
+ *   instead of waiting for calling script to complete before releasing flock.
+ */
 $read_only = empty($sessionAllowWrite);
 SessionWrapperFactory::getInstance()->setSessionReadOnly($read_only);
 
@@ -283,7 +306,7 @@ if (empty($siteId) || !empty($_GET['site'])) {
     // for both REST API and browser access we can't proceed unless we have a valid site id.
     // since this is user provided content we need to escape the value but we use htmlspecialchars instead
     // of text() as our helper functions are loaded in later on in this file.
-    if (empty($tmp) || preg_match('/[^A-Za-z0-9\\-.]/', (string) $tmp)) {
+    if (empty($tmp) || preg_match('/[^A-Za-z0-9\\-.]/', (string)$tmp)) {
         http_response_code(400);
         echo "Invalid URL";
         $logger->warning("Request with site id '{site_id}' contains invalid characters.", ['site_id' => $tmp]);
@@ -291,17 +314,17 @@ if (empty($siteId) || !empty($_GET['site'])) {
     }
 
     if ($siteId !== null && $siteId != $tmp) {
-      // This is to prevent using session to penetrate other OpenEMR instances within same multisite module
+        // This is to prevent using session to penetrate other OpenEMR instances within same multisite module
         SessionUtil::clearSession();
         if (isset($landingpage) && !empty($landingpage)) {
-          // OpenEMR Patient Portal use
-            header('Location: index.php?site=' . urlencode((string) $tmp));
+            // OpenEMR Patient Portal use
+            header('Location: index.php?site=' . urlencode((string)$tmp));
         } else {
-          // Main OpenEMR use
-            header('Location: ../login/login.php?site=' . urlencode((string) $tmp)); // Assuming in the interface/main directory
+            // Main OpenEMR use
+            header('Location: ../login/login.php?site=' . urlencode((string)$tmp)); // Assuming in the interface/main directory
         }
 
-        exit;
+        exit(1);
     }
 
     if ($siteId === null || $siteId != $tmp) {
@@ -365,7 +388,7 @@ try {
 } catch (\Throwable $e) {
     $logger->error($e->getMessage(), ['exception' => $e]);
     http_response_code(500);
-    die();
+    exit(1);
 }
 
 // This will open the openemr mysql connection.
@@ -373,16 +396,28 @@ require_once(__DIR__ . "/../library/sql.inc.php");
 $globalsBag->set("adodb", $GLOBALS['adodb'] ?? null);
 $globalsBag->set("dbh", $GLOBALS['dbh'] ?? null);
 
-// Include the version file
-require_once(__DIR__ . "/../version.php");
-$globalsBag->set("v_major", $v_major ?? null);
-$globalsBag->set("v_minor", $v_minor ?? null);
-$globalsBag->set("v_patch", $v_patch ?? null);
-$globalsBag->set("v_tag", $v_tag ?? null);
-$globalsBag->set("v_realpatch", $v_realpatch ?? null);
-$globalsBag->set("v_database", $v_database ?? null);
-$globalsBag->set("v_acl", $v_acl ?? null);
-$globalsBag->set("v_js_includes", $v_js_includes ?? null);
+// Read the version file. VersionFile evaluates it in its own scope, because
+// a require_once here is a no-op when another entry point already included
+// version.php, and the $v_* variables would then be undefined in this scope.
+// Storing them as null poisons every reader: the keys are present, so
+// getString() ignores its default and throws instead.
+$versionFile = VersionFile::load(dirname(__DIR__));
+$v_major = $versionFile->major;
+$v_minor = $versionFile->minor;
+$v_patch = $versionFile->patch;
+$v_tag = $versionFile->tag;
+$v_realpatch = $versionFile->realpatch;
+$v_database = $versionFile->database;
+$v_acl = $versionFile->acl;
+$v_js_includes = $versionFile->jsIncludes;
+$globalsBag->set('v_major', $v_major);
+$globalsBag->set('v_minor', $v_minor);
+$globalsBag->set('v_patch', $v_patch);
+$globalsBag->set('v_tag', $v_tag);
+$globalsBag->set('v_realpatch', $v_realpatch);
+$globalsBag->set('v_database', $v_database);
+$globalsBag->set('v_acl', $v_acl);
+$globalsBag->set('v_js_includes', $v_js_includes);
 
 ini_set('default_charset', 'utf-8');
 $HTML_CHARSET = "UTF-8";
@@ -398,22 +433,12 @@ $globalsBag->set('sell_non_drug_products', 0);
 
 $glrow = sqlQueryNoLog("SHOW TABLES LIKE 'globals'");
 if (!empty($glrow)) {
-  // Collect user specific settings from user_settings table.
-  //
+    // Collect user specific settings from user_settings table.
+    //
     $gl_user = [];
-  // Collect the user id first
     $temp_authuserid = '';
     if (!empty($session->get('authUserID'))) {
-      //Set the user id from the session variable
         $temp_authuserid = $session->get('authUserID');
-    } else {
-        if (!empty($_POST['authUser'])) {
-            $temp_sql_ret = sqlQueryNoLog("SELECT `id` FROM `users` WHERE BINARY `username` = ?", [$_POST['authUser']]);
-            if (!empty($temp_sql_ret['id'])) {
-              //Set the user id from the login variable
-                $temp_authuserid = $temp_sql_ret['id'];
-            }
-        }
     }
 
     if (!empty($temp_authuserid)) {
@@ -425,24 +450,24 @@ if (!empty($glrow)) {
             [$temp_authuserid]
         );
         for ($iter = 0; $row = sqlFetchArray($glres_user); $iter++) {
-          //remove global_ prefix from label
-            $row['setting_label'] = substr((string) $row['setting_label'], 7);
+            //remove global_ prefix from label
+            $row['setting_label'] = substr((string)$row['setting_label'], 7);
             $gl_user[$iter] = $row;
         }
     }
 
-  // Set global parameters from the database globals table.
-  // Some parameters require custom handling.
-  //
+    // Set global parameters from the database globals table.
+    // Some parameters require custom handling.
+    //
     $GLOBALS['language_menu_show'] = [];
     $glres = sqlStatementNoLog(
         "SELECT gl_name, gl_index, gl_value FROM globals " .
         "ORDER BY gl_name, gl_index"
     );
     while ($glrow = sqlFetchArray($glres)) {
-        $gl_name  = $glrow['gl_name'];
+        $gl_name = $glrow['gl_name'];
         $gl_value = $glrow['gl_value'];
-      // Adjust for user specific settings
+        // Adjust for user specific settings
         if (!empty($gl_user)) {
             foreach ($gl_user as $setting) {
                 if ($gl_name == $setting['setting_label']) {
@@ -473,11 +498,11 @@ if (!empty($glrow)) {
                 [$session->get('pid') ?? 0, 'portal_theme']
             )['setting_value'] ?? null;
             $gl_value = $current_theme ?? null ?: $gl_value;
-            $GLOBALS[(string) $gl_name] = $web_root . '/public/themes/' . attr($gl_value) . '?v=' . $v_js_includes;
-            $portal_css_header = $GLOBALS[(string) $gl_name];
+            $GLOBALS[(string)$gl_name] = $web_root . '/public/themes/' . attr($gl_value) . '?v=' . $v_js_includes;
+            $portal_css_header = $GLOBALS[(string)$gl_name];
             $portal_temp_css_theme_name = $gl_value;
         } elseif ($gl_name == 'weekend_days') {
-            $globalsBag->set($gl_name, explode(',', (string) $gl_value));
+            $globalsBag->set($gl_name, explode(',', (string)$gl_value));
         } elseif ($gl_name == 'specific_application') {
             if ($gl_value == '2') {
                 $globalsBag->set('ippf_specific', true);
@@ -495,14 +520,14 @@ if (!empty($glrow)) {
                 $globalsBag->set('sell_non_drug_products', 2);
             }
         } elseif ($gl_name == 'gbl_time_zone') {
-          // The default PHP time zone is set here if it was specified, and is used
-          // as source data for the MySQL time zone here and in some other places
-          // where MySQL connections are opened.
+            // The default PHP time zone is set here if it was specified, and is used
+            // as source data for the MySQL time zone here and in some other places
+            // where MySQL connections are opened.
             if ($gl_value) {
                 date_default_timezone_set($gl_value);
             }
 
-          // Synchronize MySQL time zone with PHP time zone.
+            // Synchronize MySQL time zone with PHP time zone.
             sqlStatementNoLog("SET time_zone = ?", [(new DateTime())->format("P")]);
         } else {
             $globalsBag->set($gl_name, $gl_value);
@@ -543,7 +568,7 @@ if (!empty($glrow)) {
         SessionUtil::setSession('language_direction', getLanguageDir($session->get('language_choice')));
         if (
             $session->get('language_direction') === 'rtl' &&
-            !strpos((string) $globalsBag->get('portal_css_header', ''), 'rtl')
+            !strpos((string)$globalsBag->get('portal_css_header', ''), 'rtl')
         ) {
             // the $css_header_value is set above
             $rtl_portal_override = true;
@@ -552,7 +577,7 @@ if (!empty($glrow)) {
         //session 'language_direction' is not set, so will use the default language
         $default_lang_id = sqlQueryNoLog('SELECT lang_id FROM lang_languages WHERE lang_description = ?', [$GLOBALS['language_default'] ?? '']);
         $globalsBag->set('default_lang_id', $default_lang_id);
-        if (getLanguageDir($default_lang_id['lang_id'] ?? '') === 'rtl' && !strpos((string) $GLOBALS['css_header'], 'rtl')) {
+        if (getLanguageDir($default_lang_id['lang_id'] ?? '') === 'rtl' && !strpos((string)$GLOBALS['css_header'], 'rtl')) {
             // @todo eliminate 1 SQL query
             $rtl_override = true;
         }
@@ -595,15 +620,15 @@ if (!empty($glrow)) {
     unset($temp_css_theme_name, $new_theme, $rtl_override, $rtl_portal_override, $portal_temp_css_theme_name);
     // end of RTL section
 
-  //
-  // End of globals table processing.
+    //
+    // End of globals table processing.
 } else {
-  // Temporary stuff to handle the case where the globals table does not
-  // exist yet.  This will happen in sql_upgrade.php on upgrading to the
-  // first release containing this table.
+    // Temporary stuff to handle the case where the globals table does not
+    // exist yet.  This will happen in sql_upgrade.php on upgrading to the
+    // first release containing this table.
     $globalsBag->set('language_menu_login', true);
     $globalsBag->set('language_menu_showall', true);
-    $globalsBag->set('language_menu_show', ['English (Standard)','Swedish']);
+    $globalsBag->set('language_menu_show', ['English (Standard)', 'Swedish']);
     $globalsBag->set('language_default', "English (Standard)");
     $globalsBag->set('translate_layout', true);
     $globalsBag->set('translate_lists', true);
@@ -710,61 +735,88 @@ if (($ignoreAuth_onsite_portal === true) && ($globalsBag->getInt('portal_onsite_
     $ignoreAuth = true;
 }
 
-// Module bootstrap.
+// This is the background color to apply to form fields that are searchable.
+// Currently it is applicable only to the "Search or Add Patient" form.
+$globalsBag->set('layout_search_color', '#ff9919');
+
+// Override temporary_files_dir
+$globalsBag->set('temporary_files_dir', rtrim(sys_get_temp_dir(), '/'));
+
+// User PHP debug reporting mode.
+// Default behavior intentionally respects php.ini / server runtime error_reporting.
+// Note: user_debug is reserved for setup/JS console behavior and is not used here.
+$userPhpDebug = $globalsBag->getInt('user_php_debug', 0);
+
+switch ($userPhpDebug) {
+    case 2:
+        // Display PHP application errors only.
+        // Start with the current server/runtime mask and remove warnings, notices,
+        // deprecated, strict, and user-level noise.
+        error_reporting(
+            error_reporting()
+            & ~E_WARNING
+            & ~E_NOTICE
+            & ~E_USER_WARNING
+            & ~E_USER_NOTICE
+            & ~E_DEPRECATED
+            & ~E_USER_DEPRECATED
+        );
+        ini_set('display_errors', '1');
+        break;
+    case 3:
+        // Display PHP application errors and warnings only.
+        // Start with the current server/runtime mask and remove notices,
+        // deprecated, and user-level notice/deprecated noise.
+        error_reporting(
+            error_reporting()
+            & ~E_NOTICE
+            & ~E_USER_NOTICE
+            & ~E_DEPRECATED
+            & ~E_USER_DEPRECATED
+        );
+        ini_set('display_errors', '1');
+        break;
+    case 4:
+        // Display whatever the current server/runtime mask already reports.
+        // Do not alter error_reporting.
+        ini_set('display_errors', '1');
+        break;
+    case 0:
+    default:
+        // Respect php.ini/server defaults.
+        // Do not alter error_reporting or display_errors.
+        break;
+}
+
+// Re-set the local variables that aren't in $GLOBALS
+$globalsBag->set('webserver_root', $webserver_root);
+$globalsBag->set('web_root', $web_root);
+$globalsBag->set('restRequest', $restRequest);
+$globalsBag->set('eventDispatcher', $eventDispatcher ?? null);
+
+/**
+ * Marker constant indicating globals.php has fully loaded.
+ * Used by include files to guard against direct HTTP access.
+ */
+const OPENEMR_GLOBALS_LOADED = true;
+
+// Core event subscribers: always-on behaviour, registered in src/Core/CoreEventSubscribers.php.
+(new CoreEventSubscribers())->register($globalsBag->getKernel()->getEventDispatcher());
+
+// Module configurations.
+// Runs after OPENEMR_GLOBALS_LOADED is defined so that module class files
+// with direct-access guards can be autoloaded without tripping the guard,
+// and before auth.inc.php so that module listeners (for example an OIDC
+// login handler for OidcLoginRequestEvent) are registered when it
+// dispatches its events.
 //
-// Modules must be registered BEFORE auth.inc.php runs, because module
-// event listeners (notably the OIDC login-request handler from a custom
-// module) need to be wired to the EventDispatcher before auth.inc.php
-// dispatches OidcLoginRequestEvent. Otherwise the OIDC login flow can't
-// be intercepted by the module.
-//
-// But bootstrap is expensive — Laminas ModuleManager + a SELECT over
-// the `modules` table + per-module `is_readable` probes (up to 3 retries
-// with sleeps on failure) + `include` of every enabled module's
-// bootstrap.php. Running that on every unauthenticated request is an
-// unauthenticated resource-exhaustion vector (CWE-400): an attacker can
-// hit any protected URL in a loop and force the whole pipeline before
-// auth.inc.php redirects to the login screen.
-//
-// We gate bootstrap to the three cases that actually need modules:
-//   1. $ignoreAuth — explicitly public pages (login screen, portal, API
-//      entrypoints) that may call into module-registered hooks.
-//   2. An authenticated session already exists — the request will run
-//      to completion and likely hit module code. Logouts also fall in
-//      this branch: the session still has `authUser` at this point;
-//      `auth.inc.php` invalidates it later in the request.
-//   3. A real login submission (POST + the `new_login_session_management`
-//      hidden field that the login form emits) — we need the OIDC login
-//      listener registered before `auth.inc.php` dispatches the event.
-//
-// Any other request (no session, no login submission, not a public page)
-// is guaranteed to short-circuit at auth.inc.php via authLoginScreen(),
-// which redirects before touching module code. Skipping bootstrap here
-// means the attacker hits a cheap session check + redirect instead of
-// the full module pipeline.
-//
-// Aisle finding (CWE-400). The previous gate trusted bare
-// `?auth=login` / `?auth=logout` GET parameters, which an attacker can
-// append to any protected URL to force the expensive bootstrap. Require
-// POST + the form's hidden field so only the actual login submission
-// trips the bootstrap. Logout no longer has its own gate clause: a real
-// logout (GET `?auth=logout` from the menu) is covered by
-// $hasAuthenticatedSession; an attacker hitting `?auth=logout` without
-// a session falls through to the cheap redirect path.
-//
-// Aisle round-5 #8 (CWE-400). The earlier hidden-field check
-// (`new_login_session_management`) treated a public, guessable form
-// marker as proof-of-login-submission. An attacker could trivially
-// include it in a forged POST to keep forcing the bootstrap. Tighten
-// to require one of the actual login *payloads* `auth.inc.php`
-// consumes — password (`authUser` + `clearPass`), Google sign-in
-// (`used_google_signin` + `google_signin_token`), or OIDC
-// (`oidc_id_token`). A forged POST with arbitrary values for these
-// fields still reaches the auth path, but that path is rate-limited
-// per-IP by `IpLoginRateLimiter` (round-3 #4) — order-of-magnitude
-// harder to amplify than the bootstrap itself.
-//
-// upgrade fails for versions prior to 4.2.0 since no modules table
+// Bootstrapping modules is expensive, so skip it for requests that
+// auth.inc.php will only redirect to the login screen. Load modules for
+// public pages ($ignoreAuth), for requests from an authenticated session,
+// and for a real login submission. A login submission must carry one of
+// the payloads auth.inc.php consumes (password, Google sign-in, or OIDC ID
+// token), so a forged form marker alone does not force the bootstrap.
+// Upgrade fails for versions prior to 4.2.0 since no modules table.
 $authAction = $_GET['auth'] ?? null; // @phpstan-ignore openemr.forbiddenRequestGlobals
 $sessionAuthUser = $session->get('authUser');
 $hasAuthenticatedSession = is_string($sessionAuthUser) && $sessionAuthUser !== '';
@@ -808,11 +860,11 @@ if (!empty($checkModulesTableExists)) {
         // this occurs when the current SCRIPT_PATH is to a module that is not currently allowed to be accessed
         http_response_code(401);
         $logger->warning($accessDeniedException->getMessage(), ['exception' => $accessDeniedException]);
-        die();
+        exit(1);
     } catch (\Throwable $ex) {
         http_response_code(500);
         $logger->error($ex->getMessage(), ['exception' => $ex]);
-        die();
+        exit(1);
     }
 }
 
@@ -821,19 +873,9 @@ if (!$ignoreAuth) {
     $globalsBag->set('incoming_site_id', $GLOBALS['incoming_site_id'] ?? null);
 }
 
-// This is the background color to apply to form fields that are searchable.
-// Currently it is applicable only to the "Search or Add Patient" form.
-$globalsBag->set('layout_search_color', '#ff9919');
-
-// Don't change anything below this line. ////////////////////////////
-
+// Read session state only after auth.inc.php has settled the session, so a
+// login submission never picks up values from the session it replaces.
 $encounter = EncounterSessionUtil::getEncounter();
-
-if (!empty($_GET['pid']) && empty($session->get('pid'))) {
-    SessionUtil::setSession('pid', $_GET['pid']);
-} elseif (!empty($_POST['pid']) && empty($session->get('pid'))) {
-    SessionUtil::setSession('pid', $_POST['pid']);
-}
 
 $pid = PatientSessionUtil::getPid();
 $userauthorized = PatientSessionUtil::getUserAuthorized();
@@ -849,36 +891,13 @@ $globalsBag->set('groupname', $groupname);
 $globalsBag->set('attendant_type', $attendant_type);
 $globalsBag->set('groupname', $groupname);
 
-// Override temporary_files_dir
-$globalsBag->set('temporary_files_dir', rtrim(sys_get_temp_dir(), '/'));
-
-// Report all errors so nothing is silently suppressed.
-error_reporting(E_ALL);
-// user debug mode — controls display_errors
-if ($globalsBag->getInt('user_debug', 0) > 1) {
-    ini_set('display_errors', 1);
-}
-
-// Re-set the local variables that aren't in $GLOBALS
-$globalsBag->set('webserver_root', $webserver_root);
-$globalsBag->set('web_root', $web_root);
-$globalsBag->set('restRequest', $restRequest);
-$globalsBag->set('eventDispatcher', $eventDispatcher ?? null);
-
 // Skip HTTP request logging if $skipAuditLog is set (e.g., health checks)
 if (empty($skipAuditLog)) {
     EventAuditLogger::getInstance()->logHttpRequest();
 }
 
-// Warm translation cache if configured
-if ($globalsBag->getBoolean('translation_preload_cache')) {
-    xlWarmCache();
-}
-
-/**
- * Marker constant indicating globals.php has fully loaded.
- * Used by include files to guard against direct HTTP access.
- */
-const OPENEMR_GLOBALS_LOADED = true;
+// Preload the language's translations when the translation_preload_cache
+// global calls for it (see xlWarmCache()).
+xlWarmCache();
 
 return $globalsBag; // if anyone wants to use the global bag they can just use the return value

@@ -63,9 +63,9 @@ class GeoTelemetry implements GeoTelemetryInterface
 
         // Try multiple providers in sequence
         $providers = [
-            fn() => $this->tryIpApi($ip),
-            fn() => $this->tryGeoPlugin($ip),
-            fn() => $this->tryIpApiCom($ip),
+            fn(): array => $this->tryIpApi($ip),
+            fn(): array => $this->tryGeoPlugin($ip),
+            fn(): array => $this->tryIpApiCom($ip),
         ];
 
         foreach ($providers as $provider) {
@@ -263,9 +263,6 @@ class GeoTelemetry implements GeoTelemetryInterface
         }
 
         $statusLine = $responseHeaders[0];
-        if (!is_string($statusLine)) {
-            return;
-        }
 
         if (preg_match('/HTTP\/\d\.\d\s+(\d+)/', $statusLine, $matches)) {
             $statusCode = (int)$matches[1];

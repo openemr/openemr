@@ -12,9 +12,12 @@
 
 namespace OpenEMR\Patient\Cards;
 
+use OpenEMR\Billing\PatientBalance\PatientBalanceLedger;
+use OpenEMR\Billing\PatientBalance\PatientBalanceLoader;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Patient\Summary\Card\CardModel;
 use OpenEMR\Events\Patient\Summary\Card\RenderEvent;
+use OpenEMR\Services\Insurance\EffectiveInsuranceRule;
 
 class BillingViewCard extends CardModel
 {
@@ -22,8 +25,14 @@ class BillingViewCard extends CardModel
 
     private const CARD_ID = 'billing';
 
-    public function __construct(private $pid, private $insco_name, private $billingNote, private $primaryInsurance, array $opts = [])
-    {
+    public function __construct(
+        private $pid,
+        private $insco_name,
+        private $billingNote,
+        private $primaryInsurance,
+        array $opts = [],
+        private readonly PatientBalanceLoader $balanceLoader = new PatientBalanceLoader(),
+    ) {
         $opts = $this->setupOpts($opts);
         parent::__construct($opts);
     }
@@ -47,16 +56,20 @@ class BillingViewCard extends CardModel
         return array_merge($templateVars, $billingDataVars);
     }
 
-    private function setupBillingData()
+    private function setupBillingData(): array
     {
         $pid = $this->pid;
         $ed = $this->getEventDispatcher();
-        $forceBillingExpandAlways = (OEGlobalsBag::getInstance()->getBoolean('force_billing_widget_open')) ? true : false;
-        $patientbalance = get_patient_balance($pid, false);
-        $insurancebalance = get_patient_balance($pid, true) - $patientbalance;
+        $forceBillingExpandAlways = OEGlobalsBag::getInstance()->getBoolean('force_billing_widget_open');
+        $patientId = EffectiveInsuranceRule::storedId($pid);
+        $ledger = $patientId === null
+            ? new PatientBalanceLedger([])
+            : $this->balanceLoader->load($patientId);
+        $patientbalance = $ledger->balance(false);
+        $insurancebalance = $ledger->balance(true) - $patientbalance;
         $totalbalance = $patientbalance + $insurancebalance;
         $unallocated_amt = get_unallocated_patient_balance($pid);
-        $collectionbalance = get_patient_balance($pid, false, false, true);
+        $collectionbalance = $ledger->balance(false, true);
 
         $id = self::CARD_ID . "_ps_expand";
         $dispatchResult = $ed->dispatch(new RenderEvent('billing'), RenderEvent::EVENT_HANDLE);
@@ -64,7 +77,7 @@ class BillingViewCard extends CardModel
         $viewArgs = [
             'title' => xl('Billing'),
             'id' => $id,
-            'initiallyCollapsed' => (getUserSetting($id) == 0) ? true : false,
+            'initiallyCollapsed' => getUserSetting($id) == 0,
             'hideBtn' => true,
             'patientBalance' => $patientbalance,
             'insuranceBalance' => $insurancebalance,

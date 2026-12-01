@@ -23,11 +23,10 @@
  */
 
 require_once "../globals.php";
-require_once "$srcdir/patient.inc.php";
 require_once "$srcdir/options.inc.php";
 require_once "$srcdir/patient_tracker.inc.php";
-require_once "$srcdir/user.inc.php";
 require_once "$srcdir/MedEx/API.php";
+require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/SignatureIF.php';
 
 use ESign\SignatureIF;
 use OpenEMR\Common\Csrf\CsrfUtils;
@@ -1011,12 +1010,12 @@ function myLocalJS(SessionInterface $session): void
             }
             else {
                 top.restoreSession();
+                const params = new URLSearchParams({set_pid: newpid});
                 if (enc > 0) {
-                    top.RTop.location = "<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/patient_file/summary/demographics.php?set_pid=" + encodeURIComponent(newpid) + "&set_encounterid=" + encodeURIComponent(enc);
+                    params.set('set_encounterid', enc);
                 }
-                else {
-                    top.RTop.location = "<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/patient_file/summary/demographics.php?set_pid=" + encodeURIComponent(newpid);
-                }
+                params.set('csrf_token_form', top.csrf_token_js);
+                top.RTop.location = <?php echo js_escape(OEGlobalsBag::getInstance()->getWebRoot() . '/interface/patient_file/summary/demographics.php?'); ?> + params;
             }
         }
 

@@ -4,6 +4,7 @@
  * @link      https://www.open-emr.org
  * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 declare(strict_types=1);
@@ -803,7 +804,7 @@ final class InMemoryJwtRepository extends JWTRepository
      * @param mixed $expiration
      * @return list<array{jti: string, client_id: string, jti_exp: int|null}>
      */
-    public function getJwtGrantHistoryForJTI($jti, $expiration = null)
+    public function getJwtGrantHistoryForJTI($jti, $expiration = null): array
     {
         if (!is_string($jti)) {
             return [];

@@ -65,10 +65,12 @@ if (OEGlobalsBag::getInstance()->get('payment_gateway') != 'Sphere') {
         echo "<script>opener.sphereNotSuccess(" . xlj("Transaction Cancelled") . ");dlgclose();</script>";
     } elseif (($_POST['status_name'] == 'baddata') || ($_POST['status_name'] == 'error')) {
         PaymentProcessing::saveAudit('sphere', $_GET['patient_id_cc'], 0, $auditData, $_POST['ticket'], $_POST['transid'] ?? null, $_POST['action_name'] ?? null, $_POST['amount'] ?? null);
-        echo "<script>opener.sphereNotSuccess(" . js_escape(xl("Transaction Error") . $description) . ");dlgclose();</script>";
+        $msg = js_escape(xl("Transaction Error") . $description);
+        echo "<script>opener.sphereNotSuccess(" . $msg . ");dlgclose();</script>";
     } elseif ($_POST['status_name'] == 'decline') {
         PaymentProcessing::saveAudit('sphere', $_GET['patient_id_cc'], 0, $auditData, $_POST['ticket'], $_POST['transid'], $_POST['action_name'], $_POST['amount']);
-        echo "<script>opener.sphereNotSuccess(" . js_escape(xl("Transaction Declined") . $description) . ");dlgclose();</script>";
+        $msg = js_escape(xl("Transaction Declined") . $description);
+        echo "<script>opener.sphereNotSuccess(" . $msg . ");dlgclose();</script>";
     } elseif ($_POST['status_name'] == 'approved') {
         // Success!
         PaymentProcessing::saveAudit('sphere', $_GET['patient_id_cc'], 1, $auditData, $_POST['ticket'], $_POST['transid'], $_POST['action_name'], $_POST['amount']);
@@ -84,6 +86,8 @@ if (OEGlobalsBag::getInstance()->get('payment_gateway') != 'Sphere') {
                 'status_name' => filter_input(INPUT_POST, 'status_name') ?? '',
                 'cc' => filter_input(INPUT_POST, 'cc') ?? '',
                 'ccBrand' => filter_input(INPUT_POST, 'ccBrand') ?? '',
+                // What Sphere charged, so paylib.php can compare it with the invoice selection.
+                'amount' => filter_input(INPUT_POST, 'amount') ?? '',
             ]);
             echo "<script>opener.sphereSuccess();dlgclose();</script>";
         } else { // $_GET['front'] == 'clinic-phone' || $_GET['front'] == 'clinic-retail'
@@ -91,7 +95,8 @@ if (OEGlobalsBag::getInstance()->get('payment_gateway') != 'Sphere') {
         }
     } else {
         PaymentProcessing::saveAudit('sphere', $_GET['patient_id_cc'], 0, $auditData, $_POST['ticket'], $_POST['transid'] ?? null, $_POST['action_name'] ?? null, $_POST['amount'] ?? null);
-        echo "<script>opener.sphereNotSuccess(" . js_escape(xl("Transaction Not Successful") . $description) . ");dlgclose();</script>";
+        $msg = js_escape(xl("Transaction Not Successful") . $description);
+        echo "<script>opener.sphereNotSuccess(" . $msg . ");dlgclose();</script>";
     }
     ?>
 </head>

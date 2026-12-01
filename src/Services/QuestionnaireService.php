@@ -20,6 +20,9 @@ use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRQuestionnaire;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRId;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRString;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRUri;
+use OpenEMR\Services\FHIR\Questionnaire\QuestionnaireItemNormalizer;
+use OpenEMR\Services\Questionnaire\QuestionnaireAvailabilityService;
+use OpenEMR\Services\Questionnaire\QuestionnaireSurface;
 
 class QuestionnaireService extends BaseService
 {
@@ -86,11 +89,14 @@ class QuestionnaireService extends BaseService
      * TODO: There are so many arguments here this should be refactored to use a data object.
      * @param $q
      * @param $name
-     * @param ?int $q_record_id
+     * @param int|array<string, mixed>|null $q_record_id the `questionnaire_repository` row being updated, either as
+     *                                      the bare row id or as a row array carrying `id` and `version`
      * @param $q_id
      * @param $lform
      * @param $type
-     * @param ?string $category the grouping category of the questionnaire
+     * @param ?string $category the grouping category of the questionnaire. Null on an update keeps
+     *                          the stored category: category availability rules read it, and a
+     *                          caller with no opinion must not take the questionnaire out of them
      * @return false|int|mixed
      * @throws Exception
      */
@@ -104,6 +110,16 @@ class QuestionnaireService extends BaseService
             $is_json = json_last_error() === JSON_ERROR_NONE;
             if (!$is_json) {
                 throw new Exception(xlt("Questionnaire json is invalid"));
+            }
+        }
+        if (is_array($q)) {
+            // Repair double-encoded array fields (e.g. enableWhen saved as a JSON
+            // string by some LForms conversions) and reject anything unrepairable,
+            // so malformed item shapes can no longer enter questionnaire_repository.
+            try {
+                [$q] = QuestionnaireItemNormalizer::normalizeQuestionnaire($q, true);
+            } catch (\InvalidArgumentException $exception) {
+                throw new Exception(xlt("Questionnaire json is invalid") . " - " . text($exception->getMessage()));
             }
         }
         $fhir_ob = new FHIRQuestionnaire($q);
@@ -120,7 +136,17 @@ class QuestionnaireService extends BaseService
             $name = $q_ob['name'] ?? null;
         }
         $name = trim((string) $name);
-        $id = empty($q_record_id) ? $this->getQuestionnaireIdAndVersion($name, $q_id) : $q_record_id;
+        if (empty($q_record_id)) {
+            $id = $this->getQuestionnaireIdAndVersion($name, $q_id);
+        } elseif (is_array($q_record_id)) {
+            // already the row shape the update branch below reads
+            $id = $q_record_id;
+        } else {
+            // a bare `questionnaire_repository`.`id`: resolve it to the same row shape so the
+            // update branch can read `id` and `version` off it. Without this the update branch
+            // indexes an int and silently writes `WHERE id = NULL`, updating nothing.
+            $id = $this->fetchQuestionnaireById($q_record_id);
+        }
         $q_uuid = null;
         $q_url = null;
         if (empty($id)) {
@@ -167,7 +193,7 @@ class QuestionnaireService extends BaseService
         ];
 
         $sql_insert = "INSERT INTO `questionnaire_repository` (`id`, `uuid`, `questionnaire_id`, `provider`, `version`, `created_date`, `modified_date`, `name`, `type`, `profile`, `active`, `status`, `source_url`, `code`, `code_display`, `questionnaire`, `lform`,`category`) VALUES (NULL, ?, ?, ?, ?, current_timestamp(), ?, ?, ?, ?, '1', ?, ?, ?, ?, ?, ?,?)";
-        $sql_update = "UPDATE `questionnaire_repository` SET `provider` = ?,`version` = ?, `modified_date` = ?, `name` = ?, `type` = ?, `profile` = ?, `status` = ?, `code` = ?, `code_display` = ?, `questionnaire` = ?, `lform` = ?, `category` = ? WHERE `questionnaire_repository`.`id` = ?";
+        $sql_update = "UPDATE `questionnaire_repository` SET `provider` = ?,`version` = ?, `modified_date` = ?, `name` = ?, `type` = ?, `profile` = ?, `status` = ?, `code` = ?, `code_display` = ?, `questionnaire` = ?, `lform` = COALESCE(?, `lform`), `category` = COALESCE(?, `category`) WHERE `questionnaire_repository`.`id` = ?";
 
         if (!empty($id)) {
             $version_update = (int)$id['version'] + 1;
@@ -190,6 +216,13 @@ class QuestionnaireService extends BaseService
             $id = $id['id'];
         } else {
             $id = sqlInsert($sql_insert, $bind) ?: 0;
+            // A newly imported questionnaire is offered on the dashboard, which is what
+            // happened before assignments existed. Only new records get this: re-saving an
+            // existing questionnaire must not resurrect an assignment an admin removed.
+            if ($id > 0) {
+                (new QuestionnaireAvailabilityService())
+                    ->assignDefault($id, QuestionnaireSurface::Dashboard);
+            }
         }
 
         return $id;
@@ -254,7 +287,7 @@ class QuestionnaireService extends BaseService
      * @return array
      * @throws Exception
      */
-    function createQuestionnaireFormDictionary($questionnaire): array
+    public function createQuestionnaireFormDictionary($questionnaire): array
     {
         $q = $this->parse($questionnaire);
 

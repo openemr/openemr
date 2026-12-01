@@ -33,7 +33,7 @@ class JsonWebKeyParser
         $this->setEncryptionKey($oaEncryptionKey);
     }
 
-    public function parseRefreshToken($rawToken)
+    public function parseRefreshToken($rawToken): array
     {
         if (empty($rawToken)) {
             throw new \InvalidArgumentException("Token cannot be empty");
@@ -57,7 +57,7 @@ class JsonWebKeyParser
         return $result;
     }
 
-    public function parseAccessToken($rawToken)
+    public function parseAccessToken($rawToken): array
     {
         if (!is_string($rawToken) || $rawToken === '') {
             throw new \InvalidArgumentException("Token cannot be empty");
@@ -125,7 +125,7 @@ class JsonWebKeyParser
         return $result;
     }
 
-    public function getTokenHintFromToken($rawToken)
+    public function getTokenHintFromToken($rawToken): string
     {
         if (empty($rawToken)) {
             throw new \InvalidArgumentException("Token cannot be empty");

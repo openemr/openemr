@@ -28,7 +28,9 @@ use OpenEMR\Common\ORDataObject\ContactAddress;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\AddressBookOrganizationService;
 use OpenEMR\Services\CareTeamService;
+use OpenEMR\Services\Cda\VitalSignConversion;
 use OpenEMR\Services\CodeTypesService;
 use OpenEMR\Services\ContactAddressService;
 use OpenEMR\Services\ContactRelationService;
@@ -50,7 +52,6 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 require_once(__DIR__ . "/../../../../../../../../custom/code_types.inc.php");
 require_once(__DIR__ . "/../../../../../../../forms/vitals/report.php");
-require_once(OEGlobalsBag::getInstance()->getProjectDir() . '/library/amc.php');
 
 class EncounterccdadispatchTable
 {
@@ -65,12 +66,26 @@ class EncounterccdadispatchTable
     public $searchToDate;
     public $searchFiltered = false;
     private $encounterFilterList = [];
+    /** The referral (transactions.id) the Reason for Referral section is about, or null for the patient's most recent. */
+    private ?int $contentReferralId = null;
 
     private readonly SessionInterface $session;
 
     public function __construct()
     {
         $this->session = SessionWrapperFactory::getInstance()->getActiveSession();
+    }
+
+    /**
+     * Normalize nullable/scalar database values before sending them to XML helpers.
+     */
+    private function scalarToString(mixed $value, string $default = ''): string
+    {
+        if (is_scalar($value)) {
+            return (string)$value;
+        }
+
+        return $default;
     }
 
     /**
@@ -144,9 +159,8 @@ class EncounterccdadispatchTable
     /**
      * @param DateSearchField $searchField
      * @param                 $column
-     * @return DateSearchField
      */
-    private function convertDateSearchFieldForColumn(DateSearchField $searchField, $column)
+    private function convertDateSearchFieldForColumn(DateSearchField $searchField, $column): DateSearchField
     {
         return new DateSearchField($column, $searchField->getValues(), $searchField->getDateType(), $searchField->isAnd());
     }
@@ -233,10 +247,10 @@ class EncounterccdadispatchTable
     public function getPreviousNames($pid): array
     {
         $nameService = new PatientNameHistoryService();
-        return $nameService->getPatientNameHistory($pid) ?? [];
+        return $nameService->getPatientNameHistory($pid);
     }
 
-    public function getSdohData($pid, $encounter)
+    public function getSdohData($pid, $encounter): string
     {
         // Pull latest assessment row and (optionally) the mapped code from list_options
         $sql = "
@@ -258,27 +272,27 @@ class EncounterccdadispatchTable
     ";
         $row = sqlQuery($sql, ['disability_status', 'pregnancy_status', $pid]) ?: [];
 
-        $disability_code = ($row['disability_code'] ?? '');
-        $disability_status = $row['disability_title'] ?? '';
-        $pregnancy_code = ($row['pregnancy_code'] ?? '');
+        $disability_code = $this->scalarToString($row['disability_code'] ?? '');
+        $disability_status = $this->scalarToString($row['disability_title'] ?? '');
+        $pregnancy_code = $this->scalarToString($row['pregnancy_code'] ?? '');
         if (!empty($row)) {
             if (!empty($disability_code)) {
-                $parts = explode(':', (string)$disability_code, 2);
+                $parts = explode(':', $disability_code, 2);
                 $disability_code = $parts[1] ?? $disability_code;
             }
             if (!empty($pregnancy_code)) {
-                $parts = explode(':', (string)$pregnancy_code, 2);
+                $parts = explode(':', $pregnancy_code, 2);
                 $pregnancy_code = $parts[1] ?? $pregnancy_code;
             }
         }
 
         $xml = '<sdoh_data>' .
             '<disability_code>' . xmlEscape($disability_code) . '</disability_code>' .
-            '<disability>' . xmlEscape(($row['disability_status'] ?? '')) . '</disability>' .
-            '<disability_title>' . xmlEscape(($row['disability_title'] ?? '')) . '</disability_title>' .
+            '<disability>' . xmlEscape($this->scalarToString($row['disability_status'] ?? '')) . '</disability>' .
+            '<disability_title>' . xmlEscape($this->scalarToString($row['disability_title'] ?? '')) . '</disability_title>' .
             '<pregnancy_code>' . xmlEscape($pregnancy_code) . '</pregnancy_code>' .
-            '<pregnancy>' . xmlEscape(($row['pregnancy_status'] ?? '')) . '</pregnancy>' .
-            '<pregnancy_title>' . xmlEscape(($row['pregnancy_title'] ?? '')) . '</pregnancy_title>';
+            '<pregnancy>' . xmlEscape($this->scalarToString($row['pregnancy_status'] ?? '')) . '</pregnancy>' .
+            '<pregnancy_title>' . xmlEscape($this->scalarToString($row['pregnancy_title'] ?? '')) . '</pregnancy_title>';
 
         // Add detailed disability assessment if available
         if (!empty($row['disability_scale'])) {
@@ -351,7 +365,7 @@ class EncounterccdadispatchTable
         return $xml;
     }
 
-    public function getPatientOccupation($pid)
+    public function getPatientOccupation($pid): string
     {
         $sql = "SELECT
             p.pid,
@@ -591,9 +605,12 @@ class EncounterccdadispatchTable
                 $personService = new PersonService();
                 $personResult = $personService->get($relatedPerson['target_id']);
                 if ($personResult->hasData()) {
-                    $personData = $personResult->getData()[0];
-                    if (!empty($personData['uuid'])) {
-                        $person_uuid = UuidRegistry::uuidToString($personData['uuid']);
+                    $personData = $personResult->getData()[0] ?? null;
+                    if (is_array($personData)) {
+                        $personUuid = $personData['uuid'] ?? null;
+                        if (is_string($personUuid) && UuidRegistry::isValidStringUUID($personUuid)) {
+                            $person_uuid = $personUuid;
+                        }
                     }
                 }
             }
@@ -826,7 +843,7 @@ class EncounterccdadispatchTable
      * @param $encounter
      * @return string
      */
-    public function getProviderDetails($pid, $encounter)
+    public function getProviderDetails($pid, $encounter): string
     {
         $provider_details = '';
         if (!$encounter) {
@@ -916,15 +933,20 @@ class EncounterccdadispatchTable
      * @param $encounter
      * @return string
      */
-    public function getAuthorXmlForRecord($recordAuthor, $pid, $encounter)
+    public function getAuthorXmlForRecord($recordAuthor, $pid, $encounter): string
     {
         $provenanceRecord = $this->getProvenanceForRecord($recordAuthor, $pid, $encounter);
         if (empty($provenanceRecord)) {
             return '';
         }
         $time = $provenanceRecord['time'];
-        $details = $provenanceRecord['author'];
-        $uuid = UuidRegistry::uuidToString($details['uuid']);
+        $details = $provenanceRecord['author'] ?? null;
+        if (!is_array($details)) {
+            return '';
+        }
+
+        $rawUuid = $details['uuid'] ?? '';
+        $uuid = is_string($rawUuid) ? UuidRegistry::uuidToString($rawUuid) : '';
 
         if (!empty($details['provider_role_code'])) {
             $type_code = $details['provider_role_code'];
@@ -1053,7 +1075,7 @@ class EncounterccdadispatchTable
      * @param $encounter
      * @return string
      */
-    public function getAuthorDate($pid, $encounter)
+    public function getAuthorDate($pid, $encounter): string
     {
         // we allow providers to use the latest encounter date if they have the force flag set.
         $time = null;
@@ -1081,7 +1103,7 @@ class EncounterccdadispatchTable
      * @param $encounter
      * @return string
      */
-    public function getDataEnterer($pid, $encounter)
+    public function getDataEnterer($pid, $encounter): string
     {
         $data_enterer = '';
         $details = $this->getDetails('hie_data_enterer_id');
@@ -1106,7 +1128,7 @@ class EncounterccdadispatchTable
      * @param $encounter
      * @return string
      */
-    public function getInformant($pid, $encounter)
+    public function getInformant($pid, $encounter): string
     {
         $informant = '';
         $details = $this->getDetails('hie_informant_id');
@@ -1132,7 +1154,7 @@ class EncounterccdadispatchTable
      * @param $encounter
      * @return string
      */
-    public function getDocumentParticipants($pid, $encounter)
+    public function getDocumentParticipants($pid, $encounter): string
     {
 
         $participants = "<document_participants>";
@@ -1147,7 +1169,7 @@ class EncounterccdadispatchTable
      * @param $encounter
      * @return string
      */
-    public function getDocumentReferralParticipant($pid, $encounter)
+    public function getDocumentReferralParticipant($pid, $encounter): string
     {
         $participant = '';
         $records = $this->getReferralRecords($pid);
@@ -1203,7 +1225,7 @@ class EncounterccdadispatchTable
      * @param $encounter
      * @return string
      */
-    public function getOfficeContact($pid, $encounter)
+    public function getOfficeContact($pid, $encounter): string
     {
         $details = $this->getDetails('hie_office_contact');
         if (empty($details)) {
@@ -1249,7 +1271,7 @@ class EncounterccdadispatchTable
      * @param $encounter
      * @return string
      */
-    public function getCustodian($pid, $encounter)
+    public function getCustodian($pid, $encounter): string
     {
         $custodian = '';
         $details = $this->getDetails('hie_custodian_id');
@@ -1275,7 +1297,7 @@ class EncounterccdadispatchTable
      * @param $params
      * @return string
      */
-    public function getInformationRecipient($pid, $encounter, $recipients, $params)
+    public function getInformationRecipient($pid, $encounter, $recipients, $params): string
     {
         $information_recipient = '';
         $field_name = [];
@@ -1335,7 +1357,7 @@ class EncounterccdadispatchTable
      * @param $encounter
      * @return string
      */
-    public function getLegalAuthenticator($pid, $encounter)
+    public function getLegalAuthenticator($pid, $encounter): string
     {
         $legal_authenticator = '';
         $details = $this->getDetails('hie_legal_authenticator_id');
@@ -1359,7 +1381,7 @@ class EncounterccdadispatchTable
      * @param $encounter
      * @return string
      */
-    public function getAuthenticator($pid, $encounter)
+    public function getAuthenticator($pid, $encounter): string
     {
         $authenticator = '';
         $details = $this->getDetails('hie_authenticator_id');
@@ -1531,7 +1553,7 @@ class EncounterccdadispatchTable
      * @param $pid
      * @return string
      */
-    public function getAllergies($pid)
+    public function getAllergies($pid): string
     {
         $allergies = '';
         $query = "SELECT l.id, l.title, l.begdate, l.enddate, lo.title AS observation,
@@ -1626,7 +1648,7 @@ class EncounterccdadispatchTable
      * @param $pid
      * @return string
      */
-    public function getMedications($pid)
+    public function getMedications($pid): string
     {
         $medications = '';
         $query = "select l.id, l.date_added, l.start_date, l.drug, l.dosage, l.quantity, l.size, l.substitute, l.drug_info_erx, l.active, SUBSTRING(l3.codes, LOCATE(':',l3.codes)+1, LENGTH(l3.codes)) AS route_code,
@@ -1719,7 +1741,7 @@ class EncounterccdadispatchTable
      * @param $pid
      * @return string
      */
-    public function getProblemList($pid)
+    public function getProblemList($pid): string
     {
         UuidRegistry::createMissingUuidsForTables(['lists']);
         $problem_lists = '';
@@ -1818,7 +1840,7 @@ class EncounterccdadispatchTable
      * @param $pid
      * @return string
      */
-    public function getMedicalDeviceList($pid)
+    public function getMedicalDeviceList($pid): string
     {
         $medical_devices = '';
         $query = "select l.*, author.id AS provenance_updated_by, lo.title as observation, lo.codes as observation_code, l.diagnosis AS code
@@ -1895,7 +1917,7 @@ class EncounterccdadispatchTable
      * @param $pid
      * @return string
      */
-    public function getImmunization($pid)
+    public function getImmunization($pid): string
     {
         $immunizations = '';
         $query = "SELECT im.*, cd.code_text, DATE(administered_date) AS administered_date,
@@ -1957,9 +1979,10 @@ class EncounterccdadispatchTable
 
     /**
      * @param $pid
+     * @param $encounter
      * @return string
      */
-    public function getProcedures($pid, $encounter)
+    public function getProcedures($pid, $encounter): string
     {
         $wherCon = '';
         $sqlBindArray = [];
@@ -2035,7 +2058,6 @@ class EncounterccdadispatchTable
                 $row['code_type'] = $tmp[0];
                 $row['code'] = $tmp[1];
             }
-            $system_oid = (new CodeTypesService())->resolveCode($row['code'], $row['code_type'])['system_oid'];
             if ($row['code_type'] == 'SNOMED-PR') {
                 $row['code_type'] = 'SNOMED CT';
             }
@@ -2082,7 +2104,7 @@ class EncounterccdadispatchTable
      * @param $pid
      * @return string
      */
-    public function getResults($pid, $encounter)
+    public function getResults($pid, $encounter): string
     {
         $wherCon = '';
         $sqlBindArray = [];
@@ -2198,7 +2220,7 @@ class EncounterccdadispatchTable
      * @param $pid
      * @return string
      */
-    public function getEncounterHistory($pid)
+    public function getEncounterHistory($pid): string
     {
         $wherCon = '';
         $sqlBindArray = [];
@@ -2412,7 +2434,7 @@ class EncounterccdadispatchTable
      * @param $encounter
      * @return string
      */
-    public function getProgressNotes($pid, $encounter)
+    public function getProgressNotes($pid, $encounter): string
     {
         $progress_notes = '';
         $formTables_details = $this->fetchFields('progress_note', 'assessment_plan', 1);
@@ -2442,7 +2464,7 @@ class EncounterccdadispatchTable
      * @param $encounter
      * @return string
      */
-    public function getHospitalCourse($pid, $encounter)
+    public function getHospitalCourse($pid, $encounter): string
     {
         $hospital_course = '';
         $formTables_details = $this->fetchFields('discharge_summary', 'hospital_course', 1);
@@ -2464,7 +2486,7 @@ class EncounterccdadispatchTable
      * @param $encounter
      * @return string
      */
-    public function getDischargeDiagnosis($pid, $encounter)
+    public function getDischargeDiagnosis($pid, $encounter): string
     {
         $discharge_diagnosis = '';
         $formTables_details = $this->fetchFields('discharge_summary', 'hospital_discharge_diagnosis', 1);
@@ -2486,7 +2508,7 @@ class EncounterccdadispatchTable
      * @param $encounter
      * @return string
      */
-    public function getDischargeMedications($pid, $encounter)
+    public function getDischargeMedications($pid, $encounter): string
     {
         $discharge_medications = '';
         $formTables_details = $this->fetchFields('discharge_summary', 'hospital_discharge_medications', 1);
@@ -2519,7 +2541,7 @@ class EncounterccdadispatchTable
      * @param $encounter
      * @return string
      */
-    public function getComplications($pid, $encounter)
+    public function getComplications($pid, $encounter): string
     {
         $complications = '';
         $formTables_details = $this->fetchFields('procedure_note', 'complications', 1);
@@ -2550,7 +2572,7 @@ class EncounterccdadispatchTable
      * @param $encounter
      * @return string
      */
-    public function getPostProcedureDiag($pid, $encounter)
+    public function getPostProcedureDiag($pid, $encounter): string
     {
         $procedure_diag = '';
         $formTables_details = $this->fetchFields('procedure_note', 'postprocedure_diagnosis', 1);
@@ -2581,7 +2603,7 @@ class EncounterccdadispatchTable
      * @param $encounter
      * @return string
      */
-    public function getProcedureDescription($pid, $encounter)
+    public function getProcedureDescription($pid, $encounter): string
     {
         $procedure_description = '';
         $formTables_details = $this->fetchFields('procedure_note', 'procedure_description', 1);
@@ -2611,7 +2633,7 @@ class EncounterccdadispatchTable
      * @param $encounter
      * @return string
      */
-    public function getProcedureIndications($pid, $encounter)
+    public function getProcedureIndications($pid, $encounter): string
     {
         $procedure_indications = '';
         $formTables_details = $this->fetchFields('procedure_note', 'procedure_indications', 1);
@@ -2644,7 +2666,7 @@ class EncounterccdadispatchTable
      * @param $encounter
      * @return string
      */
-    public function getAnesthesia($pid, $encounter)
+    public function getAnesthesia($pid, $encounter): string
     {
         $anesthesia = '';
         $formTables_details = $this->fetchFields('operative_note', 'anesthesia', 1);
@@ -2673,7 +2695,7 @@ class EncounterccdadispatchTable
      * @param $encounter
      * @return string
      */
-    public function getPostoperativeDiag($pid, $encounter)
+    public function getPostoperativeDiag($pid, $encounter): string
     {
         $post_operative_diag = '';
         $formTables_details = $this->fetchFields('operative_note', 'post_operative_diagnosis', 1);
@@ -2702,7 +2724,7 @@ class EncounterccdadispatchTable
      * @param $encounter
      * @return string
      */
-    public function getPreOperativeDiag($pid, $encounter)
+    public function getPreOperativeDiag($pid, $encounter): string
     {
         $pre_operative_diag = '';
         $formTables_details = $this->fetchFields('operative_note', 'pre_operative_diagnosis', 1);
@@ -2731,7 +2753,7 @@ class EncounterccdadispatchTable
      * @param $encounter
      * @return string
      */
-    public function getEstimatedBloodLoss($pid, $encounter)
+    public function getEstimatedBloodLoss($pid, $encounter): string
     {
         $estimated_blood_loss = '';
         $formTables_details = $this->fetchFields('operative_note', 'procedure_estimated_blood_loss', 1);
@@ -2760,7 +2782,7 @@ class EncounterccdadispatchTable
      * @param $encounter
      * @return string
      */
-    public function getProcedureFindings($pid, $encounter)
+    public function getProcedureFindings($pid, $encounter): string
     {
         $procedure_findings = '';
         $formTables_details = $this->fetchFields('operative_note', 'procedure_findings', 1);
@@ -2789,7 +2811,7 @@ class EncounterccdadispatchTable
      * @param $encounter
      * @return string
      */
-    public function getProcedureSpecimensTaken($pid, $encounter)
+    public function getProcedureSpecimensTaken($pid, $encounter): string
     {
         $procedure_specimens = '';
         $formTables_details = $this->fetchFields('operative_note', 'procedure_specimens_taken', 1);
@@ -2821,7 +2843,7 @@ class EncounterccdadispatchTable
      * @param $encounter
      * @return string
      */
-    public function getHP($pid, $encounter)
+    public function getHP($pid, $encounter): string
     {
         $hp = '';
         $formTables_details = $this->fetchFields('consultation_note', 'history_of_present_illness', 1);
@@ -2850,7 +2872,7 @@ class EncounterccdadispatchTable
      * @param $encounter
      * @return string
      */
-    public function getPhysicalExam($pid, $encounter)
+    public function getPhysicalExam($pid, $encounter): string
     {
         $physical_exam = '';
         $formTables_details = $this->fetchFields('consultation_note', 'physical_exam', 1);
@@ -2882,7 +2904,7 @@ class EncounterccdadispatchTable
      * @param $encounter
      * @return string
      */
-    public function getChiefComplaint($pid, $encounter)
+    public function getChiefComplaint($pid, $encounter): string
     {
         $chief_complaint = '';
         $formTables_details = $this->fetchFields('history_physical_note', 'chief_complaint', 1);
@@ -2911,7 +2933,7 @@ class EncounterccdadispatchTable
      * @param $encounter
      * @return string
      */
-    public function getGeneralStatus($pid, $encounter)
+    public function getGeneralStatus($pid, $encounter): string
     {
         $general_status = '';
         $formTables_details = $this->fetchFields('history_physical_note', 'general_status', 1);
@@ -2940,7 +2962,7 @@ class EncounterccdadispatchTable
      * @param $encounter
      * @return string
      */
-    public function getHistoryOfPastIllness($pid, $encounter)
+    public function getHistoryOfPastIllness($pid, $encounter): string
     {
         $history_past_illness = '';
         $formTables_details = $this->fetchFields('history_physical_note', 'hpi_past_med', 1);
@@ -2969,7 +2991,7 @@ class EncounterccdadispatchTable
      * @param $encounter
      * @return string
      */
-    public function getReviewOfSystems($pid, $encounter)
+    public function getReviewOfSystems($pid, $encounter): string
     {
         $review_of_systems = '';
         $formTables_details = $this->fetchFields('history_physical_note', 'review_of_systems', 1);
@@ -2998,7 +3020,7 @@ class EncounterccdadispatchTable
      * @param $encounter
      * @return string
      */
-    public function getVitals($pid)
+    public function getVitals($pid): string
     {
         $wherCon = '';
         $first_encounter = null;
@@ -3059,9 +3081,13 @@ class EncounterccdadispatchTable
                 , 'time' => $row['modifydate']
             ];
             $provenanceXml = $this->getAuthorXmlForRecord($provenanceRecord, $pid, $first_encounter);
-            $convWeightValue = number_format($row['weight'] * 0.45359237, 2);
-            $convHeightValue = number_format(round($row['height'] * 2.54, 1), 2);
-            $convTempValue = number_format((round($row['temperature'] - 32) * (5 / 9)), 1);
+            // An unrecorded measurement is stored as 0. Converted, it became a
+            // real-looking 0.00 kg, 0.00 cm or -17.8 Cel; it now stays empty,
+            // as the imperial branch below already leaves it. The temperature is
+            // also converted before rounding (98.6 [degF] had become 37.2 Cel).
+            $convWeightValue = VitalSignConversion::poundsToKilograms($row['weight']);
+            $convHeightValue = VitalSignConversion::inchesToCentimetres($row['height']);
+            $convTempValue = VitalSignConversion::fahrenheitToCelsius($row['temperature']);
             if (OEGlobalsBag::getInstance()->get('units_of_measurement') == 2 || OEGlobalsBag::getInstance()->get('units_of_measurement') == 4) {
                 $weight_value = $convWeightValue;
                 $weight_unit = 'kg';
@@ -3073,7 +3099,7 @@ class EncounterccdadispatchTable
                 // these value sets have to come from urn:oid:2.16.840.1.113883.1.11.12839 which is codes here: http://unitsofmeasure.org/
                 // nice website with these values are https://build.fhir.org/ig/HL7/UTG/ValueSet-v3-UnitsOfMeasureCaseSensitive.html
                 $temp = US_weight($row['weight'], 1);
-                $tempArr = explode(" ", (string)$temp);
+                $tempArr = explode(" ", $temp);
                 $weight_value = (float)$tempArr[0];
                 $weight_unit = '[lb_av]'; // pounds US, British
                 $height_value = (float)$row['height'];
@@ -3138,6 +3164,7 @@ class EncounterccdadispatchTable
     /**
      * Borrowed from OpenEMR\Services\VitalsCalculatedService.
      * TODO sjp need to refactor out to use the services
+     *
      * @param array $ids
      * @return array|null
      */
@@ -3187,7 +3214,7 @@ class EncounterccdadispatchTable
      * @param $pid
      * @return string
      */
-    public function getSocialHistory($pid)
+    public function getSocialHistory($pid): string
     {
         $social_history = '';
         $arr = [
@@ -3242,7 +3269,7 @@ class EncounterccdadispatchTable
 
         $query = "SELECT id, tobacco, alcohol, exercise_patterns, recreational_drugs,date,created_by AS provenance_updated_by
                     FROM history_data WHERE pid=? ORDER BY id DESC LIMIT 1";
-                $res = QueryUtils::fetchRecords($query, [$pid]);
+        $res = QueryUtils::fetchRecords($query, [$pid]);
 
         $site_id = $this->session->get('site_id');
         $social_history .= "<social_history>";
@@ -3287,7 +3314,7 @@ class EncounterccdadispatchTable
     /**
      * Generates an unstructured component template for each patient document to be exported.
      * The resulting template is structured for direct placement into the unstructured
-     * document by the ccda service.
+     * document by the C-CDA generator.
      * BTW HL7 spec doesn't allow but one component per unstructured document so
      * this will break spec. However, we'll keep it our little secret as this is off by default.
      * User can turn on during exports for OpenEMR to OpenEMR transfer of patients.
@@ -3302,7 +3329,7 @@ class EncounterccdadispatchTable
         $query = "SELECT c.id, c.name as cat_name, d.id AS document_id, d.id, d.type, d.mimetype, d.url, d.hash, d.docdate, d.name as file_name
                 FROM `categories` AS c, documents AS d, `categories_to_documents` AS c2d
                 WHERE c.id = c2d.category_id AND c2d.document_id = d.id AND d.foreign_id = ?";
-                $result = QueryUtils::fetchRecords($query, [$pid]);
+        $result = QueryUtils::fetchRecords($query, [$pid]);
         foreach ($result as $row_folders) {
             if ((stripos((string)$row_folders['file_name'], 'unstructured') !== false) || $row_folders['cat_name'] == 'CCDA') {
                 continue;
@@ -3349,7 +3376,7 @@ class EncounterccdadispatchTable
      * @param $encounter
      * @return string
      */
-    public function getUnstructuredDocuments($pid, $encounter)
+    public function getUnstructuredDocuments($pid, $encounter): string
     {
         $image = '';
         $formTables_details = $this->fetchFields('unstructured_document', 'unstructured_doc', 1);
@@ -3380,7 +3407,7 @@ class EncounterccdadispatchTable
         $query = "SELECT field_value FROM modules AS mo "
             . " JOIN module_configuration AS conf ON mo.mod_id=conf.module_id "
             . " WHERE mo.mod_directory='Carecoordination' AND conf.field_name=?";
-                $res = QueryUtils::fetchRecords($query, [$field_name]);
+        $res = QueryUtils::fetchRecords($query, [$field_name]);
         foreach ($res as $result) {
             return $result['field_value'];
         }
@@ -3396,7 +3423,7 @@ class EncounterccdadispatchTable
         $query = "SELECT updated_by AS provenance_updated_by, date_modified FROM modules AS mo "
             . " JOIN module_configuration AS conf ON mo.mod_id=conf.module_id "
             . " WHERE mo.mod_directory='Carecoordination' AND conf.field_name=?";
-                $res = QueryUtils::fetchRecords($query, [$field_name]);
+        $res = QueryUtils::fetchRecords($query, [$field_name]);
         $provenanceRecord = null;
         foreach ($res as $row) {
             $provenanceRecord = [
@@ -3446,7 +3473,7 @@ class EncounterccdadispatchTable
         WHERE u.id=?";
         }
 
-                $res = QueryUtils::fetchRecords($query, [$field_name]);
+        $res = QueryUtils::fetchRecords($query, [$field_name]);
         foreach ($res as $result) {
             if (!empty($result['phonew1'])) {
                 $result['phonew1'] = trim((string)$result['phonew1']);
@@ -3476,7 +3503,7 @@ class EncounterccdadispatchTable
 
         $age = 0;
         $query = "select ROUND(DATEDIFF('$date',DOB)/365.25) AS age from patient_data where pid= ? ";
-                $res = QueryUtils::fetchRecords($query, [$pid]);
+        $res = QueryUtils::fetchRecords($query, [$pid]);
 
         foreach ($res as $row) {
             $age = $row['age'];
@@ -3491,7 +3518,7 @@ class EncounterccdadispatchTable
     public function getRepresentedOrganization()
     {
         $query = "select * from facility where primary_business_entity = ? Limit 1";
-                $res = QueryUtils::fetchRecords($query, [1]);
+        $res = QueryUtils::fetchRecords($query, [1]);
 
         $records = [];
         foreach ($res as $row) {
@@ -3512,15 +3539,14 @@ class EncounterccdadispatchTable
      * @param $ccda_component
      * @param $ccda_section
      * @param $user_id
-     * @return array
      */
-    public function fetchFields($ccda_component, $ccda_section, $user_id)
+    public function fetchFields($ccda_component, $ccda_section, $user_id): array
     {
         $form_type = $table_name = $field_names = '';
         $query = "select * from ccda_table_mapping
             left join ccda_field_mapping as ccf on ccf.table_id = ccda_table_mapping.id
             where ccda_component = ? and ccda_component_section = ? and user_id = ? and deleted = 0";
-                $res = QueryUtils::fetchRecords($query, [$ccda_component, $ccda_section, $user_id]);
+        $res = QueryUtils::fetchRecords($query, [$ccda_component, $ccda_section, $user_id]);
         $field_names_type3 = '';
         $ret = [];
         $field_names_type1 = '';
@@ -3586,7 +3612,7 @@ class EncounterccdadispatchTable
             $formDir = $formTables_details[2];
 
             $query = "select form_id,encounter from forms where pid = ? and formdir = ? AND deleted=0";
-                        $form_ids = QueryUtils::fetchRecords($query, [$pid, $formDir]);
+            $form_ids = QueryUtils::fetchRecords($query, [$pid, $formDir]);
 
             if ($formTables_details[0] == 1) {//Fetching the values from an HTML form
                 if (!$formTables_details[1]) {//Fetching the complete form
@@ -3609,19 +3635,41 @@ class EncounterccdadispatchTable
                         }
                     }
                 } else {//Fetching a single field from the table
-                    $primary_key = '';
-                    $query = "SHOW INDEX FROM ? WHERE Key_name='PRIMARY'";
-                                        $res_primary = QueryUtils::fetchRecords($query, [$formTables_details[1]]);
-                    foreach ($res_primary as $row_primary) {
-                        $primary_key = $row_primary['Column_name'];
+                    // The mapper stores the target table and column list in free-form text
+                    // fields; both reach SQL grammar unparameterized below, so validate each
+                    // identifier against the alphanumeric/underscore shape SQL identifiers
+                    // actually take. Bail silently on anything else so the mapper never
+                    // widens into an injection surface.
+                    $tableName = (string) $formTables_details[1];
+                    if (preg_match('/\A[A-Za-z0-9_]+\z/', $tableName) !== 1) {
+                        continue;
+                    }
+                    $columnList = array_values(array_filter(
+                        array_map(trim(...), explode(',', (string) $formTables_details[3])),
+                        static fn(string $c): bool => $c !== '' && preg_match('/\A[A-Za-z0-9_]+\z/', $c) === 1,
+                    ));
+                    if ($columnList === []) {
+                        continue;
                     }
 
+                    $primary_key = '';
+                    $res_primary = QueryUtils::fetchRecords(
+                        "SELECT COLUMN_NAME FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND INDEX_NAME = 'PRIMARY'",
+                        [$tableName]
+                    );
+                    foreach ($res_primary as $row_primary) {
+                        $primary_key = (string) $row_primary['COLUMN_NAME'];
+                    }
                     unset($res_primary);
+                    if ($primary_key === '' || preg_match('/\A[A-Za-z0-9_]+\z/', $primary_key) !== 1) {
+                        continue;
+                    }
 
-                    $query = "select " . $formTables_details[3] . " from " . $formTables_details[1] . "
-                    join forms as f on f.pid=? AND f.encounter=? AND f.form_id=" . $formTables_details[1] . "." . $primary_key . " AND f.formdir=?
+                    $selectCols = implode(', ', array_map(static fn(string $c): string => "`$c`", $columnList));
+                    $query = "select $selectCols from `$tableName`
+                    join forms as f on f.pid=? AND f.encounter=? AND f.form_id=`$tableName`.`$primary_key` AND f.formdir=?
                     where 1 = 1 ";
-                                        $result = QueryUtils::fetchRecords($query, [$pid, $encounter, $formDir]);
+                    $result = QueryUtils::fetchRecords($query, [$pid, $encounter, $formDir]);
 
                     foreach ($result as $row) {
                         foreach ($row as $key => $value) {
@@ -3652,8 +3700,14 @@ class EncounterccdadispatchTable
                     include_once($filename);
                 }
 
-                $field_ids = explode(',', (string)$formTables_details[3]);
-                $fields_str = implode(',', array_map(fn($v) => "'$v'", $field_ids));
+                $field_ids = array_values(array_filter(
+                    array_map(trim(...), explode(',', (string) $formTables_details[3])),
+                    static fn(string $f): bool => $f !== '' && preg_match('/\A[A-Za-z0-9_]+\z/', $f) === 1,
+                ));
+                if ($field_ids === []) {
+                    continue;
+                }
+                $placeholders = implode(',', array_fill(0, count($field_ids), '?'));
 
                 $query = <<<SQL
                     SELECT *
@@ -3662,10 +3716,10 @@ class EncounterccdadispatchTable
                     ON f.pid = ?
                     AND f.form_id = {$lbf}.form_id
                     AND f.formdir = ?
-                    AND {$lbf}.field_id IN ({$fields_str})
+                    AND {$lbf}.field_id IN ({$placeholders})
                     WHERE deleted = 0
                     SQL;
-                $result = QueryUtils::fetchRecords($query, [$pid, $formDir]);
+                $result = QueryUtils::fetchRecords($query, array_merge([$pid, $formDir], $field_ids));
 
                 foreach ($result as $row) {
                     preg_match('/\.$/', trim((string)$row['field_value']), $matches);
@@ -3680,7 +3734,7 @@ class EncounterccdadispatchTable
                 FROM categories AS c, documents AS d, categories_to_documents AS c2d
                 WHERE c.id = ? AND c.id = c2d.category_id AND c2d.document_id = d.id AND d.foreign_id = ?";
 
-                                $result = QueryUtils::fetchRecords($query, [$formDir, $pid]);
+                $result = QueryUtils::fetchRecords($query, [$formDir, $pid]);
 
                 foreach ($result as $row_folders) {
                     $r = \Documents\Plugin\Documents::getDocument($row_folders['document_id']);
@@ -3711,7 +3765,7 @@ class EncounterccdadispatchTable
         $query = "SELECT mo_conf.field_value FROM modules AS mo
         LEFT JOIN module_configuration AS mo_conf ON mo_conf.module_id = mo.mod_id
         WHERE mo.mod_directory = ? AND mo_conf.field_name = ?";
-                $result = QueryUtils::fetchRecords($query, [$module_directory, $field_name]);
+        $result = QueryUtils::fetchRecords($query, [$module_directory, $field_name]);
         foreach ($result as $row) {
             return $row['field_value'];
         }
@@ -3726,13 +3780,12 @@ class EncounterccdadispatchTable
     */
     /**
      * @param $date
-     * @return array
      */
-    public function getEncounterDate($date)
+    public function getEncounterDate($date): array
     {
         $date_list = [];
         $query = "select pid, encounter from form_encounter where date between ? and ?";
-                $result = QueryUtils::fetchRecords($query, [$date, $date]);
+        $result = QueryUtils::fetchRecords($query, [$date, $date]);
 
         $count = 0;
         foreach ($result as $row) {
@@ -3754,19 +3807,18 @@ class EncounterccdadispatchTable
     /**
      * @param $pid
      * @param $encounter
-     * @return array
      */
-    public function signOff($pid, $encounter)
+    public function signOff($pid, $encounter): array
     {
         /*Saving Demographics to locked data*/
         $query_patient_data = "SELECT * FROM patient_data WHERE pid = ?";
-                $result_patient_data = QueryUtils::fetchRecords($query_patient_data, [$pid]);
+        $result_patient_data = QueryUtils::fetchRecords($query_patient_data, [$pid]);
         $row_patient_data = [];
         foreach ($result_patient_data as $row_patient_data) {
         }
 
         $query_dem = "SELECT field_id FROM layout_options WHERE form_id = ?";
-                $result_dem = QueryUtils::fetchRecords($query_dem, ['DEM']);
+        $result_dem = QueryUtils::fetchRecords($query_dem, ['DEM']);
 
         foreach ($result_dem as $row_dem) {
             $query_insert_patient_data = "INSERT INTO combination_form_locked_data SET pid = ?, encounter = ?, form_dir = ?, field_name = ?, field_value = ?";
@@ -3776,7 +3828,7 @@ class EncounterccdadispatchTable
         /*************************************/
 
         $query_saved_forms = "SELECT formid FROM combined_encountersaved_forms WHERE pid = ? AND encounter = ?";
-                $result_saved_forms = QueryUtils::fetchRecords($query_saved_forms, [$pid, $encounter]);
+        $result_saved_forms = QueryUtils::fetchRecords($query_saved_forms, [$pid, $encounter]);
         $count = 0;
         $forms = [];
         foreach ($result_saved_forms as $row_saved_forms) {
@@ -3802,10 +3854,10 @@ class EncounterccdadispatchTable
             /*Fetch form id from the concerned tables*/
             if ($form_dir == 'HIS') { //Fetching History form id
                 $query_form_id = "SELECT MAX(id) AS form_id FROM history_data WHERE pid = ?";
-                                $result_form_id = QueryUtils::fetchRecords($query_form_id, [$pid]);
+                $result_form_id = QueryUtils::fetchRecords($query_form_id, [$pid]);
             } else { //Fetching normal form id
                 $query_form_id = "select form_id from forms where pid = ? and encounter = ? and formdir = ?";
-                                $result_form_id = QueryUtils::fetchRecords($query_form_id, [$pid, $encounter, $form_dir]);
+                $result_form_id = QueryUtils::fetchRecords($query_form_id, [$pid, $encounter, $form_dir]);
             }
 
             foreach ($result_form_id as $row_form_id) {
@@ -3845,7 +3897,7 @@ class EncounterccdadispatchTable
     public function lockedthisform($pid, $encounter, $formdir, $formtype, $formid)
     {
         $query = "select count(*) as count from combination_form where pid = ? and encounter = ? and form_dir = ? and form_type = ? and form_id = ?";
-                $result = QueryUtils::fetchRecords($query, [$pid, $encounter, $formdir, $formtype, $formid]);
+        $result = QueryUtils::fetchRecords($query, [$pid, $encounter, $formdir, $formtype, $formid]);
         $count = ['count' => 0];
         foreach ($result as $count) {
         }
@@ -3864,9 +3916,8 @@ class EncounterccdadispatchTable
     */
     /**
      * @param $type
-     * @return array
      */
-    public function getCCDAComponents($type)
+    public function getCCDAComponents($type): array
     {
         $get = new SendtoTable();
         $components = $get->getCcdaComponents($type);
@@ -3882,7 +3933,6 @@ class EncounterccdadispatchTable
     * @param    integer     $content
     * @param    integer     $time
     * @param    integer     $status
-    * @return   None
     */
     /**
      * @param $pid
@@ -3895,10 +3945,10 @@ class EncounterccdadispatchTable
      * @param $view
      * @param $transfer
      * @param $emr_transfer
-     * @return GeneratedCcdaResult
+     * @param ?int $chosenReferralId the referral staff chose this C-CDA for (referralForCcda())
      * @throws \Exception
      */
-    public function logCCDA($pid, $encounter, $content, $time, $status, $user_id, $document_type, $view = 0, $transfer = 0, $emr_transfer = 0)
+    public function logCCDA($pid, $encounter, $content, $time, $status, $user_id, $document_type, $view = 0, $transfer = 0, $emr_transfer = 0, ?int $chosenReferralId = null): GeneratedCcdaResult
     {
         $content = base64_decode((string)$content);
         $document = new \Document();
@@ -3937,7 +3987,7 @@ class EncounterccdadispatchTable
         $mimeType = "text/xml";
 
         // TODO: @adunsulag do we need to clean up the file if we fail to commit the transaction here?
-        $moduleInsertId = QueryUtils::inTransaction(function () use ($document, $pid, $categoryId, $file_name, $mimeType, $content, $binaryUuid, $encounter, $time, $status, $user_id, $view, $transfer, $emr_transfer) {
+        $moduleInsertId = QueryUtils::inTransaction(function () use ($document, $pid, $categoryId, $file_name, $mimeType, $content, $binaryUuid, $encounter, $time, $status, $user_id, $view, $transfer, $emr_transfer, $chosenReferralId) {
             // set the foreign key so we can track documents connected to a specific export
             $result = $document->createDocument(
                 $pid,
@@ -3955,10 +4005,12 @@ class EncounterccdadispatchTable
             $revid = $document->get_couch_revid();
             $hash = $document->get_hash();
             $encrypted = $document->is_encrypted();
-            $referralId = $this->getMostRecentPatientReferral($pid);
+            $referralId = $this->referralForCcda(is_numeric($pid) ? (int)$pid : 0, $chosenReferralId);
 
-            $query = "insert into ccda (`uuid`, `pid`, `encounter`, `ccda_data`, `time`, `status`, `user_id`, `couch_docid`, `couch_revid`, `hash`, `view`, `transfer`, `emr_transfer`, `encrypted`, `transaction_id`) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-            $moduleInsertId = QueryUtils::sqlInsert($query, [$binaryUuid, $pid, $encounter, $file_path, $time, $status, $user_id, $docid, $revid, $hash, $view, $transfer, $emr_transfer, $encrypted, $referralId]);
+            // Whether the link is the referral staff chose, not the guess at the most recent one.
+            $chosen = $chosenReferralId !== null && $referralId !== null ? 1 : 0;
+            $query = "insert into ccda (`uuid`, `pid`, `encounter`, `ccda_data`, `time`, `status`, `user_id`, `couch_docid`, `couch_revid`, `hash`, `view`, `transfer`, `emr_transfer`, `encrypted`, `transaction_id`, `transaction_chosen`) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+            $moduleInsertId = QueryUtils::sqlInsert($query, [$binaryUuid, $pid, $encounter, $file_path, $time, $status, $user_id, $docid, $revid, $hash, $view, $transfer, $emr_transfer, $encrypted, $referralId, $chosen]);
 
             // now let's go ahead and log our amc actions for this behavior
             if (!empty($emr_transfer)) {
@@ -3981,6 +4033,62 @@ class EncounterccdadispatchTable
     }
 
     /**
+     * The referral a C-CDA is linked to: the one staff chose, if it's a referral of this patient's, or
+     * with no choice the patient's most recent. A choice that isn't this patient's links to nothing
+     * rather than falling back to a guess, since this link decides which referral the document counts for.
+     */
+    public function referralForCcda(int $pid, ?int $chosenReferralId): ?int
+    {
+        if ($chosenReferralId === null) {
+            $referralId = $this->getMostRecentPatientReferral($pid);
+            return is_numeric($referralId) ? (int)$referralId : null;
+        }
+        $found = QueryUtils::fetchSingleValue("SELECT id FROM transactions WHERE id = ? AND pid = ? AND title = 'LBTref'", 'id', [$chosenReferralId, $pid]);
+        if (!is_numeric($found)) {
+            ServiceContainer::getLogger()->error('EncounterccdadispatchTable::referralForCcda: the chosen referral is not a referral of this patient', ['pid' => $pid, 'referral' => $chosenReferralId]);
+            return null;
+        }
+        return (int)$found;
+    }
+
+    /**
+     * A patient's referrals, newest first, to choose from when sending a C-CDA.
+     *
+     * @return list<array{id: int, label: string}>
+     */
+    public function getPatientReferrals(int $pid): array
+    {
+        // The recipient's name as the FHIR performer and the client screen give it.
+        $rows = QueryUtils::fetchRecords(
+            "SELECT t.id, referred.field_value AS refer_date, body.field_value AS body,
+                    " . AddressBookOrganizationService::nameSql('u') . " AS recipient
+                FROM transactions AS t
+                LEFT JOIN lbt_data AS referred ON referred.form_id = t.id AND referred.field_id = 'refer_date'
+                LEFT JOIN lbt_data AS body ON body.form_id = t.id AND body.field_id = 'body'
+                LEFT JOIN lbt_data AS recipient ON recipient.form_id = t.id AND recipient.field_id = 'refer_to'
+                LEFT JOIN users AS u ON u.id = recipient.field_value
+                WHERE t.pid = ? AND t.title = 'LBTref'
+                ORDER BY t.id DESC",
+            [$pid]
+        );
+        $referrals = [];
+        foreach ($rows as $row) {
+            if (!is_numeric($row['id'] ?? null)) {
+                continue;
+            }
+            $parts = ['#' . (int)$row['id']];
+            foreach (['refer_date', 'recipient', 'body'] as $column) {
+                $value = $row[$column] ?? null;
+                if (is_string($value) && trim($value) !== '') {
+                    $parts[] = mb_substr(trim($value), 0, 60);
+                }
+            }
+            $referrals[] = ['id' => (int)$row['id'], 'label' => implode(' - ', $parts)];
+        }
+        return $referrals;
+    }
+
+    /**
      * Retrieves the most recent patient referral found in the transactions table or null if none is found.
      *
      * @param $pid
@@ -3988,7 +4096,7 @@ class EncounterccdadispatchTable
      */
     private function getMostRecentPatientReferral($pid)
     {
-                // this segment of code is attempting to connect a CCDA to a Referral form (stored in the transactions)
+        // this segment of code is attempting to connect a CCDA to a Referral form (stored in the transactions)
         // table so we can track for Automated Measure Calculation (AMC) purposes.  This assumes that a referral
         // form has been created before the CCDA was sent (otherwise the transaction id is 0)
 
@@ -3996,9 +4104,8 @@ class EncounterccdadispatchTable
         $refs = QueryUtils::fetchRecords("select t.id as trans_id from transactions t where t.pid = ? and t.date = NOW() AND t.title = 'LBTref'", [$pid]);
         $trans_id = null;
         if (count($refs) == 0) {
-            // the choose the most recent transaction to link this up...  This could create problems in the
-            // future if multiple referrals are created BEFORE sending the CCDA.
-            // TODO: is there a way to fix it so we can choose a referral (works for single ccda generation, more problematic for multiple patient select).
+            // no referral was chosen (a send for several patients, or one that left the choice alone), so
+            // the most recent one is used, which is a guess when the patient has several.
             $trans = QueryUtils::fetchRecords("select id from transactions where pid = ? and title = 'LBTref' order by id desc limit 1", [$pid]);
             $trans_cur = $trans[0] ?? [];
             $trans_id = $trans_cur['id'] ?? null;
@@ -4150,7 +4257,7 @@ class EncounterccdadispatchTable
         LEFT JOIN list_options AS lo ON lo.list_id = 'physician_type' AND lo.option_id = u.physician_type
         LEFT JOIN list_options AS lous ON lous.list_id = 'us-core-provider-specialty' AND lous.option_id = u.taxonomy
         WHERE `id` = ?";
-                $res = QueryUtils::fetchRecords($query, [$uid]);
+        $res = QueryUtils::fetchRecords($query, [$uid]);
         foreach ($res as $result) {
             if (!empty($result['phonew1'])) {
                 // not sure why we are concat_ws the phone but we need to trim off any excess white space to fix
@@ -4210,10 +4317,10 @@ class EncounterccdadispatchTable
      * @param $pid string  Internal Identifier.
      * @return string $planofcare  XML which contains the details collected from the patient.
      */
-    public function getPlanOfCare($pid, $encounter)
+    public function getPlanOfCare($pid, $encounter): string
     {
         $wherCon = '';
-                $sqlBindArray = ['Plan_of_Care_Type', $pid, 'care_plan', 0];
+        $sqlBindArray = ['Plan_of_Care_Type', $pid, 'care_plan', 0];
 
         if (!empty($this->encounterFilterList)) {
             $wherCon = " AND f.encounter IN (" . implode(",", array_map(intval(...), $this->encounterFilterList)) . ")";
@@ -4481,7 +4588,7 @@ class EncounterccdadispatchTable
         return $planofcare . $goals . $concerns . $sdoh_social;
     }
 
-    public function getSocialHistorySDOH($pid)
+    public function getSocialHistorySDOH($pid): string
     {
         $sql = "
         SELECT
@@ -4563,7 +4670,7 @@ class EncounterccdadispatchTable
         return $xml;
     }
 
-    private function getHungerAnswerDisplay($code)
+    private function getHungerAnswerDisplay($code): string
     {
         $map = [
             'LA28397-0' => 'Often true',
@@ -4584,7 +4691,7 @@ class EncounterccdadispatchTable
      * @param $pid
      * @return string
      */
-    public function getFunctionalCognitiveStatus($pid)
+    public function getFunctionalCognitiveStatus($pid): string
     {
         $wherCon = '';
         $sqlBindArray = [];
@@ -4603,7 +4710,7 @@ class EncounterccdadispatchTable
                 LEFT JOIN form_functional_cognitive_status AS ffcs ON ffcs.id = f.form_id
                 WHERE $wherCon f.pid = ? AND f.formdir = ? AND f.deleted = ?";
         array_push($sqlBindArray, $pid, 'functional_cognitive_status', 0);
-                $res = QueryUtils::fetchRecords($query, $sqlBindArray);
+        $res = QueryUtils::fetchRecords($query, $sqlBindArray);
 
         foreach ($res as $row) {
             // $row['activity'] designates functional or cognitive status
@@ -4641,7 +4748,7 @@ class EncounterccdadispatchTable
      * @param $encounter
      * @return string
      */
-    public function getClinicalNotes($pid, $encounter)
+    public function getClinicalNotes($pid, $encounter): string
     {
         $wherCon = '';
         $sqlBindArray = [];
@@ -4663,7 +4770,7 @@ class EncounterccdadispatchTable
                 LEFT JOIN facility as fac on fac.id = u.facility_id
                 WHERE $wherCon f.`pid` = ? AND f.`formdir` = ? AND f.`deleted` = ? Order By fnote.`encounter`, fnote.`date`, fnote.`clinical_notes_type` DESC";
         array_push($sqlBindArray, $pid, 'clinical_notes', 0);
-                $res = QueryUtils::fetchRecords($query, $sqlBindArray);
+        $res = QueryUtils::fetchRecords($query, $sqlBindArray);
 
         $clinical_notes .= '<clinical_notes>';
         foreach ($res as $row) {
@@ -4675,9 +4782,15 @@ class EncounterccdadispatchTable
                 , 'time' => $row['modifydate']
             ];
             $provenanceXml = $this->getAuthorXmlForRecord($provenanceRecord, $pid, $encounter);
-            $tmp = explode(":", (string)$row['code']);
-            $code_type = $tmp[0];
-            $code = $tmp[1];
+            $tmp = explode(':', (string)$row['code'], 2);
+            if (count($tmp) === 2) {
+                $code_type = trim($tmp[0]);
+                $code = trim($tmp[1]);
+            } else {
+                $code_type = '';
+                $code = (string)$row['code'];
+            }
+
             $clt = xmlEscape($row['clinical_notes_type']);
             $clinical_notes .= "<$clt>" . $provenanceXml .
                 '<clinical_notes_type>' . $clt . '</clinical_notes_type>
@@ -4718,7 +4831,7 @@ class EncounterccdadispatchTable
      * @param $pid
      * @return string
      */
-    public function getClinicalInstructions($pid)
+    public function getClinicalInstructions($pid): string
     {
         $wherCon = '';
         $sqlBindArray = [];
@@ -4734,7 +4847,7 @@ class EncounterccdadispatchTable
                 LEFT JOIN form_clinical_instructions AS fci ON fci.id = f.form_id
                 WHERE $wherCon f.pid = ? AND f.formdir = ? AND f.deleted = ?";
         array_push($sqlBindArray, $pid, 'clinical_instructions', 0);
-                $res = QueryUtils::fetchRecords($query, $sqlBindArray);
+        $res = QueryUtils::fetchRecords($query, $sqlBindArray);
         $clinical_instructions = '<clinical_instruction>';
         foreach ($res as $row) {
             $clinical_instructions .= '<item>' . xmlEscape($row['instruction']) . '</item>';
@@ -4745,16 +4858,29 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $pid
-     * @return array
+     * Makes the Reason for Referral section of the C-CDAs generated from here on about this referral,
+     * or, with null, the patient's most recent one. A referral that isn't the patient's gives the
+     * section nothing, rather than another referral's reason.
      */
-    private function getReferralRecords($pid)
+    public function setContentReferral(?int $referralId): void
+    {
+        $this->contentReferralId = $referralId;
+    }
+
+    /**
+     * @param $pid
+     */
+    private function getReferralRecords($pid): array
     {
         $wherCon = '';
         $sqlBindArray = [$pid];
+        if ($this->contentReferralId !== null) {
+            $wherCon .= "AND t.id = ? ";
+            $sqlBindArray[] = $this->contentReferralId;
+        }
         $wherCon .= "ORDER BY date DESC";
 
-                $query = "SELECT ref_body.field_value AS body, ref_to.field_value AS refer_to
+        $query = "SELECT ref_body.field_value AS body, ref_to.field_value AS refer_to
                     , ref_from.field_value AS refer_from, ref_billing_facility_id.field_value AS billing_facility_id
                     , t.date AS creation_date, ref_date.field_value AS refer_date
                     , u.id AS provenance_updated_by
@@ -4795,7 +4921,7 @@ class EncounterccdadispatchTable
      * @param $pid
      * @return string
      */
-    public function getReferrals($pid)
+    public function getReferrals($pid): string
     {
         $referrals = '';
         $result = $this->getReferralRecords($pid);
@@ -4823,7 +4949,7 @@ class EncounterccdadispatchTable
     public function getLatestEncounter($pid)
     {
         $encounter = '';
-                $query = "SELECT encounter FROM form_encounter  WHERE pid = ? ORDER BY id DESC LIMIT 1";
+        $query = "SELECT encounter FROM form_encounter  WHERE pid = ? ORDER BY id DESC LIMIT 1";
         $result = QueryUtils::fetchRecords($query, [$pid]);
         foreach ($result as $row) {
             $encounter = $row['encounter'];
@@ -4836,7 +4962,7 @@ class EncounterccdadispatchTable
      * @param $str
      * @return string
      */
-    public function formatUid($str)
+    public function formatUid($str): string
     {
         $sha = sha1((string)$str);
         return substr((string)preg_replace('/^.{8}|.{4}/', '\0-', $sha, 4), 0, 36);
@@ -4845,12 +4971,11 @@ class EncounterccdadispatchTable
     /**
      * @param $pid
      * @param $encounter
-     * @return array
      */
-    private function getEncounterListForDateRange($pid, $encounter)
+    private function getEncounterListForDateRange($pid, $encounter): array
     {
         $encounter = '';
-                $boundParams = [$pid];
+        $boundParams = [$pid];
         $query = "SELECT encounter FROM form_encounter  WHERE pid = ? ";
         if (!empty($encounter)) {
             $query .= " AND encounter = ? ";
@@ -4932,7 +5057,7 @@ class EncounterccdadispatchTable
             $patStreet = xmlEscape($row['patient_street']);
             $patCity = xmlEscape($row['patient_city']);
             $patState = xmlEscape($row['patient_state']);
-            $patZip = xmlEscape($row['patient_postal_code']);
+            $patZip = xmlEscape($this->scalarToString($row['patient_postal_code'] ?? ''));
             $authCode = '72'; // default auth code for self pay. Unsure how we handle in billing for if insurance company auth use and when.
             $xml .= <<<XML
   <payer>

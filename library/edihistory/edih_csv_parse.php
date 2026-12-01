@@ -78,9 +78,8 @@ function edih_parse_date($strdate)
  * @uses edih_x12_transaction()
  * @uses edih_get_segment()
  * @param mixed $obj835 edih_x12_obj
- * @return array
  */
-function edih_835_csv_data($obj835)
+function edih_835_csv_data($obj835): array
 {
     //
     $ret_ar = [];
@@ -116,7 +115,7 @@ function edih_835_csv_data($obj835)
             }
         }
 
-        $ret_ar[$icn]['type'] = csv_file_type($ft);
+        $ret_ar[$icn]['type'] = is_string($ft) ? csv_file_type($ft) : '';
         $gsdate = $gsdate ?: edih_parse_date($isa['date']);
         //
         $fdx = count($ret_ar[$icn]['file']);
@@ -233,16 +232,16 @@ function edih_835_csv_data($obj835)
 }
 
 
-/*
+/**
  * Parse csv data from 837 files
  * Note that this can return false provider values for extensive claims
  * since loops are not tracked and 837 claims can have numerous
  * providers, but probably not an issue for OpenEMR
  *
- * @param object  edih_x12_ file object
+ * @param \OpenEMR\Billing\EdiHistory\X12File $obj837 edih_x12_ file object
  * @return array  data to write csv file and csv clain table rows
  */
-function edih_837_csv_data($obj837)
+function edih_837_csv_data($obj837): array
 {
     //
     $ret_ar = [];
@@ -270,7 +269,7 @@ function edih_837_csv_data($obj837)
         //$ret_ar[$icn]['type'] = $ft;
         foreach ($env_ar['GS'] as $gs) {
             if ($gs['icn'] == $icn) {
-                $ret_ar[$icn]['type'] = csv_file_type($gs['type']);
+                $ret_ar[$icn]['type'] = is_string($gs['type']) ? csv_file_type($gs['type']) : '';
                 $gsdate = $gs['date'];
                 break;
             }
@@ -403,13 +402,13 @@ function edih_837_csv_data($obj837)
     return $ret_ar;
 }
 
-/*
+/**
  * extract csv table row data for x12 277 files
  *
- * @param object  edih_x12_file object of type 276/277
- * @return array
+ * @param \OpenEMR\Billing\EdiHistory\X12File $obj277 edih_x12_file object of type 276/277
+ * @return array<array-key, array<'claim'|'file'|'type', mixed>>
  */
-function edih_277_csv_data($obj277)
+function edih_277_csv_data($obj277): array
 {
     //
     $ret_ar = [];
@@ -441,7 +440,7 @@ function edih_277_csv_data($obj277)
         $rspdate = $isa['date'];
         foreach ($env_ar['GS'] as $gs) {
             if ($gs['icn'] == $icn) {
-                $ret_ar[$icn]['type'] = csv_file_type($gs['type']);
+                $ret_ar[$icn]['type'] = is_string($gs['type']) ? csv_file_type($gs['type']) : '';
                 $rspdate = $gs['date'];
                 break;
             }
@@ -734,7 +733,8 @@ function edih_278_csv_data($obj278)
     $fn = $obj278->edih_filename();
     $seg_ar = $obj278->edih_segments();
     $env_ar = $obj278->edih_envelopes();
-    $ft = csv_file_type($obj278->edih_type());
+    $x12type = $obj278->edih_type();
+    $ft = is_string($x12type) ? csv_file_type($x12type) : '';
     //
     // $ft: 'HI'=>'278'
     if (!isset($env_ar['ST'])) {
@@ -967,9 +967,8 @@ function edih_278_csv_data($obj278)
  *
  * @param string $rsp_trace concatenate ISA13 and ST02 for source file
  * @param string $file_type type of source file
- * @return array
  */
-function edih_rsp_st_match($rsp_trace, $file_type)
+function edih_rsp_st_match($rsp_trace, $file_type): array
 {
     //
     $info_ar = [];
@@ -1017,9 +1016,8 @@ function edih_rsp_st_match($rsp_trace, $file_type)
  * @uses edih_x12_file()  edi HC file class
  * @uses edih_997_837_st_match()
  * @param mixed $obj997 edih_x12_file object of type 999/997
- * @return array
  */
-function edih_997_csv_data($obj997)
+function edih_997_csv_data($obj997): array
 {
     //
     $ret_ar = [];
@@ -1049,7 +1047,7 @@ function edih_997_csv_data($obj997)
 
         foreach ($env_ar['GS'] as $gs) {
             if ($gs['icn'] == $icn) {
-                $ret_ar[$icn]['type'] = csv_file_type($gs['type']);
+                $ret_ar[$icn]['type'] = is_string($gs['type']) ? csv_file_type($gs['type']) : '';
                 $rspdate = $gs['date'];
                 break;
             }
@@ -1245,9 +1243,8 @@ function edih_997_csv_data($obj997)
  * parse an x12 270/271 file into data rows for csv tables
  *
  * @param mixed $obj270 x12_file_object
- * @return array
  */
-function edih_271_csv_data($obj270)
+function edih_271_csv_data($obj270): array
 {
     //'f270 claim = array('PtName', 'ReqDate', 'PtAcct', 'InsLevel', 'BHT03', 'FileName', 'Payer');
     //'f270 file = array('Date', 'FileName', 'Control', 'Claim_ct', 'x12_partner');
@@ -1261,7 +1258,8 @@ function edih_271_csv_data($obj270)
     $fn = $obj270->edih_filename();
     $seg_ar = $obj270->edih_segments();
     $env_ar = $obj270->edih_envelopes();
-    $ft = csv_file_type($obj270->edih_type());
+    $x12type = $obj270->edih_type();
+    $ft = is_string($x12type) ? csv_file_type($x12type) : '';
     //
     // $rsptype = array('HS'=>'270', 'HB'=>'271', 'HC'=>'837', 'HR'=>'276', 'HI'=>'278');
     if (!isset($env_ar['ST'])) {
@@ -1325,8 +1323,8 @@ function edih_271_csv_data($obj270)
                     //
                     $sar = explode($de, (string) $seg);
                     //
-                    $isrqst = (isset($sar[2]) && $sar[2] == '13') ? true : false;
-                    $isrsp = (isset($sar[2]) && $sar[2] == '11') ? true : false;
+                    $isrqst = isset($sar[2]) && $sar[2] == '13';
+                    $isrsp = isset($sar[2]) && $sar[2] == '11';
                     $loopid = 0;
                     $bnfteq = '';
                     $rej_ct = 0;

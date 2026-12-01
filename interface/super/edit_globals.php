@@ -21,7 +21,6 @@
 require_once("../globals.php");
 require_once("../../custom/code_types.inc.php");
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/globals.inc.php");
-require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/user.inc.php");
 
 /** @var array<string,array<string,array<int,mixed>>> $GLOBALS_METADATA */
 /** @var list<string> $USER_SPECIFIC_GLOBALS */
@@ -32,12 +31,15 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Auth\AuthHash;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\Config\ServerConfig;
 use OpenEMR\OeUI\OemrUI;
+use OpenEMR\Services\Globals\EncryptedGlobalValue;
 use OpenEMR\Services\Globals\GlobalSetting;
 use Ramsey\Uuid\Uuid;
 
@@ -56,7 +58,7 @@ if (!$userMode) {
     }
 }
 
-function checkCreateCDB()
+function checkCreateCDB(): bool
 {
     $globalsres = sqlStatement("SELECT gl_name, gl_index, gl_value FROM globals WHERE gl_name IN
   ('couchdb_host','couchdb_user','couchdb_pass','couchdb_port','couchdb_dbase','document_storage_method')");
@@ -147,9 +149,23 @@ function checkBackgroundServices(): void
 
     /**
      * Setup background services for Weno when it is enabled
-     * this is to sync the prescription logs
+     * this is to sync the prescription logs.
+     * weno_rx_enable keeps its value when the module is disabled in Module
+     * Manager, so the module state must agree too. Otherwise saving globals
+     * would restart services whose module code is not loaded.
+     * This matches the module's own rule (ModuleService::setModuleState()):
+     * the services run only when mod_active = 1 and mod_ui_active = 0, i.e.
+     * enabled and configured. mod_ui_active = 1 means installed, disabled, or
+     * enabled with setup incomplete.
      */
-    $wenoservices = (OEGlobalsBag::getInstance()->get('weno_rx_enable') ?? '') == 1 ? '1' : '0';
+    $wenoModule = QueryUtils::querySingleRow(
+        "SELECT `mod_active`, `mod_ui_active` FROM `modules` WHERE `mod_directory` = ?",
+        ['oe-module-weno']
+    );
+    $wenoReady = is_array($wenoModule)
+        && ($wenoModule['mod_active'] ?? 0) == 1
+        && ($wenoModule['mod_ui_active'] ?? 1) == 0;
+    $wenoservices = ($wenoReady && OEGlobalsBag::getInstance()->getBoolean('weno_rx_enable')) ? '1' : '0';
     updateBackgroundService('WenoExchange', $wenoservices, 60);
     updateBackgroundService('WenoExchangePharmacies', $wenoservices, 1440);
 }
@@ -183,12 +199,21 @@ function checkBackgroundServices(): void
                                     // a new value has been inputted, so create the hash that will then be stored
                                     $tmpValue = (new AuthHash())->passwordHash($tmpValue);
                                 }
-                                $fldvalue = $cryptoGen->encryptForDatabase(is_string($tmpValue) ? $tmpValue : null);
+                                $fldvalue = $cryptoGen->encryptForDatabase($tmpValue);
                             }
                         } else {
                             $fldvalue = trim($_POST["form_$i"] ?? '');
                         }
-                        setUserSetting($label, $fldvalue, $authUserID, false);
+                        // An encrypted value that could not be decrypted was shown empty;
+                        // leaving it empty keeps the stored value rather than clearing it.
+                        $keepUndecryptable = EncryptedGlobalValue::keepStoredValue(
+                            $fldtype,
+                            $fldvalue,
+                            CurrentRequest::get()->request->getString(EncryptedGlobalValue::undecryptableFieldName($i))
+                        );
+                        if (!$keepUndecryptable) {
+                            setUserSetting($label, $fldvalue, $authUserID, false);
+                        }
                         if (($_POST["toggle_$i"] ?? '') == "YES") {
                             removeUserSetting($label);
                         }
@@ -232,73 +257,82 @@ function checkBackgroundServices(): void
 
         // Get all the globals from DB
         $old_globals = sqlGetAssoc('SELECT gl_name, gl_index, gl_value FROM `globals` ORDER BY gl_name, gl_index', [], true);
-        // start transaction
-        sqlStatementNoLog('SET autocommit=0');
-        sqlStatementNoLog('START TRANSACTION');
-        $i = 0;
-        foreach ($GLOBALS_METADATA as $grparr) {
-            foreach ($grparr as $fldid => $fldarr) {
-                [$fldname, $fldtype, $flddef, $flddesc] = $fldarr;
-                /* Multiple choice fields - do not compare , overwrite */
-                if (!is_array($fldtype) && str_starts_with((string)$fldtype, 'm_')) {
-                    if (isset($_POST["form_$i"])) {
-                        $fldindex = 0;
+        $postedGlobals = CurrentRequest::get()->request;
+        QueryUtils::inTransaction(function () use ($GLOBALS_METADATA, $old_globals, $cryptoGen, $postedGlobals): void {
+            $i = 0;
+            foreach ($GLOBALS_METADATA as $grparr) {
+                foreach ($grparr as $fldid => $fldarr) {
+                    [$fldname, $fldtype, $flddef, $flddesc] = $fldarr;
+                    /* Multiple choice fields - do not compare , overwrite */
+                    if (!is_array($fldtype) && str_starts_with((string)$fldtype, 'm_')) {
+                        if ($postedGlobals->has("form_$i")) {
+                            $fldindex = 0;
 
-                        sqlStatement("DELETE FROM globals WHERE gl_name = ?", [$fldid]);
+                            sqlStatement("DELETE FROM globals WHERE gl_name = ?", [$fldid]);
 
-                        foreach ($_POST["form_$i"] as $fldvalue) {
-                            $fldvalue = trim((string)$fldvalue);
-                            sqlStatement('INSERT INTO `globals` ( gl_name, gl_index, gl_value ) VALUES ( ?,?,?)', [$fldid, $fldindex, $fldvalue]);
-                            ++$fldindex;
-                        }
-                    }
-                } else {
-                    /* check value of single field. Don't update if the database holds the same value */
-                    $fldvalue = isset($_POST["form_$i"]) ? trim($_POST["form_$i"]) : "";
-
-                    if ($fldtype == 'encrypted') {
-                        $fldvalue = empty(trim($fldvalue)) ? '' : $cryptoGen->encryptForDatabase($fldvalue);
-                    } elseif ($fldtype == 'encrypted_hash') {
-                        $tmpValue = trim($fldvalue);
-                        if (empty($tmpValue)) {
-                            $fldvalue = '';
-                        } else {
-                            if (!AuthHash::hashValid($tmpValue)) {
-                                // a new value has been inputted, so create the hash that will then be stored
-                                $tmpValue = (new AuthHash())->passwordHash($tmpValue);
+                            foreach ($postedGlobals->all("form_$i") as $fldvalue) {
+                                $fldvalue = trim((string)$fldvalue);
+                                sqlStatement('INSERT INTO `globals` ( gl_name, gl_index, gl_value ) VALUES ( ?,?,?)', [$fldid, $fldindex, $fldvalue]);
+                                ++$fldindex;
                             }
-                            $fldvalue = $cryptoGen->encryptForDatabase(is_string($tmpValue) ? $tmpValue : null);
                         }
-                    }
-
-                    // We rely on the fact that set of keys in globals.inc.php === set of keys in `globals` table!
-                    if (
-                        !isset($old_globals[$fldid]) // if the key not found in database - update database
-                        ||
-                        (isset($old_globals[$fldid]) && $old_globals[$fldid]['gl_value'] !== $fldvalue) // if the value in database is different
-                    ) {
-                        // special treatment for some vars
-                        switch ($fldid) {
-                            case 'first_day_week':
-                                // update PostCalendar config as well
-                                sqlStatement("UPDATE openemr_module_vars SET pn_value = ? WHERE pn_name = 'pcFirstDayOfWeek'", [$fldvalue]);
-                                break;
-                        }
-
-                        // Replace old values
-                        sqlStatement('DELETE FROM `globals` WHERE gl_name = ?', [$fldid]);
-                        sqlStatement('INSERT INTO `globals` ( gl_name, gl_index, gl_value ) VALUES ( ?, ?, ? )', [$fldid, 0, $fldvalue]);
                     } else {
-                        //error_log("No need to update $fldid");
-                    }
-                }
+                        /* check value of single field. Don't update if the database holds the same value */
+                        $fldvalue = trim($postedGlobals->getString("form_$i"));
 
-                ++$i;
+                        if ($fldtype == 'encrypted') {
+                            $fldvalue = empty(trim($fldvalue)) ? '' : $cryptoGen->encryptForDatabase($fldvalue);
+                        } elseif ($fldtype == 'encrypted_hash') {
+                            $tmpValue = trim($fldvalue);
+                            if (empty($tmpValue)) {
+                                $fldvalue = '';
+                            } else {
+                                if (!AuthHash::hashValid($tmpValue)) {
+                                    // a new value has been inputted, so create the hash that will then be stored
+                                    $tmpValue = (new AuthHash())->passwordHash($tmpValue);
+                                }
+                                $fldvalue = $cryptoGen->encryptForDatabase($tmpValue);
+                            }
+                        }
+
+                        // An encrypted value that could not be decrypted was shown empty;
+                        // leaving it empty keeps the stored value rather than clearing it.
+                        $keepUndecryptable = EncryptedGlobalValue::keepStoredValue(
+                            $fldtype,
+                            $fldvalue,
+                            $postedGlobals->getString(EncryptedGlobalValue::undecryptableFieldName($i))
+                        );
+
+                        // We rely on the fact that set of keys in globals.inc.php === set of keys in `globals` table!
+                        if (
+                            !$keepUndecryptable
+                            &&
+                            (
+                                !isset($old_globals[$fldid]) // if the key not found in database - update database
+                                ||
+                                (isset($old_globals[$fldid]) && $old_globals[$fldid]['gl_value'] !== $fldvalue) // if the value in database is different
+                            )
+                        ) {
+                            // special treatment for some vars
+                            switch ($fldid) {
+                                case 'first_day_week':
+                                    // update PostCalendar config as well
+                                    sqlStatement("UPDATE openemr_module_vars SET pn_value = ? WHERE pn_name = 'pcFirstDayOfWeek'", [$fldvalue]);
+                                    break;
+                            }
+
+                            // Replace old values
+                            sqlStatement('DELETE FROM `globals` WHERE gl_name = ?', [$fldid]);
+                            sqlStatement('INSERT INTO `globals` ( gl_name, gl_index, gl_value ) VALUES ( ?, ?, ? )', [$fldid, 0, $fldvalue]);
+                        } else {
+                            //error_log("No need to update $fldid");
+                        }
+                    }
+
+                    ++$i;
+                }
             }
-        }
-        // end of transaction
-        sqlStatementNoLog('COMMIT');
-        sqlStatementNoLog('SET autocommit=1');
+        });
 
         checkCreateCDB();
         checkBackgroundServices();
@@ -375,7 +409,7 @@ function checkBackgroundServices(): void
     $serverConfig = new ServerConfig();
     $apiUrl = $serverConfig->getInternalBaseApiUrl();
     ?>
-    <script src="edit_globals.js" type="text/javascript"></script>
+    <script src="edit_globals.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>" type="text/javascript"></script>
     <script>
         window.oeUI.api.setApiUrlAndCsrfToken(<?php echo js_escape($apiUrl); ?>, <?php echo js_escape(CsrfUtils::collectCsrfToken($session, 'api')); ?>);
     </script>
@@ -391,6 +425,65 @@ function checkBackgroundServices(): void
                 <?php echo $oemr_ui->pageHeading() . "\r\n"; ?>
             </div>
         </div>
+        <?php
+        // A stored secret that cannot be decrypted usually means the site's encryption keys
+        // changed, which is serious and reaches beyond this page. The fields below still render
+        // so a value can be replaced, so say it here where it is seen on every tab, and log it.
+        $encryptedStored = [];
+        // Setting name => its label; the labels in the metadata are already translated.
+        $encryptedTitles = [];
+        foreach ($GLOBALS_METADATA as $grparr) {
+            foreach ($grparr as $fldid => $fldarr) {
+                $isEncrypted = ($fldarr[1] ?? null) === GlobalSetting::DATA_TYPE_ENCRYPTED || ($fldarr[1] ?? null) === GlobalSetting::DATA_TYPE_ENCRYPTED_HASH;
+                if ($isEncrypted && (!$userMode || in_array($fldid, $USER_SPECIFIC_GLOBALS, true))) {
+                    $encryptedStored[$fldid] = null;
+                    $encryptedTitles[$fldid] = is_string($fldarr[0] ?? null) ? $fldarr[0] : $fldid;
+                }
+            }
+        }
+        if ($encryptedStored !== []) {
+            $encryptedNames = array_keys($encryptedStored);
+            $placeholders = implode(',', array_fill(0, count($encryptedNames), '?'));
+            foreach (QueryUtils::fetchRecords("SELECT `gl_name`, `gl_value` FROM `globals` WHERE `gl_index` = 0 AND `gl_name` IN ($placeholders)", $encryptedNames) as $row) {
+                if (is_string($row['gl_name'] ?? null)) {
+                    $encryptedStored[$row['gl_name']] = $row['gl_value'] ?? null;
+                }
+            }
+            if ($userMode) {
+                // A user's own setting is shown in place of the global one.
+                $userLabels = array_map(static fn (string $name): string => 'global:' . $name, $encryptedNames);
+                foreach (QueryUtils::fetchRecords("SELECT `setting_label`, `setting_value` FROM `user_settings` WHERE `setting_user` = ? AND `setting_label` IN ($placeholders)", [$session->get('authUserID'), ...$userLabels]) as $row) {
+                    if (is_string($row['setting_label'] ?? null)) {
+                        $encryptedStored[substr($row['setting_label'], strlen('global:'))] = $row['setting_value'] ?? null;
+                    }
+                }
+            }
+        }
+        $undecryptable = EncryptedGlobalValue::findUndecryptable($cryptoGen, $encryptedStored);
+        if ($undecryptable['failed'] !== []) {
+            $undecryptableCount = count($undecryptable['failed']);
+            ServiceContainer::getLogger()->error('Encrypted settings cannot be decrypted in the Config editor', [
+                'failed' => $undecryptableCount,
+                'stored' => $undecryptable['total'],
+                'settings' => $undecryptable['failed'],
+                'userMode' => $userMode,
+            ]);
+            ?>
+        <div class="row">
+            <div class="col-sm-12 px-0">
+                <div class="alert alert-danger" role="alert" id="undecryptable-alert">
+                    <h5 class="alert-heading"><?php echo xlt('Stored encrypted settings could not be decrypted'); ?>: <?php echo text($undecryptableCount . ' / ' . $undecryptable['total']); ?></h5>
+                    <?php if (EncryptedGlobalValue::keysLikelyChanged($undecryptableCount, $undecryptable['total'])) { ?>
+                    <p class="font-weight-bold"><?php echo xlt('None of the stored encrypted settings can be decrypted. This points to missing or replaced encryption keys, not to a single damaged value.'); ?></p>
+                    <?php } ?>
+                    <p><?php echo xlt('This usually means the encryption keys of this site were changed or were not carried over during an upgrade or migration. Other encrypted data, such as encrypted documents, will then be unreadable too.'); ?></p>
+                    <p><?php echo xlt('Restore the original encryption keys before entering new values. A marked setting that is left empty keeps its stored value, so it works again once the keys are restored. Enter a new value only if the original keys cannot be recovered.'); ?></p>
+                    <p class="mb-0"><?php echo xlt('Affected settings'); ?>:
+                        <?php echo text(implode(', ', array_map(static fn (string $name): string => $encryptedTitles[$name] ?? $name, $undecryptable['failed']))); ?></p>
+                </div>
+            </div>
+        </div>
+        <?php } ?>
         <div class="row">
             <div class="col-sm-12 px-0">
                 <?php if ($userMode) { ?>
@@ -571,11 +664,24 @@ function checkBackgroundServices(): void
                                                     echo "  <input type='text' class='form-control' name='form_$i' id='form_$i' " .
                                                         "maxlength='255' value='" . attr($fldvalue) . "' />\n";
                                                 } elseif (($fldtype == GlobalSetting::DATA_TYPE_ENCRYPTED) || ($fldtype == GlobalSetting::DATA_TYPE_ENCRYPTED_HASH)) {
-                                                    $fldvalueDecrypted = $cryptoGen->decryptFromDatabase(is_string($fldvalue) ? $fldvalue : null);
+                                                    // A stored value that cannot be decrypted (for example after the
+                                                    // site's encryption keys changed) must not stop this page from
+                                                    // rendering: this page is the only place the value can be replaced.
+                                                    // Show the field empty with a notice so a new value can be saved.
+                                                    $fldvalueDecrypted = EncryptedGlobalValue::decryptForEdit($cryptoGen, $fldvalue);
+                                                    $decryptFailed = $fldvalueDecrypted === null;
+                                                    $fldvalueDecrypted ??= '';
                                                     echo "  <input type='password' class='form-control' name='form_$i' id='form_$i' " .
                                                         "maxlength='255' value='" . attr($fldvalueDecrypted) . "' />\n";
+                                                    if ($decryptFailed) {
+                                                        // Tells the save handler to keep the stored value if this
+                                                        // field is left empty, instead of overwriting it with ''.
+                                                        echo "  <input type='hidden' name='" . attr(EncryptedGlobalValue::undecryptableFieldName($i)) . "' value='1' />\n";
+                                                        echo "  <small class='form-text text-danger'>" .
+                                                            xlt('The stored value could not be decrypted. Enter a new value and save, or leave it empty to keep the stored value.') . "</small>\n";
+                                                    }
                                                     if ($userMode) {
-                                                        $globalTitle = $cryptoGen->decryptFromDatabase(is_string($globalValue) ? $globalValue : null);
+                                                        $globalTitle = EncryptedGlobalValue::decryptForEdit($cryptoGen, $globalValue) ?? '';
                                                     }
                                                     $fldvalueDecrypted = '';
                                                 } elseif ($fldtype == GlobalSetting::DATA_TYPE_PASS) {
@@ -656,8 +762,9 @@ function checkBackgroundServices(): void
                                                         ['card_abrev' => 'card_care_team', 'card_name' => 'Care Team'],
                                                         ['card_abrev' => 'card_care_experience', 'card_name' => 'Care Experience Preferences'],
                                                         ['card_abrev' => 'card_treatment_preferences', 'card_name' => 'Treatment Intervention Preferences'],
+                                                        ['card_abrev' => 'card_care_plan', 'card_name' => 'Care Plan'],
                                                     ];
-                                                    echo "  <select multiple class='form-control' name='form_{$i}[]' id='form_{$i}[]' size='13'>\n";
+                                                    echo "  <select multiple class='form-control' name='form_{$i}[]' id='form_{$i}[]' size='14'>\n";
                                                     foreach ($res as $row) {
                                                         echo "   <option value='" . attr($row['card_abrev']) . "'";
                                                         foreach ($glarr as $glrow) {

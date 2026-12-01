@@ -12,8 +12,8 @@
 
 namespace OpenEMR\Modules\FaxSMS;
 
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
-use OpenEMR\Core\OEGlobalsBag;
 
 /**
  * Companion to event bootstrapping
@@ -50,11 +50,12 @@ class BootstrapService
         $vendors['oesms_send'] = '';
         $vendors['oerestrict_users'] = '';
         $vendors['oe_enable_email'] = '';
+        $vendors['oe_enable_voice'] = '';
         $vendors['oeenable_users_permissions'] = '';
 
         $gl = sqlStatementNoLog(
-            "SELECT gl_name, gl_value FROM `globals` WHERE `gl_name` IN(?, ?, ?, ?, ?, ?)",
-            ["oefax_enable_sms", "oefax_enable_fax", "oesms_send", "oerestrict_users", 'oe_enable_email', 'oeenable_users_permissions']
+            "SELECT gl_name, gl_value FROM `globals` WHERE `gl_name` IN(?, ?, ?, ?, ?, ?, ?)",
+            ["oefax_enable_sms", "oefax_enable_fax", "oesms_send", "oerestrict_users", 'oe_enable_email', 'oe_enable_voice', 'oeenable_users_permissions']
         );
         while ($row = sqlFetchArray($gl)) {
             $vendors[$row['gl_name']] = $row['gl_value'];
@@ -75,6 +76,7 @@ class BootstrapService
                        ('oerestrict_users', '0'),
                        ('oesms_send', '0'),
                        ('oe_enable_email', '0'),
+                       ('oe_enable_voice', '0'),
                        ('oeenable_users_permissions', '0')"
         );
     }
@@ -92,6 +94,7 @@ class BootstrapService
         $items['oesms_send'] = $vendors['allow_dialog'] ?? '';
         $items['oerestrict_users'] = $vendors['restrict'] ?? '';
         $items['oe_enable_email'] = $vendors['email_vendor'] ?? '';
+        $items['oe_enable_voice'] = $vendors['voice_vendor'] ?? '';
         $items['oeenable_users_permissions'] = $vendors['oeenable_users_permissions'] ?? '';
         foreach ($items as $key => $vendor) {
             sqlQuery(
@@ -108,7 +111,7 @@ class BootstrapService
      * @param string $col
      * @return array
      */
-    function getModuleRegistry($modId, $col = '*'): array
+    public function getModuleRegistry($modId, $col = '*'): array
     {
         $registry = [];
         $sql = "SELECT $col FROM modules WHERE mod_id = ?";
@@ -144,24 +147,29 @@ class BootstrapService
         $vendor = '_persisted';
         $authId = 0;
         $content = json_encode($settings);
-        $sql = "INSERT INTO `module_faxsms_credentials` (`id`, `auth_user`, `vendor`, `credentials`)
-            VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE `auth_user`= ?, `vendor` = ?, `credentials`= ?, `updated` = NOW()";
+        // id is AUTO_INCREMENT: leave it out of the insert so MySQL assigns it.
+        // An existing row is matched by the unique (auth_user, vendor) key.
+        $sql = "INSERT INTO `module_faxsms_credentials` (`auth_user`, `vendor`, `credentials`)
+            VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE `credentials` = ?, `updated` = NOW()";
 
-        return sqlQuery($sql, ['', $authId, $vendor, $content, $authId, $vendor, $content]);
+        return sqlQuery($sql, [$authId, $vendor, $content, $content]);
     }
 
     /**
-     * @return array
+     * Settings saved by persistSetupSettings() when the module was disabled.
+     *
+     * @return array<mixed>
      */
     public function fetchPersistedSetupSettings(): array
     {
-        $vendor = '_persisted';
-        $authUserId = 0;
-        $globals = sqlQuery("SELECT `credentials` FROM `module_faxsms_credentials` WHERE `auth_user` = ? AND `vendor` = ?", [$authUserId, $vendor]) ?? [];
-        if (is_string(OEGlobalsBag::getInstance()->get('credentials'))) {
-            return json_decode(OEGlobalsBag::getInstance()->get('credentials'), true) ?? [];
-        }
-        return [];
+        $row = QueryUtils::querySingleRow(
+            "SELECT `credentials` FROM `module_faxsms_credentials` WHERE `auth_user` = ? AND `vendor` = ?",
+            [0, '_persisted']
+        );
+        // The stored JSON is in the row's credentials column. This used to be
+        // read from a global of that name, which never exists, so nothing was
+        // ever restored and enable() fell back to the current globals.
+        return ModuleLifecycleState::decodeSettings(is_array($row) ? ($row['credentials'] ?? null) : null);
     }
 
     public static function getUserPermission($user_id, $service)

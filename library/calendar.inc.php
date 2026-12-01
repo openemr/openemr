@@ -9,16 +9,13 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
 */
 
-//Require once the holidays controller for the is_holiday() function
-
 use OpenEMR\Core\OEGlobalsBag;
-
-require_once(OEGlobalsBag::getInstance()->getKernel()->getIncludeRoot() . "/main/holidays/Holidays_Controller.php");
+use OpenEMR\Services\HolidayService;
 
 // Returns an array of the facility ids and names that the user is allowed to access.
 // Access might be for inventory purposes ($inventory=true) or calendar purposes.
 //
-function getUserFacilities($uID, $orderby = 'id', $inventory = false)
+function getUserFacilities($uID, $orderby = 'id', $inventory = false): array
 {
     $restrict = $inventory ? OEGlobalsBag::getInstance()->getBoolean('gbl_fac_warehouse_restrictions') : OEGlobalsBag::getInstance()->getBoolean('restrict_user_facility');
     if ($restrict) {
@@ -31,13 +28,13 @@ function getUserFacilities($uID, $orderby = 'id', $inventory = false)
     }
     if (!$restrict || empty($countrow['count'])) {
         $rez = sqlStatement(
-            "SELECT id, name, color FROM facility " .
+            "SELECT id, name, color, inactive FROM facility " .
             "ORDER BY $orderby"
         );
     } else {
         // This query gets facilities that the user is authorized to access.
         $rez = sqlStatement(
-            "SELECT f.id, f.name, f.color " .
+            "SELECT f.id, f.name, f.color, f.inactive " .
             "FROM facility AS f " .
             "JOIN users AS u ON u.id = ? " .
             "WHERE f.id = u.facility_id OR f.id IN " .
@@ -54,7 +51,7 @@ function getUserFacilities($uID, $orderby = 'id', $inventory = false)
 }
 
 // Returns an array of warehouse IDs for the given user and facility.
-function getUserFacWH($uID, $fID)
+function getUserFacWH($uID, $fID): array
 {
     $res = sqlStatement(
         "SELECT warehouse_id FROM users_facility WHERE tablename = ? " .
@@ -76,7 +73,7 @@ function getUserFacWH($uID, $fID)
  * @param int $day
  * @return bool
  */
-function is_weekend_day($day)
+function is_weekend_day($day): bool
 {
 
     if (in_array($day, OEGlobalsBag::getInstance()->get('weekend_days'))) {
@@ -87,11 +84,12 @@ function is_weekend_day($day)
 }
 
 /**
- * This function checks if a certain date (YYYY/MM/DD) is a marked as a holiday/closed event in the events table
- * @param int $day
- * @return bool
+ * Returns true when $date (YYYY-MM-DD or YYYY/MM/DD) is a holiday/closed date.
  */
-function is_holiday($date)
+function is_holiday(string $date): bool
 {
-    return Holidays_Controller::is_holiday($date);
+    /** @var HolidayService|null $service */
+    static $service = null;
+    $service ??= HolidayService::createForLegacyContext();
+    return $service->isHoliday($date);
 }

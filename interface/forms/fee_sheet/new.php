@@ -20,8 +20,14 @@ require_once("$srcdir/FeeSheetHtml.class.php");
 require_once("codes.php");
 require_once("$srcdir/options.inc.php");
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\BillingUtilities;
+use OpenEMR\Billing\FeeSheetAppointmentStatusPrompt;
+use OpenEMR\Billing\HcpcsDrugDefaults;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Forms\FormActionBarSettings;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -36,6 +42,23 @@ if (!AclMain::aclCheckForm('fee_sheet')) { ?>
 }
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
+
+// CSRF protection for every state-changing POST to this endpoint (saving the
+// fee sheet, the AJAX save/dx-update variants, and reopening a checked-out
+// visit).  The token is emitted as a hidden field in the fee sheet form below,
+// so the normal submit and the form-derived AJAX posts (jQuery serialize() and
+// FormData) all carry it.  Read-only refreshes (running_as_ajax without a save
+// flag) change nothing and are intentionally not gated.
+$postFieldPresent = static fn(string $name): bool => filter_input(INPUT_POST, $name) !== null;
+$isStateChangingPost = $postFieldPresent('bn_save')
+    || $postFieldPresent('bn_save_close')
+    || $postFieldPresent('bn_save_stay')
+    || $postFieldPresent('bn_reopen')
+    || $postFieldPresent('form_reopen')
+    || ($postFieldPresent('running_as_ajax') && $postFieldPresent('dx_update'));
+if ($isStateChangingPost) {
+    CsrfUtils::checkCsrfInput(INPUT_POST, $session, dieOnFail: true);
+}
 
 // Some table cells will not be displayed unless insurance billing is used.
 $usbillstyle = OEGlobalsBag::getInstance()->get('ippf_specific') ? " style='display:none'" : "";
@@ -56,7 +79,7 @@ $alertmsg = '';
 $tmp = sqlQuery("SELECT COUNT(*) AS count FROM list_options where list_id = 'pricelevel' AND activity = 1");
 $price_levels_are_used = $tmp['count'] > 1;
 // For revenue codes
-$institutional = OEGlobalsBag::getInstance()->getBoolean('ub04_support') ? true : false;
+$institutional = OEGlobalsBag::getInstance()->getBoolean('ub04_support');
 // Helper function for creating drop-lists.
 function endFSCategory(): void
 {
@@ -284,7 +307,7 @@ function echoServiceLines(): void
 
             if (!empty($code_types[$codetype]['claim']) && empty($code_types[$codetype]['diag'])) {
                 echo "  <td class='billcell text-center' $usbillstyle><input type='text' class='form-control form-control-sm' name='bill[" . attr($lino) . "][notecodes]' " .
-                "value='" . text($li['notecodes']) . "' maxlength='10' size='8' /></td>\n";
+                "value='" . attr($li['notecodes']) . "' maxlength='10' size='8' /></td>\n";
             } else {
                 echo "  <td class='billcell text-center' $usbillstyle></td>\n";
             }
@@ -529,7 +552,7 @@ if (!$alertmsg && (!empty($_POST['bn_save']) || !empty($_POST['bn_save_close']))
 }
 
 // If Save or Save-and-Close was clicked, save the new and modified billing
-// lines; then if no error, redirect to $GLOBALS['form_exit_url'].
+// lines; then if no error, redirect to FormActionBarSettings::EXIT_URL.
 //
 if (!$alertmsg && (!empty($_POST['bn_save']) || !empty($_POST['bn_save_close']) || !empty($_POST['bn_save_stay']))) {
     $main_provid = (int) ($_POST['ProviderID'] ?? 0);
@@ -600,6 +623,21 @@ if (!$alertmsg && (!empty($_POST['bn_save']) || !empty($_POST['bn_save_close']) 
             // Otherwise return to the normal encounter summary frameset.
             //
             formHeader("Redirecting....");
+            // On Save, offer to set the visit's appointment status (global
+            // fee_sheet_save_appt_status); on Yes, also open the calendar on that date.
+            $isSave = CurrentRequest::get()->request->getString('bn_save') !== '';
+            $apptPrompt = $isSave && is_numeric($fs->pid) && is_string($fs->visit_date) ? (new FeeSheetAppointmentStatusPrompt(
+                OEGlobalsBag::getInstance()->getString(FeeSheetAppointmentStatusPrompt::GLOBAL_NAME)
+            ))->appointmentFor((int) $fs->pid, $fs->visit_date) : null;
+            $encounterId = is_numeric($fs->encounter) ? (string) $fs->encounter : null;
+            if ($apptPrompt !== null && $encounterId !== null) {
+                echo ServiceContainer::getTwig()->render('forms/fee_sheet/appointment_status_prompt.html.twig', [
+                    'prompt' => $apptPrompt,
+                    'encounter' => $encounterId,
+                ]);
+                formFooter();
+                exit;
+            }
             formJump();
         }
 
@@ -1004,6 +1042,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                 <form method="post" name="fee_sheet_form" id="fee_sheet_form" action="<?php echo $rootdir; ?>/forms/fee_sheet/new.php?<?php
                 echo "rde=" . attr_url($rapid_data_entry) . "&addmore=" . attr_url($add_more_items); ?>"
                 onsubmit="return validate(this)">
+                    <input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken($session)); ?>" />
                     <input type='hidden' name='newcodes' value='' />
                     <?php
                     $isBilled = !$add_more_items && BillingUtilities::isEncounterBilled($fs->pid, $fs->encounter);
@@ -1620,18 +1659,25 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                                     $modifier = '';
                                                 }
                                                 $ndc_info = '';
-                                                // If HCPCS, find last NDC string used for this code.
+                                                $units = null;
+                                                // If HCPCS, take the NDC and units from the related inventory drug,
+                                                // else the last NDC string used for this code. A custom fee sheet
+                                                // list entry can name the drug ("HCPCS|J1010|<drug_id>") when
+                                                // several products share the code.
                                                 if ($newtype == 'HCPCS' && $ndc_applies) {
-                                                    $tmp = sqlQuery("SELECT ndc_info FROM billing WHERE " .
-                                                    "code_type = ? AND code = ? AND ndc_info LIKE 'N4%' " .
-                                                    "ORDER BY date DESC LIMIT 1", [$newtype, $code]);
-                                                    if (!empty($tmp)) {
-                                                        $ndc_info = $tmp['ndc_info'];
-                                                    } else {
-                                                        $tmp = sqlQuery("SELECT ndc_number FROM drugs WHERE " .
-                                                            "related_code = ? AND active = 1", [$newtype . ":" . $code]);
+                                                    $drugId = filter_var($newsel, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+                                                    $drugDefaults = (is_int($drugId) ? HcpcsDrugDefaults::forDrug($drugId, $code) : null)
+                                                        ?? HcpcsDrugDefaults::forCode($code);
+                                                    if ($drugDefaults !== null) {
+                                                        $ndc_info = $drugDefaults->ndcInfo;
+                                                        $units = $drugDefaults->units;
+                                                    }
+                                                    if ($ndc_info === '') {
+                                                        $tmp = sqlQuery("SELECT ndc_info FROM billing WHERE " .
+                                                        "code_type = ? AND code = ? AND ndc_info LIKE 'N4%' " .
+                                                        "ORDER BY date DESC LIMIT 1", [$newtype, $code]);
                                                         if (!empty($tmp)) {
-                                                            $ndc_info = $tmp['ndc_number'];
+                                                            $ndc_info = $tmp['ndc_info'];
                                                         }
                                                     }
                                                 }
@@ -1640,6 +1686,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                                      'code' => $code,
                                                      'modifier' => trim($modifier),
                                                      'ndc_info' => $ndc_info,
+                                                     'units' => $units,
                                                 ]);
                                             }
                                         }
@@ -1762,7 +1809,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                         <?php echo xlt('Add More Items'); ?>
                                     </button>
                                 <?php } // end billed ?>
-                                    <button type='button' class='btn btn-secondary btn-cancel' onclick="top.restoreSession();location='<?php echo OEGlobalsBag::getInstance()->get('form_exit_url'); ?>'">
+                                    <button type='button' class='btn btn-secondary btn-cancel' onclick="top.restoreSession();location='<?php echo FormActionBarSettings::EXIT_URL; ?>'">
                                     <?php echo xlt('Cancel');?></button>
                                     <input type='hidden' name='form_has_charges' value='<?php echo $fs->hasCharges ? 1 : 0; ?>' />
                                     <input type='hidden' name='form_checksum' value='<?php echo attr($current_checksum); ?>' />

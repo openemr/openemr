@@ -22,14 +22,13 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\AppointmentService;
 
 // Will start the (patient) portal OpenEMR session/cookie.
 // Need access to classes, so run autoloader now instead of in globals.php.
 require_once(__DIR__ . "/../vendor/autoload.php");
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $globalsBag = OEGlobalsBag::getInstance();
-
-require_once("./../library/pnotes.inc.php");
 
 //landing page definition -- where to go if something goes wrong
 $landingpage = "index.php?site=" . urlencode((string) $session->get('site_id'));
@@ -38,6 +37,8 @@ $landingpage = "index.php?site=" . urlencode((string) $session->get('site_id'));
 // kick out if patient not authenticated
 if (!empty($session->get('pid')) && !empty($session->get('patient_portal_onsite_two'))) {
     $pid = $session->get('pid');
+    // The event's pc_pid, as the calendar's text lookups match it.
+    $calendarPid = \OpenEMR\Services\AppointmentService::calendarPidOrNull($pid);
 } else {
     SessionWrapperFactory::getInstance()->destroyPortalSession();
     header('Location: ' . $landingpage . '&w');
@@ -48,11 +49,7 @@ $ignoreAuth_onsite_portal = true;
 global $ignoreAuth_onsite_portal;
 $srcdir = $globalsBag->getString('srcdir');
 require_once("../interface/globals.php");
-require_once("$srcdir/patient.inc.php");
-require_once("$srcdir/forms.inc.php");
 require_once("$srcdir/appointments.inc.php");
-
-use OpenEMR\Services\AppointmentService;
 
 // Things that might be passed by our opener.
 //
@@ -273,7 +270,7 @@ if ($form_action === "save") {
                             $_POST['form_category'],
                             $row['pc_multiple'],
                             $to_be_inserted,
-                            $pid,
+                            $calendarPid,
                             $_POST['form_title'],
                             $_POST['form_comments'],
                             $session->get('providerId'),
@@ -308,7 +305,7 @@ if ($form_action === "save") {
                         WHERE pc_aid = ? AND pc_multiple = ?",
                     [
                         $_POST['form_category'],
-                        $pid,
+                        $calendarPid,
                         $_POST['form_title'],
                         $_POST['form_comments'],
                         $session->get('providerId'),
@@ -347,7 +344,7 @@ if ($form_action === "save") {
                 [
                     $_POST['form_category'],
                     $prov,
-                    $pid,
+                    $calendarPid,
                     $_POST['form_title'],
                     $_POST['form_comments'],
                     $session->get('providerId'),
@@ -402,7 +399,7 @@ if ($form_action === "save") {
                         $_POST['form_category'],
                         $new_multiple_value,
                         $provider,
-                        $pid,
+                        $calendarPid,
                         $_POST['form_title'],
                         $_POST['form_comments'],
                         $session->get('providerId'),
@@ -435,7 +432,7 @@ if ($form_action === "save") {
                 [
                     $_POST['form_category'],
                     $form_provider_ae,
-                    $pid,
+                    $calendarPid,
                     $_POST['form_title'],
                     $_POST['form_comments'],
                     $session->get('providerId'),
@@ -448,7 +445,7 @@ if ($form_action === "save") {
                     $endtime,
                     ($_POST['form_allday'] ?? ''),
                     $_POST['form_apptstatus'],
-                    ($_POST['form_prefcat'] ?? null),
+                    ($_POST['form_prefcat'] ?? 0),
                     $locationspec,
                     $facility,
                 ]

@@ -37,10 +37,9 @@ class FhirExportJobService
      * @param $jobUuidString The unique identifier for the job in string format
      * @param $clientId The api client the job belongs to
      * @param $userId The user that created the job request
-     * @return ExportJob
      * @throws \InvalidArgumentException if the $jobId, $clientId, or $userId is invalid
      */
-    public function getJobForUuid($jobUuidString, $clientId, $userId)
+    public function getJobForUuid($jobUuidString, $clientId, $userId): ExportJob
     {
         $sql = "SELECT `id`, `uuid`, `start_time`, `resource_include_time`, `output_format`, `resources`, "
             . "`client_id`, `user_id`, `access_token_id`, `status`, `request_uri`, `output`, `errors` "
@@ -119,10 +118,9 @@ class FhirExportJobService
     /**
      * Given an export job, delete the job from the database
      * @param ExportJob $job The job to save
-     * @return ExportJob the saved job
      * @throws \RuntimeException if the job fails to save
      */
-    public function deleteJob(ExportJob $job)
+    public function deleteJob(ExportJob $job): bool
     {
         $sql = "DELETE FROM `export_job` WHERE `uuid` = ? AND `client_id` = ? AND `user_id` = ?";
         $params = [$job->getUuid(), $job->getClientId(), $job->getUserId()];

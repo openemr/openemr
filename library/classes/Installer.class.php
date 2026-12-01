@@ -12,15 +12,17 @@
  * @copyright Copyright (c) 2010 Andrew Moore <amoore@cpan.org>
  * @copyright Copyright (c) 2019 Ranganath Pathak <pathak@scrs1.org>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
- * @copyright Copyright (c) 2025 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @copyright Copyright (c) 2025-2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 use OpenEMR\BC\DatabaseConnectionFactory;
 use OpenEMR\BC\DatabaseConnectionOptions;
+use OpenEMR\Common\Command\RootCliGuard;
 use OpenEMR\Common\Crypto\KeyVersion;
 use OpenEMR\Common\Crypto\PasswordBasedCrypto;
 use OpenEMR\Common\Installer\InstallerInterface;
+use OpenEMR\Core\VersionFile;
 use OpenEMR\Gacl\GaclApi;
 use Psr\Log\LoggerInterface;
 
@@ -550,27 +552,15 @@ class Installer implements InstallerInterface
      */
     public function add_version_info(): bool
     {
-        include __DIR__ . "/../../version.php";
-        /**
-         * This annotation declares variables from the legacy include
-         * so PHPStan recognizes them.
-         *
-         * @var string $v_major
-         * @var string $v_minor
-         * @var string $v_patch
-         * @var string $v_realpatch
-         * @var string $v_tag
-         * @var string $v_database
-         * @var string $v_acl
-         */
+        $version = VersionFile::load(dirname(__DIR__, 2));
         $version_fields = array_map($this->escapeSql(...), [
-            'v_major' => $v_major,
-            'v_minor' => $v_minor,
-            'v_patch' => $v_patch,
-            'v_realpatch' => $v_realpatch,
-            'v_tag' => $v_tag,
-            'v_database' => $v_database,
-            'v_acl' => $v_acl
+            'v_major' => $version->major,
+            'v_minor' => $version->minor,
+            'v_patch' => $version->patch,
+            'v_realpatch' => $version->realpatch,
+            'v_tag' => $version->tag,
+            'v_database' => (string) $version->database,
+            'v_acl' => (string) $version->acl
         ]);
         $update_parts = array_map(fn($field): string => sprintf("%s = '%s'", $field, $version_fields[$field]), array_keys($version_fields));
 
@@ -743,7 +733,7 @@ class Installer implements InstallerInterface
      *
      * @return bool True if configuration written successfully, false otherwise
      */
-    public function write_configuration_file(): bool
+    public function write_configuration_file(bool $configured = true): bool
     {
         if (!$this->fileExists($GLOBALS['OE_SITE_DIR'])) {
             $this->create_site_directory();
@@ -763,15 +753,32 @@ class Installer implements InstallerInterface
 
         $it_died = 0;   //fmg: variable keeps running track of any errors
 
-        $this->writeToFile($fd, $string) or $it_died++;
-        $this->writeToFile($fd, "\$host\t= '$this->server';\n") or $it_died++;
-        $this->writeToFile($fd, "\$port\t= '$this->port';\n") or $it_died++;
-        $this->writeToFile($fd, "\$login\t= '$this->login';\n") or $it_died++;
-        $this->writeToFile($fd, "\$pass\t= '$this->pass';\n") or $it_died++;
-        $this->writeToFile($fd, "\$dbase\t= '$this->dbname';\n") or $it_died++;
+        // writeToFile returns int|false — bytes written, or false. The
+        // prior `writeToFile(...) or $it_died++` idiom only caught false
+        // (and empty-string writes); a short write (fwrite returning
+        // fewer bytes than requested, e.g. disk full mid-write) returned
+        // a truthy positive int and was silently accepted, leaving
+        // sqlconf.php truncated while quick_install reported success.
+        // Treat any return value shorter than strlen() as a failure.
+        $writeFull = fn(string $data): bool => $this->writeToFile($fd, $data) === strlen($data);
 
+        $writeFull($string) or $it_died++;
+        $writeFull("\$host\t= '$this->server';\n") or $it_died++;
+        $writeFull("\$port\t= '$this->port';\n") or $it_died++;
+        $writeFull("\$login\t= '$this->login';\n") or $it_died++;
+        $writeFull("\$pass\t= '$this->pass';\n") or $it_died++;
+        $writeFull("\$dbase\t= '$this->dbname';\n") or $it_died++;
+
+        // The $config marker tells the docker entrypoint (and setup.php
+        // web flow) whether install has fully committed. Callers writing
+        // credentials mid-install pass $configured=false — so Gacl and
+        // other helpers that read sqlconf.php can find connection
+        // details — then re-call with $configured=true after every
+        // seeding step has committed. See the two-phase write in
+        // quick_install() below.
+        $configMarker = $configured ? '1' : '0';
         $string = '
-$sqlconf = array();
+$sqlconf = [];
 global $sqlconf;
 $sqlconf["host"]= $host;
 $sqlconf["port"] = $port;
@@ -783,14 +790,14 @@ $sqlconf["dbase"] = $dbase;
 //////////////////////////
 //////////////////////////
 //////DO NOT TOUCH THIS///
-$config = 1; /////////////
+$config = ' . $configMarker . '; /////////////
 //////////////////////////
 //////////////////////////
 //////////////////////////
 ?>
 ';
 
-        $this->writeToFile($fd, $string) or $it_died++;
+        $writeFull($string) or $it_died++;
         $this->closeFile($fd) or $it_died++;
 
         //it's rather irresponsible to not report errors when writing this file.
@@ -918,14 +925,14 @@ $config = 1; /////////////
         // xl('Lists')
         $gacl->add_object_section('Patients', 'patients', 10, 0, 'ACO');
         // xl('Patients')
-        $gacl->add_object_section('Squads', 'squads', 10, 0, 'ACO');
-        // xl('Squads')
         $gacl->add_object_section('Sensitivities', 'sensitivities', 10, 0, 'ACO');
         // xl('Sensitivities')
         $gacl->add_object_section('Placeholder', 'placeholder', 10, 0, 'ACO');
         // xl('Placeholder')
         $gacl->add_object_section('Nation Notes', 'nationnotes', 10, 0, 'ACO');
         // xl('Nation Notes')
+        $gacl->add_object_section('CAMOS', 'camos', 10, 0, 'ACO');
+        // xl('CAMOS')
         $gacl->add_object_section('Patient Portal', 'patientportal', 10, 0, 'ACO');
         // xl('Patient Portal')
         $gacl->add_object_section('Menus', 'menus', 10, 0, 'ACO');
@@ -1072,6 +1079,10 @@ $config = 1; /////////////
         $gacl->add_object('nationnotes', 'Nation Notes Configure', 'nn_configure', 10, 0, 'ACO');
         // xl('Nation Notes Configure')
 
+        // Create ACO for CAMOS template curation.
+        $gacl->add_object('camos', 'CAMOS Template Curator', 'administer', 10, 0, 'ACO');
+        // xl('CAMOS Template Curator')
+
         // Create ACOs for Inventory.
         $gacl->add_object('inventory', 'Lots', 'lots', 10, 0, 'ACO');
         // xl('Lots')
@@ -1133,6 +1144,7 @@ $config = 1; /////////////
                 'patients' => ['appt', 'demo', 'med', 'trans', 'docs', 'notes', 'sign', 'reminder', 'alert', 'disclosure', 'rx', 'amendment', 'lab', 'docs_rm','pat_rep'],
                 'sensitivities' => ['normal', 'high'],
                 'nationnotes' => ['nn_configure'],
+                'camos' => ['administer'],
                 'patientportal' => ['portal'],
                 'menus' => ['modle'],
                 'groups' => ['gadd','gcalendar','glog','gdlog','gm']
@@ -1199,6 +1211,7 @@ $config = 1; /////////////
                 'patients' => ['appt', 'demo', 'med', 'trans', 'docs', 'notes', 'sign', 'reminder', 'alert',
                     'disclosure', 'rx', 'amendment', 'lab'],
                 'sensitivities' => ['normal', 'high'],
+                'camos' => ['administer'],
                 'groups' => ['gcalendar','glog']
             ],
             null,
@@ -1245,20 +1258,6 @@ $config = 1; /////////////
         // xl('Things that clinicians can read and enter but not modify')
         $gacl->add_acl(
             [
-                'patients' => ['med']
-            ],
-            null,
-            [$clin],
-            null,
-            null,
-            1,
-            1,
-            'write',
-            'Things that clinicians can read and modify'
-        );
-        // xl('Things that clinicians can read and modify')
-        $gacl->add_acl(
-            [
                 'placeholder' => ['filler']
             ],
             null,
@@ -1274,8 +1273,9 @@ $config = 1; /////////////
         $gacl->add_acl(
             [
                 'admin' => ['drugs'],
+                'camos' => ['administer'],
                 'encounters' => ['auth', 'coding', 'notes'],
-                'patients' => ['appt'],
+                'patients' => ['appt', 'med'],
                 'groups' => ['gcalendar', 'glog']
             ],
             null,
@@ -1420,6 +1420,7 @@ $config = 1; /////////////
                 'patients' => ['appt', 'demo', 'med', 'trans', 'docs', 'notes', 'sign', 'reminder', 'alert', 'disclosure', 'rx', 'amendment', 'lab', 'docs_rm','pat_rep'],
                 'sensitivities' => ['normal', 'high'],
                 'nationnotes' => ['nn_configure'],
+                'camos' => ['administer'],
                 'patientportal' => ['portal'],
                 'menus' => ['modle'],
                 'groups' => ['gadd','gcalendar','glog','gdlog','gm']
@@ -1449,6 +1450,18 @@ $config = 1; /////////////
      */
     public function quick_install(): bool
     {
+        // Refuse to run the installer as root from the CLI. The Installer
+        // does substantial filesystem writes (site directory copy, key
+        // material, generated config) and root-owned outputs would brick
+        // the web server later. CLI entry points are InstallerAuto.php
+        // (this repo) and auto_configure.php (openemr-devops); the web
+        // setup.php is also a caller but RootCliGuard short-circuits for
+        // non-CLI SAPI so web installs are unaffected. Skipped under
+        // PHPUnit so InstallerTest can construct/exercise the class.
+        if (!defined('PHPUNIT_COMPOSER_INSTALL')) {
+            RootCliGuard::assertNotRoot();
+        }
+
         // Validation of OpenEMR user settings
         //   (applicable if not cloning from another database)
         if (empty($this->clone_database)) {
@@ -1551,9 +1564,18 @@ $config = 1; /////////////
             return false;
         }
 
-        // Write the sql configuration file
-        $this->logger->debug('Writing configuration file');
-        if (! $this->write_configuration_file()) {
+        // Write the sql configuration file with $config = 0 (install
+        // not yet committed). install_gacl() instantiates GaclApi,
+        // whose constructor reads sqlconf.php to open its own DB
+        // connection, so the file must exist before the seeding block.
+        // When source_site_id is set the copied sqlconf.php from the
+        // source site already has $config = 1 baked in — this call
+        // overwrites that marker to 0 so a kubelet-killed restart
+        // doesn't see the source's "committed" state and skip install.
+        // A second call at the end of this method flips $config to 1
+        // once every seeding step has committed.
+        $this->logger->debug('Writing configuration file (uncommitted)');
+        if (! $this->write_configuration_file(configured: false)) {
             return false;
         }
 
@@ -1594,6 +1616,25 @@ $config = 1; /////////////
             if (! $this->on_care_coordination()) {
                 return false;
             }
+        }
+
+        // Second phase of the config-file write: flip $config to 1 to
+        // signal that install has fully committed. Every entrypoint
+        // reads this marker to decide whether auto_configure.php needs
+        // to run. A container killed between the uncommitted write above
+        // and this commit (e.g. a Kubernetes startup-probe timeout while
+        // quick_install is still executing) restarts with $config = 0;
+        // the entrypoint re-runs the install cleanly, and
+        // load_dumpfiles() drops+recreates every table rather than
+        // compounding on a half-seeded database. Previously sqlconf.php
+        // was written with $config = 1 right after load_dumpfiles(), so
+        // a crash between there and install_gacl() left the file
+        // advertising "configured" while gacl_groups_aro_map had no
+        // admin row — manifesting as a flaky AclMain::aclCheckCore()
+        // failure in Kubernetes CI.
+        $this->logger->debug('Committing configuration file ($config = 1)');
+        if (! $this->write_configuration_file(configured: true)) {
+            return false;
         }
 
         return true;

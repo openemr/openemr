@@ -44,7 +44,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
  * @param bool $err_only
  * @return string
  */
-function edih_csv_process_html($data_ar, $err_only = false)
+function edih_csv_process_html($data_ar, $err_only = false): string
 {
     //
     $str_html = '';
@@ -210,7 +210,7 @@ function edih_csv_process_html($data_ar, $err_only = false)
  *
  * @return string
  */
-function edih_list_denied_claims($filetype, $filename, $trace = '')
+function edih_list_denied_claims($filetype, $filename, $trace = ''): string
 {
     //
     $str_html = '';
@@ -220,7 +220,7 @@ function edih_list_denied_claims($filetype, $filename, $trace = '')
     if ($ft == 'f997') {
         $str_html = edih_997_error($filename);
         return $str_html;
-    } elseif (strpos('|f271|f277|f835', (string) $ft)) {
+    } elseif (strpos('|f271|f277|f835', $ft)) {
         $row_ar = csv_denied_by_file($ft, $filename, $trace);
     } else {
         $str_html .= "Invalid file type " . text($filetype) . " for denied claim search<br />";
@@ -288,7 +288,7 @@ function edih_list_denied_claims($filetype, $filename, $trace = '')
  *
  * @return string
  */
-function edih_claim_history($encounter)
+function edih_claim_history($encounter): string
 {
     //
     if ($encounter) {
@@ -569,7 +569,7 @@ function edih_csv_to_html($file_type, $csv_type, $period = '', $datestart = '', 
         $isok = false;
         $idx = 0;
         foreach ($csv_ar as $data) {
-            $isok = (strcmp((string) $data[$dtcol], $dts) >= 0) ? true : false;
+            $isok = strcmp((string) $data[$dtcol], $dts) >= 0;
             $isok = (strcmp((string) $data[$dtcol], $dte) > 0) ? false : $isok;
             //
             if ($isok) {
@@ -609,7 +609,7 @@ function edih_csv_to_html($file_type, $csv_type, $period = '', $datestart = '', 
     //
     // now create the body of the table
     //
-    $cls = (strpos('|f837|f270|f276|f278', (string) $tp)) ? 'sub' : 'rsp';
+    $cls = (strpos('|f837|f270|f276|f278', $tp)) ? 'sub' : 'rsp';
     //
     $idx = 0;
     if ($csv_type == 'file') {

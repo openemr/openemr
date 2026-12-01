@@ -121,7 +121,7 @@ class FhirValueSetRestController
     /**
      * Queries for FHIR ValueSet resources using various search parameters.
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
-     * @return FHIR bundle with query results, if found
+     * @return \Symfony\Component\HttpFoundation\Response FHIR bundle with query results, if found
      */
     #[OA\Get(
         path: '/fhir/ValueSet',
@@ -182,6 +182,10 @@ class FhirValueSetRestController
     public function getAll($searchParams, $puuidBind = null)
     {
         $processingResult = $this->fhirResourceService->getAll($searchParams, $puuidBind);
+        $searchError = RestControllerHelper::getFhirSearchErrorResponse($processingResult);
+        if ($searchError !== null) {
+            return $searchError;
+        }
         $bundleEntries = [];
         foreach ($processingResult->getData() as $searchResult) {
             $bundleEntry = [

@@ -20,6 +20,7 @@ socio
 # HL7/FHIR/EDI codes and terms
 denex
 denom
+iif
 inforce
 numer
 requestor
@@ -38,6 +39,7 @@ exten
 fo
 formend
 grp
+idel
 inout
 inpt
 insid
@@ -51,6 +53,7 @@ oce
 ot
 parm
 parms
+plantext
 provid
 provids
 ptd
@@ -112,6 +115,7 @@ cancelled
 # These require separate PRs with proper testing (see SPELLCHECK_BATCHES.md)
 cant
 collapsable
+deriver
 detatch
 durationm
 ect
@@ -120,3 +124,6 @@ hightlight
 occurance
 seperator
 vlaue
+
+# Upstream CMS QRDA III schematron typo (in shipped .sch, not our source)
+asssertions

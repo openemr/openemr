@@ -8,7 +8,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Ken Chapple <ken@mi-squared.com>
+ * @author    Stephen Waite <stephen.waite@cmsvt.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
+ * @copyright Copyright (c) 2026 Stephen Waite <stephen.waite@cmsvt.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -32,9 +34,17 @@ class X12RemoteTracker extends BaseService
 
     const TABLE_NAME = 'x12_remote_tracker';
 
+    /** The port an SFTP server listens on; used when a partner's SFTP Port is left empty. */
+    public const DEFAULT_SFTP_PORT = 22;
+
+    /**
+     * The SFTP settings a partner must have, with their labels. The port is not
+     * one of them: see sftpPort().
+     *
+     * @var array<string, string>
+     */
     protected static $x12_partner_field_keys = [
         'x12_sftp_host' => 'X12 SFTP Host',
-        'x12_sftp_port' => 'X12 SFTP Port',
         'x12_sftp_login' => 'X12 SFTP Login',
         'x12_sftp_pass' => 'X12 SFTP Password',
         'x12_sftp_remote_dir' => 'X12 SFTP Remote Dir',
@@ -58,6 +68,10 @@ class X12RemoteTracker extends BaseService
         $x12_remotes = $remoteTracker->fetchByStatus(self::STATUS_WAITING);
         $cryptoGen = ServiceContainer::getCrypto();
         foreach ($x12_remotes as $x12_remote) {
+            if (!is_array($x12_remote)) {
+                continue;
+            }
+
             // Make sure required parameters are filled in on the X12 partner form, otherwise, log a message
             if (false === $remoteTracker->validateSFTPCredentials($x12_remote)) {
                 // there was a problem, get messages, log them and continue
@@ -85,13 +99,34 @@ class X12RemoteTracker extends BaseService
                 continue;
             }
 
-            // Attempt to login
-            $sftp = new SFTP($x12_remote['x12_sftp_host'], $x12_remote['x12_sftp_port']);
+            // Attempt to login. See SftpConnector for why a thrown exception
+            // and a false return are handled differently.
+            $sftpHost = $x12_remote['x12_sftp_host'];
+            $sftpPort = $x12_remote['x12_sftp_port'];
+            $sftpLogin = $x12_remote['x12_sftp_login'];
             $decrypted_password = $cryptoGen->decryptFromDatabase(is_string($x12_remote['x12_sftp_pass']) ? $x12_remote['x12_sftp_pass'] : null);
-            if ($sftp->login($x12_remote['x12_sftp_login'], $decrypted_password) === false) {
+            $connector = new SftpConnector(logger: ServiceContainer::getLogger());
+            $sftp = $connector->connect(
+                is_string($sftpHost) ? $sftpHost : '',
+                // A port that is not a port number was reported above and never gets here.
+                self::sftpPort($sftpPort) ?? self::DEFAULT_SFTP_PORT,
+                is_string($sftpLogin) ? $sftpLogin : '',
+                $decrypted_password
+            );
+            if ($sftp === null || $connector->credentialsRejected()) {
+                if ($sftp === null) {
+                    $loginFailure = sprintf(
+                        'Could not connect to the SFTP host after %d attempts. See the server log for details.',
+                        $connector->getAttempts()
+                    );
+                    $loginDetails = [];
+                } else {
+                    $loginFailure = "Invalid Username or Password.";
+                    $loginDetails = $sftp->getSFTPErrors();
+                }
                 $x12_remote['status'] = self::STATUS_LOGIN_ERROR;
-                $x12_remote['messages'][] = "Invalid Username or Password.";
-                $x12_remote['messages'] = array_merge($x12_remote['messages'], $sftp->getSFTPErrors());
+                $x12_remote['messages'][] = $loginFailure;
+                $x12_remote['messages'] = array_merge($x12_remote['messages'], $loginDetails);
                 $remoteTracker->update($x12_remote);
                 continue;
             }
@@ -108,16 +143,8 @@ class X12RemoteTracker extends BaseService
             $x12_remote['status'] = self::STATUS_IN_PROGRESS;
             $remoteTracker->update($x12_remote);
 
-            // Upload the file
-            if (false === $sftp->put($x12_remote['x12_filename'], $claim_file_contents)) {
-                $x12_remote['status'] = self::STATUS_UPLOAD_ERRROR;
-                $x12_remote['messages'][] = "Could not upload file.";
-                $x12_remote['messages'] = array_merge($x12_remote['messages'], $sftp->getSFTPErrors());
-                $remoteTracker->update($x12_remote);
-            }
-
-            // Change status from waiting to in-progress
-            $x12_remote['status'] = self::STATUS_SUCCESS;
+            // Upload the file and record the outcome
+            $x12_remote = self::uploadClaimFile($sftp, $x12_remote, $claim_file_contents);
             $remoteTracker->update($x12_remote);
 
             // Disconnect from the remote server
@@ -125,28 +152,106 @@ class X12RemoteTracker extends BaseService
         }
     }
 
-    protected function validateSFTPCredentials($credentials)
+    /**
+     * Upload a claim file and return the tracker row with the outcome: success,
+     * or upload-error with the SFTP errors added to its messages.
+     *
+     * @param array<mixed> $x12_remote
+     * @return array<mixed>
+     */
+    public static function uploadClaimFile(SFTP $sftp, array $x12_remote, string $claim_file_contents): array
     {
-        $this->validationMessages = [];
-        $valid = true;
-        foreach (self::$x12_partner_field_keys as $key => $label) {
-            if (empty($credentials[$key])) {
-                $this->validationMessages[] = "`$label` is required";
-                $valid = false;
-            }
+        $filename = is_string($x12_remote['x12_filename'] ?? null) ? $x12_remote['x12_filename'] : '';
+        if (false === $sftp->put($filename, $claim_file_contents)) {
+            $messages = is_array($x12_remote['messages'] ?? null) ? $x12_remote['messages'] : [];
+            $messages[] = "Could not upload file.";
+            $x12_remote['status'] = self::STATUS_UPLOAD_ERRROR;
+            $x12_remote['messages'] = array_merge($messages, $sftp->getSFTPErrors());
+            return $x12_remote;
         }
-        return $valid;
+
+        $x12_remote['status'] = self::STATUS_SUCCESS;
+        return $x12_remote;
     }
 
-    public static function create($fields)
+    /**
+     * @param array<mixed> $credentials A tracker row joined to its x12_partners row
+     */
+    protected function validateSFTPCredentials(array $credentials): bool
     {
-        $fields['created_at'] = date('Y-m-d H:i:s');
-        $fields['updated_at'] = date('Y-m-d H:i:s');
+        $this->validationMessages = self::sftpSettingProblems($credentials);
+        return $this->validationMessages === [];
+    }
+
+    /**
+     * The port to connect to for a partner's SFTP Port setting: the setting
+     * when it is a port number, DEFAULT_SFTP_PORT when it is empty, and null
+     * when it is anything else.
+     */
+    public static function sftpPort(mixed $setting): ?int
+    {
+        if ($setting === null) {
+            return self::DEFAULT_SFTP_PORT;
+        }
+        if (is_int($setting)) {
+            $setting = (string) $setting;
+        }
+        if (!is_string($setting)) {
+            return null;
+        }
+        $setting = trim($setting);
+        if ($setting === '') {
+            return self::DEFAULT_SFTP_PORT;
+        }
+        if (!ctype_digit($setting)) {
+            return null;
+        }
+        // Leading zeros do not change the number: "000022" is port 22.
+        $digits = ltrim($setting, '0');
+        if ($digits === '' || strlen($digits) > 5) {
+            return null;
+        }
+        $port = (int) $digits;
+        return $port <= 65535 ? $port : null;
+    }
+
+    /**
+     * What keeps a claim file from being sent with a partner's SFTP settings,
+     * as messages for the tracker row; none when the settings are usable.
+     *
+     * @param array<mixed> $partner An x12_partners row (the x12_sftp_* columns)
+     * @return list<string>
+     */
+    public static function sftpSettingProblems(array $partner): array
+    {
+        $problems = [];
+        foreach (self::$x12_partner_field_keys as $key => $label) {
+            if (empty($partner[$key])) {
+                $problems[] = "`$label` is required";
+            }
+        }
+        if (self::sftpPort($partner['x12_sftp_port'] ?? null) === null) {
+            $problems[] = '`X12 SFTP Port` must be a port number (1 to 65535), or empty for port ' . self::DEFAULT_SFTP_PORT;
+        }
+        return $problems;
+    }
+
+    /**
+     * @param array<mixed> $fields
+     */
+    public static function create(array $fields)
+    {
+        $now = self::formatTimestamp(time());
+        $fields['created_at'] = $now;
+        $fields['updated_at'] = $now;
         $remoteTracker = new X12RemoteTracker();
         return $remoteTracker->insert($fields);
     }
 
-    public function insert($fields)
+    /**
+     * @param array<mixed> $fields
+     */
+    public function insert(array $fields)
     {
         $setQueryPart = $this->buildInsertColumns($this->onlyRealFields($fields));
         $sql = " INSERT INTO x12_remote_tracker SET ";
@@ -160,12 +265,15 @@ class X12RemoteTracker extends BaseService
         return $results;
     }
 
-    public function update($fields)
+    /**
+     * @param array<mixed> $fields
+     */
+    public function update(array $fields)
     {
         if (is_array($fields['messages'])) {
             $fields['messages'] = json_encode($fields['messages']);
         }
-        $fields['updated_at'] = date('Y-m-d h:i:s');
+        $fields['updated_at'] = self::formatTimestamp(time());
         $query = $this->buildUpdateColumns($this->onlyRealFields($fields));
         $sql = "UPDATE x12_remote_tracker SET ";
         $sql .= $query['set'];
@@ -175,7 +283,19 @@ class X12RemoteTracker extends BaseService
         return $results;
     }
 
-    protected function onlyRealFields($passed_in)
+    /**
+     * Format a Unix timestamp for the created_at and updated_at columns, on a 24-hour clock.
+     */
+    private static function formatTimestamp(int $timestamp): string
+    {
+        return date('Y-m-d H:i:s', $timestamp);
+    }
+
+    /**
+     * @param array<mixed> $passed_in
+     * @return array<mixed>
+     */
+    protected function onlyRealFields(array $passed_in): array
     {
         $realFields = [];
         foreach ($passed_in as $key => $value) {

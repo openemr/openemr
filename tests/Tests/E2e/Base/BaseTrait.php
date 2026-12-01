@@ -17,28 +17,43 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\E2e\Base;
 
 use Facebook\WebDriver\Exception\Internal\UnexpectedResponseException;
+use Facebook\WebDriver\Exception\NoAlertOpenException;
+use Facebook\WebDriver\Exception\NoSuchAlertException;
 use Facebook\WebDriver\Exception\StaleElementReferenceException;
 use Facebook\WebDriver\Exception\TimeoutException;
 use Facebook\WebDriver\Exception\UnexpectedAlertOpenException;
+use Facebook\WebDriver\Exception\WebDriverException;
 use Facebook\WebDriver\Remote\DesiredCapabilities;
+use Facebook\WebDriver\Remote\RemoteWebDriver;
 use Facebook\WebDriver\WebDriverBy;
+use Facebook\WebDriver\WebDriverElement;
 use Facebook\WebDriver\WebDriverExpectedCondition;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Tests\E2e\Xpaths\XpathsConstants;
+use RuntimeException;
 use Symfony\Component\Panther\Client;
+use Symfony\Component\Panther\DomCrawler\Crawler;
 
 trait BaseTrait
 {
     private Client $client;
+    /**
+     * Panther refreshCrawler() output cached between assertions. Shared via
+     * the trait so test classes don't have to redeclare the holder — a
+     * class-level $crawler without a type annotation was the main source of
+     * missingType.property baseline entries picked up by every E2e class.
+     */
+    private ?Crawler $crawler = null;
 
     private function base(): void
     {
-        $useGrid = getenv("SELENIUM_USE_GRID", true) ?? "false";
+        $useGrid = getenv("SELENIUM_USE_GRID", true) ?: "false";
 
         if ($useGrid === "true") {
             // Use Selenium Grid (consistent testing environment with goal of stability)
-            $seleniumHost = getenv("SELENIUM_HOST", true) ?? "selenium";
+            $seleniumHost = getenv("SELENIUM_HOST", true) ?: "selenium";
             $e2eBaseUrl = getenv("SELENIUM_BASE_URL", true) ?: "http://openemr";
-            $forceHeadless = getenv("SELENIUM_FORCE_HEADLESS", true) ?? "false";
+            $forceHeadless = getenv("SELENIUM_FORCE_HEADLESS", true) ?: "false";
             // Implicit wait must be 0 when using explicit waits (waitFor,
             // waitForVisibility, wait()->until()). A non-zero implicit wait
             // causes each findElement() call inside an explicit wait condition
@@ -66,7 +81,13 @@ trait BaseTrait
                 'args' => $chromeArgs
             ]);
 
-            $capabilities->setCapability('unhandledPromptBehavior', 'accept');
+            // Note on unhandledPromptBehavior: added defensively
+            // 2025-07-05 in #8555 during the Selenium-grid transition,
+            // never observed catching an actual alert on the source-
+            // side E2e suite. Acceptance side yanked its two copies
+            // (#13358 grid + #13364 local) after proving the CDP
+            // muzzle installed below is what actually handles the
+            // alerts we encounter. Yanked here for the same reason.
             $capabilities->setCapability('pageLoadStrategy', 'normal');
 
             $seleniumUrl = "http://$seleniumHost:4444/wd/hub";
@@ -79,6 +100,79 @@ trait BaseTrait
             $this->client = static::createPantherClient(['external_base_uri' => "http://localhost"]);
             $this->client->manage()->window()->maximize();
         }
+
+        $this->muzzleBrowserPrompts();
+    }
+
+    /**
+     * Install a browser-prompt muzzle via CDP for the rest of this
+     * WebDriver session. Overrides window.alert / .confirm / .prompt
+     * with recording stubs (alert returns undefined; confirm returns
+     * true; prompt returns "") on every subsequent page navigation,
+     * using ChromeDriver's `Page.addScriptToEvaluateOnNewDocument`
+     * (runs before any page JS). Each stub pushes the message it
+     * swallowed onto `window.__e2eMuzzledPrompts` on the window that
+     * received the call, so diagnostics can read back what the page
+     * tried to say (see UserAddTrait::gatherModalDiagnostics).
+     *
+     * Motivation: the Medical Record Dashboard fires a native
+     * browser alert from `library/clinical_rules.php` via
+     * `<img src="empty.gif" onload="alert(...)">` when the widget
+     * computes New Due Clinical Reminders for a newly-created
+     * patient. On slow runners the alert races test-side waits and
+     * blocks the WebDriver session with UnexpectedAlertOpenException,
+     * producing false-positive failures despite the underlying flow
+     * being fine. Muzzling `window.alert` at the source removes the
+     * popup entirely so there is no popup for the driver to race
+     * on. Same mechanism the acceptance suite adopted 2026-08-02 in
+     * #13358 after multiple wait-based / capability-based
+     * mitigations failed to zero out the flake class.
+     *
+     * Idempotent — CDP happily accepts the same script being
+     * registered multiple times; the stubs just get installed
+     * repeatedly. Cheap.
+     *
+     * Alert-dismissal call sites in this file (goToMainMenuLink
+     * $acceptAlert branch, UnexpectedAlertOpenException catch in
+     * the retry loop, PatientAddTrait's alertIsPresent wait) become
+     * redundant on the happy path but remain as belt-and-suspenders
+     * for any residual alert emitter the muzzle doesn't cover.
+     */
+    private function muzzleBrowserPrompts(): void
+    {
+        $script = <<<'JS_WRAP'
+            window.__e2eMuzzledPrompts = [];
+            window.alert = function (message) {
+                window.__e2eMuzzledPrompts.push({type: 'alert', message: String(message)});
+            };
+            window.confirm = function (message) {
+                window.__e2eMuzzledPrompts.push({type: 'confirm', message: String(message)});
+                return true;
+            };
+            window.prompt = function (message) {
+                window.__e2eMuzzledPrompts.push({type: 'prompt', message: String(message)});
+                return '';
+            };
+            JS_WRAP;
+        // Panther's Client::getWebDriver() returns the WebDriver
+        // interface; the CDP escape hatch lives on RemoteWebDriver
+        // (the concrete class both driver paths actually return).
+        // Narrow explicitly so phpstan sees the method.
+        $webDriver = $this->client->getWebDriver();
+        if (!$webDriver instanceof RemoteWebDriver) {
+            throw new RuntimeException(sprintf(
+                'muzzleBrowserPrompts requires a RemoteWebDriver instance for CDP execute; got %s',
+                $webDriver::class,
+            ));
+        }
+        $webDriver->executeCustomCommand(
+            '/session/:sessionId/goog/cdp/execute',
+            'POST',
+            [
+                'cmd' => 'Page.addScriptToEvaluateOnNewDocument',
+                'params' => ['source' => $script],
+            ],
+        );
     }
 
     /**
@@ -96,9 +190,11 @@ trait BaseTrait
     private function waitForAppReady(int $timeout = 30): bool
     {
         try {
-            $this->client->wait($timeout)->until(fn($driver) => $driver->executeScript(
-                'return document.getElementById("mainMenu")?.children.length > 0'
-            ));
+            $this->client->wait($timeout)->until(
+                fn(RemoteWebDriver $driver): bool => (bool) $driver->executeScript(
+                    'return document.getElementById("mainMenu")?.children.length > 0'
+                )
+            );
             // Log state on success to verify hypothesis that koAvailable
             // is always true when the menu renders successfully
             $state = $this->client->executeScript(<<<'JS_WRAP'
@@ -107,7 +203,7 @@ trait BaseTrait
                     mainMenuChildren: document.getElementById('mainMenu')?.children.length ?? 0
                 });
             JS_WRAP);
-            fwrite(STDERR, "[E2E] waitForAppReady succeeded: {$state}\n");
+            fwrite(STDERR, "[E2E] waitForAppReady succeeded: " . (is_string($state) ? $state : '(non-string state)') . "\n");
             return true;
         } catch (TimeoutException) {
             return false;
@@ -123,7 +219,7 @@ trait BaseTrait
     private function createAppReadyTimeoutException(): TimeoutException
     {
         try {
-            $diagnostics = (string) $this->client->executeScript(<<<'JS_WRAP'
+            $raw = $this->client->executeScript(<<<'JS_WRAP'
                 return JSON.stringify({
                     url: location.href,
                     readyState: document.readyState,
@@ -134,7 +230,11 @@ trait BaseTrait
                     bodyLength: document.body?.innerHTML?.length ?? 0
                 });
             JS_WRAP);
-        } catch (\Throwable) {
+            $diagnostics = is_string($raw) ? $raw : '(non-string diagnostics)';
+        } catch (WebDriverException) {
+            // executeScript may fail on a stale session; narrower than
+            // catching Throwable so Error-tier programmer-bug failures
+            // here are not swallowed silently.
             $diagnostics = 'unable to gather diagnostics (executeScript failed)';
         }
         return new TimeoutException(
@@ -183,8 +283,8 @@ trait BaseTrait
                 // Accept it and retry (the page may reload after accepting).
                 try {
                     $this->client->getWebDriver()->switchTo()->alert()->accept();
-                } catch (\Throwable) {
-                    // Alert already dismissed
+                } catch (NoAlertOpenException | NoSuchAlertException) {
+                    // Alert already dismissed (Error-tier failures propagate).
                 }
                 $lastException = $e;
                 if ($attempt < $maxRetries) {
@@ -245,12 +345,7 @@ trait BaseTrait
             // Panther's refreshCrawler/filterXPath/click, which can fail
             // with stale DOM references if the page updates between the
             // crawler snapshot and the click
-            $element = $this->client->wait(30)->until(
-                WebDriverExpectedCondition::elementToBeClickable(
-                    WebDriverBy::xpath($menuLink)
-                )
-            );
-            $element->click();
+            $this->waitForClickable($menuLink, 30)->click();
             $counter++;
         }
 
@@ -261,11 +356,13 @@ trait BaseTrait
             // after clicking to prevent the alert from blocking subsequent
             // WebDriver operations.
             try {
-                $this->client->wait(2)->until(function ($driver) {
+                $this->client->wait(2)->until(function (RemoteWebDriver $driver): bool {
                     try {
                         $driver->switchTo()->alert()->accept();
                         return true;
-                    } catch (\Throwable) {
+                    } catch (NoAlertOpenException | NoSuchAlertException) {
+                        // No alert present on this poll (Error-tier
+                        // failures propagate).
                         return false;
                     }
                 });
@@ -279,52 +376,60 @@ trait BaseTrait
     {
         $menuLink = XpathsConstants::USER_MENU_ICON;
         $menuLink2 = '//ul[@id="userdropdown"]//i[contains(@class, "' . $menuTreeIcon . '")]';
-        $element = $this->client->wait(10)->until(
+        $this->waitForClickable($menuLink, 10)->click();
+        $this->waitForClickable($menuLink2, 10)->click();
+    }
+
+    /**
+     * Wait for the element matching the xpath to become clickable and return
+     * it as a WebDriverElement. Factored out so the mixed-return narrowing
+     * from WebDriverWait::until() lives in one place; typing it here keeps
+     * every caller's phpstan.ignore for method.nonObject off.
+     */
+    private function waitForClickable(string $xpath, int $timeoutSeconds): WebDriverElement
+    {
+        $element = $this->client->wait($timeoutSeconds)->until(
             WebDriverExpectedCondition::elementToBeClickable(
-                WebDriverBy::xpath($menuLink)
+                WebDriverBy::xpath($xpath)
             )
         );
-        $element->click();
-        $element2 = $this->client->wait(10)->until(
-            WebDriverExpectedCondition::elementToBeClickable(
-                WebDriverBy::xpath($menuLink2)
-            )
-        );
-        $element2->click();
+        if (!$element instanceof WebDriverElement) {
+            throw new RuntimeException("waitForClickable did not resolve to a WebDriverElement for xpath: $xpath");
+        }
+        return $element;
     }
 
     private function isUserExist(string $username): bool
     {
-        $usernameDatabase = sqlQuery("SELECT `username` FROM `users` WHERE `username` = ?", [$username]);
-        if (($usernameDatabase['username'] ?? '') == $username) {
-            return true;
-        } else {
-            return false;
-        }
+        $usernameDatabase = QueryUtils::querySingleRow(
+            "SELECT `username` FROM `users` WHERE `username` = ?",
+            [$username]
+        );
+        return ($usernameDatabase['username'] ?? '') == $username;
     }
 
     private function isPatientExist(string $firstname, string $lastname, string $dob, string $sex): bool
     {
-        $patientDatabase = sqlQuery("SELECT `fname` FROM `patient_data` WHERE `fname` = ? AND `lname` = ? AND `DOB` = ? AND `sex` = ?", [$firstname, $lastname, $dob, $sex]);
-        if (!empty($patientDatabase['fname']) && ($patientDatabase['fname'] == $firstname)) {
-            return true;
-        } else {
-            return false;
-        }
+        $patientDatabase = QueryUtils::querySingleRow(
+            "SELECT `fname` FROM `patient_data` WHERE `fname` = ? AND `lname` = ? AND `DOB` = ? AND `sex` = ?",
+            [$firstname, $lastname, $dob, $sex]
+        );
+        $fname = $patientDatabase['fname'] ?? null;
+        return is_string($fname) && $fname !== '' && $fname === $firstname;
     }
 
     private function isEncounterExist(string $firstname, string $lastname, string $dob, string $sex): bool
     {
-        $patientDatabase = sqlQuery("SELECT `patient_data`.`fname`
-                                     FROM `patient_data`
-                                     INNER JOIN `form_encounter`
-                                     ON `patient_data`.`pid` = `form_encounter`.`pid`
-                                     WHERE `patient_data`.`fname` = ? AND `patient_data`.`lname` = ? AND `patient_data`.`DOB` = ? AND `patient_data`.`sex` = ?", [$firstname, $lastname, $dob, $sex]);
-        if (!empty($patientDatabase['fname']) && ($patientDatabase['fname'] == $firstname)) {
-            return true;
-        } else {
-            return false;
-        }
+        $patientDatabase = QueryUtils::querySingleRow(
+            "SELECT `patient_data`.`fname`
+             FROM `patient_data`
+             INNER JOIN `form_encounter`
+             ON `patient_data`.`pid` = `form_encounter`.`pid`
+             WHERE `patient_data`.`fname` = ? AND `patient_data`.`lname` = ? AND `patient_data`.`DOB` = ? AND `patient_data`.`sex` = ?",
+            [$firstname, $lastname, $dob, $sex]
+        );
+        $fname = $patientDatabase['fname'] ?? null;
+        return is_string($fname) && $fname !== '' && $fname === $firstname;
     }
 
     private function logOut(): void

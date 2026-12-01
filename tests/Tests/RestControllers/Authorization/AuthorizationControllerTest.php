@@ -1,5 +1,17 @@
 <?php
 
+/**
+ * AuthorizationController tests.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
+ * @copyright Copyright (c) 2025 Discover and Change, Inc. <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Tests\RestControllers\Authorization;
 
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
@@ -62,11 +74,12 @@ class AuthorizationControllerTest extends TestCase
         ], $globalValues);
         $globalsBag = new OEGlobalsBag($globalParams);
         $kernel = $this->createMock(OEHttpKernel::class);
-        $kernel->method("getEventDispatcher")
-            ->willReturn(new EventDispatcher());
-        $kernel->method("getGlobalsBag")->willReturn($globalsBag);
-        $authorizationController = new AuthorizationController($session, $kernel);
-        $authorizationController->setSystemLogger($this->createMock(LoggerInterface::class));
+        $kernel->method("getEventDispatcher")->willReturn(new EventDispatcher());
+        $kernel->method("getGlobalsBag")->willReturn($globalsBag);$authorizationController = new AuthorizationController(
+        session: $session,
+        kernel: $kernel,
+        logger: $this->createMock(LoggerInterface::class)
+        );
         return $authorizationController;
     }
     public function testOauthAuthorizationFlowMissingResponseType(): void

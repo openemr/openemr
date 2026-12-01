@@ -35,19 +35,19 @@ jobs:
         - '8.5'
     steps:
     - name: Checkout
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
 
     - name: Mint App token
       id: app-token
-      uses: actions/create-github-app-token@v3
+      uses: ./.github/actions/generate-app-token
       with:
-        app-id: ${{ secrets.RELEASE_APP_ID }}
+        client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
         private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
         # Scope the installation token to this repo plus the dispatch
         # targets, otherwise repository_dispatch to the consumer repos
         # returns 403 "Resource not accessible by integration".
         owner: ${{ github.repository_owner }}
-        repositories: openemr,openemr-devops,website-openemr
+        repositories: openemr,openemr-devops,website-openemr,demo_farm_openemr
 
     - name: Setup PHP and Composer
       uses: ./.github/actions/setup-php-composer
@@ -123,6 +123,32 @@ jobs:
         fi
         echo "OK: opened and closed draft PR #${pr_number}"
 
+    - name: Probe statuses:write (post commit status on throwaway commit)
+      env:
+        GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        REPO: ${{ github.repository }}
+        BRANCH: ${{ steps.probe-contents.outputs.branch }}
+        RUN_ID: ${{ github.run_id }}
+      # ship-release.yml writes a `release/ship-approved` commit status
+      # on each PR head before merging (so branch-protection can require
+      # it later). If the release App installation doesn't have
+      # statuses:write, ship-release fails at gh-app-token mint time with
+      # a generic "permissions not granted" error and no clue which scope
+      # is missing. Probe it explicitly here so the gap fails loud with
+      # the scope name. Discovered 2026-07-22 when Phase 5.5's
+      # ship-release dry-run tripped on this exact gap after every other
+      # probe in this workflow had passed.
+      run: |
+        sha=$(gh api "repos/${REPO}/git/ref/heads/${BRANCH}" --jq '.object.sha')
+        if ! gh api -X POST "repos/${REPO}/statuses/${sha}" \
+          -f 'state=success' \
+          -f "context=release-permissions-check/${RUN_ID}" \
+          -f 'description=Permissions probe — safe to ignore.' >/dev/null; then
+          echo "FAIL: statuses:write missing (cannot post commit status)" >&2
+          exit 1
+        fi
+        echo "OK: posted throwaway commit status on ${sha}"
+
     - name: Probe annotated tag creation
       id: probe-tag
       env:
@@ -154,7 +180,7 @@ jobs:
         php tools/release/bin/dispatch.php \
           --probe \
           --event=release-permissions-probe \
-          --target-repos=openemr/openemr-devops,openemr/website-openemr \
+          --target-repos=openemr/openemr-devops,openemr/website-openemr,openemr/demo_farm_openemr \
           --sha='${{ github.sha }}' \
           --actor=openemr-release-bot
         echo "OK: dispatched release-permissions-probe to consumer repos"

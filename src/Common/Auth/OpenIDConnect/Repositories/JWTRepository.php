@@ -20,9 +20,8 @@ class JWTRepository
      * for that jti.  If an expiration is provided it will return only jti records that are have not expired within the given time frame.
      * @param $jti string
      * @param int|null $expiration Unix timestamp (seconds since epoch) below which records are considered expired.
-     * @return array
      */
-    public function getJwtGrantHistoryForJTI($jti, $expiration = null)
+    public function getJwtGrantHistoryForJTI($jti, $expiration = null): array
     {
         $sql = "select * FROM jwt_grant_history WHERE jti = ?";
         $params = [$jti];

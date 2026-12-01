@@ -30,8 +30,14 @@
 
 require_once("../../interface/globals.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+
+if (!AclMain::aclCheckCore('nationnotes', 'nn_configure')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for nationnotes/nn_configure: Nation Notes context config", xl("Nation Notes"));
+}
 
 if (trim($_POST['contextname'] ?? '') != '' && $_POST['action'] == 'add') {
     $res = sqlStatement("SELECT * FROM customlists WHERE cl_list_type=2 AND cl_deleted=0 AND cl_list_item_long=?", [$_POST['contextname']]);
@@ -98,7 +104,7 @@ if (trim($_POST['contextname'] ?? '') != '' && $_POST['action'] == 'add') {
                     document.designation_managment.submit();
                 }
                 else{
-                    alert(<?php echo js_escape(xl("Context name can't be empty"));?>);
+                    alert(<?php echo xlj("Context name can't be empty"); ?>);
                 }
             }
             function deleteme(id){
@@ -107,10 +113,10 @@ if (trim($_POST['contextname'] ?? '') != '' && $_POST['action'] == 'add') {
                 CheckContextLive(id);
                 stat = document.getElementById('stat').value;
                 if(stat==1){
-                    msg = <?php echo js_escape(xl('This context contains categories, which will be deleted. Do you still want to continue?'));?>;
+                    msg = <?php echo xlj('This context contains categories, which will be deleted. Do you still want to continue?'); ?>;
                 }
                 else{
-                    msg = <?php echo js_escape(xl('Do you want to delete this?'));?>;
+                    msg = <?php echo xlj('Do you want to delete this?'); ?>;
                 }
                 if(confirm(msg)){
                 document.getElementById('action').value='delete';
@@ -133,7 +139,7 @@ if (trim($_POST['contextname'] ?? '') != '' && $_POST['action'] == 'add') {
                 document.designation_managment.submit();
                 }
                 else{
-                   alert(<?php echo js_escape(xl("Context name can't be empty"));?>);
+                   alert(<?php echo xlj("Context name can't be empty"); ?>);
                 }
             }
             function CheckContextLive(id){

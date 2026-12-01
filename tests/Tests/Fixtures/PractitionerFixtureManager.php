@@ -74,9 +74,9 @@ class PractitionerFixtureManager
     }
 
     /**
-     * @return the next available practitioner id/identifier.
+     * @return int the next available practitioner id/identifier.
      */
-    private function getNextId()
+    private function getNextId(): int
     {
         $idQuery = "SELECT IFNULL(MAX(id), 0) + 1 FROM users";
         $idResult = sqlQueryNoLog($idQuery);
@@ -89,9 +89,9 @@ class PractitionerFixtureManager
      *
      * @param $tableName The target OpenEMR DB table name.
      * @param $fixtures Array of fixture objects to install.
-     * @return the number of fixtures installed.
+     * @return int the number of fixtures installed.
      */
-    private function installFixtures($tableName, $fixtures)
+    private function installFixtures($tableName, $fixtures): int
     {
         $insertCount = 0;
         $sqlInsert = "INSERT INTO " . escape_table_name($tableName) . " SET ";
@@ -164,7 +164,7 @@ class PractitionerFixtureManager
     /**
      * Installs Practitioner Fixtures into the OpenEMR DB.
      */
-    public function installPractitionerFixtures()
+    public function installPractitionerFixtures(): int
     {
         return $this->installFixtures("users", $this->getPractitionerFixtures());
     }
@@ -172,9 +172,9 @@ class PractitionerFixtureManager
     /**
      * Installs a single Practitioner Fixtures into the OpenEMR DB.
      * @param $practitionerFixture - The fixture to install.
-     * @return count of records inserted.
+     * @return int the number of records inserted.
      */
-    public function installSinglePractitionerFixture($practitionerFixture)
+    public function installSinglePractitionerFixture($practitionerFixture): int
     {
         return $this->installFixtures("users", [$practitionerFixture]);
     }
@@ -200,9 +200,9 @@ class PractitionerFixtureManager
 
     /**
      * Returns an unregistered/unlogged UUID for use in testing fixtures
-     * @return uuid4 string value
+     * @return string a uuid4 string value
      */
-    public function getUnregisteredUuid()
+    public function getUnregisteredUuid(): string
     {
         $uuid4 = Uuid::uuid4();
         return $uuid4->toString();

@@ -50,6 +50,7 @@ use OpenEMR\Services\UserService;
 use OpenEMR\Validators\ProcessingResult;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Twig\Environment;
 
 class TeleconferenceRoomController
@@ -65,6 +66,12 @@ class TeleconferenceRoomController
     const REGISTRATION_CHECK_REQUIRES_ENROLLMENT_CODE = 402;
 
     const LAUNCH_PATIENT_SESSION = 'launch_patient_session';
+
+    /**
+     * The settings script is loaded by a script tag, which cannot send headers, and it is
+     * what hands the token to the page, so it is the one provider action that runs without it.
+     */
+    private const PROVIDER_ACTIONS_WITHOUT_TOKEN = ['get_telehealth_settings'];
 
     /**
      * @var EncounterService
@@ -124,6 +131,21 @@ class TeleconferenceRoomController
     public function dispatch($action, $queryVars)
     {
         $this->logger->debug("TeleconferenceRoomController->dispatch()", ['action' => $action, 'queryVars' => $queryVars, 'isPatient' => $this->isPatient]);
+
+        if (
+            !$this->isPatient
+            && !self::providerRequestTokenAllows(
+                SessionWrapperFactory::getInstance()->getActiveSession(),
+                $action,
+                is_array($queryVars) ? ($queryVars['csrf_token'] ?? null) : null
+            )
+        ) {
+            $this->logger->error(self::class . '->dispatch() request token missing or invalid', ['action' => $action]);
+            http_response_code(401);
+            header("Content-type: application/json");
+            echo json_encode(['success' => false, 'error' => xlt("Access Denied")]);
+            return;
+        }
 
         // TODO: @adunsulag need to look at each individual action and make sure we are following access permissions here...
         match ($action) {
@@ -352,6 +374,17 @@ class TeleconferenceRoomController
         }
     }
 
+    public static function providerRequestTokenAllows(SessionInterface $session, mixed $action, mixed $token): bool
+    {
+        if (in_array($action, self::PROVIDER_ACTIONS_WITHOUT_TOKEN, true)) {
+            return true;
+        }
+        if (!is_string($token) || $token === '') {
+            return false;
+        }
+        return CsrfUtils::verifyCsrfToken($token, $session, 'api');
+    }
+
     public function handleInvalidAction($action)
     {
         $this->logger->error(self::class . '->dispatch() invalid action found', ['action' => $action]);
@@ -546,7 +579,10 @@ class TeleconferenceRoomController
         $uname = $patientData['fname'] . $patientData['id'];
         $login_uname = $patientAccessService->getUniqueTrustedUsernameForPid($pid);
         $login_uname ??= $uname;
-        $result = $patientAccessService->saveCredentials($pid, $pwd, $uname, $login_uname);
+        $forcedResetDisable = PatientAccessOnsiteService::forcedResetDisableForPolicy(
+            OEGlobalsBag::getInstance()->getString('portal_force_credential_reset', '0')
+        );
+        $result = $patientAccessService->saveCredentials($pid, $pwd, $uname, $login_uname, $forcedResetDisable);
 
         // TODO: @adunsulag we need to handle if the email credentials don't send, or if we want to bundle all of this
         // into a single email
@@ -882,7 +918,7 @@ class TeleconferenceRoomController
      * @param $userId
      * @return bool
      */
-    public function shouldChangeProvider($appt, $userId)
+    public function shouldChangeProvider($appt, $userId): bool
     {
         if ($appt['pc_aid'] != $userId) {
             return true;
@@ -1088,11 +1124,10 @@ class TeleconferenceRoomController
 
     /**
      * @param $queryVars
-     * @return mixed
      * @throws AccessDeniedException
      * @throws TelehealthProvisioningServiceRequestException
      */
-    public function renderWaitingRoom($queryVars)
+    public function renderWaitingRoom($queryVars): string
     {
         if ($this->isPatient) {
             $this->initalizeAppointmentForTelehealth($queryVars['eid']);
@@ -1202,11 +1237,10 @@ class TeleconferenceRoomController
 
     /**
      * @param $queryVars
-     * @return mixed
      * @throws AccessDeniedException
      * @throws TelehealthProvisioningServiceRequestException
      */
-    public function renderConferenceRoom($queryVars)
+    public function renderConferenceRoom($queryVars): string
     {
         $data = $this->isPatient ? $this->getPatientSettings($queryVars) : $this->getProviderSettings($queryVars);
 //        $apptRepo = new AppointmentService();
@@ -1241,11 +1275,10 @@ class TeleconferenceRoomController
 
     /**
      * @param $queryVars
-     * @return array
      * @throws AccessDeniedException
      * @throws TelehealthProvisioningServiceRequestException
      */
-    private function getProviderSettings($queryVars)
+    private function getProviderSettings($queryVars): array
     {
         $pid = $queryVars['pid'];
         if (empty($pid)) {
@@ -1326,10 +1359,9 @@ class TeleconferenceRoomController
 
     /**
      * @param $queryVars
-     * @return array
      * @throws TelehealthProvisioningServiceRequestException
      */
-    private function getPatientSettings($queryVars)
+    private function getPatientSettings($queryVars): array
     {
         $pid = $queryVars['pid'];
         if (empty($pid)) {
@@ -1401,7 +1433,7 @@ class TeleconferenceRoomController
      * @param $session
      * @return bool
      */
-    private function isPatientPidAuthorizedForSession($pid, $session)
+    private function isPatientPidAuthorizedForSession($pid, $session): bool
     {
         $convertedPid = intval($pid);
         $related_session_pid = intval($session['pid_related'] ?? 0);
@@ -1447,7 +1479,7 @@ class TeleconferenceRoomController
      * @param $password
      * @return string
      */
-    private function getApiKeyForPassword($password)
+    private function getApiKeyForPassword($password): string
     {
         $decrypted = $this->telehealthUserRepo->decryptPassword($password);
         return TelehealthAuthUtils::getFormattedPassword($decrypted);

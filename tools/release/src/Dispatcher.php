@@ -7,8 +7,8 @@
  *
  * @package   OpenEMR
  * @link      http://www.open-emr.org
- * @author    Michael A. Smith <michael@opencoreemr.com>
- * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -21,6 +21,13 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 final readonly class Dispatcher
 {
+    /** @var list<string> Default consumer repos when --target-repos is not supplied. */
+    public const DEFAULT_TARGET_REPOS = [
+        'openemr/openemr-devops',
+        'openemr/website-openemr',
+        'openemr/demo_farm_openemr',
+    ];
+
     public function __construct(
         private HttpClientInterface $httpClient,
         private string $schemaPath,

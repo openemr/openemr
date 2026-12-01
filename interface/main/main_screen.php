@@ -9,10 +9,12 @@
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Ranganath Pathak <pathak@scrs1.org>
  * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @author    Simon Quigley <squigley@altispeed.com>
  * @copyright Copyright (c) 2018 Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2018-2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2019 Ranganath Pathak <pathak@scrs1.org>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -20,15 +22,15 @@
 $sessionAllowWrite = true;
 require_once('../globals.php');
 
-use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\AuthEvent;
 use OpenEMR\Common\Auth\AuthUtils;
-use OpenEMR\Common\Crypto\CryptoGenException;
-use OpenEMR\Common\Crypto\KeyVersion;
-use OpenEMR\Common\Crypto\PasswordBasedCrypto;
+use OpenEMR\Common\Auth\LoginFacility;
+use OpenEMR\Common\Auth\MfaUtils;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionTracker;
+use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\RandomGenUtils;
 use OpenEMR\Core\Header;
@@ -69,7 +71,7 @@ function generate_html_u2f(): void
 {
     global $appId;
     ?>
-    <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot() ?>/library/js/u2f-api.js"></script>
+    <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot() ?>/library/js/u2f-api.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
     <script>
         function doAuth() {
             var f = document.getElementById("u2fform");
@@ -125,7 +127,7 @@ function generate_html_middle(): void
     posted_to_hidden('clearPass');
 }
 
-function generate_html_end()
+function generate_html_end(): int
 {
     // to be safe, remove clearPass from memory now (if it is not empty yet)
     if (!empty($_POST["clearPass"])) {
@@ -185,60 +187,31 @@ if (isset($_POST['new_login_session_management'])) {
             if (isset($_POST['totp']) && trim((string) $_POST['totp']) != "" && $isTOTP) {
                 $errormsg = false;
 
-                $form_response = '';
-
-                $res1 = sqlQuery(
-                    "SELECT a.var1 FROM login_mfa_registrations AS a WHERE a.user_id = ? AND a.method = 'TOTP'",
-                    [$session->get('authUserID')]
-                );
-                $registrationSecret = false;
-                if (!empty($res1['var1'])) {
-                    $registrationSecret = $res1['var1'];
-                }
-
-                // Decrypt the secret
-                // First, try standard method that uses standard key
-                $cryptoGen = ServiceContainer::getCrypto();
-                try {
-                    $secret = $cryptoGen->decryptFromDatabase(is_string($registrationSecret) ? $registrationSecret : null);
-                } catch (CryptoGenException) {
-                    $secret = null;
-                }
-                if (empty($secret)) {
-                    // Second, try the password hash, which was setup during install and is temporary
-                    $passwordResults = privQuery(
-                        "SELECT password FROM users_secure WHERE username = ?",
-                        [$_POST["authUser"]]
-                    );
-                    if (!empty($passwordResults["password"])) {
-                        $passwordCrypto = new PasswordBasedCrypto(KeyVersion::CURRENT);
-                        try {
-                            $secret = $passwordCrypto->decrypt((string) $registrationSecret, (string) $passwordResults["password"]);
-                        } catch (CryptoGenException) {
-                            $secret = null;
-                        }
-                        if (!empty($secret)) {
-                            error_log("Disregard the decryption failed authentication error reported above this line; it is not an error.");
-                            // Re-encrypt with the more secure standard key
-                            $secretEncrypt = $cryptoGen->encryptForDatabase($secret);
-                            privStatement(
-                                "UPDATE login_mfa_registrations SET var1 = ? where user_id = ? AND method = 'TOTP'",
-                                [$secretEncrypt, $userid]
-                            );
-                        }
-                    }
-                }
-
-                if (!empty($secret)) {
-                    $googleAuth = new Totp($secret);
-                    $form_response = $googleAuth->validateCode($_POST['totp']);
-                }
+                // Delegate TOTP verification to MfaUtils::check so both the
+                // web login (this file) and the OAuth2 password grant
+                // (UserRepository::getAccountByPassword) share one
+                // implementation. That gives web login the same TOTP
+                // replay protection MfaUtils::checkTOTP enforces (rejecting
+                // the same 6-digit code within its 90s acceptance window)
+                // for free — a code observed via shoulder-surfing or a
+                // screenshot can no longer be replayed on the web form.
+                $mfa = new MfaUtils($userid);
+                $form_response = $mfa->check($_POST['totp'], MfaUtils::TOTP);
 
                 if ($form_response) {
                     // Keep track of when challenges were last answered correctly.
                     privStatement(
                         "UPDATE users_secure SET last_challenge_response = NOW() WHERE id = ?",
                         [$session->get('authUserID')]
+                    );
+                    // Full auth (password + MFA) succeeded — zero the
+                    // MFA-specific counters so the next login session
+                    // starts fresh.
+                    $ip = collectIpAddresses();
+                    $mfaUsername = $session->get('authUser');
+                    AuthUtils::resetMfaChallengeCounters(
+                        is_string($mfaUsername) ? $mfaUsername : null,
+                        $ip['ip']
                     );
                 } else {
                     $mfaUsername = $session->get('authUser');
@@ -249,6 +222,10 @@ if (isset($_POST['new_login_session_management'])) {
                         is_string($mfaAuthGroup) ? $mfaAuthGroup : '',
                         'TOTP code incorrect'
                     );
+                    // MfaUtils::checkTOTP / checkU2F both bump the
+                    // mfa_fail_counter / mfa_login_fail_counter and
+                    // enforce the block gate; no additional counter
+                    // work required here.
                     $errormsg = xl("The code you entered was not valid");
                     $errortype = "TOTP";
                 }
@@ -414,6 +391,19 @@ if (isset($_POST['new_login_session_management'])) {
     //  invalidates CSRF tokens already embedded in long-lived iframes (e.g. dated_reminders,
     //  which polls every 60s with the token captured at render time).
     CsrfUtils::setupCsrfKey($session);
+    // Only a new login picks the facility. Other posts here (a patient opened in a new
+    // window) keep the facility the session already has.
+    if (OEGlobalsBag::getInstance()->getBoolean('login_into_facility')) {
+        $authUserId = $session->get('authUserID');
+        $session->set('facilityId', (new LoginFacility(new FacilityService()))->chosen(
+            CurrentRequest::get()->request->getString('facility'),
+            is_numeric($authUserId) ? (int) $authUserId : 0,
+        ));
+        if (OEGlobalsBag::getInstance()->getBoolean('set_facility_cookie')) {
+            // set cookie with facility for the calendar screens
+            setcookie("pc_facility", (string) $session->get('facilityId'), ['expires' => time() + (3600 * 365), 'path' => OEGlobalsBag::getInstance()->getWebRoot()]);
+        }
+    }
 } else {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
     $session->migrate(false);
@@ -423,21 +413,6 @@ if (isset($_POST['new_login_session_management'])) {
 SessionTracker::setupSessionDatabaseTracker();
 
 $session->set("encounter", '');
-
-if (OEGlobalsBag::getInstance()->getBoolean('login_into_facility')) {
-    $facility_id = $_POST['facility'];
-    if ($facility_id === 'user_default') {
-        //get the default facility of login user from users table
-        $facilityService = new FacilityService();
-        $facility = $facilityService->getFacilityForUser($session->get('authUserID'));
-        $facility_id = $facility['id'];
-    }
-    $session->set('facilityId', $facility_id);
-    if (OEGlobalsBag::getInstance()->getBoolean('set_facility_cookie')) {
-        // set cookie with facility for the calendar screens
-        setcookie("pc_facility", (string) $session->get('facilityId'), ['expires' => time() + (3600 * 365), 'path' => OEGlobalsBag::getInstance()->getWebRoot()]);
-    }
-}
 
 // Fetch the password expiration date (note LDAP skips this)
 $is_expired = false;
@@ -463,27 +438,35 @@ if ((!AuthUtils::useActiveDirectory()) && (OEGlobalsBag::getInstance()->getInt('
 
 $listSvc = new ListService();
 $_tabs = $listSvc->getOptionsByListName('default_open_tabs', ['activity' => 1]);
+// Set below when a patient opens in a new window; main.php shows it once.
+$session->remove('open_patient_tab');
 
 if ($is_expired) {
     //display the php file containing the password expiration message.
     array_unshift($_tabs, [
-        'notes' => "pwd_expires_alert.php?csrf_token_form=" . CsrfUtils::collectCsrfToken(session: $session),
+        'notes' => "interface/main/pwd_expires_alert.php?csrf_token_form=" . CsrfUtils::collectCsrfToken(session: $session),
         'id' => "adm",
         "label" => xl("Password Reset"),
     ]);
 } elseif (!empty($_POST['patientID'])) {
-    // Patient is open, so add this to the list of tabs, at the end
+    // A patient opened in a new window, as from the Patient Finder or Patient Tracker:
+    // main.php shows this Dashboard first, and only on the window's first load. It is kept
+    // out of default_open_tabs, which main.php reloads from: a reload would otherwise run
+    // set_pid again and switch the window back to this patient.
     $patientID = (int) $_POST['patientID'];
-    $_notes = "../patient_file/summary/demographics.php?set_pid=" . attr_url($patientID);
+    $dashboardQuery = ['set_pid' => $patientID];
     if (!empty($_POST['encounterID'])) {
-        $encounterID = (int) $_POST['encounterID'];
-        $_notes = $_notes . "&set_encounterid=" . attr_url($encounterID);
+        $dashboardQuery['set_encounterid'] = (int) $_POST['encounterID'];
     }
-    $_tabs[] = [
+    $dashboardQuery['csrf_token_form'] = CsrfUtils::collectCsrfToken(session: $session);
+    // Tab paths start at the project root: main.php puts the web root in front of them
+    // and drops any that DefaultTabsFilter cannot find under the root.
+    $_notes = 'interface/patient_file/summary/demographics.php?' . http_build_query($dashboardQuery);
+    $session->set('open_patient_tab', [
         'notes' => $_notes,
         'id' => "pat",
         'label' => xl("Dashboard"),
-    ];
+    ]);
 } elseif (isset($_GET['mode']) && $_GET['mode'] == "loadcalendar") {
     // Load the calendar, at the end
     $_notes = "calendar/index.php?pid=" . attr_url($_GET['pid']);
@@ -505,6 +488,13 @@ if ((isset($_POST['appChoice'])) && ($_POST['appChoice'] !== '*OpenEMR')) {
 // Pass a unique token, so main.php script can not be run on its own
 $tokenMainPhp = RandomGenUtils::createUniqueToken();
 $session->set('token_main_php', $tokenMainPhp);
-header('Location: ' . OEGlobalsBag::getInstance()->getWebRoot() . "/interface/main/tabs/main.php?token_main=" . urlencode($tokenMainPhp));
+// The previous acceptance time belongs to the previous token.
+SessionUtil::unsetSession('token_main_php_at');
+$siteId = $session->get('site_id');
+header(
+    'Location: ' . OEGlobalsBag::getInstance()->getWebRoot() .
+    "/interface/main/tabs/main.php?token_main=" . urlencode($tokenMainPhp) .
+    "&site=" . urlencode(is_string($siteId) ? $siteId : '')
+);
 exit();
 ?>

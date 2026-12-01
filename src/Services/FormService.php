@@ -26,7 +26,7 @@ class FormService
         $cols = "form_id, form_name",
         $name = "",
         $orderby = "FIND_IN_SET(formdir,'vitals') DESC, date DESC"
-    ) {
+    ): array {
 
         global $attendant_type;
         $arraySqlBind = [];
@@ -125,7 +125,7 @@ class FormService
         return $form;
     }
 
-    public function hasFormPermission($formDir)
+    public function hasFormPermission(string $formDir): bool
     {
         // get the aco spec from registry table
         $acoSpec = QueryUtils::fetchSingleValue(

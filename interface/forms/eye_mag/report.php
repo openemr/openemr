@@ -32,10 +32,6 @@
  */
 
 require_once(__DIR__ . "/../../globals.php");
-require_once(__DIR__ . "/../../../library/api.inc.php");
-require_once(__DIR__ . "/../../../library/lists.inc.php");
-require_once(__DIR__ . "/../../../library/forms.inc.php");
-require_once(__DIR__ . "/../../../library/patient.inc.php");
 require_once(__DIR__ . "/../../../controllers/C_Document.class.php");
 
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -206,7 +202,6 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
 {
     global $form_folder;
     global $PDF_OUTPUT;
-    global $facilityService;
 
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
   //if $cols == 'Fax', we are here from taskman, making a fax and this a one page short form - leave out PMSFH, prescriptions
@@ -312,7 +307,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
     ?>
 
     <?php Header::setupHeader(['no_dialog', 'no_jquery', 'fontawesome']); ?>
-    <link rel="stylesheet" href="../../forms/eye_mag/css/report.css">
+    <link rel="stylesheet" href="../../forms/eye_mag/css/report.css?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>">
     <style>
         <?php if ($PDF_OUTPUT) { ?>
         .mot {
@@ -339,6 +334,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
     if ($PDF_OUTPUT) {
         $titleres = getPatientData($pid, "fname,lname,providerID,DATE_FORMAT(DOB,'%m/%d/%Y') as DOB_TS");
         $pc_facility = $session->get('pc_facility');
+        $facilityService = new FacilityService();
         $facility = $pc_facility ? $facilityService->getById($pc_facility) : $facilityService->getPrimaryBillingLocation();
     }
 
@@ -529,6 +525,9 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                 } else {
                     //get patient photo
                     $tempDocC = new C_Document();
+                    // The report embeds the file itself (disable_exit), which C_Document only
+                    // allows once the caller has asked for the retrieve key.
+                    $tempDocC->onReturnRetrieveKey();
                     try {
                         $fileTemp = $tempDocC->retrieve_action($pid, -1, false, true, true, true, 'patient_picture');
                         if (!empty($fileTemp)) {
@@ -1440,7 +1439,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                 <td><?php echo text($ODLT); ?></td>
                                 <td><?php echo text($ODW2W); ?></td>
                                 <td><?php echo text($ODECL); ?></td>
-                                <!-- <td><input type=text id="pend" name="pend"  value="<?php echo text($pend); ?>"></td> -->
+                                <!-- <td><input type=text id="pend" name="pend"  value="<?php echo attr($pend); ?>"></td> -->
                             </tr>
                             <tr>
                                 <td><b><?php echo xlt('OS{{left eye}}'); ?>:</b></td>
@@ -1450,7 +1449,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                 <td><?php echo text($OSLT); ?></td>
                                 <td><?php echo text($OSW2W); ?></td>
                                 <td><?php echo text($OSECL); ?></td>
-                                <!--  <td><input type=text id="pend" name="pend" value="<?php echo text($pend); ?>"></td> -->
+                                <!--  <td><input type=text id="pend" name="pend" value="<?php echo attr($pend); ?>"></td> -->
                             </tr>
                         </table>
                     </td>
@@ -1898,7 +1897,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                         padding: 2px 10px;
                                         width: 200px;"><?php echo text($ODREDDESAT); ?></td>
                                                 <td style="text-align:center;font-weight:bold;"><span
-                                                            title="<?php xla('Variation in red color discrimination between the eyes (eg. OD=100, OS=75)'); ?>"><?php echo xlt('Red Desaturation'); ?></span>
+                                                            title="<?php echo xla('Variation in red color discrimination between the eyes (eg. OD=100, OS=75)'); ?>"><?php echo xlt('Red Desaturation'); ?></span>
                                                 </td>
                                                 <td style="text-align:left;
                                         flex-wrap: wrap;
@@ -2401,13 +2400,13 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
     //end choice !== 'TEXT' -- include this in summary mouseover report.
     ?>
     <!-- start of IMPPLAN exam -->
-    <table class="report_exam_group">
-    <tr>
-    <td style="text-align:left;padding:1px;vertical-align:top;width:480px;">
+    <?php
+    // Blocks, not table cells: mPDF can't break a table row across pages, so it shrank a
+    // plan longer than a page until it fit on one, leaving the text too small to read.
+    ?>
+    <div style="font-size:11px;text-align:left;padding:1px;">
     <b><u><?php echo xlt('Impression/Plan'); ?>:</u></b>
-    <table style="">
-    <tr>
-    <td style="padding:5px;text-align: left;text-align:justify;width:475px;">
+    <div style="padding:5px;text-align:justify;">
     <?php
     /**
      *  Retrieve and Display the IMPPLAN_items for the Impression/Plan zone.
@@ -2415,9 +2414,6 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
     $query = "select * from form_" . $form_folder . "_impplan where form_id=? and pid=? order by IMPPLAN_order ASC";
     $result = sqlStatement($query, [$form_id, $pid]);
     $i = '0';
-    $order = ["\r\n", "\n", "\r", "\v", "\f", "\x85", "\u2028", "\u2029"];
-    $replace = "<br />";
-    // echo '<ol>';
     while ($ip_list = sqlFetchArray($result)) {
         $newdata = [
             'form_id' => $ip_list['form_id'],
@@ -2426,7 +2422,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
             'code' => $ip_list['code'],
             'codetype' => $ip_list['codetype'],
             'codetext' => $ip_list['codetext'],
-            'plan' => str_replace($order, $replace, $ip_list['plan']),
+            'plan' => $ip_list['plan'],
             'IMPPLAN_order' => $ip_list['IMPPLAN_order']
         ];
         $IMPPLAN_items[$i] = $newdata;
@@ -2452,7 +2448,13 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                     }
                 }
             }
-            echo text($item['plan']) . "</div><br />";
+            $plan = is_string($item['plan']) ? $item['plan'] : '';
+            $plan = str_replace(
+                ["\v", "\f", "\xC2\x85", "\u{2028}", "\u{2029}"],
+                "\n",
+                $plan
+            );
+            echo nl2br(text($plan)) . "</div><br />";
         }
             $query = "SELECT * FROM form_eye_mag_orders where form_id=? and pid=? ORDER BY id ASC";
             $PLAN_results = sqlStatement($query, [$form_id, $pid]);
@@ -2472,14 +2474,13 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                 <?php
         }
         ?>
-            </td>
-            </tr>
-            </table>
-            </td>
-            <td style="text-align:center;vertical-align:bottom;padding:1px;">
+            </div>
+            <div style="text-align:right;padding:1px;">
                 <?php
                     display_draw_image("IMPPLAN", $encounter, $pid);
-
+                ?>
+                <div style="page-break-inside:avoid;">
+                <?php
                 if ($PDF_OUTPUT) {
                     //display a stored optional electronic sig for this providerID, ie the patient's Doc not the tech
                     //Isn't there a place in sites/..default../images for a jpg signature file for Rx printing or some other openEMR task?
@@ -2502,18 +2503,19 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                 ?>
                 <br/>
                 <span style="padding-left:30px;"><?php echo text($providerNAME); ?></span>
-                <?php
-
-                ?>
-
-
-            </td>
-            </tr>
-            </table>
+                </div>
+            </div>
+            </div>
             </div>
             <?php
             return;
     }
+    // No plan items: close the plan blocks and the report container all the same.
+    ?>
+    </div>
+    </div>
+    </div>
+    <?php
 }
 
 function display_draw_image($zone, $encounter, $pid): void
@@ -2547,7 +2549,7 @@ function display_draw_image($zone, $encounter, $pid): void
             echo '<td>' . xlt('Date') . ': ' . text(oeFormatShortDate($note->get_date())) . '</td>';
             echo '</tr>';
             echo '<tr>';
-            echo '<td>' . $note->get_note() . '<br /><br /></td>';
+            echo '<td>' . text($note->get_note()) . '<br /><br /></td>';
             echo '</tr>';
         }
 
@@ -2558,6 +2560,7 @@ function display_draw_image($zone, $encounter, $pid): void
         //               if ($extension == ".png" || $extension == ".jpg" || $extension == ".jpeg" || $extension == ".gif") {
         if ($PDF_OUTPUT) {
             $tempDocC = new C_Document();
+            $tempDocC->onReturnRetrieveKey();
             $fileTemp = $tempDocC->retrieve_action($pid, $doc['id'], false, true, true);
             // tmp file in ../documents/temp since need to be available via webroot
             $from_file_tmp_web_name = tempnam(OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . '/documents/temp', "oer");
@@ -2582,7 +2585,7 @@ function display_draw_image($zone, $encounter, $pid): void
     return;
 }
 
-function report_ACT($term)
+function report_ACT($term): string
 {
     $term = nl2br(htmlspecialchars((string) $term, ENT_NOQUOTES));
     return $term . "&nbsp;";
