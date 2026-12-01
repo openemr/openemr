@@ -14520,28 +14520,14 @@ CREATE TABLE `form_vitals_calculation_form_vitals` (
    PRIMARY KEY (`fvc_uuid`, `vitals_id`)
 ) ENGINE=InnoDB COMMENT = 'Join table between form_vitals_calculation and form_vitals table representing the derivative observation relationship between the calculation and the source records';
 
--- Aisle round-5 #9 (CWE-20). The previous schema stored `jti` as
--- VARCHAR(100) with a UNIQUE constraint directly on that column.
--- IdP-issued JTIs and the validator's synthetic replay keys are both
--- variable-length and can exceed 100 chars; under non-strict SQL mode
--- MySQL silently truncates inserts, so two distinct long JTIs sharing
--- the first 100 chars would collide on the UNIQUE constraint and
--- either misclassify a legitimate token as a replay (false-positive
--- DoS) or block insertion of the legitimate row.
---
--- Match the `oidc_token_revocation` shape from earlier in this file:
--- store the full jti as VARCHAR(512) for forensic value, derive a
--- fixed-length BINARY(32) sha256 column via GENERATED ALWAYS, and
--- enforce uniqueness on the hash. The application's INSERT IGNORE
--- and `WHERE jti = ?` queries don't need any change — the unique
--- constraint still fires on duplicate jti (because the GENERATED
--- column is deterministic), and the secondary `idx_jti` covers the
--- raw-value lookup.
+-- `jti` holds the full JWT ID, which can be longer than an index prefix, so
+-- uniqueness is enforced on its SHA-256 hash. A unique jti lets INSERT IGNORE
+-- reject a replayed JWT atomically, even when two requests race.
 DROP TABLE IF EXISTS `jwt_grant_history`;
 CREATE TABLE `jwt_grant_history` (
 `id` INT NOT NULL AUTO_INCREMENT
  , `jti` VARCHAR(512) NOT NULL COMMENT 'Unique JWT id'
- , `jti_sha256` BINARY(32) GENERATED ALWAYS AS (UNHEX(SHA2(`jti`, 256))) STORED
+ , `jti_sha256` BINARY(32) GENERATED ALWAYS AS (UNHEX(SHA2(`jti`, 256))) STORED COMMENT 'SHA-256 of jti, so the unique key covers the full value'
  , `client_id` VARCHAR(80) NOT NULL COMMENT 'FK oauth2_clients.client_id'
  , `jti_exp` TIMESTAMP NULL DEFAULT NULL COMMENT 'jwt exp claim when the jwt expires'
  , `creation_date` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'datetime the grant authorization was requested'
@@ -15868,21 +15854,21 @@ CREATE TABLE `preference_value_sets` (
 -- the upsert would rewrite the wrong row).
 DROP TABLE IF EXISTS `oidc_external_identity`;
 CREATE TABLE `oidc_external_identity` (
-    `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    `user_id` BIGINT NOT NULL COMMENT 'FK to users.id',
-    `issuer` VARCHAR(512) NOT NULL COMMENT 'OIDC iss claim',
-    `external_id` VARCHAR(512) NOT NULL COMMENT 'OIDC sub claim',
-    `issuer_sha256` BINARY(32) GENERATED ALWAYS AS (UNHEX(SHA2(`issuer`, 256))) STORED,
-    `external_id_sha256` BINARY(32) GENERATED ALWAYS AS (UNHEX(SHA2(`external_id`, 256))) STORED,
-    `email` VARCHAR(255) DEFAULT NULL COMMENT 'email at time of linking',
-    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Surrogate primary key',
+    `user_id` BIGINT NOT NULL COMMENT 'Local user this identity signs in as; references users.id',
+    `issuer` VARCHAR(512) NOT NULL COMMENT 'Issuer (iss claim) of the identity provider',
+    `external_id` VARCHAR(512) NOT NULL COMMENT 'Subject (sub claim) of the user at the issuer',
+    `issuer_sha256` BINARY(32) GENERATED ALWAYS AS (UNHEX(SHA2(`issuer`, 256))) STORED COMMENT 'SHA-256 of issuer, so the unique key covers the full value',
+    `external_id_sha256` BINARY(32) GENERATED ALWAYS AS (UNHEX(SHA2(`external_id`, 256))) STORED COMMENT 'SHA-256 of external_id, so the unique key covers the full value',
+    `email` VARCHAR(255) DEFAULT NULL COMMENT 'Email claim when the identity was linked; informational only',
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'When the identity was linked',
+    `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'When the link last changed',
     PRIMARY KEY (`id`),
     UNIQUE KEY `uq_issuer_external_id_hash` (`issuer_sha256`, `external_id_sha256`),
     UNIQUE KEY `uq_user_id` (`user_id`),
     KEY `idx_issuer_external_id` (`issuer`(255), `external_id`(255)),
     KEY `idx_user_id` (`user_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB COMMENT='Links a local user to one external OIDC identity (issuer and subject)';
 
 -- OIDC token revocation list: immediate-lockout entries for valid tokens.
 -- Uniqueness uses a SHA-256 hash of the full jti (see note on
@@ -15891,15 +15877,15 @@ CREATE TABLE `oidc_external_identity` (
 -- keys (MDEV-12862); a surrogate `id` provides the primary key.
 DROP TABLE IF EXISTS `oidc_token_revocation`;
 CREATE TABLE `oidc_token_revocation` (
-    `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    `jti` VARCHAR(512) NOT NULL COMMENT 'JWT ID claim',
-    `jti_sha256` BINARY(32) GENERATED ALWAYS AS (UNHEX(SHA2(`jti`, 256))) STORED,
-    `revoked_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    `token_expiry` DATETIME NOT NULL COMMENT 'When token would naturally expire',
+    `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Surrogate primary key',
+    `jti` VARCHAR(512) NOT NULL COMMENT 'Replay key of the revoked token: its jti claim, or a key derived from iss, sub and iat',
+    `jti_sha256` BINARY(32) GENERATED ALWAYS AS (UNHEX(SHA2(`jti`, 256))) STORED COMMENT 'SHA-256 of jti, so the unique key covers the full value',
+    `revoked_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'When the token was revoked',
+    `token_expiry` DATETIME NOT NULL COMMENT 'When the token expires; the row may be purged after this',
     PRIMARY KEY (`id`),
     UNIQUE KEY `uq_jti_hash` (`jti_sha256`),
     KEY `idx_jti` (`jti`(255))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB COMMENT='OIDC tokens revoked before they expire';
 
 INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`) VALUES ('lists', 'organization-type', 'Organization Type', 1);
 INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`) VALUES ('organization-type', 'prov', 'Healthcare Provider', 10);

@@ -680,36 +680,36 @@ CREATE TABLE `users_taxonomy` (
 -- would let two long values that share a prefix collide.
 #IfNotTable oidc_external_identity
 CREATE TABLE `oidc_external_identity` (
-    `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    `user_id` BIGINT NOT NULL COMMENT 'FK to users.id',
-    `issuer` VARCHAR(512) NOT NULL COMMENT 'OIDC iss claim',
-    `external_id` VARCHAR(512) NOT NULL COMMENT 'OIDC sub claim',
-    `issuer_sha256` BINARY(32) GENERATED ALWAYS AS (UNHEX(SHA2(`issuer`, 256))) STORED,
-    `external_id_sha256` BINARY(32) GENERATED ALWAYS AS (UNHEX(SHA2(`external_id`, 256))) STORED,
-    `email` VARCHAR(255) DEFAULT NULL COMMENT 'email at time of linking',
-    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Surrogate primary key',
+    `user_id` BIGINT NOT NULL COMMENT 'Local user this identity signs in as; references users.id',
+    `issuer` VARCHAR(512) NOT NULL COMMENT 'Issuer (iss claim) of the identity provider',
+    `external_id` VARCHAR(512) NOT NULL COMMENT 'Subject (sub claim) of the user at the issuer',
+    `issuer_sha256` BINARY(32) GENERATED ALWAYS AS (UNHEX(SHA2(`issuer`, 256))) STORED COMMENT 'SHA-256 of issuer, so the unique key covers the full value',
+    `external_id_sha256` BINARY(32) GENERATED ALWAYS AS (UNHEX(SHA2(`external_id`, 256))) STORED COMMENT 'SHA-256 of external_id, so the unique key covers the full value',
+    `email` VARCHAR(255) DEFAULT NULL COMMENT 'Email claim when the identity was linked; informational only',
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'When the identity was linked',
+    `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'When the link last changed',
     PRIMARY KEY (`id`),
     UNIQUE KEY `uq_issuer_external_id_hash` (`issuer_sha256`, `external_id_sha256`),
     UNIQUE KEY `uq_user_id` (`user_id`),
     KEY `idx_issuer_external_id` (`issuer`(255), `external_id`(255)),
     KEY `idx_user_id` (`user_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB COMMENT='Links a local user to one external OIDC identity (issuer and subject)';
 #EndIf
 
 -- The hash sits on a UNIQUE KEY rather than the PRIMARY KEY because MariaDB
 -- does not allow generated columns in primary keys (MDEV-12862).
 #IfNotTable oidc_token_revocation
 CREATE TABLE `oidc_token_revocation` (
-    `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    `jti` VARCHAR(512) NOT NULL COMMENT 'JWT ID claim',
-    `jti_sha256` BINARY(32) GENERATED ALWAYS AS (UNHEX(SHA2(`jti`, 256))) STORED,
-    `revoked_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    `token_expiry` DATETIME NOT NULL COMMENT 'When token would naturally expire',
+    `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Surrogate primary key',
+    `jti` VARCHAR(512) NOT NULL COMMENT 'Replay key of the revoked token: its jti claim, or a key derived from iss, sub and iat',
+    `jti_sha256` BINARY(32) GENERATED ALWAYS AS (UNHEX(SHA2(`jti`, 256))) STORED COMMENT 'SHA-256 of jti, so the unique key covers the full value',
+    `revoked_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'When the token was revoked',
+    `token_expiry` DATETIME NOT NULL COMMENT 'When the token expires; the row may be purged after this',
     PRIMARY KEY (`id`),
     UNIQUE KEY `uq_jti_hash` (`jti_sha256`),
     KEY `idx_jti` (`jti`(255))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB COMMENT='OIDC tokens revoked before they expire';
 #EndIf
 
 -- v_database 588: make jwt_grant_history.jti unique so two concurrent
@@ -729,7 +729,7 @@ ALTER TABLE `jwt_grant_history` DROP INDEX `jti`;
 #IfMissingColumn jwt_grant_history jti_sha256
 ALTER TABLE `jwt_grant_history`
     MODIFY `jti` VARCHAR(512) NOT NULL COMMENT 'Unique JWT id',
-    ADD COLUMN `jti_sha256` BINARY(32) GENERATED ALWAYS AS (UNHEX(SHA2(`jti`, 256))) STORED AFTER `jti`,
+    ADD COLUMN `jti_sha256` BINARY(32) GENERATED ALWAYS AS (UNHEX(SHA2(`jti`, 256))) STORED COMMENT 'SHA-256 of jti, so the unique key covers the full value' AFTER `jti`,
     ADD UNIQUE KEY `uq_jti_hash` (`jti_sha256`),
     ADD KEY `idx_jti` (`jti`(255));
 #EndIf

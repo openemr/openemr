@@ -2630,5 +2630,18 @@
             <column name="taxonomy" comments="NUCC provider taxonomy code (10 characters)"/>
             <column name="seq" comments="Order of the additional codes, from 0"/>
         </table>
+        <table name="oidc_external_identity" comments="Links a local user to one external OIDC identity (issuer and subject)">
+            <column name="id" comments="Surrogate primary key"/>
+            <column name="user_id" comments="Local user this identity signs in as">
+                <foreignKey table="users" column="id" />
+            </column>
+            <column name="issuer" comments="Issuer (iss claim) of the identity provider"/>
+            <column name="external_id" comments="Subject (sub claim) of the user at the issuer"/>
+            <column name="issuer_sha256" comments="SHA-256 of issuer, so the unique key covers the full value"/>
+            <column name="external_id_sha256" comments="SHA-256 of external_id, so the unique key covers the full value"/>
+            <column name="email" comments="Email claim when the identity was linked; informational only"/>
+            <column name="created_at" comments="When the identity was linked"/>
+            <column name="updated_at" comments="When the link last changed"/>
+        </table>
     </tables>
 </schemaMeta>
