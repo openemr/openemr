@@ -2781,4 +2781,17 @@ class Claim
     {
         return $this->x12Clean(trim((string) $this->orderer['zip']));
     }
+
+    /**
+     * Whether the ordering provider has an address complete enough for the 837P's N3/N4 segments in
+     * loop 2420E: a street, a city, a state and a 5 or 9 digit ZIP. The pair is optional there, and a
+     * segment without data elements is invalid X12, so the generator leaves it out when this is false.
+     */
+    public function hasOrdererAddress(): bool
+    {
+        return $this->ordererStreet() !== ''
+            && $this->ordererCity() !== ''
+            && $this->ordererState() !== ''
+            && in_array(strlen($this->x12Zip($this->ordererZip())), [5, 9], true);
+    }
 }

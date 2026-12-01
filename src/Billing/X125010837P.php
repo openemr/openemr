@@ -1615,11 +1615,15 @@ class X125010837P
                     "*" .
                     "*" . "XX" .
                     "*" . $claim->ordererNPI() . "~\n";
-                ++$edicount;
-                $out .= "N3" . "*" . $claim->ordererStreet() . "~\n";
-                ++$edicount;
-                $out .= "N4" . "*" . $claim->ordererCity() . "*" .
-                    $claim->ordererState() . "*" . $claim->ordererZip() . "~\n";
+                // N3 and N4 are optional here, and an ordering provider from the address
+                // book often has no address: a segment without data elements is invalid.
+                if ($claim->hasOrdererAddress()) {
+                    ++$edicount;
+                    $out .= "N3" . "*" . $claim->ordererStreet() . "~\n";
+                    ++$edicount;
+                    $out .= "N4" . "*" . $claim->ordererCity() . "*" .
+                        $claim->ordererState() . "*" . $claim->x12Zip($claim->ordererZip()) . "~\n";
+                }
             }
 
             // Segment NM1 (Referring Provider Name) omitted.
