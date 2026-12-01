@@ -8,46 +8,30 @@
 #   1. go to contrib/util/docker directory
 #   2. docker compose up -d
 #   3. Choose one of any of the following links:
-#        http://localhost:8084 (with Alpine 3.22 (Apache and PHP 8.2))
-#        http://localhost:8085 (with Alpine 3.23 (Apache and PHP 8.3))
 #        http://localhost:8086 (with Alpine 3.23 (Apache and PHP 8.4))
 #        http://localhost:8087 (with Alpine 3.23 (Apache and PHP 8.5))
 #        http://localhost:8088 (with Alpine Edge (Apache and now PHP 8.5))
-#        http://localhost:8094 (with Alpine 3.22 (Apache and PHP 8.2) with redis)
-#        http://localhost:8095 (with Alpine 3.23 (Apache and PHP 8.3) with redis)
 #        http://localhost:8096 (with Alpine 3.23 (Apache and PHP 8.4) with redis)
 #        http://localhost:8097 (with Alpine 3.23 (Apache and PHP 8.5) with redis)
 #        http://localhost:8098 (with Alpine Edge (Apache and now PHP 8.5) with redis)
-#        http://localhost:8104 (with Nginx and PHP-FPM 8.2)
-#        http://localhost:8105 (with Nginx and PHP-FPM 8.3)
 #        http://localhost:8106 (with Nginx and PHP-FPM 8.4)
 #        http://localhost:8107 (with Nginx and PHP-FPM 8.5)
 #        http://localhost:8108 (with Nginx and PHP-FPM 8.6)
 #        http://localhost:8109 (with Nginx and PHP-FPM 8.7)
-#        http://localhost:8154 (with Nginx and PHP-FPM 8.2 with redis)
-#        http://localhost:8155 (with Nginx and PHP-FPM 8.3 with redis)
 #        http://localhost:8156 (with Nginx and PHP-FPM 8.4 with redis)
 #        http://localhost:8157 (with Nginx and PHP-FPM 8.5 with redis)
 #        http://localhost:8158 (with Nginx and PHP-FPM 8.6 with redis)
 #        http://localhost:8159 (with Nginx and PHP-FPM 8.7 with redis)
-#        https://localhost:9084 with SSL and Alpine 3.22 (with Apache and PHP 8.2)
-#        https://localhost:9085 with SSL and Alpine 3.23 (with Apache and PHP 8.3)
 #        https://localhost:9086 with SSL and Alpine 3.23 (with Apache and PHP 8.4)
 #        https://localhost:9087 with SSL and Alpine 3.23 (with Apache and PHP 8.5)
 #        https://localhost:9088 with SSL and Alpine Edge (with Apache and now PHP 8.5)
-#        https://localhost:9094 with SSL and Alpine 3.22 (with Apache and PHP 8.2 with redis)
-#        https://localhost:9095 with SSL and Alpine 3.23 (with Apache and PHP 8.3 with redis)
 #        https://localhost:9096 with SSL and Alpine 3.23 (with Apache and PHP 8.4 with redis)
 #        https://localhost:9097 with SSL and Alpine 3.23 (with Apache and PHP 8.5 with redis)
 #        https://localhost:9098 with SSL and Alpine Edge (with Apache and now PHP 8.5 with redis)
-#        https://localhost:9104 with SSL (with Nginx and PHP-FPM 8.2)
-#        https://localhost:9105 with SSL (with Nginx and PHP-FPM 8.3)
 #        https://localhost:9106 with SSL (with Nginx and PHP-FPM 8.4)
 #        https://localhost:9107 with SSL (with Nginx and PHP-FPM 8.5)
 #        https://localhost:9108 with SSL (with Nginx and PHP-FPM 8.6)
 #        https://localhost:9109 with SSL (with Nginx and PHP-FPM 8.7)
-#        https://localhost:9154 with SSL (with Nginx and PHP-FPM 8.2 with redis)
-#        https://localhost:9155 with SSL (with Nginx and PHP-FPM 8.3 with redis)
 #        https://localhost:9156 with SSL (with Nginx and PHP-FPM 8.4 with redis)
 #        https://localhost:9157 with SSL (with Nginx and PHP-FPM 8.5 with redis)
 #        https://localhost:9158 with SSL (with Nginx and PHP-FPM 8.6 with redis)
@@ -64,75 +48,9 @@
 #    Can see databases via http://localhost:8200
 #
 services:
-  openemr-8-2:
-    restart: always
-    image: openemr/openemr:flex-3.22-php-8.2@sha256:2ab04c909f38aa82e3c30c5a69446d8223f5a05d6b694f77f5e55b3cb90694c7
-    ports:
-    - 8084:80
-    - 9084:443
-    volumes:
-    - ../..:/var/www/localhost/htdocs/openemr
-    environment:
-      HOST_UID: "${HOST_UID:-1000}"
-      HOST_GID: "${HOST_GID:-1000}"
-      DEBUG_COLORS: 'true'
-      TERM: xterm-256color
-      COLORTERM: truecolor
-      OPENEMR_DOCKER_ENV_TAG: insane-dev-docker
-      OPENEMR__ENVIRONMENT: "dev"
-      FORCE_NO_BUILD_MODE: yes
-      EMPTY: yes
-    healthcheck:
-      test:
-      - CMD
-      - /usr/bin/curl
-      - --fail
-      - --insecure
-      - --location
-      - --show-error
-      - --silent
-      - https://localhost/meta/health/readyz
-      interval: 1m
-      retries: 3
-      start_interval: 10s
-      start_period: 3m
-      timeout: 5s
-  openemr-8-3:
-    restart: always
-    image: openemr/openemr:flex-3.24-php-8.3@sha256:f24c045151e43e462d3150bcef85e9bd3dbb5cf565e245d4e6a7a9d485af45b6
-    ports:
-    - 8085:80
-    - 9085:443
-    volumes:
-    - ../..:/var/www/localhost/htdocs/openemr
-    environment:
-      HOST_UID: "${HOST_UID:-1000}"
-      HOST_GID: "${HOST_GID:-1000}"
-      DEBUG_COLORS: 'true'
-      TERM: xterm-256color
-      COLORTERM: truecolor
-      OPENEMR_DOCKER_ENV_TAG: insane-dev-docker
-      OPENEMR__ENVIRONMENT: "dev"
-      FORCE_NO_BUILD_MODE: yes
-      EMPTY: yes
-    healthcheck:
-      test:
-      - CMD
-      - /usr/bin/curl
-      - --fail
-      - --insecure
-      - --location
-      - --show-error
-      - --silent
-      - https://localhost/meta/health/readyz
-      interval: 1m
-      retries: 3
-      start_interval: 10s
-      start_period: 3m
-      timeout: 5s
   openemr-8-4:
     restart: always
-    image: openemr/openemr:flex-3.24-php-8.4@sha256:6c93d3f6c3b31498123f4900eb44aaccd825d9c740b99e3ff487b34d0873eca5
+    image: openemr/openemr:flex-3.24-php-8.4@sha256:67cb59ac61af2b6121b033a4d54e1edd4fa9410f100f7b70f079ebf0d5d58109
     ports:
     - 8086:80
     - 9086:443
@@ -146,6 +64,7 @@ services:
       COLORTERM: truecolor
       OPENEMR_DOCKER_ENV_TAG: insane-dev-docker
       OPENEMR__ENVIRONMENT: "dev"
+      OPENEMR_ENABLE_DEMO_SEED: 1
       FORCE_NO_BUILD_MODE: yes
       EMPTY: yes
     healthcheck:
@@ -165,7 +84,7 @@ services:
       timeout: 5s
   openemr-8-5:
     restart: always
-    image: openemr/openemr:flex-3.24-php-8.5@sha256:5a24809436c705e1246fda59c9297a8c5cc659947523ba8416b73c14b528625f
+    image: openemr/openemr:flex-3.24-php-8.5@sha256:e0a84c0c8485dd5dd055b211d67e45c4a6a59f1cd201bd60cd11cb5a8adee433
     ports:
     - 8087:80
     - 9087:443
@@ -180,6 +99,7 @@ services:
       COLORTERM: truecolor
       OPENEMR_DOCKER_ENV_TAG: insane-dev-docker
       OPENEMR__ENVIRONMENT: "dev"
+      OPENEMR_ENABLE_DEMO_SEED: 1
       EMPTY: yes
       MYSQL_HOST: mariadb
       MYSQL_ROOT_PASS: root
@@ -238,7 +158,7 @@ services:
       timeout: 5s
   openemr-edge:
     restart: always
-    image: openemr/openemr:flex-edge@sha256:9b6e94050c81f4b6518a74d8a605a992d1ca37ce6646627ab2cca849809a7be0
+    image: openemr/openemr:flex-edge@sha256:2e48f4032c5872965a193b05ff82b300b8efaa8aa0d139ba170e3f2dc6c800d9
     ports:
     - 8088:80
     - 9088:443
@@ -252,75 +172,8 @@ services:
       COLORTERM: truecolor
       OPENEMR_DOCKER_ENV_TAG: insane-dev-docker
       OPENEMR__ENVIRONMENT: "dev"
+      OPENEMR_ENABLE_DEMO_SEED: 1
       FORCE_NO_BUILD_MODE: yes
-      EMPTY: yes
-    healthcheck:
-      test:
-      - CMD
-      - /usr/bin/curl
-      - --fail
-      - --insecure
-      - --location
-      - --show-error
-      - --silent
-      - https://localhost/meta/health/readyz
-      interval: 1m
-      retries: 3
-      start_interval: 10s
-      start_period: 3m
-      timeout: 5s
-  openemr-8-2-redis:
-    restart: always
-    image: openemr/openemr:flex-3.22-php-8.2@sha256:2ab04c909f38aa82e3c30c5a69446d8223f5a05d6b694f77f5e55b3cb90694c7
-    ports:
-    - 8094:80
-    - 9094:443
-    volumes:
-    - ../..:/var/www/localhost/htdocs/openemr
-    environment:
-      HOST_UID: "${HOST_UID:-1000}"
-      HOST_GID: "${HOST_GID:-1000}"
-      DEBUG_COLORS: 'true'
-      TERM: xterm-256color
-      COLORTERM: truecolor
-      OPENEMR_DOCKER_ENV_TAG: insane-dev-docker
-      OPENEMR__ENVIRONMENT: "dev"
-      FORCE_NO_BUILD_MODE: yes
-      REDIS_SERVER: redis
-      EMPTY: yes
-    healthcheck:
-      test:
-      - CMD
-      - /usr/bin/curl
-      - --fail
-      - --insecure
-      - --location
-      - --show-error
-      - --silent
-      - https://localhost/meta/health/readyz
-      interval: 1m
-      retries: 3
-      start_interval: 10s
-      start_period: 3m
-      timeout: 5s
-  openemr-8-3-redis:
-    restart: always
-    image: openemr/openemr:flex-3.24-php-8.3@sha256:f24c045151e43e462d3150bcef85e9bd3dbb5cf565e245d4e6a7a9d485af45b6
-    ports:
-    - 8095:80
-    - 9095:443
-    volumes:
-    - ../..:/var/www/localhost/htdocs/openemr
-    environment:
-      HOST_UID: "${HOST_UID:-1000}"
-      HOST_GID: "${HOST_GID:-1000}"
-      DEBUG_COLORS: 'true'
-      TERM: xterm-256color
-      COLORTERM: truecolor
-      OPENEMR_DOCKER_ENV_TAG: insane-dev-docker
-      OPENEMR__ENVIRONMENT: "dev"
-      FORCE_NO_BUILD_MODE: yes
-      REDIS_SERVER: redis
       EMPTY: yes
     healthcheck:
       test:
@@ -339,7 +192,7 @@ services:
       timeout: 5s
   openemr-8-4-redis:
     restart: always
-    image: openemr/openemr:flex-3.24-php-8.4@sha256:6c93d3f6c3b31498123f4900eb44aaccd825d9c740b99e3ff487b34d0873eca5
+    image: openemr/openemr:flex-3.24-php-8.4@sha256:67cb59ac61af2b6121b033a4d54e1edd4fa9410f100f7b70f079ebf0d5d58109
     ports:
     - 8096:80
     - 9096:443
@@ -353,6 +206,7 @@ services:
       COLORTERM: truecolor
       OPENEMR_DOCKER_ENV_TAG: insane-dev-docker
       OPENEMR__ENVIRONMENT: "dev"
+      OPENEMR_ENABLE_DEMO_SEED: 1
       FORCE_NO_BUILD_MODE: yes
       REDIS_SERVER: redis
       EMPTY: yes
@@ -373,7 +227,7 @@ services:
       timeout: 5s
   openemr-8-5-redis:
     restart: always
-    image: openemr/openemr:flex-3.24-php-8.5@sha256:5a24809436c705e1246fda59c9297a8c5cc659947523ba8416b73c14b528625f
+    image: openemr/openemr:flex-3.24-php-8.5@sha256:e0a84c0c8485dd5dd055b211d67e45c4a6a59f1cd201bd60cd11cb5a8adee433
     ports:
     - 8097:80
     - 9097:443
@@ -387,6 +241,7 @@ services:
       COLORTERM: truecolor
       OPENEMR_DOCKER_ENV_TAG: insane-dev-docker
       OPENEMR__ENVIRONMENT: "dev"
+      OPENEMR_ENABLE_DEMO_SEED: 1
       FORCE_NO_BUILD_MODE: yes
       REDIS_SERVER: redis
       EMPTY: yes
@@ -407,7 +262,7 @@ services:
       timeout: 5s
   openemr-edge-redis:
     restart: always
-    image: openemr/openemr:flex-edge@sha256:9b6e94050c81f4b6518a74d8a605a992d1ca37ce6646627ab2cca849809a7be0
+    image: openemr/openemr:flex-edge@sha256:2e48f4032c5872965a193b05ff82b300b8efaa8aa0d139ba170e3f2dc6c800d9
     ports:
     - 8098:80
     - 9098:443
@@ -421,6 +276,7 @@ services:
       COLORTERM: truecolor
       OPENEMR_DOCKER_ENV_TAG: insane-dev-docker
       OPENEMR__ENVIRONMENT: "dev"
+      OPENEMR_ENABLE_DEMO_SEED: 1
       FORCE_NO_BUILD_MODE: yes
       REDIS_SERVER: redis
       EMPTY: yes
@@ -441,7 +297,7 @@ services:
       timeout: 5s
   mariadb:
     restart: always
-    image: mariadb:12.3.3@sha256:d46e102fa8b9b72bfcdeb56f9dd538742092119dc8b11f31fe662605cd234cd9
+    image: mariadb:12.3.3@sha256:4aaf88b3106382c8c18e49f0cec60267be618fc22f858c4503afb2a2555afed3
     command: [mariadbd, --character-set-server=utf8mb4]
     ports:
     - 8210:3306
@@ -461,7 +317,7 @@ services:
       retries: 3
   mariadb-ssl:
     restart: always
-    image: mariadb:12.3.3@sha256:d46e102fa8b9b72bfcdeb56f9dd538742092119dc8b11f31fe662605cd234cd9
+    image: mariadb:12.3.3@sha256:4aaf88b3106382c8c18e49f0cec60267be618fc22f858c4503afb2a2555afed3
     command: [mariadbd, --character-set-server=utf8mb4, --ssl-ca=/etc/ssl/ca.pem, --ssl_cert=/etc/ssl/server-cert.pem, --ssl_key=/etc/ssl/server-key.pem]
     volumes:
     - ../library/sql-ssl-certs-keys/insane/ca.pem:/etc/ssl/ca.pem:ro
@@ -519,7 +375,7 @@ services:
       retries: 3
   mariadb-very-very-old:
     restart: always
-    image: mariadb:10.11.19@sha256:d769e37960821dfdcf096954f6e7ac89f747e116c1bba98e48edd265dfc7deae
+    image: mariadb:10.11.20@sha256:aed943ea1f5904cc600bc1459fb25fe09b1a4cf76b6c1ef9a65af57a8b9f1738
     command: [mysqld, --character-set-server=utf8mb4]
     environment:
       MYSQL_ROOT_PASSWORD: root
@@ -554,7 +410,7 @@ services:
       retries: 3
   mysql-old:
     restart: always
-    image: mysql:8.4.13@sha256:a81d043930e51745522bd5c430961cf8286f0a23f0a9a2a6e0108f7ea71b0902
+    image: mysql:8.4.13@sha256:8c233bad33d520a7aae1c1e619c3a9775f4a1ba2d463d692fada04ec7f40be00
     command: [mysqld, --character-set-server=utf8mb4]
     environment:
       MYSQL_ROOT_PASSWORD: root
@@ -569,14 +425,14 @@ services:
       retries: 3
   phpmyadmin:
     restart: always
-    image: phpmyadmin:5.2.3@sha256:f54a37b908b26caa7032c4eb0c7f3495fdd90208a06eed9c4b2c8e691dd1662c
+    image: phpmyadmin:5.2.3@sha256:fdc649bd0f1aeef696807e6fe26fb727ccb82aea8505cf2740719b0132ab4fcd
     ports:
     - 8200:80
     environment:
       PMA_HOSTS: mariadb,mariadb-old,mariadb-very-old,mariadb-very-very-old,mysql,mysql-old,mariadb-ssl
   couchdb:
     restart: always
-    image: couchdb:3.5.3@sha256:907eab5b7e55ab7cfd241d39b90b2a335ea40bef82acee5a37388c08bf201dda
+    image: couchdb:3.5.3@sha256:0ba6b4b8dd823232185fa2c7de04634b925be62f97c9b7cbece7dd9119470e17
     ports:
     - 5984:5984
     - 6984:6984
@@ -591,7 +447,7 @@ services:
       COUCHDB_PASSWORD: password
   orthanc:
     restart: always
-    image: jodogne/orthanc-plugins:1.13.0@sha256:f02a20b72ab45311c5177e4647af0cfa2d0745b9c608694461756bf71a6e3ea9
+    image: jodogne/orthanc-plugins:1.13.1@sha256:fcce4cfa93f6e98da82457a43c70b580b3ae6d07e9bbbcb837aee656309e03fa
     ports:
     - 4242:4242
     - 8042:8042
@@ -599,10 +455,6 @@ services:
     restart: always
     image: openemr/dev-nginx:latest@sha256:cd70ec94ddce2956b6acbc5f873c6bbfffda5129cc5fbf6f3f76979ae7afdb80
     ports:
-    - 8104:84
-    - 9104:444
-    - 8105:85
-    - 9105:445
     - 8106:86
     - 9106:446
     - 8107:87
@@ -611,10 +463,6 @@ services:
     - 9108:448
     - 8109:89
     - 9109:449
-    - 8154:94
-    - 9154:454
-    - 8155:95
-    - 9155:455
     - 8156:96
     - 9156:456
     - 8157:97
@@ -629,39 +477,17 @@ services:
     - ../library/dockers/dev-nginx/dummy-cert:/etc/nginx/dummy-cert:ro
     - ../library/dockers/dev-nginx/dummy-key:/etc/nginx/dummy-key:ro
     depends_on:
-    - dev-php-fpm-8-2
-    - dev-php-fpm-8-3
     - dev-php-fpm-8-4
     - dev-php-fpm-8-5
     - dev-php-fpm-8-6
     - dev-php-fpm-8-7
-    - dev-php-fpm-8-2-redis
-    - dev-php-fpm-8-3-redis
     - dev-php-fpm-8-4-redis
     - dev-php-fpm-8-5-redis
     - dev-php-fpm-8-6-redis
     - dev-php-fpm-8-7-redis
-  dev-php-fpm-8-2:
-    restart: always
-    image: openemr/dev-php-fpm:8.2@sha256:b7fa5080827c92140ba23a45a73119332253c6284c63874909159d169351e9df
-    volumes:
-    - ../..:/usr/share/nginx/html/openemr
-    - ../library/dockers/dev-php-fpm-8-2/php-ini/php.ini:/usr/local/etc/php/php.ini:ro
-    environment:
-      OPENEMR_DOCKER_ENV_TAG: insane-dev-docker
-      OPENEMR__ENVIRONMENT: "dev"
-  dev-php-fpm-8-3:
-    restart: always
-    image: openemr/dev-php-fpm:8.3@sha256:88b108600e00abc195d2238a7bec584b8d421b1cc04ac27136d96f7085d732d4
-    volumes:
-    - ../..:/usr/share/nginx/html/openemr
-    - ../library/dockers/dev-php-fpm-8-3/php-ini/php.ini:/usr/local/etc/php/php.ini:ro
-    environment:
-      OPENEMR_DOCKER_ENV_TAG: insane-dev-docker
-      OPENEMR__ENVIRONMENT: "dev"
   dev-php-fpm-8-4:
     restart: always
-    image: openemr/dev-php-fpm:8.4@sha256:e04a484f125863737025d15ab827fd24bece130780854f80ed758e7bcdf3a306
+    image: openemr/dev-php-fpm:8.4@sha256:0d5f54c54e7576e9be7d4350df001eefcc4f3c98d67d5d16d8f3acd9e8d9b07f
     volumes:
     - ../..:/usr/share/nginx/html/openemr
     - ../library/dockers/dev-php-fpm-8-4/php-ini/php.ini:/usr/local/etc/php/php.ini:ro
@@ -670,7 +496,7 @@ services:
       OPENEMR__ENVIRONMENT: "dev"
   dev-php-fpm-8-5:
     restart: always
-    image: openemr/dev-php-fpm:8.5@sha256:ae98090e9124debbfd0860fdd408ce1cc6ce17eebc7eb83c1f958fe98f3b63a9
+    image: openemr/dev-php-fpm:8.5@sha256:f4d2c3a178c87dcc48248b28a8810051a59ffebd983d0e97ce870c9fc9ce5410
     volumes:
     - ../..:/usr/share/nginx/html/openemr
     - ../library/dockers/dev-php-fpm-8-5/php-ini/php.ini:/usr/local/etc/php/php.ini:ro
@@ -679,7 +505,7 @@ services:
       OPENEMR__ENVIRONMENT: "dev"
   dev-php-fpm-8-6:
     restart: always
-    image: openemr/dev-php-fpm:8.6@sha256:bd61776e973546703518e2d7fa9fc8fd37db2ddf463631cd10550585dba36d29
+    image: openemr/dev-php-fpm:8.6@sha256:744640b3c923c00ba99cb5cb698c9cb9def49d129a95de9dad8cec1cba498117
     volumes:
     - ../..:/usr/share/nginx/html/openemr
     - ../library/dockers/dev-php-fpm-8-6/php-ini/php.ini:/usr/local/etc/php/php.ini:ro
@@ -688,34 +514,16 @@ services:
       OPENEMR__ENVIRONMENT: "dev"
   dev-php-fpm-8-7:
     restart: always
-    image: openemr/dev-php-fpm:8.7@sha256:1090cbc3e29cfc6f795afacdcf82bcab3734aa145a91635490f754aae215e989
+    image: openemr/dev-php-fpm:8.7@sha256:5a01854ae166060257457291111f49eb26a02f90e5428379eade6e87904bccce
     volumes:
     - ../..:/usr/share/nginx/html/openemr
     - ../library/dockers/dev-php-fpm-8-7/php-ini/php.ini:/usr/local/etc/php/php.ini:ro
     environment:
       OPENEMR_DOCKER_ENV_TAG: insane-dev-docker
       OPENEMR__ENVIRONMENT: "dev"
-  dev-php-fpm-8-2-redis:
-    restart: always
-    image: openemr/dev-php-fpm:8.2@sha256:b7fa5080827c92140ba23a45a73119332253c6284c63874909159d169351e9df
-    volumes:
-    - ../..:/usr/share/nginx/html/openemr
-    - ../library/dockers/dev-php-fpm-8-2/php-ini/redis/php.ini:/usr/local/etc/php/php.ini:ro
-    environment:
-      OPENEMR_DOCKER_ENV_TAG: insane-dev-docker
-      OPENEMR__ENVIRONMENT: "dev"
-  dev-php-fpm-8-3-redis:
-    restart: always
-    image: openemr/dev-php-fpm:8.3@sha256:88b108600e00abc195d2238a7bec584b8d421b1cc04ac27136d96f7085d732d4
-    volumes:
-    - ../..:/usr/share/nginx/html/openemr
-    - ../library/dockers/dev-php-fpm-8-3/php-ini/redis/php.ini:/usr/local/etc/php/php.ini:ro
-    environment:
-      OPENEMR_DOCKER_ENV_TAG: insane-dev-docker
-      OPENEMR__ENVIRONMENT: "dev"
   dev-php-fpm-8-4-redis:
     restart: always
-    image: openemr/dev-php-fpm:8.4@sha256:e04a484f125863737025d15ab827fd24bece130780854f80ed758e7bcdf3a306
+    image: openemr/dev-php-fpm:8.4@sha256:0d5f54c54e7576e9be7d4350df001eefcc4f3c98d67d5d16d8f3acd9e8d9b07f
     volumes:
     - ../..:/usr/share/nginx/html/openemr
     - ../library/dockers/dev-php-fpm-8-4/php-ini/redis/php.ini:/usr/local/etc/php/php.ini:ro
@@ -724,7 +532,7 @@ services:
       OPENEMR__ENVIRONMENT: "dev"
   dev-php-fpm-8-5-redis:
     restart: always
-    image: openemr/dev-php-fpm:8.5@sha256:ae98090e9124debbfd0860fdd408ce1cc6ce17eebc7eb83c1f958fe98f3b63a9
+    image: openemr/dev-php-fpm:8.5@sha256:f4d2c3a178c87dcc48248b28a8810051a59ffebd983d0e97ce870c9fc9ce5410
     volumes:
     - ../..:/usr/share/nginx/html/openemr
     - ../library/dockers/dev-php-fpm-8-5/php-ini/redis/php.ini:/usr/local/etc/php/php.ini:ro
@@ -733,7 +541,7 @@ services:
       OPENEMR__ENVIRONMENT: "dev"
   dev-php-fpm-8-6-redis:
     restart: always
-    image: openemr/dev-php-fpm:8.6@sha256:bd61776e973546703518e2d7fa9fc8fd37db2ddf463631cd10550585dba36d29
+    image: openemr/dev-php-fpm:8.6@sha256:744640b3c923c00ba99cb5cb698c9cb9def49d129a95de9dad8cec1cba498117
     volumes:
     - ../..:/usr/share/nginx/html/openemr
     - ../library/dockers/dev-php-fpm-8-6/php-ini/redis/php.ini:/usr/local/etc/php/php.ini:ro
@@ -742,7 +550,7 @@ services:
       OPENEMR__ENVIRONMENT: "dev"
   dev-php-fpm-8-7-redis:
     restart: always
-    image: openemr/dev-php-fpm:8.7@sha256:1090cbc3e29cfc6f795afacdcf82bcab3734aa145a91635490f754aae215e989
+    image: openemr/dev-php-fpm:8.7@sha256:5a01854ae166060257457291111f49eb26a02f90e5428379eade6e87904bccce
     volumes:
     - ../..:/usr/share/nginx/html/openemr
     - ../library/dockers/dev-php-fpm-8-7/php-ini/redis/php.ini:/usr/local/etc/php/php.ini:ro
@@ -751,7 +559,7 @@ services:
       OPENEMR__ENVIRONMENT: "dev"
   redis:
     restart: always
-    image: redis:8.10.3@sha256:1f88291b4c57bdf249f02eb085a8669889b2d2954e91d4de5118a5da6b78dd53
+    image: redis:8.12.0@sha256:56a1737794e36c3ebe8a4544a8ab421af3ab1a6488fb2238aec228c404933fed
   openldap:
     restart: always
     image: openemr/dev-ldap:insane@sha256:24b023a969e3a2e43bfab56e22474a036553c3d69687f8e0f9d8da968ed744a7
@@ -767,7 +575,7 @@ services:
     - 9443:9443
   selenium:
     restart: always
-    image: selenium/standalone-chromium:156.0.8078.79@sha256:b211549a4c35f11826bc1a7559b9f23ff055198517f8cb7d49ef74df01c5e38d
+    image: selenium/standalone-chromium:156.0.8078.108@sha256:63b48b7cfab51ae3604bd11f83d62146961f707bebbce4f98ac542e0be29b645
     ports:
     - 4444:4444    # Selenium WebDriver interface
     - 7900:7900    # VNC port for viewing browser during tests (to work, will require SELENIUM_FORCE_HEADLESS to be "false" in openemr service)
@@ -787,7 +595,7 @@ services:
       retries: 3
   mailpit:
     restart: unless-stopped
-    image: axllent/mailpit:v1.33.1@sha256:aef2aacc11f075ec0fb6874275ee4a421e688e11a96ebb296134d1735c7761ce
+    image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
     ports:
     - 8025:8025    # Web UI and API
     - 1025:1025    # SMTP server

@@ -8,9 +8,11 @@
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @author    David Eschelbacher <psoas@tampabay.rr.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2019-2024 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -22,6 +24,7 @@ use OpenEMR\Common\Crypto\KeyVersion;
 use OpenEMR\Common\Crypto\PasswordBasedCrypto;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Documents\UploadErrors;
 use OpenEMR\Common\Http\RequestTerminator;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Logging\EventAuditLogger;
@@ -29,6 +32,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\PatientDocuments\PatientDocumentTreeViewFilterEvent;
 use OpenEMR\Events\PatientDocuments\PatientRetrieveOffsiteDocument;
+use OpenEMR\Menu\PatientMenuRole;
 use OpenEMR\Services\DocumentTemplates\DocumentTemplateService;
 use OpenEMR\Services\FacilityService;
 use OpenEMR\Services\PatientService;
@@ -200,12 +204,15 @@ class C_Document extends Controller
             $patient_id = $_POST['patient_id'];
         }
 
+        // errors of every file of this request are collected here
+        $errors = new UploadErrors();
+
         // ensure user has access to the category that is being uploaded to
         $skipUpload = false;
         if (!$this->isSkipAclCheck()) {
             $acoSpec = sqlQuery("SELECT `aco_spec` from `categories` WHERE `id` = ?", [$category_id])['aco_spec'];
             if (AclMain::aclCheckAcoSpec($acoSpec) === false) {
-                $error = xl("Not authorized to upload to the selected category.\n");
+                $errors->add(xl("Not authorized to upload to the selected category.\n"));
                 $skipUpload = true;
                 ServiceContainer::getLogger()->debug("An attempt was made to upload a document to an unauthorized category", ['user-id' => $session->get('authUserID'), 'patient-id' => $patient_id, 'category-id' => $category_id]);
             }
@@ -232,18 +239,17 @@ class C_Document extends Controller
 
             foreach ($_FILES['file']['name'] as $key => $value) {
                 $fname = $value;
-                $error = "";
+                // the type found for the previous file must not carry over to this one
+                $mimetype = '';
+                $nameForError = is_string($fname) ? $fname : '';
                 if ($_FILES['file']['error'][$key] > 0 || empty($fname) || $_FILES['file']['size'][$key] == 0) {
                     $fname = $value;
                     if (empty($fname)) {
                         $fname = htmlentities("<empty>");
                     }
-                    $error = xl("Error number") . ": " . $_FILES['file']['error'][$key] . " " . xl("occurred while uploading file named") . ": " . $fname . "\n";
-                    if ($_FILES['file']['size'][$key] == 0) {
-                        $error .= xl("The system does not permit uploading files of with size 0.") . "\n";
-                    }
+                    $errors->uploadFailed($_FILES['file']['error'][$key], $fname, $_FILES['file']['size'][$key] == 0);
                 } elseif (OEGlobalsBag::getInstance()->getBoolean('secure_upload') && !isWhiteFile($_FILES['file']['tmp_name'][$key])) {
-                    $error = xl("The system does not permit uploading files with MIME content type") . " - " . mime_content_type($_FILES['file']['tmp_name'][$key]) . ".\n";
+                    $errors->contentTypeNotPermitted(mime_content_type($_FILES['file']['tmp_name'][$key]), $nameForError);
                 } else {
                     // Test for a zip of DICOM images
                     if (stripos((string) $_FILES['file']['type'][$key], 'zip') !== false) {
@@ -311,7 +317,7 @@ class C_Document extends Controller
                     }
                     // if mimetype still empty, then do not upload the file
                     if (empty($mimetype)) {
-                        $error = xl("Unable to discover mimetype, so did not upload " . $_FILES['file']['tmp_name'][$key]) . ".\n";
+                        $errors->mimeTypeNotFound($nameForError);
                         continue;
                     }
                     $d = new Document();
@@ -327,7 +333,7 @@ class C_Document extends Controller
                         $_FILES['file']['tmp_name'][$key]
                     );
                     if ($rc) {
-                        $error .= $rc . "\n";
+                        $errors->addIfText($rc);
                     } else {
                         $this->assign("upload_success", "true");
                     }
@@ -343,15 +349,12 @@ class C_Document extends Controller
                 }
                 $upload_plugin_pp = 'documentUploadPostProcess';
                 if (function_exists($upload_plugin_pp)) {
-                    $tmp = $upload_plugin_pp($value, $d);
-                    if ($tmp) {
-                        $error = $tmp;
-                    }
+                    $errors->addIfText($upload_plugin_pp($value, $d));
                 }
             }
         }
 
-        $this->assign("error", $error);
+        $this->assign("error", $errors->text());
         $_POST['process'] = "";
     }
 
@@ -1320,9 +1323,24 @@ class C_Document extends Controller
         $this->assign('place_hld', $place_hld);
         $this->assign('cur_pid', $cur_pid);
         $this->assign('used_msg', $used_msg);
-        $this->assign('demo_pid', $session->get('pid'));
         $this->assign('is_new_referer', $is_new_referer);
         $this->assign('new_title', xlt("New Documents"));
+
+        // Opened from the patient's Documents tab, rather than as New Documents: show the
+        // patient tab row in place of a page title, like the other patient file sections.
+        $sessionPid = $session->get('pid');
+        $isPatientTab = !$is_new && !$is_new_referer
+            && is_numeric($cur_pid) && is_numeric($sessionPid)
+            && (int) $cur_pid > 0 && (int) $cur_pid === (int) $sessionPid;
+        $patientMenu = '';
+        if ($isPatientTab) {
+            ob_start();
+            (new PatientMenuRole())->displayHorizNavBarMenu(activeMenuId: 'documents');
+            $menuHtml = ob_get_clean();
+            $patientMenu = is_string($menuHtml) ? $menuHtml : '';
+        }
+        $this->assign('is_patient_tab', $isPatientTab);
+        $this->assign('patient_menu', $patientMenu);
 
         return $this->fetch(OEGlobalsBag::getInstance()->get('template_dir') . "documents/" . $this->template_mod . "_list.html");
     }

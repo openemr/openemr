@@ -9,10 +9,10 @@
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Sherwin Gaddis <sherwingaddis@gmail.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Simon Quigley <squigley@altispeed.com>
  * @copyright Copyright (c) 2018 Matthew Vita <matthewvita48@gmail.com>
  * @copyright Copyright (c) 2018 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2020 Jerry Padgett <sjpadgett@gmail.com>
- * @author    Simon Quigley <squigley@altispeed.com>
  * @copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
@@ -20,6 +20,7 @@
 namespace OpenEMR\Services;
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
@@ -48,6 +49,65 @@ class FacilityService extends BaseService
         $this->facilityValidator = new FacilityValidator();
     }
 
+
+    /**
+     * The facility columns the facility form saves, each with the name of its form field.
+     * Three fields are named differently from their column.
+     */
+    public const FACILITY_FORM_FIELDS = [
+        'name' => 'facility',
+        'phone' => 'phone',
+        'fax' => 'fax',
+        'street' => 'street',
+        'city' => 'city',
+        'state' => 'state',
+        'postal_code' => 'postal_code',
+        'country_code' => 'country_code',
+        'federal_ein' => 'federal_ein',
+        'website' => 'website',
+        'email' => 'email',
+        'color' => 'ncolor',
+        'service_location' => 'service_location',
+        'billing_location' => 'billing_location',
+        'accepts_assignment' => 'accepts_assignment',
+        'pos_code' => 'pos_code',
+        'domain_identifier' => 'domain_identifier',
+        'mammography_cert_number' => 'mammography_cert_number',
+        'attn' => 'attn',
+        'tax_id_type' => 'tax_id_type',
+        'primary_business_entity' => 'primary_business_entity',
+        'facility_npi' => 'facility_npi',
+        'facility_taxonomy' => 'facility_taxonomy',
+        'facility_code' => 'facility_id',
+        'mail_street' => 'mail_street',
+        'mail_street2' => 'mail_street2',
+        'mail_city' => 'mail_city',
+        'mail_state' => 'mail_state',
+        'mail_zip' => 'mail_zip',
+        'oid' => 'oid',
+        'iban' => 'iban',
+        'info' => 'info',
+        'inactive' => 'inactive',
+        'organization_type' => 'organization_type',
+    ];
+
+    /**
+     * The facility's column values from the facility form's posted fields, trimmed. A field
+     * the form did not send, or one that is not text, is saved as empty.
+     *
+     * @param array<array-key, mixed> $fields the posted form
+     * @return array<string, string> column => value, for insertFacility() or updateFacility()
+     */
+    public static function facilityFormValues(array $fields): array
+    {
+        $values = [];
+        foreach (self::FACILITY_FORM_FIELDS as $column => $field) {
+            $value = $fields[$field] ?? '';
+            $values[$column] = is_string($value) ? trim($value) : '';
+        }
+
+        return $values;
+    }
 
     /**
      * Save-dialog text for a billing facility. The row is already stored.
@@ -168,6 +228,7 @@ class FacilityService extends BaseService
         $validator->optional('accepts_assignment')->numeric();
         $validator->optional('pos_code')->numeric();
         $validator->optional('domain_identifier')->lengthBetween(2, 60);
+        $validator->optional('mammography_cert_number')->lengthBetween(2, 30);
         $validator->optional('attn')->lengthBetween(2, 65);
         $validator->optional('tax_id_type')->lengthBetween(2, 31);
         $validator->optional('primary_business_entity')->numeric();
@@ -299,59 +360,147 @@ class FacilityService extends BaseService
     }
 
     /**
+     * Whether this facility id is stored.
+     *
+     * The row stays locked until the surrounding transaction ends.
+     */
+    public function facilityIdStored(string $id): bool
+    {
+        if ($id === '' || !ctype_digit($id) || $id === '0') {
+            return false;
+        }
+
+        $row = QueryUtils::querySingleRow(
+            "SELECT id FROM facility WHERE id = ? FOR UPDATE",
+            [$id]
+        );
+
+        return is_array($row);
+    }
+
+    /**
+     * Save an existing facility and the name stored on its users.
+     *
+     * Both writes commit together. A missing id saves nothing. A failure
+     * rolls the attempt back. Listeners hear about the change only after
+     * that commit.
+     *
+     * @param array<string, mixed> $values
+     */
+    public function updateFacilityAndUsers(array $values): bool
+    {
+        $id = $values['id'] ?? null;
+        if (!is_int($id) && !is_string($id)) {
+            return false;
+        }
+
+        try {
+            $outcome = QueryUtils::inTransaction(function () use ($values, $id): array {
+                if (!$this->facilityIdStored((string) $id)) {
+                    return ['saved' => false, 'before' => []];
+                }
+
+                $loaded = $this->getById($id);
+                $this->updateFacility($values);
+                $name = $values['name'] ?? '';
+                if (!is_string($name)) {
+                    $name = '';
+                }
+                $this->updateUsersFacility($name, $id);
+
+                return [
+                    'saved' => true,
+                    'before' => is_array($loaded) ? $loaded : [],
+                ];
+            });
+        } catch (\RuntimeException $exception) {
+            ServiceContainer::getLogger()->error('Facility save did not finish', [
+                'exception' => $exception,
+            ]);
+
+            return false;
+        }
+
+        if ($outcome['saved'] !== true) {
+            return false;
+        }
+
+        OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch(
+            new FacilityUpdatedEvent($outcome['before'], $values),
+            FacilityUpdatedEvent::EVENT_HANDLE
+        );
+
+        return true;
+    }
+
+    /**
+     * Replace the stored facility columns.
+     *
+     * updateFacilityAndUsers() tells listeners, and only after the commit.
+     *
      * @param array<string, mixed> $data
      */
     public function updateFacility(array $data)
     {
-        $facilityId = $data['id'] ?? null;
-        if (!is_int($facilityId) && !is_string($facilityId)) {
-            return false;
-        }
-
-        $dataBeforeUpdate = $this->getById($facilityId);
-        if (!is_array($dataBeforeUpdate)) {
-            return false;
-        }
-
         $query = $this->buildUpdateColumns($data);
-        $sql = " UPDATE facility SET ";
-        $sql .= $query['set'];
-        $sql .= " WHERE id = ?";
-        array_push($query['bind'], $facilityId);
-        $result = sqlStatement(
-            $sql,
-            $query['bind']
+        $binds = $query['bind'];
+        $binds[] = $data['id'];
+
+        return QueryUtils::sqlStatementThrowException(
+            " UPDATE facility SET " . $query['set'] . " WHERE id = ?",
+            $binds
         );
-
-        $facilityUpdatedEvent = new FacilityUpdatedEvent($dataBeforeUpdate, $data);
-        OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($facilityUpdatedEvent, FacilityUpdatedEvent::EVENT_HANDLE);
-
-        return $result;
     }
 
-    public function insertFacility($data)
+    /**
+     * Store a new facility.
+     *
+     * The column list has to be an array before the insert is sent.
+     * Listeners hear about the facility after the commit.
+     *
+     * @param array<string, mixed> $data
+     * @return int
+     */
+    public function insertFacility(array $data): int
     {
-        $query = $this->buildInsertColumns($data);
-        $sql = " INSERT INTO facility SET ";
-        $sql .= $query['set'];
-        $facilityId = sqlInsert(
-            $sql,
-            $query['bind']
-        );
+        $facilityId = QueryUtils::inTransaction(fn(): int => $this->writeInsertedFacility($data));
 
-        $facilityCreatedEvent = new FacilityCreatedEvent(array_merge($data, ['id' => $facilityId]));
-        OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($facilityCreatedEvent, FacilityCreatedEvent::EVENT_HANDLE);
+        $created = $data;
+        $created['id'] = $facilityId;
+        OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch(
+            new FacilityCreatedEvent($created),
+            FacilityCreatedEvent::EVENT_HANDLE
+        );
 
         return $facilityId;
     }
 
-    public function updateUsersFacility($facility_name, $facility_id)
+    /**
+     * Insert the facility row. The caller commits, then tells listeners.
+     *
+     * @param array<string, mixed> $data
+     */
+    private function writeInsertedFacility(array $data): int
     {
-        $sql = " UPDATE users SET";
-        $sql .= " facility=?";
-        $sql .= " WHERE facility_id=?";
+        $query = $this->buildInsertColumns($data);
+        $set = $query['set'] ?? null;
+        $binds = $query['bind'] ?? null;
+        if (!is_string($set) || !is_array($binds)) {
+            throw new \LogicException('The facility columns could not be saved');
+        }
 
-        return sqlStatement($sql, [$facility_name, $facility_id]);
+        return QueryUtils::sqlInsert(" INSERT INTO facility SET " . $set, $binds);
+    }
+
+    /**
+     * Rename the facility stored on users who belong to this facility.
+     */
+    public function updateUsersFacility(string $facility_name, int|string $facility_id)
+    {
+        return QueryUtils::sqlStatementThrowException(
+            " UPDATE users SET facility=? WHERE facility_id=?",
+            [$facility_name, $facility_id]
+        );
     }
 
     /**
@@ -384,6 +533,7 @@ class FacilityService extends BaseService
             $sql .= "        FAC.x12_sender_id,";
             $sql .= "        FAC.attn,";
             $sql .= "        FAC.domain_identifier,";
+            $sql .= "        FAC.mammography_cert_number,";
             $sql .= "        FAC.facility_npi,";
             $sql .= "        FAC.facility_taxonomy,";
             $sql .= "        FAC.tax_id_type,";
