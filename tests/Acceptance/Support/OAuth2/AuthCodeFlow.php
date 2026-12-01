@@ -282,7 +282,7 @@ final class AuthCodeFlow
      * JWT assertions — reusing it means no per-test key generation and
      * keeps the "what's this key?" answer in one place.
      *
-     * @return array{string, Key, Key} [client_id, private key, public key]
+     * @return array{non-empty-string, Key, Key} [client_id, private key, public key]
      */
     private static function registerJwtClient(string $baseUrl, string $clientName, string $scope): array
     {
@@ -321,6 +321,7 @@ final class AuthCodeFlow
         Assert::assertIsArray($client);
         Assert::assertArrayHasKey('client_id', $client, 'DCR response must include client_id');
         Assert::assertIsString($client['client_id']);
+        Assert::assertNotSame('', $client['client_id'], 'DCR client_id must not be empty');
 
         return [$client['client_id'], $privateKey, $publicKey];
     }

@@ -67,13 +67,9 @@ final class JsonWebKeyParserTest extends TestCase
         if ($publicKeyDetails === false || !isset($publicKeyDetails['key']) || !is_string($publicKeyDetails['key'])) {
             self::markTestSkipped('Failed to extract public key');
         }
-        // assert() narrows for phpstan — markTestSkipped above already
-        // exits when these aren't non-empty strings, but the static
-        // analyzer can't follow that flow. assert() pins the post-
-        // condition so the property assignments below satisfy the
-        // non-empty-string @var docblocks.
-        assert(is_string($privateKeyPem) && $privateKeyPem !== '');
-        assert($publicKeyDetails['key'] !== '');
+        self::assertIsString($privateKeyPem);
+        self::assertNotSame('', $privateKeyPem);
+        self::assertNotSame('', $publicKeyDetails['key']);
 
         $this->privateKeyPem = $privateKeyPem;
         $this->publicKeyPem = $publicKeyDetails['key'];
@@ -126,7 +122,6 @@ final class JsonWebKeyParserTest extends TestCase
         ]);
 
         $result = $this->parser->parseRefreshToken($blob);
-        assert(is_array($result));
 
         self::assertTrue($result['active']);
         self::assertSame('active', $result['status']);
@@ -145,7 +140,6 @@ final class JsonWebKeyParserTest extends TestCase
         ]);
 
         $result = $this->parser->parseRefreshToken($blob);
-        assert(is_array($result));
 
         self::assertFalse($result['active']);
         self::assertSame('expired', $result['status']);
@@ -212,12 +206,13 @@ final class JsonWebKeyParserTest extends TestCase
             self::markTestSkipped('Cannot generate foreign key');
         }
         openssl_pkey_export($foreignKeyPair, $foreignPrivatePem);
-        assert(is_string($foreignPrivatePem) && $foreignPrivatePem !== '');
+        self::assertIsString($foreignPrivatePem);
+        self::assertNotSame('', $foreignPrivatePem);
         $foreignDetails = openssl_pkey_get_details($foreignKeyPair);
         $foreignPublicPem = is_array($foreignDetails) && isset($foreignDetails['key']) && is_string($foreignDetails['key'])
             ? $foreignDetails['key']
             : '';
-        assert($foreignPublicPem !== '');
+        self::assertNotSame('', $foreignPublicPem);
 
         $jwt = $this->buildJwtWithKeys(
             $foreignPrivatePem,
@@ -226,7 +221,6 @@ final class JsonWebKeyParserTest extends TestCase
         );
 
         $result = $this->parser->parseAccessToken($jwt);
-        assert(is_array($result));
 
         self::assertFalse($result['active']);
         self::assertSame('failed_verification', $result['status']);
@@ -244,7 +238,6 @@ final class JsonWebKeyParserTest extends TestCase
         ]);
 
         $result = $this->parser->parseAccessToken($jwt);
-        assert(is_array($result));
 
         self::assertFalse($result['active']);
         self::assertSame('expired', $result['status']);
@@ -273,7 +266,6 @@ final class JsonWebKeyParserTest extends TestCase
         ]);
 
         $result = $this->parser->parseAccessToken($jwt);
-        assert(is_array($result));
 
         self::assertFalse($result['active']);
         self::assertSame(
@@ -290,7 +282,6 @@ final class JsonWebKeyParserTest extends TestCase
         ]);
 
         $result = $this->parser->parseAccessToken($jwt);
-        assert(is_array($result));
 
         self::assertTrue($result['active']);
         self::assertSame('active', $result['status']);
@@ -371,9 +362,9 @@ final class JsonWebKeyParserTest extends TestCase
         $iat = $opts['iat'] ?? $now;
         $nbf = $opts['nbf'] ?? $now;
         $exp = $opts['exp'] ?? $now->modify('+5 minutes');
-        assert($iat instanceof \DateTimeImmutable);
-        assert($nbf instanceof \DateTimeImmutable);
-        assert($exp instanceof \DateTimeImmutable);
+        self::assertInstanceOf(\DateTimeImmutable::class, $iat);
+        self::assertInstanceOf(\DateTimeImmutable::class, $nbf);
+        self::assertInstanceOf(\DateTimeImmutable::class, $exp);
 
         $token = $config->builder()
             ->issuedAt($iat)

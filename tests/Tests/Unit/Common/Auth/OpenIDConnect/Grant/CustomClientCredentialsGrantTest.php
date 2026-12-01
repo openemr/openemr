@@ -56,7 +56,8 @@ class CustomClientCredentialsGrantTest extends TestCase
 
         $clientEntity = $this->getClientEntityForTest();
         $clientId = $clientEntity->getIdentifier();
-        assert(is_string($clientId) && $clientId !== '');
+        self::assertIsString($clientId);
+        self::assertNotSame('', $clientId);
         $jwt = $this->createJWTForKeys($clientId, self::AUDIENCE);
         $clientEntity->setJwks($this->loadJSONFile("jwk-public-valid.json"));
         // setup our fake access token & our repo
@@ -98,7 +99,8 @@ class CustomClientCredentialsGrantTest extends TestCase
     {
         $clientEntity = $this->getClientEntityForTest();
         $clientId = $clientEntity->getIdentifier();
-        assert(is_string($clientId) && $clientId !== '');
+        self::assertIsString($clientId);
+        self::assertNotSame('', $clientId);
         $jwt = $this->createJWTForKeys($clientId, self::AUDIENCE);
 
         $jwks = $this->loadJSONFile("jwk-public-valid.json");
@@ -211,9 +213,9 @@ class CustomClientCredentialsGrantTest extends TestCase
         /** @var ClientEntity $clientEntity */
         $clientEntity = $this->getClientEntityForTest();
         $clientId = $clientEntity->getIdentifier();
-        assert(is_string($clientId) && $clientId !== '');
+        self::assertIsString($clientId);
+        self::assertNotSame('', $clientId);
         $jwks = $this->loadJSONFile("jwk-public-valid.json");
-        assert(is_string($jwks));
         $clientEntity->setJwks($jwks);
 
         $jwt = $this->createJWTForKeys($clientId, self::AUDIENCE);
@@ -281,7 +283,8 @@ class CustomClientCredentialsGrantTest extends TestCase
         /** @var ClientEntity $clientEntity */
         $clientEntity = $this->getClientEntityForTest();
         $clientId = $clientEntity->getIdentifier();
-        assert(is_string($clientId) && $clientId !== '');
+        self::assertIsString($clientId);
+        self::assertNotSame('', $clientId);
 
         // Inline JWKS with a 2000-char base64url-shaped `n`, which
         // exceeds round-3 #5's MAX_RSA_MODULUS_BASE64URL_LEN cap (1366).
@@ -298,7 +301,7 @@ class CustomClientCredentialsGrantTest extends TestCase
                 'e' => 'AQAB',
             ]],
         ]);
-        assert(is_string($oversizedJwks));
+        self::assertIsString($oversizedJwks);
         $clientEntity->setJwks($oversizedJwks);
 
         $jwt = $this->createJWTForKeys($clientId, self::AUDIENCE);
@@ -356,10 +359,9 @@ class CustomClientCredentialsGrantTest extends TestCase
         /** @var ClientEntity $clientEntity */
         $clientEntity = $this->getClientEntityForTest();
         $clientId = $clientEntity->getIdentifier();
-        assert(is_string($clientId) && $clientId !== '');
-        // loadJSONFile() has no return type; narrow to string for setJwks().
+        self::assertIsString($clientId);
+        self::assertNotSame('', $clientId);
         $jwks = $this->loadJSONFile("jwk-public-valid.json");
-        assert(is_string($jwks));
         $clientEntity->setJwks($jwks);
 
         $jwt = $this->createJWTForKeys($clientId, self::AUDIENCE, includeExp: false);
@@ -448,7 +450,8 @@ class CustomClientCredentialsGrantTest extends TestCase
         /** @var ClientEntity $clientEntity */
         $clientEntity = $this->getClientEntityForTest();
         $clientId = $clientEntity->getIdentifier();
-        assert(is_string($clientId) && $clientId !== '');
+        self::assertIsString($clientId);
+        self::assertNotSame('', $clientId);
         $jwt = $this->createJWTForKeys($clientId, self::AUDIENCE);
 
         $clientEntity->setJwksUri($unsafeJwksUri);

@@ -38,6 +38,7 @@ use OpenEMR\Services\JWTClientAuthenticationService;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
+use Symfony\Component\Filesystem\Filesystem;
 
 final class JWTClientAuthenticationServiceTest extends TestCase
 {
@@ -386,8 +387,7 @@ final class JWTClientAuthenticationServiceTest extends TestCase
         $client->setIsEnabled($enabled);
 
         if ($withJwks) {
-            $jwks = file_get_contents(self::FIXTURE_DIR . '/jwk-public-valid.json');
-            assert(is_string($jwks));
+            $jwks = (new Filesystem())->readFile(self::FIXTURE_DIR . '/jwk-public-valid.json');
             $client->setJwks($jwks);
         }
 

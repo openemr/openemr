@@ -382,9 +382,10 @@ class ClientCredentialsAssertionGeneratorTest extends TestCase
     {
         $this->ensureKeysAvailable();
         // ensureKeysAvailable already markTestSkipped on null, but
-        // PHPStan can't narrow through that helper — assert here so
-        // these two new tests don't add to the existing baseline.
-        assert($this->privateKey !== null && $this->publicKey !== null);
+        // PHPStan can't narrow through that helper, so assert the keys
+        // here as well.
+        self::assertNotNull($this->privateKey);
+        self::assertNotNull($this->publicKey);
 
         $oauthTokenUrl = 'https://example.com/oauth/token';
         $clientId = 'test-client-id';
@@ -408,7 +409,8 @@ class ClientCredentialsAssertionGeneratorTest extends TestCase
     public function testKidHeaderIsAbsentWhenNotSupplied(): void
     {
         $this->ensureKeysAvailable();
-        assert($this->privateKey !== null && $this->publicKey !== null);
+        self::assertNotNull($this->privateKey);
+        self::assertNotNull($this->publicKey);
 
         $oauthTokenUrl = 'https://example.com/oauth/token';
         $clientId = 'test-client-id';

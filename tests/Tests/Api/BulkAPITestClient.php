@@ -79,7 +79,9 @@ class BulkAPITestClient extends ApiTestClient
         }
 
         $clientId = $this->client_id;
-        assert($clientId !== '');
+        if ($clientId === '') {
+            throw new \RuntimeException('BulkAPITestClient needs a registered client_id');
+        }
 
         $oauthTokenUrl = $this->baseUrl . $authURL . '/token';
 

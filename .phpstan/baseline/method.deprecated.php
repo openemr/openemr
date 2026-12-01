@@ -481,22 +481,10 @@ use setLogger\\(\\)$#',
     'path' => __DIR__ . '/../../tests/Tests/Api/ApiTestClient.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Call to deprecated method __construct\\(\\) of class Lcobucci\\\\JWT\\\\Token\\\\Builder\\:
-Deprecated since v5\\.5, please use \\{@see self\\:\\:new\\(\\)\\} instead$#',
-    'count' => 3,
-    'path' => __DIR__ . '/../../tests/Tests/Api/AuthorizationLogoutTest.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Call to deprecated method setSystemLogger\\(\\) of class OpenEMR\\\\Common\\\\Auth\\\\OpenIDConnect\\\\Repositories\\\\ClientRepository\\:
 use setLogger\\(\\)$#',
     'count' => 1,
     'path' => __DIR__ . '/../../tests/Tests/Api/BulkAPITestClient.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated method __construct\\(\\) of class Lcobucci\\\\JWT\\\\Token\\\\Builder\\:
-Deprecated since v5\\.5, please use \\{@see self\\:\\:new\\(\\)\\} instead$#',
-    'count' => 2,
-    'path' => __DIR__ . '/../../tests/Tests/Api/OAuth2AttackScenarioTest.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Call to deprecated method setSystemLogger\\(\\) of class OpenEMR\\\\Common\\\\Auth\\\\OpenIDConnect\\\\SMARTSessionTokenContextBuilder\\:
