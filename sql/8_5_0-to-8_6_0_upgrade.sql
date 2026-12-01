@@ -673,3 +673,63 @@ CREATE TABLE `users_taxonomy` (
   UNIQUE KEY `user_taxonomy` (`user_id`, `taxonomy`)
 ) ENGINE=InnoDB COMMENT='additional taxonomy codes of a provider (users.taxonomy is the primary)';
 #EndIf
+
+-- v_database 588: OIDC sign-in. Link local users to external identity provider
+-- accounts, and keep a revocation list for OIDC tokens. Uniqueness uses
+-- SHA-256 hashes of the full values: a unique key on a 255-character prefix
+-- would let two long values that share a prefix collide.
+#IfNotTable oidc_external_identity
+CREATE TABLE `oidc_external_identity` (
+    `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `user_id` BIGINT NOT NULL COMMENT 'FK to users.id',
+    `issuer` VARCHAR(512) NOT NULL COMMENT 'OIDC iss claim',
+    `external_id` VARCHAR(512) NOT NULL COMMENT 'OIDC sub claim',
+    `issuer_sha256` BINARY(32) GENERATED ALWAYS AS (UNHEX(SHA2(`issuer`, 256))) STORED,
+    `external_id_sha256` BINARY(32) GENERATED ALWAYS AS (UNHEX(SHA2(`external_id`, 256))) STORED,
+    `email` VARCHAR(255) DEFAULT NULL COMMENT 'email at time of linking',
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_issuer_external_id_hash` (`issuer_sha256`, `external_id_sha256`),
+    UNIQUE KEY `uq_user_id` (`user_id`),
+    KEY `idx_issuer_external_id` (`issuer`(255), `external_id`(255)),
+    KEY `idx_user_id` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+#EndIf
+
+-- The hash sits on a UNIQUE KEY rather than the PRIMARY KEY because MariaDB
+-- does not allow generated columns in primary keys (MDEV-12862).
+#IfNotTable oidc_token_revocation
+CREATE TABLE `oidc_token_revocation` (
+    `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `jti` VARCHAR(512) NOT NULL COMMENT 'JWT ID claim',
+    `jti_sha256` BINARY(32) GENERATED ALWAYS AS (UNHEX(SHA2(`jti`, 256))) STORED,
+    `revoked_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `token_expiry` DATETIME NOT NULL COMMENT 'When token would naturally expire',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_jti_hash` (`jti_sha256`),
+    KEY `idx_jti` (`jti`(255))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+#EndIf
+
+-- v_database 588: make jwt_grant_history.jti unique so two concurrent
+-- presentations of the same JWT cannot both be accepted, and widen it so
+-- long JTIs are stored whole instead of truncated into collisions. Remove
+-- duplicate rows first, keeping the newest row per jti.
+#IfMissingColumn jwt_grant_history jti_sha256
+DELETE old FROM jwt_grant_history old
+    INNER JOIN jwt_grant_history newer
+        ON old.jti = newer.jti AND old.id < newer.id;
+#EndIf
+
+#IfIndex jwt_grant_history jti
+ALTER TABLE `jwt_grant_history` DROP INDEX `jti`;
+#EndIf
+
+#IfMissingColumn jwt_grant_history jti_sha256
+ALTER TABLE `jwt_grant_history`
+    MODIFY `jti` VARCHAR(512) NOT NULL COMMENT 'Unique JWT id',
+    ADD COLUMN `jti_sha256` BINARY(32) GENERATED ALWAYS AS (UNHEX(SHA2(`jti`, 256))) STORED AFTER `jti`,
+    ADD UNIQUE KEY `uq_jti_hash` (`jti_sha256`),
+    ADD KEY `idx_jti` (`jti`(255));
+#EndIf
