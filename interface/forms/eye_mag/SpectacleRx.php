@@ -724,12 +724,12 @@ if ($refType !== null) {
             $OSADD      = $data[$prefix . 'OSADD'];
             $OSVA       = $data[$prefix . 'OSVA'];
 
-            $CTLMANUFACTUREROD  = getListItemTitle('CTLManufacturer', $data[$prefix . 'MANUFACTUREROD']);
-            $CTLMANUFACTUREROS  = getListItemTitle('CTLManufacturer', $data[$prefix . 'MANUFACTUREROS']);
-            $CTLSUPPLIEROD      = getListItemTitle('CTLSupplier', $data[$prefix . 'SUPPLIEROD']);
-            $CTLSUPPLIEROS      = getListItemTitle('CTLSupplier', $data[$prefix . 'SUPPLIEROS']);
-            $CTLBRANDOD         = getListItemTitle('CTLBrand', $data[$prefix . 'BRANDOD'] ?? '');
-            $CTLBRANDOS         = getListItemTitle('CTLBrand', $data[$prefix . 'BRANDOS'] ?? '');
+            $CTLMANUFACTUREROD  = $data[$prefix . 'MANUFACTUREROD'] ?? '';
+            $CTLMANUFACTUREROS  = $data[$prefix . 'MANUFACTUREROS'] ?? '';
+            $CTLSUPPLIEROD      = $data[$prefix . 'SUPPLIEROD'] ?? '';
+            $CTLSUPPLIEROS      = $data[$prefix . 'SUPPLIEROS'] ?? '';
+            $CTLBRANDOD         = $data[$prefix . 'BRANDOD'] ?? '';
+            $CTLBRANDOS         = $data[$prefix . 'BRANDOS'] ?? '';
         }
     }
 
@@ -1167,14 +1167,14 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
                                                             <?php echo xlt('Quantity'); ?>: <br />
                                                             <?php echo xlt('Supplier'); ?>: </td>
                                                         <td colspan="5" class="text-left align-middle align-middle align-top" style="padding-left:10px;">
-                                                            <?php echo text(getListItemTitle('CTLBrand', $row['CTLBRANDOD'] ?? null)); ?>
+                                                            <?php echo text(getListItemTitle('CTLBrand', $row['CTLBRANDOD'] ?? null) ?: ($row['CTLBRANDOD'] ?? '')); ?>
                                                             <?php
                                                             if (isset($row['CTLMANUFACTUREROD']) && (bool) $row['CTLMANUFACTUREROD']) {
-                                                                echo "(" . text(getListItemTitle('CTLManufacturer', $row['CTLMANUFACTUREROD'])) . ")";
+                                                                echo "(" . text(getListItemTitle('CTLManufacturer', $row['CTLMANUFACTUREROD']) ?: $row['CTLMANUFACTUREROD']) . ")";
                                                             } ?>
                                                             <br />
                                                             <?php echo text($row['CTLODQUANTITY']); ?><br />
-                                                            <?php echo text(getListItemTitle('CTLSupplier', $row['CTLSUPPLIEROD'] ?? null)); ?>
+                                                            <?php echo text(getListItemTitle('CTLSupplier', $row['CTLSUPPLIEROD'] ?? null) ?: ($row['CTLSUPPLIEROD'] ?? '')); ?>
                                                         </td>
                                                     </tr>
                                                     <tr>
@@ -1221,14 +1221,14 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
                                                             <?php echo xlt('Brand'); ?>: <br />
                                                             <?php echo xlt('Quantity'); ?>: <br />
                                                             <?php echo xlt('Supplier'); ?>: </td>
-                                                        <td colspan="5" class="text-left align-middle align-top" style="padding-left:10px;"><?php echo text(getListItemTitle('CTLBrand', $row['CTLBRANDOS'] ?? null)); ?>
+                                                        <td colspan="5" class="text-left align-middle align-top" style="padding-left:10px;"><?php echo text(getListItemTitle('CTLBrand', $row['CTLBRANDOS'] ?? null) ?: ($row['CTLBRANDOS'] ?? '')); ?>
                                                             <?php
                                                             if (isset($row['CTLMANUFACTUREROS']) && (bool) $row['CTLMANUFACTUREROS']) {
-                                                                echo "(" . text(getListItemTitle('CTLManufacturer', $row['CTLMANUFACTUREROS'])) . ")";
+                                                                echo "(" . text(getListItemTitle('CTLManufacturer', $row['CTLMANUFACTUREROS']) ?: $row['CTLMANUFACTUREROS']) . ")";
                                                             } ?>
                                                             <br />
                                                             <?php echo text($row['CTLOSQUANTITY']); ?><br />
-                                                            <?php echo text(getListItemTitle('CTLSupplier', $row['CTLSUPPLIEROS'] ?? null)); ?>
+                                                            <?php echo text(getListItemTitle('CTLSupplier', $row['CTLSUPPLIEROS'] ?? null) ?: ($row['CTLSUPPLIEROS'] ?? '')); ?>
                                                         </td>
                                                     </tr>
                                                     <?php if ((bool) ($row['COMMENTS'] ?? null)) { ?>
@@ -1939,8 +1939,11 @@ if ($refType?->isContactLens()) {
                                 </tr>
                                 <tr>
                                     <td colspan="2" class="right bold text-uppercase"><?php echo xlt('Brand'); ?>:</td>
-                                    <td colspan="4" class="left"><?php echo text($CTLBRANDOD); ?> <?php if ($CTLMANUFACTUREROD) {
-                                        echo "(" . text($CTLMANUFACTUREROD) . ")";} ?></td>
+                                    <td colspan="4" class="left"><?php echo text(getListItemTitle('CTLBrand', $CTLBRANDOD) ?: $CTLBRANDOD); ?><?php
+                                        $ctlManufacturerOdTitle = getListItemTitle('CTLManufacturer', $CTLMANUFACTUREROD) ?: $CTLMANUFACTUREROD;
+                                        if ($ctlManufacturerOdTitle !== '') {
+                                            echo " (" . text($ctlManufacturerOdTitle) . ")";
+                                        } ?></td>
                                 </tr>
                                 <tr class="bold">
                                     <td><?php echo xlt('SPH{{Sphere}}'); ?></td>
@@ -1986,8 +1989,11 @@ if ($refType?->isContactLens()) {
                                 </tr>
                                 <tr>
                                     <td colspan="2" class="right bold text-uppercase"><?php echo xlt('Brand'); ?>:</td>
-                                    <td colspan="4" class="left"><?php echo text($CTLBRANDOS); ?> <?php if ($CTLMANUFACTUREROS) {
-                                        echo "(" . text($CTLMANUFACTUREROS) . ")";} ?></td>
+                                    <td colspan="4" class="left"><?php echo text(getListItemTitle('CTLBrand', $CTLBRANDOS) ?: $CTLBRANDOS); ?><?php
+                                        $ctlManufacturerOsTitle = getListItemTitle('CTLManufacturer', $CTLMANUFACTUREROS) ?: $CTLMANUFACTUREROS;
+                                        if ($ctlManufacturerOsTitle !== '') {
+                                            echo " (" . text($ctlManufacturerOsTitle) . ")";
+                                        } ?></td>
                                 </tr>
                                 <tr class="bold" style="line-height:0.3em;font-size:0.6em;">
                                     <td><?php echo xlt('SPH{{Sphere}}'); ?></td>
