@@ -24,9 +24,14 @@ use Psr\Clock\ClockInterface;
 
 class UniqueID implements Constraint
 {
+    /**
+     * @param string $clientId The authenticating client. JTIs are unique per
+     *        client, so the replay lookup is scoped to it.
+     */
     public function __construct(
         private readonly JWTRepository $jwtRepository,
         private readonly ClockInterface $clock,
+        private readonly string $clientId,
     ) {
     }
 
@@ -37,7 +42,7 @@ class UniqueID implements Constraint
         $exp = $token->claims()->get('exp');
         $iss = $token->claims()->get('iss');
 
-        if (empty($jti)) {
+        if (!is_string($jti) || $jti === '') {
             throw new ConstraintViolation("jti claim is required for JWT");
         }
 
@@ -49,8 +54,8 @@ class UniqueID implements Constraint
         // record for this jti whose validity window is still open" — the
         // semantics OidcTokenValidator already uses for the same table.
         $nowTimestamp = $this->clock->now()->getTimestamp();
-        $existingJWT = $this->jwtRepository->getJwtGrantHistoryForJTI($jti, $nowTimestamp);
-        if (!empty($existingJWT)) {
+        $existingJWT = $this->jwtRepository->getClientJwtGrantHistory($this->clientId, $jti, $nowTimestamp);
+        if ($existingJWT !== []) {
             ServiceContainer::getLogger()->emergency(
                 static::class . "->assert() Attempted duplicate usage of JWT token.  This could be a replay attack",
                 ['clientId' => $iss, 'exp' => $exp, 'jti' => $jti]

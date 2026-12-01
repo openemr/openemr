@@ -38,11 +38,11 @@ final class UniqueIDTest extends TestCase
 
         $repo = $this->createMock(JWTRepository::class);
         $repo->expects($this->once())
-            ->method('getJwtGrantHistoryForJTI')
-            ->with('jti-replay-1', $now->getTimestamp())
+            ->method('getClientJwtGrantHistory')
+            ->with('client-1', 'jti-replay-1', $now->getTimestamp())
             ->willReturn([]);
 
-        $constraint = new UniqueID($repo, new FrozenClock($now));
+        $constraint = new UniqueID($repo, new FrozenClock($now), 'client-1');
         $constraint->assert($token); // must not throw on first use
     }
 
@@ -56,12 +56,12 @@ final class UniqueIDTest extends TestCase
         $token = $this->buildToken('jti-replay-2', $tokenExp, 'client-1');
 
         $repo = $this->createMock(JWTRepository::class);
-        $repo->method('getJwtGrantHistoryForJTI')
+        $repo->method('getClientJwtGrantHistory')
             ->willReturn([
                 ['jti' => 'jti-replay-2', 'jti_exp' => $tokenExp->format('Y-m-d H:i:s')],
             ]);
 
-        $constraint = new UniqueID($repo, new FrozenClock($now));
+        $constraint = new UniqueID($repo, new FrozenClock($now), 'client-1');
 
         $this->expectException(ConstraintViolation::class);
         $this->expectExceptionMessage('jti claim has already been used');
@@ -78,9 +78,9 @@ final class UniqueIDTest extends TestCase
         $token = $this->buildToken(null, $tokenExp, 'client-1');
 
         $repo = $this->createMock(JWTRepository::class);
-        $repo->expects($this->never())->method('getJwtGrantHistoryForJTI');
+        $repo->expects($this->never())->method('getClientJwtGrantHistory');
 
-        $constraint = new UniqueID($repo, new FrozenClock($now));
+        $constraint = new UniqueID($repo, new FrozenClock($now), 'client-1');
 
         $this->expectException(ConstraintViolation::class);
         $this->expectExceptionMessage('jti claim is required for JWT');

@@ -646,6 +646,23 @@ final class OidcTokenValidatorTest extends TestCase
         self::assertGreaterThan($this->clock->now()->getTimestamp(), $records[0]['jti_exp']);
     }
 
+    /**
+     * A SMART client picks its own JTIs, so it could record an OIDC user's
+     * predictable replay key (the synthetic key for a jti-less token is
+     * computable from iss, sub and iat). Keys are scoped to the issuer, so
+     * the same value recorded under another client does not block sign-in.
+     */
+    public function testReplayKeyRecordedByAnotherClientDoesNotBlockSignIn(): void
+    {
+        $exp = $this->clock->now()->getTimestamp() + 3600;
+        self::assertTrue($this->jwtRepository->saveJwtHistory('shared-jti', 'smart-client-1', $exp));
+
+        $result = $this->validator->validate($this->buildToken(jti: 'shared-jti'), self::JWKS_URI, $this->params);
+
+        self::assertSame('user-123', $result->identity->externalId);
+        self::assertCount(2, $this->jwtRepository->recordsFor('shared-jti'));
+    }
+
     public function testRevokedJtiIsRejected(): void
     {
         $jwt = $this->buildToken(jti: 'revoked-jti-1');
@@ -782,26 +799,21 @@ final class InMemoryTokenRevocationChecker implements TokenRevocationCheckerInte
  */
 final class InMemoryJwtRepository extends JWTRepository
 {
-    /** @var array<string, list<array{jti: string, client_id: string, jti_exp: int|null}>> */
+    /** @var array<string, array<string, list<array{jti: string, client_id: string, jti_exp: int|null}>>> */
     private array $history = [];
 
     /**
-     * @param mixed $jti
-     * @param mixed $expiration
      * @return list<array{jti: string, client_id: string, jti_exp: int|null}>
      */
-    public function getJwtGrantHistoryForJTI($jti, $expiration = null): array
+    public function getClientJwtGrantHistory(string $clientId, string $jti, ?int $expiration = null): array
     {
-        if (!is_string($jti)) {
-            return [];
-        }
-        $records = $this->history[$jti] ?? [];
-        if (!is_int($expiration) || $expiration <= 0) {
+        $records = $this->history[$clientId][$jti] ?? [];
+        if ($expiration === null) {
             return $records;
         }
         return array_values(array_filter(
             $records,
-            static fn(array $r): bool => $r['jti_exp'] !== null && $r['jti_exp'] > $expiration,
+            static fn(array $r): bool => $r['jti_exp'] === null || $r['jti_exp'] > $expiration,
         ));
     }
 
@@ -821,18 +833,18 @@ final class InMemoryJwtRepository extends JWTRepository
 
         if ($this->simulateRaceVictim) {
             // Mirrors what the real repo returns when INSERT IGNORE skips
-            // a row because the UNIQUE KEY uq_jti constraint already
-            // matched another row inserted by a concurrent request.
+            // a row because the UNIQUE KEY uq_client_jti_hash constraint
+            // already matched another row inserted by a concurrent request.
             return false;
         }
 
-        if (isset($this->history[$jti])) {
+        if (isset($this->history[$client_id][$jti])) {
             // Mirror the production UNIQUE constraint: a second insert
-            // with the same jti must report "already there".
+            // with the same client and jti must report "already there".
             return false;
         }
 
-        $this->history[$jti][] = [
+        $this->history[$client_id][$jti][] = [
             'jti' => $jti,
             'client_id' => $client_id,
             'jti_exp' => is_int($expiration) ? $expiration : null,
@@ -841,10 +853,18 @@ final class InMemoryJwtRepository extends JWTRepository
     }
 
     /**
+     * Every client's records for a jti.
+     *
      * @return list<array{jti: string, client_id: string, jti_exp: int|null}>
      */
     public function recordsFor(string $jti): array
     {
-        return $this->history[$jti] ?? [];
+        $records = [];
+        foreach ($this->history as $byJti) {
+            foreach ($byJti[$jti] ?? [] as $record) {
+                $records[] = $record;
+            }
+        }
+        return $records;
     }
 }

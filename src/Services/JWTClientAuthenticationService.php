@@ -450,7 +450,7 @@ class JWTClientAuthenticationService
                 // 4. Audience must be the token endpoint
                 new PermittedFor($this->authTokenUrl),
                 // 5. JTI uniqueness check for replay prevention
-                new UniqueID($this->jwtRepository, $clock),
+                new UniqueID($this->jwtRepository, $clock, $clientId),
             ];
 
             // AI Generated - Start
@@ -610,14 +610,14 @@ class JWTClientAuthenticationService
             $jti = $token->claims()->get('jti');
 
             // saveJwtHistory uses INSERT IGNORE against the UNIQUE KEY on
-            // jwt_grant_history.jti and returns false when the unique
+            // jwt_grant_history (client_id, jti) and returns false when the unique
             // constraint blocked the row — a concurrent client-assertion
             // submission slipped past UniqueID::assert()'s SELECT and
             // already inserted. Treat as replay (fail closed).
             $inserted = $this->jwtRepository->saveJwtHistory($jti, $clientId, $exp);
             if (!$inserted) {
                 $this->logger->error(
-                    'JWT client assertion replay detected via uq_jti race-victim signal',
+                    'JWT client assertion replay detected via uq_client_jti_hash race-victim signal',
                     ['client_id' => $clientId, 'jti' => $jti],
                 );
                 $oauthException = new OAuthServerException(

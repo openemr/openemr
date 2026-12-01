@@ -57,7 +57,7 @@ final class JWTRepositoryTest extends TestCase
         $futureExp = time() + 3600;
         $this->repository->saveJwtHistory($jti, 'jwt-repo-test-future', $futureExp);
 
-        $rows = $this->repository->getJwtGrantHistoryForJTI($jti, time());
+        $rows = $this->repository->getClientJwtGrantHistory('jwt-repo-test-future', $jti, time());
 
         self::assertCount(1, $rows, 'Future-exp row must be returned by the filtered query');
     }
@@ -69,11 +69,11 @@ final class JWTRepositoryTest extends TestCase
         $this->repository->saveJwtHistory($jti, 'jwt-repo-test-past', $pastExp);
 
         // Sanity: unfiltered query still finds the row (proves the insert worked).
-        $unfiltered = $this->repository->getJwtGrantHistoryForJTI($jti);
+        $unfiltered = $this->repository->getClientJwtGrantHistory('jwt-repo-test-past', $jti);
         self::assertCount(1, $unfiltered);
 
         // Filtered query with current time as the threshold should exclude it.
-        $filtered = $this->repository->getJwtGrantHistoryForJTI($jti, time());
+        $filtered = $this->repository->getClientJwtGrantHistory('jwt-repo-test-past', $jti, time());
         self::assertSame([], $filtered, 'Past-exp row must NOT match jti_exp > FROM_UNIXTIME(now)');
     }
 
@@ -97,7 +97,7 @@ final class JWTRepositoryTest extends TestCase
         // jti_exp == $exp, strict `>` is false, row is missed.
         self::assertSame(
             [],
-            $this->repository->getJwtGrantHistoryForJTI($jti, $exp),
+            $this->repository->getClientJwtGrantHistory('jwt-repo-test-boundary', $jti, $exp),
             'Strict `>` must miss the row when the threshold equals the stored exp '
             . '— this is exactly why UniqueID must pass current clock time, not the token exp.',
         );
@@ -106,7 +106,7 @@ final class JWTRepositoryTest extends TestCase
         // shape UniqueID now uses.
         self::assertCount(
             1,
-            $this->repository->getJwtGrantHistoryForJTI($jti, time()),
+            $this->repository->getClientJwtGrantHistory('jwt-repo-test-boundary', $jti, time()),
             'Lookup with current time must find the still-valid row',
         );
     }
@@ -130,7 +130,7 @@ final class JWTRepositoryTest extends TestCase
             [$jti, 'jwt-repo-test-null-exp'],
         );
 
-        $rows = $this->repository->getJwtGrantHistoryForJTI($jti, time());
+        $rows = $this->repository->getClientJwtGrantHistory('jwt-repo-test-null-exp', $jti, time());
 
         self::assertCount(
             1,
@@ -144,7 +144,7 @@ final class JWTRepositoryTest extends TestCase
      * CWE-362 regression. Replay protection used
      * to be a check-then-insert sequence on a non-UNIQUE column, so two
      * concurrent presentations of the same JWT could both pass the SELECT
-     * and both INSERT. The fix adds `UNIQUE KEY uq_jti (jti)` and switches
+     * and both INSERT. The fix adds `UNIQUE KEY uq_client_jti_hash` and switches
      * the INSERT to `INSERT IGNORE`; the second insert is silently skipped
      * (affected_rows = 0) and saveJwtHistory returns false — the canonical
      * "race victim" signal callers translate to a replay rejection.
@@ -161,7 +161,7 @@ final class JWTRepositoryTest extends TestCase
 
         self::assertFalse(
             $this->repository->saveJwtHistory($jti, 'jwt-repo-test-uq', $exp),
-            'Second insert with same jti must be blocked by UNIQUE KEY uq_jti '
+            'Second insert with same jti must be blocked by UNIQUE KEY uq_client_jti_hash '
             . 'and return false (the race-victim signal callers convert to a '
             . 'replay rejection).',
         );
@@ -174,6 +174,26 @@ final class JWTRepositoryTest extends TestCase
         self::assertCount(1, $rows, 'UNIQUE constraint must block the second insert');
     }
 
+    /**
+     * JTIs are unique per client. One client recording a jti must neither
+     * block another client from recording the same value nor show up in
+     * that client's replay lookup, or a client that picks its own JTIs could
+     * pre-record another client's (or an OIDC issuer's) and lock it out.
+     */
+    public function testSameJtiIsIndependentPerClient(): void
+    {
+        $jti = 'jwt-repo-test-per-client-' . bin2hex(random_bytes(4));
+        $exp = time() + 3600;
+
+        self::assertTrue($this->repository->saveJwtHistory($jti, 'jwt-repo-test-client-a', $exp));
+        self::assertSame([], $this->repository->getClientJwtGrantHistory('jwt-repo-test-client-b', $jti, time()));
+        self::assertTrue(
+            $this->repository->saveJwtHistory($jti, 'jwt-repo-test-client-b', $exp),
+            'Another client recording the same jti must not hit the unique key',
+        );
+        self::assertCount(1, $this->repository->getClientJwtGrantHistory('jwt-repo-test-client-a', $jti, time()));
+    }
+
     public function testPurgeExpiredDropsPastRowsAndKeepsFutureRows(): void
     {
         $futureJti = 'jwt-repo-test-purge-keep-' . bin2hex(random_bytes(4));
@@ -183,8 +203,8 @@ final class JWTRepositoryTest extends TestCase
 
         $this->repository->purgeExpired();
 
-        self::assertCount(1, $this->repository->getJwtGrantHistoryForJTI($futureJti));
-        self::assertSame([], $this->repository->getJwtGrantHistoryForJTI($pastJti));
+        self::assertCount(1, $this->repository->getClientJwtGrantHistory('jwt-repo-test-purge', $futureJti));
+        self::assertSame([], $this->repository->getClientJwtGrantHistory('jwt-repo-test-purge', $pastJti));
     }
 
     /**
@@ -234,10 +254,10 @@ final class JWTRepositoryTest extends TestCase
         // Round-trip: lookup by full-length jti returns the right row,
         // not the other one with the same 100-char prefix.
         // assertIsArray narrows $rowN[0] from `mixed` (the untyped
-        // `array` return of getJwtGrantHistoryForJTI) to `array` so
+        // `array` return of getClientJwtGrantHistory) to `array` so
         // phpstan accepts the offset access on the next line.
-        $row1 = $this->repository->getJwtGrantHistoryForJTI($jtiLong1);
-        $row2 = $this->repository->getJwtGrantHistoryForJTI($jtiLong2);
+        $row1 = $this->repository->getClientJwtGrantHistory('jwt-repo-test-long-jti', $jtiLong1);
+        $row2 = $this->repository->getClientJwtGrantHistory('jwt-repo-test-long-jti', $jtiLong2);
         self::assertCount(1, $row1, 'Long jti #1 round-trips');
         self::assertCount(1, $row2, 'Long jti #2 round-trips');
         self::assertIsArray($row1[0]);

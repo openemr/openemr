@@ -297,7 +297,7 @@ final class JWTClientAuthenticationServiceTest extends TestCase
         // CWE-362. Even when UniqueID::assert()'s SELECT
         // pre-check finds nothing, a concurrent client-assertion
         // submission can already have inserted by the time
-        // saveJwtHistory() runs. With the UNIQUE KEY uq_jti, the
+        // saveJwtHistory() runs. With the UNIQUE KEY uq_client_jti_hash, the
         // second INSERT IGNORE skips silently and the repo returns
         // false. The service must translate that race-victim signal
         // into a 400 invalid_client response instead of silently
@@ -433,7 +433,7 @@ final class JWTClientAuthenticationServiceTest extends TestCase
         // UniqueID's SELECT pre-check — return no rows so the constraint
         // sees "no prior row" and lets the assertion through to the
         // saveJwtHistory race-victim signal at the end of validation.
-        $repo->method('getJwtGrantHistoryForJTI')->willReturn([]);
+        $repo->method('getClientJwtGrantHistory')->willReturn([]);
         return $repo;
     }
 }

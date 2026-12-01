@@ -195,15 +195,20 @@ readonly class OidcTokenValidator
         // key been seen recently, and is the stored record still within its
         // validity window". Records past their stored jti_exp naturally age
         // out.
-        $nowTimestamp = $this->clock->now()->getTimestamp();
-        if ($this->jwtRepository->getJwtGrantHistoryForJTI($replayKey, $nowTimestamp) !== []) {
-            throw new OidcTokenValidationException('ID token has already been used (replay detected)');
-        }
+        //
+        // Keys are recorded and looked up under the issuer, so a SMART
+        // client, which records its own JTIs under its server-assigned
+        // client_id, cannot pre-record a predictable synthetic key and make
+        // a user's next sign-in look like a replay.
         $issuerClaim = $token->claims()->get('iss');
         $issuerForRecord = is_string($issuerClaim) ? $issuerClaim : $parameters->expectedIssuer;
+        $nowTimestamp = $this->clock->now()->getTimestamp();
+        if ($this->jwtRepository->getClientJwtGrantHistory($issuerForRecord, $replayKey, $nowTimestamp) !== []) {
+            throw new OidcTokenValidationException('ID token has already been used (replay detected)');
+        }
         // exp is now guaranteed DateTimeImmutable by the explicit guard above.
         // saveJwtHistory uses INSERT IGNORE against the UNIQUE KEY on
-        // jwt_grant_history.jti and returns false when the unique
+        // jwt_grant_history (client_id, jti) and returns false when the unique
         // constraint blocked the row — i.e., a concurrent request slipped
         // past the SELECT above and inserted first. Treat that as the same
         // replay condition: fail closed.

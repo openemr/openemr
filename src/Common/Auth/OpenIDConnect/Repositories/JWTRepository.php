@@ -16,16 +16,24 @@ use OpenEMR\Common\Database\QueryUtils;
 class JWTRepository
 {
     /**
-     * Retrieves the jwt grant history for a given jti and expiration.  If the expiration is null it returns all records
-     * for that jti.  If an expiration is provided it will return only jti records that are have not expired within the given time frame.
-     * @param $jti string
+     * Retrieves one client's jwt grant history for a jti. If the expiration is null it returns all of that
+     * client's records for the jti. If an expiration is provided it returns only records that have not expired
+     * by then.
+     *
+     * The lookup is scoped to the client because JTIs are only unique per client: a client chooses its own JTIs,
+     * so an unscoped lookup would let one client record JTIs that block another client's tokens, or an OIDC
+     * sign-in (whose replay keys are recorded under the issuer URL).
+     *
+     * @param string $clientId oauth_clients.client_id, or the issuer URL for an OIDC ID token.
+     * @param string $jti The JWT id, or the OIDC validator's replay key.
      * @param int|null $expiration Unix timestamp (seconds since epoch) below which records are considered expired.
+     * @return list<array<mixed>>
      */
-    public function getJwtGrantHistoryForJTI($jti, $expiration = null): array
+    public function getClientJwtGrantHistory(string $clientId, string $jti, ?int $expiration = null): array
     {
-        $sql = "select * FROM jwt_grant_history WHERE jti = ?";
-        $params = [$jti];
-        if (!empty($expiration)) {
+        $sql = "SELECT * FROM jwt_grant_history WHERE client_id = ? AND jti_sha256 = UNHEX(SHA2(?, 256))";
+        $params = [$clientId, $jti];
+        if ($expiration !== null) {
             // jti_exp is a TIMESTAMP column, $expiration is a Unix timestamp.
             // Without FROM_UNIXTIME() MySQL coerces the TIMESTAMP to its
             // YYYYMMDDhhmmss numeric form and the comparison is effectively
@@ -50,11 +58,12 @@ class JWTRepository
      * requesting a grant access token. By saving off the client's requesting
      * JTI and the date the JWT is valid for we can avoid replay attacks.
      *
-     * Uses `INSERT IGNORE` against the table's `UNIQUE KEY uq_jti (jti)` so
-     * concurrent presentations of the same JWT race-safely converge on a
-     * single row. Returns true when this call inserted the row, false when
-     * the unique constraint blocked it (i.e. the same jti was already
-     * present — the canonical "race victim" / replay signal). Other errors
+     * Uses `INSERT IGNORE` against the table's unique key on
+     * (client_id, jti) so concurrent presentations of the same JWT
+     * race-safely converge on a single row. Returns true when this call
+     * inserted the row, false when the unique constraint blocked it (i.e.
+     * the same client already recorded this jti — the canonical
+     * "race victim" / replay signal). Other errors
      * (connection lost, permissions, etc.) still throw so infrastructure
      * problems aren't silently misread as replays.
      *

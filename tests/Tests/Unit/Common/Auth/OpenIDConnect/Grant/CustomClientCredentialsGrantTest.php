@@ -199,7 +199,7 @@ class CustomClientCredentialsGrantTest extends TestCase
      * CWE-362. Even when UniqueID::assert()'s
      * SELECT pre-check finds nothing, a concurrent client-assertion
      * submission can already have inserted by the time saveJwtHistory()
-     * runs. With the new UNIQUE KEY uq_jti, the second INSERT IGNORE
+     * runs. With the new UNIQUE KEY uq_client_jti_hash, the second INSERT IGNORE
      * skips silently and the repo returns false — the JWTClientAuthentication
      * Service must translate that race-victim signal into a 400
      * invalid_client response instead of silently accepting the duplicate.
@@ -226,7 +226,7 @@ class CustomClientCredentialsGrantTest extends TestCase
         // inserted the same jti while we were validating.
         /** @var JWTRepository&MockObject $jwtRepo */
         $jwtRepo = $this->createMock(JWTRepository::class);
-        $jwtRepo->method('getJwtGrantHistoryForJTI')->willReturn([]);
+        $jwtRepo->method('getClientJwtGrantHistory')->willReturn([]);
         $jwtRepo->method('saveJwtHistory')->willReturn(false);
 
         /** @var ClientRepository&MockObject $clientRepository */
