@@ -31,6 +31,25 @@ class ObservationExtractorIsolatedTest extends TestCase
         $this->assertSame([], ObservationExtractor::extract(self::phq9(), self::phq9Response()));
     }
 
+    /**
+     * form_observation stores at most 255 bytes of a linkId; a cut one would no longer match its
+     * answers on the next recording, so such an item isn't recorded. 128 'é' are 256 bytes.
+     */
+    public function testAnItemWhoseLinkIdIsTooLongToStoreIsNotRecorded(): void
+    {
+        $long = str_repeat('\u{e9}', 128);
+        $atLimit = str_repeat('a', ObservationExtractionRules::MAX_LINK_ID_BYTES);
+        $questionnaire = self::withLinkIds(self::phq9(), [$long, $atLimit]);
+        $questionnaire['extension'] = [self::flag(true)];
+        $response = self::withLinkIds(self::phq9Response(), [$long, $atLimit]);
+
+        $linkIds = array_map(fn(ExtractedObservation $o): string => $o->rule->linkId, ObservationExtractor::extract($questionnaire, $response));
+
+        $this->assertCount(10, $linkIds);
+        $this->assertNotContains($long, $linkIds);
+        $this->assertContains($atLimit, $linkIds);
+    }
+
     public function testAFlaggedPhq9RecordsEachCodedAnswerAndTheTotal(): void
     {
         $questionnaire = self::phq9();
@@ -294,6 +313,24 @@ class ObservationExtractorIsolatedTest extends TestCase
             }
         }
         self::fail('No observation with code ' . $code);
+    }
+
+    /**
+     * The resource with its first top-level items' linkIds replaced.
+     *
+     * @param array<array-key, mixed> $resource
+     * @param list<string> $linkIds
+     * @return array<array-key, mixed>
+     */
+    private static function withLinkIds(array $resource, array $linkIds): array
+    {
+        $items = ObservationExtractionRules::list($resource['item'] ?? null);
+        foreach ($linkIds as $index => $linkId) {
+            $items[$index]['linkId'] = $linkId;
+        }
+        $resource['item'] = $items;
+
+        return $resource;
     }
 
     /**

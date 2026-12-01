@@ -9,7 +9,8 @@
  * turn off a flag it inherits. A group is recorded as a panel only when it has a code and is
  * flagged itself. The category comes from sdc-questionnaire-observationExtractCategory, the
  * nearest one again, and is survey when none is given; the unit comes from questionnaire-unit.
- * Display items are never recorded.
+ * Display items are never recorded, and neither is an item whose linkId is longer than
+ * form_observation can store, since a cut linkId would no longer match its answers.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -22,6 +23,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Services\Questionnaire\Observation;
 
+use OpenEMR\BC\ServiceContainer;
+
 final readonly class ObservationExtractionRules
 {
     public const EXTRACT_URL = 'http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-observationExtract';
@@ -30,6 +33,9 @@ final readonly class ObservationExtractionRules
     public const CALCULATED_URL = 'http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-calculatedExpression';
 
     private const DEFAULT_CATEGORY = 'survey';
+
+    /** The width of form_observation.questionnaire_item_link_id, a varbinary(255). */
+    public const MAX_LINK_ID_BYTES = 255;
 
     private const OBSERVATION_CATEGORY_SYSTEM = 'http://terminology.hl7.org/CodeSystem/observation-category';
     private const US_CORE_CATEGORY_SYSTEM = 'http://hl7.org/fhir/us/core/CodeSystem/us-core-category';
@@ -81,6 +87,13 @@ final readonly class ObservationExtractionRules
             $isGroup = $type === 'group';
             $coding = self::firstCoding($item['code'] ?? null);
             $recorded = $isGroup ? $ownFlag === true : $flag;
+            if ($recorded && $coding !== null && strlen($linkId) > self::MAX_LINK_ID_BYTES) {
+                ServiceContainer::getLogger()->warning(
+                    'A questionnaire item was not recorded as an observation: its linkId is longer than the ' . self::MAX_LINK_ID_BYTES . ' bytes an observation can store.',
+                    ['linkId' => substr($linkId, 0, 64) . '...', 'bytes' => strlen($linkId)]
+                );
+                $recorded = false;
+            }
             if ($recorded && $coding !== null && !isset($rules[$linkId])) {
                 $rules[$linkId] = new ExtractionRule(
                     linkId: $linkId,
