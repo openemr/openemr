@@ -24,6 +24,7 @@ use OpenEMR\Common\Crypto\KeyVersion;
 use OpenEMR\Common\Crypto\PasswordBasedCrypto;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Documents\UploadErrors;
 use OpenEMR\Common\Http\RequestTerminator;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Logging\EventAuditLogger;
@@ -203,12 +204,15 @@ class C_Document extends Controller
             $patient_id = $_POST['patient_id'];
         }
 
+        // errors of every file of this request are collected here
+        $errors = new UploadErrors();
+
         // ensure user has access to the category that is being uploaded to
         $skipUpload = false;
         if (!$this->isSkipAclCheck()) {
             $acoSpec = sqlQuery("SELECT `aco_spec` from `categories` WHERE `id` = ?", [$category_id])['aco_spec'];
             if (AclMain::aclCheckAcoSpec($acoSpec) === false) {
-                $error = xl("Not authorized to upload to the selected category.\n");
+                $errors->add(xl("Not authorized to upload to the selected category.\n"));
                 $skipUpload = true;
                 ServiceContainer::getLogger()->debug("An attempt was made to upload a document to an unauthorized category", ['user-id' => $session->get('authUserID'), 'patient-id' => $patient_id, 'category-id' => $category_id]);
             }
@@ -235,18 +239,17 @@ class C_Document extends Controller
 
             foreach ($_FILES['file']['name'] as $key => $value) {
                 $fname = $value;
-                $error = "";
+                // the type found for the previous file must not carry over to this one
+                $mimetype = '';
+                $nameForError = is_string($fname) ? $fname : '';
                 if ($_FILES['file']['error'][$key] > 0 || empty($fname) || $_FILES['file']['size'][$key] == 0) {
                     $fname = $value;
                     if (empty($fname)) {
                         $fname = htmlentities("<empty>");
                     }
-                    $error = xl("Error number") . ": " . $_FILES['file']['error'][$key] . " " . xl("occurred while uploading file named") . ": " . $fname . "\n";
-                    if ($_FILES['file']['size'][$key] == 0) {
-                        $error .= xl("The system does not permit uploading files of with size 0.") . "\n";
-                    }
+                    $errors->uploadFailed($_FILES['file']['error'][$key], $fname, $_FILES['file']['size'][$key] == 0);
                 } elseif (OEGlobalsBag::getInstance()->getBoolean('secure_upload') && !isWhiteFile($_FILES['file']['tmp_name'][$key])) {
-                    $error = xl("The system does not permit uploading files with MIME content type") . " - " . mime_content_type($_FILES['file']['tmp_name'][$key]) . ".\n";
+                    $errors->contentTypeNotPermitted(mime_content_type($_FILES['file']['tmp_name'][$key]), $nameForError);
                 } else {
                     // Test for a zip of DICOM images
                     if (stripos((string) $_FILES['file']['type'][$key], 'zip') !== false) {
@@ -314,7 +317,7 @@ class C_Document extends Controller
                     }
                     // if mimetype still empty, then do not upload the file
                     if (empty($mimetype)) {
-                        $error = xl("Unable to discover mimetype, so did not upload " . $_FILES['file']['tmp_name'][$key]) . ".\n";
+                        $errors->mimeTypeNotFound($nameForError);
                         continue;
                     }
                     $d = new Document();
@@ -330,7 +333,7 @@ class C_Document extends Controller
                         $_FILES['file']['tmp_name'][$key]
                     );
                     if ($rc) {
-                        $error .= $rc . "\n";
+                        $errors->addIfText($rc);
                     } else {
                         $this->assign("upload_success", "true");
                     }
@@ -346,15 +349,12 @@ class C_Document extends Controller
                 }
                 $upload_plugin_pp = 'documentUploadPostProcess';
                 if (function_exists($upload_plugin_pp)) {
-                    $tmp = $upload_plugin_pp($value, $d);
-                    if ($tmp) {
-                        $error = $tmp;
-                    }
+                    $errors->addIfText($upload_plugin_pp($value, $d));
                 }
             }
         }
 
-        $this->assign("error", $error);
+        $this->assign("error", $errors->text());
         $_POST['process'] = "";
     }
 

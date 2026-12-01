@@ -5,7 +5,9 @@
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2020 Stephen Nielson <stephen@nielson.org>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -19,11 +21,15 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Auth\OAuth2KeyConfig;
 use OpenEMR\Common\Auth\OAuth2KeyException;
 use OpenEMR\Common\Auth\OpenIDConnect\ClientGrantTypePolicy;
+use OpenEMR\Common\Auth\OpenIDConnect\ClientScopeEditPolicy;
+use OpenEMR\Common\Auth\OpenIDConnect\ClientScopeRejectedException;
+use OpenEMR\Common\Auth\OpenIDConnect\ClientScopeRejection;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\JsonWebKeyParser;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\AccessTokenRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\RefreshTokenRepository;
+use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ScopeRepository;
 use OpenEMR\Common\Csrf\CsrfInvalidException;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\SqlQueryException;
@@ -71,6 +77,8 @@ class ClientAdminController
 
     private EventAuditLogger $eventAuditLogger;
 
+    private ScopeRepository $scopeRepository;
+
     private string $webroot;
 
     /**
@@ -94,6 +102,17 @@ class ClientAdminController
     public function setEventAuditLogger(EventAuditLogger $eventAuditLogger): void
     {
         $this->eventAuditLogger = $eventAuditLogger;
+    }
+
+    public function setScopeRepository(ScopeRepository $scopeRepository): void
+    {
+        $this->scopeRepository = $scopeRepository;
+    }
+
+    private function getScopeRepository(): ScopeRepository
+    {
+        $this->scopeRepository ??= new ScopeRepository($this->session);
+        return $this->scopeRepository;
     }
 
     public function setExternalCDRController(RouteController $controller): void
@@ -176,6 +195,7 @@ class ClientAdminController
                 ,self::REVOKE_ACCESS_TOKEN => $this->revokeAccessToken($mainActionChild, $request)
                 ,self::REVOKE_REFRESH_TOKEN => $this->revokeRefreshToken($mainActionChild, $request)
                 ,'address-book' => $this->addressBookAction($mainActionChild, $request)
+                ,'scopes' => $this->scopesAction($mainActionChild, $request)
                 ,'allow-password-grant' => $this->passwordGrantAction($mainActionChild, true)
                 ,'deny-password-grant' => $this->passwordGrantAction($mainActionChild, false)
                 ,'enable-authorization-flow-skip' => $this->enableAuthorizationFlowSkipAction($mainActionChild)
@@ -614,6 +634,9 @@ class ClientAdminController
             ,'isEnabled' => $isEnabled
             ,'formValues' => $formValues
             ,'scopes' => $client->getScopes()
+            ,'scopesLink' => $this->getActionUrl(['edit', $client->getIdentifier(), 'scopes'])
+            ,'addableScopes' => (new ClientScopeEditPolicy($this->getScopeRepository()))
+                ->addableScopes($client, $this->getScopeRepository()->getCurrentSmartScopes())
             ,'addressBookLink' => $this->getActionUrl(['edit', $client->getIdentifier(), 'address-book'])
             ,'addressBookUuid' => $addressBookUuid
             ,'addressBookRecipients' => $addressBookRecipients
@@ -1041,6 +1064,94 @@ class ClientAdminController
             );
             $message = ($uuid === null ? xl('Removed the address book limit from') : xl('Limited to an address book entry:')) . ' ' . $client->getName();
         }
+        $url = $this->getActionUrl(['edit', $client->getIdentifier()], ['queryParams' => ['message' => $message]]);
+        return new Response(null, Response::HTTP_SEE_OTHER, ['Location' => $url]);
+    }
+
+    /**
+     * Replaces a client's scopes with the ones posted. Removing any scope revokes the client's
+     * tokens, because a refresh would otherwise keep issuing it. Only ever changes on a POST, and
+     * only when the scopes the page showed (expected_scopes) are still the stored ones.
+     */
+    private function scopesAction(string $clientId, Request $request): Response
+    {
+        $client = $this->clientRepo->getClientEntity($clientId);
+        if ($client === false) {
+            return $this->notFoundAction();
+        }
+        if (!$request->isMethod('POST')) {
+            return new Response('', Response::HTTP_METHOD_NOT_ALLOWED, ['Allow' => 'POST']);
+        }
+        $posted = $request->request->all();
+        try {
+            $change = (new ClientScopeEditPolicy($this->getScopeRepository()))
+                ->change($client, self::postedList($posted, 'scopes'), self::postedList($posted, 'expected_scopes'));
+        } catch (ClientScopeRejectedException $ex) {
+            return $this->redirectToEdit($client, self::scopeRejectionMessage($ex, $client));
+        }
+        if (!$change->hasChanges()) {
+            return $this->redirectToEdit($client, xl('The scopes are unchanged for') . ' ' . $client->getName());
+        }
+        try {
+            $saved = $this->clientRepo->saveScopes($client, $change->previous, $change->scopes, $change->requiresTokenRevocation());
+        } catch (SqlQueryException $ex) {
+            return $this->returnFailedToSaveClientResponse($ex, $client);
+        }
+        if (!$saved) {
+            return $this->redirectToEdit($client, self::scopesChangedMessage($client));
+        }
+        $this->eventAuditLogger ??= EventAuditLogger::getInstance();
+        $this->eventAuditLogger->newEvent(
+            'oauth2',
+            $this->session->get('authUser', ''),
+            $this->session->get('authProvider', ''),
+            1,
+            json_encode([
+                'action' => 'update_client_scopes',
+                'client_id' => $client->getIdentifier(),
+                'client_name' => $client->getName(),
+                'admin_user_id' => $this->session->get('authUserID', 0),
+                'previous_scopes' => $change->previous,
+                'scopes' => $change->scopes,
+                'added_scopes' => $change->added,
+                'removed_scopes' => $change->removed,
+                'tokens_revoked' => $change->requiresTokenRevocation(),
+            ], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE)
+        );
+        $message = $change->requiresTokenRevocation()
+            ? xl('Saved the scopes and revoked the tokens of') . ' ' . $client->getName() . '. ' . xl('Its users must authorize it again.')
+            : xl('Saved the scopes of') . ' ' . $client->getName() . '. ' . xl('Added scopes take effect when a user next authorizes it.');
+        return $this->redirectToEdit($client, $message);
+    }
+
+    /**
+     * @param array<array-key, mixed> $posted
+     * @return list<string>
+     */
+    private static function postedList(array $posted, string $field): array
+    {
+        $values = $posted[$field] ?? [];
+        return is_array($values) ? array_values(array_filter($values, is_string(...))) : [];
+    }
+
+    private static function scopesChangedMessage(ClientEntity $client): string
+    {
+        return xl('Someone changed the scopes of') . ' ' . $client->getName() . ' ' . xl('after this page loaded. Review them and save again.');
+    }
+
+    private static function scopeRejectionMessage(ClientScopeRejectedException $ex, ClientEntity $client): string
+    {
+        return match ($ex->rejection) {
+            ClientScopeRejection::ChangedSinceLoaded => self::scopesChangedMessage($client),
+            ClientScopeRejection::NoScopes => xl('A client needs at least one scope.'),
+            ClientScopeRejection::UnknownScope => xl('This server does not offer the scope') . ' ' . $ex->scope,
+            ClientScopeRejection::ConfidentialClientOnly => xl('Only a confidential client can hold the scope') . ' ' . $ex->scope,
+            ClientScopeRejection::SystemScopeNeedsJwks => xl('A system scope needs the client to have a JSON Web Key Set:') . ' ' . $ex->scope,
+        };
+    }
+
+    private function redirectToEdit(ClientEntity $client, string $message): Response
+    {
         $url = $this->getActionUrl(['edit', $client->getIdentifier()], ['queryParams' => ['message' => $message]]);
         return new Response(null, Response::HTTP_SEE_OTHER, ['Location' => $url]);
     }
