@@ -216,6 +216,89 @@ describe('enableWhen operators', () => {
             expect(runtime.isEnabled('detail')).toBe(false);
         });
 
+        test('display-only coding answer carrying an ordinalValue extension matches an answerCoding without it', () => {
+            // Regression: a scored Yes/No option (SDC ordinalValue on the
+            // answerOption) stores its selected value as a Coding that carries the
+            // ordinalValue extension, so scoring expressions can read it. The
+            // enableWhen answerCoding that targets the option omits that metadata.
+            // The comparison must ignore FHIR element metadata (extension/id) and
+            // match on logical value, otherwise the conditional item never shows.
+            const ordinalUrl = 'http://hl7.org/fhir/StructureDefinition/ordinalValue';
+            const yesOrdinal = { url: ordinalUrl, valueDecimal: 1 };
+            const noOrdinal = { url: ordinalUrl, valueDecimal: 0 };
+            const { runtime } = mountDependent({
+                controller: {
+                    linkId: 'exercise',
+                    type: 'choice',
+                    text: 'Do you exercise regularly?',
+                    answerOption: [
+                        { extension: [yesOrdinal], valueCoding: { display: 'Yes' } },
+                        { extension: [noOrdinal], valueCoding: { display: 'No' } },
+                    ],
+                },
+                dependent: {
+                    linkId: 'exerciseDays',
+                    type: 'integer',
+                    text: 'How many days per week do you exercise?',
+                    enableWhen: [{ question: 'exercise', operator: '=', answerCoding: { display: 'Yes' } }],
+                },
+            });
+            // The stored value mirrors getAnswerOptionValue: the ordinalValue
+            // extension is nested in the Coding so it round-trips for scoring.
+            runtime.setAnswers('exercise', [{ valueKey: 'valueCoding', value: { display: 'Yes', extension: [yesOrdinal] } }]);
+            expect(runtime.isEnabled('exerciseDays')).toBe(true);
+            runtime.setAnswers('exercise', [{ valueKey: 'valueCoding', value: { display: 'No', extension: [noOrdinal] } }]);
+            expect(runtime.isEnabled('exerciseDays')).toBe(false);
+        });
+
+        test('nested element metadata on a reference answer does not block an answerReference match', () => {
+            // Metadata must be ignored at every depth, not just the top level: a
+            // stored Reference whose identifier carries an extension must still match
+            // an enableWhen answerReference that omits it.
+            const target = { reference: 'Patient/123', identifier: { system: 'http://example.org/mrn', value: 'A1' } };
+            const storedWithNestedExtension = {
+                reference: 'Patient/123',
+                identifier: {
+                    system: 'http://example.org/mrn',
+                    value: 'A1',
+                    extension: [{ url: 'http://example.org/ext', valueString: 'meta' }],
+                },
+            };
+            const { runtime } = mountDependent({
+                controller: { linkId: 'subject', type: 'string', text: 'Subject' },
+                dependent: {
+                    linkId: 'subjectDetail',
+                    type: 'string',
+                    text: 'Subject detail',
+                    enableWhen: [{ question: 'subject', operator: '=', answerReference: target }],
+                },
+            });
+            runtime.setAnswers('subject', [{ valueKey: 'valueReference', value: storedWithNestedExtension }]);
+            expect(runtime.isEnabled('subjectDetail')).toBe(true);
+            runtime.setAnswers('subject', [{ valueKey: 'valueReference', value: { reference: 'Patient/999' } }]);
+            expect(runtime.isEnabled('subjectDetail')).toBe(false);
+        });
+
+        test('a primitive-element companion (_display) carrying only metadata does not block the match', () => {
+            // FHIR JSON keeps a primitive's id/extension in a companion `_x` property.
+            // A stored Coding with a metadata-only `_display` must still match an
+            // answerCoding that omits it, so the companion is dropped, not emptied.
+            const { runtime } = mountDependent({
+                controller: { linkId: 'consent', type: 'choice', text: 'Consent', answerOption: [{ valueCoding: { display: 'Yes' } }] },
+                dependent: {
+                    linkId: 'consentDetail',
+                    type: 'string',
+                    text: 'Consent detail',
+                    enableWhen: [{ question: 'consent', operator: '=', answerCoding: { display: 'Yes' } }],
+                },
+            });
+            runtime.setAnswers('consent', [{
+                valueKey: 'valueCoding',
+                value: { display: 'Yes', _display: { id: 'label', extension: [{ url: 'http://example.org/ext', valueString: 'meta' }] } },
+            }]);
+            expect(runtime.isEnabled('consentDetail')).toBe(true);
+        });
+
         test('condition referencing an unknown question disables the item', () => {
             const { runtime } = mountDependent({
                 controller: { linkId: 'q1', type: 'string', text: 'Controller' },

@@ -269,6 +269,39 @@
         return left === right;
     }
 
+    // Recursively drop FHIR element metadata from a value at every depth: the
+    // `extension` and `id` elements, and the primitive-element companion properties
+    // (`_value`, `_display`, ...). In FHIR JSON a `_x` sibling of a primitive `x`
+    // carries only that primitive's `id`/`extension`, so none of these are part of a
+    // value's logical identity and they must not influence enableWhen answer matching:
+    // a selected answerOption can carry an ordinalValue extension on its Coding for SDC
+    // scoring (see getAnswerOptionValue), while the enableWhen answerCoding that targets
+    // it omits that extension. This is used only on the enableWhen matching path;
+    // FHIRPath `=` (equalPrimitive via itemsEqual) keeps comparing all properties per spec.
+    function stripElementMetadata(value) {
+        if (Array.isArray(value)) {
+            return value.map(stripElementMetadata);
+        }
+        if (!value || typeof value !== 'object') {
+            return value;
+        }
+        const stripped = {};
+        for (const key of Object.keys(value)) {
+            if (key === 'extension' || key === 'id' || key.startsWith('_')) {
+                continue;
+            }
+            stripped[key] = stripElementMetadata(value[key]);
+        }
+        return stripped;
+    }
+
+    // enableWhen `=`/`!=` compares a stored answer (which may carry element metadata,
+    // e.g. a scored Coding's ordinalValue extension) against an authored answer[x]
+    // that omits it. Match on logical value by stripping metadata from both sides.
+    function enableWhenEqual(actual, expected) {
+        return equalPrimitive(stripElementMetadata(actual), stripElementMetadata(expected));
+    }
+
     // FHIRPath = on two collections: true, false, or null (empty) when either is empty or an
     // item's comparison is unknown. Items are compared in order, and collections of different
     // sizes are unequal.
@@ -3542,10 +3575,10 @@
                 return operator === '!=' ? !anyHolds : anyHolds;
             }
             if (operator === '=') {
-                return actualValues.some((actual) => equalPrimitive(actual, expected));
+                return actualValues.some((actual) => enableWhenEqual(actual, expected));
             }
             if (operator === '!=') {
-                return !actualValues.some((actual) => equalPrimitive(actual, expected));
+                return !actualValues.some((actual) => enableWhenEqual(actual, expected));
             }
 
             return actualValues.some((actual) => {
