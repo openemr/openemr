@@ -1,6 +1,7 @@
 <?php
 
 /**
+ * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
@@ -121,6 +122,20 @@ final class StandardClaimMapperTest extends TestCase
         self::assertSame('Smith', $identity->displayName);
     }
 
+    public function testMapTreatsNonBooleanEmailVerifiedAsUnverified(): void
+    {
+        foreach (['false', 'true', 1] as $value) {
+            $identity = $this->mapper->map([
+                'sub' => 'user-1',
+                'iss' => 'https://issuer.example.com',
+                'email' => 'user@example.com',
+                'email_verified' => $value,
+            ]);
+
+            self::assertFalse($identity->emailVerified, var_export($value, true));
+        }
+    }
+
     public function testMapTreatsEmailVerifiedFalseCorrectly(): void
     {
         $claims = [
@@ -149,6 +164,8 @@ final class StandardClaimMapperTest extends TestCase
 
     /**
      * @return array<string, array{array<string, mixed>, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
     public static function missingRequiredClaimProvider(): array
     {
@@ -205,6 +222,8 @@ final class StandardClaimMapperTest extends TestCase
 
     /**
      * @return array<string, array{array<string, mixed>}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
     public static function unsupportedClaimsProvider(): array
     {

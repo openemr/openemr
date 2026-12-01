@@ -7,6 +7,7 @@
  * where only the subject and issuer are needed for security pinning. Does
  * not require email or any provider-specific claims.
  *
+ * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
@@ -41,7 +42,7 @@ final class MinimalClaimMapper implements ClaimMapperInterface
             externalId: $sub,
             issuer: $iss,
             email: $email,
-            emailVerified: isset($claims['email_verified']) && (bool) $claims['email_verified'],
+            emailVerified: ($claims['email_verified'] ?? null) === true,
         );
     }
 

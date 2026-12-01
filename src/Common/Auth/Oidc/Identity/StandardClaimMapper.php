@@ -7,6 +7,7 @@
  * (sub, iss, email) in the ID token. Provider-specific mappers (e.g. for GCIP
  * or Azure AD) can extend or replace this for non-standard claim handling.
  *
+ * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
@@ -61,11 +62,7 @@ final class StandardClaimMapper implements ClaimMapperInterface
      */
     private function optionalBoolClaim(array $claims, string $name): bool
     {
-        if (!isset($claims[$name])) {
-            return false;
-        }
-
-        return (bool) $claims[$name];
+        return ($claims[$name] ?? null) === true;
     }
 
     /**
