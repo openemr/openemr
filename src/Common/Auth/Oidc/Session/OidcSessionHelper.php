@@ -19,6 +19,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Auth\Oidc\Session;
 
+use OpenEMR\Common\Auth\Oidc\Token\TokenRevocationCheckerInterface;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 
 final class OidcSessionHelper
@@ -99,6 +100,17 @@ final class OidcSessionHelper
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $jti = $session->get(self::KEY_JTI);
         return is_string($jti) ? $jti : null;
+    }
+
+    /**
+     * Whether the token this session currently rests on has been revoked.
+     * The session stores the validator's revocation key, so this matches
+     * tokens without a jti too.
+     */
+    public static function isTokenRevoked(TokenRevocationCheckerInterface $checker): bool
+    {
+        $jti = self::getJti();
+        return $jti !== null && $jti !== '' && $checker->isRevoked($jti);
     }
 
     /**

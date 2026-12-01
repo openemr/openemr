@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Common\Auth\Oidc\Session;
 
 use OpenEMR\Common\Auth\Oidc\Session\OidcSessionHelper;
+use OpenEMR\Common\Auth\Oidc\Token\TokenRevocationCheckerInterface;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
@@ -212,6 +213,32 @@ final class OidcSessionHelperTest extends TestCase
 
         // 10s after second — within cooldown again
         self::assertTrue(OidcSessionHelper::isRefreshOnCooldown($second + 10));
+    }
+
+    public function testIsTokenRevokedChecksTheSessionsRevocationKey(): void
+    {
+        OidcSessionHelper::setTokenMetadata(new \DateTimeImmutable('+1 hour'), 'https://issuer.example.com', 'sub-123', 'rev-key-1');
+        $checker = $this->createMock(TokenRevocationCheckerInterface::class);
+        $checker->expects(self::once())->method('isRevoked')->with('rev-key-1')->willReturn(true);
+
+        self::assertTrue(OidcSessionHelper::isTokenRevoked($checker));
+    }
+
+    public function testIsTokenRevokedIsFalseForAnUnrevokedToken(): void
+    {
+        OidcSessionHelper::setTokenMetadata(new \DateTimeImmutable('+1 hour'), 'https://issuer.example.com', 'sub-123', 'rev-key-1');
+        $checker = $this->createStub(TokenRevocationCheckerInterface::class);
+        $checker->method('isRevoked')->willReturn(false);
+
+        self::assertFalse(OidcSessionHelper::isTokenRevoked($checker));
+    }
+
+    public function testIsTokenRevokedSkipsTheLookupWithoutAStoredKey(): void
+    {
+        $checker = $this->createMock(TokenRevocationCheckerInterface::class);
+        $checker->expects(self::never())->method('isRevoked');
+
+        self::assertFalse(OidcSessionHelper::isTokenRevoked($checker));
     }
 
     public function testClearTokenMetadataClearsCooldown(): void

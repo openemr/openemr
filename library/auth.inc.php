@@ -21,6 +21,7 @@ use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Auth\Oidc\Event\OidcLoginRequestEvent;
 use OpenEMR\Common\Auth\Oidc\Event\OidcLogoutEvent;
 use OpenEMR\Common\Auth\Oidc\Session\OidcSessionHelper;
+use OpenEMR\Common\Auth\Oidc\Token\TokenRevocationService;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Logging\EventAuditLogger;
@@ -202,6 +203,17 @@ if (empty($skipSessionExpirationCheck)) {
     if (SessionTracker::isSessionExpired()) {
         // User has timed out.
         EventAuditLogger::getInstance()->newEvent("logout", $session->get('authUser'), $session->get('authProvider'), 0, "timeout, so force logout");
+        authCloseSession();
+        authLoginScreen(true);
+    } elseif (
+        OidcSessionHelper::isOidcSession()
+        && OidcSessionHelper::isTokenRevoked(new TokenRevocationService())
+    ) {
+        // The token this session rests on was revoked, for example by an
+        // administrator locking the user out. End the session now rather than
+        // at the next refresh or token expiry.
+        EventAuditLogger::getInstance()->newEvent('logout', $session->get('authUser'), $session->get('authProvider'), 0, 'OIDC token revoked, so force logout');
+        OidcSessionHelper::clearTokenMetadata();
         authCloseSession();
         authLoginScreen(true);
     } elseif (

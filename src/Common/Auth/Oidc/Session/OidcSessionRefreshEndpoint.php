@@ -66,6 +66,20 @@ final readonly class OidcSessionRefreshEndpoint
         }
 
         $username = is_string($session->get('authUser')) ? $session->get('authUser') : '';
+
+        // A revoked session token must not be traded for a fresh one: the new
+        // token carries a different revocation key, so the revocation would
+        // never match again.
+        if (OidcSessionHelper::isTokenRevoked(new TokenRevocationService())) {
+            EventAuditLogger::getInstance()->newEvent(
+                'login',
+                $username,
+                '',
+                0,
+                'OIDC refresh denied: session token revoked',
+            );
+            return self::error(401, 'token_revoked');
+        }
         $rawUserId = $session->get('authUserID');
         $sessionUserId = is_numeric($rawUserId) ? (int) $rawUserId : 0;
 
