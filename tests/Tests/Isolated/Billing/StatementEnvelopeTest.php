@@ -777,6 +777,58 @@ final class StatementEnvelopeTest extends TestCase
     /**
      * @return array<string, string>
      */
+    public function testABaselineOnTheGlassIsNotATextRow(): void
+    {
+        $custom = self::defaultCarton();
+        $custom['to_height'] = '0.37';
+        $custom['to_bottom'] = '0.50';
+        $env = new StatementEnvelope(StatementEnvelope::PROFILE_CUSTOM, $custom);
+
+        $this->assertNotNull($env->geometry());
+        $this->assertFalse($env->textWindowFits());
+    }
+
+    public function testAOneLineWindowIsNotADeliveryAddress(): void
+    {
+        $custom = self::defaultCarton();
+        $custom['to_height'] = '0.45';
+        $custom['to_bottom'] = '0.55';
+        $env = new StatementEnvelope(StatementEnvelope::PROFILE_CUSTOM, $custom);
+        $block = $env->textAddressBlock(
+            'Clinic',
+            '9 Clinic St',
+            'Town, ND, 11111',
+            ['Pat Patient', '1 Main', 'Town, ND, 00000']
+        );
+
+        $this->assertFalse($env->textWindowFits());
+        $this->assertStringContainsString('9 Clinic St', $block['text']);
+        $this->assertStringNotContainsString('Pat Patient', $block['text']);
+        $this->assertStringNotContainsString('1 Main', $block['text']);
+        $this->assertStringNotContainsString('Town, ND, 00000', $block['text']);
+    }
+
+    public function testHash9StillHoldsADeliveryAddress(): void
+    {
+        $env = new StatementEnvelope(StatementEnvelope::PROFILE_HASH9);
+
+        $this->assertTrue($env->textWindowFits());
+    }
+
+    public function testTheFooterContinuesWhenItDoesNotFitUnderTheHeader(): void
+    {
+        $had = array_key_exists('pdf_size', $GLOBALS);
+        $previous = $had ? $GLOBALS['pdf_size'] : null;
+        try {
+            OEGlobalsBag::getInstance()->set('pdf_size', 'A5');
+            $this->assertTrue(StatementEnvelope::textFooterContinues(35, 25));
+            OEGlobalsBag::getInstance()->set('pdf_size', 'LETTER');
+            $this->assertFalse(StatementEnvelope::textFooterContinues(40, 10));
+        } finally {
+            self::restorePdfSize($had, $previous);
+        }
+    }
+
     private static function defaultCarton(): array
     {
         return [

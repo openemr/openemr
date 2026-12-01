@@ -90,7 +90,7 @@ final class StatementEnvelopeDocuments
             return xl('The custom envelope measurements are blank or do not fit the page. No statements were printed.');
         }
         if (self::printsTextStatement() && !$env->textWindowFits()) {
-            return xl('The recipient window is shorter than one line of the text statement. No statements were printed.');
+            return xl('The recipient window cannot hold the name, the street, and the city. No statements were printed.');
         }
 
         return null;

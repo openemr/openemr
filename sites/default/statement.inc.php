@@ -948,6 +948,7 @@ function create_statement($stmt): string
     // An amount wider than the sheet wraps onto another row, and that row is reserved too.
     $padTo = 42;
     $pageLines = 0;
+    $footerRows = 0;
     if ($windowed) {
         $pageLines = StatementEnvelope::textPageLines();
         $pieces = explode("\n", $footer);
@@ -1045,9 +1046,13 @@ function create_statement($stmt): string
         }
     }
 
-    while ($count < $padTo) {
-        $out .= "\n";
-        ++$count;
+    if ($windowed && StatementEnvelope::textFooterContinues($count, $footerRows)) {
+        $out .= "\014";
+    } else {
+        while ($count < $padTo) {
+            $out .= "\n";
+            ++$count;
+        }
     }
 
     $out .= $footer;
