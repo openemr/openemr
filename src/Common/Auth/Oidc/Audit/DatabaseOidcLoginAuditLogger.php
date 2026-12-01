@@ -31,17 +31,17 @@ final class DatabaseOidcLoginAuditLogger implements OidcLoginAuditLoggerInterfac
 
     public function moduleNotConfigured(): void
     {
-        $this->failure('', '', 'GCIP module not configured (missing issuer or client ID)');
+        $this->failure('', '', 'OIDC provider not configured (missing issuer or client ID)');
     }
 
     public function discoveryFailed(): void
     {
-        $this->failure('', '', 'GCIP OIDC discovery failed');
+        $this->failure('', '', 'OIDC discovery failed');
     }
 
     public function tokenValidationFailed(): void
     {
-        $this->failure('', '', 'GCIP OIDC token validation failed');
+        $this->failure('', '', 'OIDC token validation failed');
     }
 
     public function accountNotProvisioned(string $issuer, string $externalId): void
@@ -66,29 +66,29 @@ final class DatabaseOidcLoginAuditLogger implements OidcLoginAuditLoggerInterfac
             $issuerHost = '(invalid_iss)';
         }
         $subFingerprint = substr(hash('sha256', $externalId), 0, 12);
-        return 'GCIP OIDC account not provisioned for iss_host=' . $issuerHost . ' sub_fp=' . $subFingerprint;
+        return 'OIDC account not provisioned for iss_host=' . $issuerHost . ' sub_fp=' . $subFingerprint;
     }
 
     public function mappedUserMissing(): void
     {
-        $this->failure('', '', 'GCIP OIDC mapped user not found in users table');
+        $this->failure('', '', 'OIDC mapped user not found in users table');
     }
 
     public function userAccountDisabled(string $username): void
     {
-        $this->failure($username, '', 'GCIP OIDC user account is disabled');
+        $this->failure($username, '', 'OIDC user account is disabled');
     }
 
     public function userHasNoAuthGroup(string $username): void
     {
-        $this->failure($username, '', 'GCIP OIDC user has no ACL group');
+        $this->failure($username, '', 'OIDC user has no ACL group');
     }
 
     public function tenantMismatch(array $allowedTenantIds, ?string $tokenTenantId): void
     {
         $actual = $tokenTenantId ?? '(none)';
         $expected = implode(',', $allowedTenantIds);
-        $this->failure('', '', 'GCIP OIDC tenant mismatch — expected one of [' . $expected . '], got ' . $actual);
+        $this->failure('', '', 'OIDC tenant mismatch — expected one of [' . $expected . '], got ' . $actual);
     }
 
     public function loginSucceeded(string $username, string $authGroup): void
@@ -98,7 +98,7 @@ final class DatabaseOidcLoginAuditLogger implements OidcLoginAuditLoggerInterfac
             $username,
             $authGroup,
             self::SUCCESS,
-            'success via GCIP OIDC',
+            'success via OIDC',
         );
     }
 
