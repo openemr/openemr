@@ -565,3 +565,111 @@ INSERT INTO `layout_options` (`form_id`, `field_id`, `group_id`, `title`, `seq`,
 #IfNotRow2D layout_options form_id DEM field_id inactive_date
 INSERT INTO `layout_options` (`form_id`, `field_id`, `group_id`, `title`, `seq`, `data_type`, `uor`, `fld_length`, `max_length`, `list_id`, `titlecols`, `datacols`, `default_value`, `edit_options`, `description`, `fld_rows`, `list_backup_id`, `source`, `conditions`, `validation`, `codes`) VALUES ('DEM','inactive_date','1','Inactive Date',6,4,1,0,10,'',1,1,'','','Date the patient became inactive',0,'','F','a:1:{i:0;a:5:{s:2:"id";s:6:"active";s:6:"itemid";s:0:"";s:8:"operator";s:2:"se";s:5:"value";s:0:"";s:5:"andor";s:0:"";}}','','');
 #EndIf
+
+-- Unattended ERA posting (#15227): the user a partner's received 835s are posted as, what
+-- became of each received file, and one row per check and per claim payment.
+#IfMissingColumn x12_partners x12_era_auto_post_user
+ALTER TABLE `x12_partners` ADD `x12_era_auto_post_user` bigint(20) DEFAULT NULL COMMENT 'users.id that received 835s are posted as, unattended; empty leaves them for a person to post';
+#EndIf
+
+#IfMissingColumn x12_remote_received auto_post_status
+ALTER TABLE `x12_remote_received` ADD `auto_post_status` varchar(31) NOT NULL DEFAULT '' COMMENT 'AutoPostFileStatus: empty when the file is not for unattended posting; else pending, running, done, unreadable or interrupted';
+#EndIf
+
+#IfNotTable era_auto_post_check
+CREATE TABLE `era_auto_post_check` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `received_id` bigint(20) NOT NULL COMMENT 'x12_remote_received.id of the 835',
+  `sequence` int(11) NOT NULL COMMENT 'position of the check in the file, from 1',
+  `check_number` varchar(255) NOT NULL DEFAULT '' COMMENT 'TRN02',
+  `check_date` varchar(8) NOT NULL DEFAULT '' COMMENT 'BPR16, yyyymmdd',
+  `payer_name` varchar(255) NOT NULL DEFAULT '' COMMENT 'N1*PR',
+  `payer_id` int(11) NOT NULL DEFAULT 0 COMMENT 'insurance_companies.id the check was posted for; 0 when none was found',
+  `check_amount` decimal(12,2) NOT NULL DEFAULT 0.00 COMMENT 'BPR02',
+  `claim_total` decimal(12,2) NOT NULL DEFAULT 0.00 COMMENT 'sum of the claim payments (CLP04)',
+  `plb_total` decimal(12,2) NOT NULL DEFAULT 0.00 COMMENT 'sum of the provider-level adjustments (PLB), which the payer takes off the claim payments',
+  `plb_reasons` varchar(255) NOT NULL DEFAULT '' COMMENT 'PLB adjustment reason codes, comma separated',
+  `status` varchar(31) NOT NULL COMMENT 'CheckStatus: posted or held',
+  `hold_reason` varchar(31) NOT NULL DEFAULT '' COMMENT 'HoldReason; empty when the check was posted',
+  `session_id` bigint(20) NOT NULL DEFAULT 0 COMMENT 'ar_session.session_id posted to; 0 when held',
+  `processed_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `received_sequence` (`received_id`, `sequence`),
+  KEY `check_number` (`check_number`)
+) ENGINE=InnoDB;
+#EndIf
+
+#IfNotTable era_auto_post_claim
+CREATE TABLE `era_auto_post_claim` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `check_id` bigint(20) NOT NULL COMMENT 'era_auto_post_check.id',
+  `sequence` int(11) NOT NULL COMMENT 'position of the claim payment in the check, from 1',
+  `our_claim_id` varchar(255) NOT NULL DEFAULT '' COMMENT 'CLP01',
+  `payer_claim_id` varchar(255) NOT NULL DEFAULT '' COMMENT 'CLP07',
+  `patient_name` varchar(255) NOT NULL DEFAULT '' COMMENT 'NM1*QC, as the payer sent it',
+  `pid` bigint(20) NOT NULL DEFAULT 0 COMMENT '0 when the claim was not found',
+  `encounter` bigint(20) NOT NULL DEFAULT 0 COMMENT '0 when the claim was not found',
+  `payer_level` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'insurance level the payer processed the claim at, 1 to 3',
+  `claim_status_code` varchar(8) NOT NULL DEFAULT '' COMMENT 'CLP02',
+  `outcome` varchar(31) NOT NULL COMMENT 'ClaimOutcome: posted, review or skipped',
+  `reasons` varchar(255) NOT NULL DEFAULT '' COMMENT 'why it needs review or was skipped, comma separated; empty when posted',
+  `claim_payment` decimal(12,2) NOT NULL DEFAULT 0.00 COMMENT 'CLP04',
+  `payments_posted` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `adjustments_posted` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `charges_added` decimal(12,2) NOT NULL DEFAULT 0.00,
+  `level_closed` tinyint(1) NOT NULL DEFAULT 0,
+  `secondary_queued` tinyint(1) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `check_sequence` (`check_id`, `sequence`),
+  KEY `outcome` (`outcome`),
+  KEY `patient_encounter` (`pid`, `encounter`)
+) ENGINE=InnoDB;
+#EndIf
+
+-- v_database 583: the service facility's FDA (MQSA) mammography certification number, sent on a
+-- professional claim for a mammogram (837P loop 2300 REF*EW).
+#IfMissingColumn facility mammography_cert_number
+ALTER TABLE `facility` ADD `mammography_cert_number` varchar(30) DEFAULT NULL COMMENT 'FDA (MQSA) mammography certification number, sent as REF*EW on the 837P';
+#EndIf
+
+-- v_database 584: the Service Category for codes billed for reporting only, at no charge. A claim
+-- line whose code is in it is not warned about for having no charge.
+#IfNotRow2D list_options list_id superbill option_id quality_measures
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`) VALUES ('superbill', 'quality_measures', 'Quality Measures', 10);
+#EndIf
+
+-- v_database 585: the ERA worklist's "worked" mark, with who set it and when, on a claim payment
+-- left for review and on a received 835 that was not posted unattended.
+#IfMissingColumn era_auto_post_claim worked_by
+ALTER TABLE `era_auto_post_claim` ADD `worked_by` bigint(20) NOT NULL DEFAULT 0 COMMENT 'users.id of who marked the claim payment worked on the ERA worklist; 0 when not marked';
+#EndIf
+
+#IfMissingColumn era_auto_post_claim worked_at
+ALTER TABLE `era_auto_post_claim` ADD `worked_at` datetime DEFAULT NULL COMMENT 'when the claim payment was marked worked; NULL when not marked';
+#EndIf
+
+#IfMissingColumn x12_remote_received worked_by
+ALTER TABLE `x12_remote_received` ADD `worked_by` bigint(20) NOT NULL DEFAULT 0 COMMENT 'users.id of who marked the file worked on the ERA worklist; 0 when not marked';
+#EndIf
+
+#IfMissingColumn x12_remote_received worked_at
+ALTER TABLE `x12_remote_received` ADD `worked_at` datetime DEFAULT NULL COMMENT 'when the file was marked worked; NULL when not marked';
+#EndIf
+
+-- v_database 586: the Service Category for CLIA-covered laboratory codes. A claim that bills a code in it
+-- carries the billing facility's CLIA number (837P loop 2300 REF*X4) for any payer; Medicare Part B always does.
+#IfNotRow2D list_options list_id superbill option_id laboratory
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`) VALUES ('superbill', 'laboratory', 'Laboratory', 20);
+#EndIf
+
+-- v_database 587: a provider can hold more than one taxonomy code; users.taxonomy stays the primary one.
+#IfNotTable users_taxonomy
+CREATE TABLE `users_taxonomy` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'row id',
+  `user_id` bigint(20) NOT NULL COMMENT 'users.id',
+  `taxonomy` varchar(30) NOT NULL COMMENT 'additional NUCC provider taxonomy code; users.taxonomy stays the primary',
+  `seq` int(11) NOT NULL DEFAULT 0 COMMENT 'order of the additional codes, from 0',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `user_taxonomy` (`user_id`, `taxonomy`)
+) ENGINE=InnoDB COMMENT='additional taxonomy codes of a provider (users.taxonomy is the primary)';
+#EndIf

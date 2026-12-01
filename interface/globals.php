@@ -760,7 +760,8 @@ $globalsBag->set('groupname', $groupname);
 $globalsBag->set('attendant_type', $attendant_type);
 $globalsBag->set('groupname', $groupname);
 
-// Override temporary_files_dir
+// Use PHP's temporary directory. Set it with sys_temp_dir in php.ini or the
+// TMPDIR environment variable (TMP or TEMP on Windows).
 $globalsBag->set('temporary_files_dir', rtrim(sys_get_temp_dir(), '/'));
 
 // User PHP debug reporting mode.
@@ -781,21 +782,19 @@ switch ($userPhpDebug) {
             & ~E_USER_NOTICE
             & ~E_DEPRECATED
             & ~E_USER_DEPRECATED
-            & ~E_STRICT
         );
         ini_set('display_errors', '1');
         break;
     case 3:
         // Display PHP application errors and warnings only.
         // Start with the current server/runtime mask and remove notices,
-        // deprecated, strict, and user-level notice/deprecated noise.
+        // deprecated, and user-level notice/deprecated noise.
         error_reporting(
             error_reporting()
             & ~E_NOTICE
             & ~E_USER_NOTICE
             & ~E_DEPRECATED
             & ~E_USER_DEPRECATED
-            & ~E_STRICT
         );
         ini_set('display_errors', '1');
         break;
