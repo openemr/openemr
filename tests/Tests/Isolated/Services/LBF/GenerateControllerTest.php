@@ -74,6 +74,12 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
                 $again,
                 GenerateController::editorParagraph($again, 'Follow-up advised.')
             );
+            $fromEmpty = GenerateController::editorParagraph('', "Discussed risks, etc.\nFollow-up advised.");
+            $this->assertSame("Discussed risks, etc.\nFollow-up advised.", $fromEmpty);
+            $this->assertSame(
+                $fromEmpty,
+                GenerateController::editorParagraph($fromEmpty, "Discussed risks, etc.\nFollow-up advised.")
+            );
             $asked = GenerateController::editorParagraph('Pulmonary embolism?', 'Pulmonary embolism.');
             $this->assertStringContainsString('Pulmonary embolism?', $asked);
             $this->assertStringContainsString('Pulmonary embolism.', $asked);

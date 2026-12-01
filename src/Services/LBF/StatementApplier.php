@@ -85,18 +85,41 @@ class StatementApplier
         if ($missing === []) {
             return $existing;
         }
+        $joined = $this->joinSentences($missing);
         if ($existing === '') {
-            return implode(' ', $missing);
-        }
-        if ($this->endsWithAbbreviation($existing)) {
-            $separator = "\n";
-        } elseif (preg_match('/[.!?]["\']?\s*$/u', $existing) === 1) {
-            $separator = ' ';
-        } else {
-            $separator = '. ';
+            return $joined;
         }
 
-        return rtrim($existing) . $separator . implode(' ', $missing);
+        return rtrim($existing) . $this->sentenceSeparator($existing) . $joined;
+    }
+
+    /**
+     * @param list<string> $parts
+     */
+    private function joinSentences(array $parts): string
+    {
+        $text = '';
+        foreach ($parts as $part) {
+            if ($text === '') {
+                $text = $part;
+                continue;
+            }
+            $text = rtrim($text) . $this->sentenceSeparator($text) . $part;
+        }
+
+        return $text;
+    }
+
+    private function sentenceSeparator(string $existing): string
+    {
+        if ($this->endsWithAbbreviation($existing)) {
+            return "\n";
+        }
+        if (preg_match('/[.!?]["\']?\s*$/u', $existing) === 1) {
+            return ' ';
+        }
+
+        return '. ';
     }
 
     /**
