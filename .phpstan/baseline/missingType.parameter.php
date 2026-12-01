@@ -38817,6 +38817,11 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../tests/Tests/Isolated/Billing/BillingClaimBatchTest.php',
 ];
 $ignoreErrors[] = [
+    'message' => '#^Function csv_edihist_log\\(\\) has parameter \\$msg_str with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Billing/EdiHistory/edih_csv_stubs.php',
+];
+$ignoreErrors[] = [
     'message' => '#^Function OpenEMR\\\\Tests\\\\Isolated\\\\Common\\\\Utils\\\\attr\\(\\) has parameter \\$text with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../tests/Tests/Isolated/Common/Utils/PaginationUtilsTest.php',

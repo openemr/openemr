@@ -20587,6 +20587,16 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/edihistory/edih_archive.php',
 ];
 $ignoreErrors[] = [
+    'message' => '#^Parameter \\#1 \\$csvRows of static method OpenEMR\\\\Billing\\\\EdiHistory\\\\ClaimStatusLookup\\:\\:forCsvRows\\(\\) expects list\\<array\\<string, mixed\\>\\>, array\\<mixed\\> given\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/edihistory/edih_csv_data.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Parameter \\#1 \\$fileName of static method OpenEMR\\\\Billing\\\\EdiHistory\\\\ClaimStatusSummary\\:\\:key\\(\\) expects string, mixed given\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/edihistory/edih_csv_data.php',
+];
+$ignoreErrors[] = [
     'message' => '#^Parameter \\#1 \\$object of function date_format expects DateTimeInterface, DateTime\\|false given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/edihistory/edih_csv_data.php',
@@ -20773,7 +20783,7 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Parameter \\#1 \\$array of function array_slice expects array, mixed given\\.$#',
-    'count' => 6,
+    'count' => 5,
     'path' => __DIR__ . '/../../library/edihistory/edih_csv_parse.php',
 ];
 $ignoreErrors[] = [
@@ -20818,7 +20828,7 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Parameter \\#1 \\$value of function count expects array\\|Countable, mixed given\\.$#',
-    'count' => 8,
+    'count' => 13,
     'path' => __DIR__ . '/../../library/edihistory/edih_csv_parse.php',
 ];
 $ignoreErrors[] = [
@@ -20828,7 +20838,7 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Parameter \\#2 \\$offset of function array_slice expects int, mixed given\\.$#',
-    'count' => 6,
+    'count' => 5,
     'path' => __DIR__ . '/../../library/edihistory/edih_csv_parse.php',
 ];
 $ignoreErrors[] = [
@@ -20843,7 +20853,7 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Parameter \\#3 \\$length of function array_slice expects int\\|null, mixed given\\.$#',
-    'count' => 6,
+    'count' => 5,
     'path' => __DIR__ . '/../../library/edihistory/edih_csv_parse.php',
 ];
 $ignoreErrors[] = [
@@ -20863,6 +20873,11 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Parameter \\#1 \\$directory of function opendir expects string, mixed given\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/edihistory/edih_io.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Parameter \\#1 \\$directory of method OpenEMR\\\\Billing\\\\EdiHistory\\\\ClaimStatusIndexer\\:\\:indexDirectory\\(\\) expects string, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/edihistory/edih_io.php',
 ];
@@ -23530,6 +23545,16 @@ $ignoreErrors[] = [
     'message' => '#^Parameter \\#3 \\$subject of function str_replace expects array\\<string\\>\\|string, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Billing/EDI270.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Parameter \\#1 \\$statusRows of static method OpenEMR\\\\Billing\\\\EdiHistory\\\\ClaimStatusSummary\\:\\:byClaim\\(\\) expects list\\<array\\<string, mixed\\>\\>, list\\<array\\<mixed\\>\\> given\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Billing/EdiHistory/ClaimStatusLookup.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Parameter \\#2 \\$refRows of static method OpenEMR\\\\Billing\\\\EdiHistory\\\\ClaimStatusSummary\\:\\:byClaim\\(\\) expects list\\<array\\<string, mixed\\>\\>, list\\<array\\<mixed\\>\\> given\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Billing/EdiHistory/ClaimStatusLookup.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Parameter \\#1 \\$array of function array_unique expects an array of values castable to string, list given\\.$#',
@@ -65380,6 +65405,16 @@ $ignoreErrors[] = [
     'message' => '#^Parameter \\#2 \\$string of method PHPUnit\\\\Framework\\\\Assert\\:\\:assertStringStartsWith\\(\\) expects string, mixed given\\.$#',
     'count' => 2,
     'path' => __DIR__ . '/../../tests/Tests/Isolated/Billing/BillingLoggerTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Parameter \\#1 \\$statusRows of static method OpenEMR\\\\Billing\\\\EdiHistory\\\\ClaimStatusSummary\\:\\:byClaim\\(\\) expects list\\<array\\<string, mixed\\>\\>, array given\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Billing/EdiHistory/ClaimStatusSummaryTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Parameter \\#2 \\$refRows of static method OpenEMR\\\\Billing\\\\EdiHistory\\\\ClaimStatusSummary\\:\\:byClaim\\(\\) expects list\\<array\\<string, mixed\\>\\>, array given\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Billing/EdiHistory/ClaimStatusSummaryTest.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Parameter \\#1 \\$accessToken of method OpenEMR\\\\Tests\\\\Isolated\\\\Common\\\\Auth\\\\OpenIDConnect\\\\IdTokenSMARTResponseTest\\:\\:setAccessToken\\(\\) expects League\\\\OAuth2\\\\Server\\\\Entities\\\\AccessTokenEntityInterface, PHPUnit\\\\Framework\\\\MockObject\\\\MockObject given\\.$#',
