@@ -23,8 +23,8 @@ namespace OpenEMR\Common\Auth\Oidc\Session;
 
 use GuzzleHttp\Client;
 use Lcobucci\Clock\SystemClock;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\Oidc\Audit\DatabaseOidcRefreshAuditLogger;
-use OpenEMR\Common\Auth\Oidc\Cache\OidcCacheDirectoryFactory;
 use OpenEMR\Common\Auth\Oidc\Discovery\OidcDiscoveryClient;
 use OpenEMR\Common\Auth\Oidc\Discovery\OidcUrlValidator;
 use OpenEMR\Common\Auth\Oidc\Discovery\SsrfSafeHttpClient;
@@ -36,8 +36,6 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionTracker;
 use OpenEMR\Core\OEGlobalsBag;
-use Symfony\Component\Cache\Adapter\FilesystemAdapter;
-use Symfony\Component\Cache\Psr16Cache;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
@@ -130,14 +128,7 @@ final readonly class OidcSessionRefreshEndpoint
 
     private function buildHandler(): OidcSessionRefreshHandler
     {
-        // The factory refuses symlinks, canonicalizes the base with
-        // realpath, restricts permissions to 0700, and fails loudly on mkdir
-        // errors (CWE-377). Its RuntimeException
-        // propagates to the global error handler.
-        $cacheDir = (new OidcCacheDirectoryFactory())->create(
-            $this->globals->getString('temporary_files_dir'),
-        );
-        $cache = new Psr16Cache(new FilesystemAdapter('', 0, $cacheDir));
+        $cache = ServiceContainer::getCache();
         $clock = new SystemClock(new \DateTimeZone('UTC'));
 
         // Strict SSRF policy in production; relaxed in dev so the docker
