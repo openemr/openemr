@@ -34,6 +34,7 @@ class TaskFhirApiWriteLevelTest extends TestCase
     private ApiTestClient $testClient;
     private ConditionFixtureManager $fixtures;
     private GaclApi $gacl;
+    private ?string $userUuid = null;
     private ?int $userId = null;
     private bool $aclCreated = false;
     private string $patientUuid;
@@ -41,6 +42,7 @@ class TaskFhirApiWriteLevelTest extends TestCase
 
     protected function setUp(): void
     {
+        $this->gacl = new GaclApi();
         $this->fixtures = new ConditionFixtureManager();
         $patient = $this->fixtures->createTestPatient();
         $patientUuid = $patient['uuid'] ?? null;
@@ -50,8 +52,6 @@ class TaskFhirApiWriteLevelTest extends TestCase
         }
         $this->patientUuid = $patientUuid;
         $this->taskUuid = $this->insertTask($pid);
-
-        $this->gacl = new GaclApi();
         $this->createViewOnlyUser();
 
         $baseUrl = getenv("OPENEMR_BASE_URL_API", true) ?: "https://localhost";
@@ -64,19 +64,24 @@ class TaskFhirApiWriteLevelTest extends TestCase
 
     protected function tearDown(): void
     {
-        if (isset($this->testClient)) {
-            $this->testClient->cleanupRevokeAuth();
-            $this->testClient->cleanupClient();
+        try {
+            if (isset($this->testClient)) {
+                $this->testClient->cleanupRevokeAuth();
+            }
+        } finally {
+            if (isset($this->testClient)) {
+                $this->testClient->cleanupClient();
+            }
+            $this->removeViewOnlyUser();
+            if (isset($this->patientUuid)) {
+                // Also removes any task a failing run let through.
+                $patientTasks = 'SELECT t.uuid FROM task t JOIN patient_data p ON p.pid = t.patient_id WHERE p.uuid = ?';
+                $patient = [UuidRegistry::uuidToBytes($this->patientUuid)];
+                QueryUtils::sqlStatementThrowException("DELETE FROM uuid_registry WHERE table_name = 'task' AND uuid IN (SELECT uuid FROM ($patientTasks) AS patient_tasks)", $patient);
+                QueryUtils::sqlStatementThrowException("DELETE FROM task WHERE uuid IN (SELECT uuid FROM ($patientTasks) AS patient_tasks)", $patient);
+            }
+            $this->fixtures->removeFixtures();
         }
-        $this->removeViewOnlyUser();
-        if (isset($this->patientUuid)) {
-            // Also removes any task a failing run let through.
-            $patientTasks = 'SELECT t.uuid FROM task t JOIN patient_data p ON p.pid = t.patient_id WHERE p.uuid = ?';
-            $patient = [UuidRegistry::uuidToBytes($this->patientUuid)];
-            QueryUtils::sqlStatementThrowException("DELETE FROM uuid_registry WHERE table_name = 'task' AND uuid IN (SELECT uuid FROM ($patientTasks) AS patient_tasks)", $patient);
-            QueryUtils::sqlStatementThrowException("DELETE FROM task WHERE uuid IN (SELECT uuid FROM ($patientTasks) AS patient_tasks)", $patient);
-        }
-        $this->fixtures->removeFixtures();
     }
 
     /**
@@ -84,10 +89,10 @@ class TaskFhirApiWriteLevelTest extends TestCase
      */
     private function createViewOnlyUser(): void
     {
-        $uuid = (new UuidRegistry(['table_name' => 'users']))->createUuid();
+        $this->userUuid = (new UuidRegistry(['table_name' => 'users']))->createUuid();
         $this->userId = QueryUtils::sqlInsert(
             "INSERT INTO users (uuid, username, fname, lname, active, authorized) VALUES (?, ?, 'Fixture', 'Viewer', 1, 1)",
-            [$uuid, self::USERNAME]
+            [$this->userUuid, self::USERNAME]
         );
         $password = self::PASSWORD;
         QueryUtils::sqlStatementThrowException(
@@ -119,8 +124,10 @@ class TaskFhirApiWriteLevelTest extends TestCase
         if ($this->userId !== null) {
             QueryUtils::sqlStatementThrowException('DELETE FROM `groups` WHERE user = ?', [self::USERNAME]);
             QueryUtils::sqlStatementThrowException('DELETE FROM users_secure WHERE id = ?', [$this->userId]);
-            QueryUtils::sqlStatementThrowException("DELETE FROM uuid_registry WHERE table_name = 'users' AND uuid = (SELECT uuid FROM users WHERE id = ?)", [$this->userId]);
             QueryUtils::sqlStatementThrowException('DELETE FROM users WHERE id = ?', [$this->userId]);
+        }
+        if ($this->userUuid !== null) {
+            QueryUtils::sqlStatementThrowException("DELETE FROM uuid_registry WHERE table_name = 'users' AND uuid = ?", [$this->userUuid]);
         }
     }
 
