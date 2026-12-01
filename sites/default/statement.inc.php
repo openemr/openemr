@@ -82,15 +82,16 @@ $STMT_TEMP_FILE_PDF = OEGlobalsBag::getInstance()->getString('temporary_files_di
  */
 function make_statement($stmt)
 {
+    $forPortal = !empty($_POST['form_portalnotify']) && is_auth_portal($stmt['pid']);
     if (OEGlobalsBag::getInstance()->get('statement_appearance') == "1") {
-        if (!empty($_POST['form_portalnotify']) && is_auth_portal($stmt['pid'])) {
+        if ($forPortal) {
             return osp_create_HTML_statement($stmt);
-        } else {
-            return create_HTML_statement($stmt);
         }
-    } else {
-        return create_statement($stmt);
+
+        return create_HTML_statement($stmt);
     }
+
+    return create_statement($stmt, $forPortal);
 }
 
 /**
@@ -205,6 +206,12 @@ function create_HTML_statement($stmt)
             StatementEnvelope::stmtToLine($stmt, 3),
         ]);
         echo '<div class="stmt-env-body">';
+        $logoName = OEGlobalsBag::getInstance()->getString('statement_logo');
+        $statementLogo = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR') . "/images/"
+            . ($logoName !== '' ? convert_safe_file_dir_name($logoName) : "practice_logo.gif");
+        if (is_file($statementLogo)) {
+            echo "<img src='" . attr($statementLogo) . "' alt='' style='width:1.6in;height:auto;margin:0 0 8pt 0;' />\n";
+        }
         echo '<table width="100%" style="width:100%;font-size:13pt;margin:0 0 12pt 0;"><tr>';
         echo '<td valign="top"><b style="font-size:16pt;">' . text($clinic_name) . '</b><br />' . xlt('Statement') . '</td>';
         echo '<td valign="top" align="right"><b style="font-size:16pt;">' . text(StatementEnvelope::stmtString($stmt, 'patient')) . '</b><br />';
@@ -278,7 +285,7 @@ function create_HTML_statement($stmt)
         $out .= "\n";
         $out .= sprintf("____________________ %s ____________________\n", $label_pgbrk);
         $out .= "\n";
-        $out .= sprintf("%-14s %-42s %s\n", $label_visit, $label_desc, $label_amt);
+        $out .= StatementEnvelope::htmlChargeHeading($label_visit, $label_desc, $label_amt) . "\n";
     } else {
         $out  = "<div style='margin-left:60px;margin-top:20px;'><pre>";
         $out .= "\n";
@@ -672,7 +679,7 @@ function create_HTML_statement($stmt)
 /**
  * Plain-text statement. Windowed profiles pad addresses to the envelope geometry.
  */
-function create_statement($stmt): string
+function create_statement($stmt, bool $forPortal = false): string
 {
     if (! $stmt['pid']) {
         return ""; // get out if no data
@@ -698,7 +705,7 @@ function create_statement($stmt): string
     $service_query = sqlStatement("SELECT * FROM `form_encounter` fe join facility f on fe.billing_facility = f.id where fe.id = ?", [$stmt['fid']]);
     $row = sqlFetchArray($service_query);
     $env = StatementEnvelope::fromGlobals();
-    $windowed = $env->isWindowed();
+    $windowed = $env->usesWindowedText($forPortal);
     $remit_name = StatementEnvelope::stmtString($row, 'name');
     [$remit_addr, $remit_csz] = StatementEnvelope::remitLines($row, $windowed);
 
@@ -782,10 +789,11 @@ function create_statement($stmt): string
         $out .= sprintf("%-30s %s %-s\n", $clinic_name, StatementEnvelope::stmtString($stmt, 'patient'), StatementEnvelope::stmtString($stmt, 'today'));
         $out .= sprintf("%-30s %s: %-s\n", $providerNAME, $label_chartnum, StatementEnvelope::stmtString($stmt, 'pid'));
         $out .= sprintf("%-30s %s\n", $clinic_addr, $label_insinfo);
-        $out .= sprintf("%-30s %-s: %-s\n", $clinic_csz, $label_totaldue, StatementEnvelope::stmtString($stmt, 'amount'));
+        $cszLine = sprintf("%-30s %-s: %-s", $clinic_csz, $label_totaldue, StatementEnvelope::stmtString($stmt, 'amount'));
+        $out .= $cszLine . "\n";
         $out .= "\n";
-        // 5 clinic/patient lines plus 13 payment-stub header lines that follow.
-        $count = $block['lines'] + 18;
+        // The city line is one of the five clinic lines. A wrap takes another row.
+        $count = StatementEnvelope::textHeaderRows($block['lines'], $cszLine);
     } else {
         $out = "\n\n";
         $out .= sprintf("%-30s %s %-s\n", $clinic_name, $stmt['patient'], $stmt['today']);

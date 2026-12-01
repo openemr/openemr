@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace OpenEMR\Billing\Statement;
 
 use OpenEMR\Billing\StatementEnvelope;
+use OpenEMR\Billing\TextWindowProblem;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Pdf\Config_Mpdf;
 
@@ -89,8 +90,15 @@ final class StatementEnvelopeDocuments
         if ($env->isMisconfigured()) {
             return xl('The custom envelope measurements are blank or do not fit the page. No statements were printed.');
         }
-        if (self::printsTextStatement() && !$env->textWindowFits()) {
-            return xl('The recipient window cannot hold the name, the street, and the city. No statements were printed.');
+        if (self::printsTextStatement()) {
+            $problem = $env->textWindowProblem();
+            if ($problem !== null) {
+                return match ($problem) {
+                    TextWindowProblem::ReturnWindow => xl('The return window cannot hold a line of text. No statements were printed.'),
+                    TextWindowProblem::RecipientWindow => xl('The recipient window cannot hold the name, the street, and the city. No statements were printed.'),
+                    TextWindowProblem::Both => xl('The return window cannot hold a line of text, and the recipient window cannot hold the name, the street, and the city. No statements were printed.'),
+                };
+            }
         }
 
         return null;
