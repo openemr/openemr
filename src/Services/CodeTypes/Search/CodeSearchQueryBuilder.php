@@ -106,18 +106,23 @@ final class CodeSearchQueryBuilder
     }
 
     /**
-     * Break a single whitespace/operator token into the words MySQL's built-in FULLTEXT
-     * parser would recognise, by splitting on every run of non-alphanumeric characters.
-     * This catches ordinary punctuation the operator-only tokenize() keeps - e.g. the comma
-     * in "diab,mell" - which must not survive inside a "+tok*" term: MySQL splits "+diab,mell*"
-     * on the comma and demotes the required word to an exact "diab" (dropping the "*" prefix),
-     * so "Diabetes mellitus" would no longer match.
+     * Break a single whitespace/operator token into the words the built-in FULLTEXT parser
+     * recognises, by splitting on every run of characters the parser treats as a word
+     * boundary. Those are the non-alphanumeric characters except the underscore: the parser
+     * counts "_" as a word character, so "diabetes_mellitus" is one indexed token. Splitting
+     * on the underscore would emit "+diabetes* +mell*", whose required "+mell*" has no matching
+     * word and excludes the row; keeping it emits "+diabetes_mell*", which matches. (The
+     * apostrophe, by contrast, is a boundary - "Crohn's" indexes as "crohn" + "s" - so it is
+     * left to split normally.) Ordinary punctuation the operator-only tokenize() keeps, such as
+     * the comma in "diab,mell", is still split here so it cannot corrupt a "+word*" term.
+     *
+     * Verified against the dev stack's engine (MariaDB 12.3, InnoDB FULLTEXT).
      *
      * @return list<string>
      */
     private function fulltextWords(string $token): array
     {
-        $words = preg_split('/[^\p{L}\p{N}]+/u', $token, -1, PREG_SPLIT_NO_EMPTY);
+        $words = preg_split('/[^\p{L}\p{N}_]+/u', $token, -1, PREG_SPLIT_NO_EMPTY);
 
         return $words === false ? [] : $words;
     }

@@ -137,6 +137,12 @@ class CodeSearchQueryBuilderIsolatedTest extends TestCase
             'explicit phrase preserves an internal apostrophe' => [
                 "\"Crohn's disease\"", true, 4, $match, ["\"Crohn's disease\""],
             ],
+            // The FULLTEXT parser treats "_" as a word character, so "diabetes_mellitus" is one
+            // indexed token. The term must stay whole ("+diabetes_mell*") instead of splitting
+            // into "+diabetes* +mell*", whose required "+mell*" would exclude the row.
+            'underscore is kept inside a prefix word' => [
+                'diabetes_mell', true, 4, $match, ['+diabetes_mell*'],
+            ],
             'empty term is a harmless tautology' => [
                 '   ', true, 4, '(1=1)', [],
             ],
