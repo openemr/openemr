@@ -2067,6 +2067,9 @@ class AuthorizationController implements LoggerAwareInterface
      */
     private function parseAndVerifyIdTokenHint(string $idToken): array
     {
+        if ($idToken === '') {
+            throw new OAuthServerException('Id token missing from request', 0, 'invalid_request', Response::HTTP_BAD_REQUEST);
+        }
         try {
             $token = (new JwtParser(new JoseEncoder()))->parse($idToken);
         } catch (\Throwable $e) {
@@ -2102,11 +2105,21 @@ class AuthorizationController implements LoggerAwareInterface
                 Response::HTTP_INTERNAL_SERVER_ERROR
             );
         }
+        $issuer = $this->authBaseFullUrl;
+        if ($issuer === '') {
+            $this->logger->error('AuthorizationController->parseAndVerifyIdTokenHint() auth base URL is empty');
+            throw new OAuthServerException(
+                'Id token hint cannot be verified',
+                0,
+                'invalid_request',
+                Response::HTTP_INTERNAL_SERVER_ERROR
+            );
+        }
         try {
             (new JwtValidator())->assert(
                 $token,
                 new SignedWith(new RsaSha256Signer(), InMemory::plainText($publicKeyContents)),
-                new IssuedBy($this->authBaseFullUrl),
+                new IssuedBy($issuer),
             );
         } catch (RequiredConstraintsViolated $e) {
             $this->logger->debug(

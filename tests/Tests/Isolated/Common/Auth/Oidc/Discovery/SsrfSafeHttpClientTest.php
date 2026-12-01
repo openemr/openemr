@@ -1,6 +1,7 @@
 <?php
 
 /**
+ * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
@@ -181,7 +182,7 @@ final class SsrfSafeHttpClientTest extends TestCase
             self::fail('Expected NetworkExceptionInterface');
         } catch (NetworkExceptionInterface $exception) {
             self::assertSame($request, $exception->getRequest());
-            self::assertStringContainsString('connect timeout', $exception->getMessage());
+            self::assertInstanceOf(ConnectException::class, $exception->getPrevious());
         }
     }
 
@@ -203,7 +204,7 @@ final class SsrfSafeHttpClientTest extends TestCase
             self::fail('Expected RequestExceptionInterface');
         } catch (RequestExceptionInterface $exception) {
             self::assertSame($request, $exception->getRequest());
-            self::assertStringContainsString('bad gateway', $exception->getMessage());
+            self::assertInstanceOf(RequestException::class, $exception->getPrevious());
         }
     }
 }

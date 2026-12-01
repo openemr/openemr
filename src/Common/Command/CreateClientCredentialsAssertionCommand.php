@@ -16,7 +16,9 @@ namespace OpenEMR\Common\Command;
 use Lcobucci\JWT\Signer\Key\InMemory;
 use OpenEMR\Common\Auth\OpenIDConnect\Grant\CustomClientCredentialsGrant;
 use OpenEMR\Common\Command\Runner\CommandContext;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Tools\OAuth2\ClientCredentialsAssertionGenerator;
+use Symfony\Component\Filesystem\Filesystem;
 
 class CreateClientCredentialsAssertionCommand implements IOpenEMRCommand
 {
@@ -78,27 +80,16 @@ class CreateClientCredentialsAssertionCommand implements IOpenEMRCommand
         // server's JWT validator requires a `kid` header. Pull it from
         // the same fixture JWKS the public/private keys come from so
         // the generated assertion is server-acceptable out of the box.
-        $kid = null;
-        $jwksRaw = @file_get_contents($keyLocation . "jwk-public-valid.json");
-        if (is_string($jwksRaw)) {
-            $decoded = json_decode($jwksRaw, true);
-            // Step through the structure with intermediate variables so
-            // PHPStan can narrow `mixed` at each level — chained
-            // subscripts on `mixed` trip `offsetAccess.nonOffsetAccessible`.
-            $keys = is_array($decoded) && isset($decoded['keys']) && is_array($decoded['keys'])
-                ? $decoded['keys']
-                : null;
-            $firstKey = $keys !== null && isset($keys[0]) && is_array($keys[0])
-                ? $keys[0]
-                : null;
-            if (
-                $firstKey !== null
-                && isset($firstKey['kid'])
-                && is_string($firstKey['kid'])
-                && $firstKey['kid'] !== ''
-            ) {
-                $kid = $firstKey['kid'];
-            }
+        $decoded = Json::decode((new Filesystem())->readFile($keyLocation . 'jwk-public-valid.json'));
+        // Step through the structure with intermediate variables so
+        // PHPStan can narrow `mixed` at each level.
+        $keys = is_array($decoded) && isset($decoded['keys']) && is_array($decoded['keys'])
+            ? $decoded['keys']
+            : [];
+        $firstKey = isset($keys[0]) && is_array($keys[0]) ? $keys[0] : [];
+        $kid = $firstKey['kid'] ?? null;
+        if (!is_string($kid) || $kid === '') {
+            throw new \RuntimeException('The fixture JWKS has no kid on its first key');
         }
 
         $assertion = ClientCredentialsAssertionGenerator::generateAssertion(

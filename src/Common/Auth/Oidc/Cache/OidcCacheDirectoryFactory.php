@@ -1,56 +1,26 @@
 <?php
 
 /**
- * Build (or validate) the on-disk directory the OIDC session refresh
- * handler uses for its PSR-16 filesystem cache (JWKS documents and
- * OIDC discovery metadata).
+ * Build or validate the directory the OIDC session refresh handler uses for
+ * its PSR-16 filesystem cache of JWKS documents and discovery metadata.
  *
- * Aisle round-3 finding #6 (CWE-377). The previous inline
- * `is_dir() + mkdir(0o755)` pattern in the session refresh endpoint was
- * vulnerable to two related issues when `temporary_files_dir` happens
- * to be a shared world-writable location like `/tmp`:
+ * `temporary_files_dir` may be a shared, world-writable location such as
+ * `/tmp`, so the directory must resist a local attacker (CWE-377, CWE-367,
+ * CWE-732):
  *
- *   1. **Symlink attack.** A local attacker pre-creates the cache path
- *      as a symlink to an attacker-controlled directory. `is_dir()`
- *      follows symlinks, so the original code skipped `mkdir` and
- *      happily wrote cached JWKS / discovery documents to the symlink
- *      target — leaking security metadata to other users or letting
- *      the attacker overwrite their target file.
- *   2. **Loose permissions.** `0755` is world-readable, meaning any
- *      local user could read cached JWKS contents.
+ *   - canonicalize the base with `realpath()` so a path such as
+ *     `/tmp/../etc` can't escape;
+ *   - call `mkdir()` once, then `lstat()` the result and require a real
+ *     directory (S_IFDIR). `lstat()` does not follow symlinks, so a symlink
+ *     planted at the path is refused and there is no second check to race;
+ *   - enforce 0700 on every call, so a pre-existing directory with looser
+ *     permissions is tightened or rejected. `chmod()` needs ownership or
+ *     root, so it doubles as the ownership check where posix is missing;
+ *   - treat a concurrent create as success, since `lstat()` of a directory
+ *     another request just made still reports S_IFDIR;
+ *   - throw a `RuntimeException` naming the path on any other outcome.
  *
- * Aisle round-4 finding #3 (CWE-367) closed a TOCTOU window in the
- * round-3 fix itself: a separate `is_link()` pre-check followed by an
- * `is_dir()` post-check left a race window where an attacker could
- * inject a symlink between the two operations. `is_dir()` follows
- * symlinks, so the symlink would slip through. The current
- * implementation instead validates the post-state via `lstat()`,
- * which does NOT follow symlinks — there is no second check to race.
- *
- * Aisle round-4 finding #6 (CWE-732) extended the perms guarantee
- * to *pre-existing* directories: the round-3 mkdir-with-0o700 path
- * only enforces perms on the create path. A legacy 0o755 deployment,
- * or an attacker pre-creating the directory in a shared world-
- * writable temp dir, would have left looser permissions in place.
- * The factory now chmods to 0o700 on every call. `chmod()` requires
- * ownership or root, so this also acts as the de-facto ownership
- * check for builds without the posix extension (where
- * `posix_geteuid()` isn't available).
- *
- * This factory hardens the creation:
- *
- *   - canonicalize the base via `realpath()` so a pathological
- *     `temporary_files_dir = /tmp/../etc` trick can't escape;
- *   - call `mkdir()` once, then `lstat()` the result and demand it
- *     be a real directory (S_IFDIR), refusing symlinks/files/fifos;
- *   - enforce 0700 on every call (chmod-on-mismatch), so a
- *     pre-existing dir with looser perms is tightened or rejected;
- *   - handle the concurrent-create race naturally — `lstat()` of an
- *     already-created directory still returns S_IFDIR, so a benign
- *     race is indistinguishable from a clean create;
- *   - fail loudly with a `RuntimeException` carrying the offending
- *     path rather than silently continuing.
- *
+ * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>

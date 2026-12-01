@@ -461,18 +461,16 @@ class JWTClientAuthenticationService
                 // Note: @ suppresses phpseclib RSA validation notice that gets printed to screen
                 @(new Validator())->assert($token, ...$constraints);
             } catch (RequiredConstraintsViolated $exception) {
-                // Round-5 #3 (same shape as the debug log above):
-                // sanitized fingerprint instead of the raw claim
-                // dump. The exception message + expected_audience
-                // give operators the "why" of the failure; the
-                // sanitized JWT context gives them the "what shape"
-                // without the attacker-controlled value bag.
+                // Log a sanitized fingerprint, not the raw claims. The
+                // exception and expected_audience say why validation
+                // failed; the fingerprint shows the token's shape without
+                // the attacker-controlled values.
                 $this->logger->error(
                     'JWT failed validation constraints',
                     array_merge(
                         OAuthLogContext::forJwtAssertion($token, $clientId),
                         [
-                            'exception' => $exception->getMessage(),
+                            'exception' => $exception,
                             'expected_audience' => $this->authTokenUrl,
                         ],
                     ),

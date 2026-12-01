@@ -10,6 +10,7 @@
  *
  * @see https://openid.net/specs/openid-connect-discovery-1_0.html#ProviderMetadata
  *
+ * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
@@ -62,26 +63,21 @@ final readonly class OidcProviderMetadata
      */
     public static function fromDiscoveryDocument(array $document): self
     {
-        $missing = [];
-        foreach (['issuer', 'jwks_uri'] as $field) {
-            if (!isset($document[$field]) || !is_string($document[$field]) || $document[$field] === '') {
-                $missing[] = $field;
-            }
-        }
-
-        if ($missing !== []) {
+        $issuer = self::optionalString($document, 'issuer');
+        $jwksUri = self::optionalString($document, 'jwks_uri');
+        if ($issuer === '' || $jwksUri === '') {
+            $missing = array_keys(array_filter(
+                ['issuer' => $issuer, 'jwks_uri' => $jwksUri],
+                static fn(string $value): bool => $value === '',
+            ));
             throw new OidcDiscoveryException(
                 'Discovery document missing required fields: ' . implode(', ', $missing),
             );
         }
 
-        // Validated as non-empty strings above; assert for PHPStan narrowing.
-        assert(is_string($document['issuer']));
-        assert(is_string($document['jwks_uri']));
-
         return new self(
-            issuer: $document['issuer'],
-            jwksUri: $document['jwks_uri'],
+            issuer: $issuer,
+            jwksUri: $jwksUri,
             authorizationEndpoint: self::optionalString($document, 'authorization_endpoint'),
             tokenEndpoint: self::optionalString($document, 'token_endpoint'),
             userinfoEndpoint: self::optionalNullableString($document, 'userinfo_endpoint'),

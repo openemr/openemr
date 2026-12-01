@@ -3,6 +3,7 @@
 /**
  * Persistence for external identity mappings (local user ↔ OIDC issuer + subject).
  *
+ * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
@@ -67,9 +68,11 @@ class ExternalIdentityRepository
     public function save(ExternalIdentityMapping $mapping): void
     {
         QueryUtils::sqlStatementThrowException(
-            'INSERT INTO `' . self::TABLE_NAME . '` (`user_id`, `issuer`, `external_id`, `email`) '
-            . 'VALUES (?, ?, ?, ?) '
-            . 'ON DUPLICATE KEY UPDATE `issuer` = VALUES(`issuer`), `external_id` = VALUES(`external_id`), `email` = VALUES(`email`)',
+            <<<'SQL'
+            INSERT INTO `oidc_external_identity` (`user_id`, `issuer`, `external_id`, `email`)
+            VALUES (?, ?, ?, ?)
+            ON DUPLICATE KEY UPDATE `issuer` = VALUES(`issuer`), `external_id` = VALUES(`external_id`), `email` = VALUES(`email`)
+            SQL,
             [$mapping->userId, $mapping->issuer, $mapping->externalId, $mapping->email],
         );
     }

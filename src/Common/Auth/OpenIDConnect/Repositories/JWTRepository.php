@@ -68,7 +68,7 @@ class JWTRepository
      */
     public function saveJwtHistory($jti, $client_id, $expiration): bool
     {
-        $sql = "INSERT IGNORE INTO jwt_grant_history (jti, client_id, `jti_exp`, `creation_date`) VALUES(?, ?, FROM_UNIXTIME(?), NOW())";
+        $sql = 'INSERT IGNORE INTO jwt_grant_history (jti, client_id, `jti_exp`, `creation_date`) VALUES(?, ?, FROM_UNIXTIME(?), NOW())';
         QueryUtils::sqlStatementThrowException($sql, [$jti, $client_id, $expiration], true);
         return QueryUtils::affectedRows() === 1;
     }

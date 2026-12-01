@@ -1,37 +1,18 @@
 <?php
 
 /**
- * PSR-18 HTTP client that closes the DNS-rebinding / TOCTOU window in
- * the OIDC URL-fetching path.
+ * PSR-18 HTTP client that closes the DNS-rebinding window in OIDC URL
+ * fetches.
  *
- * The plain `OidcUrlValidator::validateDiscoveryUrl()` /
- * `validateJwksUri()` flow resolves DNS at validation time, but the
- * subsequent HTTP request issued by the inner Guzzle client performs
- * its own DNS lookup at connect time — between those two lookups an
- * attacker who controls authoritative DNS for the host can flip the
- * answer from a public IP (passes validation) to 127.0.0.1 /
- * 169.254.169.254 / RFC1918 (the actual connection lands on internal
- * services).
+ * Validating a URL resolves DNS once, and the HTTP client resolves it again
+ * at connect time. An attacker who controls DNS for the host can answer the
+ * first lookup with a public IP and the second with 127.0.0.1, link-local
+ * metadata, or an RFC 1918 address. This wrapper resolves once, checks every
+ * IP, pins the connection to those IPs with `CURLOPT_RESOLVE`, and disables
+ * redirects so a 3xx can't move the request to a freshly resolved host. The
+ * Host header and TLS SNI are unchanged, so certificate checks still hold.
  *
- * This wrapper collapses the window:
- *  1. Extract host + port from the request URI.
- *  2. Resolve DNS once via the validator (single source of truth).
- *  3. Validate every resolved IP against the privacy policy.
- *  4. Dispatch via the inner Guzzle client with `CURLOPT_RESOLVE`
- *     pinning the connection to the validated IPs.
- *  5. Disable HTTP redirects so a 3xx response can't smuggle the
- *     connection over to a freshly-resolved (and potentially
- *     attacker-rebound) host.
- *
- * Validation, resolution, and connection are now wired together: cURL
- * uses exactly the IPs the validator approved, never re-resolves the
- * hostname mid-request, and the original Host header / TLS SNI travel
- * unchanged so certificate verification remains correct.
- *
- * Used to wrap any Guzzle client that issues outbound HTTP for OIDC
- * discovery, JWKS fetches, or any other path where an admin-typed or
- * client-registered URL becomes the request target.
- *
+ * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
@@ -115,10 +96,10 @@ final readonly class SsrfSafeHttpClient implements ClientInterface
             // exposes only the validator's reason — never the resolved IPs.
             $this->logger->warning(
                 'SsrfSafeHttpClient blocked outbound request',
-                ['host' => $host, 'reason' => $exception->getMessage()],
+                ['host' => $host, 'exception' => $exception],
             );
             throw new SsrfBlockedException(
-                "Blocked outbound request to {$host}: " . $exception->getMessage(),
+                'Blocked outbound request to ' . $host,
                 0,
                 $exception,
             );
@@ -137,7 +118,7 @@ final readonly class SsrfSafeHttpClient implements ClientInterface
                 ['host' => $host, 'bytes' => strlen($resolveEntry)],
             );
             throw new SsrfBlockedException(
-                "Blocked outbound request to {$host}: resolve entry exceeds size cap",
+                'Blocked outbound request to ' . $host . ': resolve entry exceeds size cap',
             );
         }
 
@@ -162,7 +143,7 @@ final readonly class SsrfSafeHttpClient implements ClientInterface
             // Defensive: any other exception (e.g. cURL extension issues)
             // still has to satisfy PSR-18's contract.
             throw new SsrfBlockedException(
-                'Outbound request failed: ' . $exception->getMessage(),
+                'Outbound request failed',
                 0,
                 $exception,
             );
@@ -179,7 +160,7 @@ final readonly class SsrfSafeHttpClient implements ClientInterface
         // RequestExceptionInterface. Both PSR-18 sub-interfaces require a
         // RequestInterface accessor, so we use small anonymous classes.
         if ($exception instanceof ConnectException) {
-            return new class ($exception->getMessage(), $request, $exception) extends \RuntimeException implements NetworkExceptionInterface {
+            return new class ('Network error during outbound request', $request, $exception) extends \RuntimeException implements NetworkExceptionInterface {
                 public function __construct(
                     string $message,
                     private readonly RequestInterface $request,
@@ -194,7 +175,7 @@ final readonly class SsrfSafeHttpClient implements ClientInterface
             };
         }
 
-        return new class ($exception->getMessage(), $request, $exception) extends \RuntimeException implements RequestExceptionInterface {
+        return new class ('Outbound request failed', $request, $exception) extends \RuntimeException implements RequestExceptionInterface {
             public function __construct(
                 string $message,
                 private readonly RequestInterface $request,

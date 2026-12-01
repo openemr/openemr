@@ -9,6 +9,7 @@
  * originally authored by Steve Rhoades. Full MIT permission notice preserved
  * at src/Common/Auth/OpenIDConnect/LICENSE.steverhoades-oauth2-openid-connect-server.
  *
+ * @package   OpenEMR
  * @link      http://hl7.org/fhir/smart-app-launch/scopes-and-launch-context/index.html
  * @link      https://www.open-emr.org
  * @link      https://github.com/steverhoades/oauth2-openid-connect-server
@@ -195,7 +196,9 @@ class OEIdTokenResponse extends BearerTokenResponse implements LoggerAwareInterf
         $builder = TokenBuilder::new(new JoseEncoder(), ChainedFormatter::withUnixTimestampDates());
 
         $clientId = $accessToken->getClient()->getIdentifier();
-        assert($clientId !== '');
+        if ($clientId === '') {
+            throw new RuntimeException('Access token client has no identifier for id_token issuance');
+        }
         $siteAddr = $this->globalsBag->getString('site_addr_oath');
         $siteId = $this->session->get('site_id');
         $issuer = $siteAddr
@@ -203,7 +206,9 @@ class OEIdTokenResponse extends BearerTokenResponse implements LoggerAwareInterf
             . '/oauth2/'
             . (is_string($siteId) ? $siteId : '');
         $userId = $userEntity->getIdentifier();
-        assert(is_string($userId) && $userId !== '');
+        if (!is_string($userId) || $userId === '') {
+            throw new RuntimeException('User entity has no identifier for id_token issuance');
+        }
 
         $builder = $builder
             ->permittedFor($clientId)

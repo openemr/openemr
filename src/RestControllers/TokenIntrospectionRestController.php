@@ -325,7 +325,10 @@ class TokenIntrospectionRestController {
             // introspection response without authenticating. Tighten
             // to: presence of either signals an attempted JWT-auth
             // flow; if the shape doesn't match, fail closed.
-            if (!empty($clientAssertion) || !empty($clientAssertionType)) {
+            if (
+                ($clientAssertion !== null && $clientAssertion !== '')
+                || ($clientAssertionType !== null && $clientAssertionType !== '')
+            ) {
                 $jwtAuthService = $this->getJWTClientAuthenticationService();
 
                 // Convert the request to PSR-7 format for JWT validation
@@ -343,14 +346,14 @@ class TokenIntrospectionRestController {
                 $extractedClientId = $jwtAuthService->extractClientIdFromJWT($psrRequest);
 
                 // Verify extracted client ID matches provided client_id if both present
-                if (!empty($clientId) && $clientId !== $extractedClientId) {
+                if ($clientId !== null && $clientId !== '' && $clientId !== $extractedClientId) {
                     throw new OAuthServerException('Client ID mismatch', 0, 'invalid_request', Response::HTTP_BAD_REQUEST);
                 }
 
                 $clientId = $extractedClientId;
                 $client = $this->getClientRepository()->getRawClientRow((string) $clientId);
 
-                if (empty($client)) {
+                if ($client === null || $client === []) {
                     throw new OAuthServerException('Not a registered client', 0, 'invalid_request', Response::HTTP_UNAUTHORIZED);
                 }
 

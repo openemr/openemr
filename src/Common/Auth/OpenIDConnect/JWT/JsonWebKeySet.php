@@ -116,10 +116,10 @@ class JsonWebKeySet implements Key
         $this->setHttpClient($httpClient);
 
         $passphrase = '';
-        if (!empty($jwks_uri)) {
+        if ($jwks_uri !== null && $jwks_uri !== '') {
             $this->jwksUri = $jwks_uri;
             $content = $this->getJWKFromUriWithCache($jwks_uri);
-        } elseif (!empty($jwks)) {
+        } elseif ($jwks !== null && $jwks !== '') {
             $content = $jwks;
         } else {
             throw new JWKValidatorException("jwks_uri or jwks string must be provided");
@@ -378,11 +378,15 @@ class JsonWebKeySet implements Key
         $bigN = new BigInteger($decodedN, 256);
         $bigE = new BigInteger($decodedE, 256);
 
-        /** @var \phpseclib3\Crypt\RSA\PublicKey $rsaKey */
         $rsaKey = PublicKeyLoader::load(['n' => $bigN, 'e' => $bigE]);
+        if (!$rsaKey instanceof \phpseclib3\Crypt\RSA\PublicKey) {
+            throw new JWKValidatorException('RSA JWK parameters did not load as an RSA public key');
+        }
 
         $pem = $rsaKey->toString('PKCS8');
-        assert(is_string($pem) && $pem !== '');
+        if (!is_string($pem) || $pem === '') {
+            throw new JWKValidatorException('RSA JWK could not be encoded as PEM');
+        }
 
         return InMemory::plainText($pem);
     }
