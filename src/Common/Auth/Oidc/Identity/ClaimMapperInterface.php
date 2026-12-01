@@ -7,6 +7,7 @@
  * of this interface translate provider-specific claim structures into the common
  * NormalizedIdentity value object.
  *
+ * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>

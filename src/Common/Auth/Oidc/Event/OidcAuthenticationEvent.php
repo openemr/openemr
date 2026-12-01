@@ -7,6 +7,7 @@
  * or any post-authentication logic. The event is read-only — the
  * authentication decision has already been made.
  *
+ * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>

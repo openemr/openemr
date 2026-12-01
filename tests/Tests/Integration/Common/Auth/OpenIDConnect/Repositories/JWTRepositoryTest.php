@@ -8,6 +8,7 @@
  * YYYYMMDDhhmmss form, the comparison is effectively always-true, and
  * expired rows leak through.
  *
+ * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>

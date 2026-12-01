@@ -18,6 +18,7 @@
  * is a constant so the encrypt-helper subclass and the parser
  * share the same defuse/php-encryption password.
  *
+ * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>

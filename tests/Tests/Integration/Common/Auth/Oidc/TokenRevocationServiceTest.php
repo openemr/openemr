@@ -5,6 +5,7 @@
  *
  * Requires Docker MySQL to be running with the oidc_token_revocation table.
  *
+ * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>

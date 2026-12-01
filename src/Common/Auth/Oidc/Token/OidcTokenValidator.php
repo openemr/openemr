@@ -19,6 +19,7 @@
  * 10. Map claims to NormalizedIdentity via ClaimMapperInterface
  * 11. Return ValidatedToken
  *
+ * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>

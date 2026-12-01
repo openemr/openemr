@@ -12,6 +12,7 @@
  * IP list) keeps the validator's per-record validation in one place
  * and avoids divergence between the production resolver and stubs.
  *
+ * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>

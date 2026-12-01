@@ -1,6 +1,7 @@
 <?php
 
 /**
+ * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
@@ -114,6 +115,8 @@ final class OidcProviderMetadataTest extends TestCase
 
     /**
      * @return array<string, array{string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
     public static function missingRequiredFieldProvider(): array
     {

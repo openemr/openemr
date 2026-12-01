@@ -8,6 +8,7 @@
  * success/failure flags, so handlers can call intention-revealing methods
  * instead of repeating the 5-argument `newEvent()` scaffolding.
  *
+ * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>

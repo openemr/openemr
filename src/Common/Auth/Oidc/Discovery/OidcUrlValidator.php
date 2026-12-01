@@ -15,6 +15,7 @@
  *  - host does not resolve to a private/loopback/link-local/reserved IP range
  *    (only when {@see $blockPrivateIps} is true)
  *
+ * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>

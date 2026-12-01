@@ -13,6 +13,7 @@
  * Skips when the DISABLE_DATABASE env var is set, seeds test rows with
  * a marker prefix, and scrubs them on tearDown.
  *
+ * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>

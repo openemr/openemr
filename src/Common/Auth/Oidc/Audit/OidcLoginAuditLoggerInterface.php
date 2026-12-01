@@ -15,6 +15,7 @@
  *   3. tests can verify the right branch fired by spying on this interface
  *      instead of string-matching on free-form comments.
  *
+ * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>

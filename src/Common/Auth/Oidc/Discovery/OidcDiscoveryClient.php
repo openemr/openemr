@@ -9,6 +9,7 @@
  *
  * @see https://openid.net/specs/openid-connect-discovery-1_0.html
  *
+ * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>

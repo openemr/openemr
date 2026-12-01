@@ -87,7 +87,8 @@ final class AuthUtilsExternalLoginTest extends TestCase
 
     /**
      * @return array<string, array{bool, int}>
-     * @codeCoverageIgnore
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
     public static function clearOnSuccessProvider(): array
     {

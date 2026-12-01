@@ -19,6 +19,7 @@
  * a recording logger to verify which gate fired, since the response
  * body alone can't distinguish "no such client" from "bad secret".
  *
+ * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>

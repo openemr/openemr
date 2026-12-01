@@ -7,6 +7,7 @@
  * validator can stay testable through {@see OidcDnsResolverInterface}
  * (Aisle round-4 #5).
  *
+ * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>

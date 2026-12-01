@@ -7,6 +7,7 @@
  * distinct outcome of the refresh pipeline. Implementations translate
  * these calls into whatever audit-sink format the deployment uses.
  *
+ * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>

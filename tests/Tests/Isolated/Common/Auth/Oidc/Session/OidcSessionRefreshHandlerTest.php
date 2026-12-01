@@ -6,6 +6,7 @@
  * Every dependency is mocked — no database, HTTP, or session writes.
  * Covers all branches in {@see OidcSessionRefreshHandler::handle()}.
  *
+ * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>

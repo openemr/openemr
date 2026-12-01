@@ -13,6 +13,7 @@
  * fixture pattern (same JWK fixture, same RSA keypair) so the two
  * tests share the JOSE setup and only diverge in what they assert.
  *
+ * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>

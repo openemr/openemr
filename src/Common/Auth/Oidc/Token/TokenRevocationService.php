@@ -8,6 +8,7 @@
  * this enables immediate lockout: revoke the jti locally, and the token
  * is rejected on the next request even though it hasn't expired yet.
  *
+ * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>

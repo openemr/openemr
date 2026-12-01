@@ -6,6 +6,7 @@
  * Verifies that the HMAC-based CSRF token with subject 'oidc_login' works
  * correctly for protecting the OIDC token POST on the login page.
  *
+ * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>

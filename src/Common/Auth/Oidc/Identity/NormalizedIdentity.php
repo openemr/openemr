@@ -6,6 +6,7 @@
  * Provider-specific claims are mapped into this common structure so that the rest
  * of the codebase never deals with raw JWT claims or provider differences.
  *
+ * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>

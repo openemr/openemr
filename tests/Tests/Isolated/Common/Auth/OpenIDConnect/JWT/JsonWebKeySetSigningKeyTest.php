@@ -1,6 +1,7 @@
 <?php
 
 /**
+ * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
@@ -190,8 +191,8 @@ final class JsonWebKeySetSigningKeyTest extends TestCase
 
     public function testUnknownKidsRefreshAtMostOncePerCooldown(): void
     {
-        // openemr-internal issue 1607: the kid comes from an unverified token header,
-        // so a stream of unknown kids must not turn into a stream of JWKS fetches.
+        // The kid comes from an unverified token header, so a stream of
+        // unknown kids must not turn into a stream of JWKS fetches.
         $cache = new Psr16Cache(new ArrayAdapter());
         $this->httpClient->setNextResponse(200, $this->jwksJson(self::KID));
         new JsonWebKeySet($this->httpClient, self::JWKS_URI, null, new NullLogger(), $cache);

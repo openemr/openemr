@@ -3,6 +3,7 @@
 /**
  * Thrown when JWT claims cannot be mapped to a NormalizedIdentity.
  *
+ * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>

@@ -9,6 +9,7 @@
  * (for example a sign-in module's own refresh URL) only bootstraps OpenEMR,
  * calls {@see self::handle()}, and sends the response.
  *
+ * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
  * @author    Michael A. Smith <michael@opencoreemr.com>

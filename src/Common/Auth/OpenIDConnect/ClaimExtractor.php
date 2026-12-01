@@ -12,6 +12,7 @@
  * originally authored by Steve Rhoades. Full MIT permission notice preserved
  * at src/Common/Auth/OpenIDConnect/LICENSE.steverhoades-oauth2-openid-connect-server.
  *
+ * @package   OpenEMR
  * @link      https://openid.net/specs/openid-connect-core-1_0.html#ScopeClaims
  * @link      https://www.open-emr.org
  * @link      https://github.com/steverhoades/oauth2-openid-connect-server
