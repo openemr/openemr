@@ -338,7 +338,10 @@ if ((CurrentRequest::get()->request->get('mode', CurrentRequest::get()->query->g
     exit;
 }
 
-    formHeader("OpenEMR Eye: " . text($prov_data['facility']));
+    $isPdfRequest = (string) (CurrentRequest::get()->request->get('save_pdf', CurrentRequest::get()->query->get('save_pdf')) ?? '') === '1';
+    if (!$isPdfRequest) {
+        formHeader("OpenEMR Eye: " . text($prov_data['facility']));
+    }
 
 // Pre-initialize variables that the REFTYPE branches below populate selectively.
 // Each REFTYPE (W / AR / MR / CR / CTL) sets a different subset, but the form
@@ -382,7 +385,6 @@ $rxTypeLabel = '';
 $insert_this_id = null;
 // The print/save-PDF pass renders a plain-text copy of the lens options below;
 // the interactive dialog keeps its editable selects and checkboxes.
-$isPdfRequest = (string) (CurrentRequest::get()->request->get('save_pdf', CurrentRequest::get()->query->get('save_pdf')) ?? '') === '1';
 
 // Parsed once here; $REFTYPE stays a string because the form posts it back verbatim.
 // Anything that is not a string (REFTYPE[]=W) is treated as absent rather than
