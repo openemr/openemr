@@ -30,7 +30,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -138,6 +140,136 @@ class WebLoginTotpFlowTest extends TestCase
             '/token_main=[A-Za-z0-9]+/',
             $location,
             'Post-login redirect must carry a token_main — its absence means the session was not minted'
+        );
+    }
+
+    /**
+     * A user who signed in with Google has no password, so the browser
+     * answers the challenge with empty username and password fields and
+     * nothing that proves the first factor. The server has to remember
+     * that the first factor passed instead of authenticating again.
+     */
+    #[Test]
+    public function testTotpChallengeCompletesWithoutResendingFirstFactor(): void
+    {
+        $secret = $this->enrollAdminTotp();
+        $http = $this->buildHttp(allowRedirects: false);
+
+        $formResp = $http->post($this->baseUrl . '/interface/main/main_screen.php?auth=login&site=default', [
+            'form_params' => [
+                'authUser' => 'admin',
+                'clearPass' => 'pass',
+                'languageChoice' => '1',
+                'new_login_session_management' => '1',
+            ],
+        ]);
+        $this->assertSame(200, $formResp->getStatusCode(), 'Login POST should render the TOTP challenge form');
+        $crawler = new Crawler((string) $formResp->getBody());
+        $this->assertGreaterThan(
+            0,
+            $crawler->filterXPath('//input[@name="totp"]')->count(),
+            'TOTP challenge form should contain an input named "totp"'
+        );
+
+        $tfa = new TwoFactorAuth(new BaconQrCodeProvider(4, '#ffffff', '#000000', 'svg'));
+        $totpResp = $http->post($this->baseUrl . '/interface/main/main_screen.php?auth=login&site=default', [
+            'form_params' => [
+                'authUser' => '',
+                'clearPass' => '',
+                'languageChoice' => '1',
+                'new_login_session_management' => '1',
+                'totp' => $tfa->getCode($secret),
+                'form_response' => 'true',
+            ],
+        ]);
+        $this->assertSame(
+            302,
+            $totpResp->getStatusCode(),
+            'A valid TOTP answer should complete the login without the first factor being sent again'
+        );
+        $location = $totpResp->getHeaderLine('Location');
+        $this->assertStringContainsString('/interface/main/tabs/main.php', $location);
+        $this->assertMatchesRegularExpression('/token_main=[A-Za-z0-9]+/', $location);
+        $this->assertCount(
+            0,
+            $crawler->filterXPath('//input[@name="clearPass"]'),
+            'The challenge form must not echo the password back to the browser'
+        );
+    }
+
+    /**
+     * A wrong code re-renders the challenge and keeps the first factor
+     * held, so the next answer needs only the code.
+     */
+    #[Test]
+    public function testTotpChallengeAcceptsAnotherAnswerAfterAWrongOne(): void
+    {
+        $secret = $this->enrollAdminTotp();
+        $http = $this->buildHttp(allowRedirects: false);
+        $url = $this->baseUrl . '/interface/main/main_screen.php?auth=login&site=default';
+
+        $http->post($url, [
+            'form_params' => [
+                'authUser' => 'admin',
+                'clearPass' => 'pass',
+                'languageChoice' => '1',
+                'new_login_session_management' => '1',
+            ],
+        ]);
+        $tfa = new TwoFactorAuth(new BaconQrCodeProvider(4, '#ffffff', '#000000', 'svg'));
+        $validCode = $tfa->getCode($secret);
+        $wrongCode = $validCode === '000000' ? '000001' : '000000';
+
+        $wrongResp = $http->post($url, [
+            'form_params' => [
+                'new_login_session_management' => '1',
+                'totp' => $wrongCode,
+                'form_response' => 'true',
+            ],
+        ]);
+        $this->assertSame(200, $wrongResp->getStatusCode(), 'A wrong code should re-render the challenge');
+        $this->assertGreaterThan(
+            0,
+            (new Crawler((string) $wrongResp->getBody()))->filterXPath('//input[@name="totp"]')->count(),
+            'A wrong code should re-render the TOTP challenge form'
+        );
+
+        $rightResp = $http->post($url, [
+            'form_params' => [
+                'new_login_session_management' => '1',
+                'totp' => $validCode,
+                'form_response' => 'true',
+            ],
+        ]);
+        $this->assertSame(302, $rightResp->getStatusCode(), 'The right code should then complete the login');
+        $this->assertStringContainsString('/interface/main/tabs/main.php', $rightResp->getHeaderLine('Location'));
+    }
+
+    /**
+     * A first factor that passed must not leave the session signed in
+     * before the second factor does.
+     */
+    #[Test]
+    public function testSessionIsNotSignedInWhileChallengeIsPending(): void
+    {
+        $this->enrollAdminTotp();
+        $http = $this->buildHttp(allowRedirects: false);
+
+        $formResp = $http->post($this->baseUrl . '/interface/main/main_screen.php?auth=login&site=default', [
+            'form_params' => [
+                'authUser' => 'admin',
+                'clearPass' => 'pass',
+                'languageChoice' => '1',
+                'new_login_session_management' => '1',
+            ],
+        ]);
+        $this->assertSame(200, $formResp->getStatusCode(), 'Login POST should render the TOTP challenge form');
+
+        $pageResp = $http->get($this->baseUrl . '/interface/main/about_page.php?site=default');
+        $this->assertStringContainsString(
+            'login_screen',
+            (string) $pageResp->getBody(),
+            'A page other than the challenge must send a pending session back to the login screen'
         );
     }
 
@@ -305,6 +437,7 @@ class WebLoginTotpFlowTest extends TestCase
         $admin->post($this->baseUrl . '/interface/usergroup/mfa_registrations.php', [
             'form_params' => [
                 'csrf_token_form' => $matches[1],
+                'clearPass' => 'pass',
                 'form_delete_method' => 'TOTP',
                 'form_delete_name' => 'App Based 2FA',
             ],
