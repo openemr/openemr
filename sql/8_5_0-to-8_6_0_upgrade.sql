@@ -692,8 +692,7 @@ CREATE TABLE `oidc_external_identity` (
     PRIMARY KEY (`id`),
     UNIQUE KEY `uq_issuer_external_id_hash` (`issuer_sha256`, `external_id_sha256`),
     UNIQUE KEY `uq_user_id` (`user_id`),
-    KEY `idx_issuer_external_id` (`issuer`(255), `external_id`(255)),
-    KEY `idx_user_id` (`user_id`)
+    KEY `idx_issuer_external_id` (`issuer`(255), `external_id`(255))
 ) ENGINE=InnoDB COMMENT='Links a local user to one external OIDC identity (issuer and subject)';
 #EndIf
 
