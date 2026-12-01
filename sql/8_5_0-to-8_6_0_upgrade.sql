@@ -674,7 +674,12 @@ CREATE TABLE `users_taxonomy` (
 ) ENGINE=InnoDB COMMENT='additional taxonomy codes of a provider (users.taxonomy is the primary)';
 #EndIf
 
--- v_database 588: observations and vitals recorded from a questionnaire's answers name the item
+-- v_database 588: the taxonomy code an encounter was done under, one of the provider's codes (users.taxonomy or users_taxonomy).
+#IfMissingColumn form_encounter provider_taxonomy
+ALTER TABLE `form_encounter` ADD COLUMN `provider_taxonomy` VARCHAR(30) DEFAULT NULL COMMENT 'taxonomy code the visit was done under, one of the provider codes; empty means the primary' AFTER `provider_id`;
+#EndIf
+
+-- v_database 589: observations and vitals recorded from a questionnaire's answers name the item
 -- and answer they came from, so recording them again updates them instead of adding more.
 #IfMissingColumn form_observation questionnaire_item_link_id
 ALTER TABLE `form_observation` ADD `questionnaire_item_link_id` varbinary(255) DEFAULT NULL COMMENT 'linkId of the questionnaire item an observation was recorded from; binary, so it compares case-sensitively, as FHIR linkIds do';
@@ -696,7 +701,7 @@ ALTER TABLE `form_vitals` ADD `questionnaire_response_id` bigint(21) DEFAULT NUL
 ALTER TABLE `form_vitals` ADD KEY `questionnaire_response` (`questionnaire_response_id`);
 #EndIf
 
--- v_database 588: Observation form ids come from one sequence row, so two saves at once can no
+-- v_database 589: Observation form ids come from one sequence row, so two saves at once can no
 -- longer both take MAX + 1. It starts at the largest id or form_id already used.
 #IfNotTable form_observation_sequence
 CREATE TABLE `form_observation_sequence` (

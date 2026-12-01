@@ -197,15 +197,15 @@ class ConsentPageRenderTest extends TestCase
     }
 
     #[Test]
-    public function testConsentPageRendersProceedAndCancelControls(): void
+    public function testConsentPageRendersProceedAndDenyControls(): void
     {
         // `proceed` is the server's signal that the user authorized.
         // The template has used name="proceed" value="1" since the
         // SMART consent screen was introduced; renaming either silently
         // would turn every submitted consent form into a de-facto
-        // denial. Cancel is a secondary control (currently a plain
-        // button triggering window.history.back()) — assert it exists
-        // so a refactor that drops it (no deny path) is caught.
+        // denial. Cancel submits name="deny" value="1", which the server
+        // turns into an access_denied redirect to the client — assert it
+        // exists so a refactor that drops the deny path is caught.
         $clientName = 'ConsentPageRenderTest-controls-' . bin2hex(random_bytes(3));
         $prep = AuthCodeFlow::renderConsentPageForUserRole(
             $this->baseUrl,
@@ -223,10 +223,13 @@ class ConsentPageRenderTest extends TestCase
             $proceedButtons->count(),
             'Consent page must render a submit button with name="proceed" value="1"'
         );
-        $this->assertStringContainsStringIgnoringCase(
-            'cancel',
-            $prep['consent_html'],
-            'Consent page should expose a cancel/deny control (text "cancel" must appear)'
+        $denyButtons = $crawler->filterXPath(
+            '//button[@type="submit"][@name="deny"][@value="1"]'
+        );
+        $this->assertGreaterThan(
+            0,
+            $denyButtons->count(),
+            'Consent page must render a submit button with name="deny" value="1"'
         );
     }
 

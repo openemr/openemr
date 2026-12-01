@@ -1428,8 +1428,9 @@ class FeeSheet
         // Set default and/or supervising provider for the encounter.
         if (isset($main_provid) && $main_provid != $this->provider_id) {
             $this->logFSMessage(xl('Default provider changed'));
+            // The taxonomy of the visit was chosen for the previous provider: clear it (empty = the new provider's primary).
             sqlStatement(
-                "UPDATE form_encounter SET provider_id = ? WHERE pid = ? AND encounter = ?",
+                "UPDATE form_encounter SET provider_id = ?, provider_taxonomy = '' WHERE pid = ? AND encounter = ?",
                 [$main_provid, $this->pid, $this->encounter]
             );
             $this->provider_id = $main_provid;

@@ -99,16 +99,12 @@ class FhirMedicationService extends FhirServiceBase implements IResourceUSCIGPro
             $medicationResource->setStatus("inactive");
         }
 
-        if (!empty($dataRecord['drug_code'])) {
-            $medicationCoding = new FHIRCoding();
-            $medicationCode = new FHIRCodeableConcept();
-            foreach ($dataRecord['drug_code'] as $code => $codeValues) {
-                $medicationCoding->setSystem($codeValues['system']);
-                $medicationCoding->setCode($code);
-                $medicationCoding->setDisplay($codeValues['description']);
-                $medicationCode->addCoding($medicationCoding);
-            }
-            $medicationResource->setCode($medicationCode);
+        $drugCodes = $dataRecord['drug_code'] ?? null;
+        if (is_array($drugCodes) && $drugCodes !== []) {
+            // drug_code is keyed by code, so PHP turns numeric codes (all RxNorm codes) into int
+            // keys. createCodeableConcept() writes them back as strings, as FHIR requires, and
+            // builds a separate coding for each code.
+            $medicationResource->setCode(UtilsService::createCodeableConcept($drugCodes));
         }
 
         //alternative for switch case
