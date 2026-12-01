@@ -414,6 +414,9 @@ documented here instead.
 - **Line endings:** LF (Unix)
 - **Namespaces:** PSR-4 with `OpenEMR\` prefix for `/src/`
 - New code goes in `/src/`, legacy helpers in `/library/`
+- **No direct output:** PHP files don't print. Render through a Twig template
+  or return a Symfony `Response`. See
+  [ForbiddenDirectOutputRule](.phpstan/README.md#forbiddendirectoutputrule).
 
 ### PSR Standards
 
