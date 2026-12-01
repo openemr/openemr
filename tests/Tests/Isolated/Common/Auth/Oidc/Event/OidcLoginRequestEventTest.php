@@ -22,10 +22,7 @@ final class OidcLoginRequestEventTest extends TestCase
         $event = new OidcLoginRequestEvent(['key' => 'value']);
 
         self::assertFalse($event->isHandled());
-        self::assertSame('', $event->getUsername());
-        self::assertSame('', $event->getPasswordHash());
-        self::assertSame([], $event->getUserInfo());
-        self::assertSame('', $event->getAuthGroup());
+        self::assertNull($event->getUserId());
     }
 
     public function testExposesPostData(): void
@@ -56,18 +53,14 @@ final class OidcLoginRequestEventTest extends TestCase
         self::assertSame($get, $event->getGetData());
     }
 
-    public function testSetAuthenticatedUserMarksHandled(): void
+    public function testSetAuthenticatedUserIdMarksHandled(): void
     {
         $event = new OidcLoginRequestEvent([]);
-        $userInfo = ['id' => 42, 'authorized' => 1, 'see_auth' => '1'];
 
-        $event->setAuthenticatedUser('dr.smith', 'hash123', $userInfo, 'admin');
+        $event->setAuthenticatedUserId(42);
 
         self::assertTrue($event->isHandled());
-        self::assertSame('dr.smith', $event->getUsername());
-        self::assertSame('hash123', $event->getPasswordHash());
-        self::assertSame($userInfo, $event->getUserInfo());
-        self::assertSame('admin', $event->getAuthGroup());
+        self::assertSame(42, $event->getUserId());
     }
 
     public function testHasEventNameConstant(): void

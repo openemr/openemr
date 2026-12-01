@@ -63,6 +63,7 @@ if (
 
     // Dispatch OIDC login event — if a module handles it, skip password/Google auth
     $login_success = false;
+    $oidcUnhandled = false;
 
     // An IP blocked by the per-IP failed-login counter cannot sign in
     // through OIDC either. OIDC failures do not add to that counter: an ID
@@ -108,19 +109,18 @@ if (
         OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()
             ->dispatch($oidcLoginEvent, OidcLoginRequestEvent::EVENT_NAME);
 
-        if ($oidcLoginEvent->isHandled()) {
-            AuthUtils::setUserSessionVariables(
-                $oidcLoginEvent->getUsername(),
-                $oidcLoginEvent->getPasswordHash(),
-                $oidcLoginEvent->getUserInfo(),
-                $oidcLoginEvent->getAuthGroup(),
-            );
+        // The listener only names the user. startOidcSession() loads the
+        // account and applies the active, group and login checks itself.
+        $oidcUserId = $oidcLoginEvent->getUserId();
+        $oidcUnhandled = $oidcUserId === null;
+        if ($oidcUserId !== null && AuthUtils::startOidcSession($oidcUserId)) {
             $oidcAuthUtils->recordSuccessfulExternalLogin();
             $login_success = true;
         }
-        // If $oidcIdToken was POSTed but no listener handled it, $login_success
-        // stays false and the failure handler below runs — we deliberately do
-        // NOT fall through to password auth for an OIDC submission.
+        // If $oidcIdToken was POSTed but no listener handled it, or the
+        // account checks failed, $login_success stays false and the failure
+        // handler below runs. An OIDC submission never falls through to
+        // password auth.
     } elseif (
         OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') &&
         !empty(OEGlobalsBag::getInstance()->getString('google_signin_client_id')) &&
@@ -136,10 +136,11 @@ if (
 
     if ($login_success !== true) {
         // login attempt failed
-        if ($isOidcAttempt) {
-            // The handling module audits its own rejection reasons. Record the
-            // outcome here too, so a sign-in that no module accepted (none
-            // installed, or a listener that never handled it) still leaves a row.
+        if ($oidcUnhandled) {
+            // The handling module audits its own token rejections, and
+            // startOidcSession() audits account-check failures. Record the
+            // outcome here when no listener accepted the token at all, so
+            // that case still leaves a row.
             EventAuditLogger::getInstance()->newEvent('login', '', '', 0, 'OIDC failure: ' . $ip['ip_string'] . '. ID token was not accepted');
         }
         $session->set('loginfailure', 1);

@@ -5,8 +5,11 @@
  *
  * auth.inc.php dispatches it only for a POST carrying a non-empty
  * `oidc_id_token`. An OIDC module listener validates the token, resolves the
- * local user, and marks the event as handled. If no listener handles it, the
- * login fails; it never falls through to password or Google sign-in.
+ * local user, and reports that user's ID. Core then loads the user and runs
+ * the same account checks as every other sign-in path before starting the
+ * session, so a listener only says who signed in, never what their session
+ * holds. If no listener handles it, the login fails; it never falls through
+ * to password or Google sign-in.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -25,16 +28,7 @@ final class OidcLoginRequestEvent extends Event
 {
     public const EVENT_NAME = 'oidc.login.request';
 
-    private bool $handled = false;
-
-    /** @var array<string, mixed> Authenticated user info (set by listener) */
-    private array $userInfo = [];
-
-    private string $username = '';
-
-    private string $authGroup = '';
-
-    private string $passwordHash = '';
+    private ?int $userId = null;
 
     /**
      * @param array<mixed> $postData The login form's POST body, unparsed.
@@ -72,51 +66,26 @@ final class OidcLoginRequestEvent extends Event
     }
 
     /**
-     * Called by the module listener after successful OIDC authentication.
+     * Called by the module listener after it validates the ID token and
+     * resolves the local user it is linked to.
      *
-     * @param string               $username     The local OpenEMR username.
-     * @param string               $passwordHash The user's password hash (for session verification).
-     * @param array<string, mixed> $userInfo     User record from the users table.
-     * @param string               $authGroup    The user's auth/ACL group.
+     * @param positive-int $userId users.id of the local user.
      */
-    public function setAuthenticatedUser(
-        string $username,
-        string $passwordHash,
-        array $userInfo,
-        string $authGroup,
-    ): void {
-        $this->handled = true;
-        $this->username = $username;
-        $this->passwordHash = $passwordHash;
-        $this->userInfo = $userInfo;
-        $this->authGroup = $authGroup;
+    public function setAuthenticatedUserId(int $userId): void
+    {
+        $this->userId = $userId;
     }
 
     public function isHandled(): bool
     {
-        return $this->handled;
-    }
-
-    public function getUsername(): string
-    {
-        return $this->username;
-    }
-
-    public function getPasswordHash(): string
-    {
-        return $this->passwordHash;
+        return $this->userId !== null;
     }
 
     /**
-     * @return array<string, mixed>
+     * The local user a listener resolved, or null when no listener handled the event.
      */
-    public function getUserInfo(): array
+    public function getUserId(): ?int
     {
-        return $this->userInfo;
-    }
-
-    public function getAuthGroup(): string
-    {
-        return $this->authGroup;
+        return $this->userId;
     }
 }

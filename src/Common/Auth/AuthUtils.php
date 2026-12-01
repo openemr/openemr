@@ -2077,38 +2077,85 @@ class AuthUtils
             return false;
         }
 
-        // ensure user is active
-        if (empty($user['active'])) {
-            EventAuditLogger::getInstance()->newEvent($event, $user['username'], '', 0, $beginLog . ": " . $ip['ip_string'] . " user with Google mail '" . $payload['email'] . "' is not active");
+        $googleEmail = is_string($payload['email']) ? $payload['email'] : '';
+        return self::startExternalSession(
+            $user,
+            $beginLog,
+            "user with Google mail '" . $googleEmail . "'",
+            'Auth success via Google LogIn by',
+        );
+    }
+
+    /**
+     * Start a session for the local user an OIDC module resolved from a
+     * validated ID token. The module only names the user; this loads the
+     * account and applies the same checks as Google sign-in.
+     *
+     * @param int $userId users.id reported by the module's listener.
+     * @return bool true when the session was started
+     */
+    public static function startOidcSession(int $userId): bool
+    {
+        $user = QueryUtils::querySingleRow('SELECT `id`, `username`, `authorized`, `see_auth`, `active` FROM `users` WHERE `id` = ?', [$userId], log: false);
+        $who = 'user ID ' . $userId;
+        if (!is_array($user)) {
+            $ip = collectIpAddresses();
+            EventAuditLogger::getInstance()->newEvent('login', '', '', 0, 'OIDC failure: ' . $ip['ip_string'] . ' ' . $who . ' not in user table');
+            return false;
+        }
+        return self::startExternalSession($user, 'OIDC failure', $who, 'Auth success via OIDC by');
+    }
+
+    /**
+     * Start a session for a user an external identity provider authenticated,
+     * after the account checks every external sign-in applies: the account is
+     * active, belongs to an auth group and an access-control group, and is
+     * configured for login. Writes an audit row for the outcome either way.
+     *
+     * @param array<mixed> $user       users row with id, username, authorized, see_auth and active.
+     * @param string       $beginLog   Audit prefix for a failure, such as 'OIDC failure'.
+     * @param string       $who        How audit rows describe the user.
+     * @param string       $successLog Audit prefix for a success.
+     * @return bool true when the session was started
+     */
+    private static function startExternalSession(array $user, string $beginLog, string $who, string $successLog): bool
+    {
+        $event = 'login';
+        $ip = collectIpAddresses();
+        $failure = $beginLog . ': ' . $ip['ip_string'] . ' ' . $who;
+
+        $username = $user['username'] ?? null;
+        if (!is_string($username) || $username === '') {
+            EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $failure . ' not in user table');
             return false;
         }
 
-        // Ensure that the user is in an auth group
-        $userService = new UserService();
-        $authGroup = $userService->getAuthGroupForUser($user['username']);
-        if (empty($authGroup)) {
-            EventAuditLogger::getInstance()->newEvent($event, $user['username'], '', 0, $beginLog . ": " . $ip['ip_string'] . " user with Google mail '" . $payload['email'] . "' does not belong to a group ");
+        if (!in_array($user['active'] ?? null, [1, '1'], true)) {
+            EventAuditLogger::getInstance()->newEvent($event, $username, '', 0, $failure . ' is not active');
             return false;
         }
 
-        // Check to ensure user is in a acl group
-        if (AclExtended::aclGetGroupTitles($user['username']) == 0) {
-            EventAuditLogger::getInstance()->newEvent($event, $user['username'], $authGroup, 0, $beginLog . ": " . $ip['ip_string'] . ". user with Google mail '" . $payload['email'] . "' is not in any phpGACL groups");
+        $authGroup = (new UserService())->getAuthGroupForUser($username);
+        if (!is_string($authGroup) || $authGroup === '') {
+            EventAuditLogger::getInstance()->newEvent($event, $username, '', 0, $failure . ' does not belong to a group');
             return false;
         }
 
-        // collect secure user info
-        $userSecure = privQuery("SELECT `password` FROM `users_secure` WHERE BINARY `username` = ?", [$user['username']]);
-
-        // ensure user is configured for login
-        if (empty($userSecure['password'])) {
-            EventAuditLogger::getInstance()->newEvent($event, $user['username'], $authGroup, 0, $beginLog . ": " . $ip['ip_string'] . " user with Google mail '" . $payload['email'] . "' is not configured for login");
+        $aclGroups = AclExtended::aclGetGroupTitles($username);
+        if (!is_array($aclGroups) || $aclGroups === []) {
+            EventAuditLogger::getInstance()->newEvent($event, $username, $authGroup, 0, $failure . ' is not in any phpGACL groups');
             return false;
         }
 
-        // drumroll... the user is authenticated by google
-        EventAuditLogger::getInstance()->newEvent($event, $user['username'], $authGroup, 1, "Auth success via Google LogIn by user with Google mail '" . $payload['email'] . "' : " . $ip['ip_string']);
-        AuthUtils::setUserSessionVariables($user['username'], $userSecure['password'], $user, $authGroup);
+        $userSecure = QueryUtils::querySingleRow('SELECT `password` FROM `users_secure` WHERE BINARY `username` = ?', [$username], log: false);
+        $hash = is_array($userSecure) ? ($userSecure['password'] ?? null) : null;
+        if (!is_string($hash) || $hash === '') {
+            EventAuditLogger::getInstance()->newEvent($event, $username, $authGroup, 0, $failure . ' is not configured for login');
+            return false;
+        }
+
+        EventAuditLogger::getInstance()->newEvent($event, $username, $authGroup, 1, $successLog . ' ' . $who . ' : ' . $ip['ip_string']);
+        self::setUserSessionVariables($username, $hash, $user, $authGroup);
         return true;
     }
 
