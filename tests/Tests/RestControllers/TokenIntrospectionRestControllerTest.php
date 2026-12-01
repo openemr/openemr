@@ -37,6 +37,7 @@ use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\RefreshTokenRepository;
 use OpenEMR\Common\Crypto\CryptoInterface;
 use OpenEMR\Common\Http\HttpRestRequest;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\Kernel;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\Config\ServerConfig;
@@ -511,15 +512,10 @@ final class TokenIntrospectionRestControllerTest extends TestCase
         return $repo;
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    private function decodeJsonBody(StreamInterface $body): array
+    private function decodeJsonBody(StreamInterface $body): mixed
     {
         $body->rewind();
-        /** @var array<string, mixed> $decoded */
-        $decoded = json_decode($body->getContents(), true, 512, JSON_THROW_ON_ERROR);
-        return $decoded;
+        return Json::decode($body->getContents());
     }
 
     private static function assertActiveFalse(
@@ -529,7 +525,7 @@ final class TokenIntrospectionRestControllerTest extends TestCase
         self::assertSame(Response::HTTP_OK, $response->getStatusCode(), $message);
         $body = $response->getBody();
         $body->rewind();
-        $decoded = json_decode($body->getContents(), true, 512, JSON_THROW_ON_ERROR);
+        $decoded = Json::decode($body->getContents());
         self::assertIsArray($decoded);
         self::assertArrayHasKey('active', $decoded);
         self::assertFalse($decoded['active'], $message);

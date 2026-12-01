@@ -8,6 +8,7 @@ use Lcobucci\JWT\Signer\Key\InMemory;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Grant\CustomClientCredentialsGrant;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Tools\OAuth2\ClientCredentialsAssertionGenerator;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Log\NullLogger;
@@ -148,11 +149,7 @@ class BulkAPITestClient extends ApiTestClient
      */
     private function extractKidFromJwks($jwks): ?string
     {
-        $encoded = json_encode($jwks);
-        if (!is_string($encoded)) {
-            return null;
-        }
-        $normalized = json_decode($encoded, true);
+        $normalized = Json::decode(Json::encode($jwks));
         if (!is_array($normalized) || !isset($normalized['keys']) || !is_array($normalized['keys'])) {
             return null;
         }

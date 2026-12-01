@@ -30,6 +30,7 @@ use OpenEMR\Common\Auth\OpenIDConnect\Repositories\AccessTokenRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\JWTRepository;
 use OpenEMR\Common\Http\SsrfSafeUrlValidator;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Services\JWTClientAuthenticationService;
 use OpenEMR\Services\UserService;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -291,7 +292,7 @@ class CustomClientCredentialsGrantTest extends TestCase
         // The kid must match what createJWTForKeys puts in the JWT
         // header so we exercise the cap branch, not the kid-mismatch
         // branch.
-        $oversizedJwks = json_encode([
+        $oversizedJwks = Json::encode([
             'keys' => [[
                 'kty' => 'RSA',
                 'kid' => '5c17409c-87f0-4713-814f-c864bfe876bc',
@@ -301,7 +302,6 @@ class CustomClientCredentialsGrantTest extends TestCase
                 'e' => 'AQAB',
             ]],
         ]);
-        self::assertIsString($oversizedJwks);
         $clientEntity->setJwks($oversizedJwks);
 
         $jwt = $this->createJWTForKeys($clientId, self::AUDIENCE);

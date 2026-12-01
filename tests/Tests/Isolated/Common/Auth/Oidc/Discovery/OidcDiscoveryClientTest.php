@@ -15,9 +15,11 @@ namespace OpenEMR\Tests\Isolated\Common\Auth\Oidc\Discovery;
 use OpenEMR\Common\Auth\Oidc\Discovery\OidcDiscoveryClient;
 use OpenEMR\Common\Auth\Oidc\Discovery\OidcDiscoveryException;
 use OpenEMR\Common\Auth\Oidc\Discovery\OidcUrlValidator;
+use OpenEMR\Common\Utils\Json;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 use Symfony\Component\Cache\Psr16Cache;
+use Symfony\Component\Filesystem\Filesystem;
 
 final class OidcDiscoveryClientTest extends TestCase
 {
@@ -32,7 +34,7 @@ final class OidcDiscoveryClientTest extends TestCase
     {
         $this->httpClient = new FakeHttpClient();
         $this->cacheDir = sys_get_temp_dir() . '/oidc_discovery_test_' . bin2hex(random_bytes(8));
-        mkdir($this->cacheDir, 0o755, true);
+        (new Filesystem())->mkdir($this->cacheDir, 0o755);
         $this->cache = new Psr16Cache(new FilesystemAdapter('', 0, $this->cacheDir));
         $this->client = new OidcDiscoveryClient($this->httpClient, $this->cache);
     }
@@ -40,12 +42,12 @@ final class OidcDiscoveryClientTest extends TestCase
     protected function tearDown(): void
     {
         $this->cache->clear();
-        @rmdir($this->cacheDir);
+        (new Filesystem())->remove($this->cacheDir);
     }
 
     private function setValidDiscoveryResponse(string $issuer = self::ISSUER): void
     {
-        $this->httpClient->setNextResponse(200, json_encode([
+        $this->httpClient->setNextResponse(200, Json::encode([
             'issuer' => $issuer,
             'authorization_endpoint' => $issuer . '/o/oauth2/v2/auth',
             'token_endpoint' => $issuer . '/token',
@@ -55,7 +57,7 @@ final class OidcDiscoveryClientTest extends TestCase
             'subject_types_supported' => ['public'],
             'id_token_signing_alg_values_supported' => ['RS256'],
             'scopes_supported' => ['openid', 'email', 'profile'],
-        ], JSON_THROW_ON_ERROR));
+        ]));
     }
 
     public function testGetMetadataFetchesAndReturnsMetadata(): void
@@ -171,11 +173,11 @@ final class OidcDiscoveryClientTest extends TestCase
 
     public function testThrowsOnIssuerMismatch(): void
     {
-        $this->httpClient->setNextResponse(200, json_encode([
+        $this->httpClient->setNextResponse(200, Json::encode([
             'issuer' => 'https://evil.example.com',
             'authorization_endpoint' => 'https://evil.example.com/auth',
             'jwks_uri' => 'https://evil.example.com/jwks',
-        ], JSON_THROW_ON_ERROR));
+        ]));
 
         $this->expectException(OidcDiscoveryException::class);
         $this->expectExceptionMessage('Issuer mismatch');
@@ -185,11 +187,11 @@ final class OidcDiscoveryClientTest extends TestCase
 
     public function testIssuerMatchIgnoresTrailingSlash(): void
     {
-        $this->httpClient->setNextResponse(200, json_encode([
+        $this->httpClient->setNextResponse(200, Json::encode([
             'issuer' => self::ISSUER . '/',
             'authorization_endpoint' => self::ISSUER . '/auth',
             'jwks_uri' => self::ISSUER . '/jwks',
-        ], JSON_THROW_ON_ERROR));
+        ]));
 
         $metadata = $this->client->getMetadata(self::ISSUER);
 
@@ -198,10 +200,10 @@ final class OidcDiscoveryClientTest extends TestCase
 
     public function testThrowsOnMissingRequiredFields(): void
     {
-        $this->httpClient->setNextResponse(200, json_encode([
+        $this->httpClient->setNextResponse(200, Json::encode([
             'issuer' => self::ISSUER,
             // missing jwks_uri
-        ], JSON_THROW_ON_ERROR));
+        ]));
 
         $this->expectException(OidcDiscoveryException::class);
         $this->expectExceptionMessage('jwks_uri');
@@ -215,13 +217,13 @@ final class OidcDiscoveryClientTest extends TestCase
      */
     public function testAcceptsFirebaseStyleDocumentWithoutAuthorizationEndpoint(): void
     {
-        $this->httpClient->setNextResponse(200, json_encode([
+        $this->httpClient->setNextResponse(200, Json::encode([
             'issuer' => self::ISSUER,
             'jwks_uri' => self::ISSUER . '/jwks',
             'response_types_supported' => ['id_token'],
             'subject_types_supported' => ['public'],
             'id_token_signing_alg_values_supported' => ['RS256'],
-        ], JSON_THROW_ON_ERROR));
+        ]));
 
         $metadata = $this->client->getMetadata(self::ISSUER);
 
@@ -250,11 +252,11 @@ final class OidcDiscoveryClientTest extends TestCase
 
     public function testDoesNotCacheIssuerMismatch(): void
     {
-        $this->httpClient->setNextResponse(200, json_encode([
+        $this->httpClient->setNextResponse(200, Json::encode([
             'issuer' => 'https://wrong.example.com',
             'authorization_endpoint' => 'https://wrong.example.com/auth',
             'jwks_uri' => 'https://wrong.example.com/jwks',
-        ], JSON_THROW_ON_ERROR));
+        ]));
 
         try {
             $this->client->getMetadata(self::ISSUER);
@@ -308,12 +310,12 @@ final class OidcDiscoveryClientTest extends TestCase
             ),
         );
 
-        $this->httpClient->setNextResponse(200, json_encode([
+        $this->httpClient->setNextResponse(200, Json::encode([
             'issuer' => self::ISSUER,
             'authorization_endpoint' => self::ISSUER . '/auth',
             // jwks_uri on a different host than the issuer.
             'jwks_uri' => 'https://attacker.example.net/jwks',
-        ], JSON_THROW_ON_ERROR));
+        ]));
 
         $this->expectException(OidcDiscoveryException::class);
         $this->expectExceptionMessage('unsafe jwks_uri');

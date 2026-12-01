@@ -22,11 +22,13 @@ use OpenEMR\Common\Auth\Oidc\Token\OidcTokenValidator;
 use OpenEMR\Common\Auth\Oidc\Token\OidcValidationParameters;
 use OpenEMR\Common\Auth\Oidc\Token\TokenRevocationCheckerInterface;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\JWTRepository;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Tests\Isolated\Common\Auth\Oidc\Discovery\FakeHttpClient;
-use phpseclib3\Crypt\RSA;
+use OpenEMR\Tests\Support\Crypto\RsaTestKeyPair;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 use Symfony\Component\Cache\Psr16Cache;
+use Symfony\Component\Filesystem\Filesystem;
 
 final class OidcTokenValidatorTest extends TestCase
 {
@@ -52,34 +54,13 @@ final class OidcTokenValidatorTest extends TestCase
 
     protected function setUp(): void
     {
-        // Generate RSA key pair for test signing
-        $rsaKey = RSA::createKey(2048);
-        /** @var string $privateKeyPem */
-        $privateKeyPem = $rsaKey->toString('PKCS8');
-        /** @var \phpseclib3\Crypt\RSA\PublicKey $publicKey */
-        $publicKey = $rsaKey->getPublicKey();
-        /** @var string $publicKeyPem */
-        $publicKeyPem = $publicKey->toString('PKCS8');
-
-        self::assertNotEmpty($privateKeyPem, 'RSA private key PEM must not be empty');
-        $this->privateKey = InMemory::plainText($privateKeyPem);
-
-        // Extract n and e for JWKS response
-        $publicKeyResource = openssl_pkey_get_public($publicKeyPem);
-        self::assertNotFalse($publicKeyResource, 'Failed to load public key');
-        $publicKeyDetails = openssl_pkey_get_details($publicKeyResource);
-        self::assertIsArray($publicKeyDetails, 'Failed to get public key details');
-        self::assertArrayHasKey('rsa', $publicKeyDetails);
-        /** @var array{n: string, e: string} $rsaDetails */
-        $rsaDetails = $publicKeyDetails['rsa'];
-        $this->jwkComponents = [
-            'n' => rtrim(strtr(base64_encode($rsaDetails['n']), '+/', '-_'), '='),
-            'e' => rtrim(strtr(base64_encode($rsaDetails['e']), '+/', '-_'), '='),
-        ];
+        $keyPair = RsaTestKeyPair::generate();
+        $this->privateKey = InMemory::plainText($keyPair->privateKeyPem);
+        $this->jwkComponents = ['n' => $keyPair->modulus, 'e' => $keyPair->exponent];
 
         $this->httpClient = new FakeHttpClient();
         $this->cacheDir = sys_get_temp_dir() . '/oidc_validator_test_' . bin2hex(random_bytes(8));
-        mkdir($this->cacheDir, 0o755, true);
+        (new Filesystem())->mkdir($this->cacheDir, 0o755);
         $this->cache = new Psr16Cache(new FilesystemAdapter('', 0, $this->cacheDir));
 
         $this->clock = new FakeClock(new \DateTimeImmutable('2026-01-15T12:00:00Z'));
@@ -106,12 +87,12 @@ final class OidcTokenValidatorTest extends TestCase
     protected function tearDown(): void
     {
         $this->cache->clear();
-        @rmdir($this->cacheDir);
+        (new Filesystem())->remove($this->cacheDir);
     }
 
     private function setJwksResponse(): void
     {
-        $this->httpClient->setNextResponse(200, json_encode([
+        $this->httpClient->setNextResponse(200, Json::encode([
             'keys' => [
                 [
                     'kty' => 'RSA',
@@ -364,10 +345,7 @@ final class OidcTokenValidatorTest extends TestCase
     public function testRejectsWrongSignature(): void
     {
         // Build a token signed with a different key
-        $otherKey = RSA::createKey(2048);
-        $otherPem = $otherKey->toString('PKCS8');
-        self::assertNotEmpty($otherPem, 'RSA private key PEM must not be empty');
-        $otherPrivateKey = InMemory::plainText($otherPem);
+        $otherPrivateKey = InMemory::plainText(RsaTestKeyPair::generate()->privateKeyPem);
 
         $config = Configuration::forAsymmetricSigner(
             new Sha256(),
@@ -439,8 +417,8 @@ final class OidcTokenValidatorTest extends TestCase
     public function testRejectsAlgorithmNone(): void
     {
         // Craft a token with alg: none by manually building a JWT
-        $header = base64_encode((string) json_encode(['alg' => 'none', 'typ' => 'JWT']));
-        $payload = base64_encode((string) json_encode([
+        $header = base64_encode(Json::encode(['alg' => 'none', 'typ' => 'JWT']));
+        $payload = base64_encode(Json::encode([
             'iss' => self::ISSUER,
             'aud' => self::AUDIENCE,
             'sub' => 'user-123',
@@ -499,12 +477,12 @@ final class OidcTokenValidatorTest extends TestCase
 
         // Build a token that claims to be HS256 — should be rejected
         // because signerForAlgorithm has no HS256 signer
-        $header = rtrim(strtr(base64_encode((string) json_encode([
+        $header = rtrim(strtr(base64_encode(Json::encode([
             'alg' => 'HS256',
             'typ' => 'JWT',
             'kid' => self::KID,
         ])), '+/', '-_'), '=');
-        $payload = rtrim(strtr(base64_encode((string) json_encode([
+        $payload = rtrim(strtr(base64_encode(Json::encode([
             'iss' => self::ISSUER,
             'aud' => self::AUDIENCE,
             'sub' => 'user-123',

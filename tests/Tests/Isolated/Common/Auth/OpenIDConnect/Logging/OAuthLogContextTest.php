@@ -16,6 +16,7 @@ use Lcobucci\JWT\Token\DataSet;
 use Lcobucci\JWT\Token\Plain;
 use Lcobucci\JWT\Token\Signature;
 use OpenEMR\Common\Auth\OpenIDConnect\Logging\OAuthLogContext;
+use OpenEMR\Common\Utils\Json;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
@@ -74,7 +75,7 @@ final class OAuthLogContextTest extends TestCase
         // The actual value-leak assertion: serialize the whole context
         // and grep for any sensitive value. If a future refactor adds
         // a value-bearing key, this catches it.
-        $serialized = json_encode($context, JSON_THROW_ON_ERROR);
+        $serialized = Json::encode($context);
         self::assertStringNotContainsString('super-secret-csrf-token', $serialized);
         self::assertStringNotContainsString('nonce-12345', $serialized);
         self::assertStringNotContainsString('opaque-launch-bearer-value', $serialized);
@@ -147,7 +148,7 @@ final class OAuthLogContextTest extends TestCase
         self::assertTrue($context['has_launch']);
         self::assertTrue($context['has_redirect_uri']);
 
-        $serialized = json_encode($context, JSON_THROW_ON_ERROR);
+        $serialized = Json::encode($context);
         self::assertStringNotContainsString('csrf-state-value', $serialized);
         self::assertStringNotContainsString('oidc-nonce-value', $serialized);
         self::assertStringNotContainsString('S256-pkce-challenge-value', $serialized);
@@ -222,8 +223,7 @@ final class OAuthLogContextTest extends TestCase
             $context['header_keys'],
         );
         // No claim/header value should appear in the output.
-        $serialized = json_encode($context);
-        self::assertIsString($serialized);
+        $serialized = Json::encode($context);
         self::assertStringNotContainsString('attacker-supplied-issuer', $serialized);
         self::assertStringNotContainsString('attacker-supplied-subject', $serialized);
     }

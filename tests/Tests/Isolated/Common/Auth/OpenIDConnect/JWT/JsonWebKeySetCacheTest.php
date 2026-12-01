@@ -20,6 +20,7 @@ use Psr\Log\NullLogger;
 use Psr\SimpleCache\CacheInterface;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
 use Symfony\Component\Cache\Psr16Cache;
+use Symfony\Component\Filesystem\Filesystem;
 
 final class JsonWebKeySetCacheTest extends TestCase
 {
@@ -34,14 +35,14 @@ final class JsonWebKeySetCacheTest extends TestCase
     {
         $this->httpClient = new FakeHttpClient();
         $this->cacheDir = sys_get_temp_dir() . '/jwks_cache_test_' . bin2hex(random_bytes(8));
-        mkdir($this->cacheDir, 0o755, true);
+        (new Filesystem())->mkdir($this->cacheDir, 0o755);
         $this->cache = new Psr16Cache(new FilesystemAdapter('', 0, $this->cacheDir));
     }
 
     protected function tearDown(): void
     {
         $this->cache->clear();
-        @rmdir($this->cacheDir);
+        (new Filesystem())->remove($this->cacheDir);
     }
 
     public function testFetchesFromHttpWhenNoCacheProvided(): void

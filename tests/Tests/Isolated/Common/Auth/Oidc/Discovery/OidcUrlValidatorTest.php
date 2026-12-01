@@ -15,6 +15,7 @@ namespace OpenEMR\Tests\Isolated\Common\Auth\Oidc\Discovery;
 use OpenEMR\Common\Auth\Oidc\Discovery\OidcDnsResolverInterface;
 use OpenEMR\Common\Auth\Oidc\Discovery\OidcUrlValidationException;
 use OpenEMR\Common\Auth\Oidc\Discovery\OidcUrlValidator;
+use OpenEMR\Common\Utils\ValidationUtils;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -197,7 +198,7 @@ final class OidcUrlValidatorTest extends TestCase
         $ips = $validator->resolveAndAssert('example.com');
 
         foreach ($ips as $ip) {
-            self::assertNotFalse(filter_var($ip, FILTER_VALIDATE_IP), "Expected a valid IP, got: {$ip}");
+            self::assertTrue(ValidationUtils::isValidIpAddress($ip), "Expected a valid IP, got: {$ip}");
         }
     }
 

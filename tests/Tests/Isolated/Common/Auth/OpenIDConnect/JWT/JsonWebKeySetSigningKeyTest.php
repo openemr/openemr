@@ -16,7 +16,8 @@ use GuzzleHttp\Psr7\Response;
 use OpenEMR\Common\Auth\Oidc\Discovery\OidcUrlValidator;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\JsonWebKeySet;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\JWKValidatorException;
-use phpseclib3\Crypt\RSA;
+use OpenEMR\Common\Utils\Json;
+use OpenEMR\Tests\Support\Crypto\RsaTestKeyPair;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Client\ClientInterface;
@@ -40,23 +41,8 @@ final class JsonWebKeySetSigningKeyTest extends TestCase
 
     protected function setUp(): void
     {
-        $rsaKey = RSA::createKey(2048);
-        /** @var \phpseclib3\Crypt\RSA\PublicKey $publicKey */
-        $publicKey = $rsaKey->getPublicKey();
-        /** @var string $publicKeyPem */
-        $publicKeyPem = $publicKey->toString('PKCS8');
-
-        $resource = openssl_pkey_get_public($publicKeyPem);
-        self::assertNotFalse($resource);
-        $details = openssl_pkey_get_details($resource);
-        self::assertIsArray($details);
-        self::assertArrayHasKey('rsa', $details);
-        /** @var array{n: string, e: string} $rsa */
-        $rsa = $details['rsa'];
-        $this->jwkComponents = [
-            'n' => rtrim(strtr(base64_encode($rsa['n']), '+/', '-_'), '='),
-            'e' => rtrim(strtr(base64_encode($rsa['e']), '+/', '-_'), '='),
-        ];
+        $keyPair = RsaTestKeyPair::generate();
+        $this->jwkComponents = ['n' => $keyPair->modulus, 'e' => $keyPair->exponent];
 
         $this->httpClient = new QueueingHttpClient();
     }
@@ -75,8 +61,7 @@ final class JsonWebKeySetSigningKeyTest extends TestCase
             'e' => $this->jwkComponents['e'],
         ], $extra);
 
-        $json = json_encode(['keys' => [$key]]);
-        self::assertIsString($json);
+        $json = Json::encode(['keys' => [$key]]);
         self::assertNotEmpty($json);
         return $json;
     }
@@ -131,7 +116,7 @@ final class JsonWebKeySetSigningKeyTest extends TestCase
         $this->httpClient->setNextResponse(200, $this->jwksJson(self::KID));
         new JsonWebKeySet($this->httpClient, self::JWKS_URI, null, new NullLogger(), $cache);
 
-        $rotatedJson = json_encode([
+        $rotatedJson = Json::encode([
             'keys' => [
                 [
                     'kty' => 'RSA',
@@ -147,7 +132,6 @@ final class JsonWebKeySetSigningKeyTest extends TestCase
                 ],
             ],
         ]);
-        self::assertIsString($rotatedJson);
         $this->httpClient->setNextResponse(200, $rotatedJson);
 
         $set = new JsonWebKeySet($this->httpClient, self::JWKS_URI, null, new NullLogger(), $cache);
@@ -248,7 +232,7 @@ final class JsonWebKeySetSigningKeyTest extends TestCase
 
     public function testRejectsNonRsaKty(): void
     {
-        $jwksJson = json_encode([
+        $jwksJson = Json::encode([
             'keys' => [[
                 'kty' => 'EC',
                 'kid' => self::KID,
@@ -257,7 +241,6 @@ final class JsonWebKeySetSigningKeyTest extends TestCase
                 'y' => 'not-a-real-y',
             ]],
         ]);
-        self::assertIsString($jwksJson);
         $this->httpClient->setNextResponse(200, $jwksJson);
         $this->httpClient->setNextResponse(200, $jwksJson);
 
@@ -270,14 +253,13 @@ final class JsonWebKeySetSigningKeyTest extends TestCase
 
     public function testRejectsRsaJwkMissingModulusOrExponent(): void
     {
-        $jwksJson = json_encode([
+        $jwksJson = Json::encode([
             'keys' => [[
                 'kty' => 'RSA',
                 'kid' => self::KID,
                 // n and e deliberately omitted
             ]],
         ]);
-        self::assertIsString($jwksJson);
         $this->httpClient->setNextResponse(200, $jwksJson);
 
         $set = new JsonWebKeySet($this->httpClient, self::JWKS_URI, null, new NullLogger());
@@ -302,7 +284,7 @@ final class JsonWebKeySetSigningKeyTest extends TestCase
     {
         // `***` contains characters outside the base64url alphabet
         // (`A-Z a-z 0-9 - _`), so ParagonIE rejects it.
-        $jwksJson = json_encode([
+        $jwksJson = Json::encode([
             'keys' => [[
                 'kty' => 'RSA',
                 'kid' => self::KID,
@@ -310,7 +292,6 @@ final class JsonWebKeySetSigningKeyTest extends TestCase
                 'e' => $this->jwkComponents['e'],
             ]],
         ]);
-        self::assertIsString($jwksJson);
         $this->httpClient->setNextResponse(200, $jwksJson);
 
         $set = new JsonWebKeySet($this->httpClient, self::JWKS_URI, null, new NullLogger());
@@ -333,7 +314,7 @@ final class JsonWebKeySetSigningKeyTest extends TestCase
         // Empty string is valid base64url (decodes to empty bytes).
         // We must reject this explicitly rather than letting it
         // through to BigInteger.
-        $jwksJson = json_encode([
+        $jwksJson = Json::encode([
             'keys' => [[
                 'kty' => 'RSA',
                 'kid' => self::KID,
@@ -341,7 +322,6 @@ final class JsonWebKeySetSigningKeyTest extends TestCase
                 'e' => '',
             ]],
         ]);
-        self::assertIsString($jwksJson);
         $this->httpClient->setNextResponse(200, $jwksJson);
 
         $set = new JsonWebKeySet($this->httpClient, self::JWKS_URI, null, new NullLogger());
@@ -491,8 +471,7 @@ final class JsonWebKeySetSigningKeyTest extends TestCase
                 'e' => $this->jwkComponents['e'],
             ];
         }
-        $json = json_encode(['keys' => $keys]);
-        self::assertIsString($json);
+        $json = Json::encode(['keys' => $keys]);
 
         $this->expectException(JWKValidatorException::class);
         $this->expectExceptionMessage('JWKS contains too many keys');
@@ -510,7 +489,7 @@ final class JsonWebKeySetSigningKeyTest extends TestCase
         // 2000 chars > 1366-char base64url cap (which corresponds to
         // 8192-bit RSA, well above the 4096-bit common ceiling).
         $oversizedN = str_repeat('A', 2000);
-        $jwksJson = json_encode([
+        $jwksJson = Json::encode([
             'keys' => [[
                 'kty' => 'RSA',
                 'kid' => self::KID,
@@ -518,7 +497,6 @@ final class JsonWebKeySetSigningKeyTest extends TestCase
                 'e' => $this->jwkComponents['e'],
             ]],
         ]);
-        self::assertIsString($jwksJson);
         // Need two queued responses: rotation refetch fires on kid miss.
         $this->httpClient->setNextResponse(200, $jwksJson);
         $this->httpClient->setNextResponse(200, $jwksJson);
@@ -537,7 +515,7 @@ final class JsonWebKeySetSigningKeyTest extends TestCase
     public function testRejectsJwkWithOversizedRsaExponent(): void
     {
         $oversizedE = str_repeat('A', 100); // > 44-char cap
-        $jwksJson = json_encode([
+        $jwksJson = Json::encode([
             'keys' => [[
                 'kty' => 'RSA',
                 'kid' => self::KID,
@@ -545,7 +523,6 @@ final class JsonWebKeySetSigningKeyTest extends TestCase
                 'e' => $oversizedE,
             ]],
         ]);
-        self::assertIsString($jwksJson);
         $this->httpClient->setNextResponse(200, $jwksJson);
         $this->httpClient->setNextResponse(200, $jwksJson);
 

@@ -17,6 +17,7 @@ namespace OpenEMR\Tests\RestControllers\Authorization;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
 use OpenEMR\Common\Http\HttpRestRequest;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\Kernel;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Core\OEHttpKernel;
@@ -394,7 +395,7 @@ class AuthorizationControllerTest extends TestCase
             [], // cookies
             [], // files
             ['CONTENT_TYPE' => 'application/json'],
-            (string) json_encode($body),
+            Json::encode($body),
         );
         $session = $this->getMockSessionForRequest($request);
         $request->setSession($session);

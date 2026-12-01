@@ -14,7 +14,7 @@
  * structured error) is caught at the unit level.
  *
  * Setup generates a fresh RSA-SHA256 keypair per test run via
- * openssl_pkey_new — no committed fixture. The encryption key
+ * RsaTestKeyPair — no committed fixture. The encryption key
  * is a constant so the encrypt-helper subclass and the parser
  * share the same defuse/php-encryption password.
  *
@@ -33,7 +33,10 @@ use Lcobucci\JWT\Configuration;
 use Lcobucci\JWT\Signer\Key\InMemory;
 use Lcobucci\JWT\Signer\Rsa\Sha256;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\JsonWebKeyParser;
+use OpenEMR\Common\Utils\Json;
+use OpenEMR\Tests\Support\Crypto\RsaTestKeyPair;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Filesystem\Filesystem;
 
 final class JsonWebKeyParserTest extends TestCase
 {
@@ -50,39 +53,17 @@ final class JsonWebKeyParserTest extends TestCase
 
     protected function setUp(): void
     {
-        $config = [
-            'digest_alg' => 'sha256',
-            'private_key_bits' => 2048,
-            'private_key_type' => OPENSSL_KEYTYPE_RSA,
-        ];
-        $res = openssl_pkey_new($config);
-        if ($res === false) {
-            self::markTestSkipped('OpenSSL not available');
-        }
-
-        if (!openssl_pkey_export($res, $privateKeyPem)) {
-            self::markTestSkipped('Failed to export private key');
-        }
-        $publicKeyDetails = openssl_pkey_get_details($res);
-        if ($publicKeyDetails === false || !isset($publicKeyDetails['key']) || !is_string($publicKeyDetails['key'])) {
-            self::markTestSkipped('Failed to extract public key');
-        }
-        self::assertIsString($privateKeyPem);
-        self::assertNotSame('', $privateKeyPem);
-        self::assertNotSame('', $publicKeyDetails['key']);
-
-        $this->privateKeyPem = $privateKeyPem;
-        $this->publicKeyPem = $publicKeyDetails['key'];
+        $keyPair = RsaTestKeyPair::generate();
+        $this->privateKeyPem = $keyPair->privateKeyPem;
+        $this->publicKeyPem = $keyPair->publicKeyPem;
 
         // Public key on disk because JsonWebKeyParser uses
         // InMemory::file() — needs a real path, not raw PEM.
-        $tempPath = tempnam(sys_get_temp_dir(), 'jwkp-pub-');
-        if ($tempPath === false) {
-            self::markTestSkipped('Cannot create temp file for public key');
-        }
-        $this->publicKeyFile = $tempPath . '.pem';
-        rename($tempPath, $this->publicKeyFile);
-        file_put_contents($this->publicKeyFile, $this->publicKeyPem);
+        $filesystem = new Filesystem();
+        $publicKeyFile = $filesystem->tempnam(sys_get_temp_dir(), 'jwkp-pub-', '.pem');
+        self::assertNotSame('', $publicKeyFile);
+        $this->publicKeyFile = $publicKeyFile;
+        $filesystem->dumpFile($this->publicKeyFile, $this->publicKeyPem);
 
         $this->parser = new JsonWebKeyParser(self::ENCRYPTION_KEY, $this->publicKeyFile);
         $this->encrypt = new JsonWebKeyParserTestEncryptHelper(self::ENCRYPTION_KEY, $this->publicKeyFile);
@@ -90,8 +71,8 @@ final class JsonWebKeyParserTest extends TestCase
 
     protected function tearDown(): void
     {
-        if (isset($this->publicKeyFile) && file_exists($this->publicKeyFile)) {
-            unlink($this->publicKeyFile);
+        if (isset($this->publicKeyFile)) {
+            (new Filesystem())->remove($this->publicKeyFile);
         }
     }
 
@@ -197,26 +178,11 @@ final class JsonWebKeyParserTest extends TestCase
         // Build a JWT signed with a *different* RSA keypair. The
         // parser tries to verify against $this->publicKeyFile and
         // fails — should yield failed_verification, not throw.
-        $foreignKeyPair = openssl_pkey_new([
-            'digest_alg' => 'sha256',
-            'private_key_bits' => 2048,
-            'private_key_type' => OPENSSL_KEYTYPE_RSA,
-        ]);
-        if ($foreignKeyPair === false) {
-            self::markTestSkipped('Cannot generate foreign key');
-        }
-        openssl_pkey_export($foreignKeyPair, $foreignPrivatePem);
-        self::assertIsString($foreignPrivatePem);
-        self::assertNotSame('', $foreignPrivatePem);
-        $foreignDetails = openssl_pkey_get_details($foreignKeyPair);
-        $foreignPublicPem = is_array($foreignDetails) && isset($foreignDetails['key']) && is_string($foreignDetails['key'])
-            ? $foreignDetails['key']
-            : '';
-        self::assertNotSame('', $foreignPublicPem);
+        $foreignKeyPair = RsaTestKeyPair::generate();
 
         $jwt = $this->buildJwtWithKeys(
-            $foreignPrivatePem,
-            $foreignPublicPem,
+            $foreignKeyPair->privateKeyPem,
+            $foreignKeyPair->publicKeyPem,
             ['exp' => new \DateTimeImmutable('+1 hour')],
         );
 
@@ -403,7 +369,7 @@ final class JsonWebKeyParserTestEncryptHelper extends JsonWebKeyParser
             'refresh_token_id' => 'default-jti',
             'client_id' => 'default-client',
         ];
-        $payload = json_encode(array_merge($defaults, $claims), JSON_THROW_ON_ERROR);
+        $payload = Json::encode(array_merge($defaults, $claims));
         return $this->encrypt($payload);
     }
 }
