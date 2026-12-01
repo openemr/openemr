@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Common\Auth\OpenIDConnect\JWT;
 
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\JsonWebKeySet;
+use OpenEMR\Common\Auth\OpenIDConnect\JWT\JWKValidatorException;
 use OpenEMR\Tests\Isolated\Common\Auth\Oidc\Discovery\FakeHttpClient;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -66,6 +67,72 @@ final class JsonWebKeySetCacheTest extends TestCase
 
         self::assertSame(self::JWKS_JSON, $secondSet->contents());
         self::assertSame(1, $this->httpClient->getRequestCount(), 'Second construction should be served from cache');
+    }
+
+    public function testErrorStatusIsRejectedAndNotCached(): void
+    {
+        // The body parses as JWKS on purpose: the status alone must reject it.
+        $this->httpClient->setNextResponse(503, self::JWKS_JSON);
+
+        try {
+            new JsonWebKeySet($this->httpClient, self::JWKS_URI, null, new NullLogger(), $this->cache);
+            self::fail('Expected JWKValidatorException for an error status');
+        } catch (JWKValidatorException $exception) {
+            self::assertSame('JWKS endpoint returned HTTP status 503', $exception->getMessage());
+        }
+        self::assertFalse($this->cache->has($this->cacheKey()));
+
+        $this->httpClient->setNextResponse(200, self::JWKS_JSON);
+        $set = new JsonWebKeySet($this->httpClient, self::JWKS_URI, null, new NullLogger(), $this->cache);
+
+        self::assertSame(self::JWKS_JSON, $set->contents());
+        self::assertSame(2, $this->httpClient->getRequestCount());
+    }
+
+    public function testUnparsableBodyIsNotCached(): void
+    {
+        $this->httpClient->setNextResponse(200, '<html>Service Unavailable</html>');
+
+        try {
+            new JsonWebKeySet($this->httpClient, self::JWKS_URI, null, new NullLogger(), $this->cache);
+            self::fail('Expected JWKValidatorException for an unparsable body');
+        } catch (JWKValidatorException $exception) {
+            self::assertSame('Malformed JWKS: invalid JSON', $exception->getMessage());
+        }
+
+        self::assertFalse($this->cache->has($this->cacheKey()));
+    }
+
+    public function testUnusableCachedEntryIsFetchedAgainAndReplaced(): void
+    {
+        // An error page cached before entries were validated must not keep failing logins.
+        $this->cache->set($this->cacheKey(), '<html>Service Unavailable</html>');
+        $this->httpClient->setNextResponse(200, self::JWKS_JSON);
+
+        $set = new JsonWebKeySet($this->httpClient, self::JWKS_URI, null, new NullLogger(), $this->cache);
+
+        self::assertSame(self::JWKS_JSON, $set->contents());
+        self::assertSame(1, $this->httpClient->getRequestCount());
+        self::assertSame(self::JWKS_JSON, $this->cache->get($this->cacheKey()));
+    }
+
+    public function testFailedRefreshKeepsTheCachedSet(): void
+    {
+        $this->httpClient->setNextResponse(200, self::JWKS_JSON);
+        $set = new JsonWebKeySet($this->httpClient, self::JWKS_URI, null, new NullLogger(), $this->cache);
+
+        $this->httpClient->setNextResponse(500, 'upstream error');
+        try {
+            $set->refresh();
+            self::fail('Expected JWKValidatorException for an error status');
+        } catch (JWKValidatorException) {
+            self::assertSame(self::JWKS_JSON, $this->cache->get($this->cacheKey()));
+        }
+    }
+
+    private function cacheKey(): string
+    {
+        return 'oidc_jwks_' . hash('sha256', self::JWKS_URI);
     }
 
     public function testInlineJwksDoesNotTouchHttpOrCache(): void

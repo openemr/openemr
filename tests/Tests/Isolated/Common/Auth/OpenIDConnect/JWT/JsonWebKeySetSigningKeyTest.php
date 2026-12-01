@@ -16,11 +16,15 @@ use OpenEMR\Common\Auth\Oidc\Discovery\OidcUrlValidator;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\JsonWebKeySet;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\JWKValidatorException;
 use phpseclib3\Crypt\RSA;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Log\NullLogger;
+use Psr\SimpleCache\CacheInterface;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\Cache\Psr16Cache;
 
 final class JsonWebKeySetSigningKeyTest extends TestCase
 {
@@ -120,8 +124,11 @@ final class JsonWebKeySetSigningKeyTest extends TestCase
 
     public function testRotationRefetchFindsNewKidAfterRefresh(): void
     {
-        // Initial fetch returns KID only — subsequent refresh returns both KID and ROTATED_KID.
+        // The first instance fetches KID only and caches it. The second loads that
+        // cached set, misses ROTATED_KID, and refreshes to find it.
+        $cache = new Psr16Cache(new ArrayAdapter());
         $this->httpClient->setNextResponse(200, $this->jwksJson(self::KID));
+        new JsonWebKeySet($this->httpClient, self::JWKS_URI, null, new NullLogger(), $cache);
 
         $rotatedJson = json_encode([
             'keys' => [
@@ -142,7 +149,7 @@ final class JsonWebKeySetSigningKeyTest extends TestCase
         self::assertIsString($rotatedJson);
         $this->httpClient->setNextResponse(200, $rotatedJson);
 
-        $set = new JsonWebKeySet($this->httpClient, self::JWKS_URI, null, new NullLogger());
+        $set = new JsonWebKeySet($this->httpClient, self::JWKS_URI, null, new NullLogger(), $cache);
 
         $pem = $set->getSigningKeyAsPem(self::ROTATED_KID, 'RS256');
 
@@ -152,14 +159,90 @@ final class JsonWebKeySetSigningKeyTest extends TestCase
 
     public function testThrowsWhenKidStillMissingAfterRefresh(): void
     {
+        $cache = new Psr16Cache(new ArrayAdapter());
         $this->httpClient->setNextResponse(200, $this->jwksJson(self::KID));
-        $this->httpClient->setNextResponse(200, $this->jwksJson(self::KID));
+        new JsonWebKeySet($this->httpClient, self::JWKS_URI, null, new NullLogger(), $cache);
+        $set = new JsonWebKeySet($this->httpClient, self::JWKS_URI, null, new NullLogger(), $cache);
 
+        try {
+            $set->getSigningKeyAsPem('unknown-kid', 'RS256');
+            self::fail('Expected JWKValidatorException for an unknown kid');
+        } catch (JWKValidatorException $exception) {
+            self::assertSame("No signing key found for kid 'unknown-kid'", $exception->getMessage());
+        }
+        self::assertSame(2, $this->httpClient->getRequestCount(), 'Should refetch once on kid miss');
+    }
+
+    public function testFreshlyFetchedSetDoesNotRefetchForUnknownKid(): void
+    {
+        // Without a cache the constructor has just fetched the set, so a refetch
+        // would return the same document; an unknown kid must not cause one.
+        $this->httpClient->setNextResponse(200, $this->jwksJson(self::KID));
         $set = new JsonWebKeySet($this->httpClient, self::JWKS_URI, null, new NullLogger());
 
-        $this->expectException(JWKValidatorException::class);
-        $this->expectExceptionMessage("No signing key found for kid 'unknown-kid'");
-        $set->getSigningKeyAsPem('unknown-kid', 'RS256');
+        try {
+            $set->getSigningKeyAsPem('unknown-kid', 'RS256');
+            self::fail('Expected JWKValidatorException for an unknown kid');
+        } catch (JWKValidatorException) {
+            self::assertSame(1, $this->httpClient->getRequestCount());
+        }
+    }
+
+    public function testUnknownKidsRefreshAtMostOncePerCooldown(): void
+    {
+        // openemr-internal issue 1607: the kid comes from an unverified token header,
+        // so a stream of unknown kids must not turn into a stream of JWKS fetches.
+        $cache = new Psr16Cache(new ArrayAdapter());
+        $this->httpClient->setNextResponse(200, $this->jwksJson(self::KID));
+        new JsonWebKeySet($this->httpClient, self::JWKS_URI, null, new NullLogger(), $cache);
+
+        for ($attempt = 1; $attempt <= 5; $attempt++) {
+            $set = new JsonWebKeySet($this->httpClient, self::JWKS_URI, null, new NullLogger(), $cache);
+            try {
+                $set->getSigningKeyAsPem('attacker-kid-' . $attempt, 'RS256');
+                self::fail('Expected JWKValidatorException for an unknown kid');
+            } catch (JWKValidatorException) {
+                // Expected: every attempt fails closed.
+            }
+        }
+
+        self::assertSame(2, $this->httpClient->getRequestCount(), 'One initial fetch and one refresh');
+    }
+
+    /**
+     * @return array<string, array{CooldownFault}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function cooldownFaultProvider(): array
+    {
+        return [
+            'cooldown read throws' => [CooldownFault::ReadThrows],
+            'cooldown write returns false' => [CooldownFault::WriteReturnsFalse],
+        ];
+    }
+
+    #[DataProvider('cooldownFaultProvider')]
+    public function testRefreshSkippedWhenCooldownCannotBeRecorded(CooldownFault $fault): void
+    {
+        $inner = new Psr16Cache(new ArrayAdapter());
+        $this->httpClient->setNextResponse(200, $this->jwksJson(self::KID));
+        new JsonWebKeySet($this->httpClient, self::JWKS_URI, null, new NullLogger(), $inner);
+
+        $set = new JsonWebKeySet(
+            $this->httpClient,
+            self::JWKS_URI,
+            null,
+            new NullLogger(),
+            new CooldownFailingCache($inner, $fault),
+        );
+
+        try {
+            $set->getSigningKeyAsPem('unknown-kid', 'RS256');
+            self::fail('Expected JWKValidatorException for an unknown kid');
+        } catch (JWKValidatorException) {
+            self::assertSame(1, $this->httpClient->getRequestCount(), 'No refresh without a recorded cooldown');
+        }
     }
 
     public function testRejectsNonRsaKty(): void
@@ -513,5 +596,75 @@ final class QueueingHttpClient implements ClientInterface
     public function getRequestCount(): int
     {
         return $this->requestCount;
+    }
+}
+
+/** The way CooldownFailingCache breaks the refresh cooldown. */
+enum CooldownFault
+{
+    case ReadThrows;
+    case WriteReturnsFalse;
+}
+
+/**
+ * Delegates to a real cache but breaks the refresh cooldown, either by throwing
+ * from has() or by reporting every set() as failed, while the cached key set still loads.
+ */
+final readonly class CooldownFailingCache implements CacheInterface
+{
+    public function __construct(private CacheInterface $inner, private CooldownFault $fault)
+    {
+    }
+
+    public function get(string $key, mixed $default = null): mixed
+    {
+        return $this->inner->get($key, $default);
+    }
+
+    public function set(string $key, mixed $value, null|int|\DateInterval $ttl = null): bool
+    {
+        if ($this->fault === CooldownFault::WriteReturnsFalse) {
+            return false;
+        }
+        return $this->inner->set($key, $value, $ttl);
+    }
+
+    public function delete(string $key): bool
+    {
+        return $this->inner->delete($key);
+    }
+
+    public function clear(): bool
+    {
+        return $this->inner->clear();
+    }
+
+    /**
+     * @param iterable<string> $keys
+     * @return iterable<string, mixed>
+     */
+    public function getMultiple(iterable $keys, mixed $default = null): iterable
+    {
+        return $this->inner->getMultiple($keys, $default);
+    }
+
+    /** @param iterable<mixed> $values */
+    public function setMultiple(iterable $values, null|int|\DateInterval $ttl = null): bool
+    {
+        return $this->inner->setMultiple($values, $ttl);
+    }
+
+    /** @param iterable<string> $keys */
+    public function deleteMultiple(iterable $keys): bool
+    {
+        return $this->inner->deleteMultiple($keys);
+    }
+
+    public function has(string $key): bool
+    {
+        if ($this->fault === CooldownFault::ReadThrows) {
+            throw new \RuntimeException('cache has() unavailable');
+        }
+        return $this->inner->has($key);
     }
 }
