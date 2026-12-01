@@ -14,6 +14,7 @@ namespace OpenEMR\Tests\Isolated\Common\Auth\Oidc\Token;
 use Lcobucci\JWT\Configuration;
 use Lcobucci\JWT\Signer\Key\InMemory;
 use Lcobucci\JWT\Signer\Rsa\Sha256;
+use Lcobucci\JWT\Validation\RequiredConstraintsViolated;
 use OpenEMR\Common\Auth\Oidc\Identity\StandardClaimMapper;
 use OpenEMR\Common\Auth\Oidc\Token\OidcTokenValidationException;
 use OpenEMR\Common\Auth\Oidc\Token\OidcTokenValidator;
@@ -588,20 +589,26 @@ final class OidcTokenValidatorTest extends TestCase
      * call wrote `jti_exp = NULL` and the replay-lookup filter
      * `jti_exp > FROM_UNIXTIME(?)` excluded NULL rows, letting the same
      * token be replayed forever. Reject up front so the storage layer
-     * never sees a NULL exp from this path.
+     * never sees a NULL exp from this path. PermissiveValidAt rejects it
+     * before the validator's own require-exp guard is reached.
      */
     public function testTokenWithoutExpIsRejected(): void
     {
         $jwt = $this->buildToken(jti: 'jti-no-exp', includeExp: false);
 
-        $this->expectException(OidcTokenValidationException::class);
-        $this->expectExceptionMessage('Token missing required exp claim');
-
-        $this->validator->validate($jwt, self::JWKS_URI, $this->params);
+        try {
+            $this->validator->validate($jwt, self::JWKS_URI, $this->params);
+            self::fail('Expected OidcTokenValidationException');
+        } catch (OidcTokenValidationException $e) {
+            self::assertSame('Token validation failed', $e->getMessage());
+            $previous = $e->getPrevious();
+            self::assertInstanceOf(RequiredConstraintsViolated::class, $previous);
+            self::assertStringContainsString('"Expiration Time" claim missing', $previous->getMessage());
+        }
     }
 
     /**
-     * The require-exp guard runs before any storage write — confirm no
+     * The require-exp checks run before any storage write — confirm no
      * row leaks into jwt_grant_history when validation fails for this
      * reason. Otherwise a partially-validated token could lock its own
      * jti out of subsequent (valid-shape) reuses.

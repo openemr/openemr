@@ -37,7 +37,7 @@ use Lcobucci\JWT\Signer\Rsa\Sha512 as RsSha512;
 use Lcobucci\JWT\Token\Parser;
 use Lcobucci\JWT\Token\Plain;
 use Lcobucci\JWT\Validation\Constraint\IssuedBy;
-use Lcobucci\JWT\Validation\Constraint\LooseValidAt;
+use Lcobucci\JWT\Validation\Constraint\PermissiveValidAt;
 use Lcobucci\JWT\Validation\Constraint\PermittedFor;
 use Lcobucci\JWT\Validation\Constraint\SignedWith;
 use Lcobucci\JWT\Validation\RequiredConstraintsViolated;
@@ -130,9 +130,10 @@ readonly class OidcTokenValidator
             new SignedWith($signer, $publicKey),
             new IssuedBy($parameters->expectedIssuer),
             new PermittedFor($parameters->expectedAudience),
-            // LooseValidAt tolerates missing "nbf" claim, which Firebase/GCIP
-            // tokens do not include. It still validates "exp" and "iat".
-            new LooseValidAt(
+            // PermissiveValidAt tolerates missing "nbf" claim, which
+            // Firebase/GCIP tokens do not include. It requires "exp" and
+            // validates "iat" when present.
+            new PermissiveValidAt(
                 $this->clock,
                 new \DateInterval('PT' . $parameters->clockSkewSeconds . 'S'),
             ),
@@ -144,8 +145,9 @@ readonly class OidcTokenValidator
             throw new OidcTokenValidationException('Token validation failed', 0, $e);
         }
 
-        // LooseValidAt validates `exp` *if present* but doesn't require it.
-        // We require it explicitly: a token without `exp` would store
+        // PermissiveValidAt already rejects a token without `exp`; this
+        // guard narrows the claim's type and keeps the requirement local
+        // to the storage write below. A token without `exp` would store
         // `jti_exp = NULL` in jwt_grant_history, and the replay-lookup
         // filter `jti_exp > ?` excludes NULL rows from the result set
         // (SQL: NULL > x is NULL, not true) — letting the same token be
@@ -227,7 +229,7 @@ readonly class OidcTokenValidator
         }
 
         // Step 11: Build result. exp is guaranteed DateTimeImmutable by the
-        // require-exp guard right after the LooseValidAt assertions above.
+        // require-exp guard right after the PermissiveValidAt assertions above.
         // revocationKey is the validator's per-issuance identifier — equal
         // to the raw jti when the IdP supplied one, or a synthetic value
         // otherwise. Callers tracking the token across requests should

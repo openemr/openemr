@@ -27,7 +27,7 @@ use Lcobucci\JWT\Token\Plain;
 use Lcobucci\JWT\Token\UnsupportedHeaderFound;
 use Lcobucci\JWT\Validation\Constraint;
 use Lcobucci\JWT\Validation\Constraint\IssuedBy;
-use Lcobucci\JWT\Validation\Constraint\LooseValidAt;
+use Lcobucci\JWT\Validation\Constraint\PermissiveValidAt;
 use Lcobucci\JWT\Validation\Constraint\PermittedFor;
 use Lcobucci\JWT\Validation\Constraint\SignedWith;
 use Lcobucci\JWT\Validation\RequiredConstraintsViolated;
@@ -424,7 +424,7 @@ class JWTClientAuthenticationService
             // signer accepts directly via Key\InMemory.
             $publicKey = $jsonWebKeySet->getSigningKeyAsPem($kid, self::ALG_RS384);
 
-            // Single SystemClock shared by both LooseValidAt (for the iat/nbf/exp
+            // Single SystemClock shared by both PermissiveValidAt (for the iat/nbf/exp
             // window) and UniqueID (for the replay-history "still within validity"
             // lookup). UniqueID needs the clock to compare against current time —
             // not the token's own exp — so a replay of the same token doesn't slip
@@ -435,7 +435,7 @@ class JWTClientAuthenticationService
             /** @var list<Constraint> $constraints */
             $constraints = [
                 // 1. Clock validation with 1 minute drift tolerance
-                new LooseValidAt(
+                new PermissiveValidAt(
                     $clock,
                     new DateInterval('PT' . self::MAX_CLOCK_DRIFT_MINUTES . 'M')
                 ),

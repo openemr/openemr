@@ -248,7 +248,7 @@ final class JWTClientAuthenticationServiceTest extends TestCase
         // 5 minutes ago is either stale (clock-skewed client) or
         // attacker-replayed; either way reject. exp is bumped to keep
         // the assertion still "live" so the iat gate is the one that
-        // fires, not the lcobucci LooseValidAt constraint.
+        // fires, not the lcobucci PermissiveValidAt constraint.
         $client = $this->buildClient();
         $request = $this->buildRequest($this->buildJwt([
             'iat' => (new DateTimeImmutable())->modify('-10 minutes'),

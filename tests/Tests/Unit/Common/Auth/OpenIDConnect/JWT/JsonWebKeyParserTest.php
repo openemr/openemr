@@ -255,7 +255,7 @@ final class JsonWebKeyParserTest extends TestCase
      * `isExpired()`. A JWT with valid signature and a future `nbf`
      * was reported as active:true — resource servers relying on
      * introspection would accept the token before its intended
-     * validity window. Post-fix `LooseValidAt` enforces nbf, iat,
+     * validity window. Post-fix `PermissiveValidAt` enforces nbf, iat,
      * and exp together with a 1-minute drift tolerance, and the
      * status field distinguishes "not_yet_valid" (future nbf)
      * from "expired" (past exp).
@@ -263,7 +263,7 @@ final class JsonWebKeyParserTest extends TestCase
     public function testParseAccessTokenMarksNotYetValidJwtInactive(): void
     {
         // exp far in the future, but nbf hasn't kicked in yet.
-        // Set nbf well outside the 1-minute LooseValidAt drift
+        // Set nbf well outside the 1-minute PermissiveValidAt drift
         // tolerance so the test isn't flaky on slow CI.
         $jwt = $this->buildJwt([
             'iat' => new \DateTimeImmutable('+30 minutes'),

@@ -16,7 +16,7 @@ use Lcobucci\JWT\Encoding\JoseEncoder;
 use Lcobucci\JWT\Signer\Key\InMemory;
 use Lcobucci\JWT\Signer\Rsa\Sha256;
 use Lcobucci\JWT\Token\Parser;
-use Lcobucci\JWT\Validation\Constraint\LooseValidAt;
+use Lcobucci\JWT\Validation\Constraint\PermissiveValidAt;
 use Lcobucci\JWT\Validation\Constraint\SignedWith;
 use Lcobucci\JWT\Validation\Validator;
 use League\OAuth2\Server\CryptTrait;
@@ -95,7 +95,8 @@ class JsonWebKeyParser
         // gates on `exp` only; a JWT with valid signature and a
         // future `nbf` (not-before) or implausible-future `iat`
         // (issued-at) would still report active:true here.
-        // LooseValidAt enforces nbf, iat, and exp together, with a
+        // PermissiveValidAt enforces nbf, iat, and exp together (and
+        // rejects a token with no exp at all), with a
         // 1-minute drift tolerance to match the
         // JWTClientAuthenticationService grant validator. On
         // failure, distinguish "not yet valid" (future nbf) from
@@ -105,7 +106,7 @@ class JsonWebKeyParser
         $now = new \DateTimeImmutable();
         $clock = new SystemClock(new \DateTimeZone(\date_default_timezone_get()));
         try {
-            if (!$validator->validate($token, new LooseValidAt($clock, new \DateInterval('PT1M')))) {
+            if (!$validator->validate($token, new PermissiveValidAt($clock, new \DateInterval('PT1M')))) {
                 $result['active'] = false;
                 $result['status'] = $token->isExpired($now) ? 'expired' : 'not_yet_valid';
             }
