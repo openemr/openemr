@@ -135,6 +135,24 @@ class QueryUtils
     }
 
     /**
+     * Escape the LIKE wildcard characters (% and _) and the escape character itself in a
+     * user-supplied value so that a parameterised LIKE matches the value literally.
+     *
+     * Binding a parameter quotes the value but does NOT neutralise LIKE wildcards: a bound
+     * "50%" still matches "50" followed by anything. Doctrine DBAL behaves the same way - it
+     * has no automatic LIKE-wildcard escaping - so these metacharacters must be escaped by
+     * hand regardless of the driver. The caller still supplies the surrounding "%"/"_" that
+     * define the match shape (prefix, suffix, contains); this escapes only the literal part.
+     *
+     * Uses the backslash escape character that MySQL/MariaDB apply to LIKE by default, so no
+     * explicit ESCAPE clause is required.
+     */
+    public static function escapeForLike(string $value): string
+    {
+        return addcslashes($value, '%_\\');
+    }
+
+    /**
      * @param string $sqlStatement
      * @param mixed[] $binds
      * @return list<array<mixed>>
