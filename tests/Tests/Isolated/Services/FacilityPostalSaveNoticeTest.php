@@ -159,7 +159,6 @@ class FacilityPostalSaveNoticeTest extends TestCase
     {
         $service = (new \ReflectionClass(FacilityService::class))->newInstanceWithoutConstructor();
         $property = new \ReflectionProperty(FacilityService::class, 'facilityValidator');
-        $property->setAccessible(true);
         $property->setValue($service, new FacilityValidator());
         return $service;
     }
