@@ -232,7 +232,7 @@ class OAuth2AttackScenarioTest extends TestCase
         $keyLocation = __DIR__ . '/../data/Unit/Common/Auth/Grant/';
         $foreignPrivateKey = InMemory::file($keyLocation . 'openemr-rsa384-private.key');
         $signer = new RsaSha256Signer();
-        $assertion = (new JwtTokenBuilder(new JoseEncoder(), ChainedFormatter::default()))
+        $assertion = JwtTokenBuilder::new(new JoseEncoder(), ChainedFormatter::default())
             ->issuedBy($cid)
             ->relatedTo($cid)
             ->permittedFor($this->baseUrl . '/oauth2/default/token')
@@ -562,7 +562,7 @@ class OAuth2AttackScenarioTest extends TestCase
         $keyLocation = __DIR__ . '/../data/Unit/Common/Auth/Grant/';
         $foreignPrivateKey = InMemory::file($keyLocation . 'openemr-rsa384-private.key');
         $signer = new RsaSha256Signer();
-        $forged = (new JwtTokenBuilder(new JoseEncoder(), ChainedFormatter::default()))
+        $forged = JwtTokenBuilder::new(new JoseEncoder(), ChainedFormatter::default())
             ->issuedBy('http://attacker.example/oauth2/default')
             ->relatedTo('admin')
             ->permittedFor('attacker-client-id')
@@ -1250,7 +1250,7 @@ class OAuth2AttackScenarioTest extends TestCase
      * DCR + enable password grant + fix is_enabled=1 (admin-UI equivalent).
      *
      * @param array<string, mixed> $overrides
-     * @return array{0: string, 1: string}
+     * @return array{0: non-empty-string, 1: string}
      */
     private function dcrConfidentialPasswordGrantClient(string $tag, array $overrides = []): array
     {
@@ -1267,7 +1267,7 @@ class OAuth2AttackScenarioTest extends TestCase
      * for /authorize endpoint deny-path tests.
      *
      * @param array<string, mixed> $overrides
-     * @return array{0: string, 1: string}
+     * @return array{0: non-empty-string, 1: string}
      */
     private function dcrConfidentialAuthCodeClient(string $tag, array $overrides = []): array
     {
@@ -1307,7 +1307,7 @@ class OAuth2AttackScenarioTest extends TestCase
 
     /**
      * @param array<string, mixed> $overrides
-     * @return array{0: string, 1: string, 2: string}
+     * @return array{0: non-empty-string, 1: string, 2: string}
      */
     private function dcrFull(string $tag, array $overrides = []): array
     {
@@ -1319,6 +1319,7 @@ class OAuth2AttackScenarioTest extends TestCase
         $data = json_decode($resp['body'], true);
         $this->assertIsArray($data);
         $this->assertIsString($data['client_id'] ?? null);
+        $this->assertNotSame('', $data['client_id']);
         $this->assertIsString($data['client_secret'] ?? null);
         return [$data['client_id'], $data['client_secret'], $resp['body']];
     }

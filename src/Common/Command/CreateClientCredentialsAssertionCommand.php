@@ -13,10 +13,12 @@
 
 namespace OpenEMR\Common\Command;
 
-use Lcobucci\JWT\Signer\Key\LocalFileReference;
+use Lcobucci\JWT\Signer\Key\InMemory;
 use OpenEMR\Common\Auth\OpenIDConnect\Grant\CustomClientCredentialsGrant;
 use OpenEMR\Common\Command\Runner\CommandContext;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Tools\OAuth2\ClientCredentialsAssertionGenerator;
+use Symfony\Component\Filesystem\Filesystem;
 
 class CreateClientCredentialsAssertionCommand implements IOpenEMRCommand
 {
@@ -67,19 +69,35 @@ class CreateClientCredentialsAssertionCommand implements IOpenEMRCommand
             return;
         }
 
-        if (!(isset($opts['i']) && isset($opts['a']))) {
-            echo "Missing required arguments.\n";
+        $oauthTokenUrl = $opts['a'] ?? null;
+        $clientId = $opts['i'] ?? null;
+        if (!is_string($oauthTokenUrl) || $oauthTokenUrl === '' || !is_string($clientId) || $clientId === '') {
+            echo "Missing required arguments: -a and -i must be non-empty strings.\n";
             $this->printUsage($context);
             return;
         }
+        // SMART Backend Services / RFC 7515 §4.1.4: the OpenEMR OAuth
+        // server's JWT validator requires a `kid` header. Pull it from
+        // the same fixture JWKS the public/private keys come from so
+        // the generated assertion is server-acceptable out of the box.
+        $decoded = Json::decode((new Filesystem())->readFile($keyLocation . 'jwk-public-valid.json'));
+        // Step through the structure with intermediate variables so
+        // PHPStan can narrow `mixed` at each level.
+        $keys = is_array($decoded) && isset($decoded['keys']) && is_array($decoded['keys'])
+            ? $decoded['keys']
+            : [];
+        $firstKey = isset($keys[0]) && is_array($keys[0]) ? $keys[0] : [];
+        $kid = $firstKey['kid'] ?? null;
+        if (!is_string($kid) || $kid === '') {
+            throw new \RuntimeException('The fixture JWKS has no kid on its first key');
+        }
 
-        $oauthTokenUrl = $opts['a'];
-        $clientId = $opts['i'];
         $assertion = ClientCredentialsAssertionGenerator::generateAssertion(
-            LocalFileReference::file($keyLocation . "openemr-rsa384-private.key"),
-            LocalFileReference::file($keyLocation . "openemr-rsa384-public.pem"),
+            InMemory::file($keyLocation . "openemr-rsa384-private.key"),
+            InMemory::file($keyLocation . "openemr-rsa384-public.pem"),
             $oauthTokenUrl,
-            $clientId
+            $clientId,
+            $kid,
         );
         echo "Generated Client Credentials Assertion\n";
         echo $assertion . "\n";

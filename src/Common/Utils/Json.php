@@ -29,10 +29,22 @@ final class Json
     /**
      * Decodes objects as associative arrays.
      *
-     * @throws \JsonException when the text is not valid JSON
+     * @param int<1, max> $depth Maximum nesting depth; pass a lower value to bound untrusted input
+     * @throws \JsonException when the text is not valid JSON or nests deeper than $depth
      */
-    public static function decode(string $json): mixed
+    public static function decode(string $json, int $depth = 512): mixed
     {
-        return json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+        return json_decode($json, true, $depth, JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * Decodes objects as stdClass instances.
+     *
+     * @param int<1, max> $depth Maximum nesting depth; pass a lower value to bound untrusted input
+     * @throws \JsonException when the text is not valid JSON or nests deeper than $depth
+     */
+    public static function decodeObjects(string $json, int $depth = 512): mixed
+    {
+        return json_decode($json, false, $depth, JSON_THROW_ON_ERROR);
     }
 }

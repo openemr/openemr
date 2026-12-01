@@ -3,7 +3,7 @@
 --
 -- Keep v_database in sync with $v_database in version.php.
 -- CI will fail if they don't match.
--- v_database: 588
+-- v_database: 589
 --
 
 --
@@ -14521,15 +14521,22 @@ CREATE TABLE `form_vitals_calculation_form_vitals` (
    PRIMARY KEY (`fvc_uuid`, `vitals_id`)
 ) ENGINE=InnoDB COMMENT = 'Join table between form_vitals_calculation and form_vitals table representing the derivative observation relationship between the calculation and the source records';
 
+-- `jti` holds the full JWT ID, which can be longer than an index prefix, so
+-- uniqueness is enforced on its SHA-256 hash. A unique jti lets INSERT IGNORE
+-- reject a replayed JWT atomically, even when two requests race. Uniqueness
+-- is per client_id, so one client cannot record JTIs that collide with
+-- another client's, or with OIDC ID-token replay keys (stored under the
+-- issuer URL).
 DROP TABLE IF EXISTS `jwt_grant_history`;
 CREATE TABLE `jwt_grant_history` (
 `id` INT NOT NULL AUTO_INCREMENT
- , `jti` VARCHAR(100) NOT NULL COMMENT 'Unique JWT id'
- , `client_id` VARCHAR(80) NOT NULL COMMENT 'FK oauth2_clients.client_id'
+ , `jti` VARCHAR(512) NOT NULL COMMENT 'JWT id, unique per client'
+ , `jti_sha256` BINARY(32) GENERATED ALWAYS AS (UNHEX(SHA2(`jti`, 256))) STORED COMMENT 'SHA-256 of jti, so the unique key covers the full value'
+ , `client_id` VARCHAR(255) NOT NULL COMMENT 'oauth_clients.client_id, or the issuer URL for an OIDC ID token'
  , `jti_exp` TIMESTAMP NULL DEFAULT NULL COMMENT 'jwt exp claim when the jwt expires'
  , `creation_date` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'datetime the grant authorization was requested'
  , PRIMARY KEY (`id`)
- , KEY `jti` (`jti`)
+ , UNIQUE KEY `uq_client_jti_hash` (`client_id`, `jti_sha256`)
 ) ENGINE = InnoDB COMMENT = 'Holds JWT authorization grant ids to prevent replay attacks';
 
 DROP TABLE IF EXISTS `document_templates`;

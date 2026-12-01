@@ -678,3 +678,28 @@ CREATE TABLE `users_taxonomy` (
 #IfMissingColumn form_encounter provider_taxonomy
 ALTER TABLE `form_encounter` ADD COLUMN `provider_taxonomy` VARCHAR(30) DEFAULT NULL COMMENT 'taxonomy code the visit was done under, one of the provider codes; empty means the primary' AFTER `provider_id`;
 #EndIf
+
+-- v_database 589: make jwt_grant_history.jti unique per client so two
+-- concurrent presentations of the same JWT cannot both be accepted, and
+-- widen it so long JTIs are stored whole instead of truncated into
+-- collisions. Scoping uniqueness to client_id keeps one client's JTIs from
+-- colliding with another's, or with OIDC ID-token replay keys, which are
+-- recorded under the issuer URL. Widen client_id to hold an issuer URL.
+-- Remove duplicate rows first, keeping the newest row per client and jti.
+#IfMissingColumn jwt_grant_history jti_sha256
+DELETE old FROM jwt_grant_history old
+    INNER JOIN jwt_grant_history newer
+        ON old.client_id = newer.client_id AND old.jti = newer.jti AND old.id < newer.id;
+#EndIf
+
+#IfIndex jwt_grant_history jti
+ALTER TABLE `jwt_grant_history` DROP INDEX `jti`;
+#EndIf
+
+#IfMissingColumn jwt_grant_history jti_sha256
+ALTER TABLE `jwt_grant_history`
+    MODIFY `jti` VARCHAR(512) NOT NULL COMMENT 'JWT id, unique per client',
+    ADD COLUMN `jti_sha256` BINARY(32) GENERATED ALWAYS AS (UNHEX(SHA2(`jti`, 256))) STORED COMMENT 'SHA-256 of jti, so the unique key covers the full value' AFTER `jti`,
+    MODIFY `client_id` VARCHAR(255) NOT NULL COMMENT 'oauth_clients.client_id, or the issuer URL for an OIDC ID token',
+    ADD UNIQUE KEY `uq_client_jti_hash` (`client_id`, `jti_sha256`);
+#EndIf
