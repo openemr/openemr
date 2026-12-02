@@ -41,6 +41,10 @@ describe('parseResult', () => {
         expect(search.parseResult(input)).toBeNull();
     });
 
+    test('a null description counts as missing, not as the text "null"', () => {
+        expect(search.parseResult({DT_RowId: 'CID|' + JSON.stringify({code: '1191', description: null, codetype: 'RXCUI'})})).toBeNull();
+    });
+
     test('invalid JSON gives null and is logged', () => {
         const log = jest.spyOn(console, 'error').mockImplementation(() => {});
         expect(search.parseResult({DT_RowId: 'CID|{not json'})).toBeNull();
@@ -280,6 +284,29 @@ describe('init: picking codes in the selector popup', () => {
             widget.onCodeSelected('CVX', '140', 'Flu vaccine');
             expect(document.querySelectorAll('.issue-medication-result')).toHaveLength(0);
             expect(document.getElementById('issue_medication_search_results').style.display).toBe('none');
+        });
+
+        test('Escape and a click outside cancel a search that is still on its way', async () => {
+            let release;
+            // like fetch: an aborted request rejects with an AbortError
+            global.fetch = jest.fn((url, init) => new Promise((resolve, reject) => {
+                init.signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), {name: 'AbortError'})));
+                release = () => resolve({ok: true, json: () => Promise.resolve({aaData: [row('1191', 'Motrin 400 MG')]})});
+            }));
+            const input = document.getElementById('issue_medication_search_input');
+            input.dispatchEvent(new Event('input'));
+            await jest.advanceTimersByTimeAsync(300);
+            input.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+            release();
+            await flush();
+            expect(document.querySelectorAll('.issue-medication-result')).toHaveLength(0);
+
+            input.dispatchEvent(new Event('input'));
+            await jest.advanceTimersByTimeAsync(300);
+            document.body.dispatchEvent(new MouseEvent('mousedown', {bubbles: true}));
+            release();
+            await flush();
+            expect(document.querySelectorAll('.issue-medication-result')).toHaveLength(0);
         });
 
         test('a diagnosis picked in the popup leaves the results alone', async () => {

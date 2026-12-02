@@ -36,7 +36,7 @@ var issueMedicationSearch = (function () {
         }
 
         const code = payload.code !== undefined ? String(payload.code).split('|')[0] : '';
-        const description = payload.description !== undefined ? String(payload.description) : '';
+        const description = payload.description !== undefined && payload.description !== null ? String(payload.description) : '';
         const codeType = payload.codetype ? String(payload.codetype) : '';
 
         if (!code || !description || !codeType) {
@@ -466,6 +466,8 @@ var issueMedicationSearch = (function () {
                     event.preventDefault();
                     chooseResult(activeIndex);
                 } else if (event.key === 'Escape') {
+                    // A search still on its way must not bring the dropdown back after the user closed it.
+                    cancelSearch();
                     hideResults();
                 }
             });
@@ -480,6 +482,7 @@ var issueMedicationSearch = (function () {
 
             document.addEventListener('mousedown', function (event) {
                 if (!wrap.contains(event.target)) {
+                    cancelSearch();
                     hideResults();
                 }
             });
