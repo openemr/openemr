@@ -36,13 +36,15 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
         . ' AND `c`.`pc_multiple` = `e`.`pc_multiple` AND `c`.`pc_eid` <> `e`.`pc_eid`';
     private const NO_COPIES = ' AND `c`.`pc_eid` IS NULL';
 
+    /** The appointment `e` has a check-in or check-out status. */
+    private const STATUS_SEEN = "EXISTS (SELECT 1 FROM `list_options` `o` WHERE `o`.`list_id` = 'apptstat' AND `o`.`option_id` = `e`.`pc_apptstatus`"
+        . ' AND (`o`.`toggle_setting_1` = 1 OR `o`.`toggle_setting_2` = 1))';
     /**
      * Whether the appointment `e` has been seen on its date: a Flow Board row for it (which an
      * encounter made from the board hangs on), or a check-in or check-out status.
      */
     private const SEEN = 'EXISTS (SELECT 1 FROM `patient_tracker` `t` WHERE `t`.`eid` = `e`.`pc_eid` AND `t`.`apptdate` = `e`.`pc_eventDate`)'
-        . " OR EXISTS (SELECT 1 FROM `list_options` `o` WHERE `o`.`list_id` = 'apptstat' AND `o`.`option_id` = `e`.`pc_apptstatus`"
-        . ' AND (`o`.`toggle_setting_1` = 1 OR `o`.`toggle_setting_2` = 1))';
+        . ' OR ' . self::STATUS_SEEN;
 
     /**
      * The appointment `e` still has the date, start time, length, provider and category it was
@@ -216,7 +218,7 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             // A single block: every date is its one date.
             $before = $this->visitLists->blockSave($eventId, VisitListRepeatScope::AllDates, $appointment->date->format('Y-m-d'));
             // Seen since the box loaded: the visit stays on its date, and so does the block.
-            if ($newDate && $this->patientsSeen($before)) {
+            if ($newDate && $this->patientsSeenLocked($before)) {
                 return false;
             }
             if (!$write()) {
@@ -234,21 +236,81 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
      */
     private function patientsSeen(?VisitListBlockSave $before): bool
     {
+        $eventIds = self::patientEventIds($before);
+        if ($eventIds === []) {
+            return false;
+        }
+        $row = QueryUtils::querySingleRow(
+            'SELECT 1 AS `seen` FROM `openemr_postcalendar_events` `e` WHERE `e`.`pc_eid` IN ('
+            . self::placeholders($eventIds) . ') AND (' . self::SEEN . ') LIMIT 1',
+            $eventIds
+        );
+        return is_array($row);
+    }
+
+    /**
+     * As patientsSeen(), inside a block move's transaction, with locking reads: they see what is
+     * committed now rather than the transaction's first snapshot, and they hold the patients'
+     * appointments and their tracker rows (the `eid` index range), so a check-in can't change
+     * the one or add the other until the move commits or rolls back.
+     */
+    private function patientsSeenLocked(?VisitListBlockSave $before): bool
+    {
+        $eventIds = self::patientEventIds($before);
+        if ($eventIds === []) {
+            return false;
+        }
+        $dates = [];
+        foreach (
+            QueryUtils::fetchRecords(
+                'SELECT `e`.`pc_eid`, `e`.`pc_eventDate`, (' . self::STATUS_SEEN . ') AS `status_seen`'
+                . ' FROM `openemr_postcalendar_events` `e` WHERE `e`.`pc_eid` IN (' . self::placeholders($eventIds) . ') FOR UPDATE',
+                $eventIds
+            ) as $row
+        ) {
+            if (in_array($row['status_seen'] ?? null, [1, '1'], true)) {
+                return true;
+            }
+            $eventId = $row['pc_eid'] ?? null;
+            $date = $row['pc_eventDate'] ?? null;
+            if (is_numeric($eventId) && is_string($date)) {
+                $dates[(int) $eventId] = $date;
+            }
+        }
+        foreach (
+            QueryUtils::fetchRecords(
+                'SELECT `eid`, `apptdate` FROM `patient_tracker` WHERE `eid` IN (' . self::placeholders($eventIds) . ') LOCK IN SHARE MODE',
+                $eventIds
+            ) as $row
+        ) {
+            $eventId = $row['eid'] ?? null;
+            if (is_numeric($eventId) && ($dates[(int) $eventId] ?? null) === ($row['apptdate'] ?? null)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * @return list<int>
+     */
+    private static function patientEventIds(?VisitListBlockSave $before): array
+    {
         $eventIds = [];
         foreach ($before->lists ?? [] as $list) {
             foreach ($list->entries as $entry) {
                 $eventIds[] = $entry->eventId;
             }
         }
-        if ($eventIds === []) {
-            return false;
-        }
-        $row = QueryUtils::querySingleRow(
-            'SELECT 1 AS `seen` FROM `openemr_postcalendar_events` `e` WHERE `e`.`pc_eid` IN ('
-            . implode(',', array_fill(0, count($eventIds), '?')) . ') AND (' . self::SEEN . ') LIMIT 1',
-            $eventIds
-        );
-        return is_array($row);
+        return $eventIds;
+    }
+
+    /**
+     * @param non-empty-list<int> $values
+     */
+    private static function placeholders(array $values): string
+    {
+        return implode(',', array_fill(0, count($values), '?'));
     }
 
     /**

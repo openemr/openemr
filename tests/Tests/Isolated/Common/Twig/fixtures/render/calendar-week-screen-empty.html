@@ -333,7 +333,9 @@
     function pcRedrawOnce() {
         var form = document.forms[0];
         var grid = document.getElementById('bigCal');
-        if (!form || !grid || typeof fetch !== 'function' || typeof DOMParser !== 'function') {
+        // Without AbortController a stalled redraw could not be given its deadline, and would
+        // hold up every redraw after it, so the page reloads instead.
+        if (!form || !grid || typeof fetch !== 'function' || typeof DOMParser !== 'function' || typeof AbortController !== 'function') {
             pcReloadShown();
             return Promise.resolve();
         }
@@ -343,10 +345,10 @@
         if (pcDate) {
             body.set('Date', pcDate);
         }
-        var abort = typeof AbortController === 'function' ? new AbortController() : null;
-        var deadline = abort ? setTimeout(function () { abort.abort(); }, PC_REDRAW_DEADLINE_MS) : null;
+        var abort = new AbortController();
+        var deadline = setTimeout(function () { abort.abort(); }, PC_REDRAW_DEADLINE_MS);
         top.restoreSession();
-        return fetch(form.action, {method: 'POST', body: body, credentials: 'same-origin', signal: abort ? abort.signal : undefined})
+        return fetch(form.action, {method: 'POST', body: body, credentials: 'same-origin', signal: abort.signal})
             .then(function (response) {
                 if (!response.ok) {
                     throw new Error('calendar not redrawn');
