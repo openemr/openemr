@@ -104,7 +104,7 @@ class JWTClientAuthenticationService
      */
     public function getHttpClient(): ClientInterface
     {
-        $this->httpClient ??= new Client();
+        $this->httpClient ??= new Client(self::jwksClientConfig());
         return $this->httpClient;
     }
 
@@ -152,11 +152,22 @@ class JWTClientAuthenticationService
         foreach ($pin['ips'] as $ip) {
             $resolveEntries[] = sprintf('%s:%d:%s', $pin['host'], $pin['port'], $ip);
         }
-        return new Client([
-            'curl' => [
-                CURLOPT_RESOLVE => $resolveEntries,
-            ],
-        ]);
+        return new Client(self::jwksClientConfig([CURLOPT_RESOLVE => $resolveEntries]));
+    }
+
+    /**
+     * Build Guzzle options that cap a JWKS download at JsonWebKeySet::MAX_JWKS_BYTES.
+     *
+     * curl rejects a larger Content-Length before it reads the body. Since
+     * curl 8.4 it also aborts a body that grows past the limit mid-transfer,
+     * so a server that omits Content-Length cannot fill memory or disk.
+     *
+     * @param array<int, mixed> $curlOptions additional curl options for the client
+     * @return array{curl: array<int, mixed>}
+     */
+    private static function jwksClientConfig(array $curlOptions = []): array
+    {
+        return ['curl' => [CURLOPT_MAXFILESIZE_LARGE => JsonWebKeySet::MAX_JWKS_BYTES] + $curlOptions];
     }
 
 
