@@ -57,7 +57,7 @@
                                                                                     </th>
                                                                         <th class="text-center">
                                         Observations
-                                        <i class="fa fa-info-circle text-muted" title="Ticked: accepting its answers records observations and vital signs in the encounter, for the items it flags for recording. Unticked: its answers record none, and a response saved again takes back what it recorded."></i>
+                                        <i class="fa fa-info-circle text-muted" title="Ticked: accepting its answers records observations and vital signs in the encounter, for the items it flags for recording. Unticked: its answers record none, and a response saved again takes back what it recorded, so those values leave vitals, flowsheets and reports. The answers themselves are kept."></i>
                                     </th>
                                     <th class="text-right">Limits</th>
                                 </tr>
@@ -100,7 +100,8 @@
                                                                                                                                                                                             </td>
                                                                                 <td class="text-center">
                                             <input type="hidden" name="observations_rendered[]" value="50" />
-                                            <input type="checkbox" class="js-grid-box" name="observations[50]" value="1"
+                                            <input type="checkbox" class="js-grid-box js-observations-box" name="observations[50]" value="1"
+                                                   data-name="PHQ-9"
                                                    title="Accepted answers record observations"
                                                    aria-label="PHQ-9: Observations"
                                                    checked />
@@ -151,7 +152,8 @@
                                                                                                                                                                                             </td>
                                                                                 <td class="text-center">
                                             <input type="hidden" name="observations_rendered[]" value="56" />
-                                            <input type="checkbox" class="js-grid-box" name="observations[56]" value="1"
+                                            <input type="checkbox" class="js-grid-box js-observations-box" name="observations[56]" value="1"
+                                                   data-name="AUDIT-C"
                                                    title="Accepted answers record observations"
                                                    aria-label="AUDIT-C: Observations"
                                                     />
@@ -200,7 +202,8 @@
                                                                                                                                                                                             </td>
                                                                                 <td class="text-center">
                                             <input type="hidden" name="observations_rendered[]" value="57" />
-                                            <input type="checkbox" class="js-grid-box" name="observations[57]" value="1"
+                                            <input type="checkbox" class="js-grid-box js-observations-box" name="observations[57]" value="1"
+                                                   data-name="Back Pain"
                                                    title="Accepted answers record observations"
                                                    aria-label="Back Pain: Observations"
                                                    checked />
@@ -785,6 +788,29 @@
     document.querySelectorAll('form[data-confirm]').forEach(function (form) {
         form.addEventListener('submit', function (event) {
             if (!window.confirm(form.dataset.confirm)) {
+                event.preventDefault();
+            }
+        });
+    });
+
+    // Turning recording off takes values out of the chart as responses are saved again, so a
+    // grid save that unticks an Observations box asks first.
+    const stopRecording = "Stop recording observations from: %s? Each response that recorded before takes back its observations and vital signs the next time it is saved, so they leave vitals, flowsheets and reports. The answers are kept.";
+    document.querySelectorAll('.js-observations-box').forEach(function (box) {
+        const form = box.form;
+        if (!form || form.dataset.observationsConfirm === '1') {
+            return;
+        }
+        form.dataset.observationsConfirm = '1';
+        form.addEventListener('submit', function (event) {
+            const names = Array.from(form.querySelectorAll('.js-observations-box'))
+                .filter(function (each) {
+                    return each.defaultChecked && !each.checked;
+                })
+                .map(function (each) {
+                    return each.dataset.name || '';
+                });
+            if (names.length > 0 && !window.confirm(stopRecording.replace('%s', names.join(', ')))) {
                 event.preventDefault();
             }
         });
