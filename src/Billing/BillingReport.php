@@ -40,25 +40,31 @@ class BillingReport
      *
      * The "Insurance Company" criteria goes by claims.payer_id, and a claims
      * row exists only once a claim has been generated, so it cannot find
-     * charges that were never billed. This one reads the policy instead,
-     * picked the way getEffectiveInsurances() picks it: the latest primary
-     * policy in effect on the date of service.
+     * charges that were never billed. This one reads the policy instead, by
+     * the rule of EffectiveInsuranceRule, which getEffectiveInsurances() and
+     * so the Billing Manager's own payer list follow: of the primary policies
+     * that started on or before the day (a blank start counts) and have not
+     * ended before it (a blank or 0000-00-00 end counts), the latest start
+     * wins, then the higher id. The date of service counts as its day, and a
+     * company is read as a whole number, spaces and leading zeros ignored.
      *
      * @param string $companyId insurance_companies.id as sent by the search form
      * @return string Condition for a WHERE clause of a query on form_encounter
      */
     public static function primaryInsuranceCondition(string $companyId): string
     {
-        if (!ctype_digit($companyId)) {
+        $companyId = ctype_digit($companyId) ? ltrim($companyId, '0') : '';
+        if ($companyId === '') {
             // Not a company id, so no encounter can match it.
             return '1 = 0';
         }
 
-        return "(SELECT primary_insurance.provider FROM insurance_data AS primary_insurance " .
+        return "(SELECT TRIM(LEADING '0' FROM TRIM(primary_insurance.provider)) FROM insurance_data AS primary_insurance " .
             "WHERE primary_insurance.pid = form_encounter.pid AND primary_insurance.type = 'primary' " .
-            "AND (primary_insurance.date <= DATE(form_encounter.date) OR primary_insurance.date IS NULL) " .
-            "AND (primary_insurance.date_end >= DATE(form_encounter.date) OR primary_insurance.date_end IS NULL) " .
-            "ORDER BY primary_insurance.date DESC LIMIT 1) = '" . $companyId . "'";
+            "AND (primary_insurance.date IS NULL OR primary_insurance.date <= DATE(form_encounter.date)) " .
+            "AND (primary_insurance.date_end IS NULL OR primary_insurance.date_end = '0000-00-00' " .
+            "OR primary_insurance.date_end >= DATE(form_encounter.date)) " .
+            "ORDER BY primary_insurance.date DESC, primary_insurance.id DESC LIMIT 1) = '" . $companyId . "'";
     }
 
     public static function generateTheQueryPart($daysheet = false)
@@ -79,7 +85,10 @@ class BillingReport
         if (isset($_REQUEST['final_this_page_criteria'])) {
             foreach ($_REQUEST['final_this_page_criteria'] as $criteria_value) {
                 //---------------------------------------------------------
-                if (str_contains((string) $criteria_value, "billing.billed|=|1")) {
+                if (is_string($criteria_value) && str_starts_with($criteria_value, self::PRIMARY_INSURANCE_KEY . '|=|')) {
+                    // First, by its prefix: the branches below look for their key anywhere in the value.
+                    $query_part .= ' AND ' . self::primaryInsuranceCondition(substr($criteria_value, strlen(self::PRIMARY_INSURANCE_KEY . '|=|')));
+                } elseif (str_contains((string) $criteria_value, "billing.billed|=|1")) {
                     $billstring .= ' AND ' . "billing.billed = '1'";
                 } elseif (str_contains((string) $criteria_value, "billing.billed|=|0")) {
                     // 3 is an error condition. A NULL billed flag counts only on an
@@ -115,8 +124,6 @@ class BillingReport
                     }
                     $sanitizedEncounters = substr($sanitizedEncounters, 0, -1);
                     $query_part .= ' AND form_encounter.encounter in (' . $sanitizedEncounters . ')';
-                } elseif (is_string($criteria_value) && str_starts_with($criteria_value, self::PRIMARY_INSURANCE_KEY . '|=|')) {
-                    $query_part .= ' AND ' . self::primaryInsuranceCondition(substr($criteria_value, strlen(self::PRIMARY_INSURANCE_KEY . '|=|')));
                 } elseif (str_contains((string) $criteria_value, "insurance_data.provider|=|1")) {
                     $query_part .= ' AND ' . "insurance_data.provider > '0' and (insurance_data.date <= form_encounter.date OR insurance_data.date IS NULL)";
                 } elseif (str_contains((string) $criteria_value, "insurance_data.provider|=|0")) {

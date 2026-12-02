@@ -155,6 +155,48 @@ class BillingReportPrimaryInsuranceTest extends TestCase
     }
 
     #[Test]
+    public function aZeroEndDateIsAnOpenEnd(): void
+    {
+        $this->addPolicy('primary', $this->firstCompany, '2026-01-01', '0000-00-00');
+        $encounter = $this->addEncounterWithCharge('2026-03-15 09:00:00');
+
+        $this->assertSame([$encounter], $this->search($this->primaryInsurance($this->firstCompany)));
+    }
+
+    #[Test]
+    public function anUndatedPolicyLosesToADatedOneAndTheLaterOfTwoUndatedWins(): void
+    {
+        $this->addPolicy('primary', $this->firstCompany, null, null);
+        $this->addPolicy('primary', $this->secondCompany, null, null);
+        $undatedOnly = $this->addEncounterWithCharge('2026-03-15 09:00:00');
+
+        $this->assertSame([], $this->search($this->primaryInsurance($this->firstCompany)));
+        $this->assertSame([$undatedOnly], $this->search($this->primaryInsurance($this->secondCompany)));
+
+        $this->addPolicy('primary', $this->firstCompany, '2026-06-01', null);
+        $afterDatedStart = $this->addEncounterWithCharge('2026-06-15 09:00:00');
+
+        $this->assertSame([$afterDatedStart], $this->search($this->primaryInsurance($this->firstCompany)));
+        $this->assertSame([$undatedOnly], $this->search($this->primaryInsurance($this->secondCompany)));
+    }
+
+    #[Test]
+    public function aCompanyStoredWithSpacesOrLeadingZerosIsStillThatCompany(): void
+    {
+        QueryUtils::sqlInsert(
+            "INSERT INTO insurance_data (pid, type, provider, date) VALUES (?, 'primary', ?, '2026-01-01')",
+            [$this->pid, ' 0' . $this->firstCompany . ' ']
+        );
+        $encounter = $this->addEncounterWithCharge('2026-03-15 09:00:00');
+
+        $this->assertSame([$encounter], $this->search($this->primaryInsurance($this->firstCompany)));
+        $this->assertSame(
+            [$encounter],
+            $this->search(BillingReport::PRIMARY_INSURANCE_KEY . '|=|00' . $this->firstCompany)
+        );
+    }
+
+    #[Test]
     public function aSecondaryInsuranceDoesNotCount(): void
     {
         $this->addPolicy('primary', $this->firstCompany, '2026-01-01', null);
@@ -173,6 +215,9 @@ class BillingReportPrimaryInsuranceTest extends TestCase
 
         $this->assertSame([], $this->search(BillingReport::PRIMARY_INSURANCE_KEY . "|=|' OR '1' = '1"));
         $this->assertSame([], $this->search(BillingReport::PRIMARY_INSURANCE_KEY . '|=|'));
+        $this->assertSame([], $this->search(BillingReport::PRIMARY_INSURANCE_KEY . '|=|0'));
+        // The value holds another criterion's key: it is still read as a company id, and rejected.
+        $this->assertSame([], $this->search(BillingReport::PRIMARY_INSURANCE_KEY . '|=|billing.billed|=|0'));
     }
 
     #[Test]
@@ -217,7 +262,7 @@ class BillingReportPrimaryInsuranceTest extends TestCase
         return $found;
     }
 
-    private function addPolicy(string $type, int $companyId, string $from, ?string $to): void
+    private function addPolicy(string $type, int $companyId, ?string $from, ?string $to): void
     {
         QueryUtils::sqlInsert(
             "INSERT INTO insurance_data (pid, type, provider, date, date_end) VALUES (?, ?, ?, ?, ?)",
