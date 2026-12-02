@@ -1,0 +1,60 @@
+{#
+ # Posting Payments, after an ERA upload: the insurance company the file is posted for, the
+ # "Process ERA File" button and the script that opens the posting window. Included by
+ # interface/billing/sl_eob_search.php inside its form, which holds form_paydate.
+ #
+ # The posting window looks for an earlier posting of a check, and of each claim payment, under
+ # the insurance company it is opened for, so a company has to be chosen.
+ #
+ # Autoescape is off in OpenEMR, so every value goes through |text, |attr, |js_escape or a
+ # translation filter.
+ #
+ # @package   OpenEMR
+ # @link      https://www.open-emr.org
+ # @author    Stephen Waite <stephen.waite@cmsvt.com>
+ # @copyright Copyright (c) 2026 Stephen Waite <stephen.waite@cmsvt.com>
+ # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
+<div class="form-group clearfix">
+    <div class="form-row text-left position-override oe-show-hide" id="era-process">
+        <div class="form-group col-sm-4">
+            <label class="control-label" for="form_era_payer">{{ 'Insurance Company to Post For'|xlt }}:</label>
+            <select name="form_era_payer" id="form_era_payer" class="form-control">
+                <option value="">{{ 'Choose an insurance company'|xlt }}</option>
+                {% for payer in payers %}
+                <option value="{{ payer.id|attr }}"{% if payer.id == chosen %} selected{% endif %}>{{ (payer.name ~ ' (' ~ payer.id ~ ')')|text }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="btn-group" role="group">
+            <button type="button" class="btn btn-secondary btn-save" name="Submit" onclick='processERA()' value="{{ 'Process ERA File'|xla }}">
+                {{ 'Process ERA File'|xlt }}</button>
+            <label class="radio-inline btn">{{ 'Without Update'|xlt }}
+                <input type='checkbox' name='form_without' value='1'/>
+            </label>
+        </div>
+    </div>
+</div>
+<script>
+    function processERA() {
+        var f = document.forms[0];
+        var debug = f.form_without.checked ? '1' : '0';
+        var paydate = f.form_paydate.value;
+        // A check or claim payment already posted is recognized only under its insurance company.
+        if (f.form_era_payer.value === '') {
+            alert({{ 'Choose the insurance company the ERA is posted for.'|xlj }});
+            f.form_era_payer.focus();
+            return false;
+        }
+        const params = new URLSearchParams({
+            csrf_token_form: {{ csrfToken|js_escape }},
+            debug: debug,
+            eraname: {{ eraname|js_escape }},
+            original: 'original',
+            paydate: paydate,
+            InsId: f.form_era_payer.value
+        });
+        window.open('sl_eob_process.php?' + params, '_blank');
+        return false;
+    }
+</script>

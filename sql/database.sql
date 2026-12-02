@@ -3,7 +3,7 @@
 --
 -- Keep v_database in sync with $v_database in version.php.
 -- CI will fail if they don't match.
--- v_database: 588
+-- v_database: 589
 --
 
 --
@@ -2458,9 +2458,11 @@ CREATE TABLE `form_vitals` (
   `ped_bmi` DECIMAL(6,2) default '0.00',
   `ped_head_circ` DECIMAL(6,2) default '0.00',
   `inhaled_oxygen_concentration` DECIMAL(6,2) DEFAULT '0.00',
+  `questionnaire_response_id` bigint(21) DEFAULT NULL COMMENT 'questionnaire_response.id the vitals were recorded from',
   `last_updated` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY  (`id`),
   KEY `pid` (`pid`),
+  KEY `questionnaire_response` (`questionnaire_response_id`),
   UNIQUE KEY `uuid` (`uuid`)
 ) ENGINE=InnoDB AUTO_INCREMENT=1;
 
@@ -13056,6 +13058,19 @@ CREATE TABLE `form_functional_cognitive_status` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `form_observation_sequence`
+--
+
+DROP TABLE IF EXISTS `form_observation_sequence`;
+CREATE TABLE `form_observation_sequence` (
+  `id` bigint(20) unsigned NOT NULL DEFAULT 0 COMMENT 'the last form_id given to an Observation form; one row'
+) ENGINE=InnoDB COMMENT='Hands out form_observation.form_id, through the ObservationFormIds service';
+
+INSERT INTO `form_observation_sequence` (`id`) VALUES (0);
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `form_observation`
 --
 
@@ -13092,7 +13107,10 @@ CREATE TABLE `form_observation` (
    `category` varchar(64) DEFAULT NULL COMMENT 'FK to list_options.option_id for observation category (SDOH, Functional, Cognitive, Physical, etc)',
    `questionnaire_response_id` bigint(21) DEFAULT NULL COMMENT 'FK to questionnaire_response table',
    `ob_value_code_description` VARCHAR(255) DEFAULT NULL,
+   `questionnaire_item_link_id` varbinary(255) DEFAULT NULL COMMENT 'linkId of the questionnaire item an observation was recorded from; binary, so it compares case-sensitively, as FHIR linkIds do',
+   `answer_index` int(11) DEFAULT NULL COMMENT 'which answer to that item, from 0, in response order',
    PRIMARY KEY (`id`),
+   UNIQUE KEY `questionnaire_answer` (`questionnaire_response_id`, `questionnaire_item_link_id`, `answer_index`),
    KEY `idx_form_id` (`form_id`),
    KEY `idx_parent_observation` (`parent_observation_id`),
    KEY `idx_category` (`category`),
