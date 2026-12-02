@@ -127,8 +127,8 @@ body {
 #framesDisplay > div {
   align-content: stretch;
   align-items: stretch;
-  border-left: 1px solid var(--black);
-  border-right: 1px solid var(--black);
+  border-left: 1px solid var(--primary);
+  border-right: 1px solid var(--primary);
   display: flex;
   flex: 1 0 auto;
   flex-direction: column;
@@ -148,6 +148,13 @@ body {
   margin: -14px 0 0;
   overflow: auto;
   padding: 9px 0 0;
+}
+
+// Tabs stretch to the row height; center each label vertically in its tab
+// so it sits at the same height whether the tab is selected or not.
+.tabControls > .tabSpan {
+  align-items: center;
+  display: flex;
 }
 
 // Tab borders match the full layout: square corners, primary-colored sides
