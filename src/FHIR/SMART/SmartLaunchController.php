@@ -22,6 +22,7 @@ use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
 use OpenEMR\Common\Csrf\CsrfInvalidException;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
@@ -262,7 +263,7 @@ class SmartLaunchController
             facility: $this->getPositiveInteger($facility),
             clientId: is_string($clientId) && $clientId !== '' ? $clientId : null,
         );
-        if (!(new QuestionnaireAvailabilityService())->isAvailable($questionnaireId, $smartContext)) {
+        if (!(new QuestionnaireAvailabilityService(SessionWrapperFactory::getInstance(), EventAuditLogger::getInstance(), ServiceContainer::getLogger()))->isAvailable($questionnaireId, $smartContext)) {
             throw new AccessDeniedException(
                 "patients",
                 "med",

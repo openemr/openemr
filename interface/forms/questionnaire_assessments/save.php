@@ -19,6 +19,7 @@ use OpenEMR\Common\Forms\CoreFormToPortalUtility;
 use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Forms\FormQuestionnaireAssessment;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -213,7 +214,7 @@ if ($isRegistering) {
         // registered and then immediately filtered back out of the encounter form menu.
         $registeredQuestionnaireId = is_numeric($formForeignId) ? (int)$formForeignId : 0;
         if ($registeredQuestionnaireId > 0) {
-            (new QuestionnaireAvailabilityService())
+            (new QuestionnaireAvailabilityService(SessionWrapperFactory::getInstance(), EventAuditLogger::getInstance(), ServiceContainer::getLogger()))
                 ->assignDefault($registeredQuestionnaireId, QuestionnaireSurface::Encounter);
         }
     } else {

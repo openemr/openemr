@@ -33,13 +33,17 @@ namespace OpenEMR\Tests\Unit\Services\Questionnaire;
 
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Services\Questionnaire\AssignmentRecord;
 use OpenEMR\Services\Questionnaire\AvailabilityContext;
 use OpenEMR\Services\Questionnaire\QuestionnaireAvailabilityService;
 use OpenEMR\Services\Questionnaire\QuestionnaireSurface;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
 use ReflectionMethod;
+use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
 class QuestionnaireAvailabilityServiceTest extends TestCase
 {
@@ -99,7 +103,7 @@ class QuestionnaireAvailabilityServiceTest extends TestCase
             );
         }
 
-        $this->service = new QuestionnaireAvailabilityService();
+        $this->service = new QuestionnaireAvailabilityService(SessionWrapperFactory::getInstance(), EventAuditLogger::getInstance(), new NullLogger());
         $this->cleanUp();
     }
 
@@ -1014,6 +1018,30 @@ class QuestionnaireAvailabilityServiceTest extends TestCase
 
         $this->service->setRecordObservations($id, true);
         $this->assertTrue($recording());
+    }
+
+    /**
+     * The acting user comes from the injected session, and the change is written to the
+     * injected audit logger, naming the questionnaire.
+     */
+    public function testSetRecordObservationsAuditsTheInjectedSessionsUser(): void
+    {
+        $id = $this->addQuestionnaire('availability audited switch');
+        $session = new Session(new MockArraySessionStorage());
+        $session->set('authUser', 'auditor');
+        $session->set('authProvider', 'Default');
+        $sessions = $this->createStub(SessionWrapperFactory::class);
+        $sessions->method('getActiveSession')->willReturn($session);
+        $audit = $this->createMock(EventAuditLogger::class);
+        $audit->expects($this->once())->method('newEvent')->with(
+            'questionnaire-observations',
+            'auditor',
+            'Default',
+            1,
+            'Turned off recording observations from questionnaire "availability audited switch" (' . $id . ')'
+        );
+
+        (new QuestionnaireAvailabilityService($sessions, $audit, new NullLogger()))->setRecordObservations($id, false);
     }
 
     /**

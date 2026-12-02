@@ -13,6 +13,8 @@
 namespace OpenEMR\Services;
 
 use Exception;
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\Config\ServerConfig;
@@ -220,7 +222,7 @@ class QuestionnaireService extends BaseService
             // happened before assignments existed. Only new records get this: re-saving an
             // existing questionnaire must not resurrect an assignment an admin removed.
             if ($id > 0) {
-                (new QuestionnaireAvailabilityService())
+                (new QuestionnaireAvailabilityService(SessionWrapperFactory::getInstance(), EventAuditLogger::getInstance(), ServiceContainer::getLogger()))
                     ->assignDefault($id, QuestionnaireSurface::Dashboard);
             }
         }

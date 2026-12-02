@@ -34,12 +34,12 @@ declare(strict_types=1);
 namespace OpenEMR\Services\Questionnaire;
 
 use InvalidArgumentException;
-use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use Psr\Log\LoggerInterface;
 
 /**
  * @phpstan-type AssignmentRow array{
@@ -77,6 +77,19 @@ class QuestionnaireAvailabilityService
     public const ERROR_UNSUPPORTED_SCOPE = 4;
     public const ERROR_MISSING = 5;
     public const ERROR_DUPLICATE = 6;
+
+    /**
+     * @param SessionWrapperFactory $sessions where the acting user is read from, only by the
+     *     writes, so a read never starts a session
+     * @param EventAuditLogger $auditLogger records who turns observation recording on or off
+     * @param LoggerInterface $logger for refused or unreadable availability rules
+     */
+    public function __construct(
+        private readonly SessionWrapperFactory $sessions,
+        private readonly EventAuditLogger $auditLogger,
+        private readonly LoggerInterface $logger,
+    ) {
+    }
 
 
     /**
@@ -236,7 +249,7 @@ class QuestionnaireAvailabilityService
                 // a PHP warning promoted by ErrorHandler is a bug to surface, not a
                 // degraded menu. A query that cannot run is the one failure the caller
                 // can genuinely recover from.
-                ServiceContainer::getLogger()->error(
+                $this->logger->error(
                     'Questionnaire availability lookup failed; questionnaire forms withheld from the encounter form menu',
                     ['surface' => $context->surface->value, 'exception' => $e]
                 );
@@ -422,8 +435,8 @@ class QuestionnaireAvailabilityService
             'name',
             [$questionnaireId]
         )) ?? '';
-        $session = SessionWrapperFactory::getInstance()->getActiveSession();
-        EventAuditLogger::getInstance()->newEvent(
+        $session = $this->sessions->getActiveSession();
+        $this->auditLogger->newEvent(
             'questionnaire-observations',
             self::asString($session->get('authUser')) ?? '',
             self::asString($session->get('authProvider')) ?? '',
@@ -468,7 +481,7 @@ class QuestionnaireAvailabilityService
 
         $existing = $this->findMatchingAssignmentId($record);
         $userId = self::asInt(
-            SessionWrapperFactory::getInstance()->getActiveSession()->get('authUserID')
+            $this->sessions->getActiveSession()->get('authUserID')
         );
         $actor = $userId > 0 ? $userId : null;
 
@@ -565,7 +578,7 @@ class QuestionnaireAvailabilityService
         }
 
         $userId = self::asInt(
-            SessionWrapperFactory::getInstance()->getActiveSession()->get('authUserID')
+            $this->sessions->getActiveSession()->get('authUserID')
         );
 
         QueryUtils::sqlStatementThrowException(
@@ -615,7 +628,7 @@ class QuestionnaireAvailabilityService
             return;
         }
         $userId = self::asInt(
-            SessionWrapperFactory::getInstance()->getActiveSession()->get('authUserID')
+            $this->sessions->getActiveSession()->get('authUserID')
         );
         QueryUtils::sqlStatementThrowException(
             'UPDATE `' . self::TABLE_NAME . '` SET `active` = ?, `updated_by` = ?
@@ -635,7 +648,7 @@ class QuestionnaireAvailabilityService
             return;
         }
         $userId = self::asInt(
-            SessionWrapperFactory::getInstance()->getActiveSession()->get('authUserID')
+            $this->sessions->getActiveSession()->get('authUserID')
         );
         QueryUtils::sqlStatementThrowException(
             'UPDATE `' . self::TABLE_NAME . '` SET `seq` = ?, `updated_by` = ?
@@ -897,7 +910,7 @@ class QuestionnaireAvailabilityService
         if ($section === null && $level === null) {
             [$section, $level] = $surface->defaultAcl();
         } elseif ($section === null || $level === null) {
-            ServiceContainer::getLogger()->warning(
+            $this->logger->warning(
                 'Questionnaire assignment names half an ACL pair and is being denied; '
                 . 'set both acl_section and acl_level, or neither',
                 [
