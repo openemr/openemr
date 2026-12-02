@@ -31,6 +31,7 @@ class X125010837PTest extends TestCase
     private const ADDRESS_PRIMARY = 99990581;
     private const ADDRESS_SECONDARY = 99990582;
     private const SESSION = 99990681;
+    private const ORDERER = 99990781;
     /** A HCPCS code no code set has, for a reporting-only line. */
     private const MEASURE_CODE = 'G9T81';
     private const LAB_CODE_CPT = 'T0082';
@@ -574,6 +575,57 @@ class X125010837PTest extends TestCase
         );
     }
 
+    public function testAnOrderingProviderWithNoAddressGetsNoN3N4InLoop2420E(): void
+    {
+        $this->setTheOrderingProvider('', '', '', '');
+
+        [$segments, $edicount] = $this->generate();
+
+        $this->assertTransactionIsWellFormed($segments, $edicount);
+        $ordering = $this->position($segments, 'NM1*DK*1*ORDERER*OLIVE****XX*1234567893');
+        // The service line's loop ends with the ordering provider's name: the claim's trailer follows.
+        $this->assertStringStartsWith('SE*', $segments[$ordering + 1]);
+    }
+
+    public function testAnOrderingProviderWithAnAddressSendsItInLoop2420E(): void
+    {
+        $this->setTheOrderingProvider('7 ORDER ST', 'RANDOLPH', 'VT', '05060-1234');
+
+        [$segments, $edicount] = $this->generate();
+
+        $this->assertTransactionIsWellFormed($segments, $edicount);
+        $this->assertSame(
+            ['NM1*DK*1*ORDERER*OLIVE****XX*1234567893', 'N3*7 ORDER ST', 'N4*RANDOLPH*VT*050601234'],
+            $this->loopAfter($segments, 'NM1*DK*', 3)
+        );
+    }
+
+    public function testAnOrderingProviderWithHalfAnAddressGetsNoN3N4(): void
+    {
+        $this->setTheOrderingProvider('7 ORDER ST', 'RANDOLPH', 'VT', '');
+
+        [$segments, $edicount] = $this->generate();
+
+        $this->assertTransactionIsWellFormed($segments, $edicount);
+        $this->assertStringStartsWith('SE*', $segments[$this->position($segments, 'NM1*DK*') + 1]);
+    }
+
+    /**
+     * An address book entry as the encounter's ordering provider.
+     */
+    private function setTheOrderingProvider(string $street, string $city, string $state, string $zip): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO users (id, username, password, authorized, fname, lname, npi, street, city, state, zip, active, abook_type) " .
+            "VALUES (?, '', '', 0, 'OLIVE', 'ORDERER', '1234567893', ?, ?, ?, ?, 1, 'external_provider')",
+            [self::ORDERER, $street, $city, $state, $zip]
+        );
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE form_encounter SET ordering_provider_id = ? WHERE pid = ? AND encounter = ?',
+            [self::ORDERER, self::PID, self::ENC]
+        );
+    }
+
     /**
      * @return array{list<string>, int} the segments without their terminator, and the generator's segment count
      */
@@ -687,5 +739,6 @@ class X125010837PTest extends TestCase
         QueryUtils::sqlStatementThrowException('DELETE FROM insurance_companies WHERE id IN (?, ?)', [self::PRIMARY, self::SECONDARY]);
         QueryUtils::sqlStatementThrowException('DELETE FROM facility WHERE id = ?', [self::FACILITY]);
         QueryUtils::sqlStatementThrowException('DELETE FROM x12_partners WHERE id = ?', [self::PARTNER]);
+        QueryUtils::sqlStatementThrowException('DELETE FROM users WHERE id = ?', [self::ORDERER]);
     }
 }
