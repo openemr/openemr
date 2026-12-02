@@ -878,12 +878,14 @@ class X125010837P
                 "~\n";
         }
 
-        // Segment REF*F8 Payer Claim Control Number for claim re-submission.icn_resubmission_number
-        if (strlen(trim($claim->billing_options['icn_resubmission_number'] ?? '')) > 3) {
+        // Segment REF*F8 Payer Claim Control Number for claim re-submission,
+        // from Misc Billing Options or else the payer's last 835.
+        $icnResubmissionNumber = $claim->icnResubmissionNumber();
+        if (strlen($icnResubmissionNumber) > 3) {
             ++$edicount;
             $out .= "REF" .
                 "*" . "F8" .
-                "*" . $claim->icnResubmissionNumber() .
+                "*" . $icnResubmissionNumber .
                 "~\n";
         }
 
