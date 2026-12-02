@@ -145,6 +145,18 @@ class AddressBookReferrerFieldsIsolatedTest extends TestCase
     }
 
     /**
+     * A FLOAT option value of 3 reaches the editor script as "3".
+     */
+    public function testOptionValueTextKeepsAWholeNumber(): void
+    {
+        $this->assertSame('3', AddressBookReferrerFields::optionValueText(3));
+        $this->assertSame('3', AddressBookReferrerFields::optionValueText(3.0));
+        $this->assertSame('3', AddressBookReferrerFields::optionValueText(' 3 '));
+        $this->assertSame('', AddressBookReferrerFields::optionValueText(null));
+        $this->assertSame('', AddressBookReferrerFields::optionValueText(3.5));
+    }
+
+    /**
      * A rejected save restores every editor field that was posted, not a subset.
      */
     public function testApplyPostedEditorFieldsCopiesTheFullForm(): void
