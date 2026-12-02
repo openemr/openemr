@@ -358,6 +358,11 @@ class TeleHealthRemoteRegistrationService
             $statusCode = $response->getStatusCode();
             $response->getBody()->rewind();
             $bodyResponse = $response->getBody()->getContents();
+            if ($statusCode >= 300 && $statusCode < 400) {
+                // Redirects aren't followed, so the endpoint was never reached.
+                $internalStatusCode = $statusCode;
+                $internalErrorResponse = 'The registration endpoint answered with a redirect, which is not followed';
+            }
         } catch (GuzzleException $exception) {
             $this->logger->error(
                 "TeleHealthRemoteRegistrationService: Failed to send registration request to {endUrl}: " . $exception->getMessage(),
