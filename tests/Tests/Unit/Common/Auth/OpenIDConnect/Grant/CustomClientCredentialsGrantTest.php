@@ -265,19 +265,11 @@ class CustomClientCredentialsGrantTest extends TestCase
     }
 
     /**
-     * CWE-400. The JWT client-assertion path
-     * previously ran signature verification through a custom signer that
-     * resolved the JWK via JsonWebKeySet's legacy getJSONWebKey() method,
-     * which bypassed the JWK caps (RSA modulus / exponent
-     * length, use=sig requirement, alg-match). After the refactor to
-     * pre-resolve the PEM via getSigningKeyAsPem() at the call site,
-     * an attacker-controlled inline JWKS with an oversized RSA modulus
-     * is rejected at JWK resolution time, BEFORE phpseclib does any
-     * BigInteger work.
-     *
-     * Pin the regression: a client with a hostile inline JWKS (giant
-     * `n`) must produce `invalid_client`. If a future change ever flips
-     * this path back to the legacy resolver, this test fires.
+     * CWE-400. Signature checks used to resolve the JWK through the
+     * legacy getJSONWebKey(), which skipped the JWK caps (RSA size,
+     * use=sig, alg match). getSigningKeyAsPem() now rejects an oversized
+     * modulus before phpseclib does any BigInteger work. A hostile inline
+     * JWKS (giant `n`) must produce `invalid_client`.
      *
      * @throws \Exception
      */

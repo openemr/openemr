@@ -11,7 +11,6 @@
 
 namespace OpenEMR\Common\Auth\OpenIDConnect\JWT;
 
-use Lcobucci\Clock\SystemClock;
 use Lcobucci\JWT\Encoding\JoseEncoder;
 use Lcobucci\JWT\Signer\Key\InMemory;
 use Lcobucci\JWT\Signer\Rsa\Sha256;
@@ -20,17 +19,22 @@ use Lcobucci\JWT\Validation\Constraint\PermissiveValidAt;
 use Lcobucci\JWT\Validation\Constraint\SignedWith;
 use Lcobucci\JWT\Validation\Validator;
 use League\OAuth2\Server\CryptTrait;
+use OpenEMR\BC\ServiceContainer;
+use Psr\Clock\ClockInterface;
 
 class JsonWebKeyParser
 {
     use CryptTrait;
 
+    private readonly ClockInterface $clock;
+
     /**
      * @param non-empty-string $publicKeyLocation
      */
-    public function __construct($oaEncryptionKey, private string $publicKeyLocation)
+    public function __construct($oaEncryptionKey, private string $publicKeyLocation, ?ClockInterface $clock = null)
     {
         $this->setEncryptionKey($oaEncryptionKey);
+        $this->clock = $clock ?? ServiceContainer::getClock();
     }
 
     public function parseRefreshToken($rawToken): array
@@ -50,7 +54,7 @@ class JsonWebKeyParser
             'jti' => $refreshTokenData['refresh_token_id'],
             'client_id' => $refreshTokenData['client_id'] ?? '' // should always be there since we use it in the renewal
         ];
-        if ($refreshTokenData['expire_time'] < \time()) {
+        if ($refreshTokenData['expire_time'] < $this->clock->now()->getTimestamp()) {
             $result['active'] = false;
             $result['status'] = 'expired';
         }
@@ -103,8 +107,8 @@ class JsonWebKeyParser
         // "expired" (past exp) for the status field — RFC 7662
         // active=false in both cases but operators can tell which
         // gate fired.
-        $now = new \DateTimeImmutable();
-        $clock = new SystemClock(new \DateTimeZone(\date_default_timezone_get()));
+        $clock = $this->clock;
+        $now = $clock->now();
         try {
             if (!$validator->validate($token, new PermissiveValidAt($clock, new \DateInterval('PT1M')))) {
                 $result['active'] = false;

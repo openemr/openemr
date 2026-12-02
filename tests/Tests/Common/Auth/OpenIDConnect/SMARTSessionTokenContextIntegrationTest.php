@@ -117,11 +117,11 @@ class SMARTSessionTokenContextIntegrationTest extends TestCase
             $this->session,
             $this->identityProvider,
             $this->claimExtractor,
-            $this->contextBuilder
+            $this->contextBuilder,
+            $this->logger,
         );
 
         $this->contextBuilder->setSystemLogger($this->logger);
-        $this->idTokenResponse->setLogger($this->logger);
 
         $cryptKey = $this->createMock(CryptKey::class);
         $cryptKey->method('getKeyPath')

@@ -164,21 +164,12 @@ final class OAuthLogContext
     /**
      * Build a redacted summary of a parsed JWT for log context.
      *
-     * The full claims/headers are attacker-supplied via the
-     * `client_assertion` request parameter — they may carry
-     * sensitive material (CWE-532), control characters that forge
-     * log lines (CWE-117), or huge payloads that amplify into
-     * structured log records (CWE-400). This helper emits only:
-     *
-     *   - the non-attacker-controlled `client_id`
-     *   - sanitized scalar identifiers (`kid`, `alg` from headers,
-     *     `jti` from claims) capped at 64 chars and stripped of
-     *     any non-`[A-Za-z0-9._-]` character
-     *   - the lists of claim/header keys (sanitized + capped at 50
-     *     entries each) so operators can see the *shape* of the
-     *     assertion without seeing the values
-     *
-     * Guards against CWE-532, CWE-117 and CWE-400.
+     * The claims and headers are attacker-supplied and may carry secrets
+     * (CWE-532), forged log lines (CWE-117) or huge payloads (CWE-400).
+     * This emits only the trusted `client_id`, the `kid`, `alg` and `jti`
+     * values capped at 64 chars of `[A-Za-z0-9._-]`, and up to 50
+     * sanitized claim and header keys, so operators see the assertion's
+     * shape without its values.
      *
      * @return array{
      *     client_id: string,

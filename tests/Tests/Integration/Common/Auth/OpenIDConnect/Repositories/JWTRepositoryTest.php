@@ -78,14 +78,11 @@ final class JWTRepositoryTest extends TestCase
     }
 
     /**
-     * SSRF/replay regression (CWE-287). Pins the SQL
-     * boundary of `jti_exp > FROM_UNIXTIME(?)`: when the lookup threshold
-     * equals the stored value (which is what happens if a caller passes the
-     * token's *own* exp instead of the current clock), the strict `>`
-     * comparison is false and the row is missed — the exact bug
-     * UniqueID::assert() used to reproduce. Documenting the boundary here
-     * keeps the SQL operator's semantics observable, so a future flip to
-     * `>=` is a deliberate, tested decision rather than a silent change.
+     * Replay regression (CWE-287). Pins the boundary of
+     * `jti_exp > FROM_UNIXTIME(?)`: a threshold equal to the stored value
+     * (a caller passing the token's own exp instead of the current time)
+     * misses the row, the bug UniqueID::assert() used to have. A future
+     * flip to `>=` must then be a deliberate, tested change.
      */
     public function testStrictFilterMissesRowWhenThresholdEqualsStoredExpiry(): void
     {
@@ -123,8 +120,8 @@ final class JWTRepositoryTest extends TestCase
     public function testFilteredQueryMatchesNullExpiryRow(): void
     {
         $jti = 'jwt-repo-test-null-exp-' . bin2hex(random_bytes(4));
-        // Insert directly with NULL jti_exp — saveJwtHistory($jti, $client, null)
-        // also produces this shape (FROM_UNIXTIME(NULL) returns NULL).
+        // Insert directly with NULL jti_exp, the shape of rows stored before
+        // saveJwtHistory() required an expiration.
         QueryUtils::sqlStatementThrowException(
             'INSERT INTO jwt_grant_history (jti, client_id, jti_exp, creation_date) VALUES (?, ?, NULL, NOW())',
             [$jti, 'jwt-repo-test-null-exp'],
@@ -221,22 +218,12 @@ final class JWTRepositoryTest extends TestCase
     }
 
     /**
-     * CWE-20 regression. The pre-fix schema stored
-     * `jti` as VARCHAR(100) with the UNIQUE constraint on the raw
-     * column. IdP-issued JTIs and the validator's synthetic replay
-     * keys can exceed 100 chars; under non-strict SQL mode the insert
-     * silently truncated, and two distinct long JTIs sharing the
-     * first 100 chars would collide on the UNIQUE constraint —
-     * either misclassifying a legitimate token as a replay or
-     * blocking the row entirely.
-     *
-     * Post-fix the column is VARCHAR(512) and the UNIQUE moved to a
-     * BINARY(32) GENERATED sha256 derivation. This test:
-     *   - inserts a 200-char jti (would have been truncated pre-fix)
-     *   - inserts a SECOND 200-char jti sharing the first 100 chars
-     *     (would have been a UNIQUE-constraint collision pre-fix)
-     *   - asserts both inserts succeed and round-trip via the
-     *     full-value SELECT
+     * CWE-20 regression. `jti` was VARCHAR(100) with the unique key on
+     * the raw column, so non-strict SQL mode truncated longer JTIs and two
+     * sharing their first 100 chars collided, misreading a valid token as
+     * a replay. Now the column is VARCHAR(512) and the key is on its
+     * SHA-256. Two 200-char JTIs sharing a 100-char prefix must both
+     * insert and read back in full.
      */
     public function testSaveJwtHistoryRoundTripsLongJtisWithoutCollision(): void
     {

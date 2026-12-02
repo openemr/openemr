@@ -132,15 +132,10 @@ class BulkAPITestClient extends ApiTestClient
     /**
      * Extract the first key's `kid` from a registered JWKS.
      *
-     * Accepts either the decoded JSON object form (stdClass with a
-     * `keys` array, what `json_decode((string) file_get_contents(...))`
-     * yields here) or a plain array form. Normalize to an array via a
-     * json round-trip so the rest of the method works on a single
-     * shape — keeps PHPStan from chasing dynamic stdClass properties
-     * and lets us treat both call paths identically. Returns null only
-     * when the structure is unrecognizable; callers then leave the
-     * JWT `kid` header off and the server-side rejection makes the
-     * fixture problem loud.
+     * Accepts the decoded stdClass form or a plain array, normalized to an
+     * array by a JSON round-trip so PHPStan sees one shape. Returns null
+     * only for an unrecognizable structure; the caller then omits the
+     * `kid` header and the server's rejection makes the fixture problem loud.
      *
      * @param mixed $jwks
      * @return non-empty-string|null Filtered to non-empty so the caller

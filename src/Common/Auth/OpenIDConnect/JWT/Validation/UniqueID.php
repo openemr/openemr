@@ -46,7 +46,7 @@ class UniqueID implements Constraint
             throw new ConstraintViolation("jti claim is required for JWT");
         }
         if (strlen($jti) > JWTRepository::MAX_JTI_LENGTH) {
-            throw new ConstraintViolation("jti claim is longer than " . JWTRepository::MAX_JTI_LENGTH . " bytes");
+            throw new ConstraintViolation('jti claim is longer than ' . JWTRepository::MAX_JTI_LENGTH . ' bytes');
         }
 
         // Look up by current clock time, NOT the token's own exp. The repo

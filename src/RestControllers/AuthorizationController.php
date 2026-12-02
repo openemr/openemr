@@ -846,7 +846,7 @@ class AuthorizationController implements LoggerAwareInterface
         // and the raw SMART launch token. Replace with a redacted summary
         // — keys + OAuth-public params + has_* presence flags.
         $logger->debug(
-            "AuthorizationController->oauthAuthorizationFlow() request query params",
+            'AuthorizationController->oauthAuthorizationFlow() request query params',
             OAuthLogContext::forAuthorizeQueryParams($request->getQueryParams()),
         );
 
@@ -895,7 +895,7 @@ class AuthorizationController implements LoggerAwareInterface
             // fingerprint instead so debug-level operators can still see
             // "did the session populate the expected slots".
             $logger->debug(
-                "AuthorizationController->oauthAuthorizationFlow() session updated",
+                'AuthorizationController->oauthAuthorizationFlow() session updated',
                 OAuthLogContext::forSession($this->session),
             );
             if (!empty($session->get('launch')) && $this->shouldSkipAuthorizationFlow($authRequest)) {
@@ -936,7 +936,7 @@ class AuthorizationController implements LoggerAwareInterface
             // details (config errors, file paths, library internals)
             // would otherwise leak into the HTTP 500 body.
             $logger->error(
-                "AuthorizationController->oauthAuthorizationFlow() unexpected exception",
+                'AuthorizationController->oauthAuthorizationFlow() unexpected exception',
                 ['exception' => $exception],
             );
             $httpRequest->getSession()->invalidate();
@@ -1009,9 +1009,9 @@ class AuthorizationController implements LoggerAwareInterface
             $this->session,
             $this->getUserRepository(),
             new ClaimExtractor($customClaim),
-            new SMARTSessionTokenContextBuilder($this->getServerConfig(), $this->session)
+            new SMARTSessionTokenContextBuilder($this->getServerConfig(), $this->session),
+            $this->logger,
         );
-        $responseType->setLogger($this->logger);
         if (empty($this->grantType)) {
             $this->grantType = 'authorization_code';
         }
@@ -2019,7 +2019,7 @@ class AuthorizationController implements LoggerAwareInterface
             // without persisting any value an attacker reading the log
             // could replay.
             $this->logger->debug(
-                "AuthorizationController->oauthAuthorizeToken() restored session user from code",
+                'AuthorizationController->oauthAuthorizeToken() restored session user from code',
                 OAuthLogContext::forSession($this->session),
             );
         }
@@ -2056,7 +2056,7 @@ class AuthorizationController implements LoggerAwareInterface
             // CWE-209. Log full details server-side; do
             // not reflect $exception->getMessage() to the client.
             $this->logger->error(
-                "AuthorizationController->oauthAuthorizeToken() unexpected exception",
+                'AuthorizationController->oauthAuthorizeToken() unexpected exception',
                 ['exception' => $exception],
             );
             $this->session->invalidate();

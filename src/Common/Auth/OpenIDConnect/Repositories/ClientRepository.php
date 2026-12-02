@@ -147,18 +147,17 @@ class ClientRepository implements ClientRepositoryInterface
      * TokenIntrospectionRestController so the introspection flow can be
      * mocked through the repository seam.
      *
-     * @return array<string, mixed>|null
+     * @return array<mixed>|null
      */
     public function getRawClientRow(string $clientId): ?array
     {
         $row = QueryUtils::querySingleRow(
-            "Select * From oauth_clients Where client_id = ?",
+            'Select * From oauth_clients Where client_id = ?',
             [$clientId],
         );
         if (!is_array($row)) {
             return null;
         }
-        /** @var array<string, mixed> $row */
         return $row;
     }
 

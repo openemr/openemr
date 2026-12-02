@@ -12,8 +12,12 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com> (AI-assisted)
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
+
+declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Common\Auth\OpenIDConnect;
 
@@ -71,14 +75,14 @@ class OEIdTokenResponseTest extends TestCase
             $this->session,
             $this->identityProvider,
             $this->claimExtractor,
-            $this->createMock(SMARTSessionTokenContextBuilder::class)
+            $this->createMock(SMARTSessionTokenContextBuilder::class),
+            $this->logger,
         );
         $cryptKey = $this->createMock(CryptKey::class);
         $cryptKey->method('getKeyPath')
             ->willReturn(self::KEY_PATH_PRIVATE);
 
         $this->idTokenResponse->setPrivateKey($cryptKey);
-        $this->idTokenResponse->setLogger($this->logger);
     }
 
     public function testGenerateHttpResponseWithOfflineAccess(): void

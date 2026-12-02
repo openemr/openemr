@@ -228,14 +228,10 @@ class JsonWebKeySet implements Key
     /**
      * Resolve a specific JWK by kid and algorithm to a PEM-wrapped signing key.
      *
-     * Strict matching: requires exact kid match. If the JWK declares an "alg"
-     * field it must match the requested algorithm; JWKs without an "alg" field
-     * are accepted (callers derive the algorithm from the token header). Keys
-     * marked with use=="enc" are excluded.
-     *
-     * An unknown kid refreshes a cached JWKS to pick up a rotated key, at most
-     * once per URI per cooldown (see claimRefresh()). If the kid is still not
-     * present the call fails.
+     * The kid must match exactly. A JWK that declares "alg" must match the
+     * requested algorithm; one without "alg" is accepted. Keys with
+     * use=="enc" are excluded. An unknown kid refreshes a cached JWKS at most
+     * once per URI per cooldown (see claimRefresh()), then fails.
      *
      * @param non-empty-string $kid The JWT header "kid" value.
      * @param non-empty-string $alg The JWT header "alg" value (e.g. "RS256").

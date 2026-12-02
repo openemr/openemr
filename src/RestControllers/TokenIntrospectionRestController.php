@@ -368,7 +368,7 @@ class TokenIntrospectionRestController {
                 // Validate JWT assertion
                 $jwtAuthService->validateJWTClientAssertion($psrRequest, $clientEntity);
 
-                $this->getSystemLogger()->debug("tokenIntrospection() JWT client authentication successful");
+                $this->getSystemLogger()->debug('tokenIntrospection() JWT client authentication successful');
             } else {
                 // so regardless of client type(private/public) we need client for client app type and secret.
                 $client = $this->getClientRepository()->getRawClientRow((string) $clientId);

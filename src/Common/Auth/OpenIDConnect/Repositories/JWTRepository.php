@@ -32,13 +32,9 @@ class JWTRepository
     public const PURGE_GRACE_SECONDS = 3600;
 
     /**
-     * Retrieves one client's jwt grant history for a jti. If the expiration is null it returns all of that
-     * client's records for the jti. If an expiration is provided it returns only records that have not expired
-     * by then.
-     *
-     * The lookup is scoped to the client because JTIs are only unique per client: a client chooses its own JTIs,
-     * so an unscoped lookup would let one client record JTIs that block another client's tokens, or an OIDC
-     * sign-in (whose replay keys are recorded under the issuer URL).
+     * Retrieves one client's jwt grant history for a jti, limited to records not yet expired at $expiration
+     * when one is given. The lookup is scoped to the client because a client chooses its own JTIs: unscoped,
+     * one client could block another client's tokens, or an OIDC sign-in (keyed by issuer URL).
      *
      * @param string $clientId oauth_clients.client_id, or the issuer URL for an OIDC ID token.
      * @param string $jti The JWT id, or the OIDC validator's replay key.
@@ -47,7 +43,7 @@ class JWTRepository
      */
     public function getClientJwtGrantHistory(string $clientId, string $jti, ?int $expiration = null): array
     {
-        $sql = "SELECT * FROM jwt_grant_history WHERE client_id = ? AND jti_sha256 = UNHEX(SHA2(?, 256))";
+        $sql = 'SELECT * FROM jwt_grant_history WHERE client_id = ? AND jti_sha256 = UNHEX(SHA2(?, 256))';
         $params = [$clientId, $jti];
         if ($expiration !== null) {
             // jti_exp is a TIMESTAMP column, $expiration is a Unix timestamp.
@@ -62,7 +58,7 @@ class JWTRepository
             // the row escapes the lookup, letting the same JTI be replayed
             // indefinitely. Treating NULL as "never expires, always in the
             // replay window" is fail-closed.
-            $sql .= " AND (jti_exp IS NULL OR jti_exp > FROM_UNIXTIME(?))";
+            $sql .= ' AND (jti_exp IS NULL OR jti_exp > FROM_UNIXTIME(?))';
             $params[] = $expiration;
         }
         $records = QueryUtils::fetchRecords($sql, $params, true);
@@ -70,35 +66,25 @@ class JWTRepository
     }
 
     /**
-     * Saves off a historical record of the JWT unique id that was used for
-     * requesting a grant access token. By saving off the client's requesting
-     * JTI and the date the JWT is valid for we can avoid replay attacks.
+     * Records the JTI a client used to request a grant, so the JWT cannot be
+     * replayed. `INSERT IGNORE` against the unique key on (client_id, jti)
+     * makes concurrent presentations converge on one row. Other database
+     * errors still throw, so an outage is not misread as a replay.
      *
-     * Uses `INSERT IGNORE` against the table's unique key on
-     * (client_id, jti) so concurrent presentations of the same JWT
-     * race-safely converge on a single row. Returns true when this call
-     * inserted the row, false when the unique constraint blocked it (i.e.
-     * the same client already recorded this jti — the canonical
-     * "race victim" / replay signal). Other errors
-     * (connection lost, permissions, etc.) still throw so infrastructure
-     * problems aren't silently misread as replays.
-     *
-     * @param $jti        string   The unique JWT token id that was used for
-     *                             requesting a grant access token
-     * @param $client_id  string   The client id that the jwt was requested from
-     * @param $expiration int|null Unix timestamp (seconds since epoch) of when
-     *                             the jti should expire.
-     * @return bool true if the row was inserted, false if a duplicate-key
-     *              skip occurred (caller treats this as replay detected).
+     * @param string $jti        The JWT id used to request the grant
+     * @param string $clientId   The client that requested the grant
+     * @param int    $expiration Unix timestamp when the jti expires
+     * @return bool true if this call inserted the row; false if the client
+     *              already recorded this jti (a replay) or it is too long.
      */
-    public function saveJwtHistory($jti, $client_id, $expiration): bool
+    public function saveJwtHistory(string $jti, string $clientId, int $expiration): bool
     {
-        if (!is_string($jti) || strlen($jti) > self::MAX_JTI_LENGTH) {
+        if (strlen($jti) > self::MAX_JTI_LENGTH) {
             // Fail closed: the caller rejects the token as it would a replay.
             return false;
         }
         $sql = 'INSERT IGNORE INTO jwt_grant_history (jti, client_id, `jti_exp`, `creation_date`) VALUES(?, ?, FROM_UNIXTIME(?), NOW())';
-        QueryUtils::sqlStatementThrowException($sql, [$jti, $client_id, $expiration], true);
+        QueryUtils::sqlStatementThrowException($sql, [$jti, $clientId, $expiration], true);
         return QueryUtils::affectedRows() === 1;
     }
 

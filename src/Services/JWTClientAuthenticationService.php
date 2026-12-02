@@ -16,7 +16,6 @@ namespace OpenEMR\Services;
 
 use DateInterval;
 use GuzzleHttp\Client;
-use Lcobucci\Clock\SystemClock;
 use Lcobucci\JWT\Encoding\CannotDecodeContent;
 use Lcobucci\JWT\Encoding\JoseEncoder;
 use Lcobucci\JWT\Signer\Rsa\Sha384 as LcobucciRsaSha384;
@@ -25,7 +24,6 @@ use Lcobucci\JWT\Token\InvalidTokenStructure;
 use Lcobucci\JWT\Token\Parser;
 use Lcobucci\JWT\Token\Plain;
 use Lcobucci\JWT\Token\UnsupportedHeaderFound;
-use Lcobucci\JWT\Validation\Constraint;
 use Lcobucci\JWT\Validation\Constraint\IssuedBy;
 use Lcobucci\JWT\Validation\Constraint\PermissiveValidAt;
 use Lcobucci\JWT\Validation\Constraint\PermittedFor;
@@ -45,6 +43,7 @@ use OpenEMR\Common\Auth\OpenIDConnect\Repositories\JWTRepository;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Http\SsrfSafeUrlValidator;
 use OpenEMR\Common\Logging\EventAuditLogger;
+use Psr\Clock\ClockInterface;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
@@ -57,6 +56,8 @@ class JWTClientAuthenticationService
      * @var LoggerInterface
      */
     private $logger;
+
+    private readonly ClockInterface $clock;
 
     /**
      * The required value for the jwt assertion type
@@ -87,6 +88,7 @@ class JWTClientAuthenticationService
      * @param ClientRepository $clientRepository Repository for client operations
      * @param JWTRepository $jwtRepository Repository for JWT tracking (replay prevention)
      * @param ClientInterface|null $httpClient HTTP client for fetching JWKS
+     * @param ClockInterface|null $clock Source of the current time for the JWT checks; defaults to the system clock
      */
     public function __construct(
         private readonly string $authTokenUrl,
@@ -101,8 +103,10 @@ class JWTClientAuthenticationService
          * client assertion from a client with a jwks_uri refetches its keys.
          */
         private readonly ?CacheInterface $jwksCache = null,
+        ?ClockInterface $clock = null,
     ) {
         $this->logger = ServiceContainer::getLogger();
+        $this->clock = $clock ?? ServiceContainer::getClock();
     }
 
 
@@ -431,15 +435,14 @@ class JWTClientAuthenticationService
             // signer accepts directly via Key\InMemory.
             $publicKey = $jsonWebKeySet->getSigningKeyAsPem($kid, self::ALG_RS384);
 
-            // Single SystemClock shared by both PermissiveValidAt (for the iat/nbf/exp
+            // One clock shared by both PermissiveValidAt (for the iat/nbf/exp
             // window) and UniqueID (for the replay-history "still within validity"
             // lookup). UniqueID needs the clock to compare against current time —
             // not the token's own exp — so a replay of the same token doesn't slip
             // past the strict `jti_exp > ?` filter on the stored row.
-            $clock = new SystemClock(new \DateTimeZone(\date_default_timezone_get()));
+            $clock = $this->clock;
 
             // Configure JWT validation per RFC 7523 Section 3
-            /** @var list<Constraint> $constraints */
             $constraints = [
                 // 1. Clock validation with 1 minute drift tolerance
                 new PermissiveValidAt(
@@ -562,7 +565,7 @@ class JWTClientAuthenticationService
         }
 
         // Check expiration is not too far in future (24 hours max per SMART spec)
-        $maxExp = (new \DateTimeImmutable())->add(
+        $maxExp = $this->clock->now()->add(
             new DateInterval('PT' . self::MAX_JWT_EXPIRATION_HOURS . 'H')
         );
         if ($exp > $maxExp) {
@@ -579,7 +582,7 @@ class JWTClientAuthenticationService
         // Check 'iat' (issued at) is not too old (5 minutes)
         $iat = $claims->get('iat');
         if ($iat instanceof \DateTimeInterface) {
-            $minIat = (new \DateTimeImmutable())->sub(new DateInterval('PT5M'));
+            $minIat = $this->clock->now()->sub(new DateInterval('PT5M'));
             if ($iat < $minIat) {
                 $this->logger->error(
                     'JWT issued too far in the past',
@@ -609,12 +612,14 @@ class JWTClientAuthenticationService
     private function saveJwtHistory(Token $token, string $clientId): void
     {
         try {
-            $exp = $token->claims()->get('exp');
-            if ($exp instanceof \DateTimeInterface) {
-                $exp = $exp->getTimestamp();
-            }
-
+            $expClaim = $token->claims()->get('exp');
             $jti = $token->claims()->get('jti');
+            if (!$expClaim instanceof \DateTimeInterface || !is_string($jti)) {
+                // performAdditionalValidations() already required both
+                // claims; a non-string jti is malformed, so fail closed.
+                throw OAuthServerException::invalidRequest('client_assertion', 'Invalid exp or jti claim');
+            }
+            $exp = $expClaim->getTimestamp();
 
             // saveJwtHistory uses INSERT IGNORE against the UNIQUE KEY on
             // jwt_grant_history (client_id, jti) and returns false when the unique

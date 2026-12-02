@@ -173,20 +173,12 @@ final class TokenIntrospectionRestControllerTest extends TestCase
     }
 
     /**
-     * CWE-287 regression: the authentication-
-     * bypass scenario. Pre-fix, the JWT-branch gate required both
-     * `client_assertion` and `client_assertion_type` non-empty to
-     * enter the branch, then the inner `hasJWTClientAssertion`
-     * check required the type to *exactly* equal the canonical
-     * URN. Any non-canonical type returned false silently → no
-     * authentication ran → control fell through to the
-     * introspection logic with an attacker-supplied `client_id`
-     * accepted as valid. Full RFC 7662 introspection response
-     * returned to a caller who never authenticated.
-     *
-     * Post-fix: presence of either parameter signals an attempted
-     * JWT-auth flow; malformed shapes throw and the catch returns
-     * the swallow-all-errors `active:false` response.
+     * CWE-287 regression: authentication bypass. A non-canonical
+     * `client_assertion_type` used to skip JWT authentication and fall
+     * through to introspection with the attacker's `client_id`, returning
+     * a full RFC 7662 response to an unauthenticated caller. Now either
+     * parameter starts the JWT flow, and a malformed one yields
+     * `active:false`.
      */
     public function testIntrospectionRejectsBypassViaInvalidClientAssertionType(): void
     {

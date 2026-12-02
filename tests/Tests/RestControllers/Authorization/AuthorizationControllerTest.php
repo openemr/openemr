@@ -256,18 +256,11 @@ class AuthorizationControllerTest extends TestCase
     }
 
     /**
-     * CWE-532 regression. The fix moved the
-     * authorize-flow log payload from raw `$session->all()` to a
-     * sanitized fingerprint built by `OAuthLogContext::forSession()`.
-     * That helper depends on the controller actually populating these
-     * specific session keys (csrf, scopes, client_id) — if a refactor
-     * stops populating them, the helper still produces output but the
-     * `has_csrf:false` flags become misleading (looks like "no flow in
-     * progress" rather than "flow in progress, but the controller
-     * stopped writing this slot").
-     *
-     * Pin the contract: after a successful authorize-flow validation,
-     * those three keys are in the session.
+     * CWE-532 regression. The authorize-flow log now uses
+     * `OAuthLogContext::forSession()`, which reads the csrf, scopes and
+     * client_id session keys. If a refactor stopped writing them, its
+     * `has_csrf:false` flags would mislead. After a successful
+     * authorize-flow validation, all three keys must be in the session.
      */
     public function testOauthAuthorizationFlowSetsExpectedSessionKeysOnSuccess(): void
     {
@@ -423,17 +416,11 @@ class AuthorizationControllerTest extends TestCase
     /**
      * CWE-209 regression: oauthAuthorizationFlow.
      *
-     * `getAuthorizationServer()` throws RuntimeException on missing
-     * config (e.g. empty token URL). Pre-fix that call sat outside
-     * the try/catch and the exception escaped the controller, which
-     * also reflected `$exception->getMessage()` straight into the
-     * 500 response body — an information-disclosure leak.
-     *
-     * Inject a ServerConfig that returns empty `getTokenUrl()` to
-     * trigger the throw, then assert:
-     *   - response status is 500 (caught, not propagated)
-     *   - body is the generic sentinel, not the raw config error
-     *   - "OAuth2 token URL is not configured" is NOT in the body
+     * `getAuthorizationServer()` throws on missing config such as an
+     * empty token URL. That call sat outside the try/catch, and the
+     * exception message reached the 500 response body. With an empty
+     * token URL, the response must be a 500 carrying the generic
+     * sentinel, not "OAuth2 token URL is not configured".
      */
     public function testOauthAuthorizationFlowReturnsGenericMessageOnRuntimeException(): void
     {
