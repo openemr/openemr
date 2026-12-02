@@ -80,7 +80,9 @@ class TeleHealthRemoteRegistrationService
         $this->institutionId = $config->getInstitutionId();
         $this->institutionName = $config->getInstitutionName();
         $this->userRepository = new TeleHealthUserRepository();
-        $this->httpClient = new Client();
+        // Every call is a JSON POST carrying the API credentials in headers. A redirect would turn it
+        // into a GET without the body anyway, so none is followed.
+        $this->httpClient = new Client(['allow_redirects' => false]);
         $this->logger = $logger ?? ServiceContainer::getLogger();
     }
 
