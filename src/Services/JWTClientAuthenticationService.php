@@ -32,13 +32,11 @@ use Lcobucci\JWT\Validation\RequiredConstraintsViolated;
 use Lcobucci\JWT\Validation\Validator;
 use League\OAuth2\Server\Exception\OAuthServerException;
 use League\OAuth2\Server\Repositories\ClientRepositoryInterface;
-use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\JsonWebKeySet;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\JWKValidatorException;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\Validation\UniqueID;
 use OpenEMR\Common\Auth\OpenIDConnect\Logging\OAuthLogContext;
-use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\JWTRepository;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Http\SsrfSafeUrlValidator;
@@ -52,13 +50,6 @@ use Psr\SimpleCache\CacheInterface;
 // AI Generated - Start
 class JWTClientAuthenticationService
 {
-    /**
-     * @var LoggerInterface
-     */
-    private $logger;
-
-    private readonly ClockInterface $clock;
-
     /**
      * The required value for the jwt assertion type
      */
@@ -85,15 +76,18 @@ class JWTClientAuthenticationService
      * JWTClientAuthenticationService constructor
      *
      * @param non-empty-string $authTokenUrl The OAuth2 token endpoint URL to be used as audience
-     * @param ClientRepository $clientRepository Repository for client operations
+     * @param ClientRepositoryInterface $clientRepository Repository for client operations
      * @param JWTRepository $jwtRepository Repository for JWT tracking (replay prevention)
+     * @param ClockInterface $clock Source of the current time for the JWT checks
+     * @param LoggerInterface $logger Receives validation failures and replay warnings
      * @param ClientInterface|null $httpClient HTTP client for fetching JWKS
-     * @param ClockInterface|null $clock Source of the current time for the JWT checks; defaults to the system clock
      */
     public function __construct(
         private readonly string $authTokenUrl,
         private readonly ClientRepositoryInterface $clientRepository,
         private readonly JWTRepository $jwtRepository,
+        private readonly ClockInterface $clock,
+        private readonly LoggerInterface $logger,
         /**
          * The http client that retrieves JWK URIs
          */
@@ -103,10 +97,7 @@ class JWTClientAuthenticationService
          * client assertion from a client with a jwks_uri refetches its keys.
          */
         private readonly ?CacheInterface $jwksCache = null,
-        ?ClockInterface $clock = null,
     ) {
-        $this->logger = ServiceContainer::getLogger();
-        $this->clock = $clock ?? ServiceContainer::getClock();
     }
 
 
@@ -182,16 +173,6 @@ class JWTClientAuthenticationService
 
 
     /**
-     * Set logger for debugging
-     *
-     * @param LoggerInterface $logger
-     */
-    public function setLogger(LoggerInterface $logger): void
-    {
-        $this->logger = $logger;
-    }
-
-    /**
      * Check if request contains JWT client assertion
      *
      * @param ServerRequestInterface $request
@@ -211,10 +192,10 @@ class JWTClientAuthenticationService
      * Used for initial client lookup
      *
      * @param ServerRequestInterface $request
-     * @return string|null Client ID or null if extraction fails
-     * @throws OAuthServerException
+     * @return non-empty-string Client ID
+     * @throws OAuthServerException if the assertion is missing, malformed, or has no sub claim
      */
-    public function extractClientIdFromJWT(ServerRequestInterface $request): ?string
+    public function extractClientIdFromJWT(ServerRequestInterface $request): string
     {
         $params = (array) $request->getParsedBody();
         $assertionType = $params['client_assertion_type'] ?? '';
@@ -371,6 +352,7 @@ class JWTClientAuthenticationService
                 $jwksClient,
                 $client->getJwksUri(),
                 $client->getJwks(),
+                logger: $this->logger,
                 cache: $this->jwksCache,
             );
 
@@ -460,7 +442,7 @@ class JWTClientAuthenticationService
                 // 4. Audience must be the token endpoint
                 new PermittedFor($this->authTokenUrl),
                 // 5. JTI uniqueness check for replay prevention
-                new UniqueID($this->jwtRepository, $clock, $clientId),
+                new UniqueID($this->jwtRepository, $clock, $clientId, $this->logger),
             ];
 
             // AI Generated - Start

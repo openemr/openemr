@@ -19,10 +19,10 @@ use Lcobucci\JWT\Token;
 use Lcobucci\JWT\Token\Plain;
 use Lcobucci\JWT\Validation\Constraint;
 use Lcobucci\JWT\Validation\ConstraintViolation;
-use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\OpenIDConnect\Logging\OAuthLogContext;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\JWTRepository;
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
 
 class UniqueID implements Constraint
 {
@@ -34,6 +34,7 @@ class UniqueID implements Constraint
         private readonly JWTRepository $jwtRepository,
         private readonly ClockInterface $clock,
         private readonly string $clientId,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -61,7 +62,7 @@ class UniqueID implements Constraint
         $nowTimestamp = $this->clock->now()->getTimestamp();
         $existingJWT = $this->jwtRepository->getClientJwtGrantHistory($this->clientId, $jti, $nowTimestamp);
         if ($existingJWT !== []) {
-            ServiceContainer::getLogger()->emergency(
+            $this->logger->emergency(
                 static::class . "->assert() Attempted duplicate usage of JWT token.  This could be a replay attack",
                 OAuthLogContext::forJwtAssertion($token, $this->clientId),
             );

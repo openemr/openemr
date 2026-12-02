@@ -21,6 +21,9 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Common\Auth\OpenIDConnect;
 
+use Lcobucci\Clock\FrozenClock;
+use Lcobucci\JWT\Signer\Key\InMemory;
+use Lcobucci\JWT\Signer\Rsa\Sha256;
 use Lcobucci\JWT\Token\Builder;
 use League\OAuth2\Server\CryptKey;
 use League\OAuth2\Server\Entities\AccessTokenEntityInterface;
@@ -33,7 +36,6 @@ use OpenEMR\Common\Auth\OpenIDConnect\OEIdTokenResponse;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\IdentityProviderInterface;
 use OpenEMR\Common\Auth\OpenIDConnect\SMARTSessionTokenContextBuilder;
 use OpenEMR\Common\Logging\SystemLogger;
-use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
@@ -43,13 +45,17 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
 class OEIdTokenResponseTest extends TestCase
 {
     private OEIdTokenResponse $idTokenResponse;
-    private MockObject $globalsBag;
     private MockObject $session;
     private MockObject $identityProvider;
     private MockObject $claimExtractor;
     private MockObject $logger;
 
     const KEY_PATH_PRIVATE = __DIR__ . '/../../../../data/Unit/Common/Auth/Grant/openemr-rsa384-private.key';
+
+    private const ISSUER = 'https://example.com/openemr/oauth2/default';
+
+    /** The response's clock is frozen here, and every token time is set relative to it. */
+    private const NOW = '2026-06-01T12:00:00+00:00';
 
     protected function setUp(): void
     {
@@ -61,7 +67,6 @@ class OEIdTokenResponseTest extends TestCase
         $this->identityProvider = $this->createMock(IdentityProviderInterface::class);
         $this->identityProvider->method('getUserEntityByIdentifier')
             ->willReturn($mockUserEntity);
-        $this->globalsBag = $this->createMock(OEGlobalsBag::class);
         $this->session = $this->createMock(SessionInterface::class);
 
 
@@ -71,12 +76,13 @@ class OEIdTokenResponseTest extends TestCase
         $this->logger = $this->createMock(SystemLogger::class);
 
         $this->idTokenResponse = new OEIdTokenResponse(
-            $this->globalsBag,
+            self::ISSUER,
             $this->session,
             $this->identityProvider,
             $this->claimExtractor,
             $this->createMock(SMARTSessionTokenContextBuilder::class),
             $this->logger,
+            new FrozenClock(self::now()),
         );
         $cryptKey = $this->createMock(CryptKey::class);
         $cryptKey->method('getKeyPath')
@@ -111,7 +117,7 @@ class OEIdTokenResponseTest extends TestCase
         $accessToken->method('getScopes')->willReturn($scopes);
 
         // Mock expiry time
-        $expiryTime = new \DateTimeImmutable('+1 hour');
+        $expiryTime = self::now()->modify('+1 hour');
         $accessToken->method('getExpiryDateTime')->willReturn($expiryTime);
         $accessToken->method('__toString')->willReturn('mock_access_token');
 
@@ -149,12 +155,6 @@ class OEIdTokenResponseTest extends TestCase
         $accessToken = $this->createMockAccessToken();
         $userEntity = $this->createMockUserEntity();
 
-        $this->globalsBag->method('get')
-            ->willReturnMap([
-                ['site_addr_oath', 'https://example.com'],
-                ['webroot', '/openemr']
-            ]);
-
         $this->session->method('has')->with('nonce')->willReturn(true);
         $this->session->method('get')
             ->willReturnMap([
@@ -173,18 +173,16 @@ class OEIdTokenResponseTest extends TestCase
         $builder = $method->invoke($this->idTokenResponse, $accessToken, $userEntity);
 
         $this->assertInstanceOf(Builder::class, $builder);
+        $claims = $builder->getToken(new Sha256(), InMemory::file(self::KEY_PATH_PRIVATE))->claims();
+        $this->assertSame(self::ISSUER, $claims->get('iss'));
+        $this->assertEquals(self::now(), $claims->get('iat'));
+        $this->assertSame('test-nonce', $claims->get('nonce'));
     }
 
     public function testGetBuilderWithoutNonce(): void
     {
         $accessToken = $this->createMockAccessToken();
         $userEntity = $this->createMockUserEntity();
-
-        $this->globalsBag->method('get')
-            ->willReturnMap([
-                ['site_addr_oath', 'https://example.com'],
-                ['webroot', '/openemr']
-            ]);
 
         $this->session->method('has')->with('nonce')->willReturn(false);
         $this->session->method('get')->with('site_id')->willReturn('default');
@@ -256,7 +254,7 @@ class OEIdTokenResponseTest extends TestCase
         $client->method('getIdentifier')->willReturn('test-client-id');
         $accessToken->method('getClient')->willReturn($client);
         $accessToken->method('getUserIdentifier')->willReturn('test-user-id');
-        $accessToken->method('getExpiryDateTime')->willReturn(new \DateTimeImmutable('+1 hour'));
+        $accessToken->method('getExpiryDateTime')->willReturn(self::now()->modify('+1 hour'));
 
         return $accessToken;
     }
@@ -334,5 +332,10 @@ class OEIdTokenResponseTest extends TestCase
         $scopeString = $method->invoke($this->idTokenResponse, $scopes);
 
         $this->assertEquals('openid patient/*.read offline_access', $scopeString);
+    }
+
+    private static function now(): \DateTimeImmutable
+    {
+        return new \DateTimeImmutable(self::NOW);
     }
 }

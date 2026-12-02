@@ -21,6 +21,8 @@ use Lcobucci\JWT\Validation\ConstraintViolation;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\Validation\UniqueID;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\JWTRepository;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 
 final class UniqueIDTest extends TestCase
 {
@@ -42,7 +44,7 @@ final class UniqueIDTest extends TestCase
             ->with('client-1', 'jti-replay-1', $now->getTimestamp())
             ->willReturn([]);
 
-        $constraint = new UniqueID($repo, new FrozenClock($now), 'client-1');
+        $constraint = new UniqueID($repo, new FrozenClock($now), 'client-1', new NullLogger());
         $constraint->assert($token); // must not throw on first use
     }
 
@@ -61,7 +63,19 @@ final class UniqueIDTest extends TestCase
                 ['jti' => 'jti-replay-2', 'jti_exp' => $tokenExp->format('Y-m-d H:i:s')],
             ]);
 
-        $constraint = new UniqueID($repo, new FrozenClock($now), 'client-1');
+        // The replay is logged as an emergency, with the sanitized
+        // fingerprint rather than raw claims.
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())
+            ->method('emergency')
+            ->with(
+                $this->stringContains('Attempted duplicate usage of JWT token'),
+                $this->callback(static fn (array $context): bool => $context['client_id'] === 'client-1'
+                    && $context['jti'] === 'jti-replay-2'
+                    && !array_key_exists('exp', $context)),
+            );
+
+        $constraint = new UniqueID($repo, new FrozenClock($now), 'client-1', $logger);
 
         $this->expectException(ConstraintViolation::class);
         $this->expectExceptionMessage('jti claim has already been used');
@@ -80,7 +94,7 @@ final class UniqueIDTest extends TestCase
         $repo = $this->createMock(JWTRepository::class);
         $repo->expects($this->never())->method('getClientJwtGrantHistory');
 
-        $constraint = new UniqueID($repo, new FrozenClock($now), 'client-1');
+        $constraint = new UniqueID($repo, new FrozenClock($now), 'client-1', new NullLogger());
 
         $this->expectException(ConstraintViolation::class);
         $this->expectExceptionMessage('jti claim is required for JWT');
@@ -97,7 +111,7 @@ final class UniqueIDTest extends TestCase
         $repo = $this->createMock(JWTRepository::class);
         $repo->expects($this->never())->method('getClientJwtGrantHistory');
 
-        $constraint = new UniqueID($repo, new FrozenClock($now), 'client-1');
+        $constraint = new UniqueID($repo, new FrozenClock($now), 'client-1', new NullLogger());
 
         $this->expectException(ConstraintViolation::class);
         $this->expectExceptionMessage('jti claim is longer than 512 bytes');

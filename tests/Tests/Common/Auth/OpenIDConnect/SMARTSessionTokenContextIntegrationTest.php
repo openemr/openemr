@@ -34,6 +34,7 @@ use League\OAuth2\Server\Entities\ClientEntityInterface;
 use League\OAuth2\Server\Entities\ScopeEntityInterface;
 use League\OAuth2\Server\Entities\UserEntityInterface;
 use League\OAuth2\Server\Exception\OAuthServerException;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\OpenIDConnect\ClaimExtractor;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClaimSetInterface;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\UserEntity;
@@ -113,12 +114,13 @@ class SMARTSessionTokenContextIntegrationTest extends TestCase
         $this->logger = $this->createMock(SystemLogger::class);
 
         $this->idTokenResponse = new OEIdTokenResponse(
-            $this->globalsBag,
+            'https://example.com/openemr/oauth2/default',
             $this->session,
             $this->identityProvider,
             $this->claimExtractor,
             $this->contextBuilder,
             $this->logger,
+            ServiceContainer::getClock(),
         );
 
         $this->contextBuilder->setSystemLogger($this->logger);

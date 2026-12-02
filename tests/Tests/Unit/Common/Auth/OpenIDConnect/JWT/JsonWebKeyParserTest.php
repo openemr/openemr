@@ -43,6 +43,9 @@ final class JsonWebKeyParserTest extends TestCase
 {
     private const ENCRYPTION_KEY = 'def00000-test-encryption-password-32bytesABCD';
 
+    /** The parser's clock is frozen here, and every token time is set relative to it. */
+    public const NOW = '2026-06-01T12:00:00+00:00';
+
     /** @var non-empty-string */
     private string $publicKeyFile;
     /** @var non-empty-string */
@@ -66,8 +69,9 @@ final class JsonWebKeyParserTest extends TestCase
         $this->publicKeyFile = $publicKeyFile;
         $filesystem->dumpFile($this->publicKeyFile, $this->publicKeyPem);
 
-        $this->parser = new JsonWebKeyParser(self::ENCRYPTION_KEY, $this->publicKeyFile);
-        $this->encrypt = new JsonWebKeyParserTestEncryptHelper(self::ENCRYPTION_KEY, $this->publicKeyFile);
+        $clock = new FrozenClock(self::now());
+        $this->parser = new JsonWebKeyParser(self::ENCRYPTION_KEY, $this->publicKeyFile, $clock);
+        $this->encrypt = new JsonWebKeyParserTestEncryptHelper(self::ENCRYPTION_KEY, $this->publicKeyFile, $clock);
     }
 
     protected function tearDown(): void
@@ -97,7 +101,7 @@ final class JsonWebKeyParserTest extends TestCase
         // mapping is loud.
         $blob = $this->encrypt->buildRefreshToken([
             'scopes' => ['openid', 'api:fhir'],
-            'expire_time' => time() + 3600,
+            'expire_time' => JsonWebKeyParserTest::now()->getTimestamp() + 3600,
             'user_id' => 'user-uuid-fresh',
             'refresh_token_id' => 'jti-fresh',
             'client_id' => 'client-id-fresh',
@@ -118,7 +122,7 @@ final class JsonWebKeyParserTest extends TestCase
         // expire_time strictly in the past — must surface as
         // active:false, status:'expired'. RFC 7662 contract.
         $blob = $this->encrypt->buildRefreshToken([
-            'expire_time' => time() - 60,
+            'expire_time' => self::now()->getTimestamp() - 60,
         ]);
 
         $result = $this->parser->parseRefreshToken($blob);
@@ -139,6 +143,7 @@ final class JsonWebKeyParserTest extends TestCase
         $foreign = new JsonWebKeyParserTestEncryptHelper(
             'def00000-DIFFERENT-encryption-password-32B',
             $this->publicKeyFile,
+            new FrozenClock(self::now()),
         );
         $blob = $foreign->buildRefreshToken(['user_id' => 'attacker']);
 
@@ -184,7 +189,7 @@ final class JsonWebKeyParserTest extends TestCase
         $jwt = $this->buildJwtWithKeys(
             $foreignKeyPair->privateKeyPem,
             $foreignKeyPair->publicKeyPem,
-            ['exp' => new \DateTimeImmutable('+1 hour')],
+            ['exp' => self::now()->modify('+1 hour')],
         );
 
         $result = $this->parser->parseAccessToken($jwt);
@@ -199,9 +204,9 @@ final class JsonWebKeyParserTest extends TestCase
         // (line 93) must override the active:true default even
         // though signature validation succeeded.
         $jwt = $this->buildJwt([
-            'exp' => new \DateTimeImmutable('-10 minutes'),
-            'nbf' => new \DateTimeImmutable('-1 hour'),
-            'iat' => new \DateTimeImmutable('-1 hour'),
+            'exp' => self::now()->modify('-10 minutes'),
+            'nbf' => self::now()->modify('-1 hour'),
+            'iat' => self::now()->modify('-1 hour'),
         ]);
 
         $result = $this->parser->parseAccessToken($jwt);
@@ -225,11 +230,11 @@ final class JsonWebKeyParserTest extends TestCase
     {
         // exp far in the future, but nbf hasn't kicked in yet.
         // Set nbf well outside the 1-minute PermissiveValidAt drift
-        // tolerance so the test isn't flaky on slow CI.
+        // tolerance.
         $jwt = $this->buildJwt([
-            'iat' => new \DateTimeImmutable('+30 minutes'),
-            'nbf' => new \DateTimeImmutable('+30 minutes'),
-            'exp' => new \DateTimeImmutable('+2 hours'),
+            'iat' => self::now()->modify('+30 minutes'),
+            'nbf' => self::now()->modify('+30 minutes'),
+            'exp' => self::now()->modify('+2 hours'),
         ]);
 
         $result = $this->parser->parseAccessToken($jwt);
@@ -249,15 +254,14 @@ final class JsonWebKeyParserTest extends TestCase
      */
     public function testParseAccessTokenMarksJwtInactiveInsideTheDriftToleranceAfterExp(): void
     {
-        $now = new \DateTimeImmutable('2026-06-01 12:00:00');
-        $parser = new JsonWebKeyParser(self::ENCRYPTION_KEY, $this->publicKeyFile, new FrozenClock($now));
+        $now = self::now();
         $jwt = $this->buildJwt([
             'iat' => $now->modify('-1 hour'),
             'nbf' => $now->modify('-1 hour'),
             'exp' => $now->modify('-30 seconds'),
         ]);
 
-        $result = $parser->parseAccessToken($jwt);
+        $result = $this->parser->parseAccessToken($jwt);
 
         self::assertFalse($result['active']);
         self::assertSame('expired', $result['status']);
@@ -269,15 +273,14 @@ final class JsonWebKeyParserTest extends TestCase
      */
     public function testParseAccessTokenAcceptsNbfInsideTheDriftTolerance(): void
     {
-        $now = new \DateTimeImmutable('2026-06-01 12:00:00');
-        $parser = new JsonWebKeyParser(self::ENCRYPTION_KEY, $this->publicKeyFile, new FrozenClock($now));
+        $now = self::now();
         $jwt = $this->buildJwt([
             'iat' => $now->modify('+30 seconds'),
             'nbf' => $now->modify('+30 seconds'),
             'exp' => $now->modify('+1 hour'),
         ]);
 
-        $result = $parser->parseAccessToken($jwt);
+        $result = $this->parser->parseAccessToken($jwt);
 
         self::assertTrue($result['active']);
         self::assertSame('active', $result['status']);
@@ -286,7 +289,7 @@ final class JsonWebKeyParserTest extends TestCase
     public function testParseAccessTokenReturnsActiveForValidSignedNonExpiredJwt(): void
     {
         $jwt = $this->buildJwt([
-            'exp' => new \DateTimeImmutable('+1 hour'),
+            'exp' => self::now()->modify('+1 hour'),
         ]);
 
         $result = $this->parser->parseAccessToken($jwt);
@@ -341,6 +344,11 @@ final class JsonWebKeyParserTest extends TestCase
     // JWT-builder helpers
     // -----------------------------------------------------------------
 
+    public static function now(): \DateTimeImmutable
+    {
+        return new \DateTimeImmutable(self::NOW);
+    }
+
     /**
      * Build an access-token-shaped JWT signed with the test fixture's
      * private key. Defaults match what JsonWebKeyParser unpacks; tests
@@ -366,7 +374,7 @@ final class JsonWebKeyParserTest extends TestCase
             InMemory::plainText($publicKeyPem),
         );
 
-        $now = new \DateTimeImmutable();
+        $now = self::now();
         $iat = $opts['iat'] ?? $now;
         $nbf = $opts['nbf'] ?? $now;
         $exp = $opts['exp'] ?? $now->modify('+5 minutes');
@@ -406,7 +414,7 @@ final class JsonWebKeyParserTestEncryptHelper extends JsonWebKeyParser
     {
         $defaults = [
             'scopes' => ['openid', 'api:fhir'],
-            'expire_time' => time() + 3600,
+            'expire_time' => JsonWebKeyParserTest::now()->getTimestamp() + 3600,
             'user_id' => 'default-user-id',
             'refresh_token_id' => 'default-jti',
             'client_id' => 'default-client',

@@ -24,22 +24,21 @@ use Lcobucci\JWT\Validation\Constraint\PermissiveValidAt;
 use Lcobucci\JWT\Validation\Constraint\SignedWith;
 use Lcobucci\JWT\Validation\Validator;
 use League\OAuth2\Server\CryptTrait;
-use OpenEMR\BC\ServiceContainer;
 use Psr\Clock\ClockInterface;
 
 class JsonWebKeyParser
 {
     use CryptTrait;
 
-    private readonly ClockInterface $clock;
-
     /**
      * @param non-empty-string $publicKeyLocation
      */
-    public function __construct(string $oaEncryptionKey, private string $publicKeyLocation, ?ClockInterface $clock = null)
-    {
+    public function __construct(
+        string $oaEncryptionKey,
+        private string $publicKeyLocation,
+        private readonly ClockInterface $clock,
+    ) {
         $this->setEncryptionKey($oaEncryptionKey);
-        $this->clock = $clock ?? ServiceContainer::getClock();
     }
 
     public function parseRefreshToken($rawToken): array

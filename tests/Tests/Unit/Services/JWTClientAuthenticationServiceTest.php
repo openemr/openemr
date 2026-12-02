@@ -25,6 +25,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Unit\Services;
 
 use DateTimeImmutable;
+use Lcobucci\Clock\FrozenClock;
 use Lcobucci\JWT\Configuration;
 use Lcobucci\JWT\Signer\Key\InMemory;
 use Lcobucci\JWT\Signer\Rsa\Sha384;
@@ -32,12 +33,11 @@ use League\OAuth2\Server\Exception\OAuthServerException;
 use League\OAuth2\Server\Repositories\ClientRepositoryInterface;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Grant\CustomClientCredentialsGrant;
-use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\JWTRepository;
 use OpenEMR\Services\JWTClientAuthenticationService;
-use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Log\NullLogger;
 use Symfony\Component\Filesystem\Filesystem;
 
 final class JWTClientAuthenticationServiceTest extends TestCase
@@ -49,6 +49,9 @@ final class JWTClientAuthenticationServiceTest extends TestCase
     private const FIXTURE_KID = '5c17409c-87f0-4713-814f-c864bfe876bc';
 
     private const FIXTURE_DIR = __DIR__ . '/../../data/Unit/Common/Auth/Grant';
+
+    /** The service's clock is frozen here, and every token time is set relative to it. */
+    private const NOW = '2026-06-01T12:00:00+00:00';
 
     // -----------------------------------------------------------------
     // validateJWTClientAssertion — early gate guards
@@ -224,14 +227,12 @@ final class JWTClientAuthenticationServiceTest extends TestCase
     public function testRejectsJwtExpExceedingTwentyFourHourCeiling(): void
     {
         // SMART spec ceiling on assertion lifetime (MAX_JWT_EXPIRATION_HOURS).
-        // A 25-hour exp lets an attacker who lifts the JWT keep replaying
-        // for a day — the ceiling caps that window. Boundary-tested at
-        // 25h to land cleanly outside the 24h window, regardless of
-        // sub-second timing variation between buildJwt() and the
-        // validator's $maxExp computation.
+        // A longer exp lets an attacker who lifts the JWT keep replaying
+        // for a day or more — the ceiling caps that window. The clock is
+        // frozen, so one second past the ceiling is enough.
         $client = $this->buildClient();
         $request = $this->buildRequest($this->buildJwt([
-            'exp' => (new DateTimeImmutable())->modify('+25 hours'),
+            'exp' => self::now()->modify('+24 hours +1 second'),
         ]));
         $service = $this->buildService();
 
@@ -248,13 +249,14 @@ final class JWTClientAuthenticationServiceTest extends TestCase
     {
         // 5-minute freshness window. An assertion issued more than
         // 5 minutes ago is either stale (clock-skewed client) or
-        // attacker-replayed; either way reject. exp is bumped to keep
+        // attacker-replayed; either way reject. exp is set to keep
         // the assertion still "live" so the iat gate is the one that
-        // fires, not the lcobucci PermissiveValidAt constraint.
+        // fires, not the lcobucci PermissiveValidAt constraint. The
+        // clock is frozen, so one second past the window is enough.
         $client = $this->buildClient();
         $request = $this->buildRequest($this->buildJwt([
-            'iat' => (new DateTimeImmutable())->modify('-10 minutes'),
-            'exp' => (new DateTimeImmutable())->modify('+60 seconds'),
+            'iat' => self::now()->modify('-5 minutes -1 second'),
+            'exp' => self::now()->modify('+60 seconds'),
         ]));
         $service = $this->buildService();
 
@@ -348,7 +350,7 @@ final class JWTClientAuthenticationServiceTest extends TestCase
             InMemory::file(self::FIXTURE_DIR . '/openemr-rsa384-public.pem'),
         );
 
-        $now = new DateTimeImmutable();
+        $now = self::now();
         $iss = $opts['iss'] ?? self::TEST_CLIENT_ID;
         $sub = $opts['sub'] ?? self::TEST_CLIENT_ID;
         $aud = $opts['aud'] ?? self::AUDIENCE;
@@ -407,20 +409,20 @@ final class JWTClientAuthenticationServiceTest extends TestCase
 
     private function buildService(?JWTRepository $jwtRepo = null): JWTClientAuthenticationService
     {
-        // The service's @param docblock declares the concrete
-        // ClientRepository, even though the native typehint is the
-        // PSR/League ClientRepositoryInterface. PHPStan respects the
-        // docblock; cast via @var ClientRepository&MockObject to
-        // satisfy it without changing source. Mirrors the pattern in
-        // CustomClientCredentialsGrantTest.
-        /** @var ClientRepository&MockObject $clientRepo */
         $clientRepo = $this->createMock(ClientRepositoryInterface::class);
 
         return new JWTClientAuthenticationService(
             self::AUDIENCE,
             $clientRepo,
             $jwtRepo ?? $this->buildJwtRepo(),
+            new FrozenClock(self::now()),
+            new NullLogger(),
         );
+    }
+
+    private static function now(): DateTimeImmutable
+    {
+        return new DateTimeImmutable(self::NOW);
     }
 
     /**

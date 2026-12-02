@@ -37,14 +37,11 @@ use League\OAuth2\Server\Entities\ScopeEntityInterface;
 use League\OAuth2\Server\Entities\UserEntityInterface;
 use League\OAuth2\Server\ResponseTypes\BearerTokenResponse;
 use Nyholm\Psr7\Stream;
-use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\IdentityProviderInterface;
 use OpenEMR\Common\Utils\Json;
-use OpenEMR\Core\OEGlobalsBag;
 use Psr\Clock\ClockInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerInterface;
-use Psr\Log\NullLogger;
 use RuntimeException;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\Response;
@@ -64,18 +61,18 @@ class OEIdTokenResponse extends BearerTokenResponse
      */
     private ?array $contextForNewTokens = null;
 
-    private readonly ClockInterface $clock;
-
+    /**
+     * @param non-empty-string $issuer The "iss" claim, the same URL AuthorizationController checks id_token_hint against
+     */
     public function __construct(
-        private readonly OEGlobalsBag                    $globalsBag,
+        private readonly string                          $issuer,
         private readonly SessionInterface                $session,
         private readonly IdentityProviderInterface       $identityProvider,
         private readonly ClaimExtractor                  $claimExtractor,
         private readonly SMARTSessionTokenContextBuilder $contextBuilder,
-        private readonly LoggerInterface                 $logger = new NullLogger(),
-        ?ClockInterface                                  $clock = null,
+        private readonly LoggerInterface                 $logger,
+        private readonly ClockInterface                  $clock,
     ) {
-        $this->clock = $clock ?? ServiceContainer::getClock();
     }
 
     /**
@@ -196,12 +193,6 @@ class OEIdTokenResponse extends BearerTokenResponse
         if ($clientId === '') {
             throw new RuntimeException('Access token client has no identifier for id_token issuance');
         }
-        $siteAddr = $this->globalsBag->getString('site_addr_oath');
-        $siteId = $this->session->get('site_id');
-        $issuer = $siteAddr
-            . $this->globalsBag->getKernel()->getWebRoot()
-            . '/oauth2/'
-            . (is_string($siteId) ? $siteId : '');
         $userId = $userEntity->getIdentifier();
         if (!is_string($userId) || $userId === '') {
             throw new RuntimeException('User entity has no identifier for id_token issuance');
@@ -209,7 +200,7 @@ class OEIdTokenResponse extends BearerTokenResponse
 
         $builder = $builder
             ->permittedFor($clientId)
-            ->issuedBy($issuer)
+            ->issuedBy($this->issuer)
             ->issuedAt(new \DateTimeImmutable('@' . $this->clock->now()->getTimestamp()))
             ->expiresAt(new \DateTimeImmutable('@' . $accessToken->getExpiryDateTime()->getTimestamp()))
             ->relatedTo($userId);

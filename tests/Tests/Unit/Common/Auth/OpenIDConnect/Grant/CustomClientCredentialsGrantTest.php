@@ -24,11 +24,11 @@ use League\OAuth2\Server\Exception\OAuthServerException;
 use League\OAuth2\Server\Repositories\ClientRepositoryInterface;
 use League\OAuth2\Server\Repositories\ScopeRepositoryInterface;
 use League\OAuth2\Server\ResponseTypes\ResponseTypeInterface;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\AccessTokenEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Grant\CustomClientCredentialsGrant;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\AccessTokenRepository;
-use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\JWTRepository;
 use OpenEMR\Common\Http\SsrfSafeUrlValidator;
 use OpenEMR\Common\Utils\Json;
@@ -36,8 +36,10 @@ use OpenEMR\Services\JWTClientAuthenticationService;
 use OpenEMR\Services\UserService;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Log\NullLogger;
 use Ramsey\Uuid\Uuid;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
@@ -76,7 +78,7 @@ class CustomClientCredentialsGrantTest extends TestCase
         $grant->setClientRepository($clientRepository);
         $grant->setAccessTokenRepository($this->getMockAccessTokenRepository($accessToken));
         $grant->setScopeRepository($this->getMockScopeRepository());
-        $jwtAuthservice = new JWTClientAuthenticationService(self::AUDIENCE, $clientRepository, $this->getMockJwtRepository());
+        $jwtAuthservice = $this->buildJwtAuthService($clientRepository, $this->getMockJwtRepository());
         $grant->setJWTAuthenticationService($jwtAuthservice);
         $response = $this->createMock(ResponseTypeInterface::class);
 
@@ -130,7 +132,7 @@ class CustomClientCredentialsGrantTest extends TestCase
         $grant->setClientRepository($clientRepository);
         $grant->setAccessTokenRepository($this->getMockAccessTokenRepository($accessToken));
         $grant->setScopeRepository($this->getMockScopeRepository());
-        $jwtAuthservice = new JWTClientAuthenticationService(self::AUDIENCE, $clientRepository, $this->getMockJwtRepository(), $httpClient);
+        $jwtAuthservice = $this->buildJwtAuthService($clientRepository, $this->getMockJwtRepository(), $httpClient);
         // The read-path outbound-URL validator rejects the mock localhost jwks_uri used in this test.
         // Inject a no-op validator so the unit test can exercise the JWT flow without needing
         // a publicly-resolvable URL; the write-path validator (exercised elsewhere) is what
@@ -187,7 +189,7 @@ class CustomClientCredentialsGrantTest extends TestCase
         $grant->setClientRepository($clientRepository);
         $grant->setAccessTokenRepository($this->getMockAccessTokenRepository($accessToken));
         $grant->setScopeRepository($this->getMockScopeRepository());
-        $grant->setJWTAuthenticationService(new JWTClientAuthenticationService(self::AUDIENCE, $clientRepository, $this->getMockJwtRepository()));
+        $grant->setJWTAuthenticationService($this->buildJwtAuthService($clientRepository, $this->getMockJwtRepository()));
         $response = $this->createMock(ResponseTypeInterface::class);
 
         // if the issuer is invalid than we get a client authentication failed message
@@ -231,7 +233,6 @@ class CustomClientCredentialsGrantTest extends TestCase
         $jwtRepo->method('getClientJwtGrantHistory')->willReturn([]);
         $jwtRepo->method('saveJwtHistory')->willReturn(false);
 
-        /** @var ClientRepository&MockObject $clientRepository */
         $clientRepository = $this->getMockClientRepository($clientEntity);
         $grant = new CustomClientCredentialsGrant($this->createMock(SessionInterface::class), self::AUDIENCE);
         /** @var UserService&MockObject $userService */
@@ -246,7 +247,7 @@ class CustomClientCredentialsGrantTest extends TestCase
         $scopeRepo = $this->getMockScopeRepository();
         $grant->setScopeRepository($scopeRepo);
         $grant->setJWTAuthenticationService(
-            new JWTClientAuthenticationService(self::AUDIENCE, $clientRepository, $jwtRepo),
+            $this->buildJwtAuthService($clientRepository, $jwtRepo),
         );
 
         $response = $this->createMock(ResponseTypeInterface::class);
@@ -300,7 +301,6 @@ class CustomClientCredentialsGrantTest extends TestCase
 
         $jwt = $this->createJWTForKeys($clientId, self::AUDIENCE);
 
-        /** @var ClientRepository&MockObject $clientRepository */
         $clientRepository = $this->getMockClientRepository($clientEntity);
         $grant = new CustomClientCredentialsGrant($this->createMock(SessionInterface::class), self::AUDIENCE);
         /** @var UserService&MockObject $userService */
@@ -317,7 +317,7 @@ class CustomClientCredentialsGrantTest extends TestCase
         /** @var JWTRepository&MockObject $jwtRepo */
         $jwtRepo = $this->getMockJwtRepository();
         $grant->setJWTAuthenticationService(
-            new JWTClientAuthenticationService(self::AUDIENCE, $clientRepository, $jwtRepo),
+            $this->buildJwtAuthService($clientRepository, $jwtRepo),
         );
 
         $response = $this->createMock(ResponseTypeInterface::class);
@@ -365,7 +365,6 @@ class CustomClientCredentialsGrantTest extends TestCase
         // baselined "MockObject given where X expected" counts that the
         // existing tests in this file already track. Same shape as
         // assertSsrfJwksUriRejected().
-        /** @var ClientRepository&MockObject $clientRepository */
         $clientRepository = $this->getMockClientRepository($clientEntity);
         $grant = new CustomClientCredentialsGrant($this->createMock(SessionInterface::class), self::AUDIENCE);
         /** @var UserService&MockObject $userService */
@@ -382,7 +381,7 @@ class CustomClientCredentialsGrantTest extends TestCase
         /** @var JWTRepository&MockObject $jwtRepo */
         $jwtRepo = $this->getMockJwtRepository();
         $grant->setJWTAuthenticationService(
-            new JWTClientAuthenticationService(self::AUDIENCE, $clientRepository, $jwtRepo),
+            $this->buildJwtAuthService($clientRepository, $jwtRepo),
         );
 
         $response = $this->createMock(ResponseTypeInterface::class);
@@ -465,7 +464,6 @@ class CustomClientCredentialsGrantTest extends TestCase
         // Concrete intersection so the variable simultaneously satisfies the
         // interface-typed setter on AbstractGrant and the PHPDoc-typed
         // constructor parameter on JWTClientAuthenticationService.
-        /** @var ClientRepository&MockObject $clientRepository */
         $clientRepository = $this->getMockClientRepository($clientEntity);
         $grant = new CustomClientCredentialsGrant($this->createMock(SessionInterface::class), self::AUDIENCE);
         /** @var UserService&MockObject $userService */
@@ -482,12 +480,7 @@ class CustomClientCredentialsGrantTest extends TestCase
 
         /** @var JWTRepository&MockObject $jwtRepo */
         $jwtRepo = $this->getMockJwtRepository();
-        $jwtAuthService = new JWTClientAuthenticationService(
-            self::AUDIENCE,
-            $clientRepository,
-            $jwtRepo,
-            $httpClient,
-        );
+        $jwtAuthService = $this->buildJwtAuthService($clientRepository, $jwtRepo, $httpClient);
         $grant->setJWTAuthenticationService($jwtAuthService);
 
         $response = $this->createMock(ResponseTypeInterface::class);
@@ -559,7 +552,7 @@ class CustomClientCredentialsGrantTest extends TestCase
         return $repo;
     }
 
-    public function getMockJwtRepository(): \PHPUnit\Framework\MockObject\MockObject
+    public function getMockJwtRepository(): JWTRepository&MockObject
     {
         $repo = $this->createMock(JWTRepository::class);
         // saveJwtHistory now returns bool; the happy-path default is "row
@@ -611,7 +604,7 @@ class CustomClientCredentialsGrantTest extends TestCase
         return $userService;
     }
 
-    private function getMockClientRepository(ClientEntity $clientEntity): \PHPUnit\Framework\MockObject\MockObject
+    private function getMockClientRepository(ClientEntity $clientEntity): ClientRepositoryInterface&MockObject
     {
         $clientRepo = $this->createMock(ClientRepositoryInterface::class);
         $clientRepo->method('getClientEntity')
@@ -674,5 +667,23 @@ class CustomClientCredentialsGrantTest extends TestCase
 
         $token = $builder->getToken($configuration->signer(), $configuration->signingKey());
         return $token->toString(); // The string representation of the object is a JWT string
+    }
+
+    /**
+     * The assertions these tests sign use the current time, so the service gets the system clock.
+     */
+    private function buildJwtAuthService(
+        ClientRepositoryInterface $clientRepository,
+        JWTRepository $jwtRepository,
+        ?ClientInterface $httpClient = null,
+    ): JWTClientAuthenticationService {
+        return new JWTClientAuthenticationService(
+            self::AUDIENCE,
+            $clientRepository,
+            $jwtRepository,
+            ServiceContainer::getClock(),
+            new NullLogger(),
+            $httpClient,
+        );
     }
 }

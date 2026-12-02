@@ -1004,13 +1004,17 @@ class AuthorizationController implements LoggerAwareInterface
 
         // OpenID Connect Response Type
         $this->logger->debug("AuthorizationController->getAuthorizationServer() creating server");
+        if ($this->authBaseFullUrl === '') {
+            throw new \RuntimeException('OAuth2 issuer URL is not configured');
+        }
         $responseType = new OEIdTokenResponse(
-            $this->globalsBag,
+            $this->authBaseFullUrl,
             $this->session,
             $this->getUserRepository(),
             new ClaimExtractor($customClaim),
             new SMARTSessionTokenContextBuilder($this->getServerConfig(), $this->session),
             $this->logger,
+            ServiceContainer::getClock(),
         );
         if (empty($this->grantType)) {
             $this->grantType = 'authorization_code';
@@ -1034,10 +1038,11 @@ class AuthorizationController implements LoggerAwareInterface
             $tokenUrl, // Use token URL as audience
             $this->getClientRepository(),
             new JWTRepository(),
+            ServiceContainer::getClock(),
+            $this->logger,
             null, // HTTP client will be created as needed
             ServiceContainer::getCache(),
         );
-        $jwtAuthService->setLogger($this->logger);
 
         $this->logger->debug("AuthorizationController->getAuthorizationServer() grantType is " . $this->grantType);
         if ($this->grantType === 'authorization_code') {

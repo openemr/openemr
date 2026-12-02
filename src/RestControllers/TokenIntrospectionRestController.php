@@ -178,7 +178,7 @@ class TokenIntrospectionRestController {
             if ($publicKeyLocation === '') {
                 throw new \RuntimeException('OAuth2 public key location is not configured');
             }
-            $this->jsonWebKeyParser = new JsonWebKeyParser($this->getOAuth2KeyConfig()->getEncryptionKey(), $publicKeyLocation);
+            $this->jsonWebKeyParser = new JsonWebKeyParser($this->getOAuth2KeyConfig()->getEncryptionKey(), $publicKeyLocation, ServiceContainer::getClock());
         }
         return $this->jsonWebKeyParser;
     }
@@ -219,10 +219,11 @@ class TokenIntrospectionRestController {
                 $tokenUrl,
                 $this->getClientRepository(),
                 $this->getJWTRepository(),
+                ServiceContainer::getClock(),
+                $this->getSystemLogger(),
                 null,
                 ServiceContainer::getCache(),
             );
-            $service->setLogger($this->getSystemLogger());
             $this->jwtClientAuthenticationService = $service;
         }
         return $this->jwtClientAuthenticationService;
