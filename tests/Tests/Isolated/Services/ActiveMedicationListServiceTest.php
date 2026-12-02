@@ -56,7 +56,7 @@ final class ActiveMedicationListServiceTest extends TestCase
                 ],
             ]
         );
-        $this->assertCount(2, $rows);
+        $this->assertCount(3, $rows);
         $this->assertSame('issue', $rows[0]['source']);
         $this->assertSame('Lisinopril', $rows[0]['title']);
         $this->assertSame('10 mg daily', $rows[0]['dose']);
@@ -64,9 +64,11 @@ final class ActiveMedicationListServiceTest extends TestCase
         $this->assertNull($rows[0]['end']);
         $this->assertSame('BP', $rows[0]['comments']);
         $this->assertSame('prescription', $rows[1]['source']);
-        $this->assertSame('Metformin', $rows[1]['title']);
-        $this->assertSame('500 mg BID', $rows[1]['dose']);
-        $this->assertNull($rows[1]['end']);
+        $this->assertSame('10mg', $rows[1]['dose']);
+        $this->assertSame('prescription', $rows[2]['source']);
+        $this->assertSame('Metformin', $rows[2]['title']);
+        $this->assertSame('500 mg BID', $rows[2]['dose']);
+        $this->assertNull($rows[2]['end']);
     }
 
     /**
@@ -242,10 +244,13 @@ final class ActiveMedicationListServiceTest extends TestCase
                 ['drug' => '  ', 'dosage' => 'skip'],
             ]
         );
-        $this->assertCount(1, $rows);
+        $this->assertCount(2, $rows);
         $this->assertSame('issue', $rows[0]['source']);
         $this->assertSame('aspirin', $rows[0]['title']);
         $this->assertSame('2024-02-01', $rows[0]['start']);
+        $this->assertSame('', $rows[0]['dose']);
+        $this->assertSame('prescription', $rows[1]['source']);
+        $this->assertSame('81 mg', $rows[1]['dose']);
     }
 
     /**
@@ -274,10 +279,12 @@ final class ActiveMedicationListServiceTest extends TestCase
                 ],
             ]
         );
-        $this->assertCount(1, $rows);
-        $this->assertSame('issue', $rows[0]['source']);
+        $this->assertCount(3, $rows);
         $this->assertSame('10 mg daily', $rows[0]['dose']);
         $this->assertSame('2026-03-01', $rows[0]['start']);
+        $this->assertSame('20 mg', $rows[1]['dose']);
+        $this->assertSame('5 mg daily', $rows[2]['dose']);
+        $this->assertSame('2024-01-01', $rows[2]['start']);
     }
 
     /**
@@ -301,10 +308,12 @@ final class ActiveMedicationListServiceTest extends TestCase
                 ],
             ]
         );
-        $this->assertCount(1, $rows);
+        $this->assertCount(2, $rows);
         $this->assertSame('prescription', $rows[0]['source']);
         $this->assertSame('1000 mg', $rows[0]['dose']);
         $this->assertSame('2026-04-01', $rows[0]['start']);
+        $this->assertSame('issue', $rows[1]['source']);
+        $this->assertSame('500 mg daily', $rows[1]['dose']);
     }
 
     /**
@@ -483,19 +492,21 @@ final class ActiveMedicationListServiceTest extends TestCase
             [
                 [
                     'drug' => 'Metformin',
-                    'dosage' => '1000 mg',
+                    'drug_dosage_instructions' => '500 mg daily',
                     'start_date' => '2024-01-01',
                 ],
                 [
                     'drug' => 'Aspirin',
-                    'dosage' => '325 mg',
+                    'drug_dosage_instructions' => '81 mg daily',
                 ],
             ]
         );
         $this->assertCount(2, $rows);
         $this->assertSame('issue', $rows[0]['source']);
-        $this->assertSame('500 mg daily', $rows[0]['dose']);
+        $this->assertSame('Aspirin', $rows[0]['title']);
+        $this->assertSame('81 mg daily', $rows[0]['dose']);
         $this->assertSame('issue', $rows[1]['source']);
-        $this->assertSame('81 mg daily', $rows[1]['dose']);
+        $this->assertSame('Metformin', $rows[1]['title']);
+        $this->assertSame('500 mg daily', $rows[1]['dose']);
     }
 }
