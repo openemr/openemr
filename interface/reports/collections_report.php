@@ -1334,7 +1334,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
                 $primaryIns = is_string($row['ins1']) ? $row['ins1'] : '';
                 $csvLine = [];
                 foreach ($csvColumns->columns() as $csvColumn) {
-                    $csvLine[] = csvEscape(match ($csvColumn) {
+                    $csvValue = match ($csvColumn) {
                         // Due Ins: the plan payment is awaited from, as on screen.
                         CsvColumn::Insurance => $csvColumns->insurance($insname, $primaryIns),
                         CsvColumn::Name => $ptname,
@@ -1356,7 +1356,9 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
                         CsvColumn::Balance => oeFormatMoney($balance),
                         CsvColumn::AgingDays => $row['inactive_days'],
                         CsvColumn::Error => $row['billing_errmsg'],
-                    });
+                    };
+                    // Row values are DB strings or null, and Aging Days is a number.
+                    $csvLine[] = csvEscape(is_scalar($csvValue) ? (string) $csvValue : '');
                 }
                 echo implode(',', $csvLine) . "\n";
             } // end $balance > 0 or $_POST['form_zero_balances']
