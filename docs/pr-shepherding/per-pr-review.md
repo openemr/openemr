@@ -31,6 +31,11 @@ The `+` lets a later re-fetch (for a delta review after the author rebases or
 force-pushes) update the existing `pr-<N>` branch instead of failing as
 non-fast-forward.
 
+If the fetch fails, stop: don't review from whatever `pr-<N>` already holds. The usual
+cause is a `pr-<N>` worktree left from an earlier §6.7 run, since git won't fetch into
+a branch that a worktree has checked out. Remove it first
+(`yes | openemr-cmd worktree remove pr-<N>`), then fetch again.
+
 (`origin` on the primary repo's remotes is the maintainer's fork, not upstream. Use the
 remote that points at `openemr/openemr`.)
 
@@ -315,11 +320,21 @@ applies only when the maintainer has `openemr-cmd worktree` working (see `AGENTS
 "Working in a git worktree"); without it, rely on code reading plus CI and say so in
 the brief.
 
-**Get the maintainer's OK first.** Each stack is a full set of containers and uses real
-CPU, memory and disk on the maintainer's machine. Ask before building any — one ask can
-cover a batch ("OK to build stacks for #A and #B?"), or the maintainer can give standing
-approval. Without an OK, review from code reading plus CI and record "not run locally"
-in the brief.
+**VITAL: never build a stack without the maintainer's explicit agreement.** A stack
+runs the PR's code on the maintainer's own machine, not in CI's credential-free
+sandbox, and the PR controls more of that run than its diff suggests:
+
+- The stack is built from the PR's own `docker/development-easy/docker-compose.yml`,
+  so a PR that edits it decides what host paths the containers mount.
+- `openemr-cmd worktree` bind-mounts the primary repo's `.git` directory read-write
+  into the container (in-container git needs it). Code running there can change
+  `.git/hooks/` or `.git/config`, and the host's next git command would act on that.
+- Each stack is also a full set of containers using real CPU, memory and disk.
+
+So ask every time, and say what will run ("OK to build a stack for #A to run its
+services tests and two mutations?"). One ask can cover a batch, or the maintainer can
+give standing approval; an OK for one batch doesn't carry over to the next. Without an
+OK, review from code reading plus CI and record "not run locally" in the brief.
 
 **When to ask for a stack.** Ask when there is something to run:
 
@@ -335,17 +350,25 @@ Skip it when nothing would be learned by running: docs-only or baseline-only cha
 a small change that reads clearly with no tests to run, or a PR already held on CI,
 conflicts, or an open maintainer ask before the deep review.
 
-**How.**
+**Before building.** Even with an OK, don't build when the diff touches anything that
+shapes the environment rather than the app: `docker/`, `composer.json` or
+`package.json` scripts, PHPUnit or jest config and bootstrap files, or the `openemr-cmd`
+hooks. Review those PRs from code reading plus CI and say so in the brief. Otherwise,
+read every test and script that will run before running it; the deep review has
+usually covered this already.
+
+**How.** Start from the `pr-<N>` branch fetched in §1 (if that fetch failed, stop
+there). Record the primary repo's hooks and config, bring the stack up, and wait for it
+to finish installing before running tests; `--start` returns while OpenEMR is still
+setting up. The HTTPS port is 9300 plus the offset `worktree add` prints.
 
 ```bash
-git fetch upstream +pull/<N>/head:pr-<N> &&
-  openemr-cmd worktree add pr-<N> --start --env easy &&   # no -b: the branch exists
+primary_git=$(git rev-parse --path-format=absolute --git-common-dir)
+find "$primary_git/hooks" "$primary_git/config" -type f -exec sha256sum {} + | sort > /tmp/pr-<N>-git-before.txt
+openemr-cmd worktree add pr-<N> --start --env easy &&   # no -b: the branch exists
+  until curl -sfk https://localhost:<9300+offset>/meta/health/readyz >/dev/null; do sleep 15; done &&
   openemr-cmd worktree exec pr-<N> at                     # or ut / st / jut, filtered to the PR's tests
 ```
-
-- If a `pr-<N>` worktree is left from an earlier review, remove it first
-  (`yes | openemr-cmd worktree remove pr-<N>`); git won't fetch into a branch that a
-  worktree has checked out.
 
 - Run the PR's own tests three times. For DB-backed tests, check afterwards that no
   fixture rows, tokens, or OAuth clients are left behind.
@@ -354,6 +377,9 @@ git fetch upstream +pull/<N>/head:pr-<N> &&
   the host — the same reason as the §6.6 note on host credentials.
 - When done: `yes | openemr-cmd worktree remove pr-<N>`. The local `pr-<N>` branch
   stays, which keeps a later delta review cheap.
+- Then confirm the primary repo's hooks and config are unchanged. Run the same `find`
+  into a second file and `diff` it against the first. Any difference means stop and
+  tell the maintainer before running any other git command.
 
 **What the brief records.** The environment (env, PHP version, database engine and
 version), run counts and results, each mutation and which tests it failed, and any
@@ -599,7 +625,8 @@ history. Minimum prompt fields:
 - **Local verification.** Pass along the maintainer's §6.7 decision for this PR:
   either "approved — build a stack and run <tests / mutations / a specific probe>", or
   "no stack — review from code reading plus CI". A subagent never builds a stack on its
-  own judgment.
+  own judgment, and stops without building if the diff touches the files listed under
+  §6.7 "Before building".
 - **Standing rules re-emphasis.** The agent must not post anything publicly. Brief on
   disk only.
 - **Return-format expectations.** A `<250-word` summary with verdict, 3–5 key findings,
