@@ -24,6 +24,11 @@ use Psr\Log\LoggerInterface;
 class JsonWebKeySet implements Key
 {
     /**
+     * Largest JWKS document, in bytes, that a jwks_uri download may return.
+     */
+    public const MAX_JWKS_BYTES = 262144;
+
+    /**
      * @var string
      */
     private $content;
