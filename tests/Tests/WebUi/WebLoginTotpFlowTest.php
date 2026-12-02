@@ -77,8 +77,11 @@ class WebLoginTotpFlowTest extends TestCase
     {
         $admin = $this->adminHttp;
         if ($admin instanceof Client) {
-            $this->setIpsBlocked($admin, $this->blockedIpIds, false);
-            $this->deleteAdminTotpEnrollment($admin);
+            try {
+                $this->setIpsBlocked($admin, $this->blockedIpIds, false);
+            } finally {
+                $this->deleteAdminTotpEnrollment($admin);
+            }
         }
     }
 
