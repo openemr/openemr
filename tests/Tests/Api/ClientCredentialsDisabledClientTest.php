@@ -86,6 +86,7 @@ class ClientCredentialsDisabledClientTest extends TestCase
         $clientData = json_decode((string) $reg->getBody(), true);
         $this->assertIsArray($clientData);
         $this->assertIsString($clientData['client_id']);
+        $this->assertNotSame('', $clientData['client_id']);
         $this->clientId = $clientData['client_id'];
 
         // Flip is_enabled directly in oauth_clients so the JWT auth

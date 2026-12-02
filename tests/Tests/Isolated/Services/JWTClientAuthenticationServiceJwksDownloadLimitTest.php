@@ -17,6 +17,7 @@ namespace OpenEMR\Tests\Isolated\Services;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\RequestException;
 use GuzzleHttp\Psr7\Request;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\JsonWebKeySet;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\JWTRepository;
@@ -26,6 +27,7 @@ use PHPUnit\Framework\Attributes\Large;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\ResponseInterface;
+use Psr\Log\NullLogger;
 use Symfony\Component\Process\Process;
 
 #[Large]
@@ -186,6 +188,8 @@ final class JWTClientAuthenticationServiceJwksDownloadLimitTest extends TestCase
             'https://openemr.test/oauth2/default/token',
             $this->createStub(ClientRepository::class),
             new JWTRepository(),
+            ServiceContainer::getClock(),
+            new NullLogger(),
         ) extends JWTClientAuthenticationService {
             /**
              * @param array{reason: string|null, host: string, port: int, scheme: string, ips: list<string>} $pin
@@ -222,6 +226,8 @@ final class JWTClientAuthenticationServiceJwksDownloadLimitTest extends TestCase
             'https://openemr.test/oauth2/default/token',
             $this->createStub(ClientRepository::class),
             new JWTRepository(),
+            ServiceContainer::getClock(),
+            new NullLogger(),
         ))->getHttpClient();
         self::assertInstanceOf(Client::class, $client);
         return $client->request('GET', 'http://127.0.0.1:' . self::$port . $path, ['curl' => []]);

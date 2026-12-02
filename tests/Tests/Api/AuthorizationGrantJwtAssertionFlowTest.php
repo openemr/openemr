@@ -47,10 +47,13 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
     private const REDIRECT_URI = 'https://client.example/cb';
     private const STATE = 'jwtflow-state-abc';
     private const NONCE = 'jwtflow-nonce-xyz';
+    /** The kid of the first key in tests/Tests/data/Unit/Common/Auth/Grant/jwk-public-valid.json. */
+    private const FIXTURE_KID = '5c17409c-87f0-4713-814f-c864bfe876bc';
 
     private string $baseUrl;
     private ?string $originalSiteAddrOath = null;
     private bool $siteAddrOathWasInserted = false;
+    /** @var non-empty-string|null */
     private ?string $clientId = null;
 
     protected function setUp(): void
@@ -151,7 +154,8 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
             $privateKey,
             $publicKey,
             $this->baseUrl . '/oauth2/default/token',
-            (string) $this->clientId,
+            $this->registeredClientId(),
+            self::FIXTURE_KID,
         );
         $tokenResp = $http->post($this->baseUrl . '/oauth2/default/token', [
             'form_params' => [
@@ -207,7 +211,8 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
             $privateKey,
             $publicKey,
             $this->baseUrl . '/oauth2/default/token',
-            (string) $this->clientId,
+            $this->registeredClientId(),
+            self::FIXTURE_KID,
         );
         // Replace the signature segment with a valid-base64url string of
         // the same length. 'A' decodes to six zero bits, so the segment
@@ -264,7 +269,8 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
             $privateKey,
             $publicKey,
             $this->baseUrl . '/oauth2/default/token',
-            (string) $this->clientId,
+            $this->registeredClientId(),
+            self::FIXTURE_KID,
         );
         $codeResp = $http->post($this->baseUrl . '/oauth2/default/token', [
             'form_params' => [
@@ -291,7 +297,8 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
             $privateKey,
             $publicKey,
             $this->baseUrl . '/oauth2/default/token',
-            (string) $this->clientId,
+            $this->registeredClientId(),
+            self::FIXTURE_KID,
         );
         $parts = explode('.', $refreshAssertion);
         $parts[2] = str_repeat('A', strlen($parts[2]));
@@ -350,7 +357,8 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
             $privateKey,
             $publicKey,
             $this->baseUrl . '/oauth2/default/token',
-            (string) $this->clientId,
+            $this->registeredClientId(),
+            self::FIXTURE_KID,
         );
         $codeResp = $http->post($this->baseUrl . '/oauth2/default/token', [
             'form_params' => [
@@ -377,7 +385,8 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
             $privateKey,
             $publicKey,
             $this->baseUrl . '/oauth2/default/token',
-            (string) $this->clientId,
+            $this->registeredClientId(),
+            self::FIXTURE_KID,
         );
         $refreshResp = $http->post($this->baseUrl . '/oauth2/default/token', [
             'form_params' => [
@@ -416,7 +425,8 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
             $privateKey,
             $publicKey,
             $this->baseUrl . '/oauth2/default/token',
-            (string) $this->clientId,
+            $this->registeredClientId(),
+            self::FIXTURE_KID,
         );
         $refreshResp2 = $http->post($this->baseUrl . '/oauth2/default/token', [
             'form_params' => [
@@ -477,6 +487,7 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
         $this->assertIsArray($clientData);
         $this->assertArrayHasKey('client_id', $clientData);
         $this->assertIsString($clientData['client_id']);
+        $this->assertNotSame('', $clientData['client_id']);
         $this->clientId = $clientData['client_id'];
 
         // /authorize → login → consent → code, identical to the
@@ -607,5 +618,14 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
         }
 
         return [$csrf, $action];
+    }
+
+    /**
+     * @return non-empty-string
+     */
+    private function registeredClientId(): string
+    {
+        $this->assertNotNull($this->clientId, 'registerJwtClientAndObtainCode() must run first');
+        return $this->clientId;
     }
 }

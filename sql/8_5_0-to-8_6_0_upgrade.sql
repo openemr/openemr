@@ -714,3 +714,52 @@ CREATE TABLE `form_observation_sequence` (
 #IfTable form_observation_sequence
 INSERT INTO `form_observation_sequence` (`id`) SELECT `seed`.`id` FROM (SELECT GREATEST(COALESCE(MAX(`id`), 0), COALESCE(MAX(`form_id`), 0)) AS `id` FROM `form_observation`) AS `seed` WHERE NOT EXISTS (SELECT 1 FROM `form_observation_sequence`);
 #EndIf
+
+-- v_database 590: make jwt_grant_history.jti unique per client so two
+-- concurrent presentations of the same JWT cannot both be accepted, and
+-- widen it so long JTIs are stored whole instead of truncated into
+-- collisions. Scoping uniqueness to client_id keeps one client's JTIs from
+-- colliding with another's, or with OIDC ID-token replay keys, which are
+-- recorded under the issuer URL. Widen client_id to hold an issuer URL.
+-- Remove duplicate rows first, keeping one row per client and jti: the one
+-- whose replay record lasts longest. A NULL jti_exp never expires, so it wins;
+-- otherwise the latest jti_exp wins, and the newest id breaks a tie. Keeping
+-- a row that expires sooner would let the purge drop it while a deleted
+-- duplicate's token is still valid.
+-- Match jti by exact bytes, as the new key does: a case-insensitive match
+-- would delete the record of a jti the key treats as distinct.
+#IfMissingColumn jwt_grant_history jti_sha256
+DELETE old FROM jwt_grant_history old
+    INNER JOIN jwt_grant_history keep
+        ON old.client_id = keep.client_id AND old.jti = keep.jti
+        AND CAST(old.jti AS BINARY) = CAST(keep.jti AS BINARY)
+        AND (
+            (keep.jti_exp IS NULL AND old.jti_exp IS NOT NULL)
+            OR keep.jti_exp > old.jti_exp
+            OR (keep.jti_exp <=> old.jti_exp AND old.id < keep.id)
+        );
+#EndIf
+
+#IfIndex jwt_grant_history jti
+ALTER TABLE `jwt_grant_history` DROP INDEX `jti`;
+#EndIf
+
+#IfMissingColumn jwt_grant_history jti_sha256
+ALTER TABLE `jwt_grant_history`
+    MODIFY `jti` VARCHAR(512) NOT NULL COMMENT 'JWT id, unique per client',
+    ADD COLUMN `jti_sha256` BINARY(32) GENERATED ALWAYS AS (UNHEX(SHA2(`jti`, 256))) STORED COMMENT 'SHA-256 of jti, so the unique key covers the full value' AFTER `jti`,
+    MODIFY `client_id` VARCHAR(255) NOT NULL COMMENT 'oauth_clients.client_id, or the issuer URL for an OIDC ID token',
+    ADD UNIQUE KEY `uq_client_jti_hash` (`client_id`, `jti_sha256`);
+#EndIf
+
+-- The index lets the purge find expired rows without scanning the table.
+#IfNotIndex jwt_grant_history jti_exp
+CREATE INDEX `jti_exp` ON `jwt_grant_history` (`jti_exp`);
+#EndIf
+
+-- Purge jwt_grant_history rows an hour after their jti_exp, so replay records
+-- do not accumulate forever.
+#IfNotRow background_services name JWT_Grant_History_Purge
+INSERT INTO `background_services` (`name`, `title`, `active`, `running`, `next_run`, `execute_interval`, `function`, `require_once`, `sort_order`) VALUES
+('JWT_Grant_History_Purge', 'Purge Expired JWT Replay Records', 1, 0, '2021-01-18 11:25:10', 60, 'OpenEMR\\Common\\Auth\\OpenIDConnect\\Repositories\\JWTRepository::runBackgroundService', NULL, 100);
+#EndIf

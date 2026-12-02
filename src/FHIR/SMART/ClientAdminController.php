@@ -967,7 +967,11 @@ class ClientAdminController
     {
         $keyConfig = new OAuth2KeyConfig();
         $keyConfig->configKeyPairs();
-        $webKeyParser = new JsonWebKeyParser($keyConfig->getEncryptionKey(), $keyConfig->getPublicKeyLocation());
+        $publicKeyLocation = $keyConfig->getPublicKeyLocation();
+        if ($publicKeyLocation === '') {
+            throw new OAuth2KeyException('OAuth2 public key location is not configured');
+        }
+        $webKeyParser = new JsonWebKeyParser($keyConfig->getEncryptionKey(), $publicKeyLocation, ServiceContainer::getClock());
 
         $tokenType = $webKeyParser->getTokenHintFromToken($rawToken);
         if ($tokenType === 'refresh_token') {

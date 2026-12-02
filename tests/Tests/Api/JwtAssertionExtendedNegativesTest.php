@@ -234,6 +234,7 @@ class JwtAssertionExtendedNegativesTest extends TestCase
         );
     }
 
+    /** @return non-empty-string */
     private function registerJwtClient(Client $http): string
     {
         $keyLocation = __DIR__ . '/../data/Unit/Common/Auth/Grant/';
@@ -255,6 +256,7 @@ class JwtAssertionExtendedNegativesTest extends TestCase
         $data = json_decode((string) $reg->getBody(), true);
         $this->assertIsArray($data);
         $this->assertIsString($data['client_id']);
+        $this->assertNotSame('', $data['client_id']);
         return $data['client_id'];
     }
 

@@ -29,6 +29,9 @@ use PHPUnit\Framework\TestCase;
 
 class ClientGrantTypeEnforcementTest extends TestCase
 {
+    /** The kid of the first key in tests/Tests/data/Unit/Common/Auth/Grant/jwk-public-valid.json. */
+    private const FIXTURE_KID = '5c17409c-87f0-4713-814f-c864bfe876bc';
+
     private string $baseUrl;
     /** @var list<string> */
     private array $clientIds = [];
@@ -191,6 +194,7 @@ class ClientGrantTypeEnforcementTest extends TestCase
             'jwks' => $this->testJwks(),
         ]);
         $this->assertSame(201, $registration['status'], 'Body: ' . json_encode($registration['body']));
+        $this->assertNotSame('', $registration['client_id']);
         QueryUtils::sqlStatementThrowException(
             'UPDATE `oauth_clients` SET `is_enabled` = 1 WHERE `client_id` = ?',
             [$registration['client_id']]
@@ -202,6 +206,7 @@ class ClientGrantTypeEnforcementTest extends TestCase
             InMemory::file($keyLocation . 'openemr-rsa384-public.pem'),
             $this->baseUrl . '/oauth2/default/token',
             $registration['client_id'],
+            self::FIXTURE_KID,
         );
         $response = $http->post($this->baseUrl . '/oauth2/default/token', [
             'form_params' => [
