@@ -366,9 +366,13 @@ setting up. The HTTPS port is 9300 plus the offset `worktree add` prints.
 primary_git=$(git rev-parse --path-format=absolute --git-common-dir)
 find "$primary_git/hooks" "$primary_git/config" -type f -exec sha256sum {} + | sort > /tmp/pr-<N>-git-before.txt
 openemr-cmd worktree add pr-<N> --start --env easy &&   # no -b: the branch exists
-  until curl -sfk https://localhost:<9300+offset>/meta/health/readyz >/dev/null; do sleep 15; done &&
+  timeout 900 sh -c 'until curl -sfk https://localhost:<9300+offset>/meta/health/readyz >/dev/null; do sleep 15; done' &&
   openemr-cmd worktree exec pr-<N> at                     # or ut / st / jut, filtered to the PR's tests
 ```
+
+If the wait times out (15 minutes; a first `easy` install takes several), check the
+openemr container's logs, remove the worktree, and record "not run locally: stack
+didn't come up" in the brief.
 
 - Run the PR's own tests three times. For DB-backed tests, check afterwards that no
   fixture rows, tokens, or OAuth clients are left behind.
