@@ -69,6 +69,24 @@ body {
   z-index: 10;
 }
 
+/*
+ * Keep everything in the bar no taller than the 24px menu labels, so the
+ * labels fill the bar and the hover underline sits on the bottom line.
+ */
+#mainBox > nav > .navbar-brand {
+  line-height: 1;
+  padding-bottom: 0;
+  padding-top: 0;
+}
+
+#mainBox > nav #anySearchBox,
+#mainBox > nav #search_globals {
+  font-size: inherit;
+  height: auto;
+  line-height: 1rem;
+  padding: 0.125rem 0.375rem;
+}
+
 #mainBox > div {
   flex: 0 1 auto;
   margin: 0;
@@ -432,6 +450,14 @@ body {
 
 #username {
   cursor: pointer;
+  padding-bottom: 1px;
+  padding-top: 1px;
+}
+
+// The user icon is a Font Awesome stack (2em square); 22px plus padding
+// keeps it at the 24px label height.
+#username .fa-stack {
+  font-size: 0.6875rem;
 }
 
 .userSection {
