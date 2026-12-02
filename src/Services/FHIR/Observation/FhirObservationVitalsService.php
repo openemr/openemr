@@ -45,7 +45,9 @@ use OpenEMR\Services\Search\DateSearchField;
 use OpenEMR\Services\Search\FhirSearchParameterDefinition;
 use OpenEMR\Services\Search\SearchFieldException;
 use OpenEMR\Services\Search\SearchFieldType;
+use OpenEMR\Services\Search\SearchModifier;
 use OpenEMR\Services\Search\ServiceField;
+use OpenEMR\Services\Search\StringSearchField;
 use OpenEMR\Services\Search\TokenSearchField;
 use OpenEMR\Services\VitalsCalculatedService;
 use OpenEMR\Services\VitalsService;
@@ -442,7 +444,11 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
 
             // convert vital sign records from 1:many
 
-            $result = $this->service->search($openEMRSearchParameters);
+            // A deleted Vitals form (deleted by hand, or taken back with the questionnaire it was
+            // recorded from) is no longer a current observation, as the Vitals screens treat it.
+            $vitalsSearch = $openEMRSearchParameters;
+            $vitalsSearch['deleted'] = new StringSearchField('deleted', 0, SearchModifier::EXACT);
+            $result = $this->service->search($vitalsSearch);
             if (!$result->isValid()) {
                 return $result;
             }
