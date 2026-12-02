@@ -51,19 +51,23 @@ $isBilling = $request->query->has('isBilling');
 if ($isBilling) {
     // The billing report opens this for any claim's patient and encounter.
     // Switching to another patient or encounter needs a CSRF token in the link.
-    $pid = $request->query->getInt('pid');
-    $encounter = $request->query->getInt('enc');
-    PatientSessionUtil::requireCsrfForLinkSwitch($request, $pid, $encounter);
+    $billPid = $request->query->getInt('pid');
+    $billEncounter = $request->query->getInt('enc');
+    PatientSessionUtil::requireCsrfForLinkSwitch($request, $billPid, $billEncounter);
 
-    SessionUtil::setSession('billpid', $pid);
-    if ($pid !== PatientSessionUtil::getPid()) {
-        setpid($pid);
+    // setpid() clears the global $encounter when the patient changes, so the
+    // link's encounter is kept in its own variable until the switch is done.
+    SessionUtil::setSession('billpid', $billPid);
+    if ($billPid !== PatientSessionUtil::getPid()) {
+        setpid($billPid);
     }
 
-    SessionUtil::setSession('billencounter', $encounter);
-    if ($encounter !== EncounterSessionUtil::getEncounter()) {
-        setencounter($encounter);
+    SessionUtil::setSession('billencounter', $billEncounter);
+    if ($billEncounter !== EncounterSessionUtil::getEncounter()) {
+        setencounter($billEncounter);
     }
+    $pid = $billPid;
+    $encounter = $billEncounter;
 } elseif ($session->has('billencounter')) {
     SessionUtil::unsetSession(['billpid', 'billencounter']);
 }
