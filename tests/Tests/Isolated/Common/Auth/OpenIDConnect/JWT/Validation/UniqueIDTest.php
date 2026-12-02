@@ -87,6 +87,23 @@ final class UniqueIDTest extends TestCase
         $constraint->assert($token);
     }
 
+    public function testAssertRejectsJtiLongerThanTheStoredColumn(): void
+    {
+        // A longer jti would be truncated on insert, so two jtis sharing
+        // their first 512 bytes would collide as a false replay.
+        $now = new DateTimeImmutable('2026-05-05T10:00:00+00:00');
+        $token = $this->buildToken(str_repeat('a', JWTRepository::MAX_JTI_LENGTH + 1), $now->modify('+1 hour'), 'client-1');
+
+        $repo = $this->createMock(JWTRepository::class);
+        $repo->expects($this->never())->method('getClientJwtGrantHistory');
+
+        $constraint = new UniqueID($repo, new FrozenClock($now), 'client-1');
+
+        $this->expectException(ConstraintViolation::class);
+        $this->expectExceptionMessage('jti claim is longer than 512 bytes');
+        $constraint->assert($token);
+    }
+
     /**
      * Construct a Lcobucci Plain token with hand-built claim DataSets. We
      * skip the Configuration/Builder pipeline because UniqueID only reads

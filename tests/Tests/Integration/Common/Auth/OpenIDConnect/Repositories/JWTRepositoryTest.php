@@ -194,17 +194,30 @@ final class JWTRepositoryTest extends TestCase
         self::assertCount(1, $this->repository->getClientJwtGrantHistory('jwt-repo-test-client-a', $jti, time()));
     }
 
-    public function testPurgeExpiredDropsPastRowsAndKeepsFutureRows(): void
+    public function testPurgeExpiredDropsOnlyRowsPastTheGracePeriod(): void
     {
         $futureJti = 'jwt-repo-test-purge-keep-' . bin2hex(random_bytes(4));
+        $graceJti = 'jwt-repo-test-purge-grace-' . bin2hex(random_bytes(4));
         $pastJti = 'jwt-repo-test-purge-drop-' . bin2hex(random_bytes(4));
         $this->repository->saveJwtHistory($futureJti, 'jwt-repo-test-purge', time() + 3600);
-        $this->repository->saveJwtHistory($pastJti, 'jwt-repo-test-purge', time() - 3600);
+        // Expired a minute ago: a validator's clock leeway may still accept
+        // the token, so its replay record must survive the purge.
+        $this->repository->saveJwtHistory($graceJti, 'jwt-repo-test-purge', time() - 60);
+        $this->repository->saveJwtHistory($pastJti, 'jwt-repo-test-purge', time() - JWTRepository::PURGE_GRACE_SECONDS - 60);
 
         $this->repository->purgeExpired();
 
         self::assertCount(1, $this->repository->getClientJwtGrantHistory('jwt-repo-test-purge', $futureJti));
+        self::assertCount(1, $this->repository->getClientJwtGrantHistory('jwt-repo-test-purge', $graceJti));
         self::assertSame([], $this->repository->getClientJwtGrantHistory('jwt-repo-test-purge', $pastJti));
+    }
+
+    public function testSaveJwtHistoryRefusesJtiLongerThanTheColumn(): void
+    {
+        self::assertFalse(
+            $this->repository->saveJwtHistory(str_repeat('x', JWTRepository::MAX_JTI_LENGTH + 1), 'jwt-repo-test-too-long', time() + 3600),
+        );
+        self::assertSame([], QueryUtils::fetchRecords('SELECT id FROM jwt_grant_history WHERE client_id = ?', ['jwt-repo-test-too-long']));
     }
 
     /**

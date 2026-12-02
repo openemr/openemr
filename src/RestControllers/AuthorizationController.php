@@ -1035,6 +1035,7 @@ class AuthorizationController implements LoggerAwareInterface
             $this->getClientRepository(),
             new JWTRepository(),
             null, // HTTP client will be created as needed
+            ServiceContainer::getCache(),
         );
         $jwtAuthService->setLogger($this->logger);
 

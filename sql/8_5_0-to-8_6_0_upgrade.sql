@@ -686,10 +686,13 @@ ALTER TABLE `form_encounter` ADD COLUMN `provider_taxonomy` VARCHAR(30) DEFAULT 
 -- colliding with another's, or with OIDC ID-token replay keys, which are
 -- recorded under the issuer URL. Widen client_id to hold an issuer URL.
 -- Remove duplicate rows first, keeping the newest row per client and jti.
+-- Match jti by exact bytes, as the new key does: a case-insensitive match
+-- would delete the record of a jti the key treats as distinct.
 #IfMissingColumn jwt_grant_history jti_sha256
 DELETE old FROM jwt_grant_history old
     INNER JOIN jwt_grant_history newer
-        ON old.client_id = newer.client_id AND old.jti = newer.jti AND old.id < newer.id;
+        ON old.client_id = newer.client_id AND old.jti = newer.jti
+        AND CAST(old.jti AS BINARY) = CAST(newer.jti AS BINARY) AND old.id < newer.id;
 #EndIf
 
 #IfIndex jwt_grant_history jti

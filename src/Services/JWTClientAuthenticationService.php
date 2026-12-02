@@ -48,6 +48,7 @@ use OpenEMR\Common\Logging\EventAuditLogger;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
+use Psr\SimpleCache\CacheInterface;
 
 // AI Generated - Start
 class JWTClientAuthenticationService
@@ -95,6 +96,11 @@ class JWTClientAuthenticationService
          * The http client that retrieves JWK URIs
          */
         private ?ClientInterface $httpClient = null,
+        /**
+         * Caches fetched JWKS documents across requests. Without it, every
+         * client assertion from a client with a jwks_uri refetches its keys.
+         */
+        private readonly ?CacheInterface $jwksCache = null,
     ) {
         $this->logger = ServiceContainer::getLogger();
     }
@@ -361,6 +367,7 @@ class JWTClientAuthenticationService
                 $jwksClient,
                 $client->getJwksUri(),
                 $client->getJwks(),
+                cache: $this->jwksCache,
             );
 
             // Parse the JWT before constructing constraints. We need the

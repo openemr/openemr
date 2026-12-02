@@ -322,14 +322,14 @@ final class TokenIntrospectionRestControllerTest extends TestCase
         //
         // Public client (is_confidential=0) so the secret check skips
         // and the disabled-client gate is the one in scope here. The
-        // request still ends up active:false because downstream flow
-        // (JsonWebKeyParser) isn't wired in this test, but the
-        // assertion below proves the disabled-client gate did not
-        // fire — a pre-fix run would have logged "Client failed
-        // security" before the downstream throw.
+        // parser mock must be reached exactly once: that proves the
+        // request got past the gate. It then throws, so the response
+        // is still active:false, but a pre-fix run would have logged
+        // "Client failed security" and never called the parser.
         $request = $this->buildRequest([
             'token' => self::TEST_TOKEN,
             'client_id' => self::TEST_CLIENT_ID,
+            'token_type_hint' => 'access_token',
         ]);
         $logger = new RecordingLogger();
         $controller = $this->buildController(logger: $logger);
@@ -339,9 +339,17 @@ final class TokenIntrospectionRestControllerTest extends TestCase
             'is_confidential' => 0,
             'client_secret' => null,
         ]));
+        $parser = $this->createMock(JsonWebKeyParser::class);
+        $parser->expects($this->once())
+            ->method('parseAccessToken')
+            ->with(self::TEST_TOKEN)
+            ->willThrowException(new \RuntimeException('reached the token parser'));
+        $controller->setJsonWebKeyParser($parser);
 
-        $controller->postAction($request);
+        $response = $controller->postAction($request);
 
+        self::assertActiveFalse($response);
+        self::assertLogContains($logger, 'reached the token parser');
         foreach ($logger->records as $record) {
             self::assertStringNotContainsString(
                 'Client failed security',

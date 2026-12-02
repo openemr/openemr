@@ -16,6 +16,22 @@ use OpenEMR\Common\Database\QueryUtils;
 class JWTRepository
 {
     /**
+     * Longest jti jwt_grant_history stores (its column is VARCHAR(512)).
+     * Longer values must be refused, not stored: MySQL outside strict mode
+     * truncates them, and two jtis sharing their first 512 characters would
+     * then collide as a false replay.
+     */
+    public const MAX_JTI_LENGTH = 512;
+
+    /**
+     * How long a replay record outlives its jti_exp before purgeExpired()
+     * may delete it. Validators accept a token for a short clock-drift
+     * leeway after exp, and the record must still exist then or the token
+     * could be replayed; this is far longer than any leeway in use.
+     */
+    public const PURGE_GRACE_SECONDS = 3600;
+
+    /**
      * Retrieves one client's jwt grant history for a jti. If the expiration is null it returns all of that
      * client's records for the jti. If an expiration is provided it returns only records that have not expired
      * by then.
@@ -77,20 +93,25 @@ class JWTRepository
      */
     public function saveJwtHistory($jti, $client_id, $expiration): bool
     {
+        if (!is_string($jti) || strlen($jti) > self::MAX_JTI_LENGTH) {
+            // Fail closed: the caller rejects the token as it would a replay.
+            return false;
+        }
         $sql = 'INSERT IGNORE INTO jwt_grant_history (jti, client_id, `jti_exp`, `creation_date`) VALUES(?, ?, FROM_UNIXTIME(?), NOW())';
         QueryUtils::sqlStatementThrowException($sql, [$jti, $client_id, $expiration], true);
         return QueryUtils::affectedRows() === 1;
     }
 
     /**
-     * Remove rows whose jti_exp is in the past. Intended to be called
-     * periodically (cron or on-demand) to keep the table from growing
-     * unbounded as users authenticate over time.
+     * Remove rows whose jti_exp passed more than PURGE_GRACE_SECONDS ago.
+     * Intended to be called periodically (cron or on-demand) to keep the
+     * table from growing unbounded as users authenticate over time.
      */
     public function purgeExpired(): void
     {
         QueryUtils::sqlStatementThrowException(
-            'DELETE FROM jwt_grant_history WHERE jti_exp IS NOT NULL AND jti_exp < NOW()'
+            'DELETE FROM jwt_grant_history WHERE jti_exp IS NOT NULL AND jti_exp < NOW() - INTERVAL ? SECOND',
+            [self::PURGE_GRACE_SECONDS],
         );
     }
 }

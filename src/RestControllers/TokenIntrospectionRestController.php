@@ -220,6 +220,7 @@ class TokenIntrospectionRestController {
                 $this->getClientRepository(),
                 $this->getJWTRepository(),
                 null,
+                ServiceContainer::getCache(),
             );
             $service->setLogger($this->getSystemLogger());
             $this->jwtClientAuthenticationService = $service;

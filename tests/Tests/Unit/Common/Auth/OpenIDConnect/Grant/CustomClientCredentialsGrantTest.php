@@ -14,6 +14,7 @@ namespace OpenEMR\Tests\Unit\Common\Auth\OpenIDConnect\Grant;
 use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
 use Lcobucci\JWT\Configuration;
 use Lcobucci\JWT\Signer\Key\InMemory;
@@ -456,8 +457,11 @@ class CustomClientCredentialsGrantTest extends TestCase
 
         $clientEntity->setJwksUri($unsafeJwksUri);
 
-        $mockHttp = new MockHandler([]); // no responses queued — should never be called
-        $httpClient = new Client(['handler' => HandlerStack::create($mockHttp)]);
+        // Record every request the client sends; none should be.
+        $outboundRequests = [];
+        $handlerStack = HandlerStack::create(new MockHandler([]));
+        $handlerStack->push(Middleware::history($outboundRequests));
+        $httpClient = new Client(['handler' => $handlerStack]);
 
         // Concrete intersection so the variable simultaneously satisfies the
         // interface-typed setter on AbstractGrant and the PHPDoc-typed
@@ -497,13 +501,16 @@ class CustomClientCredentialsGrantTest extends TestCase
 
         /** @var ServerRequestInterface&MockObject $serverRequest */
         $serverRequest = $this->getMockServerRequestForJWT($jwt);
-        $grant->respondToAccessTokenRequest(
-            $serverRequest,
-            $response,
-            new \DateInterval('PT300S'),
-        );
-
-        $this->assertCount(0, $mockHttp, 'No HTTP request should have been issued');
+        try {
+            $grant->respondToAccessTokenRequest(
+                $serverRequest,
+                $response,
+                new \DateInterval('PT300S'),
+            );
+        } finally {
+            // The expected exception skips anything after the call, so check here.
+            $this->assertSame([], $outboundRequests, 'No HTTP request should have been issued');
+        }
     }
 
     /**
