@@ -172,12 +172,30 @@ final class ZendModulePermissionTest extends TestCase
         $this->assertSame(403, $response->getStatusCode(), (string)$response->getBody());
     }
 
+    /**
+     * One page of each module that renders without a form or a saved record, with something only
+     * that page shows. The report and PDF pages are behind the same module-wide checks.
+     *
+     * @return array<string, array{string, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function administratorPageProvider(): array
+    {
+        return [
+            'immunization search' => ['/immunization/index', '<title>Immunization</title>'],
+            'prescription HTML template' => ['/prescription-html-template/default?id=1', '.p-label{'],
+            'module manager' => ['/Installer/index', '<title>Manage Modules</title>'],
+        ];
+    }
+
     #[Test]
-    #[DataProvider('pageProvider')]
-    public function anAdministratorIsNot(string $path): void
+    #[DataProvider('administratorPageProvider')]
+    public function anAdministratorReachesThePage(string $path, string $marker): void
     {
         $response = self::signIn($this->baseUrl, 'admin', 'pass')[0]->get($this->baseUrl . self::MODULES . $path);
 
-        $this->assertNotSame(403, $response->getStatusCode(), (string)$response->getBody());
+        $this->assertSame(200, $response->getStatusCode(), (string)$response->getBody());
+        $this->assertStringContainsString($marker, (string)$response->getBody());
     }
 }
