@@ -283,6 +283,12 @@ function flowBoardMarkChanges(root, previous) {
     // Saves still waiting for an answer, by eid and kind ("768 room").
     var pendingSaves = {};
 
+    // The row data the board's filters read (refineMe() in patient_tracker.php), by kind.
+    var ROW_FILTER_DATA = { status: 'apptstatus', category: 'apptcat', provider: 'provider' };
+
+    // A redraw started after a save: if it fails, its message says the save was made.
+    var redrawAfterSave = false;
+
     // The badges on the board now for an appointment's status, room, visit type or provider.
     // A redraw while a save is pending replaces the badge it started from.
     function badgesFor(eid, kind) {
@@ -313,23 +319,29 @@ function flowBoardMarkChanges(root, previous) {
                     throw new Error('Flow Board change failed: ' + response.status);
                 }
                 delete pendingSaves[key];
-                // The badge shows what was saved even if the redraw below fails.
+                // The badge, and the row's value the filters read, show what was saved even if
+                // the redraw below fails.
                 badgesFor(eid, kind).forEach(function (shown) {
                     shown.setAttribute('data-flb-value', value);
                     shown.textContent = value === '' ? '\u2013' : title;
                     shown.disabled = false;
+                    var row = shown.closest('tr');
+                    if (row && ROW_FILTER_DATA[kind]) {
+                        row.setAttribute('data-' + ROW_FILTER_DATA[kind], value);
+                        // jQuery's .data() keeps its own copy once read.
+                        if (window.jQuery) {
+                            window.jQuery(row).data(ROW_FILTER_DATA[kind], value);
+                        }
+                    }
                 });
                 if (typeof window.refreshMe !== 'function') {
                     return;
                 }
                 // As the board's timer does: the new table replaces the old in place,
-                // with no blank table and loading spinner.
-                var redraw = window.refreshMe(true);
-                if (redraw && typeof redraw.fail === 'function') {
-                    redraw.fail(function () {
-                        toast(settings.text.redrawFailed);
-                    });
-                }
+                // with no blank table and loading spinner. A failure is reported by
+                // flowBoardLoadFailed(), once.
+                redrawAfterSave = true;
+                window.refreshMe(true);
             })
             .catch(function () {
                 delete pendingSaves[key];
@@ -596,8 +608,15 @@ function flowBoardMarkChanges(root, previous) {
             return;
         }
         var settings = config();
-        menu.value = flowBoardMatchRange(settings.today, keys.from, keys.to, settings.firstDayOfWeek);
+        menu.value = flowBoardMatchRange(today(), keys.from, keys.to, settings.firstDayOfWeek);
         showSelected(menu);
+    }
+
+    // The server's date: from the newest table (table_head.html.twig), else from when the page
+    // loaded. A board left open overnight gets the new date with its next redraw.
+    function today() {
+        var head = document.querySelector('[data-flb-today]');
+        return head ? head.getAttribute('data-flb-today') : config().today;
     }
 
     // The dates the board shows, so a change event that changed nothing doesn't reload it.
@@ -607,9 +626,12 @@ function flowBoardMarkChanges(root, previous) {
     // A reload the user asked for (new dates or filters, Refresh, Retry) shows a new set of
     // rows, so none of them flash as changed.
     function reload(delay) {
-        shownRows = null;
         window.clearTimeout(reloadTimer);
         reloadTimer = window.setTimeout(function () {
+            // Here, when the new load is sent, and not before the delay: a timer redraw of the
+            // old view answered meanwhile would become the baseline for the new one. Once the
+            // new load is sent, the board draws no older answer.
+            shownRows = null;
             var keys = dateKeys();
             if (keys) {
                 loadedDates = keys.from + keys.to;
@@ -739,25 +761,31 @@ function flowBoardMarkChanges(root, previous) {
     }
 
     // A choice of where a patient opens is saved at once, as two user settings
-    // (library/ajax/user_settings.php): one for a new tab, one for a new window.
+    // (library/ajax/user_settings.php): one for a new tab, one for a new window. They are saved
+    // one after the other, the one being turned off first, so a failure part way leaves at
+    // most one on, never both.
     function saveOpenPatient(value) {
         var settings = config();
         if (window.top && typeof window.top.restoreSession === 'function') {
             window.top.restoreSession();
         }
-        var saves = ['newTab', 'newWindow'].map(function (choice) {
-            var body = new URLSearchParams();
-            body.set('csrf_token_form', settings.csrfToken);
-            body.set('target', settings.openPatientSettings[choice]);
-            body.set('setting', value === choice ? 'checked' : ' ');
-            return fetch(settings.settingsUrl, { method: 'POST', body: body, credentials: 'same-origin' })
-                .then(function (response) {
-                    if (!response.ok) {
-                        throw new Error('Flow Board setting not saved: ' + response.status);
-                    }
-                });
+        var choices = ['newTab', 'newWindow'].sort(function (a, b) {
+            return (a === value) - (b === value);
         });
-        return Promise.all(saves).catch(function () {
+        return choices.reduce(function (previous, choice) {
+            return previous.then(function () {
+                var body = new URLSearchParams();
+                body.set('csrf_token_form', settings.csrfToken);
+                body.set('target', settings.openPatientSettings[choice]);
+                body.set('setting', value === choice ? 'checked' : ' ');
+                return fetch(settings.settingsUrl, { method: 'POST', body: body, credentials: 'same-origin' })
+                    .then(function (response) {
+                        if (!response.ok) {
+                            throw new Error('Flow Board setting not saved: ' + response.status);
+                        }
+                    });
+            });
+        }, Promise.resolve()).catch(function () {
             toast(settings.text.failed);
         });
     }
@@ -842,7 +870,7 @@ function flowBoardMarkChanges(root, previous) {
         } else if (target.id === 'flb_date_range') {
             var keys = dateKeys();
             var settings = config();
-            var range = keys && flowBoardDateRange(target.value, settings.today, keys.from, keys.to, settings.firstDayOfWeek);
+            var range = keys && flowBoardDateRange(target.value, today(), keys.from, keys.to, settings.firstDayOfWeek);
             if (range) {
                 setDates(range);
             }
@@ -877,10 +905,13 @@ function flowBoardMarkChanges(root, previous) {
         }
     });
 
-    // Called by the board's refreshMe() when the newest load fails.
+    // Called by the board's refreshMe() when the newest load fails. After a save, the message
+    // says the save was made.
     window.flowBoardLoadFailed = function () {
         var text = config().text;
-        toast(text.loadFailed, text.retry, function () {
+        var message = redrawAfterSave ? text.redrawFailed : text.loadFailed;
+        redrawAfterSave = false;
+        toast(message, text.retry, function () {
             reload(0);
         });
     };
@@ -968,6 +999,10 @@ function flowBoardMarkChanges(root, previous) {
         if (body && body !== lastBody) {
             // A new table: flash what changed since the last one.
             lastBody = body;
+            redrawAfterSave = false;
+            // Today may have changed since the page loaded (a board left open overnight), so
+            // the date range menu matches the dates against the new table's today.
+            showRangeChoice();
             shownRows = flowBoardMarkChanges(root, shownRows);
         }
         showEmpty(root);

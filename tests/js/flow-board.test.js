@@ -266,8 +266,9 @@ describe('menus and clicks', () => {
         expect(Object.fromEntries(global.fetch.mock.calls[0][1].body)).toMatchObject({ category: '1' });
     });
 
-    test('a saved change whose redraw fails keeps the new label and says to reload', async () => {
-        window.refreshMe = jest.fn(() => ({ fail: (handler) => handler() }));
+    test('a saved change whose redraw fails keeps the new label, and says once that it was saved', async () => {
+        // As refreshMe() does when its load fails.
+        window.refreshMe = jest.fn(() => window.flowBoardLoadFailed());
         badge('status').click();
         items()[1].click();
         await new Promise((resolve) => setTimeout(resolve, 0));
@@ -275,6 +276,26 @@ describe('menus and clicks', () => {
         expect(badge('status').textContent).toBe('Arrived');
         expect(badge('status').getAttribute('data-flb-value')).toBe('@');
         expect(toasts()).toEqual(['Saved; reload.']);
+
+        // A later failed load, not after a save, says only that the board was not loaded.
+        document.querySelectorAll('.flb-toasts').forEach((element) => element.remove());
+        window.flowBoardLoadFailed();
+        expect(toasts()).toEqual(['Not loaded.']);
+    });
+
+    test('a saved value also goes on the row, where the filters read it', async () => {
+        const row = badge('status').closest('tr');
+        row.setAttribute('data-apptstatus', '-');
+        row.setAttribute('data-apptcat', '5');
+        badge('status').click();
+        items()[1].click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        badge('category').click();
+        items()[1].click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(row.getAttribute('data-apptstatus')).toBe('@');
+        expect(row.getAttribute('data-apptcat')).toBe('9');
     });
 
     test('a badge is disabled while its save is pending, and enabled again after', async () => {
@@ -636,14 +657,80 @@ describe('the Settings box', () => {
         expect(box().hidden).toBe(true);
     });
 
-    test('a choice is saved at once', () => {
+    function saves() {
+        return global.fetch.mock.calls.map(([url, options]) => [url, Object.fromEntries(options.body)]);
+    }
+
+    test('a choice is saved at once, one setting after the other, the other one turned off first', async () => {
         document.querySelector('[data-flb-action="settings"]').click();
         document.getElementById('tab').click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
 
-        expect(global.fetch.mock.calls.map(([url, options]) => [url, Object.fromEntries(options.body)])).toEqual([
+        expect(saves()).toEqual([
+            ['/user_settings.php', { csrf_token_form: 'token', target: 'flb.setting_new_window', setting: ' ' }],
             ['/user_settings.php', { csrf_token_form: 'token', target: 'flb.setting_new_tab', setting: 'checked' }],
+        ]);
+    });
+
+    test('when turning the other setting off fails, the choice is not turned on', async () => {
+        global.fetch = jest.fn(() => Promise.resolve({ ok: false, status: 500 }));
+        document.getElementById('tab').click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(saves()).toEqual([
             ['/user_settings.php', { csrf_token_form: 'token', target: 'flb.setting_new_window', setting: ' ' }],
         ]);
+        expect([...document.querySelectorAll('.flb-toasts .toast-body span')].map((item) => item.textContent)).toEqual(['Not saved.']);
+        document.querySelectorAll('.flb-toasts').forEach((element) => element.remove());
+    });
+});
+
+describe('redraws and the date range', () => {
+    beforeEach(() => {
+        window.flowBoardConfig = { dateFormat: 0, today: '2026-11-30', firstDayOfWeek: 0, text: { noneMatch: 'None match.', noneForDates: 'None on these dates.' } };
+        window.refreshMe = jest.fn();
+        document.body.innerHTML = `<input id="form_from_date" value="2026-11-30"><input id="form_to_date" value="2026-11-30">
+            <select id="flb_date_range"><option value="">Custom</option><option value="today">Today</option></select>
+            <select id="form_apptcat"><option value="">All</option></select>
+            <div id="flb_table"></div>`;
+    });
+
+    function draw(status, today) {
+        const root = document.getElementById('flb_table');
+        root.innerHTML = `<table><thead data-flb-today="${today || '2026-11-30'}"></thead><tbody>
+            <tr data-apptstatus="${status}"><td data-flb-eid="768" data-flb-date="20261130"></td>
+            <td><button class="flb-badge">${status}</button></td></tr></tbody></table>`;
+        window.flowBoardRedrawn(root);
+        return root.querySelector('tr');
+    }
+
+    test("a timer redraw of the old view, answered during a reload's delay, is not the new view's baseline", () => {
+        jest.useFakeTimers();
+        try {
+            draw('-');
+            document.getElementById('form_apptcat').dispatchEvent(new Event('change', { bubbles: true }));
+            // The old view's timer redraw arrives before the reload is sent.
+            draw('@');
+            jest.runOnlyPendingTimers();
+            expect(window.refreshMe).toHaveBeenCalledWith(false, true);
+
+            // The new view's first table marks nothing as changed.
+            expect(draw('x').classList.contains('flb-changed')).toBe(false);
+        } finally {
+            jest.useRealTimers();
+        }
+    });
+
+    test("a board left open overnight takes today from the newest table", () => {
+        draw('-', '2026-12-01');
+        const menu = document.getElementById('flb_date_range');
+        // The shown dates are no longer today, so Today can be chosen again.
+        expect(menu.value).toBe('');
+
+        menu.value = 'today';
+        menu.dispatchEvent(new Event('change', { bubbles: true }));
+        expect(document.getElementById('form_from_date').value).toBe('2026-12-01');
+        expect(document.getElementById('form_to_date').value).toBe('2026-12-01');
     });
 });
 

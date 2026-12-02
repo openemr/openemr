@@ -6,7 +6,8 @@
 
    Input: showOrder (see appointment_when.html.twig), showPid, showReason,
    showEncounter, showProvider (more than one provider on the board), showStaff, drugScreen
-   (bool each), fromDate and toDate (formatted, for the printed title)
+   (bool each), fromDate and toDate (formatted, for the printed title), today (Y-m-d, the
+   server's date when the table was made, which the date range menu reads after a redraw)
 
    @package   OpenEMR
    @link      https://www.open-emr.org
@@ -14,7 +15,7 @@
    @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
    @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3 #}
 <caption class="flb-print-title">{{ 'Flow Board'|xlt }}: {{ fromDate|text }}{% if toDate != fromDate %} – {{ toDate|text }}{% endif %}</caption>
-<thead class="table-primary">
+<thead class="table-primary" data-flb-today="{{ today|attr }}">
 <tr class="small font-weight-bold text-left">
     <td class="dehead text-ovr-dark flb-group" colspan="2">{{ 'Appointment'|xlt }}</td>
     {% if showOrder %}

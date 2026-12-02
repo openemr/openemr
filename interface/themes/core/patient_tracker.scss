@@ -255,6 +255,17 @@
     visibility: hidden;
   }
 
+  // The time's button stays reachable from the keyboard on such a row: only its text is hidden,
+  // and it shows while the button has focus.
+  .flb-repeat button.flb-when {
+    color: transparent;
+    visibility: visible;
+
+    &:focus-visible {
+      color: inherit;
+    }
+  }
+
   .flb-badge {
     padding: 0.15em 0.65em;
     font-size: 100%;
