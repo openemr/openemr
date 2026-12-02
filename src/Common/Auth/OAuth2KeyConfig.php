@@ -8,9 +8,11 @@
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Stephen Nielson <stephen@nielson.org>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2020-2025 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2020-2025 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -27,9 +29,10 @@ use OpenEMR\Core\OEGlobalsBag;
 class OAuth2KeyConfig
 {
     /**
-     * @var string encryption key stored in the database
+     * Encryption key stored in the database; null until configKeyPairs() or
+     * key creation loads it.
      */
-    private $oaEncryptionKey;
+    private ?string $oaEncryptionKey = null;
 
     /**
      * @var string OAUTH2 passphrase used for the private key
@@ -80,8 +83,14 @@ class OAuth2KeyConfig
         return $this->passphrase;
     }
 
-    public function getEncryptionKey()
+    /**
+     * @throws OAuth2KeyException if the key has not been loaded yet
+     */
+    public function getEncryptionKey(): string
     {
+        if ($this->oaEncryptionKey === null || $this->oaEncryptionKey === '') {
+            throw new OAuth2KeyException('oauth2 encryption key is not loaded; call configKeyPairs() first');
+        }
         return $this->oaEncryptionKey;
     }
 
