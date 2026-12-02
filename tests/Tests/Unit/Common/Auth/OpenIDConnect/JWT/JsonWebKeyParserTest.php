@@ -230,9 +230,9 @@ final class JsonWebKeyParserTest extends TestCase
     {
         // exp far in the future, but nbf hasn't kicked in yet.
         // Set nbf well outside the 1-minute PermissiveValidAt drift
-        // tolerance.
+        // tolerance, and keep iat valid so only nbf can mark it inactive.
         $jwt = $this->buildJwt([
-            'iat' => self::now()->modify('+30 minutes'),
+            'iat' => self::now(),
             'nbf' => self::now()->modify('+30 minutes'),
             'exp' => self::now()->modify('+2 hours'),
         ]);

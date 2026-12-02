@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Auth\OpenIDConnect\JWT;
 
+use Lcobucci\Clock\FrozenClock;
 use Lcobucci\JWT\Encoding\JoseEncoder;
 use Lcobucci\JWT\Signer\Key\InMemory;
 use Lcobucci\JWT\Signer\Rsa\Sha256;
@@ -116,9 +117,10 @@ class JsonWebKeyParser
         // with no leeway. On failure, distinguish "not yet valid"
         // (future nbf) from "expired" (past exp) for the status
         // field — RFC 7662 active=false in both cases but operators
-        // can tell which gate fired.
-        $clock = $this->clock;
-        $now = $clock->now();
+        // can tell which gate fired. Both checks see one instant, so a
+        // token cannot expire between the two clock reads.
+        $now = $this->clock->now();
+        $clock = new FrozenClock($now);
         try {
             if (!$validator->validate($token, new PermissiveValidAt($clock, new \DateInterval('PT1M')))) {
                 $result['active'] = false;

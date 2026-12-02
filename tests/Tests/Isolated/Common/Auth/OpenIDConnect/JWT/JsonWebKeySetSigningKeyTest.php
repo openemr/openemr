@@ -32,6 +32,7 @@ final class JsonWebKeySetSigningKeyTest extends TestCase
     private const JWKS_URI = 'https://accounts.example.com/jwks';
     private const KID = 'test-kid-1';
     private const ROTATED_KID = 'rotated-kid-2';
+    private const EC_KEY = ['kty' => 'EC', 'kid' => self::KID, 'crv' => 'P-256', 'x' => 'not-a-real-x', 'y' => 'not-a-real-y'];
 
     private QueueingHttpClient $httpClient;
 
@@ -93,7 +94,7 @@ final class JsonWebKeySetSigningKeyTest extends TestCase
         $set = new JsonWebKeySet($this->httpClient, self::JWKS_URI, null, new NullLogger());
 
         $this->expectException(JWKValidatorException::class);
-        $this->expectExceptionMessage("No signing key found for kid '" . self::KID . "'");
+        $this->expectExceptionMessage('No signing key found for the requested kid');
         $set->getSigningKeyAsPem(self::KID, 'RS256');
     }
 
@@ -147,6 +148,9 @@ final class JsonWebKeySetSigningKeyTest extends TestCase
             'null alg' => [['alg' => null]],
             'key_ops without verify' => [['key_ops' => ['encrypt']]],
             'key_ops not a list' => [['key_ops' => 'verify']],
+            'key_ops with a non-string entry' => [['key_ops' => ['verify', 7]]],
+            'key_ops with a duplicate entry' => [['key_ops' => ['verify', 'verify']]],
+            'key_ops as an object' => [['key_ops' => ['op' => 'verify']]],
         ];
     }
 
@@ -166,7 +170,7 @@ final class JsonWebKeySetSigningKeyTest extends TestCase
         $set = new JsonWebKeySet($this->httpClient, self::JWKS_URI, null, new NullLogger());
 
         $this->expectException(JWKValidatorException::class);
-        $this->expectExceptionMessage("No signing key found for kid '" . self::KID . "'");
+        $this->expectExceptionMessage('No signing key found for the requested kid');
         $set->getSigningKeyAsPem(self::KID, 'RS256');
     }
 
@@ -174,6 +178,9 @@ final class JsonWebKeySetSigningKeyTest extends TestCase
     {
         // The first instance fetches KID only and caches it. The second loads that
         // cached set, misses ROTATED_KID, and refreshes to find it.
+        // The rotated key is a different keypair, so the returned PEM must
+        // verify its signature to show the refresh returned the new key.
+        $rotated = RsaTestKeyPair::generate();
         $cache = new Psr16Cache(new ArrayAdapter());
         $this->httpClient->setNextResponse(200, $this->jwksJson(self::KID));
         new JsonWebKeySet($this->httpClient, self::JWKS_URI, null, new NullLogger(), $cache);
@@ -189,8 +196,8 @@ final class JsonWebKeySetSigningKeyTest extends TestCase
                 [
                     'kty' => 'RSA',
                     'kid' => self::ROTATED_KID,
-                    'n' => $this->jwkComponents['n'],
-                    'e' => $this->jwkComponents['e'],
+                    'n' => $rotated->modulus,
+                    'e' => $rotated->exponent,
                 ],
             ],
         ]);
@@ -200,7 +207,9 @@ final class JsonWebKeySetSigningKeyTest extends TestCase
 
         $pem = $set->getSigningKeyAsPem(self::ROTATED_KID, 'RS256');
 
-        self::assertStringContainsString('-----BEGIN PUBLIC KEY-----', $pem->contents());
+        self::assertTrue(openssl_sign('rotation', $signature, $rotated->privateKeyPem, OPENSSL_ALGO_SHA256));
+        self::assertIsString($signature);
+        self::assertSame(1, openssl_verify('rotation', $signature, $pem->contents(), OPENSSL_ALGO_SHA256));
         self::assertSame(2, $this->httpClient->getRequestCount(), 'Should refetch once on kid miss');
     }
 
@@ -215,7 +224,7 @@ final class JsonWebKeySetSigningKeyTest extends TestCase
             $set->getSigningKeyAsPem('unknown-kid', 'RS256');
             self::fail('Expected JWKValidatorException for an unknown kid');
         } catch (JWKValidatorException $exception) {
-            self::assertSame("No signing key found for kid 'unknown-kid'", $exception->getMessage());
+            self::assertSame('No signing key found for the requested kid', $exception->getMessage());
         }
         self::assertSame(2, $this->httpClient->getRequestCount(), 'Should refetch once on kid miss');
     }
@@ -292,25 +301,27 @@ final class JsonWebKeySetSigningKeyTest extends TestCase
         }
     }
 
-    public function testRejectsNonRsaKty(): void
+    public function testRejectsJwksWithOnlyNonRsaKeys(): void
     {
-        $jwksJson = Json::encode([
-            'keys' => [[
-                'kty' => 'EC',
-                'kid' => self::KID,
-                'crv' => 'P-256',
-                'x' => 'not-a-real-x',
-                'y' => 'not-a-real-y',
-            ]],
-        ]);
-        $this->httpClient->setNextResponse(200, $jwksJson);
-        $this->httpClient->setNextResponse(200, $jwksJson);
-
-        $set = new JsonWebKeySet($this->httpClient, self::JWKS_URI, null, new NullLogger());
+        $this->httpClient->setNextResponse(200, Json::encode(['keys' => [self::EC_KEY]]));
 
         $this->expectException(JWKValidatorException::class);
-        $this->expectExceptionMessage('Unsupported JWK key type: EC');
-        $set->getSigningKeyAsPem(self::KID, 'ES256');
+        $this->expectExceptionMessage('Malformed JWKS: no key usable for signature verification');
+        new JsonWebKeySet($this->httpClient, self::JWKS_URI, null, new NullLogger());
+    }
+
+    public function testSkipsNonRsaKeyThatSharesTheKid(): void
+    {
+        $jwks = Json::encode(['keys' => [
+            self::EC_KEY,
+            ['kty' => 'RSA', 'kid' => self::KID, ...$this->jwkComponents],
+        ]]);
+        $this->httpClient->setNextResponse(200, $jwks);
+        $set = new JsonWebKeySet($this->httpClient, self::JWKS_URI, null, new NullLogger());
+
+        $pem = $set->getSigningKeyAsPem(self::KID, 'RS256');
+
+        self::assertStringContainsString('-----BEGIN PUBLIC KEY-----', $pem->contents());
     }
 
     public function testRejectsRsaJwkMissingModulusOrExponent(): void

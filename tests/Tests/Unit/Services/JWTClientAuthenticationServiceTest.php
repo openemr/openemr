@@ -37,6 +37,7 @@ use OpenEMR\Common\Auth\OpenIDConnect\Repositories\JWTRepository;
 use OpenEMR\Services\JWTClientAuthenticationService;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -59,12 +60,12 @@ final class JWTClientAuthenticationServiceTest extends TestCase
 
     public function testRejectsDisabledClient(): void
     {
-        // Disabled clients short-circuit before any JWT parsing — the
-        // request body and JWKS state are irrelevant. Pin the contract
-        // that no signal from a disabled client reaches the validator.
+        // Disabled clients short-circuit before any JWT parsing. The
+        // assertion is validly signed, and the guard's own log line is
+        // required, so the test fails if the guard is removed.
         $client = $this->buildClient(enabled: false, withJwks: true);
-        $request = $this->buildRequest('not-a-real-jwt');
-        $service = $this->buildService();
+        $request = $this->buildRequest($this->buildJwt());
+        $service = $this->buildService(logger: $this->loggerExpectingError('Client is not enabled'));
 
         $this->expectException(OAuthServerException::class);
         $this->expectExceptionMessage('Client authentication failed');
@@ -76,10 +77,11 @@ final class JWTClientAuthenticationServiceTest extends TestCase
     {
         // RFC 7523 §3 requires a registered key to verify against; a
         // client with neither inline JWKS nor a JWKS URI can never
-        // produce a verifiable assertion. Reject before parsing.
+        // produce a verifiable assertion. Reject before parsing, with
+        // the guard's own log line rather than a later key-set failure.
         $client = $this->buildClient(enabled: true, withJwks: false);
-        $request = $this->buildRequest('not-a-real-jwt');
-        $service = $this->buildService();
+        $request = $this->buildRequest($this->buildJwt());
+        $service = $this->buildService(logger: $this->loggerExpectingError('Client has no JWKS or JWKS URI configured'));
 
         $this->expectException(OAuthServerException::class);
         $this->expectExceptionMessage('Client authentication failed');
@@ -308,7 +310,37 @@ final class JWTClientAuthenticationServiceTest extends TestCase
         // this pins it directly on the service.)
         $client = $this->buildClient();
         $request = $this->buildRequest($this->buildJwt());
-        $service = $this->buildService(jwtRepo: $this->buildJwtRepo(insertSucceeds: false));
+        $jwtRepo = $this->createMock(JWTRepository::class);
+        $jwtRepo->method('getClientJwtGrantHistory')->willReturn([]);
+        // Require the insert: a constraint failure earlier in validation
+        // also returns invalid_client, so the response alone does not show
+        // the race-victim path ran.
+        $jwtRepo->expects($this->once())->method('saveJwtHistory')->willReturn(false);
+        $service = $this->buildService(jwtRepo: $jwtRepo);
+
+        try {
+            $service->validateJWTClientAssertion($request, $client);
+            self::fail('Expected OAuthServerException');
+        } catch (OAuthServerException $exception) {
+            self::assertSame('invalid_client', $exception->getErrorType());
+            self::assertSame(400, $exception->getHttpStatusCode());
+        }
+    }
+
+    public function testRejectsAssertionThatExpiredWithinTheClockLeeway(): void
+    {
+        // PermissiveValidAt's one-minute drift tolerance covers exp as well
+        // as nbf and iat. The exact check after it must still reject an
+        // assertion 30 seconds past its exp, before its jti is recorded.
+        $client = $this->buildClient();
+        $request = $this->buildRequest($this->buildJwt([
+            'iat' => self::now()->modify('-90 seconds'),
+            'exp' => self::now()->modify('-30 seconds'),
+        ]));
+        $jwtRepo = $this->createMock(JWTRepository::class);
+        $jwtRepo->method('getClientJwtGrantHistory')->willReturn([]);
+        $jwtRepo->expects($this->never())->method('saveJwtHistory');
+        $service = $this->buildService(jwtRepo: $jwtRepo);
 
         try {
             $service->validateJWTClientAssertion($request, $client);
@@ -407,7 +439,7 @@ final class JWTClientAuthenticationServiceTest extends TestCase
         return $request;
     }
 
-    private function buildService(?JWTRepository $jwtRepo = null): JWTClientAuthenticationService
+    private function buildService(?JWTRepository $jwtRepo = null, ?LoggerInterface $logger = null): JWTClientAuthenticationService
     {
         $clientRepo = $this->createMock(ClientRepositoryInterface::class);
 
@@ -416,8 +448,18 @@ final class JWTClientAuthenticationServiceTest extends TestCase
             $clientRepo,
             $jwtRepo ?? $this->buildJwtRepo(),
             new FrozenClock(self::now()),
-            new NullLogger(),
+            $logger ?? new NullLogger(),
         );
+    }
+
+    /**
+     * A logger that requires exactly one error, with the given message.
+     */
+    private function loggerExpectingError(string $message): LoggerInterface
+    {
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('error')->with($message, $this->anything());
+        return $logger;
     }
 
     private static function now(): DateTimeImmutable
@@ -428,10 +470,10 @@ final class JWTClientAuthenticationServiceTest extends TestCase
     /**
      * @return JWTRepository&\PHPUnit\Framework\MockObject\MockObject
      */
-    private function buildJwtRepo(bool $insertSucceeds = true): JWTRepository
+    private function buildJwtRepo(): JWTRepository
     {
         $repo = $this->createMock(JWTRepository::class);
-        $repo->method('saveJwtHistory')->willReturn($insertSucceeds);
+        $repo->method('saveJwtHistory')->willReturn(true);
         // UniqueID's SELECT pre-check — return no rows so the constraint
         // sees "no prior row" and lets the assertion through to the
         // saveJwtHistory race-victim signal at the end of validation.

@@ -377,6 +377,46 @@ class AuthorizationControllerTest extends TestCase
     }
 
     /**
+     * InputBag::get() throws BadRequestException for an array value, so
+     * reading jwks_uri through it turned this body into a 500.
+     */
+    public function testClientRegistrationRejectsArrayJwksUriAsClientMetadata(): void
+    {
+        $request = $this->buildClientRegistrationRequest([
+            'application_type' => 'private',
+            'redirect_uris' => ['https://example.com/callback'],
+            'scope' => 'system/Patient.read',
+            'jwks_uri' => ['https://example.com/jwks'],
+        ]);
+        $controller = $this->buildClientRegistrationController($request);
+
+        $response = $controller->clientRegistration($request);
+
+        $this->assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+        $this->assertStringContainsString('invalid_client_metadata', (string) $response->getBody());
+    }
+
+    /**
+     * An inline key set with no keys gives the client nothing to sign
+     * with, so it must not satisfy the system-scope gate.
+     */
+    public function testClientRegistrationRejectsSystemScopeWithEmptyInlineJwks(): void
+    {
+        $request = $this->buildClientRegistrationRequest([
+            'application_type' => 'private',
+            'redirect_uris' => ['https://example.com/callback'],
+            'scope' => 'system/Patient.read',
+            'jwks' => ['keys' => []],
+        ]);
+        $controller = $this->buildClientRegistrationController($request);
+
+        $response = $controller->clientRegistration($request);
+
+        $this->assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+        $this->assertStringContainsString('invalid_client_metadata', (string) $response->getBody());
+    }
+
+    /**
      * @param array<string, mixed> $body
      */
     private function buildClientRegistrationRequest(array $body): HttpRestRequest

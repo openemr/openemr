@@ -165,7 +165,7 @@ class JsonWebKeySet implements Key
     }
 
     /**
-     * Whether findJwkStrict() could ever return this key: it has a kid, and its metadata permits verification.
+     * Whether findJwkStrict() could ever return this key: an RSA key with a kid whose metadata permits verification.
      */
     private static function isSelectable(object $jwk): bool
     {
@@ -173,6 +173,7 @@ class JsonWebKeySet implements Key
         return isset($props['kid'])
             && is_string($props['kid'])
             && $props['kid'] !== ''
+            && ($props['kty'] ?? null) === 'RSA'
             && (!array_key_exists('alg', $props) || is_string($props['alg']))
             && self::permitsVerification($props);
     }
@@ -180,6 +181,7 @@ class JsonWebKeySet implements Key
     /**
      * Apply the optional RFC 7517 "use" and "key_ops" fields: an absent field allows
      * verification, and a present one must say so ("sig", or a list containing "verify").
+     * A key_ops list must hold distinct strings, as RFC 7517 section 4.3 requires.
      *
      * @param array<mixed> $props
      */
@@ -191,7 +193,16 @@ class JsonWebKeySet implements Key
         if (!array_key_exists('key_ops', $props)) {
             return true;
         }
-        return is_array($props['key_ops']) && in_array('verify', $props['key_ops'], true);
+        $ops = $props['key_ops'];
+        if (!is_array($ops) || !array_is_list($ops)) {
+            return false;
+        }
+        foreach ($ops as $op) {
+            if (!is_string($op)) {
+                return false;
+            }
+        }
+        return count(array_unique($ops)) === count($ops) && in_array('verify', $ops, true);
     }
 
     /**
@@ -283,7 +294,7 @@ class JsonWebKeySet implements Key
         }
 
         if ($jwk === null) {
-            throw new JWKValidatorException("No signing key found for kid '{$kid}'");
+            throw new JWKValidatorException('No signing key found for the requested kid');
         }
 
         return $this->jwkToPem($jwk);
@@ -331,7 +342,14 @@ class JsonWebKeySet implements Key
     {
         foreach ($this->jwks as $jwk) {
             $props = get_object_vars($jwk);
-            if (($props['kid'] ?? null) !== $kid || !self::permitsVerification($props)) {
+            // RFC 7517 lets keys of different types share a kid. jwkToPem()
+            // converts only RSA keys, so skip the rest instead of selecting
+            // one it would reject.
+            if (
+                ($props['kid'] ?? null) !== $kid
+                || ($props['kty'] ?? null) !== 'RSA'
+                || !self::permitsVerification($props)
+            ) {
                 continue;
             }
             if (array_key_exists('alg', $props) && $props['alg'] !== $alg) {

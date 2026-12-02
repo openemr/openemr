@@ -231,7 +231,7 @@ class CustomClientCredentialsGrantTest extends TestCase
         /** @var JWTRepository&MockObject $jwtRepo */
         $jwtRepo = $this->createMock(JWTRepository::class);
         $jwtRepo->method('getClientJwtGrantHistory')->willReturn([]);
-        $jwtRepo->method('saveJwtHistory')->willReturn(false);
+        $jwtRepo->expects($this->once())->method('saveJwtHistory')->willReturn(false);
 
         $clientRepository = $this->getMockClientRepository($clientEntity);
         $grant = new CustomClientCredentialsGrant($this->createMock(SessionInterface::class), self::AUDIENCE);

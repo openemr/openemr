@@ -14557,6 +14557,7 @@ CREATE TABLE `jwt_grant_history` (
  , `creation_date` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'datetime the grant authorization was requested'
  , PRIMARY KEY (`id`)
  , UNIQUE KEY `uq_client_jti_hash` (`client_id`, `jti_sha256`)
+ , KEY `jti_exp` (`jti_exp`)
 ) ENGINE = InnoDB COMMENT = 'Holds JWT authorization grant ids to prevent replay attacks';
 
 DROP TABLE IF EXISTS `document_templates`;

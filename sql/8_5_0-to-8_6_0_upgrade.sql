@@ -752,6 +752,11 @@ ALTER TABLE `jwt_grant_history`
     ADD UNIQUE KEY `uq_client_jti_hash` (`client_id`, `jti_sha256`);
 #EndIf
 
+-- The index lets the purge find expired rows without scanning the table.
+#IfNotIndex jwt_grant_history jti_exp
+CREATE INDEX `jti_exp` ON `jwt_grant_history` (`jti_exp`);
+#EndIf
+
 -- Purge jwt_grant_history rows an hour after their jti_exp, so replay records
 -- do not accumulate forever.
 #IfNotRow background_services name JWT_Grant_History_Purge

@@ -19,6 +19,7 @@ use GuzzleHttp\Client;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\DroppingStream;
 use GuzzleHttp\Psr7\Utils;
+use Lcobucci\Clock\FrozenClock;
 use Lcobucci\JWT\Encoding\CannotDecodeContent;
 use Lcobucci\JWT\Encoding\JoseEncoder;
 use Lcobucci\JWT\Signer\Rsa\Sha384 as LcobucciRsaSha384;
@@ -446,12 +447,14 @@ class JWTClientAuthenticationService
             // signer accepts directly via Key\InMemory.
             $publicKey = $jsonWebKeySet->getSigningKeyAsPem($kid, self::ALG_RS384);
 
-            // One clock shared by both PermissiveValidAt (for the iat/nbf/exp
-            // window) and UniqueID (for the replay-history "still within validity"
-            // lookup). UniqueID needs the clock to compare against current time —
-            // not the token's own exp — so a replay of the same token doesn't slip
-            // past the strict `jti_exp > ?` filter on the stored row.
-            $clock = $this->clock;
+            // One frozen instant shared by PermissiveValidAt (for the iat/nbf/exp
+            // window), the exact exp check below, and UniqueID (for the
+            // replay-history "still within validity" lookup). UniqueID needs the
+            // clock to compare against current time — not the token's own exp —
+            // so a replay of the same token doesn't slip past the strict
+            // `jti_exp > ?` filter on the stored row.
+            $now = $this->clock->now();
+            $clock = new FrozenClock($now);
 
             // Configure JWT validation per RFC 7523 Section 3
             $constraints = [
@@ -497,17 +500,20 @@ class JWTClientAuthenticationService
                     ),
                 );
 
-                // Per ONC Inferno requirements, use 400 status instead of 401
-                $oauthException = new OAuthServerException(
-                    'Client authentication failed',
-                    4,
-                    'invalid_client',
-                    400
-                );
-                $oauthException->setServerRequest($request);
-                throw $oauthException;
+                throw $this->clientAuthenticationFailed($request);
             }
             // AI Generated - End
+
+            // PermissiveValidAt applies its drift tolerance to exp as well as
+            // nbf and iat. The tolerance is for nbf and iat only: an assertion
+            // is expired from its exp onward.
+            if ($token->isExpired($now)) {
+                $this->logger->error(
+                    'JWT client assertion has expired',
+                    OAuthLogContext::forJwtAssertion($token, $clientId),
+                );
+                throw $this->clientAuthenticationFailed($request);
+            }
 
             // Save JTI to prevent replay attacks
             $this->saveJwtHistory($token, $clientId);
@@ -529,6 +535,18 @@ class JWTClientAuthenticationService
             );
             throw OAuthServerException::invalidClient($request);
         }
+    }
+
+    /**
+     * The response for a client assertion that fails validation.
+     *
+     * Per ONC Inferno requirements, this uses status 400 instead of 401.
+     */
+    private function clientAuthenticationFailed(ServerRequestInterface $request): OAuthServerException
+    {
+        $exception = new OAuthServerException('Client authentication failed', 4, 'invalid_client', 400);
+        $exception->setServerRequest($request);
+        return $exception;
     }
 
     /**

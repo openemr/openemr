@@ -155,7 +155,13 @@ final class JsonWebKeySetCacheTest extends TestCase
 
     public function testInlineJwksDoesNotTouchHttpOrCache(): void
     {
-        $set = new JsonWebKeySet($this->httpClient, null, self::JWKS_JSON, new NullLogger(), $this->cache);
+        $cache = $this->createMock(CacheInterface::class);
+        foreach (['get', 'set', 'has', 'delete', 'getMultiple', 'setMultiple', 'deleteMultiple', 'clear'] as $method) {
+            $cache->expects($this->never())->method($method);
+        }
+
+        $set = new JsonWebKeySet($this->httpClient, null, self::JWKS_JSON, new NullLogger(), $cache);
+        $set->refresh();
 
         self::assertSame(self::JWKS_JSON, $set->contents());
         self::assertSame(0, $this->httpClient->getRequestCount());

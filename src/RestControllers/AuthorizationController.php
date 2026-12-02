@@ -45,6 +45,7 @@ use OpenEMR\Common\Auth\OAuth2KeyConfig;
 use OpenEMR\Common\Auth\OAuth2KeyException;
 use OpenEMR\Common\Auth\OpenIDConnect\ClaimExtractor;
 use OpenEMR\Common\Auth\OpenIDConnect\ClientGrantTypePolicy;
+use OpenEMR\Common\Auth\OpenIDConnect\ClientRegistrationJwks;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClaimSetEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
@@ -95,7 +96,6 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bridge\PsrHttpMessage\Factory\PsrHttpFactory;
-use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -337,32 +337,26 @@ class AuthorizationController implements LoggerAwareInterface
             // validator's `is_string` guard further down. Confidential
             // clients could thus register with system scopes without
             // ever providing usable JWKS material.
+            // Read both from the raw payload: InputBag::get() throws
+            // BadRequestException for an array value, which would turn
+            // `{"jwks_uri": []}` into a 500 instead of invalid_client_metadata.
+            $payload = $data->all();
             $jwksUri = null;
             if ($data->has('jwks_uri')) {
-                $rawJwksUri = $data->get('jwks_uri');
+                $rawJwksUri = $payload['jwks_uri'] ?? null;
                 if (!is_string($rawJwksUri) || $rawJwksUri === '') {
                     throw new OAuthServerException('jwks_uri is invalid', 0, 'invalid_client_metadata');
                 }
                 $jwksUri = $rawJwksUri;
             }
 
-            // Same shape contract for inline jwks: must be a non-empty
-            // array (the JWKS object). Symfony's InputBag::all() throws
-            // BadRequestException for non-array values — catch and remap
-            // to invalid_client_metadata so a body like `{"jwks": 1}`
-            // produces a clean 400 instead of a 500. (The
-            // foreach-handler downstream also calls all('jwks'); by the
-            // time it runs we've already proven the value is array-shaped.)
+            // Inline jwks may be a JSON object or a string holding one.
+            // ClientRegistrationJwks rejects anything that is not a key
+            // set with at least one key, so a client cannot pass the
+            // system-scope gate below with `{"jwks": 1}` or `{"keys": []}`.
             $hasValidJwks = false;
             if ($data->has('jwks')) {
-                try {
-                    $rawJwks = $data->all('jwks');
-                } catch (BadRequestException) {
-                    throw new OAuthServerException('jwks is invalid', 0, 'invalid_client_metadata');
-                }
-                if ($rawJwks === []) {
-                    throw new OAuthServerException('jwks is invalid', 0, 'invalid_client_metadata');
-                }
+                $params['jwks'] = json_encode(ClientRegistrationJwks::parse($payload['jwks'] ?? null), JSON_THROW_ON_ERROR);
                 $hasValidJwks = true;
             }
 
@@ -403,47 +397,15 @@ class AuthorizationController implements LoggerAwareInterface
                     } elseif (in_array($key, ['dsi_source_attributes'])) {
                         $params[$key] = $data->all($key);
                     } elseif ($key === 'jwks') {
-                        $payload = $data->all();
-                        $jwks = $payload['jwks'] ?? null;
-                        if (is_string($jwks)) {
-                            $jwks = json_decode($jwks, true, 512, JSON_THROW_ON_ERROR);
-                        }
-                        if (
-                            !is_array($jwks)
-                            || array_is_list($jwks)
-                            || !isset($jwks['keys'])
-                            || !is_array($jwks['keys'])
-                            || !array_is_list($jwks['keys'])
-                        ) {
-                            throw new OAuthServerException(
-                                'jwks must be a JSON object containing a keys array',
-                                0,
-                                'invalid_client_metadata'
-                            );
-                        }
-                        foreach ($jwks['keys'] as $jwk) {
-                            if (
-                                !is_array($jwk)
-                                || array_is_list($jwk)
-                                || !isset($jwk['kty'])
-                                || !is_string($jwk['kty'])
-                                || $jwk['kty'] === ''
-                            ) {
-                                throw new OAuthServerException(
-                                    'jwks contains an invalid JSON Web Key',
-                                    0,
-                                    'invalid_client_metadata'
-                                );
-                            }
-                        }
-                        $params[$key] = json_encode($jwks, JSON_THROW_ON_ERROR);
+                        // Validated and stored before the system-scope gate.
+                        continue;
                     } elseif ($key === 'jwks_uri') {
                         // Reject jwks_uri values that point at loopback /
                         // private / cloud-metadata endpoints. The value is
                         // fetched later by JWTClientAuthenticationService
                         // during introspect and token-endpoint flows, so it
                         // MUST be validated before it is persisted.
-                        $rawJwksUri = $data->get($key);
+                        $rawJwksUri = $payload[$key] ?? null;
                         if (!is_string($rawJwksUri)) {
                             throw new OAuthServerException(
                                 'jwks_uri must be a string',
@@ -486,7 +448,6 @@ class AuthorizationController implements LoggerAwareInterface
             }
             // The grant types this client may use, enforced at the token endpoint by
             // ClientGrantTypeGuardTrait. Validated when sent; derived when omitted.
-            $payload = $data->all();
             $params['grant_types'] = implode('|', (new ClientGrantTypePolicy())->resolveRegistrationGrantTypes(
                 $payload['grant_types'] ?? null,
                 $data->get('application_type') === 'private',
