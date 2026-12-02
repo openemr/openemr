@@ -350,7 +350,6 @@ function getCodeText($code)
 <html>
 <head>
 <?php Header::setupHeader(['common', 'datetime-picker', 'select2']); ?>
-<script src="<?php echo $webroot ?>/library/js/issue_medication_search.js?v=<?php echo $v_js_includes; ?>"></script>
 <title><?php echo ($issue) ? xlt('Edit Issue') : xlt('Add New Issue'); ?></title>
 
 <style>
@@ -427,7 +426,7 @@ function getCodeText($code)
             theopts[i] = aopts[index][i];
         }
         document.getElementById('row_titles').style.display = i ? '' : 'none';
-        issueMedicationSearch.showFor(index == <?php echo issueTypeIndex('medication'); ?>);
+        issueMedicationSearch.showFor(index);
 
         //
         ///////////////////////
@@ -814,6 +813,7 @@ function getCodeText($code)
 
                                 <?php
                                 echo ServiceContainer::getTwig()->render('patient/issues/medication_search.html.twig', [
+                                    'medicationIssueTypeIndex' => issueTypeIndex('medication'),
                                     'medicationCodeTypes' => $codeTypesService->getMedicationSearchCodeTypes(),
                                     'allMedicationCodeTypes' => $codeTypesService->getAllMedicationCodeTypes(),
                                     'allSelectableCodeTypes' => $codeTypesService->getIssueSelectableCodeTypes(),
@@ -822,7 +822,6 @@ function getCodeText($code)
                                     'selectCodesUrl' => '../encounter/select_codes.php?codetype=',
                                     'messages' => [
                                         'noResults' => xl('No matching medications found'),
-                                        'noDatabase' => xl('No medication database is selected.'),
                                         'selectCodes' => xl('Select Codes'),
                                     ],
                                 ]);

@@ -157,7 +157,8 @@ describe('code selection rules', () => {
         expect(query.get('codetype')).toBe('RXCUI');
         expect(query.get('sSearch')).toBe('aspirin 81');
         expect(query.get('csrf_token_form')).toBe('tok');
-        expect(query.get('inactive')).toBe('0');
+        // find_code_dynamic_ajax.php includes inactive codes for any non-empty value: none is sent
+        expect(query.has('inactive')).toBe(false);
     });
 });
 
@@ -181,7 +182,7 @@ describe('init: picking codes in the selector popup', () => {
                 data-medication-code-types='["RXCUI"]'
                 data-all-medication-code-types='["RXCUI","CVX"]'
                 data-all-selectable-code-types='["ICD10","RXCUI"]'
-                data-messages='{"noResults":"none","noDatabase":"pick one","selectCodes":"Select Codes"}'
+                data-messages='{"noResults":"none","selectCodes":"Select Codes"}'
                 data-select-codes-url="select_codes.php?codetype=">
                 <input id="issue_medication_search_input" value="Motrin">
                 <div id="issue_medication_search_results"></div>
@@ -226,6 +227,68 @@ describe('init: picking codes in the selector popup', () => {
         );
     });
 
+    test('the stock selector is used when no medication database is active', () => {
+        const database = document.getElementById('issue_medication_database');
+        database.innerHTML = '';
+        widget.openCodeSelector();
+        expect(page.onAddCode).toHaveBeenCalled();
+        expect(page.dlgopen).not.toHaveBeenCalled();
+    });
+
+    describe('with search results', () => {
+        const flush = async () => {
+            for (let i = 0; i < 5; i++) {
+                await Promise.resolve();
+            }
+        };
+
+        beforeEach(() => {
+            jest.useFakeTimers();
+            global.fetch = jest.fn(() => Promise.resolve({
+                ok: true,
+                json: () => Promise.resolve({aaData: [row('1191', 'Motrin 400 MG')]})
+            }));
+        });
+
+        afterEach(() => {
+            jest.useRealTimers();
+            delete global.fetch;
+        });
+
+        const searchFinishes = async () => {
+            document.getElementById('issue_medication_search_input').dispatchEvent(new Event('input'));
+            await jest.advanceTimersByTimeAsync(300);
+            await flush();
+        };
+
+        test('a result is chosen with a click, which a keyboard press on the focused button also gives', async () => {
+            await searchFinishes();
+            const button = document.querySelector('.issue-medication-result');
+            expect(button).not.toBeNull();
+            const press = new MouseEvent('mousedown', {bubbles: true, cancelable: true});
+            button.dispatchEvent(press);
+            expect(press.defaultPrevented).toBe(true);
+            expect(optionValues()).toEqual(['RXCUI:202488', 'ICD10:M25.50']);
+            button.click();
+            expect(optionValues()).toEqual(['ICD10:M25.50', 'RXCUI:1191']);
+            expect(document.forms[0].elements.form_title.value).toBe('Motrin 400 MG');
+        });
+
+        test('a code picked in the popup clears the results of a search that finished before it', async () => {
+            await searchFinishes();
+            expect(document.querySelectorAll('.issue-medication-result')).toHaveLength(1);
+            widget.onCodeSelected('CVX', '140', 'Flu vaccine');
+            expect(document.querySelectorAll('.issue-medication-result')).toHaveLength(0);
+            expect(document.getElementById('issue_medication_search_results').style.display).toBe('none');
+        });
+
+        test('a diagnosis picked in the popup leaves the results alone', async () => {
+            await searchFinishes();
+            widget.onCodeSelected('ICD10', 'R51', 'Headache');
+            expect(document.querySelectorAll('.issue-medication-result')).toHaveLength(1);
+        });
+    });
+
     test('the stock selector is used when the medication search is hidden', () => {
         document.getElementById('issue_medication_search_wrap').style.display = 'none';
         widget.openCodeSelector();
@@ -239,21 +302,31 @@ describe('showFor', () => {
         document.body.innerHTML = `
             <div id="row_titles" style="display:none">
                 <div id="standard_issue_titles"></div>
-                <div id="issue_medication_search_wrap" style="display:none"></div>
+                <div id="issue_medication_search_wrap" style="display:none" data-medication-issue-type-index="3"></div>
             </div>`;
     });
 
     test('a medication issue shows the search and hides the stock titles', () => {
-        search.showFor(true);
+        search.showFor(3);
         expect(document.getElementById('issue_medication_search_wrap').style.display).toBe('');
         expect(document.getElementById('standard_issue_titles').style.display).toBe('none');
         expect(document.getElementById('row_titles').style.display).toBe('');
     });
 
     test('any other issue type shows the stock titles and hides the search', () => {
-        search.showFor(true);
-        search.showFor(false);
+        search.showFor(3);
+        search.showFor(1);
         expect(document.getElementById('issue_medication_search_wrap').style.display).toBe('none');
         expect(document.getElementById('standard_issue_titles').style.display).toBe('');
+    });
+
+    test('the index may be text, as the radio buttons of the page give it', () => {
+        search.showFor('3');
+        expect(document.getElementById('issue_medication_search_wrap').style.display).toBe('');
+    });
+
+    test('without the widget nothing fails', () => {
+        document.getElementById('issue_medication_search_wrap').remove();
+        expect(() => search.showFor(3)).not.toThrow();
     });
 });

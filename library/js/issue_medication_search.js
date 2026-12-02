@@ -144,7 +144,6 @@ var issueMedicationSearch = (function () {
         return new URLSearchParams({
             what: 'codes',
             codetype: codeType,
-            inactive: '0',
             sSearch: term,
             iDisplayStart: '0',
             iDisplayLength: '500',
@@ -166,10 +165,14 @@ var issueMedicationSearch = (function () {
 
     /**
      * Show the medication search for a medication issue and the stock list of titles for every other type.
+     * The index of the medication issue type is in the data-medication-issue-type-index attribute of the widget.
      */
-    const showFor = function (isMedicationIssue) {
+    const showFor = function (issueTypeIndex) {
         const standardTitles = document.getElementById('standard_issue_titles');
         const wrap = document.getElementById(WRAP_ID);
+        const isMedicationIssue = wrap !== null
+            && wrap.dataset.medicationIssueTypeIndex !== undefined
+            && String(issueTypeIndex) === wrap.dataset.medicationIssueTypeIndex;
         if (standardTitles) {
             standardTitles.style.display = isMedicationIssue ? 'none' : '';
         }
@@ -280,8 +283,12 @@ var issueMedicationSearch = (function () {
                 code.textContent = item.codeType + ' ' + item.code;
                 button.appendChild(code);
 
+                // Keep the focus in the search box on a mouse press; the choice is made on click, so that
+                // Enter and Space on a focused result work too.
                 button.addEventListener('mousedown', function (event) {
                     event.preventDefault();
+                });
+                button.addEventListener('click', function () {
                     chooseResult(index);
                 });
 
@@ -395,6 +402,9 @@ var issueMedicationSearch = (function () {
             page.addSelectedCode(codeKey, codeKey + ' (' + description + ')');
 
             if (plan.syncSearchBox) {
+                // A search that finished while the popup was open must not offer its results over this choice.
+                cancelSearch();
+                hideResults();
                 if (database && Array.from(database.options).some((option) => option.value === codeType)) {
                     database.value = codeType;
                 }
@@ -416,7 +426,8 @@ var issueMedicationSearch = (function () {
 
             const codeType = databaseValue();
             if (!codeType) {
-                window.alert(messages.noDatabase || '');
+                // No active drug or clinical-term code system: the diagnosis codes are still selectable.
+                page.onAddCode();
                 return;
             }
 

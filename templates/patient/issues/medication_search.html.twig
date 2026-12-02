@@ -3,12 +3,13 @@
  # the Database select. library/js/issue_medication_search.js wires it from the data attributes.
  #
  # Variables:
+ #   medicationIssueTypeIndex index of the medication issue type, for showFor()
  #   medicationCodeTypes      map of ct_key => label, the active drug and clinical-term code systems, RXCUI first
  #   allMedicationCodeTypes   list of every configured drug or clinical-term ct_key, active or not
  #   allSelectableCodeTypes   list of the active diagnosis, drug and clinical-term ct_key
  #   csrfToken                CSRF token for the code search request
  #   ajaxUrl, selectCodesUrl  the code search endpoint and the selector popup url (up to codetype=)
- #   messages                 translated texts for the script: noResults, noDatabase, selectCodes
+ #   messages                 translated texts for the script: noResults, selectCodes
  #
  # @package   OpenEMR
  # @link      https://www.open-emr.org
@@ -18,6 +19,7 @@
     data-medication-code-types="{{ medicationCodeTypes|keys|json_encode|attr }}"
     data-all-medication-code-types="{{ allMedicationCodeTypes|json_encode|attr }}"
     data-all-selectable-code-types="{{ allSelectableCodeTypes|json_encode|attr }}"
+    data-medication-issue-type-index="{{ medicationIssueTypeIndex|attr }}"
     data-csrf-token="{{ csrfToken|attr }}"
     data-ajax-url="{{ ajaxUrl|attr }}"
     data-select-codes-url="{{ selectCodesUrl|attr }}"
@@ -48,3 +50,4 @@
         </select>
     </div>
 </div>
+<script src="{{ webroot|attr }}/library/js/issue_medication_search.js?v={{ assetVersion|attr }}"></script>
