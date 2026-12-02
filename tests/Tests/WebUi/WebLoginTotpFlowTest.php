@@ -307,6 +307,8 @@ class WebLoginTotpFlowTest extends TestCase
                 'csrf_token_form' => $matches[1],
                 'form_delete_method' => 'TOTP',
                 'form_delete_name' => 'App Based 2FA',
+                // Removing a factor takes the current password.
+                'clearPass' => 'pass',
             ],
         ]);
     }
