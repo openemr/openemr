@@ -353,7 +353,7 @@ class TokenIntrospectionRestController {
                 }
 
                 $clientId = $extractedClientId;
-                $client = $this->getClientRepository()->getRawClientRow((string) $clientId);
+                $client = $this->getClientRepository()->getRawClientRow($clientId);
 
                 if ($client === null || $client === []) {
                     throw new OAuthServerException('Not a registered client', 0, 'invalid_request', Response::HTTP_UNAUTHORIZED);
