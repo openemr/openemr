@@ -181,7 +181,7 @@ body {
   border-bottom: 1px solid var(--black);
   border-left: 0;
   border-right: 0;
-  border-top: 4px solid transparent;
+  border-top: 1px solid transparent; // same width as the selected tab's top border, so labels line up
   display: block;
 }
 
