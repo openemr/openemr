@@ -22,9 +22,10 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\ORDataObject\ORDataObject;
 use OpenEMR\Common\Session\SessionWrapperFactory;
-use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\DocumentStoragePath;
+use OpenEMR\Events\PatientDocuments\PatientDocumentCreatedEventNotifier;
 use OpenEMR\Events\PatientDocuments\PatientDocumentStoreOffsite;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
@@ -80,34 +81,16 @@ class Document extends ORDataObject
      * @param int $randomSubdir Random subdirectory number (1-10000) for non-patient docs
      * @return array{relativePath: string, depth: int, patientId: int|string}
      */
+    /**
+     * @return array{relativePath: string, depth: int, patientId: int|string}
+     */
     public static function calculateStoragePath(
         string $higherLevelPath,
         int|string $patientId,
         int $pathDepth,
         int $randomSubdir,
     ): array {
-        $higherLevelPath = preg_replace("/[^A-Za-z0-9\/]/", "_", $higherLevelPath);
-        $validPatientId = ValidationUtils::validateInt($patientId, min: 1);
-
-        if ($higherLevelPath !== '' && $validPatientId !== false) {
-            $relativePath = $higherLevelPath . '/';
-        } elseif ($higherLevelPath !== '') {
-            $relativePath = $higherLevelPath . '/' . $randomSubdir . '/';
-            ++$pathDepth;
-        } elseif ($validPatientId === false) {
-            $relativePath = $patientId . '/' . $randomSubdir . '/';
-            $pathDepth = 2;
-            $patientId = 0;
-        } else {
-            $relativePath = $patientId . '/';
-            $pathDepth = 1;
-        }
-
-        return [
-            'relativePath' => $relativePath,
-            'depth' => $pathDepth,
-            'patientId' => $patientId,
-        ];
+        return DocumentStoragePath::calculate($higherLevelPath, $patientId, $pathDepth, $randomSubdir);
     }
 
     /**
@@ -1149,6 +1132,23 @@ class Document extends ORDataObject
             $sql = "REPLACE INTO categories_to_documents SET category_id = ?, document_id = ?";
             $this->_db->Execute($sql, [$category_id, $this->get_id()]);
         }
+
+        // Notify listeners after the document row exists. Fail-open: a throwing
+        // listener must not undo storage (see PatientDocumentCreatedEventNotifier).
+        (new PatientDocumentCreatedEventNotifier(
+            $this->eventDispatcher,
+            ServiceContainer::getLogger(),
+        ))->notifyAfterPersist(
+            $this->get_id(),
+            $this->get_uuid(),
+            $this->get_foreign_id(),
+            $patient_id,
+            $this->mimetype ?? '',
+            $this->hash ?? '',
+            static function () use (&$data): string {
+                return $data;
+            },
+        );
 
         return '';
     }
