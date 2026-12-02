@@ -75,8 +75,9 @@ final class ZendModulePermissionTest extends TestCase
         }
         $manager = (string)$admin->get($this->baseUrl . self::MODULES . '/Installer/index')->getBody();
         self::assertSame(1, preg_match('/<tr id="(\d+)">(?:(?!<\/tr>).)*PrescriptionTemplates/s', $manager, $match), 'module listed');
-        self::manageModule($this->baseUrl, $match[1], 'enable');
+        // Recorded first, so it is turned off again even if the enable request fails after it took effect.
         self::$enabledModuleId = $match[1];
+        self::manageModule($this->baseUrl, $match[1], 'enable');
     }
 
     private static function manageModule(string $baseUrl, string $moduleId, string $action): void
