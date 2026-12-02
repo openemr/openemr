@@ -598,9 +598,9 @@ if ((!empty($_POST['form_save']) && $save_ok) || !empty($_POST['form_delete'])) 
         echo " alert(" . js_escape($info_msg) . ");\n";
     }
 
-    echo " window.close();\n";
-    echo " if (opener.refreshme) opener.refreshme();\n";
-    echo "</script></body></html>\n";
+    echo " window.close();\n"
+        . " if (opener.refreshme) opener.refreshme();\n"
+        . "</script></body></html>\n";
     exit();
 }
 
@@ -631,6 +631,7 @@ if ($type) { // note this only happens when its new
 <script>
 <?php
 $currentType = AddressBookReferrerFields::asString($row['abook_type'] ?? '');
+$typeOptionsJs = '';
 if ($currentType !== '') {
     $inactiveType = QueryUtils::querySingleRow(
         "SELECT option_id, option_value FROM list_options WHERE list_id = 'abook_type' AND option_id = ? AND activity = 0",
@@ -639,14 +640,14 @@ if ($currentType !== '') {
     if (is_array($inactiveType)) {
         $inactiveId = AddressBookReferrerFields::asString($inactiveType['option_id'] ?? '');
         if ($inactiveId !== '') {
-            echo " type_options_js[" . js_escape($inactiveId) . "]=" . js_escape(AddressBookReferrerFields::asString($inactiveType['option_value'] ?? '')) . ";\n";
+            $typeOptionsJs = " type_options_js[" . js_escape($inactiveId) . "]=" . js_escape(AddressBookReferrerFields::asString($inactiveType['option_value'] ?? '')) . ";\n";
         }
     }
 }
 ?>
  $(function () {
   // customize the form via the type options
-  typeSelect(<?php echo js_escape($row['abook_type'] ?? null); ?>);
+  <?php echo $typeOptionsJs . 'typeSelect(' . js_escape($row['abook_type'] ?? null) . ');'; ?>
   if(typeof abook_type != 'undefined' && abook_type == 'ord_lab') {
     $('#cpoe_span').css('display','inline');
    }
@@ -655,9 +656,7 @@ if ($currentType !== '') {
 
 <form method='post' name='theform' id="theform" action='addrbook_edit.php?userid=<?php echo attr_url($userid) ?>'>
 <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
-<?php if ($info_msg !== '') { ?>
-<div class="alert alert-danger"><?php echo text($info_msg); ?></div>
-<?php } ?>
+<?php echo $info_msg !== '' ? '<div class="alert alert-danger">' . text($info_msg) . '</div>' : ''; ?>
 
 <!-- NPI Lookup Results Container -->
 <div id="npi-lookup-results"></div>
