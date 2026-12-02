@@ -30,6 +30,9 @@ focus and is named, so a keyboard can scroll it. The card can print that list.
 {% else %}
 <div class="{{ _classes|join(' ') }}">
 {% endif %}
+{% if prescriptionsHidden %}
+    <div class="list-group-item p-0 pl-1 text-muted">{{ "(prescriptions not shown)"|xlt }}</div>
+{% endif %}
 {% if list|length == 0 %}
     {% if listTouched == true %}
         <div class="list-group-item p-0 pl-1">

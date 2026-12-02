@@ -68,12 +68,24 @@ class ActiveMedicationListService extends BaseService
                 'comments' => self::cell($row['note'] ?? null),
             ]);
         }
+        usort(
+            $out,
+            static function (array $left, array $right): int {
+                $byName = strcmp(self::nameKey($left['title']), self::nameKey($right['title']));
+                if ($byName !== 0) {
+                    return $byName;
+                }
+
+                return strcmp(self::nameKey($left['dose']), self::nameKey($right['dose']));
+            }
+        );
+
         return $out;
     }
 
     /**
-     * One row per drug name. A later start date replaces an earlier one.
-     * The same start keeps the later row.
+     * One row per drug name and dose. A later start replaces an earlier
+     * row only when the dose text is the same. A different dose stays.
      *
      * @param list<array{source: string, title: string, dose: string, start: ?string, end: ?string, comments: string}> $out
      * @param array<string, int> $seen
@@ -81,7 +93,7 @@ class ActiveMedicationListService extends BaseService
      */
     private static function keepCurrent(array &$out, array &$seen, array $row): void
     {
-        $key = self::nameKey($row['title']);
+        $key = self::rowKey($row);
         if (!isset($seen[$key])) {
             $seen[$key] = count($out);
             $out[] = $row;
@@ -126,16 +138,16 @@ class ActiveMedicationListService extends BaseService
     {
         $seen = [];
         foreach ($already as $row) {
-            $title = self::cell($row['title']);
+            $title = self::cell($row['title'] ?? null);
             if ($title === '') {
                 continue;
             }
-            $seen[self::nameKey($title)] = true;
+            $seen[self::rowKey($row)] = true;
         }
         $out = [];
         foreach ($rows as $row) {
             $title = self::cell($row['title']);
-            if ($title === '' || isset($seen[self::nameKey($title)])) {
+            if ($title === '' || isset($seen[self::rowKey($row)])) {
                 continue;
             }
             $out[] = $row;
@@ -379,6 +391,16 @@ class ActiveMedicationListService extends BaseService
     private static function nameKey(string $title): string
     {
         return mb_strtoupper($title, 'UTF-8');
+    }
+
+    /**
+     * Active rows collapse only when both the name and the dose match.
+     *
+     * @param array{title?: string, dose?: string} $row
+     */
+    private static function rowKey(array $row): string
+    {
+        return self::nameKey(self::cell($row['title'] ?? null)) . "\n" . self::nameKey(self::cell($row['dose'] ?? null));
     }
 
     /**
