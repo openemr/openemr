@@ -6,7 +6,7 @@
  * The header line and every detail line are written from the same list, so a
  * column can't appear in one and not the other. When the report is run for
  * Due Ins, the Insurance column holds the plan payment is awaited from (as on
- * screen), and the primary plan gets its own column when asked for.
+ * screen). As on screen, the primary plan gets its own column when asked for.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -51,8 +51,8 @@ final readonly class CollectionsReportCsvColumns
             [CollectionsReportCsvColumn::GroupNumber, $this->groupNumber],
             [CollectionsReportCsvColumn::Phone, $this->phone],
             [CollectionsReportCsvColumn::City, $this->city],
-            // Outside Due Ins the Insurance column already holds the primary plan.
-            [CollectionsReportCsvColumn::PrimaryInsurance, $this->isDueIns && $this->primaryInsurance],
+            // As on screen, in every category; outside Due Ins it repeats Insurance.
+            [CollectionsReportCsvColumn::PrimaryInsurance, $this->primaryInsurance],
             [CollectionsReportCsvColumn::Invoice, true],
             [CollectionsReportCsvColumn::Dos, true],
             [CollectionsReportCsvColumn::Referrer, true],

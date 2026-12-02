@@ -56,10 +56,17 @@ final class CollectionsReportCsvColumnsTest extends TestCase
         $this->assertContains(Column::PrimaryInsurance, $columns);
     }
 
-    public function testNoPrimaryColumnOutsideDueIns(): void
+    public function testOtherCategoriesAddAPrimaryColumnWhenAskedForAsOnScreen(): void
     {
-        // The Insurance column already holds the primary plan there.
         $columns = $this->columns(isDueIns: false, primaryInsurance: true)->columns();
+
+        $this->assertSame(Column::Insurance, $columns[0]);
+        $this->assertContains(Column::PrimaryInsurance, $columns);
+    }
+
+    public function testNoPrimaryColumnUnlessAskedFor(): void
+    {
+        $columns = $this->columns(isDueIns: false)->columns();
 
         $this->assertNotContains(Column::PrimaryInsurance, $columns);
     }
