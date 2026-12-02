@@ -775,9 +775,6 @@ final class StatementEnvelopeTest extends TestCase
         $this->assertSame(0, StatementEnvelope::textDetailRoom(42, 50));
     }
 
-    /**
-     * @return array<string, string>
-     */
     public function testABaselineOnTheGlassIsNotATextRow(): void
     {
         $custom = self::defaultCarton();
@@ -902,6 +899,21 @@ final class StatementEnvelopeTest extends TestCase
         $this->assertSame(strlen($detail), strlen($heading));
     }
 
+    /**
+     * Carton measurements for a custom envelope, in inches.
+     *
+     * @return array{
+     *     envelope_height: string,
+     *     return_height: string,
+     *     return_width: string,
+     *     return_left: string,
+     *     return_bottom: string,
+     *     to_height: string,
+     *     to_width: string,
+     *     to_left: string,
+     *     to_bottom: string
+     * }
+     */
     private static function defaultCarton(): array
     {
         return [
