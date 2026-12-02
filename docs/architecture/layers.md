@@ -159,6 +159,12 @@ never contain a query; services do, and eventually only a repository/Doctrine la
   interpolation) for values and escape helpers for identifiers. Under the hood it executes
   through the ADODB connection created in `sql.inc.php` (`QueryUtils::getADODB()`). New code
   uses `QueryUtils`, not raw `sqlStatement()`/`sqlQuery()` sprinkled inline.
+- **Transactions:** wrap the work in `QueryUtils::inTransaction()`. Inside another
+  transaction it becomes a savepoint, so it commits with the outer transaction and an
+  exception undoes only its own work. Don't start or end a transaction any other way: an
+  ADODB `BeginTrans()`/`StartTrans()`, a `BEGIN`, `COMMIT` or `LOCK TABLES` sent as a query,
+  or a mysqli `begin_transaction()` commits or ends the caller's open transaction without the
+  database layer knowing. The `openemr.transactionControl` PHPStan rule flags these.
 - **Direction:** consolidate persistence behind **Doctrine DBAL 4.x**, then the ORM, so
   the SQL surface becomes a small set of repositories rather than ad-hoc queries spread
   through services. Doctrine DBAL 4.x is already a dependency and the **intended** driver

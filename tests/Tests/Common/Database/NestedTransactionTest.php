@@ -139,8 +139,10 @@ final class NestedTransactionTest extends TestCase
         $database = self::database();
         QueryUtils::inTransaction(function () use ($database): void {
             $this->insert('outer');
+            // @phpstan-ignore openemr.transactionControl (testing a level started directly)
             $database->BeginTrans();
             $this->insert('inner');
+            // @phpstan-ignore openemr.transactionControl (testing a level committed directly)
             $database->CommitTrans(false);
             $this->assertSame(1, $database->transactionDepth());
         });
@@ -153,9 +155,12 @@ final class NestedTransactionTest extends TestCase
         $database = self::database();
         QueryUtils::inTransaction(function () use ($database): void {
             $this->insert('outer');
+            // @phpstan-ignore openemr.transactionControl (testing a smart transaction)
             $database->StartTrans();
             $this->insert('smart');
+            // @phpstan-ignore openemr.transactionControl (testing a smart transaction)
             $database->FailTrans();
+            // @phpstan-ignore openemr.transactionControl (testing a smart transaction)
             $database->CompleteTrans();
         });
 
@@ -173,6 +178,7 @@ final class NestedTransactionTest extends TestCase
                         $this->insert('inner');
                         // What a deadlock does: the server rolls back the
                         // whole transaction, savepoints included.
+                        // @phpstan-ignore openemr.transactionControl (simulating a deadlock's rollback)
                         QueryUtils::sqlStatementThrowException('ROLLBACK', [], true);
                         throw new \RuntimeException('Deadlock found when trying to get lock');
                     });
@@ -202,6 +208,7 @@ final class NestedTransactionTest extends TestCase
                 $this->insert('before');
                 QueryUtils::inTransaction(function (): void {
                     // What a statement that commits implicitly (DDL) does.
+                    // @phpstan-ignore openemr.transactionControl (simulating an implicit commit)
                     QueryUtils::sqlStatementThrowException('COMMIT', [], true);
                 });
                 $this->insert('after');
@@ -216,7 +223,7 @@ final class NestedTransactionTest extends TestCase
 
     public function testRollingBackWithNoTransactionOpenChangesNothing(): void
     {
-        // @phpstan-ignore openemr.deprecatedSqlFunction (testing a rollback with no transaction open)
+        // @phpstan-ignore openemr.transactionControl (testing a rollback with no transaction open)
         QueryUtils::rollbackTransaction();
         QueryUtils::inTransaction(function (): void {
             $this->insert('value');
@@ -228,10 +235,10 @@ final class NestedTransactionTest extends TestCase
 
     public function testAnOpenTransactionIsRolledBackAtTheEndOfTheRequest(): void
     {
-        // @phpstan-ignore openemr.deprecatedSqlFunction (testing a transaction left open)
+        // @phpstan-ignore openemr.transactionControl (testing a transaction left open)
         QueryUtils::startTransaction();
         $this->insert('outer');
-        // @phpstan-ignore openemr.deprecatedSqlFunction (testing a transaction left open)
+        // @phpstan-ignore openemr.transactionControl (testing a transaction left open)
         QueryUtils::startTransaction();
         $this->insert('inner');
 
@@ -245,6 +252,7 @@ final class NestedTransactionTest extends TestCase
     {
         $database = self::database();
         $errorHandler = $database->raiseErrorFn;
+        // @phpstan-ignore openemr.transactionControl (testing a smart transaction)
         $database->StartTrans();
         $this->insert('smart');
         QueryUtils::inTransaction(function (): void {
@@ -264,13 +272,16 @@ final class NestedTransactionTest extends TestCase
     public function testASmartTransactionAfterTheEndOfRequestRollbackHandlesAnError(): void
     {
         $database = self::database();
+        // @phpstan-ignore openemr.transactionControl (testing a smart transaction)
         $database->StartTrans();
         $this->assertTrue($database->rollbackOpenTransaction());
 
         // Left in place, the old smart transaction's error monitor would be
         // saved as the handler to restore here and call itself on the error.
+        // @phpstan-ignore openemr.transactionControl (testing a smart transaction)
         $database->StartTrans();
         $this->assertFalse($database->ExecuteNoLog('SELECT * FROM `no_such_table_for_this_test`'));
+        // @phpstan-ignore openemr.transactionControl (testing a smart transaction)
         $this->assertFalse($database->CompleteTrans(), 'the error rolls the smart transaction back');
         $this->assertSame(0, $database->transactionDepth());
     }
