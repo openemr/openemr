@@ -22,6 +22,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\PatientDemographics\ViewEvent;
+use Symfony\Component\HttpFoundation\Response;
 
 final class ActiveMedicationPrintPage
 {
@@ -67,7 +68,7 @@ final class ActiveMedicationPrintPage
         ob_start();
         require OEGlobalsBag::getInstance()->getSrcDir() . '/restoreSession.php';
         $printLog = ob_get_clean();
-        echo ServiceContainer::getTwig()->render(
+        $html = ServiceContainer::getTwig()->render(
             'patient/active_medications_print.html.twig',
             [
                 'header' => is_string($header) ? $header : '',
@@ -90,6 +91,7 @@ final class ActiveMedicationPrintPage
                 ),
             ]
         );
+        (new Response($html))->send();
         exit;
     }
 
