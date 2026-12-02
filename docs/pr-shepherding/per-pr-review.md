@@ -339,9 +339,13 @@ conflicts, or an open maintainer ask before the deep review.
 
 ```bash
 git fetch upstream +pull/<N>/head:pr-<N> &&
-  openemr-cmd worktree add pr-<N> --start --env easy   # no -b: the branch exists
-openemr-cmd worktree exec pr-<N> at                  # or ut / st / jut, filtered to the PR's tests
+  openemr-cmd worktree add pr-<N> --start --env easy &&   # no -b: the branch exists
+  openemr-cmd worktree exec pr-<N> at                     # or ut / st / jut, filtered to the PR's tests
 ```
+
+- If a `pr-<N>` worktree is left from an earlier review, remove it first
+  (`yes | openemr-cmd worktree remove pr-<N>`); git won't fetch into a branch that a
+  worktree has checked out.
 
 - Run the PR's own tests three times. For DB-backed tests, check afterwards that no
   fixture rows, tokens, or OAuth clients are left behind.
