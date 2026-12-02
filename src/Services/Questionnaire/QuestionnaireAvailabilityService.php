@@ -405,9 +405,9 @@ class QuestionnaireAvailabilityService
     /**
      * Let a questionnaire's accepted answers record observations and vitals, or stop them.
      *
-     * Read when answers are recorded, so it applies to answers accepted from now on. While it
-     * is off, what a response recorded before stays until that response is saved again, which
-     * takes it back. Who changed it goes to the audit log.
+     * Read when answers are recorded. Off stops new recordings: a response that has recorded
+     * nothing records nothing, and one that already recorded keeps its recording up to date. On
+     * again, a response records the next time it is saved. Who changed it goes to the audit log.
      *
      * @throws SqlQueryException if the write cannot run
      */
@@ -417,13 +417,19 @@ class QuestionnaireAvailabilityService
             'UPDATE `questionnaire_repository` SET `record_observations` = ? WHERE `id` = ?',
             [$record ? 1 : 0, $questionnaireId]
         );
+        $name = self::asString(QueryUtils::fetchSingleValue(
+            'SELECT `name` FROM `questionnaire_repository` WHERE `id` = ?',
+            'name',
+            [$questionnaireId]
+        )) ?? '';
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         EventAuditLogger::getInstance()->newEvent(
             'questionnaire-observations',
             self::asString($session->get('authUser')) ?? '',
             self::asString($session->get('authProvider')) ?? '',
             1,
-            ($record ? 'Turned on' : 'Turned off') . ' recording observations from questionnaire ' . $questionnaireId
+            ($record ? 'Turned on' : 'Turned off') . ' recording observations from questionnaire '
+            . ($name !== '' ? '"' . $name . '" (' . $questionnaireId . ')' : (string) $questionnaireId)
         );
     }
 

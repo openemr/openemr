@@ -504,11 +504,12 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
     }
 
     /**
-     * A questionnaire turned off in Questionnaire Availability records nothing new, and a response
-     * that recorded before takes it back when saved again, so no stale value stays final; turned
-     * on again, it records. A response not linked by id is matched by its questionnaire id.
+     * A questionnaire turned off in Questionnaire Availability starts no new recordings, and a
+     * response that already recorded keeps its recording up to date, so no value goes stale and
+     * none is withdrawn; turned on again, a response records when next saved. A response not
+     * linked by id is matched by its questionnaire id.
      */
-    public function testAQuestionnaireTurnedOffRecordsNothingAndTakesBackWhatItRecordedWhenSavedAgain(): void
+    public function testAQuestionnaireTurnedOffStartsNoRecordingAndKeepsExistingOnesUpToDate(): void
     {
         $repositoryId = QueryUtils::sqlInsert(
             "INSERT INTO `questionnaire_repository` (`name`, `questionnaire_id`, `type`, `active`, `record_observations`) VALUES ('PHPUnit observations off', 'phpunit-observations-off', 'Questionnaire', 1, 1)"
@@ -526,12 +527,13 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
 
             $this->assertSame(0, QueryUtils::inTransaction(fn(): int => $this->extraction->record($off, $this->pid, 'admin')));
             $this->assertSame([], $this->observations($off), 'nothing recorded while it is off');
-            $this->assertSame(0, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')));
-            $taken = $this->observations($responseId);
-            $this->assertSame([['14', 'entered-in-error', '0']], array_map(fn(array $row): array => [self::text($row['ob_value']), self::text($row['ob_status']), self::text($row['activity'])], $taken), 'saved again while off, what it recorded is taken back');
+            $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')));
+            $kept = $this->observations($responseId);
+            $this->assertSame([['9', 'final', '1']], array_map(fn(array $row): array => [self::text($row['ob_value']), self::text($row['ob_status']), self::text($row['activity'])], $kept), 'saved again while off, what it recorded is updated, not withdrawn');
 
             QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_repository` SET `record_observations` = 1 WHERE `id` = ?', [$repositoryId]);
             $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($off, $this->pid, 'admin')));
+            $this->assertSame(['5'], array_map(fn(array $row): string => self::text($row['ob_value']), $this->observations($off)), 'on again, it records when next saved');
         } finally {
             QueryUtils::sqlStatementThrowException('DELETE FROM `questionnaire_repository` WHERE `id` = ?', [$repositoryId]);
         }

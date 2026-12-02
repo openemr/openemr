@@ -280,29 +280,6 @@
         });
     });
 
-    // Turning recording off takes values out of the chart as responses are saved again, so a
-    // grid save that unticks an Observations box asks first.
-    const stopRecording = "Stop recording observations from: %s? Each response that recorded before takes back its observations and vital signs the next time it is saved, so they leave vitals, flowsheets and reports. The answers are kept.";
-    document.querySelectorAll('.js-observations-box').forEach(function (box) {
-        const form = box.form;
-        if (!form || form.dataset.observationsConfirm === '1') {
-            return;
-        }
-        form.dataset.observationsConfirm = '1';
-        form.addEventListener('submit', function (event) {
-            const names = Array.from(form.querySelectorAll('.js-observations-box'))
-                .filter(function (each) {
-                    return each.defaultChecked && !each.checked;
-                })
-                .map(function (each) {
-                    return each.dataset.name || '';
-                });
-            if (names.length > 0 && !window.confirm(stopRecording.replace('%s', names.join(', ')))) {
-                event.preventDefault();
-            }
-        });
-    });
-
     // While a save is on its way, show it on the button that sent it and stop a second click
     // posting it again. A submit the confirm above cancelled is left alone.
     const savingText = "Saving...";

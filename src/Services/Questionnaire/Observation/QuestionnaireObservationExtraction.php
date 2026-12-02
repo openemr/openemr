@@ -157,14 +157,15 @@ final readonly class QuestionnaireObservationExtraction
             }
             $status = 'entered-in-error';
         }
-        if ($status !== 'entered-in-error' && !$this->recordsObservations($row)) {
-            // Turned off in Questionnaire Availability. A response that recorded before takes it
-            // back, as a reopened one does, so the chart never keeps values its answers no longer
-            // have; one that recorded nothing records nothing.
-            if (!$this->recordedAnything($responseId, $pid)) {
-                return 0;
-            }
-            $status = 'entered-in-error';
+        if (
+            $status !== 'entered-in-error'
+            && !$this->recordsObservations($row)
+            && !$this->recordedAnything($responseId, $pid)
+        ) {
+            // Turned off in Questionnaire Availability: off stops new recordings. A response that
+            // already recorded keeps its recording up to date, so no value goes stale and none
+            // leaves the chart because of the switch; a delete or reopen still takes it back.
+            return 0;
         }
         $answers = self::json($row['questionnaire_response'] ?? null);
         $observations = $status === 'entered-in-error'
