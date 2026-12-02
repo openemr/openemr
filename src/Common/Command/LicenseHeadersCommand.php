@@ -37,6 +37,7 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Filesystem\Path;
+use Webmozart\Assert\Assert;
 
 #[AsCommand(
     name: 'openemr:license-headers',
@@ -149,9 +150,7 @@ final class LicenseHeadersCommand extends Command
     private function stringOption(InputInterface $input, string $name): string
     {
         $value = $input->getOption($name);
-        if (!is_string($value) || $value === '') {
-            throw new \InvalidArgumentException('--' . $name . ' needs a value.');
-        }
+        Assert::stringNotEmpty($value, '--' . $name . ' needs a value.');
         return $value;
     }
 }
