@@ -333,7 +333,7 @@ Serve files with `BinaryFileResponse` or `StreamedResponse` instead of `readfile
 - mysqli `commit()` and `rollback()` when PHPStan can't tell the receiver is a mysqli connection, because DBAL's `Connection` has methods with the same names
 - SQL built entirely at run time, with no literal at the start
 
-**Baseline:** existing calls are in `.phpstan/baseline/openemr.transactionControl.php`. PHPStan fails on a new call. `tests/Tests/Isolated/PHPStan/TransactionControlBaselineCapIsolatedTest.php` caps the total number of baselined calls, so regenerating the baseline can't absorb a new one either: when a change moves calls onto `inTransaction()`, lower its `CAP` to match.
+**Baseline:** existing calls are in `.phpstan/baseline/openemr.transactionControl.php`. PHPStan fails on a new call. `tests/Tests/Isolated/PHPStan/TransactionControlBaselineCapIsolatedTest.php` caps the total number of baselined calls, so regenerating the baseline can't absorb a new one either. The cap counts the total, not where the calls are: a change that removes one call and adds another keeps the total the same and passes. So when a change moves calls onto `inTransaction()`, lower `CAP` by the number it removed, and treat any new path or message in the baseline's diff as a new call to rewrite instead.
 
 **Before (❌ Forbidden):**
 ```php

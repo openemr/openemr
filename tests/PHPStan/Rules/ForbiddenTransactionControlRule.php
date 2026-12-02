@@ -326,14 +326,22 @@ final readonly class ForbiddenTransactionControlRule implements Rule
     }
 
     /**
-     * $sql without the whitespace and ordinary comments before its first
-     * keyword. An executable comment (slash-star-bang) runs, so it stays.
+     * $sql without the whitespace and comments before its first keyword. An
+     * executable comment (slash-star-bang, or MariaDB's slash-star-M-bang,
+     * with an optional version) runs, so its contents stay in its place.
      */
     private static function withoutLeadingComments(string $sql): string
     {
         while (true) {
             $sql = ltrim($sql);
-            if (str_starts_with($sql, '/*') && !str_starts_with($sql, '/*!') && !str_starts_with($sql, '/*M!')) {
+            if (preg_match('#^/\*M?!\d*#', $sql, $marker) === 1) {
+                $start = strlen($marker[0]);
+                $end = strpos($sql, '*/', $start);
+                if ($end === false) {
+                    return $sql;
+                }
+                $sql = substr($sql, $start, $end - $start) . ' ' . substr($sql, $end + 2);
+            } elseif (str_starts_with($sql, '/*')) {
                 $end = strpos($sql, '*/', 2);
                 if ($end === false) {
                     return $sql;

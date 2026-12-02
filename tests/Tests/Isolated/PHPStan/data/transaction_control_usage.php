@@ -19,7 +19,7 @@ namespace OpenEMR\Tests\Isolated\PHPStan\Data;
 use Doctrine\DBAL\Connection;
 use OpenEMR\Common\Database\QueryUtils;
 
-function transactionControlUsage(\ADODB_mysqli_log $adodb, \mysqli $mysqli, Connection $dbal, mixed $handle, string $table): void
+function transactionControlUsage(\ADODB_mysqli_log $adodb, \mysqli $mysqli, Connection $dbal, mixed $handle, string $table, ?\mysqli $maybeMysqli, ?\ADODB_mysqli_log $maybeAdodb): void
 {
     // ADODB's transaction methods
     $adodb->BeginTrans();
@@ -76,6 +76,12 @@ function transactionControlUsage(\ADODB_mysqli_log $adodb, \mysqli $mysqli, Conn
     sqlStatement("-- note\n  # another\nROLLBACK");
     QueryUtils::sqlStatementThrowException(binds: [], statement: 'START TRANSACTION');
     $adodb->Execute(inputarr: false, sql: 'BEGIN');
+    $maybeAdodb?->BeginTrans();
+    $maybeMysqli?->commit();
+    $maybeMysqli?->query('ROLLBACK');
+    QueryUtils::sqlStatementThrowException('/*! COMMIT */', []);
+    sqlStatement('/*M!100000 START TRANSACTION */');
+    sqlStatement("/*!50000 BEGIN */ ");
 
     // look-alikes that are fine
     $dbal->beginTransaction();
@@ -87,6 +93,8 @@ function transactionControlUsage(\ADODB_mysqli_log $adodb, \mysqli $mysqli, Conn
     sqlStatement('UPDATE `x` SET `commit` = 1');
     sqlStatement('/*!40101 SET NAMES utf8mb4 */');
     sqlStatement('/* unterminated COMMIT');
+    sqlStatement('/*! unterminated COMMIT');
+    $maybeAdodb?->GetOne('SELECT 1');
     sqlStatement('-- only a comment');
     sqlStatement(binds: 'COMMIT');
     sqlStatement($table);

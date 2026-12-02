@@ -55,6 +55,7 @@ final class ForbiddenTransactionControlRuleTest extends RuleTestCase
             39 => 'QueryUtils::startTransaction',
             40 => 'QueryUtils::commitTransaction',
             41 => 'QueryUtils::rollbackTransaction',
+            79 => 'BeginTrans',
         ];
         $mysqli = [
             44 => 'begin_transaction',
@@ -69,6 +70,7 @@ final class ForbiddenTransactionControlRuleTest extends RuleTestCase
             53 => 'mysqli_autocommit',
             54 => 'mysqli_savepoint',
             55 => 'mysqli_release_savepoint',
+            80 => 'commit',
         ];
         $statements = [
             58 => 'BEGIN',
@@ -91,6 +93,10 @@ final class ForbiddenTransactionControlRuleTest extends RuleTestCase
             76 => 'ROLLBACK',
             77 => 'START TRANSACTION',
             78 => 'BEGIN',
+            81 => 'ROLLBACK',
+            82 => 'COMMIT',
+            83 => 'START TRANSACTION',
+            84 => 'BEGIN',
         ];
 
         $expected = [];

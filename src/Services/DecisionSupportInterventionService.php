@@ -22,6 +22,9 @@ use OpenEMR\FHIR\SMART\ExternalClinicalDecisionSupport\DecisionSupportInterventi
 use OpenEMR\FHIR\SMART\ExternalClinicalDecisionSupport\EvidenceBasedDSIServiceEntity;
 use OpenEMR\FHIR\SMART\ExternalClinicalDecisionSupport\PredictiveDSIServiceEntity;
 
+/**
+ * @phpstan-type DsiAttribute array{id: int|string|null, list_id: string, option_id: string, title: string, source_value: string|null}
+ */
 class DecisionSupportInterventionService extends BaseService
 {
     const TABLE_NAME = "dsi_source_attributes";
@@ -104,7 +107,10 @@ class DecisionSupportInterventionService extends BaseService
         return $service;
     }
 
-    public function insertAttribute($dsiServiceId, $attribute, $userId)
+    /**
+     * @param DsiAttribute $attribute
+     */
+    public function insertAttribute($dsiServiceId, array $attribute, $userId)
     {
         $query = "INSERT INTO " . self::TABLE_NAME . " (client_id, list_id, option_id, source_value, created_by, last_updated_by) VALUES (?, ?, ?, ?, ?, ?)";
         $params = [$dsiServiceId, $attribute['list_id'], $attribute['option_id'], $attribute['source_value'], $userId, $userId];
@@ -127,15 +133,24 @@ class DecisionSupportInterventionService extends BaseService
         $params = [$id];
         QueryUtils::sqlStatementThrowException($query, $params);
     }
+    /**
+     * @param iterable<mixed> $attributes
+     */
     public function updatePredictiveDSIAttributes($dsiServiceId, $userId, $attributes)
     {
         $this->updateDSIAttributes($dsiServiceId, self::LIST_ID_PREDICTIVE_DSI, $userId, $attributes);
     }
+    /**
+     * @param iterable<mixed> $attributes
+     */
     public function updateEvidenceDSIAttributes($dsiServiceId, $userId, $attributes)
     {
         $this->updateDSIAttributes($dsiServiceId, self::LIST_ID_EVIDENCE_DSI, $userId, $attributes);
     }
-    private function updateDSIAttributes($dsiServiceId, $listId, $userId, $attributes): bool
+    /**
+     * @param iterable<mixed> $attributes each a field from DecisionSupportInterventionEntity::getFields()
+     */
+    private function updateDSIAttributes($dsiServiceId, $listId, $userId, iterable $attributes): bool
     {
         // Inside a caller's transaction (client registration) this is a level of it.
         QueryUtils::inTransaction(function () use ($dsiServiceId, $listId, $userId, $attributes): void {
@@ -145,19 +160,22 @@ class DecisionSupportInterventionService extends BaseService
                 $currentAttributesMap[$attribute['option_id']] = $attribute;
             }
             foreach ($attributes as $attribute) {
-                $optionId = $attribute['name'];
+                $optionId = is_array($attribute) ? $attribute['name'] ?? null : null;
+                $value = is_array($attribute) ? $attribute['value'] ?? null : null;
+                if (!is_string($optionId) || !is_string($value)) {
+                    throw new \InvalidArgumentException('Each DSI attribute needs a string name and value');
+                }
                 if (!array_key_exists($optionId, $currentAttributesMap)) {
                     // doesn't exist so we will skip over this.
                     continue;
                 }
                 $currentAttribute = $currentAttributesMap[$optionId];
                 if (isset($currentAttribute['id'])) {
-                    if ($currentAttribute['source_value'] !== $attribute['value']) {
-                        $this->updateAttribute($currentAttribute['id'], $attribute['value'], $userId);
+                    if ($currentAttribute['source_value'] !== $value) {
+                        $this->updateAttribute($currentAttribute['id'], $value, $userId);
                     }
                 } else {
-                    $currentAttribute['source_value'] = $attribute['value'];
-                    $currentAttribute['client_id'] = $dsiServiceId;
+                    $currentAttribute['source_value'] = $value;
                     $this->insertAttribute($dsiServiceId, $currentAttribute, $userId);
                 }
                 unset($currentAttributesMap[$optionId]);
@@ -169,11 +187,17 @@ class DecisionSupportInterventionService extends BaseService
         });
         return true;
     }
-    public function getPredictiveDSIAttributes(?string $dsiServiceId = null)
+    /**
+     * @return list<DsiAttribute>
+     */
+    public function getPredictiveDSIAttributes(?string $dsiServiceId = null): array
     {
         return $this->getAttributes(self::LIST_ID_PREDICTIVE_DSI, $dsiServiceId);
     }
-    public function getEvidenceDSIAttributes(?string $dsiServiceId = null)
+    /**
+     * @return list<DsiAttribute>
+     */
+    public function getEvidenceDSIAttributes(?string $dsiServiceId = null): array
     {
         return $this->getAttributes(self::LIST_ID_EVIDENCE_DSI, $dsiServiceId);
     }
@@ -183,7 +207,7 @@ class DecisionSupportInterventionService extends BaseService
      * then it will return the default attributes for the list.
      * @param $listId
      * @param $dsiServiceId
-     * @return list<array<mixed>>
+     * @return list<DsiAttribute>
      */
     private function getAttributes($listId, ?string $dsiServiceId): array
     {
@@ -204,8 +228,34 @@ class DecisionSupportInterventionService extends BaseService
                 . " WHERE lo.list_id = ? ORDER BY lo.seq ASC";
             $params = [$dsiServiceId, $listId];
         }
-        $attributes = QueryUtils::fetchRecords($query, $params);
-        return $attributes;
+        return array_map(self::attributeFromRow(...), QueryUtils::fetchRecords($query, $params));
+    }
+
+    /**
+     * Narrows a row from getAttributes()' query to a DsiAttribute.
+     *
+     * @internal
+     * @param array<mixed> $row
+     * @return DsiAttribute
+     */
+    public static function attributeFromRow(array $row): array
+    {
+        $id = $row['id'] ?? null;
+        $listId = $row['list_id'] ?? null;
+        $optionId = $row['option_id'] ?? null;
+        $title = $row['title'] ?? null;
+        $sourceValue = $row['source_value'] ?? null;
+        if (
+            !(is_int($id) || is_string($id) || $id === null)
+            || !is_string($listId)
+            || !is_string($optionId)
+            || !is_string($title)
+            || !(is_string($sourceValue) || $sourceValue === null)
+        ) {
+            throw new \UnexpectedValueException('Unexpected DSI attribute row');
+        }
+
+        return ['id' => $id, 'list_id' => $listId, 'option_id' => $optionId, 'title' => $title, 'source_value' => $sourceValue];
     }
 
     /**

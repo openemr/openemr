@@ -3,7 +3,8 @@
 /**
  * Database tests for saving a decision support intervention's source
  * attributes: all of a save's changes commit together or not at all, and
- * inside a caller's transaction they are undone with it.
+ * inside a caller's transaction they are undone with it. Also narrowing an
+ * attribute row read back.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -20,6 +21,7 @@ use ADODB_mysqli_log;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\DecisionSupportInterventionService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class DecisionSupportInterventionServiceTest extends TestCase
@@ -30,6 +32,16 @@ final class DecisionSupportInterventionServiceTest extends TestCase
     private const DEVELOPER = 'predictive_details_developer';
 
     private const FUNDING = 'predictive_details_funding';
+
+    private const ROW = [
+        'list_id' => 'dsi_predictive_source_attributes',
+        'option_id' => 'predictive_details_developer',
+        'title' => 'Developer',
+        'seq' => '10',
+        'id' => '7',
+        'client_id' => 'client',
+        'source_value' => 'Acme',
+    ];
 
     protected function setUp(): void
     {
@@ -80,6 +92,22 @@ final class DecisionSupportInterventionServiceTest extends TestCase
         $this->assertSame(0, self::database()->transactionDepth(), 'no transaction is left open');
     }
 
+    public function testAnAttributeWithoutAStringNameAndValueIsRejected(): void
+    {
+        $service = new DecisionSupportInterventionService();
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Each DSI attribute needs a string name and value');
+        try {
+            $service->updatePredictiveDSIAttributes(self::CLIENT_ID, 1, [
+                ['name' => self::DEVELOPER, 'value' => 'Developer'],
+                ['name' => self::FUNDING],
+            ]);
+        } finally {
+            $this->assertSame([], $this->stored());
+        }
+    }
+
     public function testASaveInsideATransactionIsUndoneWithIt(): void
     {
         $service = new DecisionSupportInterventionService();
@@ -97,6 +125,57 @@ final class DecisionSupportInterventionServiceTest extends TestCase
 
         $this->assertSame('the registration failed', $caught->getMessage());
         $this->assertSame([], $this->stored());
+    }
+
+    public function testKeepsTheAttributeColumns(): void
+    {
+        $this->assertSame(
+            [
+                'id' => '7',
+                'list_id' => 'dsi_predictive_source_attributes',
+                'option_id' => 'predictive_details_developer',
+                'title' => 'Developer',
+                'source_value' => 'Acme',
+            ],
+            DecisionSupportInterventionService::attributeFromRow(self::ROW)
+        );
+    }
+
+    public function testAnAttributeNotYetSavedHasNoIdOrValue(): void
+    {
+        $attribute = DecisionSupportInterventionService::attributeFromRow(
+            ['id' => null, 'source_value' => null] + self::ROW
+        );
+
+        $this->assertNull($attribute['id']);
+        $this->assertNull($attribute['source_value']);
+    }
+
+    public function testAnIntegerIdIsKept(): void
+    {
+        $this->assertSame(7, DecisionSupportInterventionService::attributeFromRow(['id' => 7] + self::ROW)['id']);
+    }
+
+    /**
+     * @param array<mixed> $row
+     */
+    #[DataProvider('unexpectedRows')]
+    public function testRejectsAnUnexpectedRow(array $row): void
+    {
+        $this->expectException(\UnexpectedValueException::class);
+        DecisionSupportInterventionService::attributeFromRow($row);
+    }
+
+    /**
+     * @return iterable<string, array{array<mixed>}>
+     */
+    public static function unexpectedRows(): iterable
+    {
+        yield 'id' => [['id' => 1.5] + self::ROW];
+        yield 'list id' => [['list_id' => null] + self::ROW];
+        yield 'option id' => [['option_id' => 3] + self::ROW];
+        yield 'title' => [['title' => null] + self::ROW];
+        yield 'source value' => [['source_value' => 3] + self::ROW];
     }
 
     /**
