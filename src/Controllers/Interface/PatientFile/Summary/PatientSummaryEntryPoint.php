@@ -25,6 +25,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -35,22 +36,35 @@ use OpenEMR\Menu\PatientMenuRole;
 use OpenEMR\OeUI\OemrUI;
 use OpenEMR\Patient\Cards\HiddenCards;
 use OpenEMR\Services\EmployerService;
+use OpenEMR\Services\PatientService;
 use Symfony\Component\HttpFoundation\Response;
 
 final class PatientSummaryEntryPoint
 {
+    /**
+     * A page for the patient in the session. demographics.php has already handled set_pid
+     * (and set_encounterid) by then, so a request that carries set_pid switched patients and
+     * the page tells the app's patient bar, as the Dashboard does.
+     */
     public function render(PatientSummaryPage $page): Response
     {
+        $request = CurrentRequest::get();
+        $switched = $request->query->has('set_pid');
+        $encounterId = $request->query->getInt('set_encounterid');
+
         return match ($page) {
-            PatientSummaryPage::Demographics => $this->demographics(),
-            PatientSummaryPage::Notes => $this->notes(),
+            PatientSummaryPage::Demographics => $this->demographics($switched, $encounterId),
+            PatientSummaryPage::Notes => $this->notes($switched, $encounterId),
         };
     }
 
     /**
      * The Demographics page.
+     *
+     * @param bool $switched whether this request switched the session to the patient
+     * @param int $encounterId the encounter the switching link opened, 0 for none
      */
-    public function demographics(): Response
+    public function demographics(bool $switched = false, int $encounterId = 0): Response
     {
         $title = xl('Demographics');
         $pid = PatientSessionUtil::getPid();
@@ -64,7 +78,7 @@ final class PatientSummaryEntryPoint
 
         return (new DemographicsPageController(
             ServiceContainer::getTwig(),
-            self::chrome(PageRenderEvent::PAGE_DEMOGRAPHICS, $title, 'demographics', $pid),
+            self::chrome(PageRenderEvent::PAGE_DEMOGRAPHICS, $title, 'demographics', $pid, $switched ? self::patientSwitch($pid, $encounterId) : null),
             $pid,
             self::demographicsRecords($pid),
             $globals->getKernel()->getEventDispatcher(),
@@ -84,8 +98,11 @@ final class PatientSummaryEntryPoint
 
     /**
      * The Notes page.
+     *
+     * @param bool $switched whether this request switched the session to the patient
+     * @param int $encounterId the encounter the switching link opened, 0 for none
      */
-    public function notes(): Response
+    public function notes(bool $switched = false, int $encounterId = 0): Response
     {
         $title = xl('Notes');
         $pid = PatientSessionUtil::getPid();
@@ -98,7 +115,7 @@ final class PatientSummaryEntryPoint
 
         return (new NotesPageController(
             ServiceContainer::getTwig(),
-            self::chrome(PageRenderEvent::PAGE_NOTES, $title, 'notes', $pid),
+            self::chrome(PageRenderEvent::PAGE_NOTES, $title, 'notes', $pid, $switched ? self::patientSwitch($pid, $encounterId) : null),
             $pid,
             $globals->getKernel()->getEventDispatcher(),
             $globals,
@@ -137,7 +154,7 @@ final class PatientSummaryEntryPoint
      * a screen-reader heading. The pages share the Dashboard's expand setting, so the width
      * stays the same when moving between them.
      */
-    private static function chrome(string $pageId, string $title, string $menuId, int $pid): PatientPageChrome
+    private static function chrome(string $pageId, string $title, string $menuId, int $pid, ?PatientSwitch $patientSwitch): PatientPageChrome
     {
         $layout = new OemrUI([
             'page_id' => $pageId,
@@ -158,6 +175,7 @@ final class PatientSummaryEntryPoint
             self::captured($layout->oeBelowContainerDiv(...)),
             self::pageHook(PageRenderEvent::EVENT_BEFORE_CARDS, $pageId, $pid),
             self::pageHook(PageRenderEvent::EVENT_AFTER_CARDS, $pageId, $pid),
+            $patientSwitch,
         );
     }
 
@@ -171,6 +189,88 @@ final class PatientSummaryEntryPoint
         return self::captured(static function () use ($dispatcher, $eventName, $pageId, $pid): void {
             $dispatcher->dispatch(new PageRenderEvent($pageId, $pid), $eventName);
         });
+    }
+
+    /**
+     * What the app's patient bar needs after a switch to this patient: what the Dashboard's
+     * setMyPatient() passes to left_nav. The opened encounter only counts if it is this
+     * patient's.
+     */
+    private static function patientSwitch(int $pid, int $encounterId): PatientSwitch
+    {
+        $patient = getPatientData($pid, "fname, lname, pubpid, DATE_FORMAT(DOB,'%Y-%m-%d') as DOB_YMD");
+        $text = static fn(string $key): string => is_string($patient[$key] ?? null) ? $patient[$key] : '';
+        $dob = $text('DOB_YMD');
+        $deceased = is_patient_deceased($pid);
+        $deathDate = is_array($deceased) && is_string($deceased['date_deceased'] ?? null) ? $deceased['date_deceased'] : '';
+        $dobLabel = ' ' . xl('DOB') . ': ' . self::shortDate($dob) . ' '
+            . ($deathDate === ''
+                ? xl('Age') . ': ' . self::text(getPatientAgeDisplay($dob))
+                : xl('Age at death') . ': ' . self::text(oeFormatAge($dob, $deathDate)));
+
+        $encounters = [];
+        $rows = QueryUtils::fetchRecords(
+            "SELECT fe.encounter, fe.date, c.pc_catname FROM form_encounter AS fe"
+            . " LEFT JOIN openemr_postcalendar_categories AS c ON fe.pc_catid = c.pc_catid"
+            . " WHERE fe.pid = ? ORDER BY fe.date DESC",
+            [$pid]
+        );
+        foreach ($rows as $row) {
+            $id = $row['encounter'] ?? null;
+            $date = $row['date'] ?? null;
+            if (!is_numeric($id) || !is_string($date)) {
+                continue;
+            }
+            $category = $row['pc_catname'] ?? null;
+            $encounters[] = [
+                'id' => (int) $id,
+                'date' => self::shortDate(substr($date, 0, 10)),
+                'category' => xl_appt_category(is_string($category) ? $category : ''),
+            ];
+        }
+
+        $encounter = null;
+        if ($encounterId > 0) {
+            $date = QueryUtils::fetchSingleValue(
+                "SELECT `date` FROM form_encounter WHERE encounter = ? AND pid = ?",
+                'date',
+                [$encounterId, $pid]
+            );
+            if (is_string($date)) {
+                $encounter = ['id' => $encounterId, 'date' => self::shortDate(substr($date, 0, 10))];
+            }
+        }
+
+        return new PatientSwitch(
+            $pid,
+            $text('fname') . ' ' . $text('lname'),
+            $text('pubpid'),
+            $dobLabel,
+            (new PatientService())->hasPictureForPid($pid),
+            $encounters,
+            $encounter,
+        );
+    }
+
+    /**
+     * A Y-m-d date in the site's display format.
+     */
+    private static function shortDate(string $ymd): string
+    {
+        return self::text(oeFormatShortDate($ymd));
+    }
+
+    /**
+     * What an untyped legacy formatter returned, as text: a string as is, a number (an age in
+     * years) as digits, anything else as ''.
+     */
+    private static function text(mixed $value): string
+    {
+        if (is_int($value)) {
+            return (string) $value;
+        }
+
+        return is_string($value) ? $value : '';
     }
 
     /**

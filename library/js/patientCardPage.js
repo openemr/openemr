@@ -4,7 +4,8 @@
  *   - fills the cards whose contents load after the page (the fragment scripts);
  *   - remembers when a card is collapsed or expanded (user settings);
  *   - opens the dialogs the cards link to (delete patient, patient images, portal login);
- *   - marks a patient note done from the Messages card and reloads the card.
+ *   - marks a patient note done from the Messages card and reloads the card;
+ *   - after a link switched patients (set_pid), shows the new patient in the app's patient bar.
  *
  * PatientCardPage.init(options) takes:
  *   csrfToken  the form CSRF token
@@ -137,6 +138,29 @@
         }
     }
 
+    /**
+     * Show the patient this page switched to in the app's patient bar and encounter list, and
+     * open the encounter the link named, as the Dashboard's setMyPatient() does.
+     * patient: {pid, name, pubpid, dobLabel, hasPicture, encounters: [{id, date, category}],
+     * encounter: {id, date} or null} (PatientSwitch).
+     */
+    function showSwitchedPatient(patient) {
+        const nav = parent.left_nav;
+        nav.setPatient(patient.name, patient.pid, patient.pubpid, '', patient.dobLabel, patient.hasPicture);
+        nav.setPatientEncounter(
+            patient.encounters.map(function (e) { return e.id; }),
+            patient.encounters.map(function (e) { return e.date; }),
+            patient.encounters.map(function (e) { return e.category; })
+        );
+        nav.syncRadios();
+        if (patient.encounter) {
+            const params = new URLSearchParams({pid: patient.pid, set_encounter: patient.encounter.id});
+            nav.setEncounter(patient.encounter.date, patient.encounter.id, 'enc');
+            top.restoreSession();
+            nav.loadFrame('enc2', 'enc', 'patient_file/encounter/encounter_top.php?' + params.toString());
+        }
+    }
+
     // Called by the delete-patient dialog after a successful delete.
     window.imdeleted = function () {
         top.clearPatient();
@@ -154,5 +178,5 @@
         };
     }
 
-    window.PatientCardPage = {init: init, placeHtml: placeHtml};
+    window.PatientCardPage = {init: init, placeHtml: placeHtml, showSwitchedPatient: showSwitchedPatient};
 })(window, jQuery);

@@ -3,7 +3,8 @@
 /**
  * The parts of a patient page that the legacy helpers draw: the OemrUI container class, the
  * patient menu (with the heading controls at its end) and what OemrUI adds below the
- * container.
+ * container. Also what PageRenderEvent listeners add around the cards, and, when the request
+ * switched patients, what the app's patient bar needs to show the new one.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -24,6 +25,7 @@ final readonly class PatientPageChrome
         public string $belowContainer,
         public string $beforeCards = '',
         public string $afterCards = '',
+        public ?PatientSwitch $patientSwitch = null,
     ) {
     }
 }

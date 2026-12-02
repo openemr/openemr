@@ -78,14 +78,6 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 // for one itself.
 $request = CurrentRequest::get();
 
-// The patient's Demographics and Notes pages are served from here too (?page=demographics,
-// ?page=notes); without a page this is the Dashboard.
-$patientPage = PatientSummaryPage::tryFrom($request->query->getString('page'));
-if ($patientPage !== null) {
-    (new PatientSummaryEntryPoint())->render($patientPage)->send();
-    return;
-}
-
 $pid ??= $session->get('pid') ?? $_GET['pid'] ?? null;
 
 // Reset the previous name flag to allow normal operation.
@@ -108,6 +100,15 @@ if ($request->query->has('set_pid')) {
         $encounter = $setEncounterId;
         SessionUtil::setSession('encounter', $encounter);
     }
+}
+
+// The patient's Demographics and Notes pages are served from here too (?page=demographics,
+// ?page=notes); without a page this is the Dashboard. They come after set_pid, so a link can
+// open them for another patient.
+$patientPage = PatientSummaryPage::tryFrom($request->query->getString('page'));
+if ($patientPage !== null) {
+    (new PatientSummaryEntryPoint())->render($patientPage)->send();
+    return;
 }
 
 // Note: it would eventually be a good idea to move this into

@@ -48,6 +48,10 @@
     <script src="{{ webroot|attr }}/library/js/patientCardPage.js?v={{ assetVersion|attr_url }}"></script>
     <script>
         PatientCardPage.init({{ pageConfig|js_escape }});
+        {% if chrome.patientSwitch %}
+        {# This request switched patients (set_pid), so show the new one in the app's patient bar. #}
+        PatientCardPage.showSwitchedPatient({{ chrome.patientSwitch|js_escape }});
+        {% endif %}
     </script>
 </body>
 </html>
