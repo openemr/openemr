@@ -34,21 +34,23 @@ use PHPStan\Rules\RuleErrorBuilder;
 use PHPStan\Type\ObjectType;
 
 /**
- * Flags code that starts, ends or bypasses a transaction on its own instead of
- * through QueryUtils::inTransaction():
+ * Flags code that starts or ends a transaction other than through
+ * QueryUtils::inTransaction(). Two kinds:
  *
- *   - the ADODB transaction methods (BeginTrans(), StartTrans(), ...);
- *   - the old wrappers (sqlBeginTrans(), QueryUtils::startTransaction(), ...);
- *   - mysqli's transaction methods and functions;
- *   - transaction statements sent as a query (BEGIN, COMMIT, SAVEPOINT,
- *     SET autocommit, LOCK TABLES, ...).
+ *   - By hand, through the database layer: the ADODB transaction methods
+ *     (BeginTrans(), StartTrans(), ...) and the old wrappers (sqlBeginTrans(),
+ *     QueryUtils::startTransaction(), ...). ADODB_mysqli_log tracks these and
+ *     nests them, but a begin and commit written by hand leave the level open,
+ *     or commit part of its work, when an exception or early return skips the
+ *     commit or rollback. inTransaction() always ends the level.
+ *   - Behind the database layer: mysqli's transaction methods and functions,
+ *     and transaction statements sent as a query (BEGIN, COMMIT, SAVEPOINT,
+ *     SET autocommit, LOCK TABLES, ...). ADODB_mysqli_log can't see these: a
+ *     BEGIN or LOCK TABLES commits the caller's open transaction, and a COMMIT
+ *     or ROLLBACK ends it while the caller still thinks it is open.
  *
- * ADODB_mysqli_log keeps track of how deep the open transaction is, so an
- * inTransaction() inside another one becomes a savepoint. A transaction
- * started or ended any other way is invisible to it: a BEGIN or LOCK TABLES
- * commits the caller's open transaction, and a COMMIT or ROLLBACK ends it
- * while the caller still thinks it is open. QueryUtils and ADODB_mysqli_log
- * are where transactions are implemented, so they are not checked.
+ * QueryUtils and ADODB_mysqli_log are where transactions are implemented, so
+ * they are not checked.
  *
  * @implements Rule<CallLike>
  */
@@ -56,7 +58,24 @@ final readonly class ForbiddenTransactionControlRule implements Rule
 {
     public const IDENTIFIER = 'openemr.transactionControl';
 
-    private const ADVICE = 'Use QueryUtils::inTransaction(), so the transaction nests inside a caller\'s.';
+    private const BY_HAND_ADVICE = 'Use QueryUtils::inTransaction(), which also ends the level when an exception escapes.';
+
+    private const BY_HAND_TIP = 'A level begun by hand stays open, or commits part of its work, when an exception or an early return skips its commit or rollback.';
+
+    private const BEHIND_ADVICE = 'Use QueryUtils::inTransaction(), so the transaction nests inside a caller\'s.';
+
+    private const BEHIND_TIP = 'The database layer can\'t see it: a BEGIN or LOCK TABLES commits the caller\'s open transaction, and a COMMIT or ROLLBACK ends it while the caller still thinks it is open.';
+
+    /**
+     * The names the SQL entry points give their SQL parameter, for calls that
+     * pass it by name.
+     */
+    private const SQL_PARAMETERS = [
+        'statement' => true,
+        'sqlStatement' => true,
+        'sql' => true,
+        'query' => true,
+    ];
 
     /** Classes that implement transactions. */
     private const EXEMPT_CLASSES = [
@@ -93,11 +112,15 @@ final readonly class ForbiddenTransactionControlRule implements Rule
         'rollback' => 'rollback',
     ];
 
-    /** Functions, by lowercased name. */
+    /** The old wrapper functions, by lowercased name. */
     private const FUNCTIONS = [
         'sqlbegintrans' => 'sqlBeginTrans',
         'sqlcommittrans' => 'sqlCommitTrans',
         'sqlrollbacktrans' => 'sqlRollbackTrans',
+    ];
+
+    /** mysqli's transaction functions, by lowercased name. */
+    private const MYSQLI_FUNCTIONS = [
         'mysqli_begin_transaction' => 'mysqli_begin_transaction',
         'mysqli_commit' => 'mysqli_commit',
         'mysqli_rollback' => 'mysqli_rollback',
@@ -176,35 +199,44 @@ final readonly class ForbiddenTransactionControlRule implements Rule
             return [];
         }
 
-        $call = $this->transactionCall($node, $scope);
+        $call = $this->byHandCall($node, $scope);
         if ($call !== null) {
-            return [self::error(sprintf('%s() starts or ends a transaction on its own. %s', $call, self::ADVICE))];
+            return [self::error(
+                sprintf('%s() starts or ends a transaction level by hand. %s', $call, self::BY_HAND_ADVICE),
+                self::BY_HAND_TIP
+            )];
+        }
+
+        $call = $this->mysqliCall($node, $scope);
+        if ($call !== null) {
+            return [self::error(
+                sprintf('%s() controls the transaction behind the database layer. %s', $call, self::BEHIND_ADVICE),
+                self::BEHIND_TIP
+            )];
         }
 
         $statement = $this->transactionStatement($node, $scope);
         if ($statement !== null) {
-            return [self::error(sprintf(
-                'A %s statement sent as a query starts, ends or commits the open transaction on its own. %s',
-                strtoupper(preg_replace('/\s+/', ' ', $statement) ?? $statement),
-                self::ADVICE
-            ))];
+            return [self::error(
+                sprintf(
+                    'A %s statement sent as a query controls the transaction behind the database layer. %s',
+                    strtoupper(preg_replace('/\s+/', ' ', $statement) ?? $statement),
+                    self::BEHIND_ADVICE
+                ),
+                self::BEHIND_TIP
+            )];
         }
 
         return [];
     }
 
     /**
-     * The name of the transaction method or function $node calls, if it calls one.
+     * The database-layer transaction method or function $node calls, if it calls one.
      */
-    private function transactionCall(Node $node, Scope $scope): ?string
+    private function byHandCall(Node $node, Scope $scope): ?string
     {
         if ($node instanceof MethodCall && $node->name instanceof Identifier) {
-            $method = $node->name->toLowerString();
-            if (isset(self::MYSQLI_ONLY_METHODS[$method])) {
-                $mysqli = (new ObjectType(\mysqli::class))->isSuperTypeOf($scope->getType($node->var))->yes();
-                return $mysqli ? self::MYSQLI_ONLY_METHODS[$method] : null;
-            }
-            return self::ADODB_METHODS[$method] ?? self::MYSQLI_METHODS[$method] ?? null;
+            return self::ADODB_METHODS[$node->name->toLowerString()] ?? null;
         }
 
         if ($node instanceof FuncCall && $node->name instanceof Name) {
@@ -223,6 +255,27 @@ final readonly class ForbiddenTransactionControlRule implements Rule
     }
 
     /**
+     * The mysqli transaction method or function $node calls, if it calls one.
+     */
+    private function mysqliCall(Node $node, Scope $scope): ?string
+    {
+        if ($node instanceof MethodCall && $node->name instanceof Identifier) {
+            $method = $node->name->toLowerString();
+            if (isset(self::MYSQLI_ONLY_METHODS[$method])) {
+                $mysqli = (new ObjectType(\mysqli::class))->isSuperTypeOf($scope->getType($node->var))->yes();
+                return $mysqli ? self::MYSQLI_ONLY_METHODS[$method] : null;
+            }
+            return self::MYSQLI_METHODS[$method] ?? null;
+        }
+
+        if ($node instanceof FuncCall && $node->name instanceof Name) {
+            return self::MYSQLI_FUNCTIONS[strtolower($node->name->getLast())] ?? null;
+        }
+
+        return null;
+    }
+
+    /**
      * The transaction statement $node sends as a query, if it sends one.
      */
     private function transactionStatement(CallLike $node, Scope $scope): ?string
@@ -232,7 +285,7 @@ final readonly class ForbiddenTransactionControlRule implements Rule
             return null;
         }
         foreach ($this->leadingStrings($sql, $scope) as $leading) {
-            if (preg_match(self::STATEMENT_PATTERN, $leading, $matches) === 1) {
+            if (preg_match(self::STATEMENT_PATTERN, self::withoutLeadingComments($leading), $matches) === 1) {
                 return trim(rtrim($matches[1], " \t\n\r;"));
             }
         }
@@ -256,9 +309,46 @@ final readonly class ForbiddenTransactionControlRule implements Rule
         } elseif ($node instanceof FuncCall && $node->name instanceof Name) {
             $index = isset(self::QUERY_FUNCTIONS[strtolower($node->name->getLast())]) ? 1 : null;
         }
-        $arg = $index === null ? null : ($node->getArgs()[$index] ?? null);
+        if ($index === null) {
+            return null;
+        }
+        $args = $node->getArgs();
+        foreach ($args as $arg) {
+            if ($arg->name !== null && isset(self::SQL_PARAMETERS[$arg->name->toString()])) {
+                return $arg->value;
+            }
+        }
+        // Named arguments follow the positional ones, so a named one here is
+        // some other parameter.
+        $arg = $args[$index] ?? null;
 
-        return $arg instanceof Arg ? $arg->value : null;
+        return $arg instanceof Arg && $arg->name === null ? $arg->value : null;
+    }
+
+    /**
+     * $sql without the whitespace and ordinary comments before its first
+     * keyword. An executable comment (slash-star-bang) runs, so it stays.
+     */
+    private static function withoutLeadingComments(string $sql): string
+    {
+        while (true) {
+            $sql = ltrim($sql);
+            if (str_starts_with($sql, '/*') && !str_starts_with($sql, '/*!') && !str_starts_with($sql, '/*M!')) {
+                $end = strpos($sql, '*/', 2);
+                if ($end === false) {
+                    return $sql;
+                }
+                $sql = substr($sql, $end + 2);
+            } elseif (preg_match('/^(?:#|--(?:\s|$))/', $sql) === 1) {
+                $end = strpos($sql, "\n");
+                if ($end === false) {
+                    return '';
+                }
+                $sql = substr($sql, $end + 1);
+            } else {
+                return $sql;
+            }
+        }
     }
 
     /**
@@ -283,11 +373,11 @@ final readonly class ForbiddenTransactionControlRule implements Rule
         return $sql instanceof String_ ? [$sql->value] : [];
     }
 
-    private static function error(string $message): IdentifierRuleError
+    private static function error(string $message, string $tip): IdentifierRuleError
     {
         return RuleErrorBuilder::message($message)
             ->identifier(self::IDENTIFIER)
-            ->tip('A transaction started or ended any other way is invisible to the database layer: a BEGIN or LOCK TABLES commits the caller\'s open transaction, and a COMMIT or ROLLBACK ends it while the caller still thinks it is open.')
+            ->tip($tip)
             ->build();
     }
 }

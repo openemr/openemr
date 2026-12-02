@@ -319,6 +319,36 @@ return new Response($twig->render('example/rows.html.twig', [
 
 Serve files with `BinaryFileResponse` or `StreamedResponse` instead of `readfile()` or `fpassthru()`. Console commands write to the Symfony Console `OutputInterface`.
 
+### ForbiddenTransactionControlRule
+
+**Purpose:** Transactions start and end only through `QueryUtils::inTransaction()`, which nests: inside another transaction it becomes a savepoint, and it always ends its level, rolling back when an exception escapes.
+
+**What it catches** (identifier `openemr.transactionControl`):
+- By hand, through the database layer: the ADODB transaction methods (`BeginTrans()`, `CommitTrans()`, `RollbackTrans()`, `StartTrans()`, `CompleteTrans()`, `FailTrans()`, `RowLock()`, `SetTransactionMode()`) and the old wrappers (`sqlBeginTrans()`, `sqlCommitTrans()`, `sqlRollbackTrans()`, `QueryUtils::startTransaction()`, `commitTransaction()`, `rollbackTransaction()`). These nest, but a begin and commit written by hand leave the level open, or commit part of its work, when an exception or early return skips the commit or rollback.
+- Behind the database layer: mysqli's transaction methods and functions, and transaction statements sent as a query (`BEGIN`, `START TRANSACTION`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `SET autocommit`, `SET TRANSACTION`, `LOCK TABLES`, `XA`), after any leading comments. The database layer can't see these: a `BEGIN` or `LOCK TABLES` commits the caller's open transaction, and a `COMMIT` or `ROLLBACK` ends it while the caller still thinks it is open.
+
+`QueryUtils` and `ADODB_mysqli_log` implement transactions, so they aren't checked.
+
+**What it doesn't catch:**
+- mysqli `commit()` and `rollback()` when PHPStan can't tell the receiver is a mysqli connection, because DBAL's `Connection` has methods with the same names
+- SQL built entirely at run time, with no literal at the start
+
+**Baseline:** existing calls are in `.phpstan/baseline/openemr.transactionControl.php`. PHPStan fails on a new call. `tests/Tests/Isolated/PHPStan/TransactionControlBaselineCapIsolatedTest.php` caps the total number of baselined calls, so regenerating the baseline can't absorb a new one either: when a change moves calls onto `inTransaction()`, lower its `CAP` to match.
+
+**Before (❌ Forbidden):**
+```php
+QueryUtils::startTransaction();
+QueryUtils::sqlStatementThrowException('UPDATE ...', $binds);
+QueryUtils::commitTransaction();
+```
+
+**After (✅ Recommended):**
+```php
+QueryUtils::inTransaction(function () use ($binds): void {
+    QueryUtils::sqlStatementThrowException('UPDATE ...', $binds);
+});
+```
+
 ## Baseline
 
 Existing violations are recorded in `.phpstan/baseline/` as individual PHP files, organized by error type. The `loader.php` file includes all baseline files. New code should follow the patterns documented above.

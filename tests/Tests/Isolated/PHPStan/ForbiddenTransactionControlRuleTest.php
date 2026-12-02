@@ -24,9 +24,13 @@ use PHPStan\Testing\RuleTestCase;
  */
 final class ForbiddenTransactionControlRuleTest extends RuleTestCase
 {
-    private const ADVICE = ' Use QueryUtils::inTransaction(), so the transaction nests inside a caller\'s.';
+    private const BY_HAND = ' starts or ends a transaction level by hand. Use QueryUtils::inTransaction(), which also ends the level when an exception escapes.';
 
-    private const TIP = 'A transaction started or ended any other way is invisible to the database layer: a BEGIN or LOCK TABLES commits the caller\'s open transaction, and a COMMIT or ROLLBACK ends it while the caller still thinks it is open.';
+    private const BY_HAND_TIP = 'A level begun by hand stays open, or commits part of its work, when an exception or an early return skips its commit or rollback.';
+
+    private const BEHIND = ' controls the transaction behind the database layer. Use QueryUtils::inTransaction(), so the transaction nests inside a caller\'s.';
+
+    private const BEHIND_TIP = 'The database layer can\'t see it: a BEGIN or LOCK TABLES commits the caller\'s open transaction, and a COMMIT or ROLLBACK ends it while the caller still thinks it is open.';
 
     protected function getRule(): Rule
     {
@@ -35,7 +39,7 @@ final class ForbiddenTransactionControlRuleTest extends RuleTestCase
 
     public function testFlagsEveryWayToControlATransactionOutsideQueryUtils(): void
     {
-        $calls = [
+        $byHand = [
             25 => 'BeginTrans',
             26 => 'CommitTrans',
             27 => 'RollbackTrans',
@@ -51,6 +55,8 @@ final class ForbiddenTransactionControlRuleTest extends RuleTestCase
             39 => 'QueryUtils::startTransaction',
             40 => 'QueryUtils::commitTransaction',
             41 => 'QueryUtils::rollbackTransaction',
+        ];
+        $mysqli = [
             44 => 'begin_transaction',
             45 => 'commit',
             46 => 'rollback',
@@ -81,19 +87,23 @@ final class ForbiddenTransactionControlRuleTest extends RuleTestCase
             71 => 'UNLOCK TABLES',
             72 => 'XA',
             74 => 'COMMIT',
+            75 => 'COMMIT',
+            76 => 'ROLLBACK',
+            77 => 'START TRANSACTION',
+            78 => 'BEGIN',
         ];
 
         $expected = [];
-        foreach ($calls as $line => $call) {
-            $expected[] = [$call . '() starts or ends a transaction on its own.' . self::ADVICE, $line, self::TIP];
+        foreach ($byHand as $line => $call) {
+            $expected[] = [$call . '()' . self::BY_HAND, $line, self::BY_HAND_TIP];
+        }
+        foreach ($mysqli as $line => $call) {
+            $expected[] = [$call . '()' . self::BEHIND, $line, self::BEHIND_TIP];
         }
         foreach ($statements as $line => $statement) {
-            $expected[] = [
-                'A ' . $statement . ' statement sent as a query starts, ends or commits the open transaction on its own.' . self::ADVICE,
-                $line,
-                self::TIP,
-            ];
+            $expected[] = ['A ' . $statement . ' statement sent as a query' . self::BEHIND, $line, self::BEHIND_TIP];
         }
+        usort($expected, static fn (array $a, array $b): int => $a[1] <=> $b[1]);
 
         $this->analyse([__DIR__ . '/data/transaction_control_usage.php'], $expected);
     }

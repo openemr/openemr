@@ -161,10 +161,15 @@ never contain a query; services do, and eventually only a repository/Doctrine la
   uses `QueryUtils`, not raw `sqlStatement()`/`sqlQuery()` sprinkled inline.
 - **Transactions:** wrap the work in `QueryUtils::inTransaction()`. Inside another
   transaction it becomes a savepoint, so it commits with the outer transaction and an
-  exception undoes only its own work. Don't start or end a transaction any other way: an
-  ADODB `BeginTrans()`/`StartTrans()`, a `BEGIN`, `COMMIT` or `LOCK TABLES` sent as a query,
-  or a mysqli `begin_transaction()` commits or ends the caller's open transaction without the
-  database layer knowing. The `openemr.transactionControl` PHPStan rule flags these.
+  exception undoes only its own work. Don't start or end a transaction any other way:
+  - ADODB's `BeginTrans()`/`StartTrans()` and the old `startTransaction()` wrappers nest the
+    same way, but a begin and commit written by hand leave the level open, or commit part of
+    its work, when an exception or early return skips the commit or rollback.
+  - A `BEGIN`, `COMMIT` or `LOCK TABLES` sent as a query, or a mysqli `begin_transaction()`,
+    goes behind the database layer: it commits or ends the caller's open transaction without
+    the layer knowing.
+
+  The `openemr.transactionControl` PHPStan rule flags both.
 - **Direction:** consolidate persistence behind **Doctrine DBAL 4.x**, then the ORM, so
   the SQL surface becomes a small set of repositories rather than ad-hoc queries spread
   through services. Doctrine DBAL 4.x is already a dependency and the **intended** driver

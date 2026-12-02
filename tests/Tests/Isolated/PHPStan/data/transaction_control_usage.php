@@ -72,6 +72,10 @@ function transactionControlUsage(\ADODB_mysqli_log $adodb, \mysqli $mysqli, Conn
     mysqli_query($mysqli, "XA START 'x'");
     $sql = 'COMMIT';
     sqlStatement($sql);
+    QueryUtils::sqlStatementThrowException('/* maintenance */ COMMIT', []);
+    sqlStatement("-- note\n  # another\nROLLBACK");
+    QueryUtils::sqlStatementThrowException(binds: [], statement: 'START TRANSACTION');
+    $adodb->Execute(inputarr: false, sql: 'BEGIN');
 
     // look-alikes that are fine
     $dbal->beginTransaction();
@@ -81,6 +85,10 @@ function transactionControlUsage(\ADODB_mysqli_log $adodb, \mysqli $mysqli, Conn
     sqlStatement('BEGIN NOT ATOMIC SELECT 1; END');
     sqlStatement('SELECT `begin` FROM `x`');
     sqlStatement('UPDATE `x` SET `commit` = 1');
+    sqlStatement('/*!40101 SET NAMES utf8mb4 */');
+    sqlStatement('/* unterminated COMMIT');
+    sqlStatement('-- only a comment');
+    sqlStatement(binds: 'COMMIT');
     sqlStatement($table);
     sqlStatement(...);
     $adodb->Execute(...);
