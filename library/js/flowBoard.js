@@ -280,27 +280,45 @@ function flowBoardMarkChanges(root, previous) {
         }
     }
 
-    // The badge is disabled until its save is done, so a second choice can't race the first.
+    // Saves still waiting for an answer, by eid and kind ("768 room").
+    var pendingSaves = {};
+
+    // The badges on the board now for an appointment's status, room, visit type or provider.
+    // A redraw while a save is pending replaces the badge it started from.
+    function badgesFor(eid, kind) {
+        return Array.prototype.filter.call(document.querySelectorAll('[data-flb-choice]'), function (badge) {
+            return badge.getAttribute('data-flb-eid') === eid && badge.getAttribute('data-flb-choice') === kind;
+        });
+    }
+
+    // The badge, and any badge a redraw puts in its place, is disabled until its save is done,
+    // so a second choice can't race the first.
     function save(badge, kind, value, title) {
         var settings = config();
+        var eid = badge.getAttribute('data-flb-eid');
+        var key = eid + ' ' + kind;
         var body = new URLSearchParams();
         body.set('flb_change', '1');
         body.set('csrf_token_form', settings.csrfToken);
-        body.set('eid', badge.getAttribute('data-flb-eid'));
+        body.set('eid', eid);
         body.set(kind, value);
         if (window.top && typeof window.top.restoreSession === 'function') {
             window.top.restoreSession();
         }
+        pendingSaves[key] = true;
         badge.disabled = true;
         return fetch(settings.url, { method: 'POST', body: body, credentials: 'same-origin' })
             .then(function (response) {
                 if (!response.ok) {
                     throw new Error('Flow Board change failed: ' + response.status);
                 }
+                delete pendingSaves[key];
                 // The badge shows what was saved even if the redraw below fails.
-                badge.setAttribute('data-flb-value', value);
-                badge.textContent = value === '' ? '\u2013' : title;
-                badge.disabled = false;
+                badgesFor(eid, kind).forEach(function (shown) {
+                    shown.setAttribute('data-flb-value', value);
+                    shown.textContent = value === '' ? '\u2013' : title;
+                    shown.disabled = false;
+                });
                 if (typeof window.refreshMe !== 'function') {
                     return;
                 }
@@ -314,7 +332,10 @@ function flowBoardMarkChanges(root, previous) {
                 }
             })
             .catch(function () {
-                badge.disabled = false;
+                delete pendingSaves[key];
+                badgesFor(eid, kind).forEach(function (shown) {
+                    shown.disabled = false;
+                });
                 toast(settings.text.failed);
             });
     }
@@ -647,8 +668,9 @@ function flowBoardMarkChanges(root, previous) {
         reload(0);
     }
 
-    // Announces to screen readers what showEmpty() shows. It sits outside the board, so a redraw
-    // doesn't replace it.
+    // Announces to screen readers what showEmpty() shows. The region is in the page from the start
+    // (flow_board_script.html.twig) and sits outside the board, so a redraw doesn't replace it;
+    // it is made here only on a page without it.
     function announce(message) {
         var region = document.getElementById('flb_status');
         if (!region) {
@@ -933,6 +955,13 @@ function flowBoardMarkChanges(root, previous) {
             return;
         }
         flowBoardMarkRepeats(root);
+        // A badge whose save is still pending stays disabled in the new table.
+        Object.keys(pendingSaves).forEach(function (key) {
+            var parts = key.split(' ');
+            badgesFor(parts[0], parts[1]).forEach(function (badge) {
+                badge.disabled = true;
+            });
+        });
         // A redraw in kiosk mode replaces the board, and the button with it.
         kioskButton();
         var body = root.querySelector('tbody');

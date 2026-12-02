@@ -20,7 +20,6 @@ declare(strict_types=1);
 
 namespace OpenEMR\Appointment\FlowBoard;
 
-use DateTimeZone;
 use Psr\Clock\ClockInterface;
 
 final readonly class FlowBoardChange
@@ -44,53 +43,56 @@ final readonly class FlowBoardChange
      */
     public function apply(int $eventId, ?string $status, ?string $room, string $user): FlowBoardChangeResult
     {
-        // The arrival encounter made for a save the tracker then refuses is rolled back with it.
         try {
-            return $this->store->atomically(function () use ($eventId, $user, $status, $room): FlowBoardChangeResult {
-                $appointment = $this->store->appointment($eventId);
-                if ($appointment === null) {
-                    return FlowBoardChangeResult::NotFound;
-                }
-                if ($appointment->repeating) {
-                    return FlowBoardChangeResult::Repeating;
-                }
-
-                // An unchanged value is kept even when its list entry is no longer active.
-                $status ??= $appointment->status;
-                if ($status !== $appointment->status && !$this->isActive(self::STATUS_LIST, $status)) {
-                    return FlowBoardChangeResult::UnknownStatus;
-                }
-                $room ??= $appointment->room;
-                if ($room !== '' && $room !== $appointment->room && !$this->isActive(self::ROOM_LIST, $room)) {
-                    return FlowBoardChangeResult::UnknownRoom;
-                }
-
-                $encounter = $this->store->trackerEncounter($appointment);
-                if (
-                    $encounter === 0
-                    && $this->autoCreateEncounters
-                    && $appointment->date === $this->today()
-                    && $this->store->isCheckIn($status)
-                ) {
-                    $encounter = $this->store->createArrivalEncounter($appointment);
-                }
-                if (!$this->store->save($appointment, $user, $status, $room, $encounter)) {
-                    throw new FlowBoardSaveRefused('The tracker refused the save');
-                }
-                return FlowBoardChangeResult::Saved;
-            });
+            return $this->store->atomically(fn(): FlowBoardChangeResult => $this->change($eventId, $status, $room, $user));
         } catch (FlowBoardSaveRefused) {
+            // Thrown only so the transaction rolls back the arrival encounter made for the
+            // refused save; the transaction rolls back only when an exception leaves it.
             return FlowBoardChangeResult::Refused;
         }
+    }
+
+    /**
+     * The change itself, inside the transaction.
+     */
+    private function change(int $eventId, ?string $status, ?string $room, string $user): FlowBoardChangeResult
+    {
+        $appointment = $this->store->appointment($eventId);
+        if ($appointment === null) {
+            return FlowBoardChangeResult::NotFound;
+        }
+        if ($appointment->repeating) {
+            return FlowBoardChangeResult::Repeating;
+        }
+
+        // An unchanged value is kept even when its list entry is no longer active.
+        $status ??= $appointment->status;
+        if ($status !== $appointment->status && !$this->isActive(self::STATUS_LIST, $status)) {
+            return FlowBoardChangeResult::UnknownStatus;
+        }
+        $room ??= $appointment->room;
+        if ($room !== '' && $room !== $appointment->room && !$this->isActive(self::ROOM_LIST, $room)) {
+            return FlowBoardChangeResult::UnknownRoom;
+        }
+
+        $encounter = $this->store->trackerEncounter($appointment);
+        if (
+            $encounter === 0
+            && $this->autoCreateEncounters
+            // The clock's own time zone; the calendar's clock is in the system time zone.
+            && $appointment->date === $this->clock->now()->format('Y-m-d')
+            && $this->store->isCheckIn($status)
+        ) {
+            $encounter = $this->store->createArrivalEncounter($appointment);
+        }
+        if (!$this->store->save($appointment, $user, $status, $room, $encounter)) {
+            throw new FlowBoardSaveRefused('The tracker refused the save');
+        }
+        return FlowBoardChangeResult::Saved;
     }
 
     private function isActive(string $listId, string $optionId): bool
     {
         return in_array($optionId, array_column($this->store->activeOptions($listId), 'id'), true);
-    }
-
-    private function today(): string
-    {
-        return $this->clock->now()->setTimezone(new DateTimeZone(date_default_timezone_get()))->format('Y-m-d');
     }
 }

@@ -293,6 +293,31 @@ describe('menus and clicks', () => {
         expect(global.fetch).toHaveBeenCalledTimes(1);
     });
 
+    test('a redraw while a save is pending keeps the new badge disabled, and the saved value shows on it', async () => {
+        let finish;
+        global.fetch = jest.fn(() => new Promise((resolve) => { finish = resolve; }));
+        badge('room').click();
+        items()[1].click();
+
+        // The board redraws with the old value before the save is answered.
+        const old = badge('room');
+        const redrawn = old.cloneNode(true);
+        redrawn.disabled = false;
+        old.replaceWith(redrawn);
+        window.flowBoardRedrawn(document.body);
+        expect(badge('room')).toBe(redrawn);
+        expect(redrawn.disabled).toBe(true);
+        redrawn.click();
+        expect(items()).toEqual([]);
+
+        finish({ ok: true, status: 200 });
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(redrawn.disabled).toBe(false);
+        expect(redrawn.getAttribute('data-flb-value')).toBe('1');
+        expect(redrawn.textContent).toBe('Room 1');
+        expect(global.fetch).toHaveBeenCalledTimes(1);
+    });
+
     test('a board with no rows shown says so, and tells screen readers', () => {
         const root = document.createElement('div');
         document.body.appendChild(root);

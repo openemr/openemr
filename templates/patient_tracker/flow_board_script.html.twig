@@ -12,6 +12,9 @@
    @author    David Eschelbacher <psoas@tampabay.rr.com>
    @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
    @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3 #}
+{# Where the board announces to screen readers that no row is shown. In the page from the start,
+   since some screen readers miss a live region's first message when the region is added with it. #}
+<div id="flb_status" class="sr-only" role="status" aria-live="polite"></div>
 <script>
     window.flowBoardConfig = {
         url: {{ (webroot ~ '/interface/patient_tracker/patient_tracker.php')|js_escape }},
