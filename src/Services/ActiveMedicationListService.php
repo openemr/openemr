@@ -3,8 +3,8 @@
 /**
  * ActiveMedicationListService
  *
- * One row per drug name. A later start replaces the earlier row.
- * The same start, or no start, keeps the issue.
+ * One row per drug name and dose. A later start replaces an earlier
+ * row only when the dose text is the same. A different dose stays.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
