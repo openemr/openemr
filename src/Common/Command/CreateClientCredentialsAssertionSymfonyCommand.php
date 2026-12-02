@@ -17,10 +17,10 @@ namespace OpenEMR\Common\Command;
 use Lcobucci\JWT\Configuration;
 use Lcobucci\JWT\Signer\Key\InMemory;
 use Lcobucci\JWT\Signer\Rsa\Sha384;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\OpenIDConnect\Grant\CustomClientCredentialsGrant;
 use OpenEMR\Common\Command\Runner\CommandContext;
 use OpenEMR\Core\OEGlobalsBag;
-use Ramsey\Uuid\Uuid;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputDefinition;
 use Symfony\Component\Console\Input\InputInterface;
@@ -81,7 +81,7 @@ class CreateClientCredentialsAssertionSymfonyCommand extends Command
             // You may also override the JOSE encoder/decoder if needed by providing extra arguments here
         );
 
-        $jti = Uuid::uuid4()->toString();
+        $jti = ServiceContainer::getUuidFactory()->uuid4()->toString();
 
         $now   = new \DateTimeImmutable();
         $token = $configuration->builder()

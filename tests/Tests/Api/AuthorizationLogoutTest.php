@@ -35,6 +35,7 @@ class AuthorizationLogoutTest extends TestCase
     private const LOGOUT_URI_WITH_QUERY = 'https://has-query.example?extra=1';
 
     private Client $http;
+    /** @var non-empty-string */
     private string $jwtIssuer;
 
     protected function setUp(): void
@@ -78,7 +79,7 @@ class AuthorizationLogoutTest extends TestCase
             (string) $this->http->get('/oauth2/default/.well-known/openid-configuration')->getBody(),
             true
         );
-        $this->jwtIssuer = (is_array($discovery) && is_string($discovery['issuer'] ?? null))
+        $this->jwtIssuer = (is_array($discovery) && is_string($discovery['issuer'] ?? null) && $discovery['issuer'] !== '')
             ? $discovery['issuer']
             : 'https://localhost/oauth2/default';
 
@@ -274,6 +275,7 @@ class AuthorizationLogoutTest extends TestCase
             $this->assertIsArray($clientData);
             $this->assertArrayHasKey('client_id', $clientData);
             $this->assertIsString($clientData['client_id']);
+            $this->assertNotSame('', $clientData['client_id']);
             $verifiedClientId = $clientData['client_id'];
 
             foreach ([$uriA, $uriB] as $uri) {
@@ -509,11 +511,12 @@ class AuthorizationLogoutTest extends TestCase
      * Called `makeUnsignedJwt` historically; preserved as the common
      * fixture helper for all happy-path logout tests, now actually signed
      * so the controller's signature-verification path accepts it.
+     *
+     * @param non-empty-string $sub
+     * @param non-empty-string $aud
      */
     private function makeUnsignedJwt(string $sub = 'nobody', string $nonce = '', string $aud = self::TEST_CLIENT_ID): string
     {
-        $this->assertNotSame('', $sub);
-        $this->assertNotSame('', $aud);
         [$signer, $privateKey, $issuer] = $this->loadLogoutJwtMaterial();
         $now = new DateTimeImmutable();
         return (JwtTokenBuilder::new(new JoseEncoder(), ChainedFormatter::default()))
@@ -557,9 +560,7 @@ class AuthorizationLogoutTest extends TestCase
             : '';
         $signer = new RsaSha256Signer();
         $privateKey = InMemory::file($privateKeyPath, $passphrase);
-        $issuer = $this->jwtIssuer;
-        $this->assertNotSame('', $issuer);
-        return [$signer, $privateKey, $issuer];
+        return [$signer, $privateKey, $this->jwtIssuer];
     }
 
     private function seedTrustedUser(string $userId, string $nonce = ''): void

@@ -27,6 +27,9 @@ class JsonWebKeyParser
 {
     use CryptTrait;
 
+    /**
+     * @param non-empty-string $publicKeyLocation
+     */
     public function __construct(string $oaEncryptionKey, private string $publicKeyLocation)
     {
         $this->setEncryptionKey($oaEncryptionKey);
@@ -79,9 +82,6 @@ class JsonWebKeyParser
         // Attempt to validate the JWT
         $validator = new Validator();
         try {
-            if ($this->publicKeyLocation === '') {
-                throw new \InvalidArgumentException('Public key location is not configured');
-            }
             if ($validator->validate($token, (new SignedWith(new Sha256(), InMemory::file($this->publicKeyLocation)))) === false) {
                 $result['active'] = false;
                 $result['status'] = 'failed_verification';

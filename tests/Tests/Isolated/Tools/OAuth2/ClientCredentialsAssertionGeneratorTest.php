@@ -370,36 +370,4 @@ class ClientCredentialsAssertionGeneratorTest extends TestCase
         $this->assertTrue($token->headers()->has('typ'));
         $this->assertEquals('JWT', $token->headers()->get('typ'));
     }
-
-    public function testEmptyClientId(): void
-    {
-        $this->ensureKeysAvailable();
-
-        $oauthTokenUrl = 'https://example.com/oauth/token';
-        $clientId = '';
-
-        $this->expectException(\InvalidArgumentException::class);
-        ClientCredentialsAssertionGenerator::generateAssertion(
-            $this->privateKey,
-            $this->publicKey,
-            $oauthTokenUrl,
-            $clientId
-        );
-    }
-
-    public function testEmptyOAuthUrl(): void
-    {
-        $this->ensureKeysAvailable();
-
-        $oauthTokenUrl = '';
-        $clientId = 'test-client';
-
-        $this->expectException(\InvalidArgumentException::class);
-        ClientCredentialsAssertionGenerator::generateAssertion(
-            $this->privateKey,
-            $this->publicKey,
-            $oauthTokenUrl,
-            $clientId
-        );
-    }
 }

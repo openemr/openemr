@@ -19,7 +19,6 @@ use GuzzleHttp\Client;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\DroppingStream;
 use GuzzleHttp\Psr7\Utils;
-use Lcobucci\Clock\SystemClock;
 use Lcobucci\JWT\Encoding\CannotDecodeContent;
 use Lcobucci\JWT\Encoding\JoseEncoder;
 use Lcobucci\JWT\Token;
@@ -77,7 +76,7 @@ class JWTClientAuthenticationService
     /**
      * JWTClientAuthenticationService constructor
      *
-     * @param string $authTokenUrl The OAuth2 token endpoint URL to be used as audience
+     * @param non-empty-string $authTokenUrl The OAuth2 token endpoint URL to be used as audience
      * @param ClientRepository $clientRepository Repository for client operations
      * @param JWTRepository $jwtRepository Repository for JWT tracking (replay prevention)
      * @param ClientInterface|null $httpClient HTTP client for fetching JWKS
@@ -375,9 +374,8 @@ class JWTClientAuthenticationService
                 $client->getJwks()
             );
 
-            // lcobucci/jwt 5 requires non-empty strings for the assertion,
-            // the expected issuer, and the expected audience.
-            if (!is_string($jwt) || $jwt === '' || !is_string($clientId) || $clientId === '' || $this->authTokenUrl === '') {
+            // lcobucci/jwt 5 requires a non-empty assertion and expected issuer.
+            if (!is_string($jwt) || $jwt === '' || !is_string($clientId) || $clientId === '') {
                 throw OAuthServerException::invalidClient($request);
             }
 
@@ -385,7 +383,7 @@ class JWTClientAuthenticationService
             $constraints = [
                 // 1. Clock validation with 1 minute drift tolerance; exp is required
                 new PermissiveValidAt(
-                    new SystemClock(new \DateTimeZone(\date_default_timezone_get())),
+                    ServiceContainer::getClock(),
                     new DateInterval('PT' . self::MAX_CLOCK_DRIFT_MINUTES . 'M')
                 ),
                 // 2. Signature validation using RS384

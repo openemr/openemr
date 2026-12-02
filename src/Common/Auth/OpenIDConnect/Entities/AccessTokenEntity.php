@@ -29,12 +29,15 @@ class AccessTokenEntity implements AccessTokenEntityInterface
      */
     private bool $revoked = false;
 
-    private string $issuer;
+    /** @var ?non-empty-string */
+    private ?string $issuer = null;
 
+    /** @param ?non-empty-string $issuer */
     public function setIssuer(?string $issuer): void
     {
         $this->issuer = $issuer;
     }
+    /** @return ?non-empty-string */
     public function getIssuer(): ?string
     {
         return $this->issuer;
@@ -86,7 +89,7 @@ class AccessTokenEntity implements AccessTokenEntityInterface
             ->withClaim('scopes', $this->getScopes());
         // add issuer to token
         $issuer = $this->getIssuer();
-        if ($issuer !== null && $issuer !== '') {
+        if ($issuer !== null) {
             $builder = $builder->issuedBy($issuer);
         }
         return $builder->getToken($this->jwtConfiguration->signer(), $this->jwtConfiguration->signingKey());

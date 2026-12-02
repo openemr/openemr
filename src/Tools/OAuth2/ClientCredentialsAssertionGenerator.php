@@ -15,20 +15,17 @@ namespace OpenEMR\Tools\OAuth2;
 use Lcobucci\JWT\Configuration;
 use Lcobucci\JWT\Signer\Key;
 use Lcobucci\JWT\Signer\Rsa\Sha384;
-use Ramsey\Uuid\Uuid;
+use OpenEMR\BC\ServiceContainer;
 
 class ClientCredentialsAssertionGenerator
 {
     /**
+     * @param non-empty-string $oauthTokenUrl
+     * @param non-empty-string $clientId
      * @return non-empty-string
-     * @throws \InvalidArgumentException when the token URL or client ID is empty
      */
     public static function generateAssertion(Key $privateKey, Key $publicKey, string $oauthTokenUrl, string $clientId): string
     {
-        if ($oauthTokenUrl === '' || $clientId === '') {
-            throw new \InvalidArgumentException('The token URL and client ID must not be empty');
-        }
-
         $configuration = Configuration::forAsymmetricSigner(
         // You may use RSA or ECDSA and all their variations (256, 384, and 512)
             new Sha384(),
@@ -37,7 +34,7 @@ class ClientCredentialsAssertionGenerator
             // You may also override the JOSE encoder/decoder if needed by providing extra arguments here
         );
 
-        $jti = Uuid::uuid4()->toString();
+        $jti = ServiceContainer::getUuidFactory()->uuid4()->toString();
 
         $now   = new \DateTimeImmutable();
         $token = $configuration->builder()

@@ -53,7 +53,7 @@ class CustomClientCredentialsGrantTest extends TestCase
     {
 
         $clientEntity = $this->getClientEntityForTest();
-        $jwt = $this->createJWTForKeys($clientEntity->getIdentifier(), self::AUDIENCE);
+        $jwt = $this->createJWTForKeys(self::TEST_CLIENT_ID, self::AUDIENCE);
         $clientEntity->setJwks($this->loadJSONFile("jwk-public-valid.json"));
         // setup our fake access token & our repo
         $accessToken = new AccessTokenEntity();
@@ -93,7 +93,7 @@ class CustomClientCredentialsGrantTest extends TestCase
     public function testValidResponseForClientWithJwksUri(): void
     {
         $clientEntity = $this->getClientEntityForTest();
-        $jwt = $this->createJWTForKeys($clientEntity->getIdentifier(), self::AUDIENCE);
+        $jwt = $this->createJWTForKeys(self::TEST_CLIENT_ID, self::AUDIENCE);
 
         $jwks = $this->loadJSONFile("jwk-public-valid.json");
         $jwkUri = 'https://localhost:9000/some-jwk-uri';
@@ -296,13 +296,12 @@ class CustomClientCredentialsGrantTest extends TestCase
         return (new Filesystem())->readFile(__DIR__ . '/../../../../../data/Unit/Common/Auth/Grant/' . $fileName);
     }
 
-    private function createJWTForKeys($iss, $aud): string
+    /**
+     * @param non-empty-string $iss
+     * @param non-empty-string $aud
+     */
+    private function createJWTForKeys(string $iss, string $aud): string
     {
-        $this->assertIsString($iss);
-        $this->assertNotSame('', $iss);
-        $this->assertIsString($aud);
-        $this->assertNotSame('', $aud);
-
         $configuration = Configuration::forAsymmetricSigner(
         // You may use RSA or ECDSA and all their variations (256, 384, and 512)
             new Sha384(),

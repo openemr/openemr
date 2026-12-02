@@ -73,8 +73,10 @@ class BulkAPITestClient extends ApiTestClient
 
         if ($this->client_id === null || $this->client_id === '') {
             $clientEntity = $this->registerClient($authURL, $credentials['jwks']);
-            /** @var string $identifier */
             $identifier = $clientEntity->getIdentifier();
+            if (!is_string($identifier) || $identifier === '') {
+                throw new \RuntimeException('Client registration returned no client_id');
+            }
             $this->client_id = $identifier;
         }
 

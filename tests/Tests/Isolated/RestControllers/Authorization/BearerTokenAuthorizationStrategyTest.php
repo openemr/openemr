@@ -174,6 +174,9 @@ class BearerTokenAuthorizationStrategyTest extends TestCase
      * Mints a signed access token whose iat/nbf are offset from now, mirroring the claim set
      * OpenEMR's AccessTokenEntity::convertToJWT() produces.
      *
+     * @param non-empty-string $tokenId
+     * @param non-empty-string $userUuid
+     * @param non-empty-string $clientId
      * @param list<string> $scopes
      */
     private function mintTokenIssuedAt(
@@ -183,9 +186,6 @@ class BearerTokenAuthorizationStrategyTest extends TestCase
         string $clientId,
         array $scopes
     ): string {
-        $this->assertNotSame('', $tokenId);
-        $this->assertNotSame('', $userUuid);
-        $this->assertNotSame('', $clientId);
         $config = Configuration::forAsymmetricSigner(
             new Sha256(),
             InMemory::file(self::KEY_PATH_PRIVATE),
@@ -364,6 +364,9 @@ class BearerTokenAuthorizationStrategyTest extends TestCase
      * test pin the claim it wants to probe without the "nbf = iat, exp = iat + 1h"
      * coupling that `mintTokenIssuedAt()` applies.
      *
+     * @param non-empty-string $tokenId
+     * @param non-empty-string $userUuid
+     * @param non-empty-string $clientId
      * @param list<string> $scopes
      */
     private function mintTokenWithClaimTimes(
@@ -375,9 +378,6 @@ class BearerTokenAuthorizationStrategyTest extends TestCase
         string $clientId,
         array $scopes
     ): string {
-        $this->assertNotSame('', $tokenId);
-        $this->assertNotSame('', $userUuid);
-        $this->assertNotSame('', $clientId);
         $config = Configuration::forAsymmetricSigner(
             new Sha256(),
             InMemory::file(self::KEY_PATH_PRIVATE),
