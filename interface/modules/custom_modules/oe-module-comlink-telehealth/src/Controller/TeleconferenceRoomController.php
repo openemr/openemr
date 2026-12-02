@@ -325,7 +325,7 @@ class TeleconferenceRoomController
      * @param array<array-key, mixed> $query
      * @return array<array-key, mixed>
      */
-    public static function portalQueryVars(array $query, mixed $sessionPid, ?string $requestToken): array
+    public static function portalQueryVars(array $query, int|string|null $sessionPid, ?string $requestToken): array
     {
         unset($query['authUser']);
         $query['pid'] = $sessionPid;

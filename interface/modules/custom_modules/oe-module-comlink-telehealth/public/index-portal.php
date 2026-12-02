@@ -39,9 +39,10 @@ $kernel = OEGlobalsBag::getInstance()->getKernel();
 $bootstrap = new Bootstrap($kernel->getEventDispatcher(), $kernel);
 $roomController = $bootstrap->getTeleconferenceRoomController(true);
 $request = CurrentRequest::get();
+$sessionPid = $session->get('pid');
 $queryVars = TeleconferenceRoomController::portalQueryVars(
     $request->query->all(),
-    $session->get('pid'),
+    is_int($sessionPid) || is_string($sessionPid) ? $sessionPid : null,
     $request->headers->get('apicsrftoken')
 );
 $action = $queryVars['action'] ?? '';
