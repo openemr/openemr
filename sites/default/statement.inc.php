@@ -98,7 +98,7 @@ function make_statement($stmt)
  * This prints a header for documents.  Keeps the brand uniform...
  *  @param string $pid patient_id
  *  @param string $direction, options "web" or anything else.  Web provides apache-friendly url links.
- *  @return outputs to be displayed however requested
+ *  @return string
  */
 function report_header_2($stmt, $providerID = '1')
 {
@@ -160,7 +160,7 @@ function report_header_2($stmt, $providerID = '1')
     <?php
     $output = ob_get_contents();
     ob_end_clean();
-    return $output;
+    return is_string($output) ? $output : '';
 }
 
 /**
@@ -197,31 +197,36 @@ function create_HTML_statement($stmt)
         "WHERE pid = ? AND encounter = ? " .
         "ORDER BY id DESC LIMIT 1", [$stmt['pid'],$stmt['encounter']]);
     $providerID = $find_provider['provider_id'] ?? '';
+    $header = '';
     if ($windowed) {
-        echo StatementSiteTemplate::openWindowSheet($env);
-        echo $env->windowHtml($remit_name, $remit_addr, $remit_csz, [
-            StatementEnvelope::stmtToLine($stmt, 0),
-            StatementEnvelope::stmtToLine($stmt, 1),
-            StatementEnvelope::stmtToLine($stmt, 2),
-            StatementEnvelope::stmtToLine($stmt, 3),
-        ]);
-        echo '<div class="stmt-env-body">';
         $logoName = OEGlobalsBag::getInstance()->getString('statement_logo');
         $statementLogo = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR') . "/images/"
             . ($logoName !== '' ? convert_safe_file_dir_name($logoName) : "practice_logo.gif");
-        if (is_file($statementLogo)) {
-            echo "<img src='" . attr($statementLogo) . "' alt='' style='width:1.6in;height:auto;margin:0 0 8pt 0;' />\n";
-        }
-        echo '<table width="100%" style="width:100%;font-size:13pt;margin:0 0 12pt 0;"><tr>';
-        echo '<td valign="top"><b style="font-size:16pt;">' . text($clinic_name) . '</b><br />' . xlt('Statement') . '</td>';
-        echo '<td valign="top" align="right"><b style="font-size:16pt;">' . text(StatementEnvelope::stmtString($stmt, 'patient')) . '</b><br />';
-        echo xlt('Chart') . ': ' . text(StatementEnvelope::stmtString($stmt, 'pid')) . '<br />';
-        echo xlt('Date') . ': ' . text(StatementEnvelope::stmtString($stmt, 'today')) . '<br />';
-        echo '<b>' . xlt('Amount due') . ': ' . text(StatementEnvelope::stmtString($stmt, 'amount')) . '</b></td></tr></table>';
+        $logoHtml = is_file($statementLogo)
+            ? "<img src='" . attr($statementLogo) . "' alt='' style='width:1.6in;height:auto;margin:0 0 8pt 0;' />\n"
+            : '';
+        $header = StatementSiteTemplate::openWindowSheet($env)
+            . $env->windowHtml($remit_name, $remit_addr, $remit_csz, [
+                StatementEnvelope::stmtToLine($stmt, 0),
+                StatementEnvelope::stmtToLine($stmt, 1),
+                StatementEnvelope::stmtToLine($stmt, 2),
+                StatementEnvelope::stmtToLine($stmt, 3),
+            ])
+            . '<div class="stmt-env-body">'
+            . $logoHtml
+            . '<table width="100%" style="width:100%;font-size:13pt;margin:0 0 12pt 0;"><tr>'
+            . '<td valign="top"><b style="font-size:16pt;">' . text($clinic_name) . '</b><br />' . xlt('Statement') . '</td>'
+            . '<td valign="top" align="right"><b style="font-size:16pt;">' . text(StatementEnvelope::stmtString($stmt, 'patient')) . '</b><br />'
+            . xlt('Chart') . ': ' . text(StatementEnvelope::stmtString($stmt, 'pid')) . '<br />'
+            . xlt('Date') . ': ' . text(StatementEnvelope::stmtString($stmt, 'today')) . '<br />'
+            . '<b>' . xlt('Amount due') . ': ' . text(StatementEnvelope::stmtString($stmt, 'amount')) . '</b></td></tr></table>';
     } else {
-        echo '<div style="padding-left:25px; page-break-after:always;">';
-        echo report_header_2($stmt, $providerID);
+        ?>
+    <div style="padding-left:25px; page-break-after:always;">
+        <?php
+        $header = report_header_2($stmt, $providerID);
     }
+    echo $header;
 
     // dunning message setup
 
@@ -1120,7 +1125,9 @@ function osp_create_HTML_statement($stmt)
         "WHERE pid = ? AND encounter = ? " .
         "ORDER BY id DESC LIMIT 1", [$stmt['pid'],$stmt['encounter']]);
     $providerID = $find_provider['provider_id'] ?? '';
-    echo '<div style="padding-left:25px;">';
+    ?>
+    <div style="padding-left:25px;">
+    <?php
     echo report_header_2($stmt, $providerID);
 
     // dunning message setup
@@ -1385,7 +1392,9 @@ function osp_create_HTML_statement($stmt)
     $practice_cards = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/images/visa_mc_disc_credit_card_logos_176x35.gif";
     if (file_exists(OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/images/visa_mc_disc_credit_card_logos_176x35.gif")) {
         //$out .= "<img onclick='getPayment()' src='$practice_cards' style='width:100%;margin:4px auto;'><br /><p>\n".$label_totaldue.": ".$stmt['amount']."</p>";
-        $out .= "<br /><p>" . $label_totaldue . ": " . $stmt['amount'] . "</p>";
+        $amountDue = $stmt['amount'] ?? '';
+        $amountDue = is_scalar($amountDue) ? (string) $amountDue : '';
+        $out .= "<br /><p>" . $label_totaldue . ": " . text($amountDue) . "</p>";
     }
 
     $out .= "</td></tr></table>";
