@@ -443,6 +443,7 @@ function generate_order_report($orderid, $input_form = false, $genstyles = true,
 <?php } // end if not patient report ?>
     <?php if ($input_form) { ?>
 <form method='post' action='single_order_results.php?orderid=<?php echo attr_url($orderid); ?>'>
+<input type="hidden" name="csrf_token_form" value="<?php echo attr(\OpenEMR\Common\Csrf\CsrfUtils::collectCsrfToken(\OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession())); ?>" />
     <?php } // end if input form
     ?>
 
