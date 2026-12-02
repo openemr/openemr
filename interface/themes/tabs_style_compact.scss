@@ -181,8 +181,14 @@ body {
   border-bottom: 1px solid var(--black);
   border-left: 0;
   border-right: 0;
-  border-top: 1px solid transparent; // same width as the selected tab's top border, so labels line up
+  border-top: 4px solid transparent;
   display: block;
+}
+
+// The selected tab's top border is 1px against the unselected tabs' 4px.
+// Pad it by the 3px difference so every tab label sits at the same height.
+.tabSpan:not(.tabsNoHover) {
+  padding-top: calc(0.1125rem + 3px);
 }
 
 .patientCurrentEncounter {
