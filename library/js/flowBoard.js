@@ -334,6 +334,11 @@ function flowBoardMarkChanges(root, previous) {
                         }
                     }
                 });
+                // The filters see the new value now, even if the redraw below fails and the
+                // table stays (refineMe() in patient_tracker.php).
+                if (ROW_FILTER_DATA[kind] && typeof window.refineMe === 'function') {
+                    window.refineMe();
+                }
                 if (typeof window.refreshMe !== 'function') {
                     return;
                 }

@@ -298,6 +298,23 @@ describe('menus and clicks', () => {
         expect(row.getAttribute('data-apptcat')).toBe('9');
     });
 
+    test('a saved status, visit type or provider applies the filters again at once; a room does not', async () => {
+        window.refineMe = jest.fn();
+        try {
+            badge('category').click();
+            items()[1].click();
+            await new Promise((resolve) => setTimeout(resolve, 0));
+            expect(window.refineMe).toHaveBeenCalledTimes(1);
+
+            badge('room').click();
+            items()[1].click();
+            await new Promise((resolve) => setTimeout(resolve, 0));
+            expect(window.refineMe).toHaveBeenCalledTimes(1);
+        } finally {
+            delete window.refineMe;
+        }
+    });
+
     test('a badge is disabled while its save is pending, and enabled again after', async () => {
         let finish;
         global.fetch = jest.fn(() => new Promise((resolve) => { finish = resolve; }));
