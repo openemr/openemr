@@ -38,6 +38,9 @@ class PractitionerRoleFhirApiTest extends TestCase
 {
     private const ENDPOINT = '/apis/default/fhir/PractitionerRole';
     private const ABSENT_UUID = '11111111-1111-1111-1111-111111111111';
+    private const NUCC_SYSTEM = 'http://nucc.org/provider-taxonomy';
+    private const ROLE_CODE = '103T00000X';
+    private const SPECIALTY_CODE = '101Y00000X';
 
     private ApiTestClient $testClient;
     private FixtureManager $fixtureManager;
@@ -274,7 +277,8 @@ class PractitionerRoleFhirApiTest extends TestCase
     }
 
     /**
-     * Asserts the seeded role: id, practitioner and organization references.
+     * Asserts the seeded role: id, practitioner and organization references, and the role and
+     * specialty codes.
      *
      * @param array<array-key, mixed> $resource
      */
@@ -290,6 +294,36 @@ class PractitionerRoleFhirApiTest extends TestCase
         $organization = $resource['organization'] ?? null;
         $this->assertIsArray($organization);
         $this->assertSame('Organization/' . $this->facilityUuid, $organization['reference'] ?? null);
+
+        // The fixture's code is the role and its specialty is the specialty; each must read back
+        // in its own element as a NUCC Coding object, not a bare code string.
+        $this->assertSame([self::ROLE_CODE], $this->nuccCodes($resource['code'] ?? null));
+        $this->assertSame([self::SPECIALTY_CODE], $this->nuccCodes($resource['specialty'] ?? null));
+    }
+
+    /**
+     * Returns the NUCC codes from a list of CodeableConcepts, asserting every coding is an object
+     * with the NUCC system.
+     *
+     * @return list<string>
+     */
+    private function nuccCodes(mixed $concepts): array
+    {
+        $this->assertIsArray($concepts);
+        $codes = [];
+        foreach ($concepts as $concept) {
+            $this->assertIsArray($concept);
+            $codings = $concept['coding'] ?? null;
+            $this->assertIsArray($codings);
+            foreach ($codings as $coding) {
+                $this->assertIsArray($coding, 'Each coding must be an object, not a bare code string');
+                $this->assertSame(self::NUCC_SYSTEM, $coding['system'] ?? null);
+                $code = $coding['code'] ?? null;
+                $this->assertIsString($code);
+                $codes[] = $code;
+            }
+        }
+        return $codes;
     }
 
     /**

@@ -827,6 +827,15 @@ jobs:
         . ci/ciLibrary.source
         dc logs video
 
+    ##
+    # A request that dies on an uncaught exception still leaves the e2e suite
+    # green unless a test asserts on that page, so check the logs printed above.
+    - name: E2e uncaught exceptions
+      if: ${{ !cancelled() && matrix.suite == 'e2e' }}
+      run: |
+        . ci/ciLibrary.source
+        assert_no_uncaught_exceptions ${{ needs.setup.outputs.webserver }}
+
     - name: Upload E2E test videos to GitHub
       if: ${{ !cancelled() && matrix.suite == 'e2e' && hashFiles('selenium-videos/video.mp4') != '' }}
       uses: actions/upload-artifact@v7
