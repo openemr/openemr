@@ -85,6 +85,7 @@ function transactionControlUsage(\ADODB_mysqli_log $adodb, \mysqli $mysqli, Conn
     sqlStatement('BEGIN /* maintenance */');
     sqlStatement('/*! BEGIN */ /* maintenance */');
     sqlStatement("BEGIN WORK; -- note\n# another");
+    sqlStatement('BEGIN /* maintenance */;');
 
     // look-alikes that are fine
     $dbal->beginTransaction();

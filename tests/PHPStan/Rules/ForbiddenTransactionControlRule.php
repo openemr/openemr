@@ -166,7 +166,7 @@ final readonly class ForbiddenTransactionControlRule implements Rule
      * ... END is a compound statement.
      */
     private const STATEMENT_PATTERN = '/^\s*('
-        . 'BEGIN(?:\s+WORK)?(?=\s*;?(?:\s|\/\*[\s\S]*?\*\/|(?:--(?=\s)|#)[^\n]*)*$)'
+        . 'BEGIN(?:\s+WORK)?(?=(?:\s|;|\/\*[\s\S]*?\*\/|(?:--(?=\s)|#)[^\n]*)*$)'
         . '|START\s+TRANSACTION\b'
         . '|COMMIT\b'
         . '|ROLLBACK\b'
