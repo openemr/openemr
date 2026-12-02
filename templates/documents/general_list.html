@@ -341,7 +341,7 @@ border-radius: 4px 0 0 4px!important;
 {/if}
 <script src="{$GLOBALS.webroot}/library/js/DocumentTreeMenu.js?v={assetVersionNumber}"></script>
 {if $documents_folder_view_on}
-<script src="{$GLOBALS.webroot}/library/js/documents_folder_view.js?v={assetVersionNumber}"></script>
+<script src="{$GLOBALS.webroot}/public/js/documents_folder_view.js?v={assetVersionNumber}"></script>
 {/if}
 <script src="{$GLOBALS.assets_static_relative}/dropzone/dist/dropzone.js?v={assetVersionNumber}"></script>
 
@@ -448,7 +448,39 @@ border-radius: 4px 0 0 4px!important;
             </div>
         </div>
     </div>
-    <div id="documentsFolderView" hidden>
+    <div id="documentsFolderView" hidden
+         data-webroot="{$GLOBALS.webroot|attr}"
+         data-patient-id="{$cur_pid|attr}"
+         data-csrf-token="{$CSRF_TOKEN_FORM|attr}"
+         data-storage-key="{$documents_view_key|attr}"
+         data-default-view="{$documents_default_view|attr}"
+         data-hide-empty-names="{$documents_hide_empty|attr}"
+         data-can-move="{if !empty($documents_can_move)}1{else}0{/if}"
+         data-can-delete="{if !empty($documents_can_delete)}1{else}0{/if}"
+         data-force-classic="{if !empty($activity)}1{else}0{/if}"
+         data-i18n-all-documents="{xla t='All documents'}"
+         data-i18n-show-empty="{xla t='Show %d empty folders'}"
+         data-i18n-hide-empty="{xla t='Hide empty folders'}"
+         data-i18n-select-document="{xla t='Select a document to preview it'}"
+         data-i18n-no-preview="{xla t='No preview is available for this file type. Open it in a new window or download it.'}"
+         data-i18n-load-failed="{xla t='The documents could not be loaded.'}"
+         data-i18n-common-folders="{xla t='Folders in use'}"
+         data-i18n-more-folders="{xla t='More folders'}"
+         data-i18n-files-selected="{xla t='%d file(s) selected'}"
+         data-i18n-choose-files="{xla t='Choose at least one file.'}"
+         data-i18n-choose-folder="{xla t='Choose a folder.'}"
+         data-i18n-uploading="{xla t='Uploading...'}"
+         data-i18n-uploaded="{xla t='Uploaded'}"
+         data-i18n-upload-failed="{xla t='The upload failed.'}"
+         data-i18n-hide-folders="{xla t='Hide folders'}"
+         data-i18n-show-folders="{xla t='Show folders'}"
+         data-i18n-expand="{xla t='Expand'}"
+         data-i18n-collapse="{xla t='Collapse'}"
+         data-i18n-pick-folder="{xla t='Choose a folder...'}"
+         data-i18n-current-folder="{xla t='current folder'}"
+         data-i18n-moving="{xla t='Moving...'}"
+         data-i18n-move-failed="{xla t='The document could not be moved.'}"
+         data-i18n-popup-hint="{xla t='Double Click on this icon to pop up document in a new viewer.'}">
         <div class="row">
             <div class="col-lg-3 col-xl-2 mb-3" id="docFolderCol">
                 <div class="card">
@@ -573,47 +605,6 @@ border-radius: 4px 0 0 4px!important;
 	</div>
 </div><!--end of container div-->
 
-{if $documents_folder_view_on}
-<script>
-window.oeDocumentsFolderViewConfig = {
-    webroot: {$GLOBALS.webroot|js_escape},
-    patientId: {$cur_pid|js_escape},
-    csrfToken: {$CSRF_TOKEN_FORM|js_escape},
-    dataUrl: {$GLOBALS.webroot|js_escape} + '/controller.php?document&list_data&patient_id=' + encodeURIComponent({$cur_pid|js_escape}),
-    storageKey: {$documents_view_key|js_escape},
-    defaultView: {$documents_default_view|js_escape},
-    hideEmptyNames: {$documents_hide_empty|js_escape},
-    canMove: {if !empty($documents_can_move)}true{else}false{/if},
-    canDelete: {if !empty($documents_can_delete)}true{else}false{/if},
-    forceClassic: {if !empty($activity)}true{else}false{/if},
-    i18n: {
-        allDocuments: {xlj t='All documents'},
-        showEmpty: {xlj t='Show %d empty folders'},
-        hideEmpty: {xlj t='Hide empty folders'},
-        selectDocument: {xlj t='Select a document to preview it'},
-        noPreview: {xlj t='No preview is available for this file type. Open it in a new window or download it.'},
-        loadFailed: {xlj t='The documents could not be loaded.'},
-        commonFolders: {xlj t='Folders in use'},
-        moreFolders: {xlj t='More folders'},
-        filesSelected: {xlj t='%d file(s) selected'},
-        chooseFiles: {xlj t='Choose at least one file.'},
-        chooseFolder: {xlj t='Choose a folder.'},
-        uploading: {xlj t='Uploading...'},
-        uploaded: {xlj t='Uploaded'},
-        uploadFailed: {xlj t='The upload failed.'},
-        hideFolders: {xlj t='Hide folders'},
-        showFolders: {xlj t='Show folders'},
-        expand: {xlj t='Expand'},
-        collapse: {xlj t='Collapse'},
-        pickFolder: {xlj t='Choose a folder...'},
-        currentFolder: {xlj t='current folder'},
-        moving: {xlj t='Moving...'},
-        moveFailed: {xlj t='The document could not be moved.'},
-        popupHint: {xlj t='Double Click on this icon to pop up document in a new viewer.'}
-    }
-};
-</script>
-{/if}
 <script>
 const curpid = {$cur_pid|js_escape};
 const curpat = {$place_hld|js_escape};

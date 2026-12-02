@@ -90,7 +90,17 @@ final readonly class DocumentFolderListService
     }
 
     /**
-     * The query for the live documents of one patient, or of no patient for "0", and its bound values.
+     * Whether a patient id stands for no patient (the New Documents uploads): "0", "00" and every other number that
+     * casts to 0. documentQuery() lists the documents of no patient for exactly these ids, so a caller that needs to
+     * know who may see them asks here.
+     */
+    public static function isNoPatient(string $patientId): bool
+    {
+        return is_numeric($patientId) && (int) $patientId === 0;
+    }
+
+    /**
+     * The query for the live documents of one patient, or of no patient (see isNoPatient()), and its bound values.
      *
      * @return array{sql: string, binds: list<int>}|null null when the patient id is not a number
      */
@@ -104,7 +114,7 @@ final readonly class DocumentFolderListService
             . ' INNER JOIN `categories_to_documents` AS c2d ON c2d.`document_id` = d.`id`'
             . ' WHERE d.`deleted` = 0 AND ';
         $binds = [];
-        if ((int) $patientId === 0) {
+        if (self::isNoPatient($patientId)) {
             $sql .= '(d.`foreign_id` = 0 OR d.`foreign_id` IS NULL)';
         } else {
             $sql .= 'd.`foreign_id` = ?';

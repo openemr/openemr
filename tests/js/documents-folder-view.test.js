@@ -5,7 +5,7 @@
  * @link      https://www.open-emr.org
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  *
- * Tests for the Folders view of the Documents page (library/js/documents_folder_view.js):
+ * Tests for the Folders view of the Documents page (public/js/documents_folder_view.js):
  * the folder counts, filtering and sorting, and the page wiring against the markup of
  * templates/documents/general_list.html.
  *
@@ -15,7 +15,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const src = fs.readFileSync(path.resolve(__dirname, '../../library/js/documents_folder_view.js'), 'utf8');
+const src = fs.readFileSync(path.resolve(__dirname, '../../public/js/documents_folder_view.js'), 'utf8');
 
 const categories = [
     { id: 2, name: 'Studies', parent: 0, path: 'Studies' },
@@ -51,6 +51,29 @@ function load(win) {
     new Function('window', src)(win);
     return win.OeDocumentsFolderView;
 }
+
+// The page hands its configuration over in data- attributes of the Folders container; this writes them the way
+// templates/documents/general_list.html does (data-i18n-<words-with-dashes> for the texts).
+const dashed = (key) => key.replace(/[A-Z]/g, (letter) => '-' + letter.toLowerCase());
+function writeConfig(container, config) {
+    const flag = (value) => (value ? '1' : '0');
+    const attributes = {
+        'data-webroot': config.webroot,
+        'data-patient-id': config.patientId,
+        'data-csrf-token': config.csrfToken,
+        'data-storage-key': config.storageKey,
+        'data-default-view': config.defaultView,
+        'data-hide-empty-names': config.hideEmptyNames || '',
+        'data-can-move': flag(config.canMove),
+        'data-can-delete': flag(config.canDelete),
+        'data-force-classic': flag(config.forceClassic)
+    };
+    Object.keys(config.i18n).forEach((key) => {
+        attributes['data-i18n-' + dashed(key)] = config.i18n[key];
+    });
+    Object.keys(attributes).forEach((name) => container.setAttribute(name, attributes[name]));
+}
+let currentConfig;
 
 describe('pure helpers', () => {
     const api = load({});
@@ -190,7 +213,7 @@ describe('the setting', () => {
     test('everything of the Folders view sits inside the setting check, so the classic page is the stock page when it is off', () => {
         const off = stripped(template);
         expect(off).not.toContain('documents_folder_view.js');
-        expect(off).not.toContain('oeDocumentsFolderViewConfig');
+        expect(off).not.toContain('data-i18n-');
         expect(off).not.toContain('documentsViewBar');
         expect(off).not.toContain('documentsFolderView');
         expect(off).not.toContain('.doc-table');
@@ -298,11 +321,10 @@ describe('page wiring', () => {
         }));
         window.localStorage.clear();
         Object.keys(stored).forEach((key) => window.localStorage.setItem(key, stored[key]));
-        window.oeDocumentsFolderViewConfig = {
+        currentConfig = {
             webroot: '/openemr',
             patientId: '7',
             csrfToken: 'tok',
-            dataUrl: '/openemr/controller.php?document&list_data&patient_id=7',
             storageKey: 'oeDocumentsView:test',
             defaultView: 'folders',
             canMove: true,
@@ -329,7 +351,8 @@ describe('page wiring', () => {
                 showFolders: 'Show folders'
             }
         };
-        Object.assign(window.oeDocumentsFolderViewConfig, cfgOverride);
+        Object.assign(currentConfig, cfgOverride);
+        writeConfig(document.getElementById('documentsFolderView'), currentConfig);
         new Function('window', src)(window);
     }
 
@@ -465,23 +488,21 @@ describe('page wiring', () => {
 
     test('a classic action page stays classic', async () => {
         setUp();
-        window.oeDocumentsFolderViewConfig.forceClassic = true;
+        currentConfig.forceClassic = true;
+        writeConfig(document.getElementById('documentsFolderView'), currentConfig);
         document.getElementById('documentsFolderView').hidden = true;
         new Function('window', src)(window);
         await flush();
         expect(document.getElementById('documentsClassic').hidden).toBe(false);
     });
 
-    test('starts when the page defines its configuration after the script tag', async () => {
+    test('starts when the page is ready, not when the script is loaded', async () => {
         setUp();
         await flush();
-        const config = window.oeDocumentsFolderViewConfig;
         window.fetch.mockClear();
-        delete window.oeDocumentsFolderViewConfig;
         Object.defineProperty(document, 'readyState', { configurable: true, get: () => 'loading' });
         new Function('window', src)(window);
         expect(window.fetch).not.toHaveBeenCalled();
-        window.oeDocumentsFolderViewConfig = config;
         document.dispatchEvent(new Event('DOMContentLoaded'));
         await flush();
         delete document.readyState;
@@ -829,9 +850,10 @@ describe('page wiring', () => {
         delete window.dlgopen;
     });
 
-    test('a file the preview cannot show opens through its document link; a PDF through the file link', async () => {
-        const ccda = doc(9, 'Summary of care.xml', 3, '2026-11-20', 'text/xml');
-        documents.push(ccda);
+    test('a file the preview cannot show opens through its document link only when a listener took the link over; a PDF and an ordinary file through the file link', async () => {
+        const ccda = { ...doc(9, 'Summary of care.xml', 3, '2026-11-20', 'text/xml'), view_custom: true };
+        const plain = { ...doc(10, 'Notes.xml', 3, '2026-11-19', 'text/xml'), view_custom: false };
+        documents.push(ccda, plain);
         try {
             setUp();
             await flush();
@@ -840,13 +862,45 @@ describe('page wiring', () => {
             const rowOf = (name) => [...document.querySelectorAll('#docRows tr')].find((r) => r.textContent.includes(name));
             rowOf('Summary of care').click();
             document.getElementById('docOpen').click();
+            rowOf('Notes').click();
+            document.getElementById('docOpen').click();
             rowOf('CBC panel').click();
             document.getElementById('docOpen').click();
-            expect(window.open.mock.calls.map((call) => call[0])).toEqual(['/v/9', '/r/1&as_file=false']);
+            expect(window.open.mock.calls.map((call) => call[0])).toEqual(['/v/9', '/r/10&as_file=false', '/r/1&as_file=false']);
         } finally {
+            documents.pop();
             documents.pop();
             delete window.open;
         }
+    });
+
+    test('readConfig reads the data- attributes of the container, with the texts as camel-case keys', () => {
+        const container = document.createElement('div');
+        container.setAttribute('data-webroot', '/openemr');
+        container.setAttribute('data-patient-id', '7');
+        container.setAttribute('data-csrf-token', 'tok');
+        container.setAttribute('data-storage-key', 'key');
+        container.setAttribute('data-default-view', 'folders');
+        container.setAttribute('data-hide-empty-names', 'a,b');
+        container.setAttribute('data-can-move', '1');
+        container.setAttribute('data-can-delete', '0');
+        container.setAttribute('data-force-classic', '0');
+        container.setAttribute('data-i18n-more-folders', 'More folders');
+        container.setAttribute('data-i18n-expand', 'Expand');
+        const config = load(window).readConfig(container);
+        expect(config).toMatchObject({
+            webroot: '/openemr',
+            patientId: '7',
+            csrfToken: 'tok',
+            dataUrl: '/openemr/controller.php?document&list_data&patient_id=7',
+            storageKey: 'key',
+            defaultView: 'folders',
+            hideEmptyNames: 'a,b',
+            canMove: true,
+            canDelete: false,
+            forceClassic: false
+        });
+        expect(config.i18n).toEqual({ moreFolders: 'More folders', expand: 'Expand' });
     });
 
     test('imdeleted belongs to the Folders view only: the classic tree keeps what the page had', async () => {

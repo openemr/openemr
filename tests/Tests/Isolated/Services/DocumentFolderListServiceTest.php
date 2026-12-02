@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Services;
 
 use OpenEMR\Services\DocumentFolderListService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class DocumentFolderListServiceTest extends TestCase
@@ -97,6 +98,33 @@ class DocumentFolderListServiceTest extends TestCase
         $this->assertNotNull($query);
         $this->assertSame([], $query['binds']);
         $this->assertStringContainsString('d.`foreign_id` IS NULL', $query['sql']);
+    }
+
+    /**
+     * @return array<string, array{string, bool}>
+     */
+    public static function noPatientIdProvider(): array
+    {
+        return [
+            'zero' => ['0', true],
+            'double zero, the id of New Documents' => ['00', true],
+            'many zeros' => ['000', true],
+            'zero with a fraction' => ['0.0', true],
+            'a patient' => ['7', false],
+            'a patient with a leading zero' => ['07', false],
+            'empty' => ['', false],
+            'not a number' => ['abc', false],
+            'a number followed by text' => ['7 OR 1=1', false],
+        ];
+    }
+
+    #[DataProvider('noPatientIdProvider')]
+    public function testIsNoPatientUsesTheRuleOfTheDocumentQuery(string $patientId, bool $expected): void
+    {
+        $this->assertSame($expected, DocumentFolderListService::isNoPatient($patientId));
+        $query = self::service()->documentQuery($patientId);
+        $listsNoPatient = $query !== null && str_contains($query['sql'], 'IS NULL');
+        $this->assertSame($expected, $listsNoPatient);
     }
 
     public function testDocumentQueryRefusesANonNumericPatientId(): void

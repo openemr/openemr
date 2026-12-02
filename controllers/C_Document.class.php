@@ -282,8 +282,6 @@ class C_Document extends Controller
                 } elseif (OEGlobalsBag::getInstance()->getBoolean('secure_upload') && !isWhiteFile($_FILES['file']['tmp_name'][$key])) {
                     $errors->contentTypeNotPermitted(mime_content_type($_FILES['file']['tmp_name'][$key]), $nameForError);
                 } else {
-                    // The mime type is worked out for each file on its own.
-                    $mimetype = '';
                     // Test for a zip of DICOM images
                     if (stripos((string) $_FILES['file']['type'][$key], 'zip') !== false) {
                         $za = new ZipArchive();
@@ -1384,7 +1382,8 @@ class C_Document extends Controller
         }
         $patientId = (string) $patient_id;
         // Documents that belong to no patient are the New Documents uploads: same right as list_action asks for.
-        if ($patientId === '00' && !AclMain::aclCheckCore('patients', 'docs', '', ['write', 'addonly'])) {
+        // The service decides what "no patient" is, with the rule its query uses ("0", "00", ...).
+        if (DocumentFolderListService::isNoPatient($patientId) && !AclMain::aclCheckCore('patients', 'docs', '', ['write', 'addonly'])) {
             $this->throwAccessDenied("ACL check failed for patients/docs write|addonly: Documents list data", xl("Documents"));
         }
         $tree = $this->tree;

@@ -291,7 +291,37 @@
         return Math.min(LIST_MAX, Math.max(LIST_MIN, Math.round(number)));
     }
 
+    /**
+     * Reads the configuration of the view from the data- attributes of its container.
+     * data-i18n-<words-with-dashes> attributes carry the texts, as i18n.<wordsInCamelCase>.
+     */
+    function readConfig(container) {
+        var data = container.dataset || {};
+        var i18n = {};
+        Object.keys(data).forEach(function (key) {
+            if (key.length > 4 && key.indexOf('i18n') === 0) {
+                i18n[key.charAt(4).toLowerCase() + key.slice(5)] = data[key];
+            }
+        });
+        var webroot = data.webroot || '';
+        var patientId = data.patientId || '';
+        return {
+            webroot: webroot,
+            patientId: patientId,
+            csrfToken: data.csrfToken || '',
+            dataUrl: webroot + '/controller.php?document&list_data&patient_id=' + encodeURIComponent(patientId),
+            storageKey: data.storageKey || 'oeDocumentsView',
+            defaultView: data.defaultView || 'tree',
+            hideEmptyNames: data.hideEmptyNames || '',
+            canMove: data.canMove === '1',
+            canDelete: data.canDelete === '1',
+            forceClassic: data.forceClassic === '1',
+            i18n: i18n
+        };
+    }
+
     root.OeDocumentsFolderView = {
+        readConfig: readConfig,
         clampListHeight: clampListHeight,
         listHeightLimits: {min: LIST_MIN, max: LIST_MAX, step: LIST_STEP, fallback: LIST_DEFAULT},
         buildFolderTree: buildFolderTree,
@@ -544,7 +574,7 @@
             if (kind === 'dicom') {
                 return dicomUrl(item);
             }
-            return kind === 'other' && item.view_url ? item.view_url : item.retrieve_url;
+            return kind === 'other' && item.view_custom && item.view_url ? item.view_url : item.retrieve_url;
         }
 
         // Size the preview frame to the space left in the window, so the page itself does not scroll
@@ -1345,11 +1375,12 @@
     }
 
     if (root.document) {
-        // The page defines the configuration after this script tag, so it is read when the page
-        // is ready and never at script load time.
+        // The configuration is in the data- attributes of the Folders container, so it is read when the
+        // page is ready and never at script load time.
         var start = function () {
-            if (root.oeDocumentsFolderViewConfig) {
-                init(root.document, root.oeDocumentsFolderViewConfig);
+            var container = root.document.getElementById('documentsFolderView');
+            if (container) {
+                init(root.document, readConfig(container));
             }
         };
         if (root.document.readyState === 'loading') {
