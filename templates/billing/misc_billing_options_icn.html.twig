@@ -14,7 +14,7 @@
 <label for="icn_resubmission_number">{{ 'X12 only ICN resubmission No.'|xlt }}:</label>
 <input type="text" class="form-control" name="icn_resubmission_number" id="icn_resubmission_number"
     list="icn_resubmission_numbers" autocomplete="off"
-    title="{{ 'Pick a claim number from a posted remit, or type one. Left empty on a replacement or void claim, the 837 sends the latest one.'|xla }}"
+    title="{{ 'Pick a claim number from a posted remit, or type one. Left empty on a replacement or void claim, the 837 sends the latest one from the payer being billed.'|xla }}"
     value="{{ value|attr }}" />
 <datalist id="icn_resubmission_numbers">
 {% for payerClaimNumber in payerClaimNumbers %}

@@ -86,6 +86,22 @@ class PayerClaimNumberTest extends TestCase
         ));
     }
 
+    public function testANumberPostedUnderTwoPayersIsListedOnceWithTheNewest(): void
+    {
+        // The same remit was posted under one insurance company, then again under another.
+        $this->post(1, self::PRIMARY_SESSION, 'ICNSHARED001', '2026-09-16 10:00:00');
+        $this->post(2, self::SECONDARY_SESSION, 'ICNSHARED001', '2026-10-02 10:00:00');
+        $this->post(3, self::PRIMARY_SESSION, 'ICNPRIMARY01', '2026-09-16 10:00:00');
+
+        $this->assertEquals(
+            [
+                new PayerClaimNumber('ICNSHARED001', 'TEST MEDEX', '2026-10-01'),
+                new PayerClaimNumber('ICNPRIMARY01', 'TEST MEDICARE', '2026-09-15'),
+            ],
+            PayerClaimNumber::forEncounter(self::PID, self::ENC)
+        );
+    }
+
     public function testDeletedBlankAndOtherEncounterRowsAreLeftOut(): void
     {
         $this->post(1, self::PRIMARY_SESSION, 'ICNKEPT00001', '2026-09-16 10:00:00');

@@ -28,6 +28,8 @@ final readonly class PayerClaimNumber
     /**
      * Every claim control number posted for the encounter, the most
      * recently posted first, each with the payer and date of its remit.
+     * A number posted under more than one payer is listed once, with the
+     * payer and date of its most recent posting.
      *
      * @return list<self>
      */
@@ -42,7 +44,7 @@ final readonly class PayerClaimNumber
             "WHERE a.pid = ? AND a.encounter = ? AND a.deleted IS NULL " .
             "AND a.payer_claim_number IS NOT NULL AND a.payer_claim_number != '' " .
             "GROUP BY a.payer_claim_number, payer_name " .
-            "ORDER BY posted DESC, a.payer_claim_number",
+            "ORDER BY posted DESC, a.payer_claim_number, payer_name",
             [$pid, $encounter]
         );
 
@@ -52,15 +54,20 @@ final readonly class PayerClaimNumber
             if (!is_string($number) || trim($number) === '') {
                 continue;
             }
+            $number = trim($number);
+            // The rows come newest first, so the first one seen for a number is the one kept.
+            if (isset($numbers[$number])) {
+                continue;
+            }
             $payerName = $row['payer_name'] ?? '';
             $remitDate = $row['remit_date'] ?? '';
-            $numbers[] = new self(
-                trim($number),
+            $numbers[$number] = new self(
+                $number,
                 is_string($payerName) ? $payerName : '',
                 is_string($remitDate) ? $remitDate : '',
             );
         }
 
-        return $numbers;
+        return array_values($numbers);
     }
 }
