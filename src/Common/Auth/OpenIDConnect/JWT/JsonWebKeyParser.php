@@ -23,7 +23,7 @@ class JsonWebKeyParser
 {
     use CryptTrait;
 
-    public function __construct(string $oaEncryptionKey, private $publicKeyLocation)
+    public function __construct(string $oaEncryptionKey, private string $publicKeyLocation)
     {
         $this->setEncryptionKey($oaEncryptionKey);
     }

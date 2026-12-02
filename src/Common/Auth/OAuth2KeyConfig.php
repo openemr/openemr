@@ -45,9 +45,9 @@ class OAuth2KeyConfig
     private $privateKey;
 
     /**
-     * @var string File location of the oauth2 public key
+     * File location of the oauth2 public key
      */
-    private $publicKey;
+    private readonly string $publicKey;
 
     private readonly CryptoInterface $cryptoGen;
 
@@ -94,7 +94,7 @@ class OAuth2KeyConfig
         return $this->oaEncryptionKey;
     }
 
-    public function getPublicKeyLocation()
+    public function getPublicKeyLocation(): string
     {
         return $this->publicKey;
     }
