@@ -138,17 +138,6 @@ function generate_html_end(): int
     return 0;
 }
 
-$clearPostedPassword = static function (): void {
-    if (!isset($_POST['clearPass']) || !is_string($_POST['clearPass'])) {
-        return;
-    }
-    if (function_exists('sodium_memzero')) {
-        sodium_memzero($_POST['clearPass']);
-    } else {
-        $_POST['clearPass'] = '';
-    }
-};
-
 if (isset($_POST['new_login_session_management'])) {
 ///////////////////////////////////////////////////////////////////////
 // Begin code to support U2F and APP Based TOTP logic.
@@ -204,10 +193,12 @@ if (isset($_POST['new_login_session_management'])) {
             $u2f = new u2flib_server\U2F($appId);
         }
         $userid = $mfaUser->id;
-        $form_response = empty($_POST['form_response']) ? '' : $_POST['form_response'];
+        $mfaPost = CurrentRequest::get()->request;
+        $form_response = $mfaPost->getString('form_response');
         if ($form_response) {
             // TOTP METHOD enabled if TOTP is visible in post request
-            if (isset($_POST['totp']) && trim((string) $_POST['totp']) != "" && $isTOTP) {
+            $totp = $mfaPost->getString('totp');
+            if (trim($totp) !== '' && $isTOTP) {
                 $errormsg = false;
 
                 // Delegate TOTP verification to MfaUtils::check so both the
@@ -219,7 +210,7 @@ if (isset($_POST['new_login_session_management'])) {
                 // for free — a code observed via shoulder-surfing or a
                 // screenshot can no longer be replayed on the web form.
                 $mfa = new MfaUtils($userid);
-                $form_response = $mfa->check($_POST['totp'], MfaUtils::TOTP);
+                $form_response = $mfa->check($totp, MfaUtils::TOTP);
 
                 if ($form_response) {
                     // Keep track of when challenges were last answered correctly.
@@ -256,7 +247,7 @@ if (isset($_POST['new_login_session_management'])) {
                     $registration = $u2f->doAuthenticate(
                         json_decode((string) $tmprow['login_work_area']), // these are the original challenge requests
                         $registrations,
-                        json_decode((string) $_POST['form_response'])
+                        json_decode($mfaPost->getString('form_response'))
                     );
                     // Stored registration data needs to be updated because the usage count has changed.
                     // We have to use the matching registered key.
@@ -302,7 +293,6 @@ if (isset($_POST['new_login_session_management'])) {
                     ServiceContainer::getClock()
                 );
             }
-            $clearPostedPassword();
             generate_html_start();
             if ($isU2F) {
                 generate_html_u2f();
@@ -422,8 +412,6 @@ if (isset($_POST['new_login_session_management'])) {
 
     // This is a new login, so create a new session id and remove the old session
     $session->migrate(true);
-    // Also need to delete clearPass from memory
-    $clearPostedPassword();
     // Set up the csrf private_key
     //  Note this key always remains private and never leaves server session. It is used to create
     //  the csrf tokens.

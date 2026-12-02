@@ -69,8 +69,6 @@ if ($pendingMfaLogin instanceof PendingMfaLogin) {
     // set language direction according to language choice. Later in globals.php we'll override main theme name if needed.
     $session->set('language_direction', getLanguageDir($session->get('language_choice')));
 
-    // $_POST['clearPass'] is cleared from memory after an unsuccessful login below, and by main_screen.php
-    //  after a successful one
     $passTemp = $_POST['clearPass'];
 
     $login_success = false;
