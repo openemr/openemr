@@ -138,7 +138,7 @@ class ActiveMedicationListService extends BaseService
     {
         $seen = [];
         foreach ($already as $row) {
-            $title = self::cell($row['title'] ?? null);
+            $title = self::cell($row['title']);
             if ($title === '') {
                 continue;
             }
