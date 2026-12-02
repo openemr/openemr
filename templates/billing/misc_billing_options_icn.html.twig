@@ -1,0 +1,23 @@
+{#
+ # The ICN box on Misc Billing Options, offering the claim numbers from the
+ # encounter's posted remits. Rendered by interface/forms/misc_billing_options/new.php.
+ #
+ # The claim numbers and payer names came from a payer's file. Autoescape is off in
+ # OpenEMR, so every value goes through |text, |attr or a translation filter.
+ #
+ # @package   OpenEMR
+ # @link      https://www.open-emr.org
+ # @author    Stephen Waite <stephen.waite@cmsvt.com>
+ # @copyright Copyright (c) 2026 Stephen Waite <stephen.waite@cmsvt.com>
+ # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
+<label for="icn_resubmission_number">{{ 'X12 only ICN resubmission No.'|xlt }}:</label>
+<input type="text" class="form-control" name="icn_resubmission_number" id="icn_resubmission_number"
+    list="icn_resubmission_numbers" autocomplete="off"
+    title="{{ 'Pick a claim number from a posted remit, or type one. Left empty on a replacement or void claim, the 837 sends the latest one.'|xla }}"
+    value="{{ value|attr }}" />
+<datalist id="icn_resubmission_numbers">
+{% for payerClaimNumber in payerClaimNumbers %}
+    <option value="{{ payerClaimNumber.number|attr }}">{{ (payerClaimNumber.payerName ~ ' ' ~ (payerClaimNumber.remitDate|shortDate))|trim|text }}</option>
+{% endfor %}
+</datalist>
