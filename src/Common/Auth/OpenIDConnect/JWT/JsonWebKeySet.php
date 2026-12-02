@@ -57,7 +57,7 @@ class JsonWebKeySet implements Key
     // while rejecting obviously-pathological responses.
 
     /** 256 KiB — ample for ~400 RSA JWKs in JSON form. */
-    private const MAX_JWKS_BYTES = 262144;
+    public const MAX_JWKS_BYTES = 262144;
 
     /** Real-world JWKS documents publish 1–5 keys; 50 is 10× headroom. */
     private const MAX_JWKS_KEYS = 50;
@@ -132,14 +132,17 @@ class JsonWebKeySet implements Key
      * Decode a JWKS document and return its keys, or throw if it is not a usable key set.
      *
      * CWE-248: malformed JSON must not reach property_exists() as null and fatal.
-     * Every path that stores or caches a document parses it here first, so an error page or
-     * other junk from the endpoint is never kept.
+     * Every path that stores or caches a document parses it here first, so an error page,
+     * an oversized document, or a set with no key that could verify a signature is never kept.
      *
      * @return non-empty-list<object>
      * @throws JWKValidatorException
      */
     private function parseKeys(string $json): array
     {
+        if (strlen($json) > self::MAX_JWKS_BYTES) {
+            throw new JWKValidatorException('JWKS document too large (over ' . self::MAX_JWKS_BYTES . ' bytes)');
+        }
         try {
             $decoded = Json::decodeObjects($json);
         } catch (\JsonException $exception) {
@@ -155,7 +158,40 @@ class JsonWebKeySet implements Key
         if ($keys === []) {
             throw new JWKValidatorException('Malformed JWKS: no valid keys');
         }
+        if (array_filter($keys, self::isSelectable(...)) === []) {
+            throw new JWKValidatorException('Malformed JWKS: no key usable for signature verification');
+        }
         return $keys;
+    }
+
+    /**
+     * Whether findJwkStrict() could ever return this key: it has a kid, and its metadata permits verification.
+     */
+    private static function isSelectable(object $jwk): bool
+    {
+        $props = get_object_vars($jwk);
+        return isset($props['kid'])
+            && is_string($props['kid'])
+            && $props['kid'] !== ''
+            && (!array_key_exists('alg', $props) || is_string($props['alg']))
+            && self::permitsVerification($props);
+    }
+
+    /**
+     * Apply the optional RFC 7517 "use" and "key_ops" fields: an absent field allows
+     * verification, and a present one must say so ("sig", or a list containing "verify").
+     *
+     * @param array<mixed> $props
+     */
+    private static function permitsVerification(array $props): bool
+    {
+        if (array_key_exists('use', $props) && $props['use'] !== 'sig') {
+            return false;
+        }
+        if (!array_key_exists('key_ops', $props)) {
+            return true;
+        }
+        return is_array($props['key_ops']) && in_array('verify', $props['key_ops'], true);
     }
 
     /**
@@ -229,8 +265,9 @@ class JsonWebKeySet implements Key
      * Resolve a specific JWK by kid and algorithm to a PEM-wrapped signing key.
      *
      * The kid must match exactly. A JWK that declares "alg" must match the
-     * requested algorithm; one without "alg" is accepted. Keys with
-     * use=="enc" are excluded. An unknown kid refreshes a cached JWKS at most
+     * requested algorithm; one without "alg" is accepted. A declared "use"
+     * must be "sig" and a declared "key_ops" must list "verify" (RFC 7517);
+     * malformed values exclude the key. An unknown kid refreshes a cached JWKS at most
      * once per URI per cooldown (see claimRefresh()), then fails.
      *
      * @param non-empty-string $kid The JWT header "kid" value.
@@ -294,16 +331,10 @@ class JsonWebKeySet implements Key
     {
         foreach ($this->jwks as $jwk) {
             $props = get_object_vars($jwk);
-            $jwkKid = isset($props['kid']) && is_string($props['kid']) ? $props['kid'] : null;
-            if ($jwkKid !== $kid) {
+            if (($props['kid'] ?? null) !== $kid || !self::permitsVerification($props)) {
                 continue;
             }
-            $jwkUse = isset($props['use']) && is_string($props['use']) ? $props['use'] : null;
-            if ($jwkUse !== null && $jwkUse !== 'sig') {
-                continue;
-            }
-            $jwkAlg = isset($props['alg']) && is_string($props['alg']) ? $props['alg'] : null;
-            if ($jwkAlg !== null && $jwkAlg !== $alg) {
+            if (array_key_exists('alg', $props) && $props['alg'] !== $alg) {
                 continue;
             }
             return $jwk;

@@ -751,3 +751,10 @@ ALTER TABLE `jwt_grant_history`
     MODIFY `client_id` VARCHAR(255) NOT NULL COMMENT 'oauth_clients.client_id, or the issuer URL for an OIDC ID token',
     ADD UNIQUE KEY `uq_client_jti_hash` (`client_id`, `jti_sha256`);
 #EndIf
+
+-- Purge jwt_grant_history rows an hour after their jti_exp, so replay records
+-- do not accumulate forever.
+#IfNotRow background_services name JWT_Grant_History_Purge
+INSERT INTO `background_services` (`name`, `title`, `active`, `running`, `next_run`, `execute_interval`, `function`, `require_once`, `sort_order`) VALUES
+('JWT_Grant_History_Purge', 'Purge Expired JWT Replay Records', 1, 0, '2021-01-18 11:25:10', 60, 'OpenEMR\\Common\\Auth\\OpenIDConnect\\Repositories\\JWTRepository::runBackgroundService', NULL, 100);
+#EndIf

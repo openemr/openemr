@@ -16,9 +16,11 @@ declare(strict_types=1);
 namespace OpenEMR\Common\Auth\OpenIDConnect\JWT\Validation;
 
 use Lcobucci\JWT\Token;
+use Lcobucci\JWT\Token\Plain;
 use Lcobucci\JWT\Validation\Constraint;
 use Lcobucci\JWT\Validation\ConstraintViolation;
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Auth\OpenIDConnect\Logging\OAuthLogContext;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\JWTRepository;
 use Psr\Clock\ClockInterface;
 
@@ -38,9 +40,10 @@ class UniqueID implements Constraint
     /** @throws ConstraintViolation */
     public function assert(Token $token): void
     {
+        if (!$token instanceof Plain) {
+            throw new ConstraintViolation('jti check requires an unencrypted JWT');
+        }
         $jti = $token->claims()->get('jti');
-        $exp = $token->claims()->get('exp');
-        $iss = $token->claims()->get('iss');
 
         if (!is_string($jti) || $jti === '') {
             throw new ConstraintViolation("jti claim is required for JWT");
@@ -60,7 +63,7 @@ class UniqueID implements Constraint
         if ($existingJWT !== []) {
             ServiceContainer::getLogger()->emergency(
                 static::class . "->assert() Attempted duplicate usage of JWT token.  This could be a replay attack",
-                ['clientId' => $iss, 'exp' => $exp, 'jti' => $jti]
+                OAuthLogContext::forJwtAssertion($token, $this->clientId),
             );
             throw new ConstraintViolation("jti claim has already been used");
         }

@@ -605,11 +605,11 @@ class JWTClientAuthenticationService
     /**
      * Save JWT information for replay prevention
      *
-     * @param Token $token
+     * @param Plain $token
      * @param string $clientId
      * @throws OAuthServerException
      */
-    private function saveJwtHistory(Token $token, string $clientId): void
+    private function saveJwtHistory(Plain $token, string $clientId): void
     {
         try {
             $expClaim = $token->claims()->get('exp');
@@ -630,7 +630,7 @@ class JWTClientAuthenticationService
             if (!$inserted) {
                 $this->logger->error(
                     'JWT client assertion replay detected via uq_client_jti_hash race-victim signal',
-                    ['client_id' => $clientId, 'jti' => $jti],
+                    OAuthLogContext::forJwtAssertion($token, $clientId),
                 );
                 $oauthException = new OAuthServerException(
                     'Client authentication failed',

@@ -209,6 +209,27 @@ final class JWTRepositoryTest extends TestCase
         self::assertSame([], $this->repository->getClientJwtGrantHistory('jwt-repo-test-purge', $pastJti));
     }
 
+    public function testPurgeRunsAsAnActiveBackgroundService(): void
+    {
+        $rows = QueryUtils::fetchRecords(
+            'SELECT `active`, `function`, `require_once` FROM background_services WHERE name = ?',
+            ['JWT_Grant_History_Purge'],
+        );
+        self::assertCount(1, $rows);
+        self::assertEquals(1, $rows[0]['active']);
+        self::assertNull($rows[0]['require_once']);
+        $function = $rows[0]['function'];
+        self::assertIsString($function);
+        self::assertIsCallable($function);
+
+        $pastJti = 'jwt-repo-test-service-drop-' . bin2hex(random_bytes(4));
+        $this->repository->saveJwtHistory($pastJti, 'jwt-repo-test-purge', time() - JWTRepository::PURGE_GRACE_SECONDS - 60);
+
+        $function();
+
+        self::assertSame([], $this->repository->getClientJwtGrantHistory('jwt-repo-test-purge', $pastJti));
+    }
+
     public function testSaveJwtHistoryRefusesJtiLongerThanTheColumn(): void
     {
         self::assertFalse(

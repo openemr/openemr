@@ -29,6 +29,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Unit\Common\Auth\OpenIDConnect\JWT;
 
+use Lcobucci\Clock\FrozenClock;
 use Lcobucci\JWT\Configuration;
 use Lcobucci\JWT\Signer\Key\InMemory;
 use Lcobucci\JWT\Signer\Rsa\Sha256;
@@ -239,6 +240,47 @@ final class JsonWebKeyParserTest extends TestCase
             $result['status'],
             'Future-nbf JWT must be rejected with the not_yet_valid status — distinct from expired',
         );
+    }
+
+    /**
+     * The 1-minute drift tolerance covers nbf and iat only. A token
+     * 30 seconds past exp is inside that tolerance, but introspection
+     * must still report it inactive.
+     */
+    public function testParseAccessTokenMarksJwtInactiveInsideTheDriftToleranceAfterExp(): void
+    {
+        $now = new \DateTimeImmutable('2026-06-01 12:00:00');
+        $parser = new JsonWebKeyParser(self::ENCRYPTION_KEY, $this->publicKeyFile, new FrozenClock($now));
+        $jwt = $this->buildJwt([
+            'iat' => $now->modify('-1 hour'),
+            'nbf' => $now->modify('-1 hour'),
+            'exp' => $now->modify('-30 seconds'),
+        ]);
+
+        $result = $parser->parseAccessToken($jwt);
+
+        self::assertFalse($result['active']);
+        self::assertSame('expired', $result['status']);
+    }
+
+    /**
+     * The drift tolerance still accepts an nbf a few seconds ahead of
+     * this server's clock.
+     */
+    public function testParseAccessTokenAcceptsNbfInsideTheDriftTolerance(): void
+    {
+        $now = new \DateTimeImmutable('2026-06-01 12:00:00');
+        $parser = new JsonWebKeyParser(self::ENCRYPTION_KEY, $this->publicKeyFile, new FrozenClock($now));
+        $jwt = $this->buildJwt([
+            'iat' => $now->modify('+30 seconds'),
+            'nbf' => $now->modify('+30 seconds'),
+            'exp' => $now->modify('+1 hour'),
+        ]);
+
+        $result = $parser->parseAccessToken($jwt);
+
+        self::assertTrue($result['active']);
+        self::assertSame('active', $result['status']);
     }
 
     public function testParseAccessTokenReturnsActiveForValidSignedNonExpiredJwt(): void

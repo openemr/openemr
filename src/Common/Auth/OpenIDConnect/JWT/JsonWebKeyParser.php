@@ -19,6 +19,7 @@ use Lcobucci\JWT\Encoding\JoseEncoder;
 use Lcobucci\JWT\Signer\Key\InMemory;
 use Lcobucci\JWT\Signer\Rsa\Sha256;
 use Lcobucci\JWT\Token\Parser;
+use Lcobucci\JWT\UnencryptedToken;
 use Lcobucci\JWT\Validation\Constraint\PermissiveValidAt;
 use Lcobucci\JWT\Validation\Constraint\SignedWith;
 use Lcobucci\JWT\Validation\Validator;
@@ -74,16 +75,20 @@ class JsonWebKeyParser
         // Parse the JWT. No keys are needed for parsing; signature
         // validation is performed separately below.
         $token = (new Parser(new JoseEncoder()))->parse($rawToken);
+        if (!$token instanceof UnencryptedToken) {
+            throw new \InvalidArgumentException('Access token must be an unencrypted JWT');
+        }
+        $claims = $token->claims();
         // defaults
         $result = [
             'active' => true,
             'status' => 'active',
-            'scope' => implode(" ", $token->claims()->get('scopes')),
-            'exp' => $token->claims()->get('exp'),
-            'sub' => $token->claims()->get('sub'), // user_id
-            'jti' => $token->claims()->get('jti'),
-            'aud' => $token->claims()->get('aud'),
-            'iss' => $token->claims()->get('iss'),
+            'scope' => implode(" ", $claims->get('scopes')),
+            'exp' => $claims->get('exp'),
+            'sub' => $claims->get('sub'), // user_id
+            'jti' => $claims->get('jti'),
+            'aud' => $claims->get('aud'),
+            'iss' => $claims->get('iss'),
         ];
 
         // Attempt to validate the JWT
@@ -106,17 +111,22 @@ class JsonWebKeyParser
         // PermissiveValidAt enforces nbf, iat, and exp together (and
         // rejects a token with no exp at all), with a
         // 1-minute drift tolerance to match the
-        // JWTClientAuthenticationService grant validator. On
-        // failure, distinguish "not yet valid" (future nbf) from
-        // "expired" (past exp) for the status field — RFC 7662
-        // active=false in both cases but operators can tell which
-        // gate fired.
+        // JWTClientAuthenticationService grant validator. That
+        // tolerance is for nbf and iat only: introspection reports a
+        // token inactive from its exp onward, so exp is checked again
+        // with no leeway. On failure, distinguish "not yet valid"
+        // (future nbf) from "expired" (past exp) for the status
+        // field — RFC 7662 active=false in both cases but operators
+        // can tell which gate fired.
         $clock = $this->clock;
         $now = $clock->now();
         try {
             if (!$validator->validate($token, new PermissiveValidAt($clock, new \DateInterval('PT1M')))) {
                 $result['active'] = false;
                 $result['status'] = $token->isExpired($now) ? 'expired' : 'not_yet_valid';
+            } elseif ($token->isExpired($now)) {
+                $result['active'] = false;
+                $result['status'] = 'expired';
             }
         } catch (\RuntimeException) {
             // RequiredConstraintsViolated / NoConstraintsGiven both

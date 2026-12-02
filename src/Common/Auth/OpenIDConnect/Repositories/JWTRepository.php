@@ -89,9 +89,9 @@ class JWTRepository
     }
 
     /**
-     * Remove rows whose jti_exp passed more than PURGE_GRACE_SECONDS ago.
-     * Intended to be called periodically (cron or on-demand) to keep the
-     * table from growing unbounded as users authenticate over time.
+     * Remove rows whose jti_exp passed more than PURGE_GRACE_SECONDS ago, so
+     * the table does not grow without bound as clients authenticate. The
+     * JWT_Grant_History_Purge background service runs it hourly.
      */
     public function purgeExpired(): void
     {
@@ -99,5 +99,14 @@ class JWTRepository
             'DELETE FROM jwt_grant_history WHERE jti_exp IS NOT NULL AND jti_exp < NOW() - INTERVAL ? SECOND',
             [self::PURGE_GRACE_SECONDS],
         );
+    }
+
+    /**
+     * The JWT_Grant_History_Purge background_services row names this method.
+     * The runner calls it with no arguments.
+     */
+    public static function runBackgroundService(): void
+    {
+        (new self())->purgeExpired();
     }
 }

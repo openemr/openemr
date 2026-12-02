@@ -97,13 +97,76 @@ final class JsonWebKeySetSigningKeyTest extends TestCase
         $set->getSigningKeyAsPem(self::KID, 'RS256');
     }
 
-    public function testRejectsJwkWithEncUse(): void
+    public function testRejectsJwksWhoseOnlyKeyIsForEncryption(): void
     {
         $this->httpClient->setNextResponse(200, $this->jwksJson(self::KID, ['use' => 'enc']));
-        $this->httpClient->setNextResponse(200, $this->jwksJson(self::KID, ['use' => 'enc']));
+
+        $this->expectException(JWKValidatorException::class);
+        $this->expectExceptionMessage('Malformed JWKS: no key usable for signature verification');
+        new JsonWebKeySet($this->httpClient, self::JWKS_URI, null, new NullLogger());
+    }
+
+    public function testRejectsJwksWhoseOnlyKeyHasNoKid(): void
+    {
+        $this->expectException(JWKValidatorException::class);
+        $this->expectExceptionMessage('Malformed JWKS: no key usable for signature verification');
+        new JsonWebKeySet($this->httpClient, null, '{"keys":[{}]}', new NullLogger());
+    }
+
+    public function testRejectsInlineJwksOverTheSizeLimit(): void
+    {
+        $padding = str_repeat('x', JsonWebKeySet::MAX_JWKS_BYTES);
+        $jwks = Json::encode(['keys' => [['kty' => 'RSA', 'kid' => self::KID, 'n' => 'x', 'e' => 'AQAB', 'x5u' => $padding]]]);
+
+        $this->expectException(JWKValidatorException::class);
+        $this->expectExceptionMessage('JWKS document too large');
+        new JsonWebKeySet($this->httpClient, null, $jwks, new NullLogger());
+    }
+
+    public function testAcceptsJwkWhoseKeyOpsListsVerify(): void
+    {
+        $this->httpClient->setNextResponse(200, $this->jwksJson(self::KID, ['key_ops' => ['verify']]));
+        $set = new JsonWebKeySet($this->httpClient, self::JWKS_URI, null, new NullLogger());
+
+        $pem = $set->getSigningKeyAsPem(self::KID, 'RS256');
+
+        self::assertStringContainsString('-----BEGIN PUBLIC KEY-----', $pem->contents());
+    }
+
+    /**
+     * @return array<string, array{array<string, mixed>}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function unselectableMetadataProvider(): array
+    {
+        return [
+            'use for encryption' => [['use' => 'enc']],
+            'numeric use' => [['use' => 1]],
+            'null use' => [['use' => null]],
+            'null alg' => [['alg' => null]],
+            'key_ops without verify' => [['key_ops' => ['encrypt']]],
+            'key_ops not a list' => [['key_ops' => 'verify']],
+        ];
+    }
+
+    /**
+     * A present "use", "alg" or "key_ops" must permit verification; only an absent one is a wildcard.
+     *
+     * @param array<string, mixed> $metadata
+     */
+    #[DataProvider('unselectableMetadataProvider')]
+    public function testJwkWithMetadataThatDoesNotPermitVerificationIsNotSelected(array $metadata): void
+    {
+        $jwks = Json::encode(['keys' => [
+            ['kty' => 'RSA', 'kid' => self::ROTATED_KID, ...$this->jwkComponents],
+            ['kty' => 'RSA', 'kid' => self::KID, ...$this->jwkComponents, ...$metadata],
+        ]]);
+        $this->httpClient->setNextResponse(200, $jwks);
         $set = new JsonWebKeySet($this->httpClient, self::JWKS_URI, null, new NullLogger());
 
         $this->expectException(JWKValidatorException::class);
+        $this->expectExceptionMessage("No signing key found for kid '" . self::KID . "'");
         $set->getSigningKeyAsPem(self::KID, 'RS256');
     }
 

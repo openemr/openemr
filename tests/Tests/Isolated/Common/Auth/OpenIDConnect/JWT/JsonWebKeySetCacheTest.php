@@ -132,6 +132,22 @@ final class JsonWebKeySetCacheTest extends TestCase
         }
     }
 
+    public function testRefreshWithNoUsableKeyKeepsTheCachedSet(): void
+    {
+        $this->httpClient->setNextResponse(200, self::JWKS_JSON);
+        $set = new JsonWebKeySet($this->httpClient, self::JWKS_URI, null, new NullLogger(), $this->cache);
+
+        $this->httpClient->setNextResponse(200, '{"keys":[{}]}');
+        try {
+            $set->refresh();
+            self::fail('Expected JWKValidatorException for a key set with no usable key');
+        } catch (JWKValidatorException $exception) {
+            self::assertSame('Malformed JWKS: no key usable for signature verification', $exception->getMessage());
+            self::assertSame(self::JWKS_JSON, $this->cache->get($this->cacheKey()));
+            self::assertSame(self::JWKS_JSON, $set->contents());
+        }
+    }
+
     private function cacheKey(): string
     {
         return 'oidc_jwks_' . hash('sha256', self::JWKS_URI);
