@@ -19,6 +19,7 @@ use Lcobucci\JWT\Encoding\JoseEncoder;
 use Lcobucci\JWT\Signer\Key\InMemory;
 use Lcobucci\JWT\Signer\Rsa\Sha256;
 use Lcobucci\JWT\Token\Parser;
+use Lcobucci\JWT\UnencryptedToken;
 use Lcobucci\JWT\Validation\Constraint\SignedWith;
 use Lcobucci\JWT\Validation\Validator;
 use League\OAuth2\Server\CryptTrait;
@@ -37,7 +38,7 @@ class JsonWebKeyParser
 
     public function parseRefreshToken($rawToken): array
     {
-        if (empty($rawToken)) {
+        if (!is_string($rawToken) || $rawToken === '') {
             throw new \InvalidArgumentException("Token cannot be empty");
         }
         $refreshTokenData = null;
@@ -67,6 +68,9 @@ class JsonWebKeyParser
 
         // Attempt to parse the JWT. The signature is checked separately below.
         $token = (new Parser(new JoseEncoder()))->parse($rawToken);
+        if (!$token instanceof UnencryptedToken) {
+            throw new \InvalidArgumentException("Token must be an unencrypted JWT");
+        }
         // defaults
         $result = [
             'active' => true,
@@ -103,11 +107,11 @@ class JsonWebKeyParser
 
     public function getTokenHintFromToken($rawToken): string
     {
-        if (empty($rawToken)) {
+        if (!is_string($rawToken) || $rawToken === '') {
             throw new \InvalidArgumentException("Token cannot be empty");
         }
         // determine if access or refresh.
-        $access_parts = explode(".", (string) $rawToken);
+        $access_parts = explode(".", $rawToken);
         $token_hint = count($access_parts) === 3 ? 'access_token' : 'refresh_token';
         return $token_hint;
     }

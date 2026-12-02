@@ -45,6 +45,7 @@ use OpenEMR\Common\Auth\OpenIDConnect\Repositories\JWTRepository;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Http\SsrfSafeUrlValidator;
 use OpenEMR\Common\Logging\EventAuditLogger;
+use Psr\Clock\ClockInterface;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -57,6 +58,8 @@ class JWTClientAuthenticationService
      * @var LoggerInterface
      */
     private $logger;
+
+    private readonly ClockInterface $clock;
 
     /**
      * The required value for the jwt assertion type
@@ -80,6 +83,7 @@ class JWTClientAuthenticationService
      * @param ClientRepository $clientRepository Repository for client operations
      * @param JWTRepository $jwtRepository Repository for JWT tracking (replay prevention)
      * @param ClientInterface|null $httpClient HTTP client for fetching JWKS
+     * @param ClockInterface|null $clock Clock for time-based claim checks
      */
     public function __construct(
         private readonly string $authTokenUrl,
@@ -88,9 +92,11 @@ class JWTClientAuthenticationService
         /**
          * The http client that retrieves JWK URIs
          */
-        private ?ClientInterface $httpClient = null
+        private ?ClientInterface $httpClient = null,
+        ?ClockInterface $clock = null,
     ) {
         $this->logger = ServiceContainer::getLogger();
+        $this->clock = $clock ?? ServiceContainer::getClock();
     }
 
 
@@ -98,7 +104,7 @@ class JWTClientAuthenticationService
      * Allows the http client that retrieves jwks to be overridden.  Useful for unit testing
      * @param ClientInterface $client
      */
-    public function setHttpClient(ClientInterface $client)
+    public function setHttpClient(ClientInterface $client): void
     {
         $this->httpClient = $client;
     }
@@ -210,9 +216,11 @@ class JWTClientAuthenticationService
     {
         $params = (array) $request->getParsedBody();
 
-        return !empty($params['client_assertion']) &&
-            !empty($params['client_assertion_type']) &&
-            $params['client_assertion_type'] === self::OAUTH_JWT_CLIENT_ASSERTION_TYPE;
+        $assertion = $params['client_assertion'] ?? null;
+
+        return is_string($assertion)
+            && $assertion !== ''
+            && ($params['client_assertion_type'] ?? null) === self::OAUTH_JWT_CLIENT_ASSERTION_TYPE;
     }
 
     /**
@@ -220,10 +228,10 @@ class JWTClientAuthenticationService
      * Used for initial client lookup
      *
      * @param ServerRequestInterface $request
-     * @return string|null Client ID or null if extraction fails
+     * @return non-empty-string Client ID from the sub claim
      * @throws OAuthServerException
      */
-    public function extractClientIdFromJWT(ServerRequestInterface $request): ?string
+    public function extractClientIdFromJWT(ServerRequestInterface $request): string
     {
         $params = (array) $request->getParsedBody();
         $assertionType = $params['client_assertion_type'] ?? '';
@@ -252,7 +260,7 @@ class JWTClientAuthenticationService
             // Both 'sub' and 'iss' should contain the client_id per RFC 7523
             $clientId = $claims->get('sub');
 
-            if (empty($clientId)) {
+            if (!is_string($clientId) || $clientId === '') {
                 $this->logger->error('JWT assertion missing required sub claim');
                 throw OAuthServerException::invalidClient($request);
             }
@@ -313,7 +321,8 @@ class JWTClientAuthenticationService
         }
 
         // Check if client has JWKS configured
-        if (empty($client->getJwksUri()) && empty($client->getJwks())) {
+        $storedJwksUri = $client->getJwksUri() ?? '';
+        if ($storedJwksUri === '' && ($client->getJwks() ?? '') === '') {
             $this->logger->error('Client has no JWKS or JWKS URI configured', ['client_id' => $clientId]);
             throw OAuthServerException::invalidClient($request);
         }
@@ -327,7 +336,6 @@ class JWTClientAuthenticationService
         // the resolved addresses so the subsequent fetch can bind to the
         // same IP the check saw, closing the gap between validate() and the
         // connect step.
-        $storedJwksUri = (string) $client->getJwksUri();
         $pinResult = null;
         if ($storedJwksUri !== '') {
             $pinResult = $this->getJwksUriValidator()->validateAndPin($storedJwksUri);
@@ -383,7 +391,7 @@ class JWTClientAuthenticationService
             $constraints = [
                 // 1. Clock validation with 1 minute drift tolerance; exp is required
                 new PermissiveValidAt(
-                    ServiceContainer::getClock(),
+                    $this->clock,
                     new DateInterval('PT' . self::MAX_CLOCK_DRIFT_MINUTES . 'M')
                 ),
                 // 2. Signature validation using RS384
@@ -497,7 +505,7 @@ class JWTClientAuthenticationService
         // Check expiration is not too far in future (24 hours max per SMART spec)
         $exp = $claims->get('exp');
         if ($exp instanceof \DateTimeInterface) {
-            $maxExp = (new \DateTimeImmutable())->add(
+            $maxExp = $this->clock->now()->add(
                 new DateInterval('PT' . self::MAX_JWT_EXPIRATION_HOURS . 'H')
             );
             if ($exp > $maxExp) {
@@ -515,7 +523,7 @@ class JWTClientAuthenticationService
         // Check 'iat' (issued at) is not too old (5 minutes)
         $iat = $claims->get('iat');
         if ($iat instanceof \DateTimeInterface) {
-            $minIat = (new \DateTimeImmutable())->sub(new DateInterval('PT5M'));
+            $minIat = $this->clock->now()->sub(new DateInterval('PT5M'));
             if ($iat < $minIat) {
                 $this->logger->error(
                     'JWT issued too far in the past',
