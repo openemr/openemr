@@ -129,6 +129,12 @@ input.list-group-item {
   color: $ovr-dark;
 }
 
+/* The stock menu logo is a black SVG loaded as an <img>, so invert it to show
+ * on the dark bar. Matched by path so a site's own logo is left as is. */
+.navbar-brand img[src*="/images/logos/core/menu/primary/logo.svg"] {
+  filter: invert(1);
+}
+
 .documents_list a {
   color: $body-color;
 }

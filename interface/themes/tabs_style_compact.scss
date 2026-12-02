@@ -63,6 +63,7 @@ body {
 }
 
 #mainBox > nav {
+  border-bottom: 1px solid color-mix(in srgb, var(--dark) 12%, transparent);
   font-size: small;
   line-height: 14px;
   z-index: 10;
@@ -365,7 +366,7 @@ body {
   padding-right: 0;
   padding-top: 3px;
   position: absolute;
-  top: 19px;
+  top: 100%;
   white-space: nowrap;
   z-index: 1000;
 }
@@ -375,7 +376,13 @@ body {
   position: absolute;
   top: -4px;
   transition: 2s background-color;
-  #{$left}: 159px;
+  #{$left}: 100%;
+}
+
+// Bootstrap's .dropdown-menu resets font-size to 1rem; use the bar's size
+// so dropdowns match the compact menu bar.
+#mainBox > nav .menuEntries {
+  font-size: inherit;
 }
 
 .menuSection:hover > .menuEntries {
@@ -400,6 +407,21 @@ body {
 .menuLabel:hover {
   background: #cce3f8;
   color: var(--dark);
+}
+
+/* Top level: tight compact spacing, with the same tint and underline as the full layout */
+.appMenu > div > .menuLabel,
+.appMenu > div > .menuSection > .menuLabel {
+  padding-left: 0.25rem;
+  padding-right: 0.25rem;
+  white-space: nowrap;
+}
+
+.appMenu > div > .menuLabel:hover,
+.appMenu > div > .menuSection:hover > .menuLabel,
+.appMenu > div > .menuSection.show > .menuLabel {
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+  box-shadow: inset 0 -3px 0 var(--primary);
 }
 
 .menuDisabled {
