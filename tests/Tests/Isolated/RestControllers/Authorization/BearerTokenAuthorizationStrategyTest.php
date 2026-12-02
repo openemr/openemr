@@ -183,6 +183,9 @@ class BearerTokenAuthorizationStrategyTest extends TestCase
         string $clientId,
         array $scopes
     ): string {
+        $this->assertNotSame('', $tokenId);
+        $this->assertNotSame('', $userUuid);
+        $this->assertNotSame('', $clientId);
         $config = Configuration::forAsymmetricSigner(
             new Sha256(),
             InMemory::file(self::KEY_PATH_PRIVATE),
@@ -372,6 +375,9 @@ class BearerTokenAuthorizationStrategyTest extends TestCase
         string $clientId,
         array $scopes
     ): string {
+        $this->assertNotSame('', $tokenId);
+        $this->assertNotSame('', $userUuid);
+        $this->assertNotSame('', $clientId);
         $config = Configuration::forAsymmetricSigner(
             new Sha256(),
             InMemory::file(self::KEY_PATH_PRIVATE),

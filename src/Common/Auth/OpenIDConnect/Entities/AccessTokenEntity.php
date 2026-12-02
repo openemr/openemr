@@ -62,17 +62,32 @@ class AccessTokenEntity implements AccessTokenEntityInterface
     {
         $this->initJwtConfiguration();
 
+        // lcobucci/jwt 5 requires non-empty strings for these claims.
+        $clientId = $this->getClient()->getIdentifier();
+        if ($clientId === '') {
+            throw new \RuntimeException('Access token client identifier must be a non-empty string');
+        }
+        $tokenId = $this->getIdentifier();
+        if (!is_string($tokenId) || $tokenId === '') {
+            throw new \RuntimeException('Access token identifier must be a non-empty string');
+        }
+        $userIdentifier = (string) $this->getUserIdentifier();
+        if ($userIdentifier === '') {
+            throw new \RuntimeException('Access token user identifier must be set');
+        }
+
         $builder = $this->jwtConfiguration->builder()
-            ->permittedFor($this->getClient()->getIdentifier())
-            ->identifiedBy($this->getIdentifier())
+            ->permittedFor($clientId)
+            ->identifiedBy($tokenId)
             ->issuedAt(new DateTimeImmutable())
             ->canOnlyBeUsedAfter(new DateTimeImmutable())
             ->expiresAt($this->getExpiryDateTime())
-            ->relatedTo((string) $this->getUserIdentifier())
+            ->relatedTo($userIdentifier)
             ->withClaim('scopes', $this->getScopes());
         // add issuer to token
-        if ($this->getIssuer() != null) {
-            $builder = $builder->issuedBy($this->getIssuer());
+        $issuer = $this->getIssuer();
+        if ($issuer !== null && $issuer !== '') {
+            $builder = $builder->issuedBy($issuer);
         }
         return $builder->getToken($this->jwtConfiguration->signer(), $this->jwtConfiguration->signingKey());
     }

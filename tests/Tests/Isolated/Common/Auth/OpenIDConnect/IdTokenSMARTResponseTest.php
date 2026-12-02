@@ -73,11 +73,9 @@ class IdTokenSMARTResponseTest extends TestCase
             $this->claimExtractor,
             $this->createMock(SMARTSessionTokenContextBuilder::class)
         );
-        $cryptKey = $this->createMock(CryptKey::class);
-        $cryptKey->method('getKeyPath')
-            ->willReturn(self::KEY_PATH_PRIVATE);
-
-        $this->idTokenResponse->setPrivateKey($cryptKey);
+        // Use a real CryptKey: it loads the key contents, which is the only
+        // signing path the OIDC server library supports with lcobucci/jwt 5.
+        $this->idTokenResponse->setPrivateKey(new CryptKey(self::KEY_PATH_PRIVATE, null, false));
         $this->idTokenResponse->setSystemLogger($this->logger);
     }
 

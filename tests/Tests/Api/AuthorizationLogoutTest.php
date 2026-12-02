@@ -407,7 +407,7 @@ class AuthorizationLogoutTest extends TestCase
         // sharing the same key material would otherwise be honored here.
         [$signer, $privateKey, $_realIssuer] = $this->loadLogoutJwtMaterial();
         $now = new DateTimeImmutable();
-        $wrongIssuerToken = (new JwtTokenBuilder(new JoseEncoder(), ChainedFormatter::default()))
+        $wrongIssuerToken = (JwtTokenBuilder::new(new JoseEncoder(), ChainedFormatter::default()))
             ->issuedBy('https://not-this-server.example/oauth2/default')
             ->permittedFor(self::TEST_CLIENT_ID)
             ->relatedTo('nobody')
@@ -455,7 +455,7 @@ class AuthorizationLogoutTest extends TestCase
         // claim validation.
         [$signer, $privateKey, $realIssuer] = $this->loadLogoutJwtMaterial();
         $now = new DateTimeImmutable();
-        $validToken = (new JwtTokenBuilder(new JoseEncoder(), ChainedFormatter::default()))
+        $validToken = (JwtTokenBuilder::new(new JoseEncoder(), ChainedFormatter::default()))
             ->issuedBy($realIssuer)
             ->permittedFor(self::TEST_CLIENT_ID)
             ->relatedTo('nobody')
@@ -512,9 +512,11 @@ class AuthorizationLogoutTest extends TestCase
      */
     private function makeUnsignedJwt(string $sub = 'nobody', string $nonce = '', string $aud = self::TEST_CLIENT_ID): string
     {
+        $this->assertNotSame('', $sub);
+        $this->assertNotSame('', $aud);
         [$signer, $privateKey, $issuer] = $this->loadLogoutJwtMaterial();
         $now = new DateTimeImmutable();
-        return (new JwtTokenBuilder(new JoseEncoder(), ChainedFormatter::default()))
+        return (JwtTokenBuilder::new(new JoseEncoder(), ChainedFormatter::default()))
             ->issuedBy($issuer)
             ->permittedFor($aud)
             ->relatedTo($sub)
@@ -535,7 +537,7 @@ class AuthorizationLogoutTest extends TestCase
      * decides state is inconsistent, which invalidates any state built
      * by earlier tests in the same process.
      *
-     * @return array{0: RsaSha256Signer, 1: InMemory, 2: string}
+     * @return array{0: RsaSha256Signer, 1: InMemory, 2: non-empty-string}
      */
     private function loadLogoutJwtMaterial(): array
     {
@@ -555,7 +557,9 @@ class AuthorizationLogoutTest extends TestCase
             : '';
         $signer = new RsaSha256Signer();
         $privateKey = InMemory::file($privateKeyPath, $passphrase);
-        return [$signer, $privateKey, $this->jwtIssuer];
+        $issuer = $this->jwtIssuer;
+        $this->assertNotSame('', $issuer);
+        return [$signer, $privateKey, $issuer];
     }
 
     private function seedTrustedUser(string $userId, string $nonce = ''): void

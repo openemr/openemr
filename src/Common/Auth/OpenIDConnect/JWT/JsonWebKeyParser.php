@@ -15,10 +15,12 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Auth\OpenIDConnect\JWT;
 
-use Lcobucci\JWT\Configuration;
+use Lcobucci\JWT\Encoding\JoseEncoder;
 use Lcobucci\JWT\Signer\Key\InMemory;
 use Lcobucci\JWT\Signer\Rsa\Sha256;
+use Lcobucci\JWT\Token\Parser;
 use Lcobucci\JWT\Validation\Constraint\SignedWith;
+use Lcobucci\JWT\Validation\Validator;
 use League\OAuth2\Server\CryptTrait;
 
 class JsonWebKeyParser
@@ -56,17 +58,12 @@ class JsonWebKeyParser
 
     public function parseAccessToken($rawToken): array
     {
-        if (empty($rawToken)) {
+        if (!is_string($rawToken) || $rawToken === '') {
             throw new \InvalidArgumentException("Token cannot be empty");
         }
 
-        // Create the jwtConfiguration object
-        //  Just using object for parsing, so keys not needed
-        //   (ie. not using forAsymmetricSigner and just using forUnsecuredSigner)
-        $configuration = Configuration::forUnsecuredSigner();
-
-        // Attempt to parse the JWT
-        $token = $configuration->parser()->parse($rawToken);
+        // Attempt to parse the JWT. The signature is checked separately below.
+        $token = (new Parser(new JoseEncoder()))->parse($rawToken);
         // defaults
         $result = [
             'active' => true,
@@ -80,8 +77,11 @@ class JsonWebKeyParser
         ];
 
         // Attempt to validate the JWT
-        $validator = $configuration->validator();
+        $validator = new Validator();
         try {
+            if ($this->publicKeyLocation === '') {
+                throw new \InvalidArgumentException('Public key location is not configured');
+            }
             if ($validator->validate($token, (new SignedWith(new Sha256(), InMemory::file($this->publicKeyLocation)))) === false) {
                 $result['active'] = false;
                 $result['status'] = 'failed_verification';

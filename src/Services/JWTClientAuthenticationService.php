@@ -20,17 +20,19 @@ use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\DroppingStream;
 use GuzzleHttp\Psr7\Utils;
 use Lcobucci\Clock\SystemClock;
-use Lcobucci\JWT\Configuration;
 use Lcobucci\JWT\Encoding\CannotDecodeContent;
+use Lcobucci\JWT\Encoding\JoseEncoder;
 use Lcobucci\JWT\Token;
 use Lcobucci\JWT\Token\InvalidTokenStructure;
-use Lcobucci\JWT\Token\Plain;
+use Lcobucci\JWT\Token\Parser;
 use Lcobucci\JWT\Token\UnsupportedHeaderFound;
+use Lcobucci\JWT\UnencryptedToken;
 use Lcobucci\JWT\Validation\Constraint\IssuedBy;
-use Lcobucci\JWT\Validation\Constraint\LooseValidAt;
+use Lcobucci\JWT\Validation\Constraint\PermissiveValidAt;
 use Lcobucci\JWT\Validation\Constraint\PermittedFor;
 use Lcobucci\JWT\Validation\Constraint\SignedWith;
 use Lcobucci\JWT\Validation\RequiredConstraintsViolated;
+use Lcobucci\JWT\Validation\Validator;
 use League\OAuth2\Server\Exception\OAuthServerException;
 use League\OAuth2\Server\Repositories\ClientRepositoryInterface;
 use OpenEMR\BC\ServiceContainer;
@@ -235,15 +237,14 @@ class JWTClientAuthenticationService
             );
         }
 
-        if (empty($jwt)) {
+        if (!is_string($jwt) || $jwt === '') {
             throw OAuthServerException::invalidRequest('client_assertion', 'Client assertion is required');
         }
 
         try {
-            $configuration = Configuration::forUnsecuredSigner();
-            $token = $configuration->parser()->parse($jwt);
+            $token = (new Parser(new JoseEncoder()))->parse($jwt);
 
-            if (!$token instanceof Plain) {
+            if (!$token instanceof UnencryptedToken) {
                 throw OAuthServerException::invalidClient($request);
             }
 
@@ -374,13 +375,16 @@ class JWTClientAuthenticationService
                 $client->getJwks()
             );
 
-            // Configure JWT validation per RFC 7523 Section 3
-            $configuration = Configuration::forUnsecuredSigner();
+            // lcobucci/jwt 5 requires non-empty strings for the assertion,
+            // the expected issuer, and the expected audience.
+            if (!is_string($jwt) || $jwt === '' || !is_string($clientId) || $clientId === '' || $this->authTokenUrl === '') {
+                throw OAuthServerException::invalidClient($request);
+            }
 
-            // Set up validation constraints
-            $configuration->setValidationConstraints(
-            // 1. Clock validation with 1 minute drift tolerance
-                new LooseValidAt(
+            // Configure JWT validation per RFC 7523 Section 3
+            $constraints = [
+                // 1. Clock validation with 1 minute drift tolerance; exp is required
+                new PermissiveValidAt(
                     new SystemClock(new \DateTimeZone(\date_default_timezone_get())),
                     new DateInterval('PT' . self::MAX_CLOCK_DRIFT_MINUTES . 'M')
                 ),
@@ -391,11 +395,14 @@ class JWTClientAuthenticationService
                 // 4. Audience must be the token endpoint
                 new PermittedFor($this->authTokenUrl),
                 // 5. JTI uniqueness check for replay prevention
-                new UniqueID($this->jwtRepository)
-            );
+                new UniqueID($this->jwtRepository),
+            ];
 
             // Parse the JWT
-            $token = $configuration->parser()->parse($jwt);
+            $token = (new Parser(new JoseEncoder()))->parse($jwt);
+            if (!$token instanceof UnencryptedToken) {
+                throw OAuthServerException::invalidClient($request);
+            }
 
             $this->logger->debug(
                 'Parsed JWT token',
@@ -410,11 +417,9 @@ class JWTClientAuthenticationService
             $this->performAdditionalValidations($token, $clientId);
 
             // Validate all constraints
-            $constraints = $configuration->validationConstraints();
-
             try {
                 // Note: @ suppresses phpseclib RSA validation notice that gets printed to screen
-                @$configuration->validator()->assert($token, ...$constraints);
+                @(new Validator())->assert($token, ...$constraints);
             } catch (RequiredConstraintsViolated $exception) {
                 $this->logger->error(
                     'JWT failed validation constraints',
@@ -463,11 +468,11 @@ class JWTClientAuthenticationService
     /**
      * Perform additional SMART-specific validations
      *
-     * @param Token $token
+     * @param UnencryptedToken $token
      * @param string $clientId
      * @throws OAuthServerException
      */
-    private function performAdditionalValidations(Token $token, string $clientId): void
+    private function performAdditionalValidations(UnencryptedToken $token, string $clientId): void
     {
         $claims = $token->claims();
 
@@ -535,11 +540,11 @@ class JWTClientAuthenticationService
     /**
      * Save JWT information for replay prevention
      *
-     * @param Token $token
+     * @param UnencryptedToken $token
      * @param string $clientId
      * @throws OAuthServerException
      */
-    private function saveJwtHistory(Token $token, string $clientId): void
+    private function saveJwtHistory(UnencryptedToken $token, string $clientId): void
     {
         try {
             $exp = $token->claims()->get('exp');

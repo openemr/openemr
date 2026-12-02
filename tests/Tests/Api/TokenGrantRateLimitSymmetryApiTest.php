@@ -744,6 +744,7 @@ class TokenGrantRateLimitSymmetryApiTest extends TestCase
      */
     private function buildBadAudienceAssertion(string $clientId): string
     {
+        $this->assertNotSame('', $clientId);
         $keyLocation = __DIR__ . '/../data/Unit/Common/Auth/Grant/';
         $privateKey = InMemory::file($keyLocation . 'openemr-rsa384-private.key');
         $publicKey = InMemory::file($keyLocation . 'openemr-rsa384-public.pem');

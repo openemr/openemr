@@ -29,9 +29,9 @@ class JsonWebKeySet implements Key
     public const MAX_JWKS_BYTES = 262144;
 
     /**
-     * @var string
+     * @var non-empty-string
      */
-    private $content;
+    private readonly string $content;
 
     /**
      * @var string
@@ -67,8 +67,12 @@ class JsonWebKeySet implements Key
             $this->logger->debug("Retrieved jwk content from jwks_uri", ['jwks_uri' => $jwks_uri]);
         }
 
+        if (!is_string($content) || $content === '') {
+            throw new JWKValidatorException("Malformed jwks missing keys property");
+        }
+
         // grab the keys array from the content
-        $jwks = json_decode((string) $content);
+        $jwks = json_decode($content);
         if (!is_object($jwks) || !property_exists($jwks, 'keys') || !is_array($jwks->keys)) {
             // json_decode returns null on malformed JSON; property_exists
             // on null throws a TypeError that bubbles out as an HTTP 500
@@ -132,7 +136,7 @@ class JsonWebKeySet implements Key
         }
     }
 
-    /** @return string */
+    /** @return non-empty-string */
     public function contents(): string
     {
         return $this->content;

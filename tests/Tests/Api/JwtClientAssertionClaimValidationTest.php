@@ -236,6 +236,9 @@ class JwtClientAssertionClaimValidationTest extends TestCase
         $exp = $overrideExp ?? $now->modify('+60 seconds');
         $iss = $overrideIss ?? $clientId;
         $sub = $overrideSub ?? $clientId;
+        $this->assertNotSame('', $iss);
+        $this->assertNotSame('', $sub);
+        $this->assertNotSame('', $oauthTokenUrl);
 
         $builder = $configuration->builder()
             ->issuedBy($iss)

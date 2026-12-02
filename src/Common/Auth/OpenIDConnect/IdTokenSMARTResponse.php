@@ -160,15 +160,25 @@ class IdTokenSMARTResponse extends IdTokenResponse
     protected function getBuilder(AccessTokenEntityInterface $accessToken, UserEntityInterface $userEntity): Builder
     {
         $claimsFormatter = ChainedFormatter::withUnixTimestampDates();
-        $builder = new Builder(new JoseEncoder(), $claimsFormatter);
+        $builder = Builder::new(new JoseEncoder(), $claimsFormatter);
+
+        // lcobucci/jwt 5 requires non-empty strings for these claims.
+        $audience = $accessToken->getClient()->getIdentifier();
+        if ($audience === '') {
+            throw new \RuntimeException('ID token audience (client identifier) must be a non-empty string');
+        }
+        $subject = $userEntity->getIdentifier();
+        if (!is_string($subject) || $subject === '') {
+            throw new \RuntimeException('ID token subject (user identifier) must be a non-empty string');
+        }
 
         // Add required id_token claims
         $builder = $builder
-            ->permittedFor($accessToken->getClient()->getIdentifier())
+            ->permittedFor($audience)
             ->issuedBy($this->globalsBag->get('site_addr_oath') . $this->globalsBag->getKernel()->getWebRoot() . "/oauth2/" . $this->session->get('site_id'))
             ->issuedAt(new \DateTimeImmutable('@' . time()))
             ->expiresAt(new \DateTimeImmutable('@' . $accessToken->getExpiryDateTime()->getTimestamp()))
-            ->relatedTo($userEntity->getIdentifier());
+            ->relatedTo($subject);
         if ($this->session->has("nonce")) {
             $nonce = $this->session->get("nonce");
             $this->getSystemLogger()->debug("IdTokenSMARTResponse->getBuilder() nonce found in session", ["nonce" => $nonce]);

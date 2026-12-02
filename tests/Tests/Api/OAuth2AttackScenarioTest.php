@@ -229,10 +229,11 @@ class OAuth2AttackScenarioTest extends TestCase
     public function testClientCredentialsRejectsAssertionSignedByForeignKey(): void
     {
         [$cid, $_csec] = $this->dcrConfidentialPasswordGrantClient('ForeignKeyAssertion');
+        $this->assertNotSame('', $cid);
         $keyLocation = __DIR__ . '/../data/Unit/Common/Auth/Grant/';
         $foreignPrivateKey = InMemory::file($keyLocation . 'openemr-rsa384-private.key');
         $signer = new RsaSha256Signer();
-        $assertion = (new JwtTokenBuilder(new JoseEncoder(), ChainedFormatter::default()))
+        $assertion = (JwtTokenBuilder::new(new JoseEncoder(), ChainedFormatter::default()))
             ->issuedBy($cid)
             ->relatedTo($cid)
             ->permittedFor($this->baseUrl . '/oauth2/default/token')
@@ -562,7 +563,7 @@ class OAuth2AttackScenarioTest extends TestCase
         $keyLocation = __DIR__ . '/../data/Unit/Common/Auth/Grant/';
         $foreignPrivateKey = InMemory::file($keyLocation . 'openemr-rsa384-private.key');
         $signer = new RsaSha256Signer();
-        $forged = (new JwtTokenBuilder(new JoseEncoder(), ChainedFormatter::default()))
+        $forged = (JwtTokenBuilder::new(new JoseEncoder(), ChainedFormatter::default()))
             ->issuedBy('http://attacker.example/oauth2/default')
             ->relatedTo('admin')
             ->permittedFor('attacker-client-id')

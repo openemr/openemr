@@ -163,6 +163,7 @@ class JwtAssertionExtendedNegativesTest extends TestCase
         $keyLocation = __DIR__ . '/../data/Unit/Common/Auth/Grant/';
         $clientId = $this->registerJwtClient($http);
         $this->clientId = $clientId;
+        $this->assertNotSame('', $clientId);
 
         $privateKey = InMemory::file($keyLocation . 'openemr-rsa384-private.key');
         $publicKey = InMemory::file($keyLocation . 'openemr-rsa384-public.pem');
