@@ -721,14 +721,23 @@ INSERT INTO `form_observation_sequence` (`id`) SELECT `seed`.`id` FROM (SELECT G
 -- collisions. Scoping uniqueness to client_id keeps one client's JTIs from
 -- colliding with another's, or with OIDC ID-token replay keys, which are
 -- recorded under the issuer URL. Widen client_id to hold an issuer URL.
--- Remove duplicate rows first, keeping the newest row per client and jti.
+-- Remove duplicate rows first, keeping one row per client and jti: the one
+-- whose replay record lasts longest. A NULL jti_exp never expires, so it wins;
+-- otherwise the latest jti_exp wins, and the newest id breaks a tie. Keeping
+-- a row that expires sooner would let the purge drop it while a deleted
+-- duplicate's token is still valid.
 -- Match jti by exact bytes, as the new key does: a case-insensitive match
 -- would delete the record of a jti the key treats as distinct.
 #IfMissingColumn jwt_grant_history jti_sha256
 DELETE old FROM jwt_grant_history old
-    INNER JOIN jwt_grant_history newer
-        ON old.client_id = newer.client_id AND old.jti = newer.jti
-        AND CAST(old.jti AS BINARY) = CAST(newer.jti AS BINARY) AND old.id < newer.id;
+    INNER JOIN jwt_grant_history keep
+        ON old.client_id = keep.client_id AND old.jti = keep.jti
+        AND CAST(old.jti AS BINARY) = CAST(keep.jti AS BINARY)
+        AND (
+            (keep.jti_exp IS NULL AND old.jti_exp IS NOT NULL)
+            OR keep.jti_exp > old.jti_exp
+            OR (keep.jti_exp <=> old.jti_exp AND old.id < keep.id)
+        );
 #EndIf
 
 #IfIndex jwt_grant_history jti
