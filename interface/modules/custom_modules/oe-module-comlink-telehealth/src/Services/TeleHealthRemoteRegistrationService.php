@@ -352,7 +352,9 @@ class TeleHealthRemoteRegistrationService
                     ,"SvcmgrTk2" => $this->apiPassword
                     ,"SvcmgrTk3" => $this->apiCMSID
                 ],
-                "body" => json_encode($body)
+                "body" => json_encode($body),
+                // Set per request too, so a client given through setHttpClient() also stops at a redirect.
+                "allow_redirects" => false,
             ];
             $response = $client->post($endpointUrl, $httpRequestOptions);
             $statusCode = $response->getStatusCode();
