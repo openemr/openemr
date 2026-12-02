@@ -175,7 +175,7 @@ class TokenIntrospectionRestController {
     public function getJsonWebKeyParser() : JsonWebKeyParser {
         if (!isset($this->jsonWebKeyParser)) {
             $publicKeyLocation = $this->getOAuth2KeyConfig()->getPublicKeyLocation();
-            if (!is_string($publicKeyLocation) || $publicKeyLocation === '') {
+            if ($publicKeyLocation === '') {
                 throw new \RuntimeException('OAuth2 public key location is not configured');
             }
             $this->jsonWebKeyParser = new JsonWebKeyParser($this->getOAuth2KeyConfig()->getEncryptionKey(), $publicKeyLocation);

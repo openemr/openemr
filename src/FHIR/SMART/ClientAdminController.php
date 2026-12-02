@@ -968,7 +968,7 @@ class ClientAdminController
         $keyConfig = new OAuth2KeyConfig();
         $keyConfig->configKeyPairs();
         $publicKeyLocation = $keyConfig->getPublicKeyLocation();
-        if (!is_string($publicKeyLocation) || $publicKeyLocation === '') {
+        if ($publicKeyLocation === '') {
             throw new OAuth2KeyException('OAuth2 public key location is not configured');
         }
         $webKeyParser = new JsonWebKeyParser($keyConfig->getEncryptionKey(), $publicKeyLocation);
