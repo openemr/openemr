@@ -36,6 +36,7 @@ use OpenEMR\Services\JWTClientAuthenticationService;
 use OpenEMR\Services\UserService;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Ramsey\Uuid\Uuid;
 use Symfony\Component\Filesystem\Filesystem;
@@ -457,10 +458,16 @@ class CustomClientCredentialsGrantTest extends TestCase
 
         $clientEntity->setJwksUri($unsafeJwksUri);
 
-        // Record every request the client sends; none should be.
+        // Record every request the client tries to send; none should be.
+        // tap() records before the handler runs: an empty MockHandler throws
+        // before history() would record, and the service turns that throw
+        // into the same invalid_client this test expects.
+        /** @var list<RequestInterface> $outboundRequests */
         $outboundRequests = [];
         $handlerStack = HandlerStack::create(new MockHandler([]));
-        $handlerStack->push(Middleware::history($outboundRequests));
+        $handlerStack->push(Middleware::tap(static function (RequestInterface $request) use (&$outboundRequests): void {
+            $outboundRequests[] = $request;
+        }));
         $httpClient = new Client(['handler' => $handlerStack]);
 
         // Concrete intersection so the variable simultaneously satisfies the
