@@ -232,8 +232,9 @@ git diff $base..pr-<N> --stat -- .phpstan/baseline/
 
 ### 6.4 "Tests fail on master / pass on this PR"
 
-Check at least one test method's assertions line up with the fix, or run it locally if
-the DB-backed suite is set up.
+Check at least one test method's assertions line up with the fix. When the maintainer's
+setup supports it, run the tests and a mutation check locally — see
+[§6.7](#67-local-verification-optional).
 
 ### 6.5 "US Core validator confirms X"
 
@@ -301,6 +302,55 @@ credentials (`$HOME/.config/gh/`, `$HOME/.ssh/`, env vars, maintainer-level push
 access). CI runs in a credential-free sandbox for exactly this reason; the rebase
 delegates the baseline-regen there.
 
+### 6.7 Local verification (optional)
+
+Reading the diff and CI answers most questions. Running the PR answers the ones they
+can't: does the new test actually fail without the fix, does a script really exit
+non-zero, does the behavior a reviewer or author describes actually happen. This step
+applies only when the maintainer has `openemr-cmd worktree` working (see `AGENTS.md` →
+"Working in a git worktree"); without it, rely on code reading plus CI and say so in
+the brief.
+
+**Get the maintainer's OK first.** Each stack is a full set of containers and uses real
+CPU, memory and disk on the maintainer's machine. Ask before building any — one ask can
+cover a batch ("OK to build stacks for #A and #B?"), or the maintainer can give standing
+approval. Without an OK, review from code reading plus CI and record "not run locally"
+in the brief.
+
+**When to ask for a stack.** Ask when there is something to run:
+
+- The PR adds or changes tests — run them yourself rather than relying on CI alone.
+- A mutation check would show whether a test guards the fix (temporarily undo the fix
+  or drop a filter, confirm the intended test fails, revert).
+- A claim needs checking against real behavior — an author's worry in the PR body, or
+  a reviewer's "this is still broken" scenario that they haven't run.
+- The PR changes a script or CLI flow with observable results (exit codes, files moved,
+  rows written).
+
+Skip it when nothing would be learned by running: docs-only or baseline-only changes,
+a small change that reads clearly with no tests to run, or a PR already held on CI,
+conflicts, or an open maintainer ask before the deep review.
+
+**How.**
+
+```bash
+git fetch upstream pull/<N>/head:pr-<N>
+openemr-cmd worktree add pr-<N> --start --env easy   # no -b: the branch exists
+openemr-cmd worktree exec pr-<N> at                  # or ut / st / jut, filtered to the PR's tests
+```
+
+- Run the PR's own tests three times. For DB-backed tests, check afterwards that no
+  fixture rows, tokens, or OAuth clients are left behind.
+- Do one or two mutation checks, revert each one, and leave the worktree clean.
+- Run PR-controlled code (PHPUnit, jest, scripts) only inside the container, never on
+  the host — the same reason as the §6.6 note on host credentials.
+- When done: `yes | openemr-cmd worktree remove pr-<N>`. The local `pr-<N>` branch
+  stays, which keeps a later delta review cheap.
+
+**What the brief records.** The environment (env, PHP version, database engine and
+version), run counts and results, each mutation and which tests it failed, and any
+probe results. When no stack was built, say "not run locally" and why.
+
 ---
 
 ## 7. Check baseline integrity
@@ -355,9 +405,11 @@ Not every green rollup is cleanly green. Call out explicitly:
     shepherd doesn't trigger any of these itself.
   - A single FAILURE lane clearly outside the PR's changed-file surface (e.g., an e2e
     lane on an unrelated feature), or a lane known-flaky on master, may be a flake.
-    Request a rerun; cleared on rerun → record "flake, cleared on rerun" in the brief
-    and don't hold. Rerun still red, or failure is scope-related (test file overlaps
-    or is transitively reached) → real FAIL regardless of rerun history.
+    Confirm it one of two ways: the same test fails the same way on a recent master
+    run (or another unrelated PR), or a rerun clears it. Either way, record "flake,
+    confirmed on master run <id>" or "flake, cleared on rerun" in the brief and don't
+    hold. Failure is scope-related (test file overlaps or is transitively reached), or
+    a rerun stays red with no matching master failure → real FAIL.
 
 A common masking pattern: "All Checks Passed" job shows FAILURE because it depends on a
 preceding CANCELLED or FAILURE. The underlying lane is what matters; the aggregator is
@@ -532,6 +584,10 @@ history. Minimum prompt fields:
   current master" or "this is part of chain X." The agent doesn't have the running
   shepherd log in context.
 - **Brief output path.** Standard convention: `<git-parent>/pr-<N>-review-brief.md`.
+- **Local verification.** Pass along the maintainer's §6.7 decision for this PR:
+  either "approved — build a stack and run <tests / mutations / a specific probe>", or
+  "no stack — review from code reading plus CI". A subagent never builds a stack on its
+  own judgment.
 - **Standing rules re-emphasis.** The agent must not post anything publicly. Brief on
   disk only.
 - **Return-format expectations.** A `<250-word` summary with verdict, 3–5 key findings,

@@ -135,12 +135,13 @@ no longer matches (author pushed, or base branch advanced). Feeds Phase 2.
 metadata gates pass** (non-draft, no open maintainer `CHANGES_REQUESTED`,
 mergeable); a draft / `CHANGES_REQUESTED` / conflicting PR with a `FAIL?` lane
 stays in its existing bucket with the flake note recorded in that bucket's log
-entry. When routed to ⏳, flag as "flake candidate, rerun pending" so Phase 2
-can run the rerun triage — a cleared rerun marks the flake cleared, then
+entry. When routed to ⏳, flag as "flake candidate" so Phase 2 can run the
+flake triage ([per-pr-review §8](per-pr-review.md#8-check-ci-breakdown)) — a
+matching failure on a master run, or a cleared rerun, marks the flake confirmed, then
 reclassifies the full CI rollup; CI is `OK` only when every lane satisfies
 the standard OK criteria. Once the brief is written, advance to ✅ / 🔶 only
 if the full decision gate also passes, otherwise use the matching bucket.
-A still-red rerun promotes to 🔴 held.
+A still-red rerun with no matching master failure promotes to 🔴 held.
 
 #### ✅ Merge-ready
 
