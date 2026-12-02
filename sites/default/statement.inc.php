@@ -100,7 +100,7 @@ function make_statement($stmt)
  *  @param string $direction, options "web" or anything else.  Web provides apache-friendly url links.
  *  @return string
  */
-function report_header_2($stmt, $providerID = '1')
+function report_header_2($stmt, $providerID = '1'): string
 {
     $titleres = getPatientData($stmt['pid'], "fname,lname,DOB");
     //Author Daniel Pflieger - daniel@growlingflea.com
