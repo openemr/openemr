@@ -164,6 +164,18 @@ describe('type tags, hidden folder names and first-open folders', () => {
         expect(api.countEmptyFolders(tree, hidden)).toBe(0);
     });
 
+    test('the hide list is matched against the untranslated name the server sends', () => {
+        const tree = api.buildFolderTree([{ id: 9, name: 'Fotografien', hide_key: 'photographs', parent: 0, path: 'Fotografien' }], []);
+        expect(api.isHiddenWhenEmpty(tree[0], ['photographs'])).toBe(true);
+        expect(api.isHiddenWhenEmpty(tree[0], ['fotografien'])).toBe(false);
+    });
+
+    test('a row is a document in one folder', () => {
+        expect(api.sameRow({ id: 1, category_id: 3 }, { id: 1, category_id: 3 })).toBe(true);
+        expect(api.sameRow({ id: 1, category_id: 3 }, { id: 1, category_id: 4 })).toBe(false);
+        expect(api.sameRow(null, { id: 1, category_id: 3 })).toBe(false);
+    });
+
     test('the folders on the way to documents are open at first', () => {
         const tree = api.buildFolderTree(categories, documents);
         expect(Object.keys(api.foldersToOpen(tree)).sort()).toEqual(['2', '5']);
@@ -253,6 +265,8 @@ describe('page wiring', () => {
                         <div id="docFileNames"></div>
                         <input type="file" id="docDicomInput" />
                         <input type="text" id="docDestination" />
+                        <input type="checkbox" id="docEncrypted" />
+                        <input type="text" id="docPassphrase" />
                         <button type="button" id="docUploadCancel"></button>
                         <button type="button" id="docUploadSubmit"></button>
                         <div id="docUploadStatus"></div>
@@ -332,6 +346,7 @@ describe('page wiring', () => {
             forceClassic: false,
             i18n: {
                 allDocuments: 'All documents',
+                loadFailed: 'The documents could not be loaded.',
                 expand: 'Expand',
                 collapse: 'Collapse',
                 popupHint: 'Double click to pop up.',
@@ -434,6 +449,24 @@ describe('page wiring', () => {
         expect(document.querySelector('#docFolderTree').textContent).not.toContain('Photographs');
     });
 
+    test('Show empty folders reveals empty folders that are not on the hide list', async () => {
+        const extra = { id: 8, name: 'Letters', parent: 0, path: 'Letters' };
+        categories.push(extra);
+        try {
+            setUp({}, { hideEmptyNames: 'photographs' });
+            await flush();
+            await flush();
+            const toggle = document.getElementById('docEmptyToggle');
+            expect(toggle.hidden).toBe(false);
+            expect(document.querySelector('#docFolderTree').textContent).not.toContain('Letters');
+            toggle.click();
+            expect(document.querySelector('#docFolderTree').textContent).toContain('Letters');
+            expect(document.querySelector('#docFolderTree').textContent).not.toContain('Photographs');
+        } finally {
+            categories.pop();
+        }
+    });
+
     test('rows show a type tag and the full name and type on hover', async () => {
         setUp();
         await flush();
@@ -474,6 +507,32 @@ describe('page wiring', () => {
         expect(JSON.parse(window.localStorage.getItem('oeDocumentsView:test:columns'))).toHaveLength(5);
         grip.dispatchEvent(new Event('dblclick'));
         expect(document.querySelector('#docListBox col').style.width).toBe('');
+    });
+
+    test('list columns can be resized from the keyboard and reset with Home', async () => {
+        setUp();
+        await flush();
+        const grip = document.querySelector('#docListBox .doc-col-grip');
+        const heads = [...document.querySelectorAll('#docListBox thead th')];
+        const widths = heads.map(() => 100);
+        heads.forEach((th, index) => { th.getBoundingClientRect = () => ({ width: widths[index] }); });
+        const press = (key) => grip.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+        press('ArrowRight');
+        expect(document.querySelector('#docListBox col').style.width).toBe('116px');
+        widths[0] = 116;
+        press('ArrowLeft');
+        press('ArrowLeft');
+        expect(document.querySelector('#docListBox col').style.width).toBe('100px');
+        expect(JSON.parse(window.localStorage.getItem('oeDocumentsView:test:columns'))[0]).toBe(116);
+        press('Home');
+        expect(document.querySelector('#docListBox col').style.width).toBe('');
+    });
+
+    test('saved column widths are applied when the page loads', async () => {
+        setUp({ 'oeDocumentsView:test:columns': JSON.stringify([210, 120, 90, 80, 70]) });
+        await flush();
+        expect([...document.querySelectorAll('#docListBox col')].map((col) => col.style.width)).toEqual(['210px', '120px', '90px', '80px', '70px']);
+        expect(document.querySelector('#docListBox table').style.width).toBe('570px');
     });
 
     test('the choice is only remembered when the user picks a view', async () => {
@@ -646,6 +705,7 @@ describe('page wiring', () => {
         expect(status.textContent).toContain('a.pdf');
         expect(status.className).toContain('text-danger');
         expect(document.getElementById('docFileNames').textContent).toBe('1 file(s) selected');
+        expect(document.getElementById('docUploadFolder').value).toBe('3');
     });
 
     test('an upload reply without the uploader (expired session) counts as a failure and keeps the file', async () => {
@@ -901,6 +961,172 @@ describe('page wiring', () => {
             forceClassic: false
         });
         expect(config.i18n).toEqual({ moreFolders: 'More folders', expand: 'Expand' });
+    });
+
+    test('a document filed in two folders is two rows and selecting one marks only that row', async () => {
+        documents.push(doc(1, 'CBC panel.pdf', 4, '2026-10-22'));
+        try {
+            setUp();
+            await flush();
+            await flush();
+            const rows = [...document.querySelectorAll('#docRows tr')].filter((r) => r.getAttribute('data-document-id') === '1');
+            expect(rows).toHaveLength(2);
+            rows[0].click();
+            expect(document.querySelectorAll('#docRows tr.table-active')).toHaveLength(1);
+            expect(document.querySelector('#docRows tr.table-active').getAttribute('data-focus-key')).toBe(rows[0].getAttribute('data-focus-key'));
+        } finally {
+            documents.pop();
+        }
+    });
+
+    test('the answer of an older list request does not replace the answer of a newer one', async () => {
+        setUp();
+        await flush();
+        await flush();
+        const total = document.querySelectorAll('#docRows tr').length;
+        let releaseOld;
+        window.fetch = jest.fn()
+            .mockImplementationOnce(() => new Promise((resolve) => {
+                releaseOld = () => resolve({ ok: true, json: () => Promise.resolve({ categories, documents: [] }) });
+            }))
+            .mockImplementation(() => Promise.resolve({ ok: true, json: () => Promise.resolve({ categories, documents }) }));
+        document.getElementById('docViewClassic').click();
+        document.getElementById('docViewFolders').click();
+        document.getElementById('docViewClassic').click();
+        document.getElementById('docViewFolders').click();
+        await flush();
+        await flush();
+        releaseOld();
+        await flush();
+        await flush();
+        expect(document.querySelectorAll('#docRows tr')).toHaveLength(total);
+    });
+
+    test('showing the Folders view again reads the list again, as a delete in the classic tree is not seen', async () => {
+        setUp();
+        await flush();
+        await flush();
+        window.fetch.mockClear();
+        document.getElementById('docViewClassic').click();
+        expect(window.fetch).not.toHaveBeenCalled();
+        document.getElementById('docViewFolders').click();
+        expect(window.fetch).toHaveBeenCalledTimes(1);
+    });
+
+    test('the keyboard focus stays on the row and the folder button that were activated', async () => {
+        setUp();
+        await flush();
+        await flush();
+        const row = document.querySelector('#docRows tr');
+        const key = row.getAttribute('data-focus-key');
+        row.focus();
+        row.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+        expect(document.activeElement.getAttribute('data-focus-key')).toBe(key);
+        expect(document.activeElement.tagName).toBe('TR');
+
+        const twisty = document.querySelector('#docFolderTree .doc-twisty[data-focus-key]');
+        const twistyKey = twisty.getAttribute('data-focus-key');
+        twisty.focus();
+        twisty.click();
+        expect(document.activeElement.getAttribute('data-focus-key')).toBe(twistyKey);
+    });
+
+    test('Move is not offered for a document without a patient id', async () => {
+        documents.push({ ...doc(11, 'Loose.pdf', 3, '2026-10-01'), can_move: false });
+        try {
+            setUp();
+            await flush();
+            await flush();
+            const rowOf = (name) => [...document.querySelectorAll('#docRows tr')].find((r) => r.textContent.includes(name));
+            rowOf('Loose').click();
+            expect(document.getElementById('docMove').disabled).toBe(true);
+            expect(document.getElementById('docDelete').disabled).toBe(false);
+            rowOf('CBC panel').click();
+            expect(document.getElementById('docMove').disabled).toBe(false);
+        } finally {
+            documents.pop();
+        }
+    });
+
+    test('a move whose list refresh fails is not reported as a failed move', async () => {
+        setUp();
+        await flush();
+        await flush();
+        document.querySelector('#docRows tr').click();
+        window.fetch = jest.fn((url) => {
+            if (String(url).indexOf('document&move') !== -1) {
+                return Promise.resolve({ ok: true, text: () => Promise.resolve('') });
+            }
+            return Promise.reject(new Error('offline'));
+        });
+        document.getElementById('docMove').click();
+        document.getElementById('docMoveFolder').value = '3';
+        document.getElementById('docMoveGo').click();
+        for (let i = 0; i < 6; i++) {
+            await flush();
+        }
+        expect(document.getElementById('docMoveStatus').textContent).not.toBe('The document could not be moved.');
+        expect(document.getElementById('docMovePopover').hidden).toBe(true);
+        expect(document.getElementById('docCrumb').textContent).toBe('The documents could not be loaded.');
+    });
+
+    test('the moved document stays selected in its new folder, but not over a newer selection', async () => {
+        setUp();
+        await flush();
+        await flush();
+        const rowOf = (name) => [...document.querySelectorAll('#docRows tr')].find((r) => r.textContent.includes(name));
+        rowOf('Chest X-ray').click();
+        mockMove('moved');
+        document.getElementById('docMove').click();
+        document.getElementById('docMoveFolder').value = '3';
+        document.getElementById('docMoveGo').click();
+        for (let i = 0; i < 6; i++) {
+            await flush();
+        }
+        expect(document.querySelector('#docRows tr.table-active').getAttribute('data-focus-key')).toBe('row:3:3');
+        expect(document.getElementById('docPreviewTitle').textContent).toBe('Chest X-ray.zip');
+    });
+
+    test('files added while an upload runs wait for the next Submit; the settings are those of the click', async () => {
+        setUp();
+        await flush();
+        const bodies = [];
+        let releaseFirst;
+        window.fetch = jest.fn((url, options) => {
+            if (String(url).indexOf('document&upload') !== -1) {
+                bodies.push(options.body);
+                const reply = { ok: true, text: () => Promise.resolve('<div id="documents_actions"></div>') };
+                if (bodies.length === 1) {
+                    return new Promise((resolve) => {
+                        releaseFirst = () => resolve(reply);
+                    });
+                }
+                return Promise.resolve(reply);
+            }
+            return Promise.resolve({ ok: true, json: () => Promise.resolve({ categories, documents }) });
+        });
+        const addFiles = (...names) => {
+            const input = document.getElementById('docFileInput');
+            Object.defineProperty(input, 'files', { configurable: true, value: names.map((n) => new File(['x'], n)) });
+            input.dispatchEvent(new Event('change'));
+        };
+        addFiles('a.pdf', 'b.pdf');
+        document.getElementById('docEncrypted').checked = true;
+        document.getElementById('docPassphrase').value = 'secret';
+        document.getElementById('docUploadFolder').value = '3';
+        document.getElementById('docUploadSubmit').click();
+        await flush();
+        document.getElementById('docEncrypted').checked = false;
+        document.getElementById('docPassphrase').value = '';
+        addFiles('c.pdf');
+        releaseFirst();
+        for (let i = 0; i < 10; i++) {
+            await flush();
+        }
+        expect(bodies).toHaveLength(2);
+        expect(bodies[1].get('encrypted')).toBe('on');
+        expect(bodies[1].get('passphrase')).toBe('secret');
+        expect(document.getElementById('docFileNames').textContent).toBe('1 file(s) selected');
     });
 
     test('imdeleted belongs to the Folders view only: the classic tree keeps what the page had', async () => {

@@ -61,7 +61,8 @@ border-radius: 4px 0 0 4px!important;
     touch-action: none;
     z-index: 2;
 }
-.doc-col-grip:hover {
+.doc-col-grip:hover,
+.doc-col-grip:focus {
     background-color: rgba(128, 128, 128, 0.45);
 }
 .doc-name,
@@ -434,7 +435,7 @@ border-radius: 4px 0 0 4px!important;
                                 <input type="checkbox" class="form-check-input" id="docEncrypted" />
                                 <label class="form-check-label small" for="docEncrypted">{xlt t='Is The File Encrypted?'}</label>
                             </div>
-                            <input type="text" class="form-control form-control-sm mt-1" id="docPassphrase" placeholder="{xla t='Pass Phrase'}" title="{xla t='Pass phrase to decrypt document'}" />
+                            <input type="password" autocomplete="off" class="form-control form-control-sm mt-1" id="docPassphrase" placeholder="{xla t='Pass Phrase'}" title="{xla t='Pass phrase to decrypt document'}" />
                             <p class="small mb-0"><i>{xlt t='Supports AES-256-CBC encryption/decryption only.'}</i></p>
                             {/if}
                         </details>
@@ -526,11 +527,11 @@ border-radius: 4px 0 0 4px!important;
                                     </colgroup>
                                     <thead>
                                         <tr>
-                                            <th scope="col">{xlt t='Name'}<span class="doc-col-grip" role="presentation" title="{xla t='Drag to resize the column, double-click to reset'}"></span></th>
-                                            <th scope="col">{xlt t='Folder'}<span class="doc-col-grip" role="presentation" title="{xla t='Drag to resize the column, double-click to reset'}"></span></th>
-                                            <th scope="col">{xlt t='Date'}<span class="doc-col-grip" role="presentation" title="{xla t='Drag to resize the column, double-click to reset'}"></span></th>
-                                            <th scope="col">{xlt t='Size'}<span class="doc-col-grip" role="presentation" title="{xla t='Drag to resize the column, double-click to reset'}"></span></th>
-                                            <th scope="col"><span class="sr-only">{xlt t='Actions'}</span><span class="doc-col-grip" role="presentation"></span></th>
+                                            <th scope="col">{xlt t='Name'}<span class="doc-col-grip" role="separator" title="{xla t='Drag to resize the column, double-click to reset'}" aria-label="{xla t='Column width: Left and Right arrow keys change it, Home resets it'}" tabindex="0" aria-orientation="vertical"></span></th>
+                                            <th scope="col">{xlt t='Folder'}<span class="doc-col-grip" role="separator" title="{xla t='Drag to resize the column, double-click to reset'}" aria-label="{xla t='Column width: Left and Right arrow keys change it, Home resets it'}" tabindex="0" aria-orientation="vertical"></span></th>
+                                            <th scope="col">{xlt t='Date'}<span class="doc-col-grip" role="separator" title="{xla t='Drag to resize the column, double-click to reset'}" aria-label="{xla t='Column width: Left and Right arrow keys change it, Home resets it'}" tabindex="0" aria-orientation="vertical"></span></th>
+                                            <th scope="col">{xlt t='Size'}<span class="doc-col-grip" role="separator" title="{xla t='Drag to resize the column, double-click to reset'}" aria-label="{xla t='Column width: Left and Right arrow keys change it, Home resets it'}" tabindex="0" aria-orientation="vertical"></span></th>
+                                            <th scope="col"><span class="sr-only">{xlt t='Actions'}</span><span class="doc-col-grip" role="separator" tabindex="0" aria-orientation="vertical" aria-label="{xla t='Column width: Left and Right arrow keys change it, Home resets it'}"></span></th>
                                         </tr>
                                     </thead>
                                     <tbody id="docRows"></tbody>

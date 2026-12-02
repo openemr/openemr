@@ -1115,7 +1115,7 @@ class C_Document extends Controller
         $messages = '';
 
         $new_category_id = $_POST['new_category_id'];
-        $new_patient_id = $_POST['new_patient_id'];
+        $new_patient_id = $_POST['new_patient_id'] ?? null;
 
         //move to new category
         if (is_numeric($new_category_id)) {
@@ -1381,6 +1381,12 @@ class C_Document extends Controller
             $this->throwAccessDenied("ACL check failed for patients/docs: Documents list data", xl("Documents"));
         }
         $patientId = (string) $patient_id;
+        if (!ctype_digit($patientId)) {
+            // The one id used for the right, the query and the links is a run of decimal digits, as retrieve needs.
+            http_response_code(400);
+            header('Content-Type: application/json; charset=utf-8');
+            return json_encode(['error' => 'invalid patient id'], JSON_THROW_ON_ERROR);
+        }
         // Documents that belong to no patient are the New Documents uploads: same right as list_action asks for.
         // The service decides what "no patient" is, with the rule its query uses ("0", "00", ...).
         if (DocumentFolderListService::isNoPatient($patientId) && !AclMain::aclCheckCore('patients', 'docs', '', ['write', 'addonly'])) {

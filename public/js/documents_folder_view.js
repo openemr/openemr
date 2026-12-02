@@ -22,6 +22,7 @@
             byId[String(category.id)] = {
                 id: category.id,
                 name: category.name,
+                hideKey: category.hide_key,
                 path: category.path,
                 parent: category.parent,
                 children: [],
@@ -67,9 +68,18 @@
         });
     }
 
-    /** True for an empty folder whose name is on the "hide while empty" list. */
+    /**
+     * True for an empty folder whose name is on the "hide while empty" list. The list names folders as they are
+     * stored, so the match uses the untranslated name the server sends (hideKey), not the translated one shown.
+     */
     function isHiddenWhenEmpty(node, hidden) {
-        return node.count === 0 && Array.isArray(hidden) && hidden.indexOf(String(node.name).toLowerCase()) !== -1;
+        var key = typeof node.hideKey === 'string' ? node.hideKey : String(node.name).toLowerCase();
+        return node.count === 0 && Array.isArray(hidden) && hidden.indexOf(key) !== -1;
+    }
+
+    /** The same document filed in two folders is two rows: a row is a document in one folder. */
+    function sameRow(a, b) {
+        return !!a && !!b && a.id === b.id && a.category_id === b.category_id;
     }
 
     /** Empty folders the user can still reveal (those on the hide list never show while empty). */
@@ -327,6 +337,7 @@
         buildFolderTree: buildFolderTree,
         countEmptyFolders: countEmptyFolders,
         parseHiddenNames: parseHiddenNames,
+        sameRow: sameRow,
         isHiddenWhenEmpty: isHiddenWhenEmpty,
         foldersToOpen: foldersToOpen,
         foldersWithChildren: foldersWithChildren,
@@ -400,6 +411,8 @@
             selected: null,
             loaded: false
         };
+        // Each load gets a number; only the newest one may write its answer into the page.
+        var loadNumber = 0;
 
         function restoreSession() {
             try {
@@ -438,6 +451,22 @@
             return node;
         }
 
+        // Rebuilding a list removes the element that has the keyboard focus. The rebuilt element of the same
+        // thing (data-focus-key) gets the focus back, so a keyboard user keeps their place.
+        function keepFocus(container, rebuild) {
+            var active = doc.activeElement;
+            var key = active && container && container.contains(active) ? active.getAttribute('data-focus-key') : null;
+            rebuild();
+            if (key) {
+                var again = Array.prototype.find.call(container.querySelectorAll('[data-focus-key]'), function (node) {
+                    return node.getAttribute('data-focus-key') === key;
+                });
+                if (again) {
+                    again.focus();
+                }
+            }
+        }
+
         function withCount(template, count) {
             return String(template || '').replace('%d', String(count));
         }
@@ -449,6 +478,10 @@
         }
 
         function renderTree() {
+            keepFocus(view.tree, buildTree);
+        }
+
+        function buildTree() {
             view.tree.textContent = '';
             var addRow = function (node, depth, label, count, active, hasChildren, onSelect) {
                 var row = make('div', 'doc-folder-row' + (active ? ' active' : ''));
@@ -457,6 +490,7 @@
                     var open = !!state.expanded[String(node.id)];
                     var twisty = make('button', 'doc-twisty', open ? '\u25BE' : '\u25B8');
                     twisty.type = 'button';
+                    twisty.setAttribute('data-focus-key', 'twisty:' + node.id);
                     twisty.setAttribute('aria-expanded', open ? 'true' : 'false');
                     twisty.setAttribute('aria-label', (open ? i18n.collapse : i18n.expand) + ': ' + label);
                     twisty.addEventListener('click', function () {
@@ -469,6 +503,7 @@
                 }
                 var button = make('button', 'doc-folder-btn');
                 button.type = 'button';
+                button.setAttribute('data-focus-key', 'folder:' + node.id);
                 button.title = label + ' (' + count + ')';
                 if (active) {
                     button.setAttribute('aria-current', 'true');
@@ -518,15 +553,20 @@
         }
 
         function renderRows() {
+            keepFocus(view.rows, buildRows);
+        }
+
+        function buildRows() {
             var rows = currentRows();
             view.rows.textContent = '';
             rows.forEach(function (item) {
                 var tr = make('tr');
                 tr.tabIndex = 0;
                 tr.setAttribute('data-document-id', String(item.id));
+                tr.setAttribute('data-focus-key', 'row:' + item.id + ':' + item.category_id);
                 tr.setAttribute('data-document-name', item.name);
                 tr.setAttribute('data-document-mime', item.mimetype);
-                if (state.selected && state.selected.id === item.id) {
+                if (sameRow(state.selected, item)) {
                     tr.className = 'table-active';
                     tr.setAttribute('aria-selected', 'true');
                 }
@@ -593,7 +633,8 @@
 
         function setActionButtons(enabled) {
             if (view.move) {
-                view.move.disabled = !enabled;
+                // A document without a patient id cannot be moved by the stock action: do not offer it.
+                view.move.disabled = !enabled || (!!state.selected && state.selected.can_move === false);
             }
             if (view.del) {
                 view.del.disabled = !enabled;
@@ -652,7 +693,7 @@
 
         function load(keep) {
             var keepFolderId = keep && state.folder ? state.folder.id : null;
-            var keepSelectedId = keep && state.selected ? state.selected.id : null;
+            var number = ++loadNumber;
             restoreSession();
             return root.fetch(cfg.dataUrl, {credentials: 'same-origin', headers: {'Accept': 'application/json'}})
                 .then(function (response) {
@@ -662,6 +703,13 @@
                     return response.json();
                 })
                 .then(function (data) {
+                    if (number !== loadNumber) {
+                        // A newer load was started: its answer is the one to show.
+                        return false;
+                    }
+                    // The selection at the time the answer arrives: a document the user picked while the list
+                    // was loading stays selected.
+                    var keepSelected = keep ? state.selected : null;
                     state.categories = data.categories || [];
                     state.documents = data.documents || [];
                     state.tree = buildFolderTree(state.categories, state.documents);
@@ -671,9 +719,9 @@
                         state.expanded[String(state.folder.id)] = true;
                     }
                     state.selected = null;
-                    if (keepSelectedId !== null) {
+                    if (keepSelected) {
                         state.documents.forEach(function (item) {
-                            if (item.id === keepSelectedId) {
+                            if (sameRow(item, keepSelected)) {
                                 state.selected = item;
                             }
                         });
@@ -681,9 +729,15 @@
                     state.loaded = true;
                     render();
                     fillUploadFolders();
+                    return true;
                 })
                 .catch(function () {
-                    view.crumb.textContent = i18n.loadFailed;
+                    if (number === loadNumber) {
+                        view.crumb.textContent = i18n.loadFailed;
+                        // The next time the Folders view is shown it reads the list again.
+                        state.loaded = false;
+                    }
+                    return false;
                 });
         }
 
@@ -700,8 +754,12 @@
             if (remember) {
                 storeView(name);
             }
+            if (!folders) {
+                // A delete in the classic tree is not seen from here: read the list again when Folders is shown.
+                state.loaded = false;
+            }
             if (folders && !state.loaded) {
-                load();
+                load(true);
             }
             if (folders) {
                 fitPreviewFrame();
@@ -877,11 +935,14 @@
             cancel: el('docUploadCancel')
         };
         var pending = [];
+        var uploadFoldersFilled = false;
 
         function fillUploadFolders() {
             if (!up.folder) {
                 return;
             }
+            var previousFolder = uploadFoldersFilled ? up.folder.value : '';
+            uploadFoldersFilled = true;
             up.folder.textContent = '';
             var placeholder = doc.createElement('option');
             placeholder.value = '';
@@ -910,7 +971,11 @@
             };
             addGroup(i18n.commonFolders, used);
             addGroup(i18n.moreFolders, others);
-            up.folder.value = state.folder ? String(state.folder.id) : '';
+            // A folder the user chose stays chosen (after a failed upload, for example) while it is still offered.
+            var stillOffered = previousFolder !== '' && Array.prototype.some.call(up.folder.options, function (option) {
+                return option.value === previousFolder;
+            });
+            up.folder.value = stillOffered ? previousFolder : (state.folder ? String(state.folder.id) : '');
             try {
                 if (root.jQuery && root.jQuery.fn && typeof root.jQuery.fn.select2 === 'function') {
                     root.jQuery(up.folder).select2({dropdownParent: root.jQuery(up.popover), width: '100%'});
@@ -943,7 +1008,8 @@
 
         // The upload action reports only the error of the last file of a request, so every file goes
         // in a request of its own and each failure is reported by file name.
-        function postUpload(category, files, dicomFiles) {
+        // The settings are those of the moment of Submit, whatever the user changes while the files go up.
+        function postUpload(category, files, dicomFiles, settings) {
             var form = new root.FormData();
             form.append('MAX_FILE_SIZE', '64000000');
             form.append('patient_id', cfg.patientId);
@@ -958,11 +1024,11 @@
             }
             // the destination field is the study name of a DICOM zip; sent with ordinary files it would rename them
             if (dicomFiles.length > 0) {
-                form.append('destination', up.destination.value);
+                form.append('destination', settings.destination);
             }
-            if (up.encrypted && up.encrypted.checked) {
+            if (settings.encrypted) {
                 form.append('encrypted', 'on');
-                form.append('passphrase', up.passphrase.value);
+                form.append('passphrase', settings.passphrase);
             }
             return root.fetch(cfg.webroot + '/controller.php?document&upload&patient_id=' + encodeURIComponent(cfg.patientId)
                 + '&parent_id=' + encodeURIComponent(category), {method: 'POST', body: form, credentials: 'same-origin'})
@@ -998,7 +1064,15 @@
                 setStatus(i18n.chooseFolder, true);
                 return;
             }
-            var jobs = pending.map(function (file) {
+            var settings = {
+                destination: up.destination ? up.destination.value : '',
+                encrypted: !!(up.encrypted && up.encrypted.checked),
+                passphrase: up.passphrase ? up.passphrase.value : ''
+            };
+            // Files added while this batch goes up wait for the next Submit.
+            var batch = pending;
+            pending = [];
+            var jobs = batch.map(function (file) {
                 return {label: file.name, files: [file], dicom: []};
             });
             if (dicomFiles.length > 0) {
@@ -1012,7 +1086,7 @@
             restoreSession();
             jobs.reduce(function (chain, job) {
                 return chain.then(function () {
-                    return postUpload(category, job.files, job.dicom).then(function (error) {
+                    return postUpload(category, job.files, job.dicom, settings).then(function (error) {
                         if (error !== '') {
                             failed.push(job.label + ': ' + error);
                             failedFiles = failedFiles.concat(job.files);
@@ -1021,7 +1095,7 @@
                     });
                 });
             }, root.Promise.resolve()).then(function () {
-                pending = failedFiles;
+                pending = failedFiles.concat(pending);
                 up.files.value = '';
                 if (!dicomFailed) {
                     up.dicom.value = '';
@@ -1147,13 +1221,25 @@
                     }
                     return load(true);
                 })
-                .then(function () {
+                .then(function (refreshed) {
+                    if (refreshed === false) {
+                        // The move was sent; only the list could not be read again. Say so, do not call it a failed move.
+                        view.moveGo.disabled = false;
+                        closeMove();
+                        return;
+                    }
                     // The list is read again: the move worked when the document now sits in the target folder.
                     var moved = state.documents.filter(function (entry) {
                         return entry.id === item.id && String(entry.category_id) === String(target);
                     });
                     if (moved.length === 0) {
                         throw new Error('not moved');
+                    }
+                    // The moved document stays selected in its new folder, unless the user picked another one meanwhile.
+                    if (!state.selected || state.selected.id === item.id) {
+                        state.selected = moved[0];
+                        renderRows();
+                        renderPreview();
                     }
                     view.moveGo.disabled = false;
                     closeMove();
@@ -1211,6 +1297,7 @@
                 return;
             }
             var MIN_COLUMN = 48;
+            var COLUMN_STEP = 16;
             var applyWidths = function (widths) {
                 var sum = 0;
                 widths.forEach(function (width, index) {
@@ -1234,13 +1321,36 @@
             } catch (e) {
                 // a bad saved value is ignored and the default widths stay
             }
+            var resetWidths = function () {
+                Array.prototype.forEach.call(cols, function (col) {
+                    col.style.width = '';
+                });
+                table.style.width = '';
+                storeValue(':columns', '');
+            };
             Array.prototype.forEach.call(grips, function (grip, index) {
-                grip.addEventListener('dblclick', function () {
-                    Array.prototype.forEach.call(cols, function (col) {
-                        col.style.width = '';
-                    });
-                    table.style.width = '';
-                    storeValue(':columns', '');
+                grip.addEventListener('dblclick', resetWidths);
+                // From the keyboard: Left and Right change the width by one step, Home sets the default widths.
+                grip.addEventListener('keydown', function (event) {
+                    if (event.key === 'Home') {
+                        event.preventDefault();
+                        resetWidths();
+                        return;
+                    }
+                    var step = event.key === 'ArrowRight' ? COLUMN_STEP : (event.key === 'ArrowLeft' ? -COLUMN_STEP : 0);
+                    if (step === 0) {
+                        return;
+                    }
+                    var widths = measure();
+                    if (widths.every(function (width) {
+                        return width === 0;
+                    })) {
+                        return;
+                    }
+                    event.preventDefault();
+                    widths[index] = Math.max(MIN_COLUMN, widths[index] + step);
+                    applyWidths(widths);
+                    storeValue(':columns', JSON.stringify(measure()));
                 });
                 grip.addEventListener('pointerdown', function (event) {
                     var widths = measure();

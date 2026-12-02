@@ -66,6 +66,38 @@ class DocumentFolderListServiceTest extends TestCase
         $this->assertSame('NOTES', $result['categories'][2]['path'], 'the name of the restricted parent must not appear');
     }
 
+    public function testAFolderBelowARestrictedOneIsListedUnderTheNearestFolderTheUserCanOpen(): void
+    {
+        $result = self::service()->foldersFromRows(self::rows());
+
+        // Notes sits below "Restricted": it is listed at the top, not below a folder the browser does not know.
+        $this->assertSame(0, $result['categories'][2]['parent']);
+        $this->assertSame(2, $result['categories'][1]['parent']);
+
+        $rows = self::rows();
+        $rows[] = ['id' => '6', 'name' => 'Deep', 'parent' => '3', 'aco_spec' => 'admin|super'];
+        $rows[] = ['id' => '7', 'name' => 'Deeper', 'parent' => '6', 'aco_spec' => 'patients|docs'];
+        $result = self::service()->foldersFromRows($rows);
+        $this->assertSame([2, 3, 5, 7], array_column($result['categories'], 'id'));
+        $this->assertSame(3, $result['categories'][3]['parent']);
+    }
+
+    public function testRestrictedFoldersAndRootsAreReportedForTheDocumentCheck(): void
+    {
+        $result = self::service()->foldersFromRows(self::rows());
+
+        $this->assertSame([4 => true], $result['restricted']);
+        $this->assertSame([1 => true], $result['roots']);
+    }
+
+    public function testTheHideKeyIsTheLowerCaseNameBeforeTranslation(): void
+    {
+        $result = self::service()->foldersFromRows(self::rows());
+
+        $this->assertSame('studies', $result['categories'][0]['hide_key']);
+        $this->assertSame('STUDIES', $result['categories'][0]['name']);
+    }
+
     public function testACircularParentChainEndsInsteadOfLooping(): void
     {
         $rows = [
@@ -109,7 +141,10 @@ class DocumentFolderListServiceTest extends TestCase
             'zero' => ['0', true],
             'double zero, the id of New Documents' => ['00', true],
             'many zeros' => ['000', true],
-            'zero with a fraction' => ['0.0', true],
+            'zero with a fraction' => ['0.0', false],
+            'a fraction' => ['7.5', false],
+            'hexadecimal' => ['0x0', false],
+            'signed' => ['-0', false],
             'a patient' => ['7', false],
             'a patient with a leading zero' => ['07', false],
             'empty' => ['', false],
@@ -127,8 +162,10 @@ class DocumentFolderListServiceTest extends TestCase
         $this->assertSame($expected, $listsNoPatient);
     }
 
-    public function testDocumentQueryRefusesANonNumericPatientId(): void
+    public function testDocumentQueryRefusesAnIdThatIsNotAWholeNumber(): void
     {
         $this->assertNull(self::service()->documentQuery('7 OR 1=1'));
+        $this->assertNull(self::service()->documentQuery('7.5'));
+        $this->assertNull(self::service()->documentQuery(''));
     }
 }
