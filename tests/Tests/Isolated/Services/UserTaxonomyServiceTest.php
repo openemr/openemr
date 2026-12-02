@@ -68,4 +68,66 @@ class UserTaxonomyServiceTest extends TestCase
         $result = UserTaxonomyService::cleanList([['207RC0000X'], null, '207RC0000X']);
         $this->assertSame(['207RC0000X'], $result['codes']);
     }
+
+    /**
+     * @codeCoverageIgnore
+     * @return array<string, array{?string, ?string}>
+     */
+    public static function choices(): array
+    {
+        return [
+            'the second code' => ['207RC0000X', '207RC0000X'],
+            'lower case and padded' => [' 207rc0000x ', '207RC0000X'],
+            'the primary means no choice' => ['207R00000X', null],
+            'a code the provider does not hold' => ['207Q00000X', null],
+            'not a code' => ['cardiology', null],
+            'empty' => ['', null],
+            'null' => [null, null],
+        ];
+    }
+
+    #[DataProvider('choices')]
+    public function testPickAllowed(?string $chosen, ?string $expected): void
+    {
+        $this->assertSame($expected, UserTaxonomyService::pickAllowed('207R00000X', ['207RC0000X'], $chosen));
+    }
+
+    public function testAProviderWithoutAPrimaryCanChooseAnAdditionalCode(): void
+    {
+        $extras = ['207RC0000X', '208D00000X'];
+        $this->assertSame('207RC0000X', UserTaxonomyService::pickAllowed('', $extras, '207RC0000X'));
+        $this->assertSame('208D00000X', UserTaxonomyService::pickAllowed('  ', $extras, '208d00000x'));
+        $this->assertNull(UserTaxonomyService::pickAllowed('', $extras, '207Q00000X'));
+    }
+
+    public function testThePrimaryIsComparedAfterNormalizing(): void
+    {
+        $extras = ['207RC0000X'];
+        $this->assertNull(UserTaxonomyService::pickAllowed(' 207r00000x ', $extras, '207R00000X'));
+        $this->assertSame('207RC0000X', UserTaxonomyService::pickAllowed(' 207r00000x ', $extras, '207RC0000X'));
+    }
+
+    /**
+     * @codeCoverageIgnore
+     * @return array<string, array{mixed, mixed, bool}>
+     */
+    public static function providerPairs(): array
+    {
+        return [
+            'same provider' => [5, 5, false],
+            'same provider as text from the form' => ['5', '5', false],
+            'database int against form text' => [5, '5', false],
+            'a different provider' => [5, 6, true],
+            'no stored provider and one chosen' => [null, 6, true],
+            'stored provider and none chosen' => [5, null, true],
+            'both unknown' => [null, null, false],
+            'junk text is not an id' => [5, 'abc', true],
+        ];
+    }
+
+    #[DataProvider('providerPairs')]
+    public function testProviderChanged(mixed $stored, mixed $new, bool $expected): void
+    {
+        $this->assertSame($expected, UserTaxonomyService::providerChanged($stored, $new));
+    }
 }
