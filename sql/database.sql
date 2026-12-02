@@ -3,7 +3,7 @@
 --
 -- Keep v_database in sync with $v_database in version.php.
 -- CI will fail if they don't match.
--- v_database: 589
+-- v_database: 590
 --
 
 --
@@ -14634,6 +14634,7 @@ CREATE TABLE `questionnaire_repository` (
     `questionnaire` longtext,
     `lform` longtext,
     `category` VARCHAR(64) DEFAULT NULL COMMENT 'Used for grouping and organizing ',
+    `record_observations` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'whether accepted answers may record observations and vitals; 0 records none',
     PRIMARY KEY (`id`),
     UNIQUE KEY `uuid` (`uuid`),
     KEY `search` (`name`,`questionnaire_id`)

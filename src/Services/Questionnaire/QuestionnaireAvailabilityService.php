@@ -372,13 +372,13 @@ class QuestionnaireAvailabilityService
      * picker and wrong here -- the screen must show every questionnaire an administrator
      * could assign anywhere.
      *
-     * @return list<array{id: int, name: string, category: string}>
+     * @return list<array{id: int, name: string, category: string, recordObservations: bool}>
      * @throws SqlQueryException if the lookup cannot run
      */
     public function listManageableQuestionnaires(): array
     {
         $rows = QueryUtils::fetchRecordsNoLog(
-            'SELECT `id`, `name`, `category` FROM `questionnaire_repository`
+            'SELECT `id`, `name`, `category`, `record_observations` FROM `questionnaire_repository`
               WHERE `active` = 1
               ORDER BY COALESCE(`category`, \'\'), `name`',
             []
@@ -394,10 +394,27 @@ class QuestionnaireAvailabilityService
                 'id' => $id,
                 'name' => self::asString($row['name'] ?? null) ?? '',
                 'category' => self::asString($row['category'] ?? null) ?? '',
+                'recordObservations' => self::asInt($row['record_observations'] ?? null) !== 0,
             ];
         }
 
         return $list;
+    }
+
+    /**
+     * Let a questionnaire's accepted answers record observations and vitals, or stop them.
+     *
+     * Read when answers are recorded, so it applies to answers accepted from now on; what was
+     * already recorded stays, and is still taken back when its questionnaire form is deleted.
+     *
+     * @throws SqlQueryException if the write cannot run
+     */
+    public function setRecordObservations(int $questionnaireId, bool $record): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE `questionnaire_repository` SET `record_observations` = ? WHERE `id` = ?',
+            [$record ? 1 : 0, $questionnaireId]
+        );
     }
 
     /**

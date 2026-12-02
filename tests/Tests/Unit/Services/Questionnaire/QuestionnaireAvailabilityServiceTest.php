@@ -1001,6 +1001,22 @@ class QuestionnaireAvailabilityServiceTest extends TestCase
     }
 
     /**
+     * A questionnaire records observations until it is turned off, and can be turned on again.
+     */
+    public function testSetRecordObservationsTurnsRecordingOffAndOn(): void
+    {
+        $id = $this->addQuestionnaire('availability records observations');
+        $recording = fn(): ?bool => array_column($this->service->listManageableQuestionnaires(), 'recordObservations', 'id')[$id] ?? null;
+        $this->assertTrue($recording(), 'a questionnaire records observations by default');
+
+        $this->service->setRecordObservations($id, false);
+        $this->assertFalse($recording());
+
+        $this->service->setRecordObservations($id, true);
+        $this->assertTrue($recording());
+    }
+
+    /**
      * Refiling a questionnaire moves it from one category rule's reach to another's.
      */
     public function testSetQuestionnaireCategoryMovesItBetweenCategoryRules(): void

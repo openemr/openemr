@@ -339,6 +339,23 @@ class QuestionnaireAvailabilityControllerTest extends TestCase
     }
 
     #[Test]
+    public function gridSaveTurnsRecordingObservationsOnAndOffForTheRowsDrawn(): void
+    {
+        // PHQ-9 (on) unticked, AUDIT-C (off) ticked, Back Pain (on) left on; 99 is not a
+        // questionnaire here and an id never drawn is ignored.
+        $outcome = $this->post([
+            'action' => 'save_grid',
+            'rendered' => [],
+            'observations_rendered' => ['50', '56', '57', '99'],
+            'observations' => ['56' => '1', '57' => '1', '99' => '1'],
+            'grid_complete' => '1',
+        ]);
+
+        $this->assertSame([[50, false], [56, true]], $this->service->observationChanges);
+        $this->assertSame(['Saved 2 change(s)'], $outcome->notices);
+    }
+
+    #[Test]
     public function gridSaveWithoutTheEndMarkerSavesNothing(): void
     {
         // What a post cut short at max_input_vars looks like: the marker after the table
@@ -347,9 +364,11 @@ class QuestionnaireAvailabilityControllerTest extends TestCase
             'action' => 'save_grid',
             'rendered' => ['50|dashboard', '50|portal', '50|encounter', '56|portal', '57|dashboard'],
             'offer' => [],
+            'observations_rendered' => ['50'],
         ]);
 
         $this->assertSame([], $this->service->assigned);
+        $this->assertSame([], $this->service->observationChanges, 'a missing Observations box must not read as unticked');
         $this->assertSame([], $this->service->activeChanges, 'missing boxes must not read as unticked');
         $this->assertSame([], $outcome->notices);
         $this->assertCount(1, $outcome->errors);

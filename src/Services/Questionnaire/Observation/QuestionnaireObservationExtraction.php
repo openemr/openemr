@@ -157,6 +157,11 @@ final readonly class QuestionnaireObservationExtraction
             }
             $status = 'entered-in-error';
         }
+        if ($status !== 'entered-in-error' && !$this->recordsObservations($row)) {
+            // Turned off in Questionnaire Availability: nothing new is recorded, and what was
+            // recorded before stays (a delete of the form still takes it back).
+            return 0;
+        }
         $answers = self::json($row['questionnaire_response'] ?? null);
         $observations = $status === 'entered-in-error'
             ? []
@@ -262,6 +267,27 @@ final readonly class QuestionnaireObservationExtraction
             'id',
             [$responseId, $pid]
         ));
+    }
+
+    /**
+     * Whether the response's questionnaire may record observations: false only when its
+     * repository questionnaire is turned off in Questionnaire Availability.
+     *
+     * @param array<array-key, mixed> $row
+     */
+    private function recordsObservations(array $row): bool
+    {
+        $foreignId = self::int($row['questionnaire_foreign_id'] ?? null);
+        if ($foreignId === null) {
+            return true;
+        }
+        $record = QueryUtils::fetchSingleValue(
+            'SELECT `record_observations` FROM `questionnaire_repository` WHERE `id` = ?',
+            'record_observations',
+            [$foreignId]
+        );
+
+        return !is_numeric($record) || (int) $record !== 0;
     }
 
     /**

@@ -306,6 +306,7 @@ class QuestionnaireAvailabilityController
                 selected: $questionnaireId === $selectedId,
                 extraRules: $ruleCounts[$questionnaireId] ?? 0,
                 cells: $cells,
+                recordObservations: $questionnaire['recordObservations'],
             );
         }
 
@@ -427,6 +428,8 @@ class QuestionnaireAvailabilityController
             }
         }
 
+        $changes += $this->saveRecordObservations($post);
+
         return new PostOutcome(notices: [
             $changes === 0 ? xl('No changes to save') : sprintf(xl('Saved %d change(s)'), $changes),
         ]);
@@ -525,6 +528,38 @@ class QuestionnaireAvailabilityController
         $this->service->setQuestionnaireCategory($id, $category);
 
         return new PostOutcome(notices: [xl('Category saved')]);
+    }
+
+    /**
+     * Saves the grid's Observations boxes that changed, for the rows the form drew.
+     *
+     * @param InputBag<string> $post
+     * @return int how many changed
+     */
+    private function saveRecordObservations(InputBag $post): int
+    {
+        $wanted = [];
+        foreach (array_keys($post->all('observations')) as $rawId) {
+            if (is_int($rawId) || preg_match('/^\d+$/', $rawId) === 1) {
+                $wanted[(int) $rawId] = true;
+            }
+        }
+        $current = array_column($this->service->listManageableQuestionnaires(), 'recordObservations', 'id');
+
+        $changes = 0;
+        foreach ($post->all('observations_rendered') as $rawId) {
+            $questionnaireId = is_string($rawId) && preg_match('/^\d+$/', $rawId) === 1 ? (int) $rawId : 0;
+            if (!isset($current[$questionnaireId])) {
+                continue;
+            }
+            $record = isset($wanted[$questionnaireId]);
+            if ($current[$questionnaireId] !== $record) {
+                $this->service->setRecordObservations($questionnaireId, $record);
+                $changes++;
+            }
+        }
+
+        return $changes;
     }
 
     /**

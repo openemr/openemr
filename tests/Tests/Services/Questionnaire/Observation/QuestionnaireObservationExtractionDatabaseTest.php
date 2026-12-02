@@ -504,6 +504,39 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
     }
 
     /**
+     * A questionnaire turned off in Questionnaire Availability records nothing new, and what it
+     * recorded before stays; turned on again, it records.
+     */
+    public function testAQuestionnaireTurnedOffRecordsNothingAndKeepsWhatItRecorded(): void
+    {
+        $repositoryId = QueryUtils::sqlInsert(
+            "INSERT INTO `questionnaire_repository` (`name`, `type`, `active`, `record_observations`) VALUES ('PHPUnit observations off', 'Questionnaire', 1, 1)"
+        );
+        try {
+            $visit = $this->encounter();
+            $responseId = $this->response('completed', $visit, ['phq9-total' => 14]);
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_response` SET `questionnaire_foreign_id` = ? WHERE `id` = ?', [$repositoryId, $responseId]);
+            $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')));
+            $off = $this->response('completed', $visit, ['phq9-total' => 5]);
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_response` SET `questionnaire_foreign_id` = ? WHERE `id` = ?', [$repositoryId, $off]);
+
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_repository` SET `record_observations` = 0 WHERE `id` = ?', [$repositoryId]);
+            $this->replaceAnswers($responseId, ['phq9-total' => 9]);
+
+            $this->assertSame(0, QueryUtils::inTransaction(fn(): int => $this->extraction->record($off, $this->pid, 'admin')));
+            $this->assertSame([], $this->observations($off), 'nothing recorded while it is off');
+            $this->assertSame(0, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')));
+            $kept = $this->observations($responseId);
+            $this->assertSame([['14', 'final', '1']], array_map(fn(array $row): array => [self::text($row['ob_value']), self::text($row['ob_status']), self::text($row['activity'])], $kept), 'what it recorded before stays as it was');
+
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_repository` SET `record_observations` = 1 WHERE `id` = ?', [$repositoryId]);
+            $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($off, $this->pid, 'admin')));
+        } finally {
+            QueryUtils::sqlStatementThrowException('DELETE FROM `questionnaire_repository` WHERE `id` = ?', [$repositoryId]);
+        }
+    }
+
+    /**
      * A US Core category (sdoh here) is served beside the survey category, with the Screening
      * Assessment profile, and a patient's own answers name the patient as performer.
      */
