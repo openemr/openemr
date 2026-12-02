@@ -35,6 +35,28 @@ final class AddressBookReferrerFields
     }
 
     /**
+     * Text of a list option value for the editor script.
+     *
+     * The column is FLOAT, so a driver may return 3, 3.0, or '3'.
+     * A whole number stays a string the script can compare with 3.
+     * Anything else is empty, the same as a missing value.
+     */
+    public static function optionValueText(mixed $value): string
+    {
+        if (is_string($value)) {
+            return trim($value);
+        }
+        if (is_int($value)) {
+            return sprintf('%d', $value);
+        }
+        if (is_float($value) && is_finite($value) && fmod($value, 1.0) === 0.0) {
+            return sprintf('%.0F', $value);
+        }
+
+        return '';
+    }
+
+    /**
      * True when the row is an external person (not a local login, not a company).
      *
      * Company types use list_options.option_value 3 (labs and vendors).
