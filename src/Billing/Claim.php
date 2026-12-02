@@ -26,6 +26,7 @@ use OpenEMR\Services\FacilityService;
 use OpenEMR\Services\PatientService;
 use OpenEMR\Services\PhoneNumberService;
 use OpenEMR\Services\UserService;
+use OpenEMR\Services\UserTaxonomyService;
 
 class Claim
 {
@@ -33,6 +34,8 @@ class Claim
     public const NOC_CODES = ['J3301']; // not otherwise classified HCPCS/CPT
     /** Mammography and breast tomosynthesis: the exams done under an FDA (MQSA) certificate. */
     public const MAMMOGRAPHY_CODES = ['77061', '77062', '77063', '77065', '77066', '77067', 'G0279'];
+    /** The Service Category (list "superbill") a site puts its CLIA-covered laboratory codes in. */
+    public const LABORATORY_CATEGORY = 'laboratory';
 
     public $procs;             // array of procedure rows from billing table
     public $diags;             // array of icd codes from billing table
@@ -795,6 +798,22 @@ class Claim
     }
 
     /**
+     * Whether the claim bills a laboratory service: a line whose code is in the Laboratory service
+     * category (Admin > Codes). The 837P wants the billing facility's CLIA number (loop 2300 REF*X4)
+     * on a claim that bills a CLIA-covered laboratory service, and the site says which codes those are.
+     */
+    public function hasLabService(): bool
+    {
+        $procs = is_array($this->procs) ? $this->procs : [];
+        foreach (array_keys($procs) as $prockey) {
+            if ($this->cptIsInCategory((int) $prockey, self::LABORATORY_CATEGORY)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Whether a service line is a screening or diagnostic mammogram or breast tomosynthesis,
      * the exams a facility needs an FDA certificate to do.
      */
@@ -1499,6 +1518,19 @@ class Claim
     }
 
     /**
+     * Whether the payer (the insurance company of the given level) has an address complete enough for the
+     * 837P payer N3/N4 segments (loops 2010BB and 2330B): a street, a city, a state and a 5 or 9 digit ZIP.
+     * A segment without data elements is invalid X12, so the generator leaves the pair out when this is false.
+     */
+    public function hasPayerAddress(int $ins = 0): bool
+    {
+        return $this->payerStreet($ins) !== ''
+            && $this->payerCity($ins) !== ''
+            && $this->payerState($ins) !== ''
+            && in_array(strlen($this->payerZip($ins)), [5, 9], true);
+    }
+
+    /**
      * @return string
      */
     public function payerID($ins = 0)
@@ -1696,6 +1728,15 @@ class Claim
      */
     private function cptIsQualityMeasure(int $prockey): bool
     {
+        return $this->cptIsInCategory($prockey, NoChargeLine::QUALITY_MEASURES_CATEGORY);
+    }
+
+    /**
+     * Whether the procedure line's code is in the given Service Category (the codes.superbill column).
+     * A code can have a row per modifier: any of them in the category counts.
+     */
+    private function cptIsInCategory(int $prockey, string $category): bool
+    {
         $procs = is_array($this->procs) ? $this->procs : [];
         $proc = $procs[$prockey] ?? null;
         if (!is_array($proc)) {
@@ -1710,7 +1751,7 @@ class Claim
         return QueryUtils::fetchRecords(
             'SELECT 1 FROM `codes` AS c JOIN `code_types` AS t ON t.`ct_id` = c.`code_type`'
             . ' WHERE t.`ct_key` = ? AND c.`code` = ? AND c.`superbill` = ? LIMIT 1',
-            [$codeType, $code, NoChargeLine::QUALITY_MEASURES_CATEGORY]
+            [$codeType, $code, $category]
         ) !== [];
     }
 
@@ -2374,11 +2415,41 @@ class Claim
     {
         $tmp = ($prockey < 0 || empty($this->procs[$prockey]['provider_id'])) ?
         $this->provider : $this->procs[$prockey]['provider'];
+        // The taxonomy the encounter was done under, when the provider has more than one.
+        $chosen = $this->encounterTaxonomy($tmp);
+        if ($chosen !== null) {
+            return $this->x12Clean($chosen);
+        }
+
         if (empty($tmp['taxonomy'])) {
             return '207Q00000X';
         }
 
         return $this->x12Clean(trim((string) $tmp['taxonomy']));
+    }
+
+    /**
+     * The taxonomy code the encounter was done under (form_encounter.provider_taxonomy), or null when none was
+     * chosen, the chosen code is not one of the provider's codes, or the user is not the encounter's provider.
+     *
+     * @param mixed $user users row of the rendering provider
+     */
+    private function encounterTaxonomy($user): ?string
+    {
+        $userId = is_array($user) ? filter_var($user['id'] ?? null, FILTER_VALIDATE_INT) : false;
+        $encounterProvider = is_array($this->encounter) ? filter_var($this->encounter['provider_id'] ?? null, FILTER_VALIDATE_INT) : false;
+        if ($userId === false || $userId !== $encounterProvider) {
+            return null;
+        }
+        $chosen = QueryUtils::fetchSingleValue(
+            'SELECT `provider_taxonomy` FROM `form_encounter` WHERE `pid` = ? AND `encounter` = ?',
+            'provider_taxonomy',
+            [$this->pid, $this->encounter_id]
+        );
+        if (!is_string($chosen) || trim($chosen) === '') {
+            return null;
+        }
+        return (new UserTaxonomyService())->resolveChoice($userId, $chosen);
     }
 
     /**
@@ -2740,5 +2811,18 @@ class Claim
     public function ordererZip()
     {
         return $this->x12Clean(trim((string) $this->orderer['zip']));
+    }
+
+    /**
+     * Whether the ordering provider has an address complete enough for the 837P's N3/N4 segments in
+     * loop 2420E: a street, a city, a state and a 5 or 9 digit ZIP. The pair is optional there, and a
+     * segment without data elements is invalid X12, so the generator leaves it out when this is false.
+     */
+    public function hasOrdererAddress(): bool
+    {
+        return $this->ordererStreet() !== ''
+            && $this->ordererCity() !== ''
+            && $this->ordererState() !== ''
+            && in_array(strlen($this->x12Zip($this->ordererZip())), [5, 9], true);
     }
 }

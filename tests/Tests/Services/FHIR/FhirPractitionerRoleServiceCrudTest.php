@@ -245,14 +245,8 @@ class FhirPractitionerRoleServiceCrudTest extends TestCase
         $this->assertNotEmpty($result->getData());
 
         // Read back rather than trusting update()'s answer: a service that accepted the write
-        // and stored nothing satisfies every assertion above.
-        //
-        // The assertion looks for the code anywhere in the serialized `code` block rather than
-        // at a fixed path. parseOpenEMRRecord() calls FHIRCodeableConcept::addCoding() with the
-        // bare stored string, and that method appends its argument as-is, so `coding` currently
-        // serializes as a list of strings instead of Coding objects. Pinning that path would
-        // bake the malformed shape into the test; searching the block proves the new code was
-        // persisted and is reported either way.
+        // and stored nothing satisfies every assertion above. The role code must come back as a
+        // NUCC Coding object at code[0].coding[0], not as a bare string.
         $readBack = $this->fhirPractitionerRoleService->getOne($fhirId);
         $this->assertTrue($readBack->isValid(), 'Read-back should succeed');
         $readRecords = $readBack->getData();
@@ -260,12 +254,16 @@ class FhirPractitionerRoleServiceCrudTest extends TestCase
         $this->assertArrayHasKey(0, $readRecords);
         $serialized = json_decode((string) json_encode($readRecords[0]), true);
         $this->assertIsArray($serialized);
-        $this->assertArrayHasKey('code', $serialized);
-        $this->assertStringContainsString(
-            '111N00000X',
-            (string) json_encode($serialized['code']),
-            'PractitionerRole role code should be updated'
-        );
+        $readCodes = $serialized['code'] ?? null;
+        $this->assertIsArray($readCodes);
+        $readConcept = $readCodes[0] ?? null;
+        $this->assertIsArray($readConcept);
+        $readCodings = $readConcept['coding'] ?? null;
+        $this->assertIsArray($readCodings);
+        $readCoding = $readCodings[0] ?? null;
+        $this->assertIsArray($readCoding, 'The role code should read back as a Coding object');
+        $this->assertSame('111N00000X', $readCoding['code'] ?? null, 'PractitionerRole role code should be updated');
+        $this->assertSame('http://nucc.org/provider-taxonomy', $readCoding['system'] ?? null);
     }
 
     #[Test]
