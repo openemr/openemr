@@ -29,7 +29,7 @@ final class InMemoryAutoPostLog implements AutoPostLog
     public array $records = [];
     /** @var list<int> the files another run holds */
     public array $heldElsewhere = [];
-    /** @var list<string> each lock taken and let go, in order, as "lock 5" and "unlock 5" */
+    /** @var list<string> each lock taken and let go, and each file taken and finished, in order: "lock 5", "take 5", "finish 5", "unlock 5" */
     public array $locking = [];
 
     /**
@@ -60,6 +60,7 @@ final class InMemoryAutoPostLog implements AutoPostLog
 
     public function take(PendingRemittance $file): bool
     {
+        $this->locking[] = 'take ' . $file->receivedId;
         if (isset($this->taken[$file->receivedId])) {
             return false;
         }
@@ -69,6 +70,7 @@ final class InMemoryAutoPostLog implements AutoPostLog
 
     public function finish(int $receivedId, AutoPostFileStatus $status): void
     {
+        $this->locking[] = 'finish ' . $receivedId;
         $this->finished[$receivedId] = $status;
     }
 

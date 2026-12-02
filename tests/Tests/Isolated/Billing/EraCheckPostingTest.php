@@ -32,11 +32,40 @@ final class EraCheckPostingTest extends TestCase
     public function aReusedSessionIsReportedOnce(): void
     {
         $run = new EraCheckPosting('9902');
-        $this->assertNull($run->takeReusedSession('EFT12345'));
+        $this->assertNull($run->takeReusedSession('EFT12345', '20261020'));
 
-        $run->reuseSession('EFT12345', 41);
-        $this->assertSame(41, $run->takeReusedSession('EFT12345'));
-        $this->assertNull($run->takeReusedSession('EFT12345'));
+        $run->reuseSession('EFT12345', '20261020', 41);
+        $this->assertNull($run->takeReusedSession('EFT12345', '20261021'), 'Another date is another check');
+        $this->assertSame(41, $run->takeReusedSession('EFT12345', '20261020'));
+        $this->assertNull($run->takeReusedSession('EFT12345', '20261020'));
+    }
+
+    #[Test]
+    public function theSameNumberOnTwoDatesKeepsASessionForEach(): void
+    {
+        $run = new EraCheckPosting('9902');
+        $this->assertSame(0, $run->sessionFor('REUSED', '20261020'));
+
+        $run->postTo('REUSED', '20261020', 41);
+        $run->postTo('REUSED', '20261021', 42);
+
+        $this->assertSame(41, $run->sessionFor('REUSED', '20261020'), 'The later check did not take over the claims of the first');
+        $this->assertSame(42, $run->sessionFor('REUSED', '20261021'));
+        $this->assertSame(0, $run->sessionFor('REUSED', '20261022'));
+        $this->assertSame([['REUSED', 41], ['REUSED', 42]], $run->sessions());
+    }
+
+    #[Test]
+    public function aCheckListedTwiceHasOneSessionAndNoneIsKeptWithoutOne(): void
+    {
+        $run = new EraCheckPosting('9902');
+        $run->postTo('EFT1', '20261020', 7);
+        $run->postTo('EFT1', '20261020', 7);
+        // WITHOUT UPDATE creates no session.
+        $run->postTo('EFT2', '20261020', 0);
+
+        $this->assertSame([['EFT1', 7]], $run->sessions());
+        $this->assertSame(0, $run->sessionFor('EFT2', '20261020'));
     }
 
     #[Test]
@@ -86,10 +115,10 @@ final class EraCheckPostingTest extends TestCase
     {
         $request = new Request(['InsId' => '9902']);
         $run = EraCheckPosting::forRequest($request);
-        $run->reuseSession('EFT1', 7);
+        $run->reuseSession('EFT1', '', 7);
 
         $this->assertSame($run, EraCheckPosting::forRequest($request));
         $this->assertNotSame($run, EraCheckPosting::forRequest(new Request(['InsId' => '9902'])));
-        $this->assertSame(7, EraCheckPosting::forRequest($request)->takeReusedSession('EFT1'));
+        $this->assertSame(7, EraCheckPosting::forRequest($request)->takeReusedSession('EFT1', ''));
     }
 }

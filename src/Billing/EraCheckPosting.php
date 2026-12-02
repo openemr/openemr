@@ -21,7 +21,10 @@ use Symfony\Component\HttpFoundation\Request;
 
 final class EraCheckPosting
 {
-    /** @var array<string, int> check number => payment session reused for it */
+    /** @var array<string, array{string, int}> by lock name (check number and date): the check number and the payment session its claims post to */
+    private array $sessions = [];
+
+    /** @var array<string, int> by lock name: the payment session reused for the check, until it is reported */
     private array $reusedSessions = [];
 
     /** @var array<string, true> claims posted from each check in this run */
@@ -168,9 +171,38 @@ final class EraCheckPosting
         return is_numeric($sessionId) ? (int) $sessionId : 0;
     }
 
-    public function reuseSession(string $checkNumber, int $sessionId): void
+    /**
+     * The payment session this run posts the check's claims to. Kept by number and date, as
+     * the lock is: the same number on another date is another check, with its own session.
+     */
+    public function postTo(string $checkNumber, string $checkDate, int $sessionId): void
     {
-        $this->reusedSessions[$checkNumber] = $sessionId;
+        if ($sessionId > 0) {
+            $this->sessions[PostingLock::forCheck($checkNumber, $checkDate)] = [$checkNumber, $sessionId];
+        }
+    }
+
+    /**
+     * The payment session set for the check with postTo(), or 0.
+     */
+    public function sessionFor(string $checkNumber, string $checkDate): int
+    {
+        return $this->sessions[PostingLock::forCheck($checkNumber, $checkDate)][1] ?? 0;
+    }
+
+    /**
+     * Every check this run has a payment session for, in the order they were set.
+     *
+     * @return list<array{string, int}> check number and payment session
+     */
+    public function sessions(): array
+    {
+        return array_values($this->sessions);
+    }
+
+    public function reuseSession(string $checkNumber, string $checkDate, int $sessionId): void
+    {
+        $this->reusedSessions[PostingLock::forCheck($checkNumber, $checkDate)] = $sessionId;
     }
 
     /**
@@ -216,10 +248,11 @@ final class EraCheckPosting
     /**
      * The session reused for this check, once: the next call returns null.
      */
-    public function takeReusedSession(string $checkNumber): ?int
+    public function takeReusedSession(string $checkNumber, string $checkDate): ?int
     {
-        $sessionId = $this->reusedSessions[$checkNumber] ?? null;
-        unset($this->reusedSessions[$checkNumber]);
+        $lock = PostingLock::forCheck($checkNumber, $checkDate);
+        $sessionId = $this->reusedSessions[$lock] ?? null;
+        unset($this->reusedSessions[$lock]);
         return $sessionId;
     }
 

@@ -53,8 +53,6 @@ $last_ptname = '';
 $last_invnumber = '';
 /** @var string $last_code */
 $last_code = '';
-/** @var array<string, int> $InsertionId last inserted ID of */
-$InsertionId = [];
 /** @var string $StringToEcho a manual buffer */
 $StringToEcho = '';
 
@@ -175,8 +173,6 @@ function getDetailLine(
  */
 function eob_process_era_callback_check(array &$out): void
 {
-    // last inserted ID of ar_session table
-    global $InsertionId;
     global $StringToEcho, $debug;
 
     if (!empty($_GET['original']) && $_GET['original'] === 'original') {
@@ -261,17 +257,20 @@ function eob_process_era_callback_check(array &$out): void
                 $thisCheck = $out['check_number' . $check_count];
                 $thisCheck = is_string($thisCheck) ? $thisCheck : '';
                 $thisCheckDate = $out['check_date' . $check_count];
+                $thisCheckDate = is_string($thisCheckDate) ? $thisCheckDate : '';
                 $eraRun = EraCheckPosting::forRequest(CurrentRequest::get());
                 // One posting of a check at a time: unattended posting takes the same lock, and
                 // so does another person posting this file. Held until the end of the request.
-                if (!$debug && !$eraRun->lockCheck($thisCheck, is_string($thisCheckDate) ? $thisCheckDate : '')) {
+                if (!$debug && !$eraRun->lockCheck($thisCheck, $thisCheckDate)) {
                     continue;
                 }
-                $existingSession = $eraRun->existingSession($thisCheck, is_string($thisCheckDate) ? $thisCheckDate : '');
+                $existingSession = $eraRun->existingSession($thisCheck, $thisCheckDate);
                 if ($existingSession > 0) {
-                    $eraRun->reuseSession($thisCheck, $existingSession);
+                    $eraRun->reuseSession($thisCheck, $thisCheckDate, $existingSession);
                 }
-                $InsertionId[$out['check_number' . $check_count]] = $existingSession > 0 ? $existingSession : SLEOB::arPostSession(
+                // Kept by number and date: the same number on another date in this file is
+                // another check, and its claims go to its own session.
+                $checkSession = $existingSession > 0 ? $existingSession : SLEOB::arPostSession(
                     payer_id: $_REQUEST['InsId'],
                     check_number: $out['check_number' . $check_count],
                     check_date: $out['check_date' . $check_count],
@@ -280,6 +279,7 @@ function eob_process_era_callback_check(array &$out): void
                     deposit_date: $deposit_date,
                     debug: $debug
                 );
+                $eraRun->postTo($thisCheck, $thisCheckDate, is_numeric($checkSession) ? (int) $checkSession : 0);
             }
         }
     }
@@ -295,8 +295,6 @@ function eob_process_era_callback_check(array &$out): void
 function eob_process_era_callback(array &$out): void
 {
     global $encount, $debug;
-    // last inserted ID of ar_session table
-    global $InsertionId;
 
     $checkNumber = is_string($out['check_number'] ?? null) ? $out['check_number'] : '';
     $checkDate = is_string($out['check_date'] ?? null) ? $out['check_date'] : '';
@@ -330,7 +328,7 @@ function eob_process_era_callback(array &$out): void
             }
             return;
         }
-        $reusedSession = $eraRun->takeReusedSession($checkNumber);
+        $reusedSession = $eraRun->takeReusedSession($checkNumber, $checkDate);
         if ($reusedSession !== null) {
             echo getMessageLine(
                 'var(--white)',
@@ -354,10 +352,9 @@ function eob_process_era_callback(array &$out): void
             payDate: ClaimPosting::parseDate($query->getString('paydate')),
             addUnmatchedCodes: OEGlobalsBag::getInstance()->getBoolean('add_unmatched_code_from_ins_co_era_to_billing'),
         );
-        $sessionId = $InsertionId[$out['check_number']] ?? 0;
         $result = $claimPosting->post(
             ClaimPayment::fromParsedEra($out),
-            is_numeric($sessionId) ? (int) $sessionId : 0
+            $eraRun->sessionFor($checkNumber, $checkDate)
         );
         $firstOfClaim = true;
         foreach ($result->lines as $line) {
@@ -514,8 +511,6 @@ if (!empty($_GET['original']) && $_GET['original'] === 'original') {
      </tr>
 
     <?php
-    global $InsertionId;
-
     try {
         $alertmsg = (
             ParseERA::parseERAForCheck($eraFilePath)
@@ -527,20 +522,18 @@ if (!empty($_GET['original']) && $_GET['original'] === 'original') {
     if (!$debug) {
           $StringIssue = xl("Total Distribution for following check number is not full") . ': ';
           $StringPrint = 'No';
-        if (is_countable($InsertionId)) {
-            foreach ($InsertionId as $key => $value) {
-                $row = QueryUtils::querySingleRow("select pay_total from ar_session where session_id=?", [$value]);
-                $pay_total = $row['pay_total'];
-                $row = QueryUtils::querySingleRow(
-                    "select sum(pay_amount) sum_pay_amount from ar_activity where deleted IS NULL AND session_id = ?",
-                    [$value]
-                );
-                $pay_amount = $row['sum_pay_amount'];
+        foreach (EraCheckPosting::forRequest(CurrentRequest::get())->sessions() as [$key, $value]) {
+            $row = QueryUtils::querySingleRow("select pay_total from ar_session where session_id=?", [$value]);
+            $pay_total = $row['pay_total'];
+            $row = QueryUtils::querySingleRow(
+                "select sum(pay_amount) sum_pay_amount from ar_activity where deleted IS NULL AND session_id = ?",
+                [$value]
+            );
+            $pay_amount = $row['sum_pay_amount'];
 
-                if (($pay_total - $pay_amount) <> 0) {
-                    $StringIssue .= $key . ' ';
-                    $StringPrint = 'Yes';
-                }
+            if (($pay_total - $pay_amount) <> 0) {
+                $StringIssue .= $key . ' ';
+                $StringPrint = 'Yes';
             }
         }
 

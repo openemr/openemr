@@ -203,8 +203,16 @@ class EraAutoPosterTest extends TestCase
 
         $this->autoPoster($log, $this->poster(failOn: 'BOOM'))->run();
 
-        // Let go of whether the file was posted, an error stopped it, or it was not this run's to take.
-        $this->assertSame(['lock 5', 'unlock 5', 'lock 6', 'unlock 6', 'lock 7', 'unlock 7'], $log->locking);
+        // Taken and finished inside the lock, and let go of whether the file was posted, an error
+        // stopped it, or it was not this run's to take.
+        $this->assertSame(
+            [
+                'lock 5', 'take 5', 'finish 5', 'unlock 5',
+                'lock 6', 'take 6', 'finish 6', 'unlock 6',
+                'lock 7', 'take 7', 'unlock 7',
+            ],
+            $log->locking
+        );
         $this->assertSame([5 => AutoPostFileStatus::Interrupted, 6 => AutoPostFileStatus::Done], $log->finished);
     }
 
