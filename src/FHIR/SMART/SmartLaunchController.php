@@ -48,8 +48,14 @@ class SmartLaunchController
     const CLIENT_APP_REQUIRED_LAUNCH_SCOPE = 'launch';
     const CLIENT_APP_STANDALONE_LAUNCH_SCOPE = 'launch/patient';
 
-    public function __construct(private readonly ?EventDispatcherInterface $dispatcher = null)
-    {
+    /**
+     * @param ?QuestionnaireAvailabilityService $availability decides whether a questionnaire may
+     *     be launched into a SMART app; built with the default collaborators when not given
+     */
+    public function __construct(
+        private readonly ?EventDispatcherInterface $dispatcher = null,
+        private ?QuestionnaireAvailabilityService $availability = null,
+    ) {
     }
 
     public function registerContextEvents()
@@ -263,7 +269,7 @@ class SmartLaunchController
             facility: $this->getPositiveInteger($facility),
             clientId: is_string($clientId) && $clientId !== '' ? $clientId : null,
         );
-        if (!(new QuestionnaireAvailabilityService(SessionWrapperFactory::getInstance(), EventAuditLogger::getInstance(), ServiceContainer::getLogger()))->isAvailable($questionnaireId, $smartContext)) {
+        if (!$this->availability()->isAvailable($questionnaireId, $smartContext)) {
             throw new AccessDeniedException(
                 "patients",
                 "med",
@@ -416,5 +422,10 @@ class SmartLaunchController
         $intent ??= SMARTLaunchToken::INTENT_PATIENT_DEMOGRAPHICS_DIALOG;
         $token->setIntent($intent);
         return $token;
+    }
+
+    private function availability(): QuestionnaireAvailabilityService
+    {
+        return $this->availability ??= new QuestionnaireAvailabilityService(SessionWrapperFactory::getInstance(), EventAuditLogger::getInstance(), ServiceContainer::getLogger());
     }
 }

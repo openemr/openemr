@@ -39,6 +39,7 @@ use OpenEMR\Services\Questionnaire\AssignmentRecord;
 use OpenEMR\Services\Questionnaire\AvailabilityContext;
 use OpenEMR\Services\Questionnaire\QuestionnaireAvailabilityService;
 use OpenEMR\Services\Questionnaire\QuestionnaireSurface;
+use OpenEMR\Services\QuestionnaireService;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use ReflectionMethod;
@@ -1042,6 +1043,29 @@ class QuestionnaireAvailabilityServiceTest extends TestCase
         );
 
         (new QuestionnaireAvailabilityService($sessions, $audit, new NullLogger()))->setRecordObservations($id, false);
+    }
+
+    /**
+     * QuestionnaireService assigns a newly imported questionnaire to the dashboard through
+     * the availability service it was given, and only on the insert: saving the same
+     * questionnaire again updates the row without assigning it a second time.
+     */
+    public function testQuestionnaireServiceAssignsANewQuestionnaireThroughTheInjectedService(): void
+    {
+        $availability = $this->createMock(QuestionnaireAvailabilityService::class);
+        $availability->expects($this->once())->method('assignDefault')
+            ->with($this->greaterThan(0), QuestionnaireSurface::Dashboard);
+        $service = new QuestionnaireService(null, $availability);
+        $questionnaire = [
+            'resourceType' => 'Questionnaire',
+            'status' => 'active',
+            'title' => 'availability injected default',
+            'item' => [['linkId' => '1', 'text' => 'How are you?', 'type' => 'string']],
+        ];
+
+        $id = $service->saveQuestionnaireResource($questionnaire, category: self::CATEGORY);
+        $this->assertGreaterThan(0, $id);
+        $this->assertSame($id, $service->saveQuestionnaireResource($questionnaire, category: self::CATEGORY));
     }
 
     /**
