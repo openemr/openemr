@@ -46,7 +46,8 @@ class BillingReport
      * that started on or before the day (a blank start counts) and have not
      * ended before it (a blank or 0000-00-00 end counts), the latest start
      * wins, then the higher id. The date of service counts as its day, and a
-     * company is read as a whole number, spaces and leading zeros ignored.
+     * company is read as a whole number, surrounding whitespace and leading
+     * zeros ignored.
      *
      * @param string $companyId insurance_companies.id as sent by the search form
      * @return string Condition for a WHERE clause of a query on form_encounter
@@ -59,7 +60,11 @@ class BillingReport
             return '1 = 0';
         }
 
-        return "(SELECT TRIM(LEADING '0' FROM TRIM(primary_insurance.provider)) FROM insurance_data AS primary_insurance " .
+        // The company as the rule reads it: surrounding whitespace (TRIM() alone
+        // takes spaces only), then leading zeros, removed.
+        $storedCompany = "TRIM(LEADING '0' FROM REGEXP_REPLACE(primary_insurance.provider, '^[[:space:]]+|[[:space:]]+$', ''))";
+
+        return "(SELECT " . $storedCompany . " FROM insurance_data AS primary_insurance " .
             "WHERE primary_insurance.pid = form_encounter.pid AND primary_insurance.type = 'primary' " .
             "AND (primary_insurance.date IS NULL OR primary_insurance.date <= DATE(form_encounter.date)) " .
             "AND (primary_insurance.date_end IS NULL OR primary_insurance.date_end = '0000-00-00' " .

@@ -181,19 +181,26 @@ class BillingReportPrimaryInsuranceTest extends TestCase
     }
 
     #[Test]
-    public function aCompanyStoredWithSpacesOrLeadingZerosIsStillThatCompany(): void
+    public function aCompanyStoredWithWhitespaceOrLeadingZerosIsStillThatCompany(): void
     {
         QueryUtils::sqlInsert(
-            "INSERT INTO insurance_data (pid, type, provider, date) VALUES (?, 'primary', ?, '2026-01-01')",
+            "INSERT INTO insurance_data (pid, type, provider, date, date_end) " .
+            "VALUES (?, 'primary', ?, '2026-01-01', '2026-05-31')",
             [$this->pid, ' 0' . $this->firstCompany . ' ']
         );
-        $encounter = $this->addEncounterWithCharge('2026-03-15 09:00:00');
+        QueryUtils::sqlInsert(
+            "INSERT INTO insurance_data (pid, type, provider, date) VALUES (?, 'primary', ?, '2026-06-01')",
+            [$this->pid, "\t00" . $this->firstCompany . "\r\n"]
+        );
+        $withSpaces = $this->addEncounterWithCharge('2026-03-15 09:00:00');
+        $withTabs = $this->addEncounterWithCharge('2026-06-15 09:00:00');
 
-        $this->assertSame([$encounter], $this->search($this->primaryInsurance($this->firstCompany)));
+        $this->assertSame([$withSpaces, $withTabs], $this->search($this->primaryInsurance($this->firstCompany)));
         $this->assertSame(
-            [$encounter],
+            [$withSpaces, $withTabs],
             $this->search(BillingReport::PRIMARY_INSURANCE_KEY . '|=|00' . $this->firstCompany)
         );
+        $this->assertSame([], $this->search($this->primaryInsurance($this->secondCompany)));
     }
 
     #[Test]
