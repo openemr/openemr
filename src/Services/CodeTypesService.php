@@ -591,7 +591,9 @@ class CodeTypesService
             if (!is_array($config) || !self::isFlagSet($config['active'] ?? null)) {
                 continue;
             }
-            $key = (string) $key;
+            if (!is_string($key)) {
+                continue;
+            }
             $flags[$key] = [
                 'label' => is_string($config['label'] ?? null) ? $config['label'] : $key,
                 'drug' => self::isFlagSet($config['drug'] ?? null),
