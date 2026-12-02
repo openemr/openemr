@@ -38,6 +38,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
+use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 
 /**
@@ -404,8 +405,9 @@ class QuestionnaireAvailabilityService
     /**
      * Let a questionnaire's accepted answers record observations and vitals, or stop them.
      *
-     * Read when answers are recorded, so it applies to answers accepted from now on; what was
-     * already recorded stays, and is still taken back when its questionnaire form is deleted.
+     * Read when answers are recorded, so it applies to answers accepted from now on. While it
+     * is off, what a response recorded before stays until that response is saved again, which
+     * takes it back. Who changed it goes to the audit log.
      *
      * @throws SqlQueryException if the write cannot run
      */
@@ -414,6 +416,14 @@ class QuestionnaireAvailabilityService
         QueryUtils::sqlStatementThrowException(
             'UPDATE `questionnaire_repository` SET `record_observations` = ? WHERE `id` = ?',
             [$record ? 1 : 0, $questionnaireId]
+        );
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        EventAuditLogger::getInstance()->newEvent(
+            'questionnaire-observations',
+            self::asString($session->get('authUser')) ?? '',
+            self::asString($session->get('authProvider')) ?? '',
+            1,
+            ($record ? 'Turned on' : 'Turned off') . ' recording observations from questionnaire ' . $questionnaireId
         );
     }
 

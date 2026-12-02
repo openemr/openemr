@@ -135,7 +135,7 @@ final readonly class QuestionnaireObservationExtraction
         // lock is the only one recording needs; the writer reads the response's rows unlocked.
         $row = QueryUtils::querySingleRow(
             'SELECT `id`, `response_id`, `encounter`, `status`, `questionnaire`, `questionnaire_response`,'
-            . ' `questionnaire_foreign_id`, `questionnaire_name`, `create_time`, `creator_user_id`'
+            . ' `questionnaire_foreign_id`, `questionnaire_id`, `questionnaire_name`, `create_time`, `creator_user_id`'
             . ' FROM `questionnaire_response` WHERE `id` = ? AND `patient_id` = ? FOR UPDATE',
             [$responseId, $pid]
         );
@@ -158,9 +158,13 @@ final readonly class QuestionnaireObservationExtraction
             $status = 'entered-in-error';
         }
         if ($status !== 'entered-in-error' && !$this->recordsObservations($row)) {
-            // Turned off in Questionnaire Availability: nothing new is recorded, and what was
-            // recorded before stays (a delete of the form still takes it back).
-            return 0;
+            // Turned off in Questionnaire Availability. A response that recorded before takes it
+            // back, as a reopened one does, so the chart never keeps values its answers no longer
+            // have; one that recorded nothing records nothing.
+            if (!$this->recordedAnything($responseId, $pid)) {
+                return 0;
+            }
+            $status = 'entered-in-error';
         }
         $answers = self::json($row['questionnaire_response'] ?? null);
         $observations = $status === 'entered-in-error'
@@ -271,21 +275,32 @@ final readonly class QuestionnaireObservationExtraction
 
     /**
      * Whether the response's questionnaire may record observations: false only when its
-     * repository questionnaire is turned off in Questionnaire Availability.
+     * repository questionnaire is turned off in Questionnaire Availability. The questionnaire is
+     * the one the response is linked to, or else the one with the response's questionnaire id;
+     * a response whose questionnaire is in neither way in the repository records. An inactive
+     * questionnaire keeps the setting it had when it was made inactive.
      *
      * @param array<array-key, mixed> $row
      */
     private function recordsObservations(array $row): bool
     {
         $foreignId = self::int($row['questionnaire_foreign_id'] ?? null);
-        if ($foreignId === null) {
+        $questionnaireId = self::text($row['questionnaire_id'] ?? null);
+        if ($foreignId !== null) {
+            $record = QueryUtils::fetchSingleValue(
+                'SELECT `record_observations` FROM `questionnaire_repository` WHERE `id` = ?',
+                'record_observations',
+                [$foreignId]
+            );
+        } elseif ($questionnaireId !== '') {
+            $record = QueryUtils::fetchSingleValue(
+                'SELECT `record_observations` FROM `questionnaire_repository` WHERE `questionnaire_id` = ? ORDER BY `id` LIMIT 1',
+                'record_observations',
+                [$questionnaireId]
+            );
+        } else {
             return true;
         }
-        $record = QueryUtils::fetchSingleValue(
-            'SELECT `record_observations` FROM `questionnaire_repository` WHERE `id` = ?',
-            'record_observations',
-            [$foreignId]
-        );
 
         return !is_numeric($record) || (int) $record !== 0;
     }

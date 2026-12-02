@@ -504,13 +504,14 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
     }
 
     /**
-     * A questionnaire turned off in Questionnaire Availability records nothing new, and what it
-     * recorded before stays; turned on again, it records.
+     * A questionnaire turned off in Questionnaire Availability records nothing new, and a response
+     * that recorded before takes it back when saved again, so no stale value stays final; turned
+     * on again, it records. A response not linked by id is matched by its questionnaire id.
      */
-    public function testAQuestionnaireTurnedOffRecordsNothingAndKeepsWhatItRecorded(): void
+    public function testAQuestionnaireTurnedOffRecordsNothingAndTakesBackWhatItRecordedWhenSavedAgain(): void
     {
         $repositoryId = QueryUtils::sqlInsert(
-            "INSERT INTO `questionnaire_repository` (`name`, `type`, `active`, `record_observations`) VALUES ('PHPUnit observations off', 'Questionnaire', 1, 1)"
+            "INSERT INTO `questionnaire_repository` (`name`, `questionnaire_id`, `type`, `active`, `record_observations`) VALUES ('PHPUnit observations off', 'phpunit-observations-off', 'Questionnaire', 1, 1)"
         );
         try {
             $visit = $this->encounter();
@@ -518,7 +519,7 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
             QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_response` SET `questionnaire_foreign_id` = ? WHERE `id` = ?', [$repositoryId, $responseId]);
             $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')));
             $off = $this->response('completed', $visit, ['phq9-total' => 5]);
-            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_response` SET `questionnaire_foreign_id` = ? WHERE `id` = ?', [$repositoryId, $off]);
+            QueryUtils::sqlStatementThrowException("UPDATE `questionnaire_response` SET `questionnaire_id` = 'phpunit-observations-off' WHERE `id` = ?", [$off]);
 
             QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_repository` SET `record_observations` = 0 WHERE `id` = ?', [$repositoryId]);
             $this->replaceAnswers($responseId, ['phq9-total' => 9]);
@@ -526,8 +527,8 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
             $this->assertSame(0, QueryUtils::inTransaction(fn(): int => $this->extraction->record($off, $this->pid, 'admin')));
             $this->assertSame([], $this->observations($off), 'nothing recorded while it is off');
             $this->assertSame(0, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')));
-            $kept = $this->observations($responseId);
-            $this->assertSame([['14', 'final', '1']], array_map(fn(array $row): array => [self::text($row['ob_value']), self::text($row['ob_status']), self::text($row['activity'])], $kept), 'what it recorded before stays as it was');
+            $taken = $this->observations($responseId);
+            $this->assertSame([['14', 'entered-in-error', '0']], array_map(fn(array $row): array => [self::text($row['ob_value']), self::text($row['ob_status']), self::text($row['activity'])], $taken), 'saved again while off, what it recorded is taken back');
 
             QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_repository` SET `record_observations` = 1 WHERE `id` = ?', [$repositoryId]);
             $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($off, $this->pid, 'admin')));
