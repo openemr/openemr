@@ -2329,7 +2329,10 @@ if ($refType?->isContactLens()) {
 
             $pid = EyeFormData::integer(CurrentRequest::get()->request->get('pid', CurrentRequest::get()->query->get('pid')) ?? $pid);
             $encounter = EyeFormData::integer(CurrentRequest::get()->request->get('encounter', CurrentRequest::get()->query->get('encounter')) ?? $encounter);
-            $categoryId = 37; // Glasses Rx - Eye
+            $rxCategory = QueryUtils::querySingleRow(
+                "SELECT id FROM categories WHERE name = 'Glasses Rx - Eye' LIMIT 1"
+            );
+            $categoryId = (int) ($rxCategory['id'] ?? 37);
             $ptName = trim(EyeFormData::text($pat_data['fname'] ?? '') . '_' . EyeFormData::text($pat_data['lname'] ?? ''));
             $ptName = (string) preg_replace('/[^A-Za-z0-9_-]+/', '_', $ptName);
             $ptName = trim($ptName, '_');
