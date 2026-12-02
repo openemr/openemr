@@ -24,8 +24,12 @@ a private review brief that walks the evidence and ends in a defensible verdict.
 Before reading code, pull the PR head as a local branch so diffs are cheap:
 
 ```bash
-git fetch upstream pull/<N>/head:pr-<N>
+git fetch upstream +pull/<N>/head:pr-<N>
 ```
+
+The `+` lets a later re-fetch (for a delta review after the author rebases or
+force-pushes) update the existing `pr-<N>` branch instead of failing as
+non-fast-forward.
 
 (`origin` on the primary repo's remotes is the maintainer's fork, not upstream. Use the
 remote that points at `openemr/openemr`.)
@@ -334,8 +338,8 @@ conflicts, or an open maintainer ask before the deep review.
 **How.**
 
 ```bash
-git fetch upstream pull/<N>/head:pr-<N>
-openemr-cmd worktree add pr-<N> --start --env easy   # no -b: the branch exists
+git fetch upstream +pull/<N>/head:pr-<N> &&
+  openemr-cmd worktree add pr-<N> --start --env easy   # no -b: the branch exists
 openemr-cmd worktree exec pr-<N> at                  # or ut / st / jut, filtered to the PR's tests
 ```
 
@@ -405,11 +409,15 @@ Not every green rollup is cleanly green. Call out explicitly:
     shepherd doesn't trigger any of these itself.
   - A single FAILURE lane clearly outside the PR's changed-file surface (e.g., an e2e
     lane on an unrelated feature), or a lane known-flaky on master, may be a flake.
-    Confirm it one of two ways: the same test fails the same way on a recent master
-    run (or another unrelated PR), or a rerun clears it. Either way, record "flake,
-    confirmed on master run <id>" or "flake, cleared on rerun" in the brief and don't
-    hold. Failure is scope-related (test file overlaps or is transitively reached), or
-    a rerun stays red with no matching master failure → real FAIL.
+    Confirm it one of two ways: the same test fails the same way elsewhere (a recent
+    master run, or an unrelated PR's run), or a rerun clears it. Record which —
+    "flake, same failure on master run <id>", "flake, same failure on #<M> run <id>",
+    or "flake, cleared on rerun" — and don't hold. A flake confirmed elsewhere still
+    leaves its lane red, so `All Checks Passed` stays red too: merge then needs that
+    lane rerun green or an admin merge override, the maintainer's call (the same paths
+    as the aggregator case above). Failure is scope-related (test file overlaps or is
+    transitively reached), or a rerun stays red with no matching failure elsewhere →
+    real FAIL.
 
 A common masking pattern: "All Checks Passed" job shows FAILURE because it depends on a
 preceding CANCELLED or FAILURE. The underlying lane is what matters; the aggregator is
