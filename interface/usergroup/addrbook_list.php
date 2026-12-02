@@ -123,9 +123,9 @@ $res = sqlStatement($query, $sqlBindArray);
     <div class="nav navbar-fixed-top body_title">
         <div class="col-md-12">
             <h3><?php echo xlt('Address Book'); ?></h3>
-            <p class="text-muted mb-1"><?php echo AddressBookReferrerFields::npiRequired()
+            <?php echo '<p class="text-muted mb-1">' . (AddressBookReferrerFields::npiRequired()
                 ? xlt('Person entries used as referring providers need an NPI and mailing address. Open the row and use Lookup to fill them from NPPES.')
-                : xlt('Person entries used as referring providers need a mailing address.'); ?></p>
+                : xlt('Person entries used as referring providers need a mailing address.')) . '</p>'; ?>
 
         <form class='navbar-form' method='post' action='addrbook_list.php' onsubmit='return top.restoreSession()'>
             <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
@@ -155,9 +155,9 @@ $res = sqlStatement($query, $sqlBindArray);
                     </div>
                     <div class="col-sm-2">
                     <?php
-                    echo '<label>' . xlt('Type') . ": " . '</label>';
-                    // Generates a select list named form_abook_type:
-                    echo generate_select_list("form_abook_type", "abook_type", $form_abook_type, '', 'All');
+                    // Generates a select list named form_abook_type.
+                    echo '<label>' . xlt('Type') . ": " . '</label>'
+                        . generate_select_list("form_abook_type", "abook_type", $form_abook_type, '', 'All');
                     ?>
                     </div>
                     </div>
