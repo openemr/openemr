@@ -130,9 +130,9 @@ input.list-group-item {
 }
 
 /* The stock menu logo is a black SVG loaded as an <img>, so invert it to show
- * on the dark bar. Matched by its /public path: a site logo is served from
- * /sites/<site>/images/... and is left as is. */
-.navbar-brand img[src*="/public/images/logos/core/menu/primary/logo.svg"] {
+ * on the dark bar. main.php adds the class only to the stock logo, so a site
+ * or module logo is left as is. */
+.navbar-brand img.oe-stock-menu-logo {
   filter: invert(1);
 }
 
