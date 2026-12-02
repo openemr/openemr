@@ -69,6 +69,18 @@ final class EraCheckPostingTest extends TestCase
     }
 
     #[Test]
+    public function aCheckIsChosenByNumberAndDate(): void
+    {
+        $name = EraCheckPosting::selectionName('EFT 12.345', '20261020');
+
+        $this->assertMatchesRegularExpression('/^chk[0-9a-f]{40}$/', $name, 'Nothing PHP would rewrite in a request name');
+        $this->assertSame($name, EraCheckPosting::selectionName('EFT 12.345', '20261020'));
+        $this->assertNotSame($name, EraCheckPosting::selectionName('EFT 12.345', '20261021'), 'Another date is another check');
+        $this->assertNotSame($name, EraCheckPosting::selectionName('EFT_12.345', '20261020'), 'A space is not an underscore');
+        $this->assertSame($name, EraCheckPosting::selectionName('eft 12.345 ', '20261020'), 'As the lock: case and trailing spaces apart');
+    }
+
+    #[Test]
     public function aPendedLineStaysPendingUntilALaterClaimPaymentAnswersIt(): void
     {
         $run = new EraCheckPosting('9902');

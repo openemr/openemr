@@ -131,6 +131,17 @@ final class EraCheckPosting
     }
 
     /**
+     * The name of the posting window's tick box for a check, and of the request value that
+     * says the check was chosen. It goes by number and date, as the lock does, so that the same
+     * number on another date is chosen on its own; and it holds only letters and digits, since
+     * PHP rewrites a request name that has a space or a dot in it.
+     */
+    public static function selectionName(string $checkNumber, string $checkDate): string
+    {
+        return 'chk' . sha1(PostingLock::forCheck($checkNumber, $checkDate));
+    }
+
+    /**
      * The one instance for this request, shared by the check and claim callbacks.
      */
     public static function forRequest(Request $request): self
