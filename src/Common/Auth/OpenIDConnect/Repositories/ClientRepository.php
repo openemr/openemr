@@ -6,7 +6,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2020 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -292,8 +294,9 @@ class ClientRepository implements ClientRepositoryInterface
         // so we will refer to it that way.
         $client->setLaunchUri($client_record['initiate_login_uri']);
         $client->setIsEnabled($client_record['is_enabled'] == "1");
-        $client->setJwks($client_record['jwks']);
-        $client->setJwksUri($client_record['jwks_uri']);
+        // Both columns are NULL for a client that registered no key set.
+        $client->setJwks(is_string($client_record['jwks']) ? $client_record['jwks'] : null);
+        $client->setJwksUri(is_string($client_record['jwks_uri']) ? $client_record['jwks_uri'] : null);
         $client->setLogoutRedirectUris($client_record['logout_redirect_uris']);
         $client->setContacts($client_record['contacts']);
         $client->setRegistrationDate($client_record['register_date']);
@@ -354,6 +357,54 @@ class ClientRepository implements ClientRepositoryInterface
             [$uuid === null ? null : UuidRegistry::uuidToBytes($uuid), $client->getIdentifier()]
         );
         $client->setAddressBookUuid($uuid);
+    }
+
+    /**
+     * Replaces a client's scopes, provided the stored list still equals $previous. With
+     * $revokeTokens, every unrevoked access and refresh token the client holds is revoked in the
+     * same transaction, so a removed scope can't outlive the edit through a refresh. Users then
+     * authorize the client again.
+     *
+     * The stored list is read under a row lock, so two edits of one client can't both start from
+     * the same list and lose one of their changes.
+     *
+     * @param list<string> $previous the scopes the edit started from
+     * @param list<string> $scopes
+     * @return bool false, with nothing saved, when the stored scopes no longer equal $previous
+     */
+    public function saveScopes(ClientEntity $client, array $previous, array $scopes, bool $revokeTokens): bool
+    {
+        $clientId = $client->getIdentifier();
+        $saved = QueryUtils::inTransaction(static function () use ($clientId, $previous, $scopes, $revokeTokens): bool {
+            $stored = QueryUtils::fetchSingleValue(
+                'SELECT scope FROM oauth_clients WHERE client_id = ? FOR UPDATE',
+                'scope',
+                [$clientId]
+            );
+            // A client registered without scopes stores NULL, which matches an empty list.
+            if ((is_string($stored) ? $stored : '') !== implode(' ', $previous)) {
+                return false;
+            }
+            QueryUtils::sqlStatementThrowException(
+                'UPDATE oauth_clients SET scope = ? WHERE client_id = ?',
+                [implode(' ', $scopes), $clientId]
+            );
+            if ($revokeTokens) {
+                QueryUtils::sqlStatementThrowException(
+                    'UPDATE api_token SET revoked = 1 WHERE client_id = ? AND revoked = 0',
+                    [$clientId]
+                );
+                QueryUtils::sqlStatementThrowException(
+                    'UPDATE api_refresh_token SET revoked = 1 WHERE client_id = ? AND revoked = 0',
+                    [$clientId]
+                );
+            }
+            return true;
+        });
+        if ($saved) {
+            $client->setScopes($scopes);
+        }
+        return $saved;
     }
 
     public function remove(ClientEntity $clientEntity, bool $noLog = false)
