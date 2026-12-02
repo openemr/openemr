@@ -393,6 +393,18 @@ if (isset($_POST['new_login_session_management'])) {
 
         if ($pendingMfaLogin instanceof PendingMfaLogin) {
             $pendingMfaLogin->complete($session);
+            // The first factor passed up to TIMEOUT_SECONDS ago. Refuse an account
+            // disabled, or a password changed, since then.
+            if (!AuthUtils::authCheckSession()) {
+                EventAuditLogger::getInstance()->logAuthFailure(
+                    AuthEvent::mfa(),
+                    $mfaUser->username,
+                    $mfaUser->authGroup,
+                    'account disabled or password changed while the challenge was open'
+                );
+                authCloseSession();
+                authLoginScreen();
+            }
         }
     }
     ///////////////////////////////////////////////////////////////////////
