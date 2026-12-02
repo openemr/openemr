@@ -150,10 +150,13 @@ body {
   padding: 9px 0 0;
 }
 
+// Tab borders match the full layout: square corners, primary-colored sides
+// and a 4px primary top on the selected tab.
 .tabSpan {
-  border: 1px solid var(--black);
   border-bottom: 0;
-  border-radius: 6px 6px 0 0;
+  border-left: 1px solid var(--primary);
+  border-right: 1px solid var(--primary);
+  border-top: 4px solid var(--primary);
   cursor: pointer;
   flex: 0 1 auto;
   font-size: small; // same size as the compact menu bar
@@ -172,23 +175,21 @@ body {
 }
 
 .tabNotchosen {
-  border-bottom: 1px solid var(--black);
-  display: block;
-}
-
-.tabsNoHover {
-  background: transparent !important;
-  border-bottom: 1px solid var(--black);
+  border-bottom: 1px solid var(--primary);
   border-left: 0;
   border-right: 0;
   border-top: 4px solid transparent;
   display: block;
+  opacity: 80%;
 }
 
-// The selected tab's top border is 1px against the unselected tabs' 4px.
-// Pad it by the 3px difference so every tab label sits at the same height.
-.tabSpan:not(.tabsNoHover) {
-  padding-top: calc(0.1125rem + 3px);
+.tabsNoHover {
+  background: transparent !important;
+  border-bottom: 1px solid var(--primary);
+  border-left: 0;
+  border-right: 0;
+  border-top: 4px solid transparent;
+  display: block;
 }
 
 .patientCurrentEncounter {
