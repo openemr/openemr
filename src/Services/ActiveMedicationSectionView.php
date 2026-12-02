@@ -39,6 +39,7 @@ final readonly class ActiveMedicationSectionView
         callable $translate,
         callable $formatDate,
         string $tableClass,
+        string $note = '',
     ): string {
         $prepared = [];
         foreach ($rows as $row) {
@@ -63,6 +64,7 @@ final readonly class ActiveMedicationSectionView
                 'rows' => $prepared,
                 'columnLabels' => $labels,
                 'tableClass' => $tableClass,
+                'note' => $note,
             ]
         );
     }

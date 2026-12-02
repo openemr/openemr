@@ -1202,6 +1202,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         'btnLabel' => 'Edit',
                         'btnLink' => "return load_location('" . OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_file/summary/stats_full.php?active=all&category=medication')",
                         'printPid' => $carePlanCardPid,
+                        'prescriptionsHidden' => !$includePrescriptions,
                     ];
                     echo "<div class=\"$col\">";
                     echo $t->render('patient/card/medication.html.twig', $viewArgs);

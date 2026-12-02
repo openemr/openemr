@@ -424,9 +424,8 @@ function getContent()
                             echo "<tr><td class='font-weight-bold'>" . xlt('Paid') . "</td><td class='text'>" . text(oeFormatMoney(abs($copays))) . "</td></tr>";
                             echo "<tr><td class='font-weight-bold'>" . xlt('Total') . "</td><td class='text'>" . text(oeFormatMoney($total)) . "</td></tr>";
                             echo "</table></div>";
-                            echo "<pre>";
+                            echo "<pre></pre>";
                             //print_r($billings);
-                            echo "</pre>";
                         } else {
                             printPatientBilling($pid);
                         }
@@ -434,8 +433,6 @@ function getContent()
                         echo "</div>\n"; // end of billing DIV
                     } elseif ($val == "medications") {
                         if (AclMain::aclCheckCore('patients', 'med')) {
-                            echo "<hr />\n<div class='text medications'>\n";
-                            echo "<h4>" . text(xl('Medications')) . ":</h4>\n";
                             $medListService = new ActiveMedicationListService();
                             $includePrescriptions = !OEGlobalsBag::getInstance()->getBoolean('disable_prescriptions')
                                 && AclMain::aclCheckCore('patients', 'rx');
@@ -446,21 +443,25 @@ function getContent()
                                 static fn (string $raw) => oeFormatShortDate($raw)
                             );
                             $medSection = new ActiveMedicationSectionView(ServiceContainer::getTwig());
-                            echo $medSection->render(
-                                'Active',
-                                $activeMeds,
-                                xl(...),
-                                $medDate,
-                                'table table-sm'
-                            );
-                            echo $medSection->render(
-                                'Inactive',
-                                $inactiveMeds,
-                                xl(...),
-                                $medDate,
-                                'table table-sm'
-                            );
-                            echo "</div>\n";
+                            $hiddenNote = $includePrescriptions ? '' : xl('(prescriptions not shown)');
+                            echo "<hr />\n<div class='text medications'>\n"
+                                . "<h4>" . text(xl('Medications')) . ":</h4>\n"
+                                . $medSection->render(
+                                    'Active',
+                                    $activeMeds,
+                                    xl(...),
+                                    $medDate,
+                                    'table table-sm',
+                                    $hiddenNote
+                                )
+                                . $medSection->render(
+                                    'Inactive',
+                                    $inactiveMeds,
+                                    xl(...),
+                                    $medDate,
+                                    'table table-sm'
+                                )
+                                . "</div>\n";
                         }
                     } elseif ($val == "immunizations") {
                         if (AclMain::aclCheckCore('patients', 'med')) {
