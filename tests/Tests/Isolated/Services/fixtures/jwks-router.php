@@ -4,7 +4,9 @@
  * Child-process fixture: a php -S router script for JWTClientAuthenticationServiceJwksDownloadLimitTest.
  *
  * Serves a body one byte over JWKS_LIMIT with Content-Length at /declared,
- * 4 MiB with no Content-Length at /undeclared, and an empty key set elsewhere.
+ * 4 MiB with no Content-Length at /undeclared, a gzip body that decodes to
+ * 4 MiB at /gzip-expands, a gzipped empty key set at /gzip, exactly JWKS_LIMIT
+ * bytes at /at-limit, and an empty key set elsewhere.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -33,6 +35,17 @@ switch (is_string($uri) ? parse_url($uri, PHP_URL_PATH) : null) {
             echo str_repeat(' ', 65536);
             flush();
         }
+        break;
+    case '/at-limit':
+        echo str_repeat(' ', $limit);
+        break;
+    case '/gzip-expands':
+        header('Content-Encoding: gzip');
+        echo gzencode(str_repeat(' ', 64 * 65536));
+        break;
+    case '/gzip':
+        header('Content-Encoding: gzip');
+        echo gzencode('{"keys":[]}');
         break;
     default:
         echo '{"keys":[]}';
