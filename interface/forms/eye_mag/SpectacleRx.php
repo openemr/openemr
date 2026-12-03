@@ -1912,25 +1912,18 @@ if ($refType?->isContactLens()) {
                                         <hr/>
                                     </td>
                                 </tr>
-                                <?php if ($isPdfRequest) { ?>
-                                    <?php if ($matPrint) { ?>
-                                    <tr class="dispense_data" style="font-weight:bold;text-align:center;">
-                                        <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>"><?php echo xlt('Lens Material'); ?>:</td>
-                                    </tr>
-                                    <tr>
-                                        <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>" style="text-align:center;"><?php echo text($matTitle); ?></td>
-                                    </tr>
-                                    <?php } ?>
-                                    <?php if ($treatPrint) { ?>
-                                    <tr style="font-weight:bold;text-align:center;">
-                                        <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>"><?php echo xlt('Lens Treatments'); ?>:</td>
-                                    </tr>
-                                    <tr>
-                                        <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>" style="text-align:center;"><?php echo text(implode(', ', $treatTitles)); ?></td>
-                                    </tr>
-                                    <?php } ?>
+                            </table>
+                            <?php if ($isPdfRequest && ($matPrint || $treatPrint)) { ?>
+                            <div style="text-align:center;margin-top:8px;font-size:0.95em;">
+                                <?php if ($matPrint) { ?>
+                                    <div><b><?php echo xlt('Lens Material'); ?>:</b> <?php echo text($matTitle); ?></div>
                                 <?php } ?>
-                            </table>&nbsp;<br/><br/><br/>
+                                <?php if ($treatPrint) { ?>
+                                    <div><b><?php echo xlt('Lens Treatments'); ?>:</b> <?php echo text(implode(', ', $treatTitles)); ?></div>
+                                <?php } ?>
+                            </div>
+                            <?php } ?>
+                            &nbsp;<br/><br/><br/>
                             <?php
                     } else {
                         $adds = (bool) ($ODADD ?? null) || (bool) ($OSADD ?? null) ? 1 : '';
