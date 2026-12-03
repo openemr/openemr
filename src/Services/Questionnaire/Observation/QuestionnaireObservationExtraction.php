@@ -160,11 +160,12 @@ final readonly class QuestionnaireObservationExtraction
         if (
             $status !== 'entered-in-error'
             && !$this->recordsObservations($row)
-            && !$this->recordedAnything($responseId, $pid)
+            && !$this->hasLiveRecording($responseId, $pid)
         ) {
-            // Turned off in Questionnaire Availability: off stops new recordings. A response that
-            // already recorded keeps its recording up to date, so no value goes stale and none
-            // leaves the chart because of the switch; a delete or reopen still takes it back.
+            // Turned off in Questionnaire Availability: off stops new recordings. A response whose
+            // recording is still in the chart keeps it up to date, so no value goes stale and none
+            // leaves the chart because of the switch; a delete or reopen still takes it back. One
+            // whose recording was taken back has nothing live, so it does not record again.
             return 0;
         }
         $answers = self::json($row['questionnaire_response'] ?? null);
@@ -240,6 +241,22 @@ final readonly class QuestionnaireObservationExtraction
     }
 
     /**
+     * Whether the response has a recording still in the chart: an active observation recorded
+     * from its answers that is not entered in error, or active vitals. What a reopen or a delete
+     * took back does not count.
+     */
+    private function hasLiveRecording(int $responseId, int $pid): bool
+    {
+        return QueryUtils::fetchSingleValue(
+            'SELECT `id` FROM `form_observation` WHERE `questionnaire_response_id` = ? AND `pid` = ?'
+            . " AND `questionnaire_item_link_id` IS NOT NULL AND `activity` = 1 AND `ob_status` <> 'entered-in-error'"
+            . ' UNION ALL SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ? AND `pid` = ? AND `activity` = 1 LIMIT 1',
+            'id',
+            [$responseId, $pid, $responseId, $pid]
+        ) !== null;
+    }
+
+    /**
      * Whether the response is held by Questionnaire Assessments forms that are all deleted. A
      * response with no such form (a dashboard save, a FHIR write) is not.
      */
@@ -277,8 +294,9 @@ final readonly class QuestionnaireObservationExtraction
     /**
      * Whether the response's questionnaire may record observations: false only when its
      * repository questionnaire is turned off in Questionnaire Availability. The questionnaire is
-     * the one the response is linked to, or else the one with the response's questionnaire id;
-     * a response whose questionnaire is in neither way in the repository records. An inactive
+     * the one the response is linked to; with no link, or a link to a row since deleted, it is
+     * the newest active one with the response's questionnaire id (the one the grid shows); a
+     * response whose questionnaire is in neither way in the repository records. An inactive
      * questionnaire keeps the setting it had when it was made inactive.
      *
      * @param array<array-key, mixed> $row
@@ -287,20 +305,23 @@ final readonly class QuestionnaireObservationExtraction
     {
         $foreignId = self::int($row['questionnaire_foreign_id'] ?? null);
         $questionnaireId = self::text($row['questionnaire_id'] ?? null);
+        $record = null;
         if ($foreignId !== null) {
             $record = QueryUtils::fetchSingleValue(
                 'SELECT `record_observations` FROM `questionnaire_repository` WHERE `id` = ?',
                 'record_observations',
                 [$foreignId]
             );
-        } elseif ($questionnaireId !== '') {
+        }
+        // No link, or a link to a row since deleted: the questionnaire_id match. Of the rows
+        // sharing it, the newest active one, which is the one the availability grid shows.
+        if ($record === null && $questionnaireId !== '') {
             $record = QueryUtils::fetchSingleValue(
-                'SELECT `record_observations` FROM `questionnaire_repository` WHERE `questionnaire_id` = ? ORDER BY `id` LIMIT 1',
+                'SELECT `record_observations` FROM `questionnaire_repository` WHERE `questionnaire_id` = ?'
+                . ' ORDER BY `active` DESC, `id` DESC LIMIT 1',
                 'record_observations',
                 [$questionnaireId]
             );
-        } else {
-            return true;
         }
 
         return !is_numeric($record) || (int) $record !== 0;

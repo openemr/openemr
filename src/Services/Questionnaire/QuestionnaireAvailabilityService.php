@@ -422,19 +422,25 @@ class QuestionnaireAvailabilityService
      * nothing records nothing, and one that already recorded keeps its recording up to date. On
      * again, a response records the next time it is saved. Who changed it goes to the audit log.
      *
+     * @return bool whether the setting changed: false, with nothing written or audited, for a
+     *     questionnaire that does not exist or already has this setting
      * @throws SqlQueryException if the write cannot run
      */
-    public function setRecordObservations(int $questionnaireId, bool $record): void
+    public function setRecordObservations(int $questionnaireId, bool $record): bool
     {
+        $row = QueryUtils::querySingleRow(
+            'SELECT `name`, `record_observations` FROM `questionnaire_repository` WHERE `id` = ? FOR UPDATE',
+            [$questionnaireId]
+        );
+        $stored = is_array($row) ? ($row['record_observations'] ?? null) : null;
+        if (!is_numeric($stored) || ((int) $stored !== 0) === $record) {
+            return false;
+        }
         QueryUtils::sqlStatementThrowException(
             'UPDATE `questionnaire_repository` SET `record_observations` = ? WHERE `id` = ?',
             [$record ? 1 : 0, $questionnaireId]
         );
-        $name = self::asString(QueryUtils::fetchSingleValue(
-            'SELECT `name` FROM `questionnaire_repository` WHERE `id` = ?',
-            'name',
-            [$questionnaireId]
-        )) ?? '';
+        $name = self::asString($row['name'] ?? null) ?? '';
         $session = $this->sessions->getActiveSession();
         $this->auditLogger->newEvent(
             'questionnaire-observations',
@@ -444,6 +450,21 @@ class QuestionnaireAvailabilityService
             ($record ? 'Turned on' : 'Turned off') . ' recording observations from questionnaire '
             . ($name !== '' ? '"' . $name . '" (' . $questionnaireId . ')' : (string) $questionnaireId)
         );
+
+        return true;
+    }
+
+    /**
+     * Runs $action in one transaction, so a save made of several writes goes through whole or
+     * not at all. Transactions the writes start themselves join it.
+     *
+     * @template T
+     * @param callable(): T $action
+     * @return T
+     */
+    public function inTransaction(callable $action): mixed
+    {
+        return QueryUtils::inOuterTransaction($action);
     }
 
     /**

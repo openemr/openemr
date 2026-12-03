@@ -43,6 +43,9 @@ class FakeAvailabilityService extends QuestionnaireAvailabilityService
     /** @var list<array{int, bool}> */
     public array $observationChanges = [];
 
+    /** How many times inTransaction() ran. */
+    public int $transactions = 0;
+
     /** When set, assign() and updateAssignment() refuse with this service error code. */
     public ?int $refuseWith = null;
 
@@ -138,9 +141,18 @@ class FakeAvailabilityService extends QuestionnaireAvailabilityService
         $this->categoryChanges[] = [$questionnaireId, $category];
     }
 
-    public function setRecordObservations(int $questionnaireId, bool $record): void
+    public function setRecordObservations(int $questionnaireId, bool $record): bool
     {
         $this->observationChanges[] = [$questionnaireId, $record];
+
+        return true;
+    }
+
+    public function inTransaction(callable $action): mixed
+    {
+        $this->transactions++;
+
+        return $action();
     }
 
     private function refuseIfAsked(): void

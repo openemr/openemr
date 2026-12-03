@@ -353,6 +353,22 @@ class QuestionnaireAvailabilityControllerTest extends TestCase
 
         $this->assertSame([[50, false], [56, true]], $this->service->observationChanges);
         $this->assertSame(['Saved 2 change(s)'], $outcome->notices);
+        $this->assertSame(1, $this->service->transactions, 'the whole grid saves in one transaction');
+    }
+
+    #[Test]
+    public function gridSaveHandlesAnObservationsIdPostedTwiceOnce(): void
+    {
+        $outcome = $this->post([
+            'action' => 'save_grid',
+            'rendered' => [],
+            'observations_rendered' => ['50', '50'],
+            'observations' => [],
+            'grid_complete' => '1',
+        ]);
+
+        $this->assertSame([[50, false]], $this->service->observationChanges);
+        $this->assertSame(['Saved 1 change(s)'], $outcome->notices);
     }
 
     #[Test]

@@ -14634,7 +14634,7 @@ CREATE TABLE `questionnaire_repository` (
     `questionnaire` longtext,
     `lform` longtext,
     `category` VARCHAR(64) DEFAULT NULL COMMENT 'Used for grouping and organizing ',
-    `record_observations` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'whether accepted answers may record observations and vitals; 0 records none',
+    `record_observations` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'whether accepted answers may start recording observations and vitals; 0 starts no new recording, and one already made is kept up to date',
     PRIMARY KEY (`id`),
     UNIQUE KEY `uuid` (`uuid`),
     KEY `search` (`name`,`questionnaire_id`)

@@ -1014,10 +1014,10 @@ class QuestionnaireAvailabilityServiceTest extends TestCase
         $recording = fn(): ?bool => array_column($this->service->listManageableQuestionnaires(), 'recordObservations', 'id')[$id] ?? null;
         $this->assertTrue($recording(), 'a questionnaire records observations by default');
 
-        $this->service->setRecordObservations($id, false);
+        $this->assertTrue($this->service->setRecordObservations($id, false));
         $this->assertFalse($recording());
 
-        $this->service->setRecordObservations($id, true);
+        $this->assertTrue($this->service->setRecordObservations($id, true));
         $this->assertTrue($recording());
     }
 
@@ -1066,6 +1066,23 @@ class QuestionnaireAvailabilityServiceTest extends TestCase
         $id = $service->saveQuestionnaireResource($questionnaire, category: self::CATEGORY);
         $this->assertGreaterThan(0, $id);
         $this->assertSame($id, $service->saveQuestionnaireResource($questionnaire, category: self::CATEGORY));
+    }
+
+    /**
+     * Nothing is written or audited for a questionnaire that does not exist, or for one that
+     * already has the setting asked for.
+     */
+    public function testSetRecordObservationsChangesNothingForAMissingQuestionnaireOrTheSameSetting(): void
+    {
+        $id = $this->addQuestionnaire('availability records unchanged');
+        $missing = self::narrowInt(QueryUtils::fetchSingleValue('SELECT MAX(`id`) AS `id` FROM `questionnaire_repository`', 'id'), 'max id') + 1000;
+        $audit = $this->createMock(EventAuditLogger::class);
+        $audit->expects($this->never())->method('newEvent');
+        $service = new QuestionnaireAvailabilityService(SessionWrapperFactory::getInstance(), $audit, new NullLogger());
+
+        $this->assertFalse($service->setRecordObservations($missing, false), 'no such questionnaire');
+        $this->assertFalse($service->setRecordObservations($id, true), 'already on');
+        $this->assertTrue(array_column($this->service->listManageableQuestionnaires(), 'recordObservations', 'id')[$id] ?? false);
     }
 
     /**
