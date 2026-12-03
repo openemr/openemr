@@ -1145,7 +1145,7 @@ class Document extends ORDataObject
             $patient_id,
             $this->mimetype ?? '',
             $this->hash ?? '',
-            static function () use (&$data): string {
+            static function () use ($data): string {
                 return $data;
             },
         );
