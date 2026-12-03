@@ -478,7 +478,7 @@ class QuestionnaireAvailabilityService
         try {
             $this->audit($event);
         } catch (DBALException $e) {
-            ServiceContainer::getLogger()->error('Questionnaire observation recording change saved but not audited', [
+            $this->logger->error('Questionnaire observation recording change saved but not audited', [
                 'user' => $event[0],
                 'provider' => $event[1],
                 'comment' => $event[2],

@@ -31,6 +31,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Unit\Services\Questionnaire;
 
+use Doctrine\DBAL\Exception\InvalidArgumentException as DBALInvalidArgumentException;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
@@ -42,6 +43,7 @@ use OpenEMR\Services\Questionnaire\QuestionnaireAvailabilityService;
 use OpenEMR\Services\Questionnaire\QuestionnaireSurface;
 use OpenEMR\Services\QuestionnaireService;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use ReflectionMethod;
 use Symfony\Component\HttpFoundation\Session\Session;
@@ -1122,6 +1124,42 @@ class QuestionnaireAvailabilityServiceTest extends TestCase
         $this->assertTrue($this->service->inTransaction(fn(): bool => $this->service->setRecordObservations($id, false)));
         $this->assertFalse($recording());
         $this->assertSame($before + 1, $audited(), 'a committed change is audited once');
+    }
+
+    /**
+     * After a grid save commits, an audit write that fails neither undoes the save nor stops
+     * the events after it: the failure goes to the error log with the event, and the next event
+     * is still written.
+     */
+    public function testAFailedAuditWriteAfterCommitIsLoggedAndTheRestAreWritten(): void
+    {
+        $first = $this->addQuestionnaire('availability audit fails');
+        $second = $this->addQuestionnaire('availability audit follows');
+        $comments = [];
+        $audit = $this->createMock(EventAuditLogger::class);
+        $audit->expects($this->exactly(2))->method('newEvent')->willReturnCallback(
+            function (string $event, string $user, string $provider, int $success, string $comment) use (&$comments): void {
+                $comments[] = $comment;
+                if (count($comments) === 1) {
+                    throw new DBALInvalidArgumentException('the audit insert failed');
+                }
+            }
+        );
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('error')->with(
+            'Questionnaire observation recording change saved but not audited',
+            $this->callback(fn(array $context): bool => is_string($context['comment'] ?? null) && str_contains($context['comment'], '"availability audit fails"'))
+        );
+        $service = new QuestionnaireAvailabilityService(SessionWrapperFactory::getInstance(), $audit, $logger);
+
+        $changed = $service->inTransaction(fn(): int => (int) $service->setRecordObservations($first, false) + (int) $service->setRecordObservations($second, false));
+
+        $this->assertSame(2, $changed);
+        $recording = array_column($service->listManageableQuestionnaires(), 'recordObservations', 'id');
+        $this->assertFalse($recording[$first] ?? null, 'the save stays committed');
+        $this->assertFalse($recording[$second] ?? null);
+        $this->assertCount(2, $comments);
+        $this->assertStringContainsString('"availability audit follows"', $comments[1], 'the next event is still written');
     }
 
     /**
