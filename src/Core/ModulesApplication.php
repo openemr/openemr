@@ -18,7 +18,10 @@ namespace OpenEMR\Core;
 use Laminas\Mvc\Application;
 use Laminas\Mvc\Service\ServiceManagerConfig;
 use Laminas\ServiceManager\ServiceManager;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedException;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Core\ModuleLoadEvents;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
@@ -35,6 +38,11 @@ class ModulesApplication
      *
      */
     private $application;
+
+    /**
+     * @var list<array{name: string, directory: string, path: string, available: bool, error: string}>
+     */
+    private static array $failedZendModules = [];
 
     const CUSTOM_MODULE_BOOSTRAP_NAME = 'openemr.bootstrap.php';
 
@@ -124,21 +132,56 @@ class ModulesApplication
         self::checkModuleScriptPathForEnabledModule(self::MODULE_TYPE_LAMINAS, $webRootPath, $zendConfigurationPathCheck);
         $modulePaths ??= self::getDefaultZendModulePaths($zendConfigurationPath);
         // we skip the audit log as it has no bearing on user activity and is core system related...
-        $resultSet = sqlStatementNoLog($statement = "SELECT mod_id, mod_name FROM modules WHERE mod_active = 1 AND type = 1 ORDER BY `mod_ui_order`, `date`");
+        $resultSet = sqlStatementNoLog($statement = "SELECT mod_id, mod_name, mod_directory FROM modules WHERE mod_active = 1 AND type = 1 ORDER BY `mod_ui_order`, `date`");
         $db_modules = [];
         while (($row = sqlFetchArray($resultSet)) !== false) {
             $moduleNameValue = $row["mod_name"] ?? '';
-            $moduleName = is_scalar($moduleNameValue) ? (string) $moduleNameValue : '';
+            $moduleName = is_string($moduleNameValue) ? $moduleNameValue : '';
+            $moduleDirectoryValue = $row['mod_directory'] ?? '';
+            $moduleDirectory = is_string($moduleDirectoryValue) && $moduleDirectoryValue !== '' ? $moduleDirectoryValue : $moduleName;
             if (self::isZendModuleResolvable($moduleName, $modulePaths)) {
                 $db_modules[] = $moduleName;
                 continue;
             }
 
-            error_log("Laminas module " . errorLogEscape($moduleName)
-                . " is enabled but can not be resolved from the configured module paths. System will force disable module.");
-            sqlStatementNoLog("UPDATE modules SET mod_active = 0 WHERE mod_id = ? AND type = 1", [$row['mod_id'] ?? null]);
+            ServiceContainer::getLogger()->error(
+                'Laminas module is enabled but can not be resolved from the configured module paths. System will force disable module.',
+                ['module' => $moduleName]
+            );
+            static::forceDisableZendModule($row['mod_id'] ?? null);
+            self::$failedZendModules[] = [
+                'name' => $moduleName,
+                'directory' => $moduleDirectory,
+                'path' => '',
+                'available' => false,
+                'error' => 'Module directory is missing from the configured module paths.',
+            ];
         }
         return $db_modules;
+    }
+
+    /**
+     * SQL errors propagate consistently with the existing startup failure policy.
+     *
+     * @throws SqlQueryException
+     */
+    protected static function forceDisableZendModule(mixed $moduleId): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            "UPDATE modules SET mod_active = 0 WHERE mod_id = ? AND type = 1",
+            [$moduleId],
+            noLog: true
+        );
+    }
+
+    /**
+     * @return list<array{name: string, directory: string, path: string, available: bool, error: string}>
+     */
+    private static function consumeFailedZendModules(): array
+    {
+        $failedZendModules = self::$failedZendModules;
+        self::$failedZendModules = [];
+        return $failedZendModules;
     }
 
     /**
@@ -213,6 +256,7 @@ class ModulesApplication
             // TODO: sjp Might be useful to fire event for each module. I envision a sort of system monitor to evaluate the health of the loaded modules.
             $this->loadCustomModule($classLoader, $module, $eventDispatcher);
         }
+        $failed_modules = array_merge($failed_modules, self::consumeFailedZendModules());
         // Dispatch core event indicating that all modules have been loaded
         $eventDispatcher->dispatch(new ModuleLoadEvents($db_modules, $failed_modules), ModuleLoadEvents::MODULES_LOADED);
     }

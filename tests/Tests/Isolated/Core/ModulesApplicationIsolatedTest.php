@@ -32,13 +32,9 @@ namespace OpenEMR\Core {
         /** @var list<array<string, mixed>> */
         public static array $rows = [];
 
-        /** @var list<mixed> */
-        public static array $updates = [];
-
         public static function reset(): void
         {
             self::$rows = [];
-            self::$updates = [];
         }
     }
 
@@ -51,13 +47,9 @@ namespace OpenEMR\Core {
             string $statement,
             array|false $binds = false,
             bool $throw_exception_on_error = false
-        ): ?ModulesApplicationTestSqlResult {
-            if (str_contains($statement, 'SELECT mod_id, mod_name FROM modules')) {
+        ): ModulesApplicationTestSqlResult {
+            if (str_contains($statement, 'SELECT mod_id, mod_name, mod_directory FROM modules')) {
                 return new ModulesApplicationTestSqlResult(ModulesApplicationTestSqlState::$rows);
-            }
-            if (str_contains($statement, 'UPDATE modules SET mod_active = 0')) {
-                ModulesApplicationTestSqlState::$updates[] = $binds;
-                return null;
             }
             return new ModulesApplicationTestSqlResult([]);
         }
@@ -73,11 +65,62 @@ namespace OpenEMR\Core {
 }
 
 namespace OpenEMR\Tests\Isolated\Core {
+    use OpenEMR\BC\ServiceContainer;
     use OpenEMR\Core\ModulesApplication;
     use OpenEMR\Core\ModulesApplicationTestSqlState;
+    use OpenEMR\Core\ModulesClassLoader;
+    use OpenEMR\Events\Core\ModuleLoadEvents;
     use PHPUnit\Framework\Attributes\Group;
     use PHPUnit\Framework\TestCase;
+    use Psr\Log\AbstractLogger;
+    use Psr\Log\LoggerInterface;
+    use Psr\Log\LogLevel;
+    use ReflectionClass;
+    use ReflectionMethod;
+    use Symfony\Component\EventDispatcher\EventDispatcher;
     use Symfony\Component\Filesystem\Filesystem;
+
+    final class ModulesApplicationTestAdodb
+    {
+        /** @var list<array{statement: string, binds: mixed}> */
+        public array $executeNoLogCalls = [];
+
+        public function executeNoLog(string $statement, mixed $binds = false): object
+        {
+            $this->executeNoLogCalls[] = ['statement' => $statement, 'binds' => $binds];
+            return new \stdClass();
+        }
+    }
+
+    final class ProductionModulesApplication extends ModulesApplication
+    {
+        public static function forceDisableZendModuleForTest(mixed $moduleId): void
+        {
+            static::forceDisableZendModule($moduleId);
+        }
+    }
+
+    final class TestableModulesApplication extends ModulesApplication
+    {
+        /** @var list<mixed> */
+        private static array $disabledModuleIds = [];
+
+        public static function reset(): void
+        {
+            self::$disabledModuleIds = [];
+        }
+
+        /** @return list<mixed> */
+        public static function disabledModuleIds(): array
+        {
+            return self::$disabledModuleIds;
+        }
+
+        protected static function forceDisableZendModule(mixed $moduleId): void
+        {
+            self::$disabledModuleIds[] = $moduleId;
+        }
+    }
 
     #[Group('isolated')]
     #[Group('core')]
@@ -88,6 +131,8 @@ namespace OpenEMR\Tests\Isolated\Core {
         protected function setUp(): void
         {
             ModulesApplicationTestSqlState::reset();
+            TestableModulesApplication::reset();
+            ServiceContainer::reset();
             $this->temporaryDirectory = sys_get_temp_dir() . '/openemr-modules-test-' . uniqid();
             mkdir($this->temporaryDirectory, 0777, true);
         }
@@ -96,6 +141,8 @@ namespace OpenEMR\Tests\Isolated\Core {
         {
             (new Filesystem())->remove($this->temporaryDirectory);
             ModulesApplicationTestSqlState::reset();
+            TestableModulesApplication::reset();
+            ServiceContainer::reset();
         }
 
         public function testZendModuleResolutionChecksConfiguredModulePaths(): void
@@ -112,7 +159,7 @@ namespace OpenEMR\Tests\Isolated\Core {
             $this->assertFalse(ModulesApplication::isZendModuleResolvable('Multipledb', $modulePaths));
         }
 
-        public function testMissingZendModuleIsDisabledLoggedAndOmitted(): void
+        public function testMissingZendModuleIsDisabledLoggedOmittedAndReported(): void
         {
             $zendConfigurationPath = $this->temporaryDirectory . '/zend_modules';
             $coreModulePath = $zendConfigurationPath . '/module';
@@ -121,26 +168,109 @@ namespace OpenEMR\Tests\Isolated\Core {
             mkdir($vendorPath, 0777, true);
 
             ModulesApplicationTestSqlState::$rows = [
-                ['mod_id' => 11, 'mod_name' => 'ExistingModule'],
-                ['mod_id' => 22, 'mod_name' => 'Multipledb'],
+                ['mod_id' => 11, 'mod_name' => 'ExistingModule', 'mod_directory' => 'ExistingModule'],
+                ['mod_id' => 22, 'mod_name' => 'Multipledb', 'mod_directory' => 'Multipledb'],
             ];
 
-            $errorLog = $this->temporaryDirectory . '/php-error.log';
-            $previousErrorLog = ini_set('error_log', $errorLog);
-            try {
-                $modules = ModulesApplication::oemr_zend_load_modules_from_db(
-                    '',
-                    $zendConfigurationPath,
-                    [$coreModulePath, $vendorPath]
-                );
-            } finally {
-                ini_set('error_log', $previousErrorLog === false ? '' : $previousErrorLog);
-            }
+            $logger = new class extends AbstractLogger {
+                /** @var list<array{level: mixed, message: string|\Stringable, context: array<mixed>}> */
+                public array $records = [];
+
+                /** @param array<mixed> $context */
+                public function log($level, string|\Stringable $message, array $context = []): void
+                {
+                    $this->records[] = ['level' => $level, 'message' => $message, 'context' => $context];
+                }
+            };
+            ServiceContainer::override(LoggerInterface::class, $logger);
+
+            $modules = TestableModulesApplication::oemr_zend_load_modules_from_db(
+                '',
+                $zendConfigurationPath,
+                [$coreModulePath, $vendorPath]
+            );
 
             $this->assertSame(['ExistingModule'], $modules);
-            $this->assertSame([[22]], ModulesApplicationTestSqlState::$updates);
-            $this->assertStringContainsString('Multipledb', (string) file_get_contents($errorLog));
-            $this->assertStringContainsString('force disable', (string) file_get_contents($errorLog));
+            $this->assertSame([22], TestableModulesApplication::disabledModuleIds());
+            $this->assertCount(1, $logger->records);
+            $this->assertSame(LogLevel::ERROR, $logger->records[0]['level']);
+            $this->assertSame('Multipledb', $logger->records[0]['context']['module'] ?? null);
+            $this->assertStringContainsString('force disable', (string) $logger->records[0]['message']);
+
+            $moduleStatuses = $this->captureModulesLoadedEvent();
+            $failedModule = null;
+            foreach ($moduleStatuses as $moduleStatus) {
+                if (is_array($moduleStatus) && ($moduleStatus['name'] ?? null) === 'Multipledb') {
+                    $failedModule = $moduleStatus;
+                }
+            }
+
+            $this->assertIsArray($failedModule);
+            $this->assertSame('Multipledb', $failedModule['directory']);
+            $this->assertSame('', $failedModule['path']);
+            $this->assertFalse($failedModule['available']);
+            $this->assertSame('Module directory is missing from the configured module paths.', $failedModule['error']);
+        }
+
+        public function testForceDisableZendModuleUsesUnloggedUpdate(): void
+        {
+            if (!defined('OPENEMR_STATIC_ANALYSIS')) {
+                define('OPENEMR_STATIC_ANALYSIS', true);
+            }
+
+            $database = new ModulesApplicationTestAdodb();
+            $hadAdodb = array_key_exists('adodb', $GLOBALS);
+            $previousAdodb = $GLOBALS['adodb'] ?? null;
+            $adodb = is_array($previousAdodb) ? $previousAdodb : [];
+            $adodb['db'] = $database;
+            $GLOBALS['adodb'] = $adodb;
+            try {
+                ProductionModulesApplication::forceDisableZendModuleForTest(22);
+            } finally {
+                if ($hadAdodb) {
+                    $GLOBALS['adodb'] = $previousAdodb;
+                } else {
+                    unset($GLOBALS['adodb']);
+                }
+            }
+
+            $this->assertSame(
+                [[
+                    'statement' => 'UPDATE modules SET mod_active = 0 WHERE mod_id = ? AND type = 1',
+                    'binds' => [22],
+                ]],
+                $database->executeNoLogCalls
+            );
+        }
+
+        /** @return array<mixed> */
+        private function captureModulesLoadedEvent(): array
+        {
+            $applicationReflection = new ReflectionClass(ModulesApplication::class);
+            $application = $applicationReflection->newInstanceWithoutConstructor();
+            $classLoaderReflection = new ReflectionClass(ModulesClassLoader::class);
+            $classLoader = $classLoaderReflection->newInstanceWithoutConstructor();
+
+            $dispatcher = new EventDispatcher();
+            /** @var array<mixed> $moduleStatuses */
+            $moduleStatuses = [];
+            $dispatcher->addListener(
+                ModuleLoadEvents::MODULES_LOADED,
+                static function (ModuleLoadEvents $event) use (&$moduleStatuses): void {
+                    $moduleStatuses = $event->getModulesLoadStatus();
+                }
+            );
+
+            $method = new ReflectionMethod(ModulesApplication::class, 'bootstrapCustomModules');
+            $method->invoke(
+                $application,
+                $classLoader,
+                $dispatcher,
+                '',
+                $this->temporaryDirectory . '/custom_modules/'
+            );
+
+            return $moduleStatuses;
         }
 
         private function createModule(string $directory): void
