@@ -59,7 +59,7 @@ final class FakeScheduleCheck implements ScheduleCheck
         return [
             new AppointmentReschedule($store, $this, $notice),
             new AppointmentChange($store, new FakeChangeChoices(), $this, $notice),
-            new AppointmentMove($store, $this, $notice),
+            new AppointmentMove($store, $this, $notice, new FakeChangeChoices()),
         ];
     }
 }

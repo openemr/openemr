@@ -21,6 +21,7 @@ namespace OpenEMR\Appointment\Reschedule;
 use DateTimeImmutable;
 use LogicException;
 use OpenEMR\Appointment\VisitList\VisitListBlockSave;
+use OpenEMR\Appointment\VisitList\VisitListCopies;
 use OpenEMR\Appointment\VisitList\VisitListRepeatScope;
 use OpenEMR\Appointment\VisitList\VisitListService;
 use OpenEMR\Common\Database\QueryUtils;
@@ -231,22 +232,40 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
     {
         return QueryUtils::inTransaction(function () use ($appointment, $to, $position, $expectSequence): bool {
             $eventId = $appointment->eventId;
-            // Hold the row so its Stop # and list place cannot change before it is placed again.
+            // Hold the row, while it is as it was found, so its Stop # and list place cannot
+            // change before it is placed again.
             $row = QueryUtils::querySingleRow(
-                'SELECT `pc_visit_stop` FROM `openemr_postcalendar_events` WHERE `pc_eid` = ? AND `pc_visit_list` = ?'
-                . ($expectSequence === null ? '' : ' AND `pc_visit_seq` = ?') . ' FOR UPDATE',
-                $expectSequence === null ? [$eventId, $appointment->onVisitList ? 1 : 0] : [$eventId, $appointment->onVisitList ? 1 : 0, $expectSequence]
+                'SELECT `e`.`pc_visit_stop` FROM `openemr_postcalendar_events` `e`' . self::COPIES
+                . ' WHERE `e`.`pc_eid` = ? AND `e`.`pc_recurrtype` = 0 AND `e`.`pc_alldayevent` = 0 AND `e`.`pc_visit_list` = ?'
+                . ($expectSequence === null ? '' : ' AND `e`.`pc_visit_seq` = ?')
+                . self::NO_COPIES . self::CHECKED . ' FOR UPDATE',
+                [
+                    $eventId, $appointment->onVisitList ? 1 : 0,
+                    ...($expectSequence === null ? [] : [$expectSequence]),
+                    ...self::checked($appointment),
+                ]
             );
             if (!is_array($row)) {
                 return false;
             }
             $stop = $appointment->onVisitList ? self::number($row['pc_visit_stop'] ?? null) : 0;
             $before = $this->visitLists->copiesBefore($eventId);
-            // At the block's start, where place() keeps it, and with its length until then.
-            if (!$this->writeSlot($appointment, $to, $appointment->duration)) {
+            $sameSlot = $appointment->onVisitList && $to->sameDate($appointment->date)
+                && $to->providerId === $appointment->providerId && $to->time === $appointment->startTime;
+            if ($sameSlot) {
+                // Another place on the same list: only the Order # changes. An UPDATE that
+                // writes the row as it is would change no rows, so record the change alone.
+                QueryUtils::sqlStatementThrowException(
+                    'UPDATE `openemr_postcalendar_events` SET `pc_time` = NOW(), `pc_informant` = ? WHERE `pc_eid` = ?',
+                    [$this->informant, $eventId]
+                );
+            } elseif (!$this->writeSlot($appointment, $to, $appointment->duration)) {
+                // At the block's start, and with its length until place() clears it.
                 return false;
             }
-            $this->visitLists->place($eventId, $position, $stop > 0 ? $stop : null, $before);
+            // The lists it left, to close their gaps; not the start it had, which place()
+            // would put back on the same date and provider, off the block it was dropped on.
+            $this->visitLists->place($eventId, $position, $stop > 0 ? $stop : null, new VisitListCopies($before->multiple, [], $before->lists));
             return true;
         });
     }

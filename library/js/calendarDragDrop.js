@@ -462,16 +462,23 @@ function pcSetUpDragDrop(root, config) {
     };
 
     // Saves a request; a warning asks whether to save anyway. done() follows a save. messages
-    // are the texts of the reasons a save is refused.
+    // are the texts of the reasons a save is refused. No other drag starts until the save and
+    // the redraw after it are over; a question about a warning doesn't hold one back.
     var save = function (request, fallback, messages, done, anyway) {
+        var release = function () {
+            busy = false;
+        };
         busy = true;
         say(text.moving || 'Moving...');
         return Promise.resolve(post(request, anyway)).then(function (answer) {
-            busy = false;
             if (answer && answer.saved) {
-                return redraw().then(done);
+                return redraw().then(function () {
+                    release();
+                    done();
+                }, release);
             }
             if (answer && answer.confirm) {
+                release();
                 say(reasonText(answer, fallback, messages), [
                     {label: text.anyway || 'Use it anyway', primary: true, action: function () { save(request, fallback, messages, done, true); }},
                     {label: text.cancel || 'Cancel', action: closeToast}
@@ -480,9 +487,9 @@ function pcSetUpDragDrop(root, config) {
             }
             say(reasonText(answer, fallback, messages));
             // Someone else changed it: show it as it is now.
-            return answer && answer.reason === 'changed' ? redraw() : null;
+            return answer && answer.reason === 'changed' ? redraw().then(release, release) : release();
         }, function () {
-            busy = false;
+            release();
             say(fallback);
         });
     };

@@ -31,6 +31,7 @@ final readonly class AppointmentMove
         private RescheduleStore $store,
         private ScheduleCheck $schedule,
         private AppointmentSetNotice $notice,
+        private ChangeChoices $choices,
     ) {
     }
 
@@ -50,6 +51,11 @@ final readonly class AppointmentMove
         $refusal = $this->refusal($appointment, $from, $to, $position);
         if ($refusal !== null || $appointment === null) {
             return $refusal ?? RescheduleResult::NotFound;
+        }
+
+        // Only a provider the hover box offers, whatever the schedule says (see AppointmentChange).
+        if ($to->providerId !== $appointment->providerId && !$this->offersProvider($appointment, $to->providerId)) {
+            return RescheduleResult::UnknownChoice;
         }
 
         $toList = $position !== null;
@@ -86,6 +92,16 @@ final readonly class AppointmentMove
         return RescheduleResult::Saved;
     }
 
+    private function offersProvider(RescheduleAppointment $appointment, int $providerId): bool
+    {
+        foreach ($this->choices->options(ChangeField::Provider, $appointment) as $option) {
+            if ($option->value === (string) $providerId) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private function refusal(?RescheduleAppointment $appointment, CalendarSlot $from, CalendarSlot $to, ?int $position): ?RescheduleResult
     {
         if ($appointment === null) {
@@ -113,7 +129,8 @@ final readonly class AppointmentMove
         }
         $sameSlot = $to->sameDate($appointment->date) && $to->providerId === $appointment->providerId
             && $to->time === $appointment->startTime;
-        if ($sameSlot && ($appointment->onVisitList ? $position === $appointment->sequence : $position === null)) {
+        // A Visit List patient dropped on the grid leaves its list, even at its block's start.
+        if ($sameSlot && ($appointment->onVisitList ? $position !== null && $position === $appointment->sequence : $position === null)) {
             return RescheduleResult::Unchanged;
         }
         // A visit already begun belongs to its date (see AppointmentReschedule).

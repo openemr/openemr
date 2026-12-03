@@ -112,6 +112,16 @@ final class AppointmentMoveTest extends TestCase
         $this->assertSame(['offList 60 2026-03-09 09:30 7>2026-03-09 14:00 7 900s'], $store->moves);
     }
 
+    public function testAnUnnumberedVisitListPatientDroppedOnTheGridAtItsBlocksStartLeavesTheList(): void
+    {
+        $store = FakeRescheduleStore::single(onVisitList: true);
+
+        $result = self::move($store)->move(60, self::shownOnList(), self::slot('2026-03-09', '09:30'), null);
+
+        $this->assertSame(RescheduleResult::Saved, $result);
+        $this->assertSame(['offList 60 2026-03-09 09:30 7>2026-03-09 09:30 7 1800s'], $store->moves);
+    }
+
     public function testABlockMovesWithItsPatients(): void
     {
         $store = FakeRescheduleStore::single(patientId: 0, isBlock: true);
@@ -155,6 +165,16 @@ final class AppointmentMoveTest extends TestCase
         $this->assertSame([], $schedule->asked);
     }
 
+    public function testAnywayDoesNotReachAProviderTheBoxDoesNotOffer(): void
+    {
+        $store = FakeRescheduleStore::single();
+
+        $result = self::move($store)->move(60, self::shown(), self::slot('2026-03-09', '10:00', 9), null, true);
+
+        $this->assertSame(RescheduleResult::UnknownChoice, $result);
+        $this->assertSame([], $store->moves);
+    }
+
     public function testAStoreThatChangesNothingIsAConflict(): void
     {
         $store = FakeRescheduleStore::single(moveSucceeds: false);
@@ -195,6 +215,7 @@ final class AppointmentMoveTest extends TestCase
             'put on a list since' => [FakeRescheduleStore::single(onVisitList: true), $shown, $later, null, RescheduleResult::Changed],
             'all day' => [FakeRescheduleStore::single(allDay: true), self::slot('2026-03-09', ''), $later, null, RescheduleResult::NotChangeable],
             'no time to drop on' => [FakeRescheduleStore::single(), $shown, self::slot('2026-03-10', ''), null, RescheduleResult::NotChangeable],
+            'a provider not offered' => [FakeRescheduleStore::single(), $shown, self::slot('2026-03-09', '10:00', 9), null, RescheduleResult::UnknownChoice],
             'a block on a list' => [FakeRescheduleStore::single(patientId: 0, isBlock: true), $shown, $later, 1, RescheduleResult::NotChangeable],
             'the same slot' => [FakeRescheduleStore::single(), $shown, $shown, null, RescheduleResult::Unchanged],
             'the same place on its list' => [FakeRescheduleStore::single(onVisitList: true, sequence: 3), self::shownOnList(), $shown, 3, RescheduleResult::Unchanged],

@@ -75,17 +75,18 @@ if (array_intersect(['pc_reschedule', 'pc_change', 'pc_move'], CurrentRequest::g
     $appointmentSet = new AppointmentSetNotice($rescheduleStore, $globals->getKernel()->getEventDispatcher());
     // The user's own facilities when the calendar limits them, as it does below.
     $limitFacilities = $session->get('userauthorized') != 1 && $globals->getBoolean('restrict_user_facility');
+    $changeChoices = new LegacyChangeChoices(
+        $globals->getInt('time_display_format') === 1,
+        $globals->getInt('schedule_start'),
+        $globals->getInt('schedule_end'),
+        $globals->getInt('calendar_interval'),
+        $limitFacilities && is_numeric($rescheduleUser) ? (int) $rescheduleUser : null,
+        new VisitListService()
+    );
     (new RescheduleEndpoint(
         new AppointmentReschedule($rescheduleStore, $scheduleCheck, $appointmentSet),
-        new AppointmentChange($rescheduleStore, new LegacyChangeChoices(
-            $globals->getInt('time_display_format') === 1,
-            $globals->getInt('schedule_start'),
-            $globals->getInt('schedule_end'),
-            $globals->getInt('calendar_interval'),
-            $limitFacilities && is_numeric($rescheduleUser) ? (int) $rescheduleUser : null,
-            new VisitListService()
-        ), $scheduleCheck, $appointmentSet),
-        new AppointmentMove($rescheduleStore, $scheduleCheck, $appointmentSet),
+        new AppointmentChange($rescheduleStore, $changeChoices, $scheduleCheck, $appointmentSet),
+        new AppointmentMove($rescheduleStore, $scheduleCheck, $appointmentSet, $changeChoices),
         static fn(string $token): bool => CsrfUtils::verifyCsrfToken($token, $session),
         AclMain::aclCheckCore('patients', 'appt', '', 'write')
     ))->respond(CurrentRequest::get())->send();

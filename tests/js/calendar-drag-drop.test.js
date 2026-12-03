@@ -437,6 +437,30 @@ describe('pcSetUpDragDrop', () => {
         expect(calls).toContainEqual(['moved']);
     });
 
+    test('no other drag starts until the calendar is redrawn after a save', async () => {
+        const $ = grid();
+        const moves = [];
+        let redrawn;
+        dragDrop.pcSetUpDragDrop(doc, {
+            view: 'day',
+            slotHeight: 20,
+            move: (request) => { moves.push(request); return Promise.resolve({ saved: true }); },
+            moved: () => new Promise((resolve) => { redrawn = resolve; }),
+            text: {}
+        });
+        drag($('appt'), [110, 145], [250, 200]);
+        await flush();
+        drag($('appt'), [110, 145], [250, 220]);
+        expect(moves).toHaveLength(1);
+        expect(toast().textContent).toContain('Moving...');
+
+        redrawn();
+        await flush();
+        expect(toast().textContent).toContain('Moved to 9:15, Dana Lee.');
+        drag($('appt'), [110, 145], [250, 220]);
+        expect(moves).toHaveLength(2);
+    });
+
     test('Undo of a move to another date says the status is not put back', async () => {
         const $ = grid(Object.assign({}, APPOINTMENT, { change: Object.assign({}, APPOINTMENT.change, { status: '@' }) }));
         $('dana').setAttribute('date', '20261212');
