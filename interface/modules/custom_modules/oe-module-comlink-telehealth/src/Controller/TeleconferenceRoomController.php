@@ -354,20 +354,23 @@ class TeleconferenceRoomController
 
     /**
      * Whether a portal patient may open an appointment's waiting room: the appointment is theirs, or
-     * they are in its session (as the related patient).
+     * they are the related patient in a session that belongs to the appointment's current patient.
      *
      * @param array<array-key, mixed>|null $appointment
      * @param array<array-key, mixed>|null $session
      */
     public static function patientMayLaunchAppointment(?array $appointment, ?array $session, int $pid): bool
     {
-        if ($pid <= 0) {
+        if ($pid <= 0 || $appointment === null || !is_numeric($appointment['pid'] ?? null)) {
             return false;
         }
-        if ($appointment !== null && is_numeric($appointment['pid'] ?? null) && (int)$appointment['pid'] === $pid) {
+        $appointmentPid = (int)$appointment['pid'];
+        if ($appointmentPid === $pid) {
             return true;
         }
-        return $session !== null && self::patientRoleInSession($session, $pid) !== null;
+        return $session !== null
+            && self::patientRoleInSession($session, $appointmentPid) === 'patient'
+            && self::patientRoleInSession($session, $pid) === 'patient_related';
     }
 
     /**
@@ -782,6 +785,9 @@ class TeleconferenceRoomController
                 , 'conferenceRoom' => $conferenceRoom
             ];
             echo json_encode($result);
+        } catch (AccessDeniedException $exception) {
+            $this->logger->error($exception->getMessage(), ['exception' => $exception]);
+            (new JsonResponse(['error' => xlt('Access Denied')], Response::HTTP_FORBIDDEN))->send();
         } catch (TelehealthProvisioningServiceRequestException $exception) {
             http_response_code(500);
             header('Content-Type: application/json');

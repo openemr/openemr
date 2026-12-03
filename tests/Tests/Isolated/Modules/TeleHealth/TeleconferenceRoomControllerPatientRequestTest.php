@@ -107,6 +107,9 @@ final class TeleconferenceRoomControllerPatientRequestTest extends TestCase
             'another patient, no session yet' => [$appointment, null, 9, false],
             'another patient with a session' => [$appointment, self::SESSION, 9, false],
             'no such appointment' => [null, null, 5, false],
+            'the former patient of a reassigned appointment' => [['pc_eid' => '7', 'pid' => '9'], self::SESSION, 5, false],
+            'the related patient of a reassigned appointment' => [['pc_eid' => '7', 'pid' => '9'], self::SESSION, 6, false],
+            'the new patient of a reassigned appointment' => [['pc_eid' => '7', 'pid' => '9'], self::SESSION, 9, true],
             'no patient' => [$appointment, self::SESSION, 0, false],
         ];
     }
