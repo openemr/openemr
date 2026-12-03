@@ -403,8 +403,9 @@ final readonly class ObservationExtractionWriter
     private function writeVitals(RecordedResponse $response, array $vitals, bool $updateOnly = false): int
     {
         // A plain read, for the reason writeObservations() gives.
+        $vitalColumns = implode(', ', array_map(fn(string $column): string => '`' . $column . '`', VitalSignColumns::all()));
         $row = QueryUtils::querySingleRow(
-            'SELECT `id`, `activity` FROM `form_vitals` WHERE `questionnaire_response_id` = ? AND `pid` = ? ORDER BY `id` LIMIT 1',
+            'SELECT `id`, `activity`, ' . $vitalColumns . ' FROM `form_vitals` WHERE `questionnaire_response_id` = ? AND `pid` = ? ORDER BY `id` LIMIT 1',
             [$response->id, $response->pid]
         );
         $id = is_array($row) ? self::int($row['id'] ?? null) : null;
@@ -419,6 +420,13 @@ final readonly class ObservationExtractionWriter
         // row that was taken back stays taken back.
         if ($updateOnly && ($id === null || self::int($row['activity'] ?? null) !== 1)) {
             return 0;
+        }
+        // Update only: of the vital signs, only those with a recorded reading are written, so
+        // a vital sign answered for the first time is not added to the row either.
+        $recorded = VitalSignColumns::all();
+        if ($updateOnly) {
+            $recorded = array_values(array_filter($recorded, fn(string $column): bool => self::isReading($row[$column] ?? null)));
+            $vitals = array_intersect_key($vitals, array_flip($recorded));
         }
         if ($vitals === []) {
             if ($id !== null) {
@@ -439,7 +447,7 @@ final readonly class ObservationExtractionWriter
             'authorized' => $response->answeredBy !== null ? 1 : 0,
             'activity' => 1,
         ];
-        foreach (VitalSignColumns::all() as $column) {
+        foreach ($recorded as $column) {
             $columns[$column] = $vitals[$column] ?? (in_array($column, ['bps', 'bpd'], true) ? null : 0);
         }
         $set = implode(', ', array_map(fn(string $column): string => '`' . $column . '` = ?', array_keys($columns)));
@@ -501,6 +509,19 @@ final readonly class ObservationExtractionWriter
     private static function cut(string $text): string
     {
         return mb_substr($text, 0, self::TEXT_LENGTH);
+    }
+
+    /**
+     * Whether a stored vital sign column holds a reading: the writer stores null (blood
+     * pressure) or 0 (the rest) for a vital sign that was not answered.
+     */
+    private static function isReading(mixed $value): bool
+    {
+        if ($value === null || $value === '') {
+            return false;
+        }
+
+        return !is_numeric($value) || (float) $value !== 0.0;
     }
 
     private static function int(mixed $value): ?int
