@@ -96,6 +96,7 @@ function transactionControlUsage(\ADODB_mysqli_log $adodb, \mysqli $mysqli, Conn
     $handle->commit();
     sqlStatement('BEGIN NOT ATOMIC SELECT 1; END');
     sqlStatement('BEGIN /* x */ SELECT 1; END');
+    sqlStatement('BEGIN /* x */ SELECT 1; END /* y */');
     sqlStatement('SELECT `begin` FROM `x`');
     sqlStatement('UPDATE `x` SET `commit` = 1');
     sqlStatement('/*!40101 SET NAMES utf8mb4 */');
