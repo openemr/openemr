@@ -18,6 +18,7 @@ namespace OpenEMR\Tests\Isolated\Services\Email\Smtp;
 use GuzzleHttp\Psr7\Response;
 use MyMailer;
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Crypto\CryptoInterface;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Email\Smtp\MicrosoftOAuthTokenProvider;
@@ -170,6 +171,27 @@ final class MyMailerSmtpSignInTest extends TestCase
 
         self::assertNull(self::tokenProviderOf($mail));
         self::assertFalse($this->send($mail));
+    }
+
+    public function testAnUnreadableClientSecretIsLoggedAndTheSendFailsWithoutThrowing(): void
+    {
+        $failure = new CryptoGenException('decryption failed');
+        $crypto = $this->createStub(CryptoInterface::class);
+        $crypto->method('decryptFromDatabase')->willThrowException($failure);
+        ServiceContainer::override(CryptoInterface::class, $crypto);
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::once())
+            ->method('error')
+            ->with(self::isString(), ['exception' => $failure]);
+        ServiceContainer::override(LoggerInterface::class, $logger);
+        $this->tokenEndpoint();
+        $this->startServer('unused');
+
+        $mail = new MyMailer();
+
+        self::assertNull(self::tokenProviderOf($mail));
+        self::assertFalse($this->send($mail));
+        self::assertSame([], $this->tokenEndpoint->requests);
     }
 
     public function testSendsThroughXoauth2(): void

@@ -18,6 +18,7 @@
 declare(strict_types=1);
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Email\Smtp\MicrosoftOAuthSettings;
@@ -245,10 +246,11 @@ class MyMailer extends PHPMailer
 
     /**
      * Sign in with SASL XOAUTH2 as a Microsoft Entra app. SMTP_PASS is not
-     * read. When the OAuth settings are incomplete no token provider is set,
-     * and PHPMailer then fails the sign-in and send() returns false, the same
-     * way a wrong password does; a mailer is built on many pages that never
-     * send, so this must not throw.
+     * read. When the OAuth settings are incomplete, or the stored client
+     * secret cannot be decrypted, no token provider is set, and PHPMailer
+     * then fails the sign-in and send() returns false, the same way a wrong
+     * password does; a mailer is built on many pages that never send, so
+     * this must not throw.
      */
     private function useMicrosoftOAuthSignIn(): void
     {
@@ -261,9 +263,9 @@ class MyMailer extends PHPMailer
                 OEGlobalsBag::getInstance(),
                 ServiceContainer::getCrypto(),
             );
-        } catch (\DomainException $e) {
+        } catch (\DomainException | CryptoGenException $e) {
             ServiceContainer::getLogger()->error(
-                'SMTP is set to Microsoft 365 OAuth 2.0 but its settings are incomplete',
+                'SMTP is set to Microsoft 365 OAuth 2.0 but its settings are incomplete or unreadable',
                 ['exception' => $e],
             );
             return;
