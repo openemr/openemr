@@ -552,7 +552,6 @@ class WebLoginTotpFlowTest extends TestCase
         $admin->post($this->baseUrl . '/interface/usergroup/mfa_registrations.php', [
             'form_params' => [
                 'csrf_token_form' => $matches[1],
-                'clearPass' => 'pass',
                 'form_delete_method' => 'TOTP',
                 'form_delete_name' => 'App Based 2FA',
                 // Removing a factor takes the current password.
