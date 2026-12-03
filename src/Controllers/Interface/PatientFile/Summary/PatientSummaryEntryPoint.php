@@ -45,17 +45,30 @@ final class PatientSummaryEntryPoint
      * A page for the patient in the session. demographics.php has already handled set_pid
      * (and set_encounterid) by then, so a request that carries set_pid switched patients and
      * the page tells the app's patient bar, as the Dashboard does.
+     *
+     * @param bool $authorized whether switchRefusal() already allowed this patient, so the
+     *                         checks are not made twice
      */
-    public function render(PatientSummaryPage $page): Response
+    public function render(PatientSummaryPage $page, bool $authorized = false): Response
     {
         $request = CurrentRequest::get();
         $switched = $request->query->has('set_pid');
         $encounterId = $request->query->getInt('set_encounterid');
 
         return match ($page) {
-            PatientSummaryPage::Demographics => $this->demographics($switched, $encounterId),
-            PatientSummaryPage::Notes => $this->notes($switched, $encounterId),
+            PatientSummaryPage::Demographics => $this->demographics($switched, $encounterId, $authorized),
+            PatientSummaryPage::Notes => $this->notes($switched, $encounterId, $authorized),
         };
+    }
+
+    /**
+     * The refusal for a link that would switch to this patient and show the page; null when
+     * it may. demographics.php asks before it switches, so a refused link leaves the session
+     * on the patient and encounter the app's patient bar still shows.
+     */
+    public function switchRefusal(PatientSummaryPage $page, int $pid): ?Response
+    {
+        return self::refusal($pid, self::title($page));
     }
 
     /**
@@ -63,12 +76,13 @@ final class PatientSummaryEntryPoint
      *
      * @param bool $switched whether this request switched the session to the patient
      * @param int $encounterId the encounter the switching link opened, 0 for none
+     * @param bool $authorized whether switchRefusal() already allowed this patient
      */
-    public function demographics(bool $switched = false, int $encounterId = 0): Response
+    public function demographics(bool $switched = false, int $encounterId = 0, bool $authorized = false): Response
     {
-        $title = xl('Demographics');
+        $title = self::title(PatientSummaryPage::Demographics);
         $pid = PatientSessionUtil::getPid();
-        $denied = self::refusal($pid, $title);
+        $denied = $authorized ? null : self::refusal($pid, $title);
         if ($denied !== null) {
             return $denied;
         }
@@ -101,12 +115,13 @@ final class PatientSummaryEntryPoint
      *
      * @param bool $switched whether this request switched the session to the patient
      * @param int $encounterId the encounter the switching link opened, 0 for none
+     * @param bool $authorized whether switchRefusal() already allowed this patient
      */
-    public function notes(bool $switched = false, int $encounterId = 0): Response
+    public function notes(bool $switched = false, int $encounterId = 0, bool $authorized = false): Response
     {
-        $title = xl('Notes');
+        $title = self::title(PatientSummaryPage::Notes);
         $pid = PatientSessionUtil::getPid();
-        $denied = self::refusal($pid, $title);
+        $denied = $authorized ? null : self::refusal($pid, $title);
         if ($denied !== null) {
             return $denied;
         }
@@ -124,6 +139,17 @@ final class PatientSummaryEntryPoint
             HiddenCards::forSite(),
             CardView::initiallyCollapsed(...),
         ))->render();
+    }
+
+    /**
+     * The page's title.
+     */
+    private static function title(PatientSummaryPage $page): string
+    {
+        return match ($page) {
+            PatientSummaryPage::Demographics => xl('Demographics'),
+            PatientSummaryPage::Notes => xl('Notes'),
+        };
     }
 
     /**

@@ -86,12 +86,22 @@ SessionUtil::setSession('disablePreviousNameAdds', 0);
 
 $twig = new TwigContainer(null, OEGlobalsBag::getInstance()->getKernel());
 
+// The patient's Demographics and Notes pages are served from here too (?page=demographics,
+// ?page=notes); without a page this is the Dashboard.
+$patientPage = PatientSummaryPage::tryFrom($request->query->getString('page'));
+
 // Set session for pid (via setpid). Also set session for encounter (if applicable).
-// Switching to another patient or encounter needs a CSRF token in the link.
+// Switching to another patient or encounter needs a CSRF token in the link. A page that
+// refuses the patient does so before the switch, so the session stays on the current one.
 if ($request->query->has('set_pid')) {
     $setPid = $request->query->getInt('set_pid');
     $setEncounterId = $request->query->getInt('set_encounterid');
     PatientSessionUtil::requireCsrfForLinkSwitch($request, $setPid, $setEncounterId > 0 ? $setEncounterId : null);
+    $refused = $patientPage !== null ? (new PatientSummaryEntryPoint())->switchRefusal($patientPage, $setPid) : null;
+    if ($refused !== null) {
+        $refused->send();
+        return;
+    }
     setpid($setPid);
     $ptService = new PatientService();
     $newPatient = $ptService->findByPid($pid);
@@ -102,12 +112,9 @@ if ($request->query->has('set_pid')) {
     }
 }
 
-// The patient's Demographics and Notes pages are served from here too (?page=demographics,
-// ?page=notes); without a page this is the Dashboard. They come after set_pid, so a link can
-// open them for another patient.
-$patientPage = PatientSummaryPage::tryFrom($request->query->getString('page'));
+// The pages come after set_pid, so a link can open them for another patient.
 if ($patientPage !== null) {
-    (new PatientSummaryEntryPoint())->render($patientPage)->send();
+    (new PatientSummaryEntryPoint())->render($patientPage, $request->query->has('set_pid'))->send();
     return;
 }
 
