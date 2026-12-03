@@ -3604,46 +3604,32 @@ $(function () {
                                                                        $(this).val(str);
                                                                        });
                   $('input[class^="sphere"],input[name$="SPH"]').on("blur", function() {
-                                                                      var mid = $(this).val() || '';
-                                                                      mid = mid.replace(/=/g,"+");
+                                                                      var mid = ($(this).val() || '').trim();
+                                                                      mid = mid.replace(/=/g, "+");
+                                                                      if (mid === '') {
+                                                                          $(this).val('');
+                                                                          return;
+                                                                      }
                                                                       if (mid.match(/PLANO/i)) {
-                                                                      $(this).val('PLANO');
-                                                                      return;
+                                                                          $(this).val('PLANO');
+                                                                          return;
                                                                       }
-                                                                      if (mid.match(/^[\+\-]?\d{1}$/)) {
-                                                                      mid = mid+".00";
+                                                                      var sign = '';
+                                                                      if (/^[\+\-]/.test(mid)) {
+                                                                          sign = mid.charAt(0);
+                                                                          mid = mid.substring(1);
                                                                       }
-                                                                      if (mid.match(/\.[27]$/)) {
-                                                                      mid = mid + '5';
+                                                                      // Bare quarter-diopter values like 25/50/75/100 mean 0.25/0.50/0.75/1.00.
+                                                                      if (!mid.match(/\./) && /^(00|25|50|75|\d{1,2}(00|25|50|75))$/.test(mid) && Number(mid) >= 25) {
+                                                                          mid = String(Number(mid) / 100);
                                                                       }
-                                                                      if (mid.match(/\.\d$/)) {
-                                                                      mid = mid + '0';
-                                                                      }
-                                                                      //if near is +2. make it +2.00
-                                                                      if (mid.match(/\.$/)) {
-                                                                      mid= mid + '00';
-                                                                      }
-                                                                      if ((!mid.match(/\./))&&(mid.match(00|25|50|75))) {
-                                                                      var m = mid.match(/(\d{0,2})(00|25|50|75)/);
-                                                                      if (m) {
-                                                                      var front = m[1];
-                                                                      var back = m[2];
-                                                                      if (front =='') front ='0';
-                                                                      mid = front + "." + back;
-                                                                      }
-                                                                      }
-                                                                      if (!mid.match(/\./)) {
-                                                                      var m = mid.match(/([\+\-]?\d{0,2})(\d{2})/);
-                                                                      if (m) {
-                                                                      var front = m[1];
-                                                                      var back  = m[2];
-                                                                      if (front =='') front ='0';
-                                                                      if (front =='-') front ='-0';
-                                                                      mid = front + "." + back;
-                                                                      }
-                                                                      }
-                                                                      if (mid !== '' && !mid.match(/^(\+|\-){1}/)) {
-                                                                      mid = "+" + mid;
+                                                                      var num = Number(mid);
+                                                                      if (!isNaN(num) && isFinite(num)) {
+                                                                          if (sign === '') { sign = '+'; }
+                                                                          var fixed = num.toFixed(2);
+                                                                          mid = (sign === '-' ? '-' : '+') + fixed;
+                                                                      } else if (mid !== '') {
+                                                                          mid = (sign || '+') + mid;
                                                                       }
                                                                       $(this).val(mid);
                                                                       });
