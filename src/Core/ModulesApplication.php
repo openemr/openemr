@@ -110,23 +110,77 @@ class ModulesApplication
      * Grabs the actively enabled modules from the database and injects them into the system.
      * For the list of active modules you can see them from the modules installer tab, or by querying the modules table
      * Otherwise the modules are found inside the modules/zend_modules folder.  The uninstalled script will dynamically find them
-     * in the filesystem.
+     * in the filesystem. Enabled modules that no longer resolve in the filesystem are force-disabled so a stale
+     * database row can not make every page unreachable.
      *
      * @param string $webRootPath
      * @param string $zendConfigurationPath
+     * @param string[]|null $modulePaths
      * @return string[]
      */
-    public static function oemr_zend_load_modules_from_db($webRootPath, $zendConfigurationPath): array
+    public static function oemr_zend_load_modules_from_db($webRootPath, $zendConfigurationPath, ?array $modulePaths = null): array
     {
         $zendConfigurationPathCheck = $zendConfigurationPath . DIRECTORY_SEPARATOR . "module";
         self::checkModuleScriptPathForEnabledModule(self::MODULE_TYPE_LAMINAS, $webRootPath, $zendConfigurationPathCheck);
+        $modulePaths ??= self::getDefaultZendModulePaths($zendConfigurationPath);
         // we skip the audit log as it has no bearing on user activity and is core system related...
-        $resultSet = sqlStatementNoLog($statement = "SELECT mod_name FROM modules WHERE mod_active = 1 AND type = 1 ORDER BY `mod_ui_order`, `date`");
+        $resultSet = sqlStatementNoLog($statement = "SELECT mod_id, mod_name FROM modules WHERE mod_active = 1 AND type = 1 ORDER BY `mod_ui_order`, `date`");
         $db_modules = [];
-        while ($row = sqlFetchArray($resultSet)) {
-            $db_modules[] = $row["mod_name"];
+        while (($row = sqlFetchArray($resultSet)) !== false) {
+            $moduleNameValue = $row["mod_name"] ?? '';
+            $moduleName = is_scalar($moduleNameValue) ? (string) $moduleNameValue : '';
+            if (self::isZendModuleResolvable($moduleName, $modulePaths)) {
+                $db_modules[] = $moduleName;
+                continue;
+            }
+
+            error_log("Laminas module " . errorLogEscape($moduleName)
+                . " is enabled but can not be resolved from the configured module paths. System will force disable module.");
+            sqlStatementNoLog("UPDATE modules SET mod_active = 0 WHERE mod_id = ? AND type = 1", [$row['mod_id'] ?? null]);
         }
         return $db_modules;
+    }
+
+    /**
+     * Checks whether a module name resolves to an existing directory in one of
+     * the configured module paths.
+     *
+     * @param string[] $modulePaths
+     */
+    public static function isZendModuleResolvable(string $moduleName, array $modulePaths): bool
+    {
+        if ($moduleName === '') {
+            return false;
+        }
+
+        $moduleClassPath = str_replace('\\', DIRECTORY_SEPARATOR, $moduleName);
+        foreach ($modulePaths as $modulePath) {
+            if ($modulePath === '') {
+                continue;
+            }
+
+            $moduleDirectory = rtrim($modulePath, '/\\') . DIRECTORY_SEPARATOR . $moduleClassPath;
+            if (is_dir($moduleDirectory)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @return string[]
+     */
+    private static function getDefaultZendModulePaths(string $zendConfigurationPath): array
+    {
+        $modulePaths = [$zendConfigurationPath . DIRECTORY_SEPARATOR . 'module'];
+        if (OEGlobalsBag::getInstance()->hasKernel()) {
+            $modulePaths[] = OEGlobalsBag::getInstance()->getKernel()->getVendorDir();
+        } else {
+            $modulePaths[] = $zendConfigurationPath . DIRECTORY_SEPARATOR . 'vendor';
+        }
+
+        return $modulePaths;
     }
 
     private function bootstrapCustomModules(
