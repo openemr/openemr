@@ -540,6 +540,74 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
     }
 
     /**
+     * A response whose recording a reopen took back has nothing left in the chart, so once its
+     * questionnaire is turned off, completing it again records nothing: the rows the reopen
+     * marked entered in error do not count as a recording to keep up to date.
+     */
+    public function testAReopenedResponseOfATurnedOffQuestionnaireDoesNotRecordAgain(): void
+    {
+        $repositoryId = QueryUtils::sqlInsert(
+            "INSERT INTO `questionnaire_repository` (`name`, `questionnaire_id`, `type`, `active`, `record_observations`) VALUES ('PHPUnit observations reopened', 'phpunit-observations-reopened', 'Questionnaire', 1, 1)"
+        );
+        try {
+            $responseId = $this->response('completed', 0, ['phq9-total' => 14, 'weight' => 70]);
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_response` SET `questionnaire_foreign_id` = ? WHERE `id` = ?', [$repositoryId, $responseId]);
+            $this->assertSame(2, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')));
+            $this->setStatus($responseId, 'in-progress');
+            QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
+
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_repository` SET `record_observations` = 0 WHERE `id` = ?', [$repositoryId]);
+            $this->setStatus($responseId, 'completed');
+            $this->replaceAnswers($responseId, ['phq9-total' => 9, 'weight' => 72]);
+
+            $this->assertSame(0, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')));
+            $this->assertSame(
+                [['14', 'entered-in-error', '0']],
+                array_map(fn(array $row): array => [self::text($row['ob_value']), self::text($row['ob_status']), self::text($row['activity'])], $this->observations($responseId)),
+                'what the reopen took back stays taken back, and nothing new is recorded'
+            );
+            $this->assertSame('0', self::text(QueryUtils::fetchSingleValue('SELECT `activity` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', 'activity', [$responseId])));
+        } finally {
+            QueryUtils::sqlStatementThrowException('DELETE FROM `questionnaire_repository` WHERE `id` = ?', [$repositoryId]);
+        }
+    }
+
+    /**
+     * A response matched by questionnaire id reads the newest active repository row with it,
+     * the one the availability grid shows, not an older inactive import. A response linked to
+     * a repository row since deleted falls back to the same match instead of recording.
+     */
+    public function testTheQuestionnaireIdMatchReadsTheNewestActiveRowAndAStaleLinkFallsBackToIt(): void
+    {
+        $old = QueryUtils::sqlInsert(
+            "INSERT INTO `questionnaire_repository` (`name`, `questionnaire_id`, `type`, `active`, `record_observations`) VALUES ('PHPUnit observations old import', 'phpunit-observations-twice', 'Questionnaire', 0, 1)"
+        );
+        $current = QueryUtils::sqlInsert(
+            "INSERT INTO `questionnaire_repository` (`name`, `questionnaire_id`, `type`, `active`, `record_observations`) VALUES ('PHPUnit observations current import', 'phpunit-observations-twice', 'Questionnaire', 1, 0)"
+        );
+        try {
+            $unlinked = $this->response('completed', 0, ['phq9-total' => 14]);
+            $stale = $this->response('completed', 0, ['phq9-total' => 5]);
+            QueryUtils::sqlStatementThrowException(
+                "UPDATE `questionnaire_response` SET `questionnaire_id` = 'phpunit-observations-twice' WHERE `id` IN (?, ?)",
+                [$unlinked, $stale]
+            );
+            $gone = (self::id(QueryUtils::fetchSingleValue('SELECT MAX(`id`) AS `id` FROM `questionnaire_repository`', 'id')) ?? 0) + 1000;
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_response` SET `questionnaire_foreign_id` = ? WHERE `id` = ?', [$gone, $stale]);
+
+            $this->assertSame(0, QueryUtils::inTransaction(fn(): int => $this->extraction->record($unlinked, $this->pid, 'admin')), 'the current import is off');
+            $this->assertSame(0, QueryUtils::inTransaction(fn(): int => $this->extraction->record($stale, $this->pid, 'admin')), 'a stale link reads the current import too');
+            $this->assertSame([], $this->observations($unlinked));
+            $this->assertSame([], $this->observations($stale));
+
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_repository` SET `record_observations` = 1 WHERE `id` = ?', [$current]);
+            $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($stale, $this->pid, 'admin')), 'turned on, it records');
+        } finally {
+            QueryUtils::sqlStatementThrowException('DELETE FROM `questionnaire_repository` WHERE `id` IN (?, ?)', [$old, $current]);
+        }
+    }
+
+    /**
      * A US Core category (sdoh here) is served beside the survey category, with the Screening
      * Assessment profile, and a patient's own answers name the patient as performer.
      */

@@ -391,6 +391,21 @@ class QuestionnaireAvailabilityController
             }
         }
 
+        // One transaction for the whole grid: a failure part way through saves nothing, rather
+        // than leaving some boxes saved and the rest not.
+        $changes = $this->service->inTransaction(fn(): int => $this->saveGridChanges($post, $checked));
+
+        return new PostOutcome(notices: [
+            $changes === 0 ? xl('No changes to save') : sprintf(xl('Saved %d change(s)'), $changes),
+        ]);
+    }
+
+    /**
+     * @param InputBag<string> $post
+     * @param array<string, true> $checked the ticked boxes, by questionnaire id and surface
+     */
+    private function saveGridChanges(InputBag $post, array $checked): int
+    {
         $unscopedByKey = [];
         foreach ($this->service->listAssignments() as $existing) {
             if ($existing->isCategoryWide() || $existing->isScoped() || $existing->resourceId === null) {
@@ -428,11 +443,7 @@ class QuestionnaireAvailabilityController
             }
         }
 
-        $changes += $this->saveRecordObservations($post);
-
-        return new PostOutcome(notices: [
-            $changes === 0 ? xl('No changes to save') : sprintf(xl('Saved %d change(s)'), $changes),
-        ]);
+        return $changes + $this->saveRecordObservations($post);
     }
 
     /**
@@ -553,10 +564,11 @@ class QuestionnaireAvailabilityController
                 continue;
             }
             $record = isset($wanted[$questionnaireId]);
-            if ($current[$questionnaireId] !== $record) {
-                $this->service->setRecordObservations($questionnaireId, $record);
+            if ($current[$questionnaireId] !== $record && $this->service->setRecordObservations($questionnaireId, $record)) {
                 $changes++;
             }
+            // An id posted twice is handled once.
+            $current[$questionnaireId] = $record;
         }
 
         return $changes;

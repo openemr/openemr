@@ -1009,11 +1009,25 @@ class QuestionnaireAvailabilityServiceTest extends TestCase
         $recording = fn(): ?bool => array_column($this->service->listManageableQuestionnaires(), 'recordObservations', 'id')[$id] ?? null;
         $this->assertTrue($recording(), 'a questionnaire records observations by default');
 
-        $this->service->setRecordObservations($id, false);
+        $this->assertTrue($this->service->setRecordObservations($id, false));
         $this->assertFalse($recording());
 
-        $this->service->setRecordObservations($id, true);
+        $this->assertTrue($this->service->setRecordObservations($id, true));
         $this->assertTrue($recording());
+    }
+
+    /**
+     * Nothing is written or audited for a questionnaire that does not exist, or for one that
+     * already has the setting asked for.
+     */
+    public function testSetRecordObservationsChangesNothingForAMissingQuestionnaireOrTheSameSetting(): void
+    {
+        $id = $this->addQuestionnaire('availability records unchanged');
+        $missing = self::narrowInt(QueryUtils::fetchSingleValue('SELECT MAX(`id`) AS `id` FROM `questionnaire_repository`', 'id'), 'max id') + 1000;
+
+        $this->assertFalse($this->service->setRecordObservations($missing, false), 'no such questionnaire');
+        $this->assertFalse($this->service->setRecordObservations($id, true), 'already on');
+        $this->assertTrue(array_column($this->service->listManageableQuestionnaires(), 'recordObservations', 'id')[$id] ?? false);
     }
 
     /**
