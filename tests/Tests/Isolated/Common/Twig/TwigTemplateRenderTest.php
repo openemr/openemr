@@ -20,6 +20,7 @@
 namespace OpenEMR\Tests\Isolated\Common\Twig;
 
 use OpenEMR\Billing\EraWorklist\InsuranceCompanyOption;
+use OpenEMR\Billing\PayerClaimNumber;
 use OpenEMR\Common\DirectMessaging\DirectMessageLogRecord;
 use OpenEMR\Common\DirectMessaging\DirectMessageLogStatus;
 use OpenEMR\Common\DirectMessaging\DirectMessageType;
@@ -503,6 +504,23 @@ class TwigTemplateRenderTest extends TestCase
             $fixtureDir . '/calendar-day-screen-empty.html',
         ];
 
+        // Hover boxes, as CalendarHoverCard builds them; the second has characters the
+        // data-hover attribute must escape.
+        $blockHover = [
+            'kind'    => 'block',
+            'heading' => 'Visit List',
+            'pid'     => 0,
+            'gid'     => 0,
+            'fields'  => ['time' => '9:00am–5:00pm', 'patients' => '2'],
+        ];
+        $rowHover = [
+            'kind'    => 'patient',
+            'heading' => 'O\'Brien, Pat <Jr>',
+            'pid'     => 542,
+            'gid'     => 0,
+            'fields'  => ['visitList' => 'Visit List 9:00am–5:00pm', 'order' => '2', 'comment' => 'Gate "B" & <dog>'],
+        ];
+
         // One Visit List, as VisitListDayColumn builds it, shown by every calendar view.
         $visitList = [
             'title'       => 'Visit List',
@@ -540,8 +558,10 @@ class TwigTemplateRenderTest extends TestCase
                     'bgColor'       => '#a2d9e2',
                     'tooltip'       => "O'Brien, Pat <Jr>\nNew Patient",
                     'patientTooltip' => "O'Brien, Pat <Jr>\n(Click to view)",
+                    'hover'         => $rowHover,
                 ],
             ],
+            'hover'       => $blockHover,
         ];
 
         yield 'calendar day-screen with a Visit List' => [
@@ -576,6 +596,7 @@ class TwigTemplateRenderTest extends TestCase
                                 'divWidthCss'        => '',
                                 'divLeftCss'         => '',
                                 'visitList'          => $visitList,
+                                'hover'              => $blockHover,
                             ],
                         ],
                     ],
@@ -614,6 +635,7 @@ class TwigTemplateRenderTest extends TestCase
             'divWidthCss'        => '',
             'divLeftCss'         => '',
             'visitList'          => $visitList,
+            'hover'              => $blockHover,
         ];
 
         yield 'calendar week-screen with a Visit List' => [
@@ -683,6 +705,7 @@ class TwigTemplateRenderTest extends TestCase
                                     'displayContentHtml' => 'Visit List',
                                     'tooltip'            => 'Visit List',
                                     'visitList'          => $visitList,
+                                    'hover'              => $blockHover,
                                 ]],
                             ],
                         ],
@@ -1107,6 +1130,26 @@ class TwigTemplateRenderTest extends TestCase
             'billing/era_process.html.twig',
             ['payers' => [new InsuranceCompanyOption(12, 'ONLY PAYER')], 'chosen' => 0, 'eraname' => '20261021_77_60054', 'csrfToken' => 'token'],
             $fixtureDir . '/era-process-none.html',
+        ];
+
+        yield 'billing/misc_billing_options_icn no remits' => [
+            'billing/misc_billing_options_icn.html.twig',
+            ['value' => '', 'payerClaimNumbers' => []],
+            $fixtureDir . '/misc-billing-options-icn-empty.html',
+        ];
+
+        // A saved number, a reprocessed claim's two numbers, and one posted without a payer session.
+        yield 'billing/misc_billing_options_icn' => [
+            'billing/misc_billing_options_icn.html.twig',
+            [
+                'value' => 'ICN"SAVED',
+                'payerClaimNumbers' => [
+                    new PayerClaimNumber('ICNNEW000002', 'MEDICARE <B>', '2026-09-30'),
+                    new PayerClaimNumber('ICNOLD000001', 'MEDICARE <B>', '2026-09-15'),
+                    new PayerClaimNumber('ICNMANUAL001', '', '2026-09-20'),
+                ],
+            ],
+            $fixtureDir . '/misc-billing-options-icn.html',
         ];
 
         yield 'billing/era_worklist review empty' => [
