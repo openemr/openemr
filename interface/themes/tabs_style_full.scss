@@ -28,6 +28,8 @@
 /* TODO: Fully redesign the navbar to be better supported with BS4 */
 
 @import "directional";
+// Cancels this layout's dropdown padding-top and border
+$oe-menu-dropdown-top: calc(-0.25rem - 1px);
 @import "oe-common/tabs-collapsed-menu";
 
 html {

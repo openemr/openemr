@@ -14,11 +14,17 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+/*
+ * The importing tabs layout must set $oe-menu-dropdown-top first: how far a
+ * dropdown sits above its parent row, cancelling the dropdown's own top
+ * padding and border so its first item lines up with the parent.
+ */
+
 /* Matches Bootstrap's xl breakpoint used by navbar-expand-xl in main.php */
 @media (width < 1200px) {
   #mainBox > nav #mainMenu {
     background-color: var(--light);
-    border-inline-end: 1px solid var(--gray300, #dee2e6);
+    border-inline-end: 1px solid color-mix(in srgb, var(--dark) 12%, transparent);
     inset-inline-start: 0;
 
     /* Percentages resolve against the nav, so this runs from the bottom of the
@@ -41,26 +47,34 @@
       width: 100%;
     }
 
-    /* The top-bar padding is too tall for a vertical list */
+    /* The top-bar padding is too tall for a vertical list, and its side
+       padding shrinks with the viewport to fit one row, which a sidebar
+       does not need */
     .appMenu > div > .menuLabel,
     .appMenu > div > .menuSection > .menuLabel {
-      padding-bottom: 0.5rem;
-      padding-top: 0.5rem;
+      padding: 0.5rem 0.75rem;
+    }
+
+    /* The bar marks the hovered or open item with an underline; in a vertical
+       list, mark it on the inline-start edge instead */
+    .appMenu > div > .menuLabel:hover,
+    .appMenu > div > .menuSection:hover > .menuLabel,
+    .appMenu > div > .menuSection.show > .menuLabel {
+      box-shadow: inset if-ltr(3px, -3px) 0 0 var(--primary);
     }
 
     .appMenu > div > .closeButton {
       top: 0.5rem;
     }
 
-    /* Submenus fly out to the side, over the page */
-    .menuSection > .menuEntries,
-    .menuSection > .menuEntries .menuEntries {
+    /* The first level flies out to the side of its row, over the page, like
+       the second level already does in the bar */
+    .appMenu > div > .menuSection > .menuEntries {
       inset-inline-start: 100%;
       position: absolute;
-      top: 0;
+      top: $oe-menu-dropdown-top;
     }
   }
-
 }
 
 /* Push the page over by the width of the open sidebar (main.php toggles the
@@ -80,10 +94,13 @@
 @media (width < 576px) {
   #mainBox > nav #mainMenu .menuSection > .menuEntries .menuEntries {
     border: 0;
+    border-radius: 0;
     box-shadow: none;
     float: none;
     margin: 0;
+    padding-bottom: 0;
     padding-inline-start: 1rem;
+    padding-top: 0;
     position: static;
   }
 }
