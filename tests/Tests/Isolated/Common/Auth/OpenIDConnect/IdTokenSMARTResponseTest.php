@@ -206,6 +206,32 @@ class IdTokenSMARTResponseTest extends TestCase
         $this->assertInstanceOf(Builder::class, $builder);
     }
 
+    public function testGetBuilderRefusesAnEmptyAudience(): void
+    {
+        $client = $this->createMock(ClientEntityInterface::class);
+        $client->method('getIdentifier')->willReturn('');
+        $accessToken = $this->createMock(AccessTokenEntityInterface::class);
+        $accessToken->method('getClient')->willReturn($client);
+
+        $method = (new \ReflectionClass($this->idTokenResponse))->getMethod('getBuilder');
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('ID token audience');
+        $method->invoke($this->idTokenResponse, $accessToken, $this->createMockUserEntity());
+    }
+
+    public function testGetBuilderRefusesAnEmptySubject(): void
+    {
+        $userEntity = $this->createMock(UserEntityInterface::class);
+        $userEntity->method('getIdentifier')->willReturn('');
+
+        $method = (new \ReflectionClass($this->idTokenResponse))->getMethod('getBuilder');
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('ID token subject');
+        $method->invoke($this->idTokenResponse, $this->createMockAccessToken(), $userEntity);
+    }
+
     public function testGetExtraParams(): void
     {
         $accessToken = $this->createMockAccessToken();

@@ -153,6 +153,28 @@ class JwtAssertionExtendedNegativesTest extends TestCase
     }
 
     #[Test]
+    public function testTokenRequestWithNonStringClientAssertionIsRejected(): void
+    {
+        // A form array (client_assertion[0]=...) reaches the token endpoint as
+        // a PHP array. lcobucci/jwt only parses strings, so this must come
+        // back as an OAuth error rather than a 500.
+        $http = $this->buildClient();
+        $clientId = $this->registerJwtClient($http);
+        $this->clientId = $clientId;
+
+        $response = $http->post($this->baseUrl . '/oauth2/default/token', [
+            'form_params' => [
+                'grant_type' => 'client_credentials',
+                'client_id' => $clientId,
+                'client_assertion_type' => 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer',
+                'client_assertion' => ['not-a-string'],
+                'scope' => 'system/Patient.read',
+            ],
+        ]);
+        $this->assertTokenRejected($response, ['invalid_request', 'invalid_client']);
+    }
+
+    #[Test]
     public function testTokenRequestWithJwtMissingSubClaimIsRejected(): void
     {
         // JWTClientAuthenticationService::extractClientIdFromJWT line

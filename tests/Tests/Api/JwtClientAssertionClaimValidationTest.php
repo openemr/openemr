@@ -193,6 +193,22 @@ class JwtClientAssertionClaimValidationTest extends TestCase
         $this->assertTokenRejected($assertion, $code);
     }
 
+    #[Test]
+    public function testJwtAssertionMissingExpIsRejected(): void
+    {
+        [$privateKey, $publicKey, $code] = $this->registerJwtClientAndObtainCode();
+
+        // RFC 7523 requires exp, and PermissiveValidAt enforces it.
+        $assertion = $this->buildAssertion(
+            $privateKey,
+            $publicKey,
+            $this->baseUrl . '/oauth2/default/token',
+            $this->registeredClientId(),
+            omitExp: true
+        );
+        $this->assertTokenRejected($assertion, $code);
+    }
+
     private function assertTokenRejected(string $assertion, string $code): void
     {
         $http = $this->buildClient();
@@ -229,8 +245,8 @@ class JwtClientAssertionClaimValidationTest extends TestCase
      *
      * @param non-empty-string $oauthTokenUrl
      * @param non-empty-string $clientId
-     * @param non-empty-string|null $overrideIss
-     * @param non-empty-string|null $overrideSub
+     * @param ?non-empty-string $overrideIss
+     * @param ?non-empty-string $overrideSub
      */
     private function buildAssertion(
         Key $privateKey,
@@ -242,6 +258,7 @@ class JwtClientAssertionClaimValidationTest extends TestCase
         ?DateTimeImmutable $overrideExp = null,
         ?DateTimeImmutable $overrideIat = null,
         bool $omitJti = false,
+        bool $omitExp = false,
     ): string {
         $configuration = Configuration::forAsymmetricSigner(new Sha384(), $privateKey, $publicKey);
         $now = new DateTimeImmutable();
@@ -255,8 +272,11 @@ class JwtClientAssertionClaimValidationTest extends TestCase
             ->permittedFor($oauthTokenUrl)
             ->issuedAt($iat)
             ->canOnlyBeUsedAfter($iat)
-            ->expiresAt($exp)
             ->relatedTo($sub);
+
+        if (!$omitExp) {
+            $builder = $builder->expiresAt($exp);
+        }
 
         if (!$omitJti) {
             $builder = $builder->identifiedBy(Uuid::uuid4()->toString());
