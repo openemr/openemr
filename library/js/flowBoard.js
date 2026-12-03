@@ -335,9 +335,15 @@ function flowBoardMarkChanges(root, previous) {
                     }
                 });
                 // The filters see the new value now, even if the redraw below fails and the
-                // table stays (refineMe() in patient_tracker.php).
+                // table stays (refineMe() in patient_tracker.php). The change is saved by now,
+                // so a display error here must not be reported as a failed save, nor stop the
+                // redraw.
                 if (ROW_FILTER_DATA[kind] && typeof window.refineMe === 'function') {
-                    window.refineMe();
+                    try {
+                        window.refineMe();
+                    } catch (error) {
+                        console.error(error);
+                    }
                 }
                 if (typeof window.refreshMe !== 'function') {
                     return;

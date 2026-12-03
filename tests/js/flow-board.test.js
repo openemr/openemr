@@ -315,6 +315,25 @@ describe('menus and clicks', () => {
         }
     });
 
+    test('a filter error after a save is not reported as a failed save, and the board still redraws', async () => {
+        const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+        window.refineMe = jest.fn(() => { throw new SyntaxError('Invalid regular expression'); });
+        window.refreshMe = jest.fn();
+        try {
+            badge('status').click();
+            items()[1].click();
+            await new Promise((resolve) => setTimeout(resolve, 0));
+
+            expect(badge('status').textContent).toBe('Arrived');
+            expect(window.refreshMe).toHaveBeenCalledWith(true);
+            expect(toasts()).toEqual([]);
+        } finally {
+            delete window.refineMe;
+            delete window.refreshMe;
+            consoleError.mockRestore();
+        }
+    });
+
     test('a badge is disabled while its save is pending, and enabled again after', async () => {
         let finish;
         global.fetch = jest.fn(() => new Promise((resolve) => { finish = resolve; }));

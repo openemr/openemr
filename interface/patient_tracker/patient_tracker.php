@@ -750,10 +750,9 @@ function myLocalJS(SessionInterface $session): void
             var apptstatV = $("#form_apptstatus").val();
             var facV = $("#form_facility").val();
             var provV = $("#form_provider").val();
-            var pidV = String($("#form_patient_id").val());
-            var pidRE = new RegExp(pidV, 'g');
-            var pnameV = $("#form_patient_name").val();
-            var pnameRE = new RegExp(pnameV, 'ig');
+            // Patient ID and Patient Name match the text as typed, not as a pattern.
+            var pidV = String($("#form_patient_id").val() ?? '');
+            var pnameV = String($("#form_patient_name").val() ?? '').toLowerCase();
 
             //and hide what we don't want to show
             $('#flb_table tbody tr').hide().filter(function () {
@@ -762,14 +761,8 @@ function myLocalJS(SessionInterface $session): void
                 meets_stat = (apptstatV === '') || (apptstatV == d.apptstatus);
                 meets_fac = (facV === '') || (facV == d.facility);
                 meets_prov = (provV === '') || (provV == d.provider);
-                meets_pid = (pidV === '');
-                if ((pidV > '') && pidRE.test(d.pid)) {
-                    meets_pid = true;
-                }
-                meets_pname = (pnameV === '');
-                if ((pnameV > '') && pnameRE.test(d.pname)) {
-                    meets_pname = true;
-                }
+                meets_pid = (pidV === '') || String(d.pid ?? '').includes(pidV);
+                meets_pname = (pnameV === '') || String(d.pname ?? '').toLowerCase().includes(pnameV);
                 return meets_pname && meets_pid && meets_cat && meets_stat && meets_fac && meets_prov;
             }).show();
             window.flowBoardRedrawn?.(document.getElementById('flb_table'));
