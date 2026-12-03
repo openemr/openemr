@@ -658,6 +658,32 @@ class OAuth2AttackScenarioTest extends TestCase
         );
     }
 
+    #[Test]
+    public function testIntrospectionRejectsAnAssertionOfTheWrongType(): void
+    {
+        // A request that carries client_assertion and client_assertion_type
+        // takes the JWT authentication path, so it must not fall through to
+        // token inspection when the assertion type is not the JWT bearer type.
+        // Otherwise a caller holding a token could introspect it with no client
+        // secret and no valid assertion.
+        [$cid, $csec] = $this->dcrConfidentialPasswordGrantClient('IntrospectWrongAssertionType');
+        $tokens = $this->passwordGrantForTest($cid, $csec, 'openid api:oemr');
+
+        $resp = $this->rawPostForm('/oauth2/default/introspect', [
+            'client_id' => $cid,
+            'client_assertion' => 'not-a-jwt',
+            'client_assertion_type' => 'urn:example:not-the-jwt-bearer-type',
+            'token' => $tokens['access_token'],
+        ]);
+        $this->assertSame(200, $resp['status'], 'Introspection should answer with the RFC 7662 shape. Body: ' . $resp['body']);
+        $body = json_decode($resp['body'], true);
+        $this->assertIsArray($body);
+        $this->assertFalse(
+            $body['active'] ?? null,
+            'Introspection must report active=false when the client did not authenticate. Body: ' . $resp['body']
+        );
+    }
+
     // ----- CORS enforcement -----
 
     #[Test]
