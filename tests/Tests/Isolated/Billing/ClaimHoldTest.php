@@ -289,4 +289,3 @@ interface PreparedClaimProbe
      */
     public function screen(): array;
 }
-
