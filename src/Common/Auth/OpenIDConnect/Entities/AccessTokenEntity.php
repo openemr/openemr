@@ -65,7 +65,7 @@ class AccessTokenEntity implements AccessTokenEntityInterface
     {
         $this->initJwtConfiguration();
 
-        // lcobucci/jwt 5 requires non-empty strings for these claims.
+        // lcobucci/jwt 5 types these claims as non-empty strings; refuse to sign a token without them.
         $clientId = $this->getClient()->getIdentifier();
         if ($clientId === '') {
             throw new \RuntimeException('Access token client identifier must be a non-empty string');

@@ -367,6 +367,12 @@ class JWTClientAuthenticationService
         $params = (array) $request->getParsedBody();
         $jwt = $params['client_assertion'] ?? '';
 
+        // lcobucci/jwt 5 types the assertion and expected issuer as non-empty strings.
+        // Check them before fetching the client's JWKS.
+        if (!is_string($jwt) || $jwt === '' || !is_string($clientId) || $clientId === '') {
+            throw OAuthServerException::invalidClient($request);
+        }
+
         try {
             // Get the JSON Web Key Set for signature validation. When the
             // validator returned resolved addresses (hostname URL, not an IP
@@ -381,11 +387,6 @@ class JWTClientAuthenticationService
                 $client->getJwksUri(),
                 $client->getJwks()
             );
-
-            // lcobucci/jwt 5 requires a non-empty assertion and expected issuer.
-            if (!is_string($jwt) || $jwt === '' || !is_string($clientId) || $clientId === '') {
-                throw OAuthServerException::invalidClient($request);
-            }
 
             // Configure JWT validation per RFC 7523 Section 3
             $constraints = [

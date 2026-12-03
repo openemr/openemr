@@ -162,7 +162,7 @@ class IdTokenSMARTResponse extends IdTokenResponse
         $claimsFormatter = ChainedFormatter::withUnixTimestampDates();
         $builder = Builder::new(new JoseEncoder(), $claimsFormatter);
 
-        // lcobucci/jwt 5 requires non-empty strings for these claims.
+        // lcobucci/jwt 5 types these claims as non-empty strings; refuse to sign a token without them.
         $audience = $accessToken->getClient()->getIdentifier();
         if ($audience === '') {
             throw new \RuntimeException('ID token audience (client identifier) must be a non-empty string');
