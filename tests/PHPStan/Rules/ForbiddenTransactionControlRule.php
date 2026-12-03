@@ -162,11 +162,11 @@ final readonly class ForbiddenTransactionControlRule implements Rule
 
     /**
      * Statements that start or end a transaction, or commit it implicitly. A
-     * BEGIN is a transaction only on its own, or followed by comments: BEGIN
-     * ... END is a compound statement.
+     * BEGIN is a transaction when only comments come before its semicolon or
+     * the end: BEGIN ... END is a compound statement.
      */
     private const STATEMENT_PATTERN = '/^\s*('
-        . 'BEGIN(?:\s+WORK)?(?=(?:\s|;|\/\*[\s\S]*?\*\/|(?:--(?=\s)|#)[^\n]*)*$)'
+        . 'BEGIN(?:(?:\s|\/\*[\s\S]*?\*\/|(?:--(?=\s)|#)[^\n]*)+WORK)?(?=(?:\s|\/\*[\s\S]*?\*\/|(?:--(?=\s)|#)[^\n]*)*(?:;|$))'
         . '|START\s+TRANSACTION\b'
         . '|COMMIT\b'
         . '|ROLLBACK\b'
@@ -286,7 +286,7 @@ final readonly class ForbiddenTransactionControlRule implements Rule
         }
         foreach ($this->leadingStrings($sql, $scope) as $leading) {
             if (preg_match(self::STATEMENT_PATTERN, self::withoutLeadingComments($leading), $matches) === 1) {
-                return trim(rtrim($matches[1], " \t\n\r;"));
+                return trim(preg_replace('#\s*(?:/\*[\s\S]*?\*/|(?:--(?=\s)|\#)[^\n]*)\s*#', ' ', rtrim($matches[1], " \t\n\r;")) ?? $matches[1]);
             }
         }
 
