@@ -62,6 +62,22 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
         }
 
         /**
+         * A save is current only when the generated proposal is unchanged.
+         */
+        public function testProposalIsCurrentOnlyWhenTheGeneratedTextMatches(): void
+        {
+            $this->assertTrue(GenerateController::proposalIsCurrent(
+                'EF is mildly reduced.',
+                'EF is mildly reduced.'
+            ));
+            $this->assertFalse(GenerateController::proposalIsCurrent(
+                'EF is mildly reduced.',
+                'EF is normal.'
+            ));
+            $this->assertFalse(GenerateController::proposalIsCurrent('', 'EF is mildly reduced.'));
+        }
+
+        /**
          * The editor keeps the note and adds a generated sentence once.
          */
         public function testEditorParagraphKeepsTheNoteAndAddsANewSentence(): void
