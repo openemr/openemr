@@ -367,9 +367,27 @@ class C_Document extends Controller
             $d = new Document($_POST['foreign_id']);
             // Always attach Document::get_data() (decrypted plaintext) in memory —
             // never the on-disk / CouchDB ciphertext blob.
-            $attachment = $this->resolveEmailAttachment($d);
-            if ($attachment === null) {
-                echo xlt('The requested document is not present at the expected location on the filesystem or there are not sufficient permissions to access it.');
+            $unavailableMessage = xl(
+                'The requested document is not present at the expected location on the filesystem or there are not sufficient permissions to access it.'
+            );
+            $attachment = null;
+            $retrievalFailed = false;
+            try {
+                $attachment = $this->resolveEmailAttachment($d);
+            } catch (RuntimeException | BadMethodCallException $e) {
+                // get_data() throws when the file is missing, unreadable, expired,
+                // deleted, or decrypt fails. Convert to a view error; do not email.
+                ServiceContainer::getLogger()->error(
+                    'Failed to retrieve document for email attachment',
+                    [
+                        'document_id' => $documentForeignId,
+                        'exception' => $e,
+                    ]
+                );
+                $retrievalFailed = true;
+            }
+            if ($retrievalFailed || $attachment === null) {
+                $this->assign('process_result', $unavailableMessage);
             } else {
                 $pdetails = getPatientData($patient_id);
                 $pname = $pdetails['fname'] . " " . $pdetails['lname'];
