@@ -43,7 +43,7 @@ var PC_HOVER_PATIENT_FIELDS = ['born', 'address', 'phoneCell', 'phoneHome'];
 
 // The lines a changeable appointment's box can change, besides the date. Each is picked from
 // a list, except those in PC_HOVER_TYPED, which are typed in the line itself.
-var PC_HOVER_CHANGEABLE = ['time', 'provider', 'facility', 'category', 'status', 'comment'];
+var PC_HOVER_CHANGEABLE = ['order', 'time', 'provider', 'facility', 'category', 'status', 'comment'];
 var PC_HOVER_TYPED = ['comment'];
 
 // Longest comment the box saves (AppointmentChange::MAX_COMMENT).

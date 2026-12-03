@@ -19,6 +19,7 @@
 require_once("../../globals.php");
 
 use OpenEMR\Appointment\Reschedule\AppointmentChange;
+use OpenEMR\Appointment\Reschedule\AppointmentMove;
 use OpenEMR\Appointment\Reschedule\AppointmentReschedule;
 use OpenEMR\Appointment\Reschedule\AppointmentSetNotice;
 use OpenEMR\Appointment\Reschedule\LegacyChangeChoices;
@@ -42,8 +43,9 @@ require_once 'includes/pnAPI.php';
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
-// A move or a line change from the hover box (library/js/calendarHoverCard.js).
-if (CurrentRequest::get()->request->has('pc_reschedule') || CurrentRequest::get()->request->has('pc_change')) {
+// A move or a line change from the hover box (library/js/calendarHoverCard.js), or a drag
+// (library/js/calendarDragDrop.js).
+if (array_intersect(['pc_reschedule', 'pc_change', 'pc_move'], CurrentRequest::get()->request->keys()) !== []) {
     if (!AclMain::aclCheckCore('patients', 'appt', '', ['write', 'wsome'])) {
         AccessDeniedHelper::deny('Calendar reschedule: patients/appt write required');
     }
@@ -80,8 +82,10 @@ if (CurrentRequest::get()->request->has('pc_reschedule') || CurrentRequest::get(
             $globals->getInt('schedule_start'),
             $globals->getInt('schedule_end'),
             $globals->getInt('calendar_interval'),
-            $limitFacilities && is_numeric($rescheduleUser) ? (int) $rescheduleUser : null
+            $limitFacilities && is_numeric($rescheduleUser) ? (int) $rescheduleUser : null,
+            new VisitListService()
         ), $scheduleCheck, $appointmentSet),
+        new AppointmentMove($rescheduleStore, $scheduleCheck, $appointmentSet),
         static fn(string $token): bool => CsrfUtils::verifyCsrfToken($token, $session),
         AclMain::aclCheckCore('patients', 'appt', '', 'write')
     ))->respond(CurrentRequest::get())->send();

@@ -38,6 +38,9 @@ enum ChangeField: string
     /** The appointment's comment (pc_hometext), typed in the box; it may be cleared. */
     case Comment = 'comment';
 
+    /** A Visit List patient's Order # (pc_visit_seq); the others on its list move to make room. */
+    case Order = 'order';
+
     /**
      * Whether the value is picked from a list (ChangeChoices); otherwise it is typed.
      */

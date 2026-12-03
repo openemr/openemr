@@ -245,6 +245,7 @@ New Patient" data-hover="{&quot;kind&quot;:&quot;patient&quot;,&quot;heading&quo
 </script>
 <script src="/library/js/calendarVisitList.js?v=82"></script>
 <script src="/library/js/calendarHoverCard.js?v=82"></script>
+<script src="/library/js/calendarDragDrop.js?v=82"></script>
 <link rel="stylesheet" href="/public/assets/jquery-datetimepicker/build/jquery.datetimepicker.min.css?v=82">
 <script src="/public/assets/jquery-datetimepicker/build/jquery.datetimepicker.full.min.js?v=82"></script>
 <script src="/library/js/xl/jquery-datetimepicker-2-5-4-translated.js?v=82"></script>
@@ -562,6 +563,62 @@ New Patient" data-hover="{&quot;kind&quot;:&quot;patient&quot;,&quot;heading&quo
                     }
                 });
             } : null
+        });
+    });
+
+    $(function () {
+        // Dragging an appointment, a Visit List patient or a block moves it (index.php answers
+        // {saved, reason}); the hover box is the keyboard's way to do the same.
+        pcSetUpDragDrop(document, {
+            view: pcViewtype,
+            slotHeight: tsHeightNum,
+            move: function (move) {
+                return pcHoverPost({
+                    pc_move: '1', eid: String(move.eid),
+                    from: move.from, from_time: move.fromTime, from_provider: String(move.fromProvider),
+                    to: move.to, time: move.time, provider: String(move.provider), position: move.position,
+                    anyway: move.anyway ? '1' : ''
+                });
+            },
+            reschedule: function (move) {
+                return pcHoverPost({pc_reschedule: '1', eid: String(move.eid), from: move.from, to: move.to, anyway: move.anyway ? '1' : ''});
+            },
+            moved: pcRedrawCalendar,
+            hideHover: function () {
+                if (pcHover) {
+                    pcHover.hide();
+                }
+            },
+            text: {
+                toList: "%1$s, #%2$s",
+                moving: "Moving...",
+                moved: "Moved to %s.",
+                undo: "Undo",
+                undoMove: "Undo (the status is not put back)",
+                undone: "Move undone.",
+                anyway: "Use it anyway",
+                cancel: "Cancel",
+                close: "Close",
+                failed: {
+                    changed: "Someone else changed this appointment. Reload the calendar and try again.",
+                    not_found: "This appointment no longer exists.",
+                    repeating: "A repeating appointment is changed from the appointment dialog.",
+                    multiple_providers: "An appointment with several providers is changed from the appointment dialog.",
+                    not_changeable: "This appointment is moved from the appointment dialog.",
+                    no_list: "That Visit List is no longer there. Reload the calendar and try again.",
+                    holiday: "On this date there is a holiday, use it anyway?",
+                    provider_unavailable: "Provider not available, use it anyway?",
+                    slot_taken: "This appointment slot is already used, use it anyway?",
+                    holiday_choose: "On this date there is a holiday, please choose another.",
+                    provider_unavailable_choose: "Provider not available, please choose another.",
+                    slot_taken_choose: "This appointment slot is already used, please choose another.",
+                    seen: "This appointment has been checked in. It is moved from the appointment dialog.",
+                    seen_block: "A patient on this block has been checked in. The block is moved from the appointment dialog.",
+                    csrf: "Your session may have expired. Reload the calendar and try again."
+                },
+                failedOther: "The appointment was not moved.",
+                failedUndo: "The move was not undone."
+            }
         });
     });
 
