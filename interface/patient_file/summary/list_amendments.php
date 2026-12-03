@@ -70,8 +70,9 @@ echo "<title>" . xlt('Amendment List') . "</title>";
 <body>
     <div class="container">
         <div class="row">
-            <div class="col-12">
+            <div class="col-12 d-flex justify-content-between align-items-center">
                 <h2><?php echo xlt('List'); ?></h2>
+                <a href="demographics.php?page=notes" class="btn btn-secondary" onclick="top.restoreSession()"><?php echo xlt("Back"); ?></a>
             </div>
             <div class="col-12">
                 <form action="list_amendments.php" name="list_amendments" id="list_amendments" method="post" onsubmit='return top.restoreSession()'>
@@ -86,7 +87,6 @@ echo "<title>" . xlt('Amendment List') . "</title>";
                                     <a href="javascript:AddAmendment();" class="btn btn-primary btn-add"><?php echo xlt("Add"); ?></a>
                                     <a href="javascript:checkForAmendments();" class="btn btn-primary btn-print"><?php echo xlt("Print Amendments"); ?></a>
                                     <a href="javascript:ListAmendments();" class="btn btn-primary"><?php echo xlt("List"); ?></a>
-                                    <a href="demographics.php?page=notes" class="btn btn-secondary" onclick="top.restoreSession()"><?php echo xlt("Back"); ?></a>
                                 </td>
                                 <td class="text-right">
                                     <a href="#" class="small" onClick="checkUncheck(1);"><?php echo xlt('Check All');?></a> |
@@ -126,7 +126,6 @@ echo "<title>" . xlt('Amendment List') . "</title>";
                     <div class="btn-group">
                         <a href="javascript:AddAmendment();" class="btn btn-primary btn-add"><?php echo xlt("Add"); ?></a>
                         <a href="javascript:ListAmendments();" class="btn btn-primary"><?php echo xlt("List"); ?></a>
-                        <a href="demographics.php?page=notes" class="btn btn-secondary" onclick="top.restoreSession()"><?php echo xlt("Back"); ?></a>
                     </div>
                     <p class="text-danger">
                         <?php echo xlt("No amendment requests available"); ?>
