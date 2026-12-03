@@ -162,11 +162,12 @@ final readonly class ForbiddenTransactionControlRule implements Rule
 
     /**
      * Statements that start or end a transaction, or commit it implicitly. A
-     * BEGIN is a transaction when only comments come before its semicolon or
-     * the end: BEGIN ... END is a compound statement.
+     * BEGIN is a transaction when only ordinary comments come before its
+     * semicolon or the end: BEGIN ... END is a compound statement, and an
+     * executable comment after BEGIN runs, so it can make one.
      */
     private const STATEMENT_PATTERN = '/^\s*('
-        . 'BEGIN(?:(?:\s|(?>\/\*[\s\S]*?\*\/)|(?:--(?=\s)|#)[^\n]*)+WORK)?(?=(?:\s|(?>\/\*[\s\S]*?\*\/)|(?:--(?=\s)|#)[^\n]*)*(?:;|$))'
+        . 'BEGIN(?:(?:\s|(?>\/\*(?!M?!)[\s\S]*?\*\/)|(?:--(?=\s)|#)[^\n]*)+WORK)?(?=(?:\s|(?>\/\*(?!M?!)[\s\S]*?\*\/)|(?:--(?=\s)|#)[^\n]*)*(?:;|$))'
         . '|START\s+TRANSACTION\b'
         . '|COMMIT\b'
         . '|ROLLBACK\b'
