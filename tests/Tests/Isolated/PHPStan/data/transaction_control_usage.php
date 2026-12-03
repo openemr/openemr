@@ -88,6 +88,8 @@ function transactionControlUsage(\ADODB_mysqli_log $adodb, \mysqli $mysqli, Conn
     sqlStatement('BEGIN /* maintenance */;');
     sqlStatement('BEGIN /* note */ WORK;');
     $mysqli->multi_query('BEGIN; SELECT 1');
+    sqlStatement('START /* maintenance */ TRANSACTION');
+    sqlStatement('BEGIN /*! WORK */;');
 
     // look-alikes that are fine
     $dbal->beginTransaction();
@@ -98,6 +100,7 @@ function transactionControlUsage(\ADODB_mysqli_log $adodb, \mysqli $mysqli, Conn
     sqlStatement('BEGIN /* x */ SELECT 1; END');
     sqlStatement('BEGIN /* x */ SELECT 1; END /* y */');
     sqlStatement('BEGIN /*! NOT ATOMIC SELECT 1 */; END');
+    sqlStatement("BEGIN NOT ATOMIC SELECT '/*'; END");
     sqlStatement('SELECT `begin` FROM `x`');
     sqlStatement('UPDATE `x` SET `commit` = 1');
     sqlStatement('/*!40101 SET NAMES utf8mb4 */');

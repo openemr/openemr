@@ -325,7 +325,7 @@ Serve files with `BinaryFileResponse` or `StreamedResponse` instead of `readfile
 
 **What it catches** (identifier `openemr.transactionControl`):
 - By hand, through the database layer: the ADODB transaction methods (`BeginTrans()`, `CommitTrans()`, `RollbackTrans()`, `StartTrans()`, `CompleteTrans()`, `FailTrans()`, `RowLock()`, `SetTransactionMode()`) and the old wrappers (`sqlBeginTrans()`, `sqlCommitTrans()`, `sqlRollbackTrans()`, `QueryUtils::startTransaction()`, `commitTransaction()`, `rollbackTransaction()`). These nest, but a begin and commit written by hand leave the level open, or commit part of its work, when an exception or early return skips the commit or rollback.
-- Behind the database layer: mysqli's transaction methods and functions, and transaction statements sent as a query (`BEGIN`, `START TRANSACTION`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `SET autocommit`, `SET TRANSACTION`, `LOCK TABLES`, `XA`), after any leading comments. The database layer can't see these: a `BEGIN` or `LOCK TABLES` commits the caller's open transaction, and a `COMMIT` or `ROLLBACK` ends it while the caller still thinks it is open.
+- Behind the database layer: mysqli's transaction methods and functions, and transaction statements sent as a query (`BEGIN`, `START TRANSACTION`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `SET autocommit`, `SET TRANSACTION`, `LOCK TABLES`, `XA`), read with ordinary comments removed and executable comments (`/*! ... */`) unwrapped, since those run. The database layer can't see these: a `BEGIN` or `LOCK TABLES` commits the caller's open transaction, and a `COMMIT` or `ROLLBACK` ends it while the caller still thinks it is open.
 
 `QueryUtils` and `ADODB_mysqli_log` implement transactions, so they aren't checked.
 

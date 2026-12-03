@@ -161,13 +161,13 @@ final readonly class ForbiddenTransactionControlRule implements Rule
     ];
 
     /**
-     * Statements that start or end a transaction, or commit it implicitly. A
-     * BEGIN is a transaction when only ordinary comments come before its
-     * semicolon or the end: BEGIN ... END is a compound statement, and an
-     * executable comment after BEGIN runs, so it can make one.
+     * Statements that start or end a transaction, or commit it implicitly,
+     * matched once comments are out of the way. A BEGIN is a transaction
+     * when it ends at a semicolon or the end: BEGIN ... END is a compound
+     * statement.
      */
     private const STATEMENT_PATTERN = '/^\s*('
-        . 'BEGIN(?:(?:\s|(?>\/\*(?!M?!)[\s\S]*?\*\/)|(?:--(?=\s)|#)[^\n]*)+WORK)?(?=(?:\s|(?>\/\*(?!M?!)[\s\S]*?\*\/)|(?:--(?=\s)|#)[^\n]*)*(?:;|$))'
+        . 'BEGIN(?:\s+WORK)?(?=\s*(?:;|$))'
         . '|START\s+TRANSACTION\b'
         . '|COMMIT\b'
         . '|ROLLBACK\b'
@@ -179,6 +179,20 @@ final readonly class ForbiddenTransactionControlRule implements Rule
         . '|UNLOCK\s+TABLES?\b'
         . '|XA\s'
         . ')/i';
+
+    /**
+     * A quoted string or identifier, an executable comment, an ordinary
+     * comment, or an unterminated block comment, which runs to the end.
+     */
+    private const COMMENT_PATTERN = '~'
+        . "'(?:[^'\\\\]|\\\\[\\s\\S])*'?"
+        . '|"(?:[^"\\\\]|\\\\[\\s\\S])*"?'
+        . '|`[^`]*`?'
+        . '|/\*(?<executable>M?!)\d*(?<body>[\s\S]*?)\*/'
+        . '|/\*[\s\S]*?\*/'
+        . '|/\*[\s\S]*'
+        . '|(?:--(?=\s|$)|#)[^\n]*'
+        . '~';
 
     public function __construct(private SqlSinkResolver $sinks)
     {
@@ -286,8 +300,8 @@ final readonly class ForbiddenTransactionControlRule implements Rule
             return null;
         }
         foreach ($this->leadingStrings($sql, $scope) as $leading) {
-            if (preg_match(self::STATEMENT_PATTERN, self::withoutLeadingComments($leading), $matches) === 1) {
-                return trim(preg_replace('#\s*(?:/\*[\s\S]*?\*/|(?:--(?=\s)|\#)[^\n]*)\s*#', ' ', rtrim($matches[1], " \t\n\r;")) ?? $matches[1]);
+            if (preg_match(self::STATEMENT_PATTERN, self::withoutComments($leading), $matches) === 1) {
+                return trim($matches[1]);
             }
         }
 
@@ -327,37 +341,23 @@ final readonly class ForbiddenTransactionControlRule implements Rule
     }
 
     /**
-     * $sql without the whitespace and comments before its first keyword. An
-     * executable comment (slash-star-bang, or MariaDB's slash-star-M-bang,
-     * with an optional version) runs, so its contents stay in its place.
+     * $sql with each ordinary comment replaced by a space and each executable
+     * comment (slash-star-bang, or MariaDB's slash-star-M-bang, with an
+     * optional version) replaced by the SQL inside it, which runs. Quoted
+     * strings and identifiers are kept as they are, and an unterminated
+     * comment ends the SQL.
      */
-    private static function withoutLeadingComments(string $sql): string
+    private static function withoutComments(string $sql): string
     {
-        while (true) {
-            $sql = ltrim($sql);
-            if (preg_match('#^/\*M?!\d*#', $sql, $marker) === 1) {
-                $start = strlen($marker[0]);
-                $end = strpos($sql, '*/', $start);
-                if ($end === false) {
-                    return $sql;
-                }
-                $sql = substr($sql, $start, $end - $start) . ' ' . substr($sql, $end + 2);
-            } elseif (str_starts_with($sql, '/*')) {
-                $end = strpos($sql, '*/', 2);
-                if ($end === false) {
-                    return $sql;
-                }
-                $sql = substr($sql, $end + 2);
-            } elseif (preg_match('/^(?:#|--(?:\s|$))/', $sql) === 1) {
-                $end = strpos($sql, "\n");
-                if ($end === false) {
-                    return '';
-                }
-                $sql = substr($sql, $end + 1);
-            } else {
-                return $sql;
-            }
-        }
+        return preg_replace_callback(
+            self::COMMENT_PATTERN,
+            static fn (array $match): string => match (true) {
+                in_array($match[0][0], ["'", '"', '`'], true) => $match[0],
+                ($match['executable'] ?? '') !== '' => ' ' . $match['body'] . ' ',
+                default => ' ',
+            },
+            $sql
+        ) ?? $sql;
     }
 
     /**
