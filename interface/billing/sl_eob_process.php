@@ -21,9 +21,11 @@ ob_start();
 
 require_once("../globals.php");
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\EraCheckPosting;
 use OpenEMR\Billing\EraPosting\ClaimPayment;
 use OpenEMR\Billing\EraPosting\ClaimPosting;
+use OpenEMR\Billing\EraPosting\ClaimsBilledElsewhere;
 use OpenEMR\Billing\EraPosting\ReportMessage;
 use OpenEMR\Billing\EraReversal;
 use OpenEMR\Billing\ParseERA;
@@ -342,7 +344,7 @@ function eob_process_era_callback(array &$out): void
             return;
         }
 
-        $bgcolor = (++$encount & 1) ? "#ddddff" : "#ffdddd";
+        ++$encount;
         $query = CurrentRequest::get()->query;
         $payerId = $query->getString('InsId');
         $postUser = SessionWrapperFactory::getInstance()->getActiveSession()->get('authUserID');
@@ -356,17 +358,23 @@ function eob_process_era_callback(array &$out): void
             payDate: ClaimPosting::parseDate($query->getString('paydate')),
             addUnmatchedCodes: OEGlobalsBag::getInstance()->getBoolean('add_unmatched_code_from_ins_co_era_to_billing'),
         );
-        $result = $claimPosting->post(
-            ClaimPayment::fromParsedEra($out),
-            $eraRun->sessionFor($checkNumber, $checkDate)
-        );
+        $claim = ClaimPayment::fromParsedEra($out);
+        $result = $claimPosting->post($claim, $eraRun->sessionFor($checkNumber, $checkDate));
+        // A claim another system billed is listed after the report, not among the claims posted here.
+        $billedElsewhere = ClaimsBilledElsewhere::forRequest(CurrentRequest::get());
+        if ($billedElsewhere->keep($claim, $result)) {
+            return;
+        }
+        // The claims shown alternate in color.
+        $bgcolor = (($encount - $billedElsewhere->count()) & 1) ? "#ddddff" : "#ffdddd";
+        $rows = '';
         $firstOfClaim = true;
         foreach ($result->lines as $line) {
             if ($line instanceof ReportMessage) {
-                echo getMessageLine($bgcolor, $line->style->cssClass(), $line->text, $line->multiline);
+                $rows .= getMessageLine($bgcolor, $line->style->cssClass(), $line->text, $line->multiline);
                 continue;
             }
-            echo getDetailLine(
+            $rows .= getDetailLine(
                 bgcolor: $bgcolor,
                 class: $line->style->cssClass(),
                 ptname: $line->patientName,
@@ -380,6 +388,7 @@ function eob_process_era_callback(array &$out): void
             );
             $firstOfClaim = false;
         }
+        echo $rows;
     }
 }
 
@@ -523,6 +532,11 @@ if (!empty($_GET['original']) && $_GET['original'] === 'original') {
     } finally {
         EraCheckPosting::forRequest(CurrentRequest::get())->releaseLocks();
     }
+    $billedElsewhere = ClaimsBilledElsewhere::forRequest(CurrentRequest::get());
+    echo ServiceContainer::getTwig()->render('billing/era_claims_billed_elsewhere.html.twig', [
+        'claims' => $billedElsewhere->claims(),
+        'totalPaid' => $billedElsewhere->totalPaid(),
+    ]);
     if (!$debug) {
           $StringIssue = xl("Total Distribution for following check number is not full") . ': ';
           $StringPrint = 'No';
