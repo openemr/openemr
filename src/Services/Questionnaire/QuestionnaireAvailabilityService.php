@@ -91,6 +91,12 @@ class QuestionnaireAvailabilityService
     ) {
     }
 
+    /**
+     * Audit events waiting for inTransaction() to commit; null outside it.
+     *
+     * @var ?list<array{string, string, string}>
+     */
+    private ?array $pendingAudits = null;
 
     /**
      * Questionnaire ids available on this surface, in assignment order.
@@ -442,29 +448,74 @@ class QuestionnaireAvailabilityService
         );
         $name = self::asString($row['name'] ?? null) ?? '';
         $session = $this->sessions->getActiveSession();
-        $this->auditLogger->newEvent(
-            'questionnaire-observations',
+        $event = [
             self::asString($session->get('authUser')) ?? '',
             self::asString($session->get('authProvider')) ?? '',
-            1,
             ($record ? 'Turned on' : 'Turned off') . ' recording observations from questionnaire '
-            . ($name !== '' ? '"' . $name . '" (' . $questionnaireId . ')' : (string) $questionnaireId)
-        );
+            . ($name !== '' ? '"' . $name . '" (' . $questionnaireId . ')' : (string) $questionnaireId),
+        ];
+        // The audit log writes through its own connection, which a rollback cannot undo. Inside
+        // inTransaction() the event waits for the commit, so a save that rolls back logs nothing.
+        if ($this->pendingAudits !== null) {
+            $this->pendingAudits[] = $event;
+        } else {
+            $this->audit($event);
+        }
 
         return true;
     }
 
     /**
+     * @param array{string, string, string} $event user, provider and comment
+     */
+    private function audit(array $event): void
+    {
+        $this->auditLogger->newEvent('questionnaire-observations', $event[0], $event[1], 1, $event[2]);
+    }
+
+    /**
      * Runs $action in one transaction, so a save made of several writes goes through whole or
-     * not at all. Transactions the writes start themselves join it.
+     * not at all. Transactions the writes start themselves join it. Audit events for the
+     * changes are written once it commits, and not at all if it rolls back.
      *
      * @template T
      * @param callable(): T $action
      * @return T
+     * @throws SqlQueryException if a write fails, or the transaction fails to commit
      */
     public function inTransaction(callable $action): mixed
     {
-        return QueryUtils::inOuterTransaction($action);
+        if ($this->pendingAudits !== null) {
+            // Already inside one: this joins it, and its events wait for the same commit.
+            return QueryUtils::inOuterTransaction($action);
+        }
+        $this->pendingAudits = [];
+        $finished = false;
+        try {
+            $result = QueryUtils::inOuterTransaction(function () use ($action, &$finished): mixed {
+                $result = $action();
+                $finished = true;
+
+                return $result;
+            });
+            // Filled by setRecordObservations() while $action ran.
+            /** @var list<array{string, string, string}> $committed */
+            $committed = $this->pendingAudits;
+        } catch (\RuntimeException $e) {
+            // $action ran to the end, so this is the commit failing: the database marked the
+            // transaction failed and it was rolled back. Reported like any failed write.
+            if ($finished && !$e instanceof SqlQueryException) {
+                throw new SqlQueryException('', 'The transaction was rolled back after a database error', 0, $e);
+            }
+            throw $e;
+        } finally {
+            $this->pendingAudits = null;
+        }
+        foreach ($committed as $event) {
+            $this->audit($event);
+        }
+
+        return $result;
     }
 
     /**

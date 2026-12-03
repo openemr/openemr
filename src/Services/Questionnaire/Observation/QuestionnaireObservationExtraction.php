@@ -296,7 +296,8 @@ final readonly class QuestionnaireObservationExtraction
      * repository questionnaire is turned off in Questionnaire Availability. The questionnaire is
      * the one the response is linked to; with no link, or a link to a row since deleted, it is
      * the newest active one with the response's questionnaire id (the one the grid shows); a
-     * response whose questionnaire is in neither way in the repository records. An inactive
+     * response whose questionnaire is in neither way in the repository, or matches only
+     * inactive rows by questionnaire id, records. An inactive
      * questionnaire keeps the setting it had when it was made inactive.
      *
      * @param array<array-key, mixed> $row
@@ -313,12 +314,13 @@ final readonly class QuestionnaireObservationExtraction
                 [$foreignId]
             );
         }
-        // No link, or a link to a row since deleted: the questionnaire_id match. Of the rows
-        // sharing it, the newest active one, which is the one the availability grid shows.
+        // No link, or a link to a row since deleted: the questionnaire_id match, read from the
+        // newest active row with it, the one the availability grid shows. An inactive row is not
+        // shown there, so its setting cannot be changed and is not used.
         if ($record === null && $questionnaireId !== '') {
             $record = QueryUtils::fetchSingleValue(
-                'SELECT `record_observations` FROM `questionnaire_repository` WHERE `questionnaire_id` = ?'
-                . ' ORDER BY `active` DESC, `id` DESC LIMIT 1',
+                'SELECT `record_observations` FROM `questionnaire_repository` WHERE `questionnaire_id` = ? AND `active` = 1'
+                . ' ORDER BY `id` DESC LIMIT 1',
                 'record_observations',
                 [$questionnaireId]
             );

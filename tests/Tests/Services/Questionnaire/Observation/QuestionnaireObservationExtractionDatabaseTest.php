@@ -575,7 +575,8 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
     /**
      * A response matched by questionnaire id reads the newest active repository row with it,
      * the one the availability grid shows, not an older inactive import. A response linked to
-     * a repository row since deleted falls back to the same match instead of recording.
+     * a repository row since deleted falls back to the same match instead of recording. One
+     * matching only inactive rows records.
      */
     public function testTheQuestionnaireIdMatchReadsTheNewestActiveRowAndAStaleLinkFallsBackToIt(): void
     {
@@ -602,6 +603,9 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
 
             QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_repository` SET `record_observations` = 1 WHERE `id` = ?', [$current]);
             $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($stale, $this->pid, 'admin')), 'turned on, it records');
+
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_repository` SET `record_observations` = 0, `active` = 0 WHERE `id` = ?', [$current]);
+            $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($unlinked, $this->pid, 'admin')), 'matching only inactive rows, it records');
         } finally {
             QueryUtils::sqlStatementThrowException('DELETE FROM `questionnaire_repository` WHERE `id` IN (?, ?)', [$old, $current]);
         }
