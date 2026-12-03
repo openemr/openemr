@@ -765,34 +765,42 @@ function flowBoardMarkChanges(root, previous) {
         }
     }
 
+    // Choices of where a patient opens, saved in the order they were made.
+    var openPatientSaves = Promise.resolve();
+
     // A choice of where a patient opens is saved at once, as two user settings
     // (library/ajax/user_settings.php): one for a new tab, one for a new window. They are saved
     // one after the other, the one being turned off first, so a failure part way leaves at
-    // most one on, never both.
+    // most one on, never both. A choice made while an earlier one is still saving waits for
+    // it, so their requests can't interleave and the last choice is the one saved.
     function saveOpenPatient(value) {
         var settings = config();
-        if (window.top && typeof window.top.restoreSession === 'function') {
-            window.top.restoreSession();
-        }
         var choices = ['newTab', 'newWindow'].sort(function (a, b) {
             return (a === value) - (b === value);
         });
-        return choices.reduce(function (previous, choice) {
-            return previous.then(function () {
-                var body = new URLSearchParams();
-                body.set('csrf_token_form', settings.csrfToken);
-                body.set('target', settings.openPatientSettings[choice]);
-                body.set('setting', value === choice ? 'checked' : ' ');
-                return fetch(settings.settingsUrl, { method: 'POST', body: body, credentials: 'same-origin' })
-                    .then(function (response) {
-                        if (!response.ok) {
-                            throw new Error('Flow Board setting not saved: ' + response.status);
-                        }
-                    });
-            });
-        }, Promise.resolve()).catch(function () {
+        openPatientSaves = openPatientSaves.then(function () {
+            if (window.top && typeof window.top.restoreSession === 'function') {
+                window.top.restoreSession();
+            }
+            return choices.reduce(function (previous, choice) {
+                return previous.then(function () {
+                    var body = new URLSearchParams();
+                    body.set('csrf_token_form', settings.csrfToken);
+                    body.set('target', settings.openPatientSettings[choice]);
+                    body.set('setting', value === choice ? 'checked' : ' ');
+                    return fetch(settings.settingsUrl, { method: 'POST', body: body, credentials: 'same-origin' })
+                        .then(function (response) {
+                            if (!response.ok) {
+                                throw new Error('Flow Board setting not saved: ' + response.status);
+                            }
+                        });
+                });
+            }, Promise.resolve());
+        }).catch(function () {
+            // The next choice still saves; this one's failure is only reported.
             toast(settings.text.failed);
         });
+        return openPatientSaves;
     }
 
     function settingsHostOf(node) {

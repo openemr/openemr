@@ -689,6 +689,32 @@ describe('the Settings box', () => {
         ]);
     });
 
+    test('a choice made while an earlier one is saving waits for it, so the last choice is saved', async () => {
+        const answers = [];
+        global.fetch = jest.fn(() => new Promise((resolve) => answers.push(resolve)));
+        const answerAll = async () => {
+            for (let i = 0; i < 10 && answers.length > 0; i++) {
+                answers.shift()({ ok: true, status: 200 });
+                await new Promise((resolve) => setTimeout(resolve, 0));
+            }
+        };
+        document.body.insertAdjacentHTML('beforeend', '<input type="radio" name="flb_open_patient" id="window" value="newWindow">');
+
+        document.getElementById('window').click();
+        document.getElementById('tab').click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        // Only the first choice's first request has been sent.
+        expect(saves()).toHaveLength(1);
+        await answerAll();
+
+        expect(saves().map(([, body]) => [body.target, body.setting])).toEqual([
+            ['flb.setting_new_tab', ' '],
+            ['flb.setting_new_window', 'checked'],
+            ['flb.setting_new_window', ' '],
+            ['flb.setting_new_tab', 'checked'],
+        ]);
+    });
+
     test('when turning the other setting off fails, the choice is not turned on', async () => {
         global.fetch = jest.fn(() => Promise.resolve({ ok: false, status: 500 }));
         document.getElementById('tab').click();
