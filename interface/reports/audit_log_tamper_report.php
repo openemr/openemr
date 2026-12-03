@@ -381,7 +381,8 @@ $check_sum = isset($_GET['check_sum']);
                 ?>
         <TD class="text" colspan="<?php echo attr($colspan);?>" align="center"><?php }
     echo $chainRows . ($chainClear ? xlt('No audit log tampering detected in the selected date range.') : '');
-    if ($chainClear) { ?></TD>
+    if ($chainClear) {
+        ?></TD>
      </TR>
         <?php
     } elseif (count($dispArr) > 0) {?>
