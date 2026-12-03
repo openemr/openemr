@@ -16,6 +16,9 @@ namespace OpenEMR\Services;
 
 use DateInterval;
 use GuzzleHttp\Client;
+use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Psr7\DroppingStream;
+use GuzzleHttp\Psr7\Utils;
 use Lcobucci\Clock\SystemClock;
 use Lcobucci\JWT\Configuration;
 use Lcobucci\JWT\Encoding\CannotDecodeContent;
@@ -42,6 +45,7 @@ use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Http\SsrfSafeUrlValidator;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use Psr\Http\Client\ClientInterface;
+use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
 
@@ -104,7 +108,7 @@ class JWTClientAuthenticationService
      */
     public function getHttpClient(): ClientInterface
     {
-        $this->httpClient ??= new Client();
+        $this->httpClient ??= new Client(self::jwksClientConfig());
         return $this->httpClient;
     }
 
@@ -152,11 +156,36 @@ class JWTClientAuthenticationService
         foreach ($pin['ips'] as $ip) {
             $resolveEntries[] = sprintf('%s:%d:%s', $pin['host'], $pin['port'], $ip);
         }
-        return new Client([
-            'curl' => [
-                CURLOPT_RESOLVE => $resolveEntries,
-            ],
-        ]);
+        return new Client(self::jwksClientConfig([CURLOPT_RESOLVE => $resolveEntries]));
+    }
+
+    /**
+     * Build Guzzle options that cap a JWKS download at JsonWebKeySet::MAX_JWKS_BYTES.
+     *
+     * curl rejects a larger Content-Length before it reads the body. Every
+     * request also writes into a sink that stops accepting bytes at the
+     * limit, which makes curl abort the transfer with CURLE_WRITE_ERROR. The
+     * sink sees the decoded body, so it also stops a body without
+     * Content-Length on curl older than 8.4 and a compressed body that
+     * expands past the limit, neither of which curl's own limit catches.
+     *
+     * @param array<int, mixed> $curlOptions additional curl options for the client
+     * @return array{curl: array<int, mixed>, handler: HandlerStack}
+     */
+    private static function jwksClientConfig(array $curlOptions = []): array
+    {
+        $handler = HandlerStack::create();
+        $handler->push(
+            static fn (callable $next): callable => static function (RequestInterface $request, array $options) use ($next): mixed {
+                $options['sink'] = new DroppingStream(Utils::streamFor(), JsonWebKeySet::MAX_JWKS_BYTES);
+                return $next($request, $options);
+            },
+            'jwks_size_limit',
+        );
+        return [
+            'curl' => [CURLOPT_MAXFILESIZE_LARGE => JsonWebKeySet::MAX_JWKS_BYTES] + $curlOptions,
+            'handler' => $handler,
+        ];
     }
 
 

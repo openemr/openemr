@@ -19,6 +19,8 @@
 
 namespace OpenEMR\Tests\Isolated\Common\Twig;
 
+use OpenEMR\Billing\EraWorklist\InsuranceCompanyOption;
+use OpenEMR\Billing\PayerClaimNumber;
 use OpenEMR\Common\DirectMessaging\DirectMessageLogRecord;
 use OpenEMR\Common\DirectMessaging\DirectMessageLogStatus;
 use OpenEMR\Common\DirectMessaging\DirectMessageType;
@@ -1084,6 +1086,48 @@ class TwigTemplateRenderTest extends TestCase
                 'logstart' => 208,
             ],
             $fixtureDir . '/direct-message-log-populated.html',
+        ];
+
+        // Posting Payments after an ERA upload: the company unattended posting would choose comes
+        // chosen; names and the file name are escaped.
+        yield 'billing/era_process a company chosen' => [
+            'billing/era_process.html.twig',
+            [
+                'payers' => [
+                    new InsuranceCompanyOption(12, 'PLAN <B> & "SONS"'),
+                    new InsuranceCompanyOption(40, 'OTHER PAYER'),
+                ],
+                'chosen' => 40,
+                'eraname' => "20261021_77_60054'x",
+                'csrfToken' => 'token"1',
+            ],
+            $fixtureDir . '/era-process-chosen.html',
+        ];
+
+        yield 'billing/era_process no company chosen' => [
+            'billing/era_process.html.twig',
+            ['payers' => [new InsuranceCompanyOption(12, 'ONLY PAYER')], 'chosen' => 0, 'eraname' => '20261021_77_60054', 'csrfToken' => 'token'],
+            $fixtureDir . '/era-process-none.html',
+        ];
+
+        yield 'billing/misc_billing_options_icn no remits' => [
+            'billing/misc_billing_options_icn.html.twig',
+            ['value' => '', 'payerClaimNumbers' => []],
+            $fixtureDir . '/misc-billing-options-icn-empty.html',
+        ];
+
+        // A saved number, a reprocessed claim's two numbers, and one posted without a payer session.
+        yield 'billing/misc_billing_options_icn' => [
+            'billing/misc_billing_options_icn.html.twig',
+            [
+                'value' => 'ICN"SAVED',
+                'payerClaimNumbers' => [
+                    new PayerClaimNumber('ICNNEW000002', 'MEDICARE <B>', '2026-09-30'),
+                    new PayerClaimNumber('ICNOLD000001', 'MEDICARE <B>', '2026-09-15'),
+                    new PayerClaimNumber('ICNMANUAL001', '', '2026-09-20'),
+                ],
+            ],
+            $fixtureDir . '/misc-billing-options-icn.html',
         ];
 
         yield 'billing/era_worklist review empty' => [
