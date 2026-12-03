@@ -129,6 +129,7 @@ final class MyMailerSmtpSignInTest extends TestCase
         self::assertSame(self::MAILBOX, $mail->Username);
         self::assertSame('decrypted:stored-password', $mail->Password);
         self::assertSame('', $mail->AuthType);
+        self::assertSame('', $mail->SMTPSecure, 'password mode keeps the SMTP Security Protocol as set');
         self::assertNull(self::tokenProviderOf($mail));
     }
 
@@ -144,6 +145,40 @@ final class MyMailerSmtpSignInTest extends TestCase
         self::assertSame('', $mail->Password);
         self::assertInstanceOf(MicrosoftOAuthTokenProvider::class, self::tokenProviderOf($mail));
         self::assertSame([], $this->tokenEndpoint->requests, 'building a mailer must not call Microsoft');
+    }
+
+    #[DataProvider('encryptionProvider')]
+    public function testOAuthSignInAlwaysEncryptsTheConnection(string $setting, string $expected): void
+    {
+        OEGlobalsBag::getInstance()->set('SMTP_SECURE', $setting);
+        $this->tokenEndpoint();
+
+        self::assertSame($expected, (new MyMailer())->SMTPSecure);
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function encryptionProvider(): array
+    {
+        return [
+            'None becomes STARTTLS' => ['', 'tls'],
+            'TLS stays STARTTLS' => ['tls', 'tls'],
+            'SSL stays implicit TLS' => ['ssl', 'ssl'],
+        ];
+    }
+
+    public function testNoTokenIsRequestedOrSentWhenTheServerDoesNotOfferTls(): void
+    {
+        $this->tokenEndpoint(self::tokenResponse('token-one'));
+        $this->startServer("user=staff@example.org\x01auth=Bearer token-one\x01\x01", 'plain');
+
+        self::assertFalse($this->send(new MyMailer()));
+
+        self::assertSame([], $this->serverReport(), 'the mailer must hang up before AUTH');
+        self::assertSame([], $this->tokenEndpoint->requests);
     }
 
     public function testMailersInOneProcessShareATokenProvider(): void
@@ -202,7 +237,7 @@ final class MyMailerSmtpSignInTest extends TestCase
         self::assertTrue($this->send(new MyMailer()));
 
         self::assertSame(
-            ['auth ok', 'from ' . self::MAILBOX, 'to patient@example.net', 'message accepted'],
+            ['tls on', 'auth ok', 'from ' . self::MAILBOX, 'to patient@example.net', 'message accepted'],
             $this->serverReport(),
         );
         self::assertCount(1, $this->tokenEndpoint->requests);
@@ -218,7 +253,7 @@ final class MyMailerSmtpSignInTest extends TestCase
 
         self::assertFalse($this->send(new MyMailer()));
 
-        self::assertSame(['auth refused'], $this->serverReport());
+        self::assertSame(['tls on', 'auth refused'], $this->serverReport());
     }
 
     public function testSendFailsWithoutThrowingWhenMicrosoftIssuesNoToken(): void
@@ -230,7 +265,7 @@ final class MyMailerSmtpSignInTest extends TestCase
         $mail = new MyMailer();
 
         self::assertFalse($this->send($mail));
-        self::assertSame([], $this->serverReport());
+        self::assertSame(['tls on'], $this->serverReport());
         self::assertNotSame('', $mail->ErrorInfo);
     }
 
@@ -257,6 +292,8 @@ final class MyMailerSmtpSignInTest extends TestCase
     private function send(MyMailer $mail): bool
     {
         $mail->Timeout = 5;
+        // The fixture's certificate is self-signed and made per run.
+        $mail->SMTPOptions = ['ssl' => ['verify_peer' => false, 'verify_peer_name' => false, 'allow_self_signed' => true]];
         $mail->setFrom(self::MAILBOX);
         $mail->addAddress('patient@example.net');
         $mail->Subject = 'Test';
@@ -265,9 +302,12 @@ final class MyMailerSmtpSignInTest extends TestCase
         return $mail->send();
     }
 
-    private function startServer(string $acceptedXoauth2): void
+    /**
+     * @param 'starttls'|'plain' $tls whether the fake server offers STARTTLS
+     */
+    private function startServer(string $acceptedXoauth2, string $tls = 'starttls'): void
     {
-        $server = new Process([PHP_BINARY, self::SERVER, $acceptedXoauth2]);
+        $server = new Process([PHP_BINARY, self::SERVER, $acceptedXoauth2, $tls]);
         $server->start();
 
         $port = null;

@@ -2547,7 +2547,7 @@ $GLOBALS_METADATA = [
                 'microsoft_oauth' => xl('Microsoft 365 OAuth 2.0'),
             ],
             'password',
-            xl('How to sign in to the SMTP server. Microsoft 365 OAuth 2.0 signs in as an app registered in Microsoft Entra (client credentials flow) and sends as the mailbox given in SMTP User for Authentication; the SMTP password is not used.')
+            xl('How to sign in to the SMTP server. Microsoft 365 OAuth 2.0 signs in as an app registered in Microsoft Entra (client credentials flow) and sends as the mailbox given in SMTP User for Authentication; the SMTP password is not used, and the connection always uses TLS (STARTTLS unless the SMTP Security Protocol is SSL).')
         ],
 
         'SMTP_OAUTH_TENANT_ID' => [

@@ -246,7 +246,8 @@ class MyMailer extends PHPMailer
 
     /**
      * Sign in with SASL XOAUTH2 as a Microsoft Entra app. SMTP_PASS is not
-     * read. When the OAuth settings are incomplete, or the stored client
+     * read, and the connection is always encrypted whatever SMTP_SECURE
+     * says. When the OAuth settings are incomplete, or the stored client
      * secret cannot be decrypted, no token provider is set, and PHPMailer
      * then fails the sign-in and send() returns false, the same way a wrong
      * password does; a mailer is built on many pages that never send, so
@@ -257,6 +258,13 @@ class MyMailer extends PHPMailer
         $this->SMTPAuth = true;
         $this->AuthType = 'XOAUTH2';
         $this->Password = '';
+        // An access token must not cross a plain connection. Left at "None",
+        // PHPMailer upgrades to TLS only when the server offers STARTTLS,
+        // which anyone on the network path can strip. Requiring it makes
+        // the connection fail instead, before the token is sent.
+        if ($this->SMTPSecure !== PHPMailer::ENCRYPTION_SMTPS) {
+            $this->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
+        }
 
         try {
             $settings = MicrosoftOAuthSettings::fromGlobals(
