@@ -237,6 +237,10 @@ if (isset($_POST['new_login_session_management'])) {
                     $errormsg = xl("The code you entered was not valid");
                     $errortype = "TOTP";
                 }
+            } elseif ($isU2F && !is_object(json_decode($form_response))) {
+                // A U2F answer is a JSON object. Anything else, such as a TOTP
+                // field posted as an array, answers nothing.
+                $form_response = '';
             } elseif ($isU2F) { // Otherwise use U2F METHOD
                 // We have key data, check if it matches what was registered.
                 $tmprow = sqlQuery("SELECT login_work_area FROM users_secure WHERE id = ?", [$userid]);
