@@ -3,11 +3,11 @@
 /**
  * Extended JWT client-assertion negative-path tests.
  *
- * Covers the four rejection branches in JWTClientAuthenticationService
+ * Covers the rejection branches in JWTClientAuthenticationService
  * that sit outside performAdditionalValidations() and had no coverage:
  *
  *   - line 203: wrong client_assertion_type (not just missing)
- *   - line 210: empty client_assertion string
+ *   - line 210: empty or non-string client_assertion
  *   - line 218/228: JWT parse failure or missing sub claim
  *   - line 239: catch block for JWT parse exceptions
  *
