@@ -353,6 +353,24 @@ class TeleconferenceRoomController
     }
 
     /**
+     * Whether a portal patient may open an appointment's waiting room: the appointment is theirs, or
+     * they are in its session (as the related patient).
+     *
+     * @param array<array-key, mixed>|null $appointment
+     * @param array<array-key, mixed>|null $session
+     */
+    public static function patientMayLaunchAppointment(?array $appointment, ?array $session, int $pid): bool
+    {
+        if ($pid <= 0) {
+            return false;
+        }
+        if ($appointment !== null && is_numeric($appointment['pid'] ?? null) && (int)$appointment['pid'] === $pid) {
+            return true;
+        }
+        return $session !== null && self::patientRoleInSession($session, $pid) !== null;
+    }
+
+    /**
      * @param $queryVars
      * @return void
      */
@@ -1171,6 +1189,15 @@ class TeleconferenceRoomController
     public function renderWaitingRoom($queryVars): string
     {
         if ($this->isPatient) {
+            // Check the appointment is the patient's before it is set up for the call.
+            $vars = is_array($queryVars) ? $queryVars : [];
+            $appointmentRows = $this->appointmentService->getAppointment($vars['eid'] ?? null);
+            $appointment = is_array($appointmentRows[0] ?? null) ? $appointmentRows[0] : null;
+            $session = $this->sessionRepository->getSessionByAppointmentId($vars['eid'] ?? null);
+            $pid = is_numeric($vars['pid'] ?? null) ? (int)$vars['pid'] : 0;
+            if (!self::patientMayLaunchAppointment($appointment, $session, $pid)) {
+                throw new AccessDeniedException('patients', 'demo', 'Patient is not part of this telehealth appointment');
+            }
             $this->initalizeAppointmentForTelehealth($queryVars['eid']);
             $data = $this->getPatientSettings($queryVars);
         } else {

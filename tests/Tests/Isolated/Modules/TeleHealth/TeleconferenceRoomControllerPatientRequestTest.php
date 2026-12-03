@@ -2,7 +2,8 @@
 
 /**
  * Portal-side telehealth requests act only as the signed-in patient: the request's values never
- * carry a staff user name or another pid, and a patient has a role only in a session they are in.
+ * carry a staff user name or another pid, a patient has a role only in a session they are in, and a
+ * patient opens the waiting room only for their own appointment.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -89,6 +90,35 @@ final class TeleconferenceRoomControllerPatientRequestTest extends TestCase
     public function testAPatientHasARoleOnlyInTheirOwnSession(int $pid, ?string $role): void
     {
         $this->assertSame($role, TeleconferenceRoomController::patientRoleInSession(self::SESSION, $pid));
+    }
+
+    /**
+     * @return array<string, array{?array<string, string>, ?array<string, ?string>, int, bool}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function launchProvider(): array
+    {
+        $appointment = ['pc_eid' => '7', 'pid' => '5'];
+        return [
+            'own appointment, no session yet' => [$appointment, null, 5, true],
+            'own appointment with its session' => [$appointment, self::SESSION, 5, true],
+            'related patient in the session' => [$appointment, self::SESSION, 6, true],
+            'another patient, no session yet' => [$appointment, null, 9, false],
+            'another patient with a session' => [$appointment, self::SESSION, 9, false],
+            'no such appointment' => [null, null, 5, false],
+            'no patient' => [$appointment, self::SESSION, 0, false],
+        ];
+    }
+
+    /**
+     * @param ?array<string, string> $appointment
+     * @param ?array<string, ?string> $session
+     */
+    #[DataProvider('launchProvider')]
+    public function testAPatientLaunchesOnlyTheirOwnAppointment(?array $appointment, ?array $session, int $pid, bool $allowed): void
+    {
+        $this->assertSame($allowed, TeleconferenceRoomController::patientMayLaunchAppointment($appointment, $session, $pid));
     }
 
     public function testASessionWithoutARelatedPatientGivesNoRoleForAnEmptyOne(): void
