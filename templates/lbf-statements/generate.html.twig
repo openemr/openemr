@@ -196,6 +196,7 @@
                 <input type="hidden" name="paragraph_field" value="{{ paragraphField|attr }}" />
                 <input type="hidden" name="paragraph_baseline" value="{{ paragraphBaseline|attr }}" />
                 <input type="hidden" name="measurement_baseline" value="{{ measurementBaseline|attr }}" />
+                <input type="hidden" name="proposal_baseline" value="{{ paragraphProposed|attr }}" />
                 {% if keptDraft %}
                     <div class="alert alert-warning" role="status">
                         <p class="mb-1">{{ "The text you submitted was not saved."|xlt }}</p>

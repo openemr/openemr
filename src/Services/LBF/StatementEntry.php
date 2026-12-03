@@ -18,6 +18,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\LBF\Controller\AdminController;
 use OpenEMR\Services\LBF\Controller\GenerateController;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 final class StatementEntry
 {
@@ -38,7 +39,6 @@ final class StatementEntry
             (new OpenForm())->run($request);
             return;
         }
-        http_response_code(404);
-        echo xlt('That page was not found.');
+        (new Response(xlt('That page was not found.'), 404))->send();
     }
 }

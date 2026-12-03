@@ -17,6 +17,7 @@ namespace OpenEMR\Services\LBF;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Encounter\EncounterFormsListRenderEvent;
+use Symfony\Component\HttpFoundation\Response;
 
 class EncounterToolbar
 {
@@ -56,7 +57,9 @@ class EncounterToolbar
             $flags
         );
         $src = OEGlobalsBag::getInstance()->getWebRoot() . Bootstrap::PUBLIC_PATH . 'assets/toolbar.js';
-        echo "<script>window.lbfStatementsToolbar = " . $json . ";</script>\n"
-            . "<script src=\"" . attr($src) . "\"></script>\n";
+        (new Response(
+            "<script>window.lbfStatementsToolbar = " . $json . ";</script>\n"
+            . "<script src=\"" . attr($src) . "\"></script>\n"
+        ))->send();
     }
 }

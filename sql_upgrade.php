@@ -493,10 +493,12 @@ header('Content-type: text/html; charset=utf-8');
                 <?php if (!empty($_POST['form_submit']) || $cliFromVersion !== null) {
                     $form_old_version = $cliFromVersion ?? ($_POST['form_old_version'] ?? '');
                     if (!is_string($form_old_version) || !array_key_exists($form_old_version, $versions)) {
-                        echo "<br /><p class='text-danger'>" . xlt("Choose a version this upgrade offers.") . "</p>\n";
+                        $versionMessage = xlt("Choose a version this upgrade offers.");
                         if ($isCli) {
+                            fwrite(STDERR, $versionMessage . "\n");
                             exit(1);
                         }
+                        $sqlUpgradeService->flush_echo("<br /><p class='text-danger'>" . $versionMessage . "</p>\n");
                     } else {
 
                         foreach ($versions as $version => $filename) {
