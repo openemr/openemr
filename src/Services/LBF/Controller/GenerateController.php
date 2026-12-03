@@ -32,6 +32,7 @@ use OpenEMR\Services\LBF\MissingFormException;
 use OpenEMR\Services\LBF\Queries;
 use OpenEMR\Services\LBF\RequestFields;
 use OpenEMR\Services\LBF\StaleParagraphException;
+use OpenEMR\Services\LBF\StaleProposalException;
 use OpenEMR\Services\LBF\StatementApplier;
 use OpenEMR\Services\LBF\StatementEngine;
 use OpenEMR\Services\LBF\StatementParagraph;
@@ -39,6 +40,7 @@ use OpenEMR\Services\LBF\StatementRepository;
 use OpenEMR\Services\LBF\Values;
 use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 class GenerateController
 {
@@ -58,11 +60,10 @@ class GenerateController
         try {
             $this->handle($request);
         } catch (BadRequestException) {
-            http_response_code(400);
-            echo $this->bootstrap->getTwig()->render('error/400.html.twig', [
+            $this->sendPage($this->bootstrap->getTwig()->render('error/400.html.twig', [
                 'statusCode' => 400,
                 'errorMessage' => xl('The form was not submitted as text.'),
-            ]);
+            ]), 400);
         }
     }
 
@@ -73,11 +74,10 @@ class GenerateController
     {
         $twig = $this->bootstrap->getTwig();
         if (!AclMain::aclCheckCore('encounters', 'notes')) {
-            http_response_code(403);
-            echo $twig->render('error/400.html.twig', [
+            $this->sendPage($twig->render('error/400.html.twig', [
                 'statusCode' => 403,
                 'errorMessage' => xl('Access Denied'),
-            ]);
+            ]), 403);
             return;
         }
 
@@ -287,9 +287,16 @@ class GenerateController
                     $submittedText = $edited;
                     $baseline = $this->stringParam($request, 'paragraph_baseline');
                     $measurementBaseline = $this->stringParam($request, 'measurement_baseline');
+                    $proposalBaseline = $this->stringParam($request, 'proposal_baseline');
                     $after = $this->stringParam($request, 'after');
                     if (!in_array($after, ['', 'print', 'form'], true)) {
                         $error = xl('Choose save, the encounter, or print.');
+                    } elseif (!self::proposalIsCurrent(
+                        $proposalBaseline,
+                        StatementParagraph::fromActions($actions)
+                    )) {
+                        $error = xl('The statement rules changed after this page was opened. Reload it and try again.');
+                        $keptDraft = $edited;
                     } elseif (!self::measurementsAreCurrent(
                         $measurementBaseline,
                         $values
@@ -319,10 +326,13 @@ class GenerateController
                                 $reader,
                                 $writer,
                                 $repo,
+                                $catalog,
+                                $engine,
                                 $instanceId,
                                 $paragraphField,
                                 $baseline,
                                 $measurementBaseline,
+                                $proposalBaseline,
                                 $newValues,
                                 $actionsToWrite,
                                 $formId,
@@ -338,6 +348,22 @@ class GenerateController
                                         $live = $reader->readValuesForUpdate($instanceId);
                                         if (!self::measurementsAreCurrent($measurementBaseline, $live)) {
                                             throw new StaleParagraphException('The measurements changed after this page was opened.');
+                                        }
+                                        $liveRules = $this->rulesWithLists(
+                                            $repo->rulesForForm($formId, true),
+                                            $catalog->fieldMeta($formId)
+                                        );
+                                        $liveActions = $engine->evaluate(
+                                            $formId,
+                                            $live,
+                                            $liveRules,
+                                            $reader->patientSex($pid)
+                                        );
+                                        if (!self::proposalIsCurrent(
+                                            $proposalBaseline,
+                                            StatementParagraph::fromActions($liveActions)
+                                        )) {
+                                            throw new StaleProposalException('The statement rules changed after this page was opened.');
                                         }
                                         $hasParagraph = array_key_exists($paragraphField, $live);
                                         $storedText = $hasParagraph ? $live[$paragraphField] : '';
@@ -382,6 +408,16 @@ class GenerateController
                                     $error = xl('This form is locked.');
                                 } catch (MissingFormException) {
                                     $error = xl('That form is no longer on file.');
+                                } catch (StaleProposalException) {
+                                    $error = xl('The statement rules changed after this page was opened. Reload it and try again.');
+                                    $keptDraft = $edited;
+                                    $values = $reader->readValues($instanceId);
+                                    $paragraphCurrent = $values[$paragraphField] ?? '';
+                                    $rules = $this->rulesWithLists(
+                                        $repo->rulesForForm($formId, true),
+                                        $catalog->fieldMeta($formId)
+                                    );
+                                    $actions = $engine->evaluate($formId, $values, $rules, $reader->patientSex($pid));
                                 } catch (StaleParagraphException) {
                                     $error = xl('The paragraph changed after this page was opened. Reload it and try again.');
                                     $keptDraft = $edited;
@@ -506,7 +542,7 @@ class GenerateController
             }
         }
 
-        echo $twig->render('generate.html.twig', [
+        $this->sendPage($twig->render('generate.html.twig', [
             'formChoices' => $formChoices,
             'form_id' => $formId,
             'pid' => $pid,
@@ -543,7 +579,15 @@ class GenerateController
             'generateUrl' => $this->bootstrap->pageUrl('generate'),
             'adminUrl' => $this->bootstrap->pageUrl('admin'),
             'assetBase' => $this->bootstrap->getPublicUrl() . 'assets/',
-        ]);
+        ]));
+    }
+
+    /**
+     * Send one rendered page. The status is the HTTP status.
+     */
+    private function sendPage(string $html, int $status = 200): void
+    {
+        (new Response($html, $status))->send();
     }
 
     /**
@@ -940,6 +984,14 @@ class GenerateController
         }
 
         return hash_equals($baseline, self::measurementBaseline($values));
+    }
+
+    /**
+     * True when the posted proposal is still the one these rules generate.
+     */
+    public static function proposalIsCurrent(string $baseline, string $proposal): bool
+    {
+        return $baseline === $proposal;
     }
 
     /**
