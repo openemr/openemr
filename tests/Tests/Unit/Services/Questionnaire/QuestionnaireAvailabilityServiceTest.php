@@ -33,6 +33,7 @@ namespace OpenEMR\Tests\Unit\Services\Questionnaire;
 
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Services\Questionnaire\AssignmentRecord;
 use OpenEMR\Services\Questionnaire\AvailabilityContext;
@@ -1028,6 +1029,44 @@ class QuestionnaireAvailabilityServiceTest extends TestCase
         $this->assertFalse($this->service->setRecordObservations($missing, false), 'no such questionnaire');
         $this->assertFalse($this->service->setRecordObservations($id, true), 'already on');
         $this->assertTrue(array_column($this->service->listManageableQuestionnaires(), 'recordObservations', 'id')[$id] ?? false);
+    }
+
+    /**
+     * Inside inTransaction() a change is audited only once the transaction commits: a save that
+     * rolls back leaves neither the change nor an audit event, since the audit log's own
+     * connection would keep an event written before the rollback.
+     */
+    public function testRecordObservationsChangesInATransactionAreAuditedOnlyWhenItCommits(): void
+    {
+        $id = $this->addQuestionnaire('availability audited on commit');
+        $audited = fn(): int => count(QueryUtils::fetchTableColumn(
+            "SELECT `id` FROM `log` WHERE `event` = 'questionnaire-observations' AND `comments` = ?",
+            'id',
+            // the audit log stores comments base64-encoded
+            [base64_encode('Turned off recording observations from questionnaire "availability audited on commit" (' . $id . ')')]
+        ));
+        $recording = fn(): ?bool => array_column($this->service->listManageableQuestionnaires(), 'recordObservations', 'id')[$id] ?? null;
+        $before = $audited();
+
+        $failed = false;
+        try {
+            $this->service->inTransaction(function () use ($id): bool {
+                if ($this->service->setRecordObservations($id, false)) {
+                    throw new SqlQueryException('', 'a later write in the same save failed');
+                }
+
+                return false;
+            });
+        } catch (SqlQueryException) {
+            $failed = true;
+        }
+        $this->assertTrue($failed, 'the failure reaches the caller');
+        $this->assertTrue($recording(), 'the change was rolled back');
+        $this->assertSame($before, $audited(), 'and nothing was audited for it');
+
+        $this->assertTrue($this->service->inTransaction(fn(): bool => $this->service->setRecordObservations($id, false)));
+        $this->assertFalse($recording());
+        $this->assertSame($before + 1, $audited(), 'a committed change is audited once');
     }
 
     /**
