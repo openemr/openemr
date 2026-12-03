@@ -30,6 +30,9 @@
 @import "directional";
 // Cancels this layout's dropdown padding-top and border
 $oe-menu-dropdown-top: calc(-0.25rem - 1px);
+// Collapsed-menu sidebar items: a little tighter than the bar's labels
+$oe-collapsed-menu-item-padding-block: 0.5rem;
+$oe-collapsed-menu-item-padding-inline: 0.75rem;
 @import "oe-common/tabs-collapsed-menu";
 
 html {

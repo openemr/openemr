@@ -15,9 +15,12 @@
  */
 
 /*
- * The importing tabs layout must set $oe-menu-dropdown-top first: how far a
- * dropdown sits above its parent row, cancelling the dropdown's own top
- * padding and border so its first item lines up with the parent.
+ * The importing tabs layout must set these first, to match its own menu:
+ * - $oe-menu-dropdown-top: how far a dropdown sits above its parent row,
+ *   cancelling the dropdown's own top padding and border so its first item
+ *   lines up with the parent.
+ * - $oe-collapsed-menu-item-padding-block / -inline: padding of the sidebar's
+ *   top-level items.
  */
 
 /* Matches Bootstrap's xl breakpoint used by navbar-expand-xl in main.php */
@@ -44,6 +47,11 @@
 
     .appMenu {
       flex-direction: column;
+
+      /* Keep the layout's menu font size; a global tablet rule in oe-mobile.scss
+         sets every .navbar-nav to 1rem below 1024px, which undoes the compact
+         layout's smaller bar */
+      font-size: inherit;
       width: 100%;
     }
 
@@ -52,7 +60,7 @@
        does not need */
     .appMenu > div > .menuLabel,
     .appMenu > div > .menuSection > .menuLabel {
-      padding: 0.5rem 0.75rem;
+      padding: $oe-collapsed-menu-item-padding-block $oe-collapsed-menu-item-padding-inline;
     }
 
     /* The bar marks the hovered or open item with an underline; in a vertical
@@ -64,7 +72,7 @@
     }
 
     .appMenu > div > .closeButton {
-      top: 0.5rem;
+      top: $oe-collapsed-menu-item-padding-block;
     }
 
     /* The first level flies out to the side of its row, over the page, like
