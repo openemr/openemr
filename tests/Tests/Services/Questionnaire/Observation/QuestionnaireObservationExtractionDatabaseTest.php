@@ -612,6 +612,75 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
     }
 
     /**
+     * Turned off, a response with a live recording keeps that recording up to date but adds
+     * nothing to the chart: an item answered for the first time records no observation, and
+     * vitals answered for the first time get no Vitals form.
+     */
+    public function testATurnedOffQuestionnaireUpdatesWhatIsLiveButAddsNothing(): void
+    {
+        $repositoryId = QueryUtils::sqlInsert(
+            "INSERT INTO `questionnaire_repository` (`name`, `questionnaire_id`, `type`, `active`, `record_observations`) VALUES ('PHPUnit observations update only', 'phpunit-observations-update-only', 'Questionnaire', 1, 1)"
+        );
+        try {
+            $weighed = $this->response('completed', 0, ['weight' => 70]);
+            $scored = $this->response('completed', 0, ['phq9-total' => 14]);
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_response` SET `questionnaire_foreign_id` = ? WHERE `id` IN (?, ?)', [$repositoryId, $weighed, $scored]);
+            $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($weighed, $this->pid, 'admin')));
+            $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($scored, $this->pid, 'admin')));
+            $vitals = fn(int $responseId): array => QueryUtils::fetchRecords('SELECT `weight`, `activity` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', [$responseId]);
+            $weightBefore = self::text($vitals($weighed)[0]['weight'] ?? null);
+
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_repository` SET `record_observations` = 0 WHERE `id` = ?', [$repositoryId]);
+            $this->replaceAnswers($weighed, ['weight' => 80, 'phq9-total' => 9]);
+            $this->replaceAnswers($scored, ['phq9-total' => 5, 'weight' => 72]);
+            QueryUtils::inTransaction(fn(): int => $this->extraction->record($weighed, $this->pid, 'admin'));
+            QueryUtils::inTransaction(fn(): int => $this->extraction->record($scored, $this->pid, 'admin'));
+
+            $this->assertSame([], $this->observations($weighed), 'a PHQ-9 total answered for the first time is not recorded');
+            $weighedVitals = $vitals($weighed);
+            $this->assertCount(1, $weighedVitals);
+            $this->assertSame('1', self::text($weighedVitals[0]['activity']));
+            $this->assertNotSame($weightBefore, self::text($weighedVitals[0]['weight']), 'the live weight is kept up to date');
+            $this->assertSame(
+                [['5', 'final', '1']],
+                array_map(fn(array $row): array => [self::text($row['ob_value']), self::text($row['ob_status']), self::text($row['activity'])], $this->observations($scored)),
+                'the live PHQ-9 total is kept up to date'
+            );
+            $this->assertSame([], $vitals($scored), 'a weight answered for the first time gets no Vitals form');
+        } finally {
+            QueryUtils::sqlStatementThrowException('DELETE FROM `questionnaire_repository` WHERE `id` = ?', [$repositoryId]);
+        }
+    }
+
+    /**
+     * A response linked to an inactive repository row follows the active row with the same
+     * questionnaire id, the one the grid shows; with no active row, it keeps the inactive
+     * row's own setting.
+     */
+    public function testAResponseLinkedToAnInactiveRowFollowsTheActiveOne(): void
+    {
+        $old = QueryUtils::sqlInsert(
+            "INSERT INTO `questionnaire_repository` (`name`, `questionnaire_id`, `type`, `active`, `record_observations`) VALUES ('PHPUnit observations deactivated', 'phpunit-observations-deactivated', 'Questionnaire', 0, 1)"
+        );
+        $current = QueryUtils::sqlInsert(
+            "INSERT INTO `questionnaire_repository` (`name`, `questionnaire_id`, `type`, `active`, `record_observations`) VALUES ('PHPUnit observations reimported', 'phpunit-observations-deactivated', 'Questionnaire', 1, 0)"
+        );
+        try {
+            $responseId = $this->response('completed', 0, ['phq9-total' => 14]);
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_response` SET `questionnaire_foreign_id` = ? WHERE `id` = ?', [$old, $responseId]);
+            $this->assertSame(0, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), 'the active row is off');
+
+            QueryUtils::sqlStatementThrowException('DELETE FROM `questionnaire_repository` WHERE `id` = ?', [$current]);
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_repository` SET `record_observations` = 0 WHERE `id` = ?', [$old]);
+            $this->assertSame(0, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), 'with no active row, the inactive row keeps its setting');
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_repository` SET `record_observations` = 1 WHERE `id` = ?', [$old]);
+            $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')));
+        } finally {
+            QueryUtils::sqlStatementThrowException('DELETE FROM `questionnaire_repository` WHERE `id` IN (?, ?)', [$old, $current]);
+        }
+    }
+
+    /**
      * A US Core category (sdoh here) is served beside the survey category, with the Screening
      * Assessment profile, and a patient's own answers name the patient as performer.
      */

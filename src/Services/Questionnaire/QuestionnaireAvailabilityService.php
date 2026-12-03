@@ -33,6 +33,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Services\Questionnaire;
 
+use Doctrine\DBAL\Exception as DBALException;
 use InvalidArgumentException;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Database\QueryUtils;
@@ -466,6 +467,27 @@ class QuestionnaireAvailabilityService
     }
 
     /**
+     * Audits a change that is already committed. The change cannot be undone now, so a failed
+     * audit write goes to the error log with the event in full, and the events after it are
+     * still written.
+     *
+     * @param array{string, string, string} $event user, provider and comment
+     */
+    private function auditCommitted(array $event): void
+    {
+        try {
+            $this->audit($event);
+        } catch (DBALException $e) {
+            ServiceContainer::getLogger()->error('Questionnaire observation recording change saved but not audited', [
+                'user' => $event[0],
+                'provider' => $event[1],
+                'comment' => $event[2],
+                'exception' => $e,
+            ]);
+        }
+    }
+
+    /**
      * @param array{string, string, string} $event user, provider and comment
      */
     private function audit(array $event): void
@@ -477,6 +499,9 @@ class QuestionnaireAvailabilityService
      * Runs $action in one transaction, so a save made of several writes goes through whole or
      * not at all. Transactions the writes start themselves join it. Audit events for the
      * changes are written once it commits, and not at all if it rolls back.
+     *
+     * It must be the outermost transaction. Inside one a caller already opened, its commit only
+     * joins that one, and the audit events would be written before the real commit.
      *
      * @template T
      * @param callable(): T $action
@@ -501,7 +526,7 @@ class QuestionnaireAvailabilityService
             // Filled by setRecordObservations() while $action ran.
             /** @var list<array{string, string, string}> $committed */
             $committed = $this->pendingAudits;
-        } catch (\RuntimeException $e) {
+        } catch (\Throwable $e) {
             // $action ran to the end, so this is the commit failing: the database marked the
             // transaction failed and it was rolled back. Reported like any failed write.
             if ($finished && !$e instanceof SqlQueryException) {
@@ -512,7 +537,7 @@ class QuestionnaireAvailabilityService
             $this->pendingAudits = null;
         }
         foreach ($committed as $event) {
-            $this->audit($event);
+            $this->auditCommitted($event);
         }
 
         return $result;
