@@ -2540,6 +2540,37 @@ $GLOBALS_METADATA = [
             xl('SMTP security protocol to connect with. Required by some servers such as gmail.')
         ],
 
+        'SMTP_AUTH_METHOD' => [
+            xl('SMTP Authentication Method'),
+            [
+                'password' => xl('Password'),
+                'microsoft_oauth' => xl('Microsoft 365 OAuth 2.0'),
+            ],
+            'password',
+            xl('How to sign in to the SMTP server. Microsoft 365 OAuth 2.0 signs in as an app registered in Microsoft Entra (client credentials flow) and sends as the mailbox given in SMTP User for Authentication; the SMTP password is not used.')
+        ],
+
+        'SMTP_OAUTH_TENANT_ID' => [
+            xl('SMTP OAuth Tenant ID'),
+            'text',                           // data type
+            '',                               // default
+            xl('Directory (tenant) ID of the Microsoft Entra app registration. Only used with Microsoft 365 OAuth 2.0.')
+        ],
+
+        'SMTP_OAUTH_CLIENT_ID' => [
+            xl('SMTP OAuth Client ID'),
+            'text',                           // data type
+            '',                               // default
+            xl('Application (client) ID of the Microsoft Entra app registration. Only used with Microsoft 365 OAuth 2.0.')
+        ],
+
+        'SMTP_OAUTH_CLIENT_SECRET' => [
+            xl('SMTP OAuth Client Secret'),
+            'encrypted',                      // data type
+            '',                               // default
+            xl('Client secret value (not the secret ID) of the Microsoft Entra app registration. Only used with Microsoft 365 OAuth 2.0. Microsoft client secrets expire; email stops when this one does until a new secret is entered here.')
+        ],
+
         'EMAIL_NOTIFICATION_HOUR' => [
             xl('Email Notification Hours'),
             'num',                            // data type

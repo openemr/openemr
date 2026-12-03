@@ -20,6 +20,9 @@ declare(strict_types=1);
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Email\Smtp\MicrosoftOAuthSettings;
+use OpenEMR\Services\Email\Smtp\MicrosoftOAuthTokenProvider;
+use OpenEMR\Services\Email\Smtp\SmtpAuthMethod;
 use PHPMailer\PHPMailer\PHPMailer;
 
 class MyMailer extends PHPMailer
@@ -31,6 +34,15 @@ class MyMailer extends PHPMailer
     public $Password;
     public $Port;
     public $CharSet;
+
+    /**
+     * One token provider per OAuth configuration for the life of the process,
+     * so a run that builds a mailer per message (statements, the email queue)
+     * asks Microsoft for a token once instead of once per message.
+     *
+     * @var array<string, MicrosoftOAuthTokenProvider>
+     */
+    private static array $oauthTokenProviders = [];
 
     public function __construct($throwExceptions = false)
     {
@@ -50,7 +62,11 @@ class MyMailer extends PHPMailer
         $requiredKeys = [];
         if (OEGlobalsBag::getInstance()->get('EMAIL_METHOD') === "SMTP") {
             $requiredKeys = ['SMTP_HOST', 'SMTP_PORT'];
-            if (!empty(OEGlobalsBag::getInstance()->get('SMTP_Auth'))) {
+            if (self::smtpAuthMethod() === SmtpAuthMethod::MicrosoftOAuth) {
+                // OAuth always signs in, so the mailbox is required even
+                // though SMTP_Auth is derived from it.
+                $requiredKeys = [...$requiredKeys, ...MicrosoftOAuthSettings::REQUIRED_GLOBALS];
+            } elseif (!empty(OEGlobalsBag::getInstance()->get('SMTP_Auth'))) {
                 $requiredKeys[] = 'SMTP_USER';
                 $requiredKeys[] = 'SMTP_PASS';
             }
@@ -198,17 +214,68 @@ class MyMailer extends PHPMailer
                 break;
             case "SMTP":
                 $this->Mailer = "smtp";
-                $this->SMTPAuth = OEGlobalsBag::getInstance()->get('SMTP_Auth');
                 $this->Host = OEGlobalsBag::getInstance()->getString('SMTP_HOST');
                 $this->Username = OEGlobalsBag::getInstance()->getString('SMTP_USER');
-                $cryptoGen = ServiceContainer::getCrypto();
-                $this->Password = $cryptoGen->decryptFromDatabase(OEGlobalsBag::getInstance()->getString('SMTP_PASS'));
                 $this->Port = OEGlobalsBag::getInstance()->getInt('SMTP_PORT');
                 $this->SMTPSecure = OEGlobalsBag::getInstance()->get('SMTP_SECURE');
+                match (self::smtpAuthMethod()) {
+                    SmtpAuthMethod::Password => $this->usePasswordSignIn(),
+                    SmtpAuthMethod::MicrosoftOAuth => $this->useMicrosoftOAuthSignIn(),
+                };
                 break;
             case "SENDMAIL":
                 $this->Mailer = "sendmail";
                 break;
         }
+    }
+
+    private static function smtpAuthMethod(): SmtpAuthMethod
+    {
+        return SmtpAuthMethod::fromSetting(
+            OEGlobalsBag::getInstance()->getString(SmtpAuthMethod::GLOBAL_NAME)
+        );
+    }
+
+    private function usePasswordSignIn(): void
+    {
+        $this->SMTPAuth = OEGlobalsBag::getInstance()->get('SMTP_Auth');
+        $cryptoGen = ServiceContainer::getCrypto();
+        $this->Password = $cryptoGen->decryptFromDatabase(OEGlobalsBag::getInstance()->getString('SMTP_PASS'));
+    }
+
+    /**
+     * Sign in with SASL XOAUTH2 as a Microsoft Entra app. SMTP_PASS is not
+     * read. When the OAuth settings are incomplete no token provider is set,
+     * and PHPMailer then fails the sign-in and send() returns false, the same
+     * way a wrong password does; a mailer is built on many pages that never
+     * send, so this must not throw.
+     */
+    private function useMicrosoftOAuthSignIn(): void
+    {
+        $this->SMTPAuth = true;
+        $this->AuthType = 'XOAUTH2';
+        $this->Password = '';
+
+        try {
+            $settings = MicrosoftOAuthSettings::fromGlobals(
+                OEGlobalsBag::getInstance(),
+                ServiceContainer::getCrypto(),
+            );
+        } catch (\DomainException $e) {
+            ServiceContainer::getLogger()->error(
+                'SMTP is set to Microsoft 365 OAuth 2.0 but its settings are incomplete',
+                ['exception' => $e],
+            );
+            return;
+        }
+
+        $this->setOAuth(self::$oauthTokenProviders[$settings->fingerprint()] ??= new MicrosoftOAuthTokenProvider(
+            $settings,
+            ServiceContainer::getHttpClient(),
+            ServiceContainer::getRequestFactory(),
+            ServiceContainer::getStreamFactory(),
+            ServiceContainer::getClock(),
+            ServiceContainer::getLogger(),
+        ));
     }
 }
