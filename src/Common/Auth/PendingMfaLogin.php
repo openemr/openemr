@@ -22,7 +22,9 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Auth;
 
+use OpenEMR\Common\Http\InputString;
 use Psr\Clock\ClockInterface;
+use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
@@ -30,9 +32,15 @@ final readonly class PendingMfaLogin
 {
     public const SESSION_KEY = 'pending_mfa_login';
 
+    /** The challenge form field that names the challenge it answers. */
+    public const CHALLENGE_ID_FIELD = 'mfa_challenge_id';
+
     /** How long the second factor may take before the user has to sign in again. */
     public const TIMEOUT_SECONDS = 300;
 
+    /**
+     * @param string $challengeId random, so an answer to an older challenge page cannot complete a newer login
+     */
     private function __construct(
         public int|string $userId,
         public string $username,
@@ -40,6 +48,8 @@ final readonly class PendingMfaLogin
         private string $passwordHash,
         private int|string|null $userAuthorized,
         public string $facility,
+        public FirstFactor $firstFactor,
+        public string $challengeId,
         private int $heldAt,
     ) {
     }
@@ -52,8 +62,12 @@ final readonly class PendingMfaLogin
      *
      * @throws \UnexpectedValueException when the session holds no signed-in user
      */
-    public static function hold(SessionInterface $session, string $facility, ClockInterface $clock): self
-    {
+    public static function hold(
+        SessionInterface $session,
+        string $facility,
+        FirstFactor $firstFactor,
+        ClockInterface $clock,
+    ): self {
         $userId = $session->get('authUserID');
         $username = $session->get('authUser');
         $authGroup = $session->get('authProvider');
@@ -76,6 +90,8 @@ final readonly class PendingMfaLogin
             $passwordHash,
             $userAuthorized,
             $facility,
+            $firstFactor,
+            bin2hex(random_bytes(16)),
             $clock->now()->getTimestamp(),
         );
         $session->set(self::SESSION_KEY, [
@@ -85,6 +101,8 @@ final readonly class PendingMfaLogin
             'passwordHash' => $pending->passwordHash,
             'userAuthorized' => $pending->userAuthorized,
             'facility' => $pending->facility,
+            'firstFactor' => $pending->firstFactor->value,
+            'challengeId' => $pending->challengeId,
             'heldAt' => $pending->heldAt,
         ]);
         self::removeSignedInUser($session);
@@ -112,20 +130,28 @@ final readonly class PendingMfaLogin
     /**
      * The held login that $request answers the MFA challenge for. A post that
      * carries a first factor (a password or an external sign-in token)
-     * starts a new login instead, so it resumes nothing.
+     * starts a new login instead, so it resumes nothing. Neither does an
+     * answer to a different challenge, which leaves the held login in place.
      */
     public static function resumeForChallengeAnswer(Request $request, SessionInterface $session, ClockInterface $clock): ?self
     {
+        $post = $request->request;
+        $challengeId = InputString::of($post, self::CHALLENGE_ID_FIELD);
         if (
-            $request->query->getString('auth') !== 'login'
-            || !$request->request->has('new_login_session_management')
-            || !$request->request->has('form_response')
-            || $request->request->getString('clearPass') !== ''
-            || $request->request->getString('google_signin_token') !== ''
+            InputString::of($request->query, 'auth') !== 'login'
+            || !$post->has('new_login_session_management')
+            || InputString::of($post, 'form_response') === null
+            || !self::isBlank($post, 'clearPass')
+            || !self::isBlank($post, 'google_signin_token')
+            || $challengeId === null
         ) {
             return null;
         }
-        return self::resume($session, $clock);
+        $pending = self::resume($session, $clock);
+        if (!$pending instanceof self || !hash_equals($pending->challengeId, $challengeId)) {
+            return null;
+        }
+        return $pending;
     }
 
     /** Sign the user in, once the second factor has passed. */
@@ -142,6 +168,17 @@ final readonly class PendingMfaLogin
     public static function discard(SessionInterface $session): void
     {
         $session->remove(self::SESSION_KEY);
+    }
+
+    /**
+     * Whether $key is absent or empty. An array value is not blank, so a
+     * malformed first factor does not pass as a challenge answer.
+     *
+     * @param InputBag<string> $post
+     */
+    private static function isBlank(InputBag $post, string $key): bool
+    {
+        return !$post->has($key) || InputString::of($post, $key) === '';
     }
 
     private static function removeSignedInUser(SessionInterface $session): void
@@ -162,6 +199,9 @@ final readonly class PendingMfaLogin
         $passwordHash = $data['passwordHash'] ?? null;
         $userAuthorized = $data['userAuthorized'] ?? null;
         $facility = $data['facility'] ?? null;
+        $rawFirstFactor = $data['firstFactor'] ?? null;
+        $firstFactor = is_string($rawFirstFactor) ? FirstFactor::tryFrom($rawFirstFactor) : null;
+        $challengeId = $data['challengeId'] ?? null;
         $heldAt = $data['heldAt'] ?? null;
         if (
             !(is_int($userId) || is_string($userId))
@@ -170,10 +210,22 @@ final readonly class PendingMfaLogin
             || !is_string($passwordHash)
             || !(is_int($userAuthorized) || is_string($userAuthorized) || $userAuthorized === null)
             || !is_string($facility)
+            || !$firstFactor instanceof FirstFactor
+            || !is_string($challengeId) || $challengeId === ''
             || !is_int($heldAt)
         ) {
             return null;
         }
-        return new self($userId, $username, $authGroup, $passwordHash, $userAuthorized, $facility, $heldAt);
+        return new self(
+            $userId,
+            $username,
+            $authGroup,
+            $passwordHash,
+            $userAuthorized,
+            $facility,
+            $firstFactor,
+            $challengeId,
+            $heldAt,
+        );
     }
 }
