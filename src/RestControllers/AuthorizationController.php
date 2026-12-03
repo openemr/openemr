@@ -1597,6 +1597,22 @@ class AuthorizationController implements LoggerAwareInterface
                 ['statusCode' => Response::HTTP_BAD_REQUEST]
             );
         }
+        // Both consent-form controls carry the form's CSRF token; check it before acting on either.
+        // Read through all() so an array value is rejected here instead of InputBag::get() throwing.
+        $csrfToken = $request->request->all()['csrf_token_form'] ?? null;
+        if (!is_string($csrfToken) || !CsrfUtils::verifyCsrfToken($csrfToken, $this->session, 'oauth2')) {
+            CsrfUtils::csrfViolation(toScreen: false);
+            return $this->rejectConsentSubmission();
+        }
+        // A deny submission wins over proceed, so a form carrying both never issues a code.
+        if ($request->request->has('deny')) {
+            return $this->denyAuthorizationRequest($authRequest, $response);
+        }
+        // Only the Authorize control (proceed) issues a code.
+        if (!$request->request->has('proceed')) {
+            $this->logger->warning('authorizeUser() consent submission carried neither proceed nor deny', ['client_id' => $clientId]);
+            return $this->rejectConsentSubmission();
+        }
         try {
             $authRequest = $this->updateAuthRequestWithUserApprovedScopes(
                 $authRequest,
@@ -1624,28 +1640,19 @@ class AuthorizationController implements LoggerAwareInterface
             // parse scope as also a query param if needed
             parse_str($authorization, $code);
             $code = $code["code"];
-            // TODO: @adunsulag if the request is missing the key 'proceed' then we should error out here.
-            if ($request->request->has('proceed') && !empty($code) && !empty($session_cache)) {
-                if (!CsrfUtils::verifyCsrfToken($request->request->get("csrf_token_form"), $this->session, 'oauth2')) {
-                    CsrfUtils::csrfViolation(toScreen: false);
-                    throw OAuthServerException::serverError("Failed authorization due to failed CSRF check.");
-                } else {
-                    if (!$this->saveTrustedUser(
-                        $this->session->get('client_id'),
-                        $this->session->get('user_id'),
-                        $this->session->get('scopes'),
-                        $this->session->get('persist_login'),
-                        $code,
-                        $session_cache
-                    )) {
-                        $this->logger->error("AuthorizationController::authorizeUser() failed to save trusted user session");
-                        throw OAuthServerException::serverError("Failed authorization due to internal server error.");
-                    }
-                }
-            } else {
-                if (empty($this->session->get('csrf'))) {
-                    throw OAuthServerException::serverError("Failed authorization due to missing data.");
-                }
+            if (!is_string($code) || $code === '') {
+                throw OAuthServerException::serverError("Failed authorization due to missing data.");
+            }
+            if (!$this->saveTrustedUser(
+                $this->session->get('client_id'),
+                $this->session->get('user_id'),
+                $this->session->get('scopes'),
+                $this->session->get('persist_login'),
+                $code,
+                $session_cache
+            )) {
+                $this->logger->error("AuthorizationController::authorizeUser() failed to save trusted user session");
+                throw OAuthServerException::serverError("Failed authorization due to internal server error.");
             }
             // Return the HTTP redirect response. Redirect is to client callback.
             $this->logger->debug("AuthorizationController->authorizeUser() sending server response");
@@ -1658,6 +1665,49 @@ class AuthorizationController implements LoggerAwareInterface
             $body->write($exception->getMessage());
             return $response->withStatus(Response::HTTP_INTERNAL_SERVER_ERROR)->withBody($body);
         }
+    }
+
+    /**
+     * The user declined on the consent page. RFC 6749 §4.1.2.1: send the user agent back to the
+     * client's redirect_uri with error=access_denied and the original state, and issue no code.
+     */
+    private function denyAuthorizationRequest(
+        AuthorizationRequest $authRequest,
+        ResponseInterface $response
+    ): ResponseInterface {
+        $clientId = $authRequest->getClient()->getIdentifier();
+        $this->session->invalidate();
+        $this->logger->info('authorizeUser() user denied the authorization request', ['client_id' => $clientId]);
+
+        $deniedRedirectUri = $authRequest->getRedirectUri() ?? $authRequest->getClient()->getRedirectUri();
+        if (is_array($deniedRedirectUri)) {
+            $deniedRedirectUri = $deniedRedirectUri[0] ?? null;
+        }
+        if (!is_string($deniedRedirectUri) || $deniedRedirectUri === '') {
+            $this->logger->error('authorizeUser() denied request has no redirect_uri', ['client_id' => $clientId]);
+            return $this->rejectConsentSubmission();
+        }
+
+        $query = ['state' => $authRequest->getState()];
+        $exception = OAuthServerException::accessDenied(
+            'The user denied the request',
+            $deniedRedirectUri . (str_contains($deniedRedirectUri, '?') ? '&' : '?') . http_build_query($query)
+        );
+        return $exception->generateHttpResponse($response);
+    }
+
+    /**
+     * End the authorization request and answer a consent submission that cannot be acted on
+     * with a 400 error page. No code is issued and the user agent is not redirected.
+     */
+    private function rejectConsentSubmission(): ResponseInterface
+    {
+        $this->session->invalidate();
+        return $this->renderTwigPage(
+            'oauth2/authorize/scopes-authorize',
+            'error/general_http_error.html.twig',
+            ['statusCode' => Response::HTTP_BAD_REQUEST]
+        )->withStatus(Response::HTTP_BAD_REQUEST);
     }
 
     /**

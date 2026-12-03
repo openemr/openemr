@@ -928,6 +928,7 @@
             </column>
             <column name="last_level_billed"  comments="The party for whom payment was last billed. -1=Nobody, 0=Patient, 1=Ins1, 2=Ins2, 3=Ins3" />
             <column name="last_level_closed"  comments="The party for whom payment was last received. -1=Nobody, 0=Patient, 1=Ins1, 2=Ins2, 3=Ins3" />
+            <column name="provider_taxonomy"  comments="The NUCC taxonomy code the visit was done under, one of the provider's codes (users.taxonomy or users_taxonomy); empty means the provider's primary taxonomy" />
         </table>
         <table name="issue_encounter" comments="Links patient medical issues in the lists table with patient service encounters">
             <column name="pid"  comments="The internal patient identifier">
@@ -2621,6 +2622,14 @@
                 <foreignKey table="users" column="id" />
             </column>
             <column name="worked_at" comments="When the file was marked worked; NULL when not marked"/>
+        </table>
+        <table name="users_taxonomy" comments="Additional NUCC provider taxonomy codes of a user; users.taxonomy stays the primary code">
+            <column name="id" comments="Row id"/>
+            <column name="user_id" comments="The user the additional taxonomy code belongs to">
+                <foreignKey table="users" column="id" />
+            </column>
+            <column name="taxonomy" comments="NUCC provider taxonomy code (10 characters)"/>
+            <column name="seq" comments="Order of the additional codes, from 0"/>
         </table>
     </tables>
 </schemaMeta>

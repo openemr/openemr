@@ -37,6 +37,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\PaymentProcessing\Recorder;
+use OpenEMR\Services\Utils\DateFormatterUtils;
 
 if (!AclMain::aclCheckCore('acct', 'bill', '', 'write') && !AclMain::aclCheckCore('acct', 'eob', '', 'write')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/bill or acct/eob: ERA Posting", xl("ERA Posting"));
@@ -53,8 +54,6 @@ $last_ptname = '';
 $last_invnumber = '';
 /** @var string $last_code */
 $last_code = '';
-/** @var array<string, int> $InsertionId last inserted ID of */
-$InsertionId = [];
 /** @var string $StringToEcho a manual buffer */
 $StringToEcho = '';
 
@@ -175,8 +174,6 @@ function getDetailLine(
  */
 function eob_process_era_callback_check(array &$out): void
 {
-    // last inserted ID of ar_session table
-    global $InsertionId;
     global $StringToEcho, $debug;
 
     if (!empty($_GET['original']) && $_GET['original'] === 'original') {
@@ -191,13 +188,16 @@ function eob_process_era_callback_check(array &$out): void
         $StringToEcho .= "</thead>";
         $StringToEcho .= "<tbody>";
         $WarningFlag = false;
+        /** @var array<string, array{string, string, list<string>}> $otherPayerChecks by tick box name: check number, check date, the other companies */
+        $otherPayerChecks = [];
         for ($check_count = 1; $check_count <= $out['check_count']; $check_count++) {
             $bgcolor = $check_count % 2 === 1 ? '#ddddff' : '#ffdddd';
 
             $listedCheck = $out['check_number' . $check_count];
+            $listedCheck = is_string($listedCheck) ? $listedCheck : '';
             $records = QueryUtils::fetchRecords(
                 "select reference from ar_session where reference IN (?, ?)",
-                EraCheckPosting::references(is_string($listedCheck) ? $listedCheck : '')
+                EraCheckPosting::references($listedCheck)
             );
 
             if (!empty($records)) {
@@ -205,10 +205,24 @@ function eob_process_era_callback_check(array &$out): void
                 $WarningFlag = true;
             }
 
+            // A payment session for the check under another insurance company: posting it
+            // for this one would not see what was posted there, so it is never ticked by
+            // Check All, only by the person.
+            $listedDate = $out['check_date' . $check_count] ?? '';
+            $listedDate = is_string($listedDate) ? $listedDate : '';
+            $otherPayers = EraCheckPosting::forRequest(CurrentRequest::get())->otherPayers($listedCheck, $listedDate);
+            // The box goes by number and date: the same number on another date is another
+            // check, ticked on its own.
+            $listedBox = EraCheckPosting::selectionName($listedCheck, $listedDate);
+            if ($otherPayers !== []) {
+                $otherPayerChecks[$listedBox] = [$listedCheck, $listedDate, $otherPayers];
+            }
+
             $StringToEcho .= "<tr bgcolor='" . attr($bgcolor) . "'>";
             $StringToEcho .= "<th scope='row'>";
-            $StringToEcho .= "<input type='checkbox' name='chk" . attr($out['check_number' . $check_count]) . "' id='chk" . attr($out['check_number' . $check_count]) . "'/>";
-            $StringToEcho .= "<label for='chk" . attr($out['check_number' . $check_count]) . "'>";
+            $StringToEcho .= "<input type='checkbox' name='" . attr($listedBox) . "' id='" . attr($listedBox) . "'"
+                . ($otherPayers !== [] ? " data-other-payer='1'" : '') . "/>";
+            $StringToEcho .= "<label for='" . attr($listedBox) . "'>";
             $StringToEcho .= "&nbsp" . text($out['check_number' . $check_count]) . "</label>";
             $StringToEcho .= "</th>";
             $StringToEcho .= "<td>" . text($out['payee_name' . $check_count]) . "</td>";
@@ -224,27 +238,46 @@ function eob_process_era_callback_check(array &$out): void
         if ($WarningFlag === true) {
             $StringToEcho .= "<tr class='table-danger'><td colspan='4' align='center'>" . xlt('Warning, Check Number already exist in the database') . "</td></tr>";
         }
+        foreach ($otherPayerChecks as [$otherCheck, $otherDate, $otherPayers]) {
+            $named = array_map(static fn(string $name): string => $name !== '' ? $name : xl('no insurance company'), $otherPayers);
+            // The check date (yyyymmdd) tells two checks with one number apart.
+            $otherDay = preg_match('/^\d{8}$/', $otherDate) === 1
+                ? DateFormatterUtils::oeFormatShortDate(substr($otherDate, 0, 4) . '-' . substr($otherDate, 4, 2) . '-' . substr($otherDate, 6, 2))
+                : $otherDate;
+            $otherDay = is_string($otherDay) ? $otherDay : $otherDate;
+            $StringToEcho .= "<tr class='table-danger other-payer-warning'><td colspan='4'>"
+                . xlt('Check') . ' ' . text($otherCheck) . ($otherDay !== '' ? ' (' . text($otherDay) . ')' : '') . ' '
+                . xlt('has a payment session for another insurance company') . ': ' . text(implode('; ', $named)) . '. '
+                . xlt('Posting it here would post it again. Check All leaves it out; tick it yourself only if that is what you mean to do.')
+                . "</td></tr>";
+        }
         $StringToEcho .= "</tbody>";
         $StringToEcho .= "</table>";
     } else {
         for ($check_count = 1; $check_count <= $out['check_count']; $check_count++) {
-            $chk_num = $out['check_number' . $check_count];
-            $chk_num = str_replace(' ', '_', $chk_num);
-            if (isset($_REQUEST['chk' . $chk_num])) {
+            $thisCheck = $out['check_number' . $check_count];
+            $thisCheck = is_string($thisCheck) ? $thisCheck : '';
+            $thisCheckDate = $out['check_date' . $check_count];
+            $thisCheckDate = is_string($thisCheckDate) ? $thisCheckDate : '';
+            if (CurrentRequest::get()->query->has(EraCheckPosting::selectionName($thisCheck, $thisCheckDate))) {
                 $check_date = $out['check_date' . $check_count] ?: $_REQUEST['paydate'];
                 $post_to_date = $_REQUEST['post_to_date'] ?: date('Y-m-d');
                 $deposit_date = $_REQUEST['deposit_date'] ?: date('Y-m-d');
                 // A check posted before keeps its payment session: a second one would
                 // count the check twice. Its claims already posted are skipped below.
-                $thisCheck = $out['check_number' . $check_count];
-                $thisCheck = is_string($thisCheck) ? $thisCheck : '';
-                $thisCheckDate = $out['check_date' . $check_count];
                 $eraRun = EraCheckPosting::forRequest(CurrentRequest::get());
-                $existingSession = $eraRun->existingSession($thisCheck, is_string($thisCheckDate) ? $thisCheckDate : '');
-                if ($existingSession > 0) {
-                    $eraRun->reuseSession($thisCheck, $existingSession);
+                // One posting of a check at a time: unattended posting takes the same lock, and
+                // so does another person posting this file. Held until the end of the request.
+                if (!$debug && !$eraRun->lockCheck($thisCheck, $thisCheckDate)) {
+                    continue;
                 }
-                $InsertionId[$out['check_number' . $check_count]] = $existingSession > 0 ? $existingSession : SLEOB::arPostSession(
+                $existingSession = $eraRun->existingSession($thisCheck, $thisCheckDate);
+                if ($existingSession > 0) {
+                    $eraRun->reuseSession($thisCheck, $thisCheckDate, $existingSession);
+                }
+                // Kept by number and date: the same number on another date in this file is
+                // another check, and its claims go to its own session.
+                $checkSession = $existingSession > 0 ? $existingSession : SLEOB::arPostSession(
                     payer_id: $_REQUEST['InsId'],
                     check_number: $out['check_number' . $check_count],
                     check_date: $out['check_date' . $check_count],
@@ -253,6 +286,7 @@ function eob_process_era_callback_check(array &$out): void
                     deposit_date: $deposit_date,
                     debug: $debug
                 );
+                $eraRun->postTo($thisCheck, $thisCheckDate, is_numeric($checkSession) ? (int) $checkSession : 0);
             }
         }
     }
@@ -268,14 +302,12 @@ function eob_process_era_callback_check(array &$out): void
 function eob_process_era_callback(array &$out): void
 {
     global $encount, $debug;
-    // last inserted ID of ar_session table
-    global $InsertionId;
 
     $checkNumber = is_string($out['check_number'] ?? null) ? $out['check_number'] : '';
+    $checkDate = is_string($out['check_date'] ?? null) ? $out['check_date'] : '';
 
     // Some heading information.
-    $chk_123 = str_replace(' ', '_', $out['check_number']);
-    if (isset($_REQUEST['chk' . $chk_123])) {
+    if (CurrentRequest::get()->query->has(EraCheckPosting::selectionName($checkNumber, $checkDate))) {
         if ($encount === 0) {
             echo getMessageLine(
                 'var(--white)',
@@ -291,14 +323,23 @@ function eob_process_era_callback(array &$out): void
             }
         }
         $eraRun = EraCheckPosting::forRequest(CurrentRequest::get());
-        $reusedSession = $eraRun->takeReusedSession($checkNumber);
-        if ($reusedSession !== null) {
-            echo getMessageLine(
-                'var(--white)',
-                'errdetail',
-                "Check $checkNumber was posted before (payment session $reusedSession); "
-                . "only claims not yet posted from it are posted now"
-            );
+        // What there is to say about the check before its claims: another posting has it, and
+        // nothing of it is posted here, or it was posted before and keeps its payment session.
+        $busy = $eraRun->isBusy($checkNumber, $checkDate);
+        $reusedSession = $busy ? null : $eraRun->takeReusedSession($checkNumber, $checkDate);
+        $checkNotice = null;
+        if ($busy && $eraRun->takeBusyNotice($checkNumber, $checkDate)) {
+            $checkNotice = "Check $checkNumber is being posted by another user or by unattended posting; "
+                . "nothing from it was posted here. Open the file again in a moment to see what was posted";
+        } elseif ($reusedSession !== null) {
+            $checkNotice = "Check $checkNumber was posted before (payment session $reusedSession); "
+                . "only claims not yet posted from it are posted now";
+        }
+        if ($checkNotice !== null) {
+            echo getMessageLine('var(--white)', 'errdetail', $checkNotice);
+        }
+        if ($busy) {
+            return;
         }
 
         $bgcolor = (++$encount & 1) ? "#ddddff" : "#ffdddd";
@@ -315,10 +356,9 @@ function eob_process_era_callback(array &$out): void
             payDate: ClaimPosting::parseDate($query->getString('paydate')),
             addUnmatchedCodes: OEGlobalsBag::getInstance()->getBoolean('add_unmatched_code_from_ins_co_era_to_billing'),
         );
-        $sessionId = $InsertionId[$out['check_number']] ?? 0;
         $result = $claimPosting->post(
             ClaimPayment::fromParsedEra($out),
-            is_numeric($sessionId) ? (int) $sessionId : 0
+            $eraRun->sessionFor($checkNumber, $checkDate)
         );
         $firstOfClaim = true;
         foreach ($result->lines as $line) {
@@ -475,29 +515,29 @@ if (!empty($_GET['original']) && $_GET['original'] === 'original') {
      </tr>
 
     <?php
-    global $InsertionId;
-
-    $alertmsg = (
-        ParseERA::parseERAForCheck($eraFilePath)
-        . ParseERA::parseERA($eraFilePath, 'eob_process_era_callback')
-    );
+    try {
+        $alertmsg = (
+            ParseERA::parseERAForCheck($eraFilePath)
+            . ParseERA::parseERA($eraFilePath, 'eob_process_era_callback')
+        );
+    } finally {
+        EraCheckPosting::forRequest(CurrentRequest::get())->releaseLocks();
+    }
     if (!$debug) {
           $StringIssue = xl("Total Distribution for following check number is not full") . ': ';
           $StringPrint = 'No';
-        if (is_countable($InsertionId)) {
-            foreach ($InsertionId as $key => $value) {
-                $row = QueryUtils::querySingleRow("select pay_total from ar_session where session_id=?", [$value]);
-                $pay_total = $row['pay_total'];
-                $row = QueryUtils::querySingleRow(
-                    "select sum(pay_amount) sum_pay_amount from ar_activity where deleted IS NULL AND session_id = ?",
-                    [$value]
-                );
-                $pay_amount = $row['sum_pay_amount'];
+        foreach (EraCheckPosting::forRequest(CurrentRequest::get())->sessions() as [$key, $value]) {
+            $row = QueryUtils::querySingleRow("select pay_total from ar_session where session_id=?", [$value]);
+            $pay_total = $row['pay_total'];
+            $row = QueryUtils::querySingleRow(
+                "select sum(pay_amount) sum_pay_amount from ar_activity where deleted IS NULL AND session_id = ?",
+                [$value]
+            );
+            $pay_amount = $row['sum_pay_amount'];
 
-                if (($pay_total - $pay_amount) <> 0) {
-                    $StringIssue .= $key . ' ';
-                    $StringPrint = 'Yes';
-                }
+            if (($pay_total - $pay_amount) <> 0) {
+                $StringIssue .= $key . ' ';
+                $StringPrint = 'Yes';
             }
         }
 
@@ -549,7 +589,7 @@ function checkAll(checked) {
     var f = document.forms[0];
     for (var i = 0; i < f.elements.length; ++i) {
         var etype = f.elements[i].type;
-        if (etype === 'checkbox')
+        if (etype === 'checkbox' && !(checked && f.elements[i].dataset.otherPayer))
             f.elements[i].checked = checked;
     }
 }
