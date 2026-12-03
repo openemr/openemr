@@ -627,11 +627,11 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
             QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_response` SET `questionnaire_foreign_id` = ? WHERE `id` IN (?, ?)', [$repositoryId, $weighed, $scored]);
             $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($weighed, $this->pid, 'admin')));
             $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($scored, $this->pid, 'admin')));
-            $vitals = fn(int $responseId): array => QueryUtils::fetchRecords('SELECT `weight`, `activity` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', [$responseId]);
+            $vitals = fn(int $responseId): array => QueryUtils::fetchRecords('SELECT `weight`, `height`, `activity` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', [$responseId]);
             $weightBefore = self::text($vitals($weighed)[0]['weight'] ?? null);
 
             QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_repository` SET `record_observations` = 0 WHERE `id` = ?', [$repositoryId]);
-            $this->replaceAnswers($weighed, ['weight' => 80, 'phq9-total' => 9]);
+            $this->replaceAnswers($weighed, ['weight' => 80, 'height' => 180, 'phq9-total' => 9]);
             $this->replaceAnswers($scored, ['phq9-total' => 5, 'weight' => 72]);
             QueryUtils::inTransaction(fn(): int => $this->extraction->record($weighed, $this->pid, 'admin'));
             QueryUtils::inTransaction(fn(): int => $this->extraction->record($scored, $this->pid, 'admin'));
@@ -641,6 +641,7 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
             $this->assertCount(1, $weighedVitals);
             $this->assertSame('1', self::text($weighedVitals[0]['activity']));
             $this->assertNotSame($weightBefore, self::text($weighedVitals[0]['weight']), 'the live weight is kept up to date');
+            $this->assertSame(0.0, (float) self::text($weighedVitals[0]['height']), 'a height answered for the first time is not added to the live Vitals row');
             $this->assertSame(
                 [['5', 'final', '1']],
                 array_map(fn(array $row): array => [self::text($row['ob_value']), self::text($row['ob_status']), self::text($row['activity'])], $this->observations($scored)),
@@ -804,6 +805,7 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
             $items[] = ['linkId' => $linkId, 'answer' => [match ($linkId) {
                 'mood' => ['valueCoding' => ['system' => 'http://loinc.org', 'code' => $answer, 'display' => 'Several days']],
                 'weight' => ['valueQuantity' => ['value' => $answer, 'code' => 'kg']],
+                'height' => ['valueQuantity' => ['value' => $answer, 'code' => 'cm']],
                 default => ['valueInteger' => $answer],
             }]];
         }
@@ -831,6 +833,7 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
                 ['linkId' => 'phq9-total', 'type' => 'integer', 'code' => [['system' => 'http://loinc.org', 'code' => '44261-6', 'display' => 'PHQ-9 total']]],
                 ['linkId' => 'mood', 'type' => 'choice', 'code' => [['system' => 'http://loinc.org', 'code' => '44255-8']]],
                 ['linkId' => 'weight', 'type' => 'quantity', 'code' => [['system' => 'http://loinc.org', 'code' => '29463-7']], 'extension' => [$vitalSigns]],
+                ['linkId' => 'height', 'type' => 'quantity', 'code' => [['system' => 'http://loinc.org', 'code' => '8302-2']], 'extension' => [$vitalSigns]],
             ],
         ];
     }
