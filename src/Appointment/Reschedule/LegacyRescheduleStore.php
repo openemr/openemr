@@ -161,7 +161,8 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
                 $appointment,
                 new CalendarSlot($appointment->date, $appointment->startTime, $appointment->providerId),
                 (int) $value,
-                (int) $expect
+                // The Order # the box showed; '' for none yet, which place() takes as 0.
+                $expect === '' ? 0 : (int) $expect
             );
         }
         if ($field === ChangeField::Status) {
@@ -226,7 +227,8 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
     }
 
     /**
-     * placeOnList(), and only while the patient still has Order # $expectSequence when given.
+     * placeOnList(), and only while the patient still has Order # $expectSequence when given:
+     * 0 for a patient with no Order # yet.
      */
     private function place(RescheduleAppointment $appointment, CalendarSlot $to, int $position, ?int $expectSequence): bool
     {
@@ -237,11 +239,11 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             $row = QueryUtils::querySingleRow(
                 'SELECT `e`.`pc_visit_stop` FROM `openemr_postcalendar_events` `e`' . self::COPIES
                 . ' WHERE `e`.`pc_eid` = ? AND `e`.`pc_recurrtype` = 0 AND `e`.`pc_alldayevent` = 0 AND `e`.`pc_visit_list` = ?'
-                . ($expectSequence === null ? '' : ' AND `e`.`pc_visit_seq` = ?')
+                . ($expectSequence === null ? '' : ' AND `e`.`pc_visit_seq` <=> ?')
                 . self::NO_COPIES . self::CHECKED . ' FOR UPDATE',
                 [
                     $eventId, $appointment->onVisitList ? 1 : 0,
-                    ...($expectSequence === null ? [] : [$expectSequence]),
+                    ...($expectSequence === null ? [] : [$expectSequence > 0 ? $expectSequence : null]),
                     ...self::checked($appointment),
                 ]
             );
