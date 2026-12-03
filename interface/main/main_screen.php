@@ -32,6 +32,7 @@ use OpenEMR\Common\Auth\LoginFacility;
 use OpenEMR\Common\Auth\MfaChallengeUser;
 use OpenEMR\Common\Auth\MfaUtils;
 use OpenEMR\Common\Auth\PendingMfaLogin;
+use OpenEMR\Common\Auth\U2fAnswer;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputString;
@@ -195,6 +196,8 @@ if (isset($_POST['new_login_session_management'])) {
         if ($form_response) {
             // TOTP METHOD enabled if TOTP is visible in post request
             $totp = InputString::of($mfaPost, 'totp') ?? '';
+            // Null for anything but a U2F answer, such as a TOTP field posted as an array
+            $u2fAnswer = $isU2F ? U2fAnswer::decode($form_response) : null;
             if (trim($totp) !== '' && $isTOTP) {
                 $errormsg = false;
 
@@ -237,18 +240,14 @@ if (isset($_POST['new_login_session_management'])) {
                     $errormsg = xl("The code you entered was not valid");
                     $errortype = "TOTP";
                 }
-            } elseif ($isU2F && !is_object(json_decode($form_response))) {
-                // A U2F answer is a JSON object. Anything else, such as a TOTP
-                // field posted as an array, answers nothing.
-                $form_response = '';
-            } elseif ($isU2F) { // Otherwise use U2F METHOD
+            } elseif ($u2fAnswer instanceof \stdClass) { // Otherwise use U2F METHOD
                 // We have key data, check if it matches what was registered.
                 $tmprow = sqlQuery("SELECT login_work_area FROM users_secure WHERE id = ?", [$userid]);
                 try {
                     $registration = $u2f->doAuthenticate(
                         json_decode((string) $tmprow['login_work_area']), // these are the original challenge requests
                         $registrations,
-                        json_decode($form_response)
+                        $u2fAnswer
                     );
                     // Stored registration data needs to be updated because the usage count has changed.
                     // We have to use the matching registered key.
@@ -280,7 +279,7 @@ if (isset($_POST['new_login_session_management'])) {
                     $errortype = "U2F";
                 }
             } else {
-                // do nothing
+                // No answer this user can give, so ask again
                 $form_response = '';
             }
         }
