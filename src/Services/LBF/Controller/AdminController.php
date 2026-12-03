@@ -29,6 +29,7 @@ use OpenEMR\Services\LBF\StatementRepository;
 use OpenEMR\Services\LBF\Values;
 use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 class AdminController
 {
@@ -48,11 +49,10 @@ class AdminController
         try {
             $this->handle($request);
         } catch (BadRequestException) {
-            http_response_code(400);
-            echo $this->bootstrap->getTwig()->render('error/400.html.twig', [
+            $this->sendPage($this->bootstrap->getTwig()->render('error/400.html.twig', [
                 'statusCode' => 400,
                 'errorMessage' => xl('The form was not submitted as text.'),
-            ]);
+            ]), 400);
         }
     }
 
@@ -63,11 +63,10 @@ class AdminController
     {
         $twig = $this->bootstrap->getTwig();
         if (!AclMain::aclCheckCore('admin', 'super')) {
-            http_response_code(403);
-            echo $twig->render('error/400.html.twig', [
+            $this->sendPage($twig->render('error/400.html.twig', [
                 'statusCode' => 403,
                 'errorMessage' => xl('Access Denied'),
-            ]);
+            ]), 403);
             return;
         }
 
@@ -248,7 +247,7 @@ class AdminController
             $message = self::noticeText($this->stringParam($request, 'notice'));
         }
 
-        echo $twig->render('admin.html.twig', [
+        $this->sendPage($twig->render('admin.html.twig', [
             'layouts' => $layouts,
             'form_id' => $formId,
             'fields' => $fields,
@@ -266,7 +265,15 @@ class AdminController
             'adminUrl' => $this->bootstrap->pageUrl('admin'),
             'assetBase' => $this->bootstrap->getPublicUrl() . 'assets/',
             'assetVersion' => OEGlobalsBag::getInstance()->getString('v_js_includes'),
-        ]);
+        ]));
+    }
+
+    /**
+     * Send one rendered page. The status is the HTTP status.
+     */
+    private function sendPage(string $html, int $status = 200): void
+    {
+        (new Response($html, $status))->send();
     }
 
     /**
