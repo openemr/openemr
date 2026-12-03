@@ -22,7 +22,6 @@ use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
 use OpenEMR\Common\Csrf\CsrfInvalidException;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
-use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
@@ -49,12 +48,12 @@ class SmartLaunchController
     const CLIENT_APP_STANDALONE_LAUNCH_SCOPE = 'launch/patient';
 
     /**
-     * @param ?QuestionnaireAvailabilityService $availability decides whether a questionnaire may
-     *     be launched into a SMART app; built with the default collaborators when not given
+     * @param QuestionnaireAvailabilityService $availability decides whether a questionnaire may
+     *     be launched into a SMART app
      */
     public function __construct(
+        private readonly QuestionnaireAvailabilityService $availability,
         private readonly ?EventDispatcherInterface $dispatcher = null,
-        private ?QuestionnaireAvailabilityService $availability = null,
     ) {
     }
 
@@ -269,7 +268,7 @@ class SmartLaunchController
             facility: $this->getPositiveInteger($facility),
             clientId: is_string($clientId) && $clientId !== '' ? $clientId : null,
         );
-        if (!$this->availability()->isAvailable($questionnaireId, $smartContext)) {
+        if (!$this->availability->isAvailable($questionnaireId, $smartContext)) {
             throw new AccessDeniedException(
                 "patients",
                 "med",
@@ -422,10 +421,5 @@ class SmartLaunchController
         $intent ??= SMARTLaunchToken::INTENT_PATIENT_DEMOGRAPHICS_DIALOG;
         $token->setIntent($intent);
         return $token;
-    }
-
-    private function availability(): QuestionnaireAvailabilityService
-    {
-        return $this->availability ??= new QuestionnaireAvailabilityService(SessionWrapperFactory::getInstance(), EventAuditLogger::getInstance(), ServiceContainer::getLogger());
     }
 }

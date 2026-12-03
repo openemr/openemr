@@ -23,7 +23,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\FHIR\SMART\SmartLaunchController;
 use OpenEMR\Services\Questionnaire\QuestionnaireAvailabilityService;
 
-$controller = new SmartLaunchController(availability: new QuestionnaireAvailabilityService(SessionWrapperFactory::getInstance(), EventAuditLogger::getInstance(), ServiceContainer::getLogger()));
+$controller = new SmartLaunchController(new QuestionnaireAvailabilityService(SessionWrapperFactory::getInstance(), EventAuditLogger::getInstance(), ServiceContainer::getLogger()));
 
 $intentData = [];
 try {
