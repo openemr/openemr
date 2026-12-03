@@ -53,7 +53,7 @@ final readonly class OpenApiVersionMutator implements MutatorInterface
             Assert::isInstanceOf(
                 $infoAttribute,
                 Node\Attribute::class,
-                'Did not find #[OA\\Info(...)] attribute in OpenApiDefinitions.php',
+                'Did not find #[OA\Info(...)] attribute in OpenApiDefinitions.php',
             );
             foreach ($infoAttribute->args as $arg) {
                 if (

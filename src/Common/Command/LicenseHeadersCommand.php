@@ -132,9 +132,11 @@ final class LicenseHeadersCommand extends Command
         $all = $input->getOption('all') === true;
         $since = $input->getOption('changed-since');
         $hasSince = is_string($since) && $since !== '';
-        if (count(array_filter([$explicit !== [], $all, $hasSince])) !== 1) {
-            throw new \InvalidArgumentException('Give exactly one of: file paths, --all, or --changed-since.');
-        }
+        Assert::count(
+            array_filter([$explicit !== [], $all, $hasSince]),
+            1,
+            'Give exactly one of: file paths, --all, or --changed-since.',
+        );
         if ($all) {
             return $git->tracked();
         }
