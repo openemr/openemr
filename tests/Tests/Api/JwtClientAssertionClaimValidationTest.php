@@ -43,7 +43,7 @@ class JwtClientAssertionClaimValidationTest extends TestCase
     private const STATE = 'jwt-claim-state';
 
     private string $baseUrl;
-    /** @var non-empty-string|null */
+    /** @var ?non-empty-string */
     private ?string $clientId = null;
     private ?string $originalSiteAddrOath = null;
     private bool $siteAddrOathWasInserted = false;

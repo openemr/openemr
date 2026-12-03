@@ -74,8 +74,11 @@ class AccessTokenEntity implements AccessTokenEntityInterface
         if (!is_string($tokenId) || $tokenId === '') {
             throw new \RuntimeException('Access token identifier must be a non-empty string');
         }
-        $userIdentifier = (string) $this->getUserIdentifier();
-        if ($userIdentifier === '') {
+        $userIdentifier = $this->getUserIdentifier();
+        if (is_int($userIdentifier)) {
+            $userIdentifier = (string) $userIdentifier;
+        }
+        if (!is_string($userIdentifier) || $userIdentifier === '') {
             throw new \RuntimeException('Access token user identifier must be set');
         }
 

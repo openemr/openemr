@@ -313,14 +313,14 @@ class TokenIntrospectionRestController {
                 $extractedClientId = $jwtAuthService->extractClientIdFromJWT($psrRequest);
 
                 // Verify extracted client ID matches provided client_id if both present
-                if (!empty($clientId) && $clientId !== $extractedClientId) {
+                if ($clientId !== null && $clientId !== '' && $clientId !== $extractedClientId) {
                     throw new OAuthServerException('Client ID mismatch', 0, 'invalid_request', Response::HTTP_BAD_REQUEST);
                 }
 
                 $clientId = $extractedClientId;
-                $client = QueryUtils::querySingleRow("SELECT * FROM `oauth_clients` WHERE `client_id` = ?", [$clientId]);
+                $client = QueryUtils::querySingleRow('SELECT * FROM `oauth_clients` WHERE `client_id` = ?', [$clientId]);
 
-                if (empty($client)) {
+                if ($client === false || $client === []) {
                     throw new OAuthServerException('Not a registered client', 0, 'invalid_request', Response::HTTP_UNAUTHORIZED);
                 }
 
@@ -334,7 +334,7 @@ class TokenIntrospectionRestController {
                 // Validate JWT assertion
                 $jwtAuthService->validateJWTClientAssertion($psrRequest, $clientEntity);
 
-                $this->getSystemLogger()->debug("tokenIntrospection() JWT client authentication successful");
+                $this->getSystemLogger()->debug('tokenIntrospection() JWT client authentication successful');
             } else {
                 // so regardless of client type(private/public) we need client for client app type and secret.
                 $client = QueryUtils::querySingleRow("SELECT * FROM `oauth_clients` WHERE `client_id` = ?", [$clientId]);

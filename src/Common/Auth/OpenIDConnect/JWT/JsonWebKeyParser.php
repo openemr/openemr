@@ -66,10 +66,10 @@ class JsonWebKeyParser
             throw new \InvalidArgumentException("Token cannot be empty");
         }
 
-        // Attempt to parse the JWT. The signature is checked separately below.
+        // Parse the JWT here; SignedWith below checks its signature.
         $token = (new Parser(new JoseEncoder()))->parse($rawToken);
         if (!$token instanceof UnencryptedToken) {
-            throw new \InvalidArgumentException("Token must be an unencrypted JWT");
+            throw new \InvalidArgumentException('Token must be an unencrypted JWT');
         }
         // defaults
         $result = [
@@ -111,7 +111,7 @@ class JsonWebKeyParser
             throw new \InvalidArgumentException("Token cannot be empty");
         }
         // determine if access or refresh.
-        $access_parts = explode(".", $rawToken);
+        $access_parts = explode('.', $rawToken);
         $token_hint = count($access_parts) === 3 ? 'access_token' : 'refresh_token';
         return $token_hint;
     }

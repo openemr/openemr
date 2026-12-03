@@ -37,7 +37,7 @@ use PHPUnit\Framework\TestCase;
 class JwksBoundaryNegativesTest extends TestCase
 {
     private string $baseUrl;
-    /** @var non-empty-string|null */
+    /** @var ?non-empty-string */
     private ?string $clientId = null;
 
     protected function setUp(): void

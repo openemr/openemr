@@ -51,7 +51,7 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
     private string $baseUrl;
     private ?string $originalSiteAddrOath = null;
     private bool $siteAddrOathWasInserted = false;
-    /** @var non-empty-string|null */
+    /** @var ?non-empty-string */
     private ?string $clientId = null;
 
     protected function setUp(): void

@@ -83,7 +83,7 @@ class JWTClientAuthenticationService
      * @param ClientRepository $clientRepository Repository for client operations
      * @param JWTRepository $jwtRepository Repository for JWT tracking (replay prevention)
      * @param ClientInterface|null $httpClient HTTP client for fetching JWKS
-     * @param ClockInterface|null $clock Clock for time-based claim checks
+     * @param ?ClockInterface $clock Clock for time-based claim checks
      */
     public function __construct(
         private readonly string $authTokenUrl,

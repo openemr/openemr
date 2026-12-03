@@ -75,8 +75,8 @@ class CreateClientCredentialsAssertionCommand implements IOpenEMRCommand
             return;
         }
         $assertion = ClientCredentialsAssertionGenerator::generateAssertion(
-            InMemory::file($keyLocation . "openemr-rsa384-private.key"),
-            InMemory::file($keyLocation . "openemr-rsa384-public.pem"),
+            InMemory::file($keyLocation . 'openemr-rsa384-private.key'),
+            InMemory::file($keyLocation . 'openemr-rsa384-public.pem'),
             $oauthTokenUrl,
             $clientId
         );

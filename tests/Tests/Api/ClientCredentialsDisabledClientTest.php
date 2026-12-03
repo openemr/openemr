@@ -31,7 +31,7 @@ use PHPUnit\Framework\TestCase;
 class ClientCredentialsDisabledClientTest extends TestCase
 {
     private string $baseUrl;
-    /** @var non-empty-string|null */
+    /** @var ?non-empty-string */
     private ?string $clientId = null;
 
     protected function setUp(): void
