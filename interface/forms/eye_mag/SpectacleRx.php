@@ -272,7 +272,7 @@ if ($BPDD === '' && is_numeric($data['ODMPDD'] ?? null) && is_numeric($data['OSM
 
     // For save_pdf requests, populate patient data from the request if the
     // session/form data wasn't loaded (no form data query ran).
-    if (empty($pat_data)) {
+    if (!$pat_data) {
         $pat_data = QueryUtils::querySingleRow("SELECT * FROM patient_data where pid=?", [$pid]) ?: [];
     }
     $encounter = EyeFormData::integer(CurrentRequest::get()->request->get('encounter', CurrentRequest::get()->query->get('encounter')) ?? $encounter ?? 0);
@@ -282,7 +282,6 @@ if ($BPDD === '' && is_numeric($data['ODMPDD'] ?? null) && is_numeric($data['OSM
     $visit_date = oeFormatShortDate($data['encounter_date'] ?? null);
 
 $RXTYPE ??= '';
-$encounter ??= '';
 
 if ((CurrentRequest::get()->request->get('mode', CurrentRequest::get()->query->get('mode')) ?? '') == "update") {  //store any changed fields in dispense table
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
@@ -2370,7 +2369,7 @@ if ($refType?->isContactLens()) {
             $rxCategory = QueryUtils::querySingleRow(
                 "SELECT id FROM categories WHERE name = 'Glasses Rx - Eye' LIMIT 1"
             );
-            $categoryId = (int) ($rxCategory['id'] ?? 37);
+            $categoryId = EyeFormData::integer($rxCategory['id'] ?? 37);
             $ptName = trim(EyeFormData::text($pat_data['fname'] ?? '') . '_' . EyeFormData::text($pat_data['lname'] ?? ''));
             $ptName = (string) preg_replace('/[^A-Za-z0-9_-]+/', '_', $ptName);
             $ptName = trim($ptName, '_');
