@@ -4442,6 +4442,10 @@ $("body").on("click","[name^='old_canvas']", function() {
                                              $("#Visions_A").toggleClass('nodisplay');
                                              $("#Visions_B").toggleClass('nodisplay');
                                              });
+                  // Wear fields stay highlighted when touched
+                  $("input[id^='ODSPH_'],input[id^='OSSPH_'],input[id^='ODCYL_'],input[id^='OSCYL_'],input[id^='ODAXIS_'],input[id^='OSAXIS_'],input[id^='ODADD_'],input[id^='OSADD_'],input[id^='ODMIDADD_'],input[id^='OSMIDADD_'],input[id^='ODVA_'],input[id^='OSVA_'],input[id^='ODNEARVA_'],input[id^='OSNEARVA_'],input[id^='ODDIAM_'],input[id^='OSDIAM_']").on("change", function(){
+                                                  $(this).css("background-color","#F0F8FF");
+                                                  });
                   $("#EXAM_defaults").on("click", function() {
                                             if (!confirm('<?php echo xla("Replace all exam findings with Default values?  Are you sure?"); ?>')) {
                                                 return;
