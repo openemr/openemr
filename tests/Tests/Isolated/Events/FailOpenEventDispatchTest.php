@@ -28,7 +28,7 @@ final class FailOpenEventDispatchTest extends TestCase
     {
         $dispatcher = new EventDispatcher();
         $dispatcher->addListener('test.event', [new class {
-            public function __invoke(): void
+            public function __invoke(): never
             {
                 throw new \RuntimeException('boom');
             }
@@ -39,14 +39,12 @@ final class FailOpenEventDispatchTest extends TestCase
             ->method('error')
             ->with(
                 'test.event listener failed',
-                $this->callback(static function (array $context): bool {
-                    return ($context['event'] ?? null) === 'test.event'
-                        && isset($context['listener'])
-                        && is_string($context['listener'])
-                        && $context['listener'] !== ''
-                        && $context['listener'] !== 'unknown'
-                        && ($context['exception'] ?? null) instanceof \RuntimeException;
-                }),
+                $this->callback(static fn(array $context): bool => ($context['event'] ?? null) === 'test.event'
+                    && isset($context['listener'])
+                    && is_string($context['listener'])
+                    && $context['listener'] !== ''
+                    && $context['listener'] !== 'unknown'
+                    && ($context['exception'] ?? null) instanceof \RuntimeException),
             );
 
         $ok = FailOpenEventDispatch::dispatch(
@@ -70,12 +68,10 @@ final class FailOpenEventDispatchTest extends TestCase
             ->method('error')
             ->with(
                 'test.event listener failed',
-                $this->callback(static function (array $context): bool {
-                    return ($context['event'] ?? null) === 'test.event'
-                        && isset($context['listener'])
-                        && is_string($context['listener'])
-                        && str_contains($context['listener'], '{closure}');
-                }),
+                $this->callback(static fn(array $context): bool => ($context['event'] ?? null) === 'test.event'
+                    && isset($context['listener'])
+                    && is_string($context['listener'])
+                    && str_contains($context['listener'], '{closure}')),
             );
 
         FailOpenEventDispatch::dispatch(

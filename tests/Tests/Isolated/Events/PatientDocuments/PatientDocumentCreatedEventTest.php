@@ -60,14 +60,12 @@ final class PatientDocumentCreatedEventTest extends TestCase
         $dispatcher->expects($this->once())
             ->method('dispatch')
             ->with(
-                $this->callback(static function (PatientDocumentCreatedEvent $event): bool {
-                    return $event->getDocumentId() === 99
-                        && $event->getUuid() === 'uuid-99'
-                        && $event->getPid() === 3
-                        && $event->getMimetype() === 'text/plain'
-                        && $event->getHash() === 'hash-99'
-                        && $event->getPlaintext() === 'body';
-                }),
+                $this->callback(static fn(PatientDocumentCreatedEvent $event): bool => $event->getDocumentId() === 99
+                    && $event->getUuid() === 'uuid-99'
+                    && $event->getPid() === 3
+                    && $event->getMimetype() === 'text/plain'
+                    && $event->getHash() === 'hash-99'
+                    && $event->getPlaintext() === 'body'),
                 PatientDocumentCreatedEvent::EVENT_NAME,
             )
             ->willReturnArgument(0);
@@ -120,14 +118,12 @@ final class PatientDocumentCreatedEventTest extends TestCase
             ->method('error')
             ->with(
                 PatientDocumentCreatedEvent::EVENT_NAME . ' listener failed',
-                $this->callback(static function (array $context): bool {
-                    return ($context['document_id'] ?? null) === 5
-                        && ($context['event'] ?? null) === PatientDocumentCreatedEvent::EVENT_NAME
-                        && isset($context['listener'])
-                        && is_string($context['listener'])
-                        && str_contains($context['listener'], '{closure}')
-                        && ($context['exception'] ?? null) instanceof \RuntimeException;
-                }),
+                $this->callback(static fn(array $context): bool => ($context['document_id'] ?? null) === 5
+                    && ($context['event'] ?? null) === PatientDocumentCreatedEvent::EVENT_NAME
+                    && isset($context['listener'])
+                    && is_string($context['listener'])
+                    && str_contains($context['listener'], '{closure}')
+                    && ($context['exception'] ?? null) instanceof \RuntimeException),
             );
 
         (new PatientDocumentCreatedEventNotifier($dispatcher, $logger))->notify(
