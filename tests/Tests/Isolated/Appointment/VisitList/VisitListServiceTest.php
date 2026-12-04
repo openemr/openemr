@@ -559,15 +559,33 @@ class VisitListServiceTest extends TestCase
     }
 
     /**
-     * A service that records each statement it runs and reads nothing.
+     * A service that records each statement it runs and each query it reads with. Provider 7
+     * has one 9:00 block on 3/9 (the block of list()); its Visit List patients there are
+     * those given, stored with these Order #s.
      *
      * @param list<array{string, array<mixed>}> $statements
+     * @param array<int, ?int>                  $stored     Order # by event ID
+     * @param list<array{string, array<mixed>}> $queries
      */
-    private static function writingService(array &$statements): VisitListService
+    private static function writingService(array &$statements, array $stored = [], array &$queries = []): VisitListService
     {
         return new VisitListService(
-            static fn (string $sql, array $binds): array => [],
-            static fn (string $from, string $to, string $where, array $binds): array => [],
+            static function (string $sql, array $binds) use ($stored, &$queries): array {
+                $queries[] = [$sql, $binds];
+                if (str_contains($sql, 'openemr_postcalendar_categories')) {
+                    return [['pc_catid' => (string) self::CATEGORY_ID]];
+                }
+                if (!str_contains($sql, '`pc_aid` IN')) {
+                    return [];
+                }
+                $rows = [];
+                foreach ($stored as $eid => $sequence) {
+                    $rows[] = self::entryRow($eid, 7, '2026-03-09', '09:00:00', $sequence === null ? null : (string) $sequence, null);
+                }
+                return $rows;
+            },
+            static fn (string $from, string $to, string $where, array $binds): array
+                => $stored === [] ? [] : [self::blockRow(1, 7, '2026-03-09', '09:00:00', 28800)],
             execute: static function (string $sql, array $binds) use (&$statements): int {
                 $statements[] = [$sql, $binds];
                 return 1;
@@ -594,7 +612,7 @@ class VisitListServiceTest extends TestCase
     {
         $statements = [];
         // Patient 12 is saved as #1; patient 11 stays #3.
-        self::writingService($statements)->renumber(self::list([10 => 1, 11 => 3, 12 => 3]), 12, 1);
+        self::writingService($statements, [10 => 1, 11 => 3, 12 => 3])->renumber(self::list([10 => 1, 11 => 3, 12 => 3]), 12, 1);
 
         $this->assertSame([[2, 10, '7', '2026-03-09', '09:00:00'], [1, 12, '7', '2026-03-09', '09:00:00']], array_column($statements, 1));
         $this->assertSame(
@@ -607,7 +625,7 @@ class VisitListServiceTest extends TestCase
     public function testRenumberClosesGaps(): void
     {
         $statements = [];
-        self::writingService($statements)->renumber(self::list([10 => 1, 11 => 4, 12 => null]));
+        self::writingService($statements, [10 => 1, 11 => 4, 12 => null])->renumber(self::list([10 => 1, 11 => 4, 12 => null]));
 
         $this->assertSame([[2, 11, '7', '2026-03-09', '09:00:00'], [3, 12, '7', '2026-03-09', '09:00:00']], array_column($statements, 1));
     }
@@ -615,7 +633,7 @@ class VisitListServiceTest extends TestCase
     public function testRenumberOfAListInOrderWritesNothing(): void
     {
         $statements = [];
-        self::writingService($statements)->renumber(self::list([10 => 1, 11 => 2]));
+        self::writingService($statements, [10 => 1, 11 => 2])->renumber(self::list([10 => 1, 11 => 2]));
 
         $this->assertSame([], $statements);
     }
@@ -625,28 +643,28 @@ class VisitListServiceTest extends TestCase
         // Read as 10, 11, 12; another save has since moved 12 to #2, so it is 10, 12, 11 now.
         $statements = [];
         $queries = [];
-        $service = new VisitListService(
-            static function (string $sql, array $binds) use (&$queries): array {
-                $queries[] = [$sql, $binds];
-                return [
-                    ['pc_eid' => '10', 'pc_visit_seq' => '1', 'pc_visit_stop' => null],
-                    ['pc_eid' => '11', 'pc_visit_seq' => '3', 'pc_visit_stop' => null],
-                    ['pc_eid' => '12', 'pc_visit_seq' => '2', 'pc_visit_stop' => null],
-                ];
-            },
-            static fn (string $from, string $to, string $where, array $binds): array => [],
-            execute: static function (string $sql, array $binds) use (&$statements): int {
-                $statements[] = [$sql, $binds];
-                return 1;
-            }
-        );
+        $service = self::writingService($statements, [10 => 1, 11 => 3, 12 => 2], $queries);
 
         $service->renumber(self::list([10 => 1, 11 => 2, 12 => 3]), 10, 3);
 
-        $this->assertStringEndsWith('FOR UPDATE', $queries[0][0], 'the numbers are read locked');
-        $this->assertSame([10, 11, 12], $queries[0][1]);
+        $locked = array_values(array_filter($queries, static fn (array $query): bool => str_contains($query[0], '`pc_aid` IN')));
+        $this->assertCount(1, $locked);
+        $this->assertStringEndsWith('ORDER BY `pc_eid` FOR UPDATE', $locked[0][0], 'the patients are read locked');
+        $this->assertSame(['7', '2026-03-09', '2026-03-09'], $locked[0][1], 'all of the provider\'s that day');
         $this->assertSame(
             [[3, 10, '7', '2026-03-09', '09:00:00'], [1, 12, '7', '2026-03-09', '09:00:00'], [2, 11, '7', '2026-03-09', '09:00:00']],
+            array_column($statements, 1)
+        );
+    }
+
+    public function testRenumberNumbersThePatientsOnTheListNowNotThoseItWasReadWith(): void
+    {
+        // Read as 10, 11, 12; since then 11 has left and another save put 13 at #2.
+        $statements = [];
+        self::writingService($statements, [10 => 1, 12 => 3, 13 => 2])->renumber(self::list([10 => 1, 11 => 2, 12 => 3]), 10, 3);
+
+        $this->assertSame(
+            [[3, 10, '7', '2026-03-09', '09:00:00'], [1, 13, '7', '2026-03-09', '09:00:00'], [2, 12, '7', '2026-03-09', '09:00:00']],
             array_column($statements, 1)
         );
     }

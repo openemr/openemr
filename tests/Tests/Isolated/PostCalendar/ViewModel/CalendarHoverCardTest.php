@@ -345,6 +345,10 @@ final class CalendarHoverCardTest extends TestCase
         $unnumbered = new VisitListEntry(41, 541, 7, new DateTimeImmutable('2026-03-09 09:00'), null, null);
         $this->assertSame('', $cards->forVisitListPatient(self::appointment(), $unnumbered, 'List', self::SHOWN)['change']['order'] ?? null);
         $this->assertSame('', $cards->forVisitListPatient(self::appointment(), $unnumbered, 'List', self::SHOWN)['change']['stop'] ?? null);
+        // Stored as 0, which the save reads as none too.
+        $zero = new VisitListEntry(41, 541, 7, new DateTimeImmutable('2026-03-09 09:00'), 0, 0);
+        $this->assertSame('', $cards->forVisitListPatient(self::appointment(), $zero, 'List', self::SHOWN)['change']['order'] ?? null);
+        $this->assertSame('', $cards->forVisitListPatient(self::appointment(), $zero, 'List', self::SHOWN)['change']['stop'] ?? null);
         $this->assertArrayNotHasKey('change', $cards->forEvent(self::appointment(['recurrtype' => '1']), self::SHOWN));
     }
 

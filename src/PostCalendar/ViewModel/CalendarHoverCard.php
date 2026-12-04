@@ -170,10 +170,11 @@ final readonly class CalendarHoverCard
         $offer = self::reschedule($event, $date);
         if ($offer !== null) {
             $card['reschedule'] = $offer;
-            // Its place and stop on the list, as well as the lines an appointment's box changes.
+            // Its place and stop on the list, as well as the lines an appointment's box changes;
+            // none (NULL or 0, as the save reads it) is ''.
             $card['change'] = [
-                'order' => $entry->sequence === null ? '' : (string) $entry->sequence,
-                'stop' => $entry->stop === null ? '' : (string) $entry->stop,
+                'order' => $entry->sequence !== null && $entry->sequence > 0 ? (string) $entry->sequence : '',
+                'stop' => $entry->stop !== null && $entry->stop > 0 ? (string) $entry->stop : '',
             ] + self::change($event, true);
         }
         return $card;
