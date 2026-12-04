@@ -14,6 +14,7 @@ namespace OpenEMR\Tests\Acceptance\Support\OAuth2;
 
 use Lcobucci\JWT\Signer\Key;
 use Lcobucci\JWT\Signer\Key\InMemory;
+use OpenEMR\Tests\Acceptance\Support\AcceptanceContext;
 use OpenEMR\Tests\Acceptance\Support\ArtifactBrowser;
 use OpenEMR\Tests\Acceptance\Support\LoginFlow;
 use OpenEMR\Tests\Acceptance\Support\ResponseHeaders;
@@ -63,6 +64,7 @@ final class AuthCodeFlow
      * code fragment to a live host.
      */
     private const REDIRECT_URI = 'https://acceptance-harness.example/callback';
+    private const FIRST_COPY_ONLY_CLIENT_ID_VERSION = '8.6.0';
 
     /**
      * Run the full flow — DCR → admin approval → /authorize → login →
@@ -339,18 +341,25 @@ final class AuthCodeFlow
 
         $list = $admin->request('GET', $baseUrl . '/interface/smart/admin-client.php');
         Assert::assertSame(200, $admin->getResponse()->getStatusCode(), 'The client list must open for an authenticated admin');
-        Assert::assertStringNotContainsString($clientId, $admin->getResponse()->getContent(), 'The client list must omit the raw client ID');
+        // Source runs may omit an artifact version. Packaged runs supply the version under test.
+        $expectHiddenClientId = !AcceptanceContext::hasExpectedVersion()
+            || version_compare(AcceptanceContext::expectedVersion(), self::FIRST_COPY_ONLY_CLIENT_ID_VERSION, '>=');
+        if ($expectHiddenClientId) {
+            Assert::assertStringNotContainsString($clientId, $admin->getResponse()->getContent(), 'The client list must omit the raw client ID');
+        }
 
         $findClientRow = static fn (Crawler $list): Crawler => $list->filterXPath('//tbody/tr')->reduce(
             static fn (Crawler $row): bool => $row->filterXPath('descendant-or-self::tr/td[2]')->count() === 1
-                && $row->filterXPath('descendant-or-self::tr/td[2]')->text() === $clientName
+                && $row->filterXPath('descendant-or-self::tr/td[2]')->innerText() === $clientName
         );
         $row = $findClientRow($list);
         Assert::assertCount(1, $row, "The client list must contain {$clientName}");
 
         $edit = $admin->click($row->selectLink('Edit')->link());
-        Assert::assertSame(200, $admin->getResponse()->getStatusCode(), 'The opaque edit link must open the client');
-        Assert::assertStringNotContainsString($clientId, $admin->getResponse()->getContent(), 'The edit page must omit the raw client ID');
+        Assert::assertSame(200, $admin->getResponse()->getStatusCode(), 'The edit link must open the client');
+        if ($expectHiddenClientId) {
+            Assert::assertStringNotContainsString($clientId, $admin->getResponse()->getContent(), 'The edit page must omit the raw client ID');
+        }
 
         $admin->followRedirects(true);
         $list = $admin->click($edit->selectLink('Enable Client')->link());
