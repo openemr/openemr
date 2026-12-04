@@ -10,7 +10,11 @@
  * @link      https://www.open-emr.org
  * @copyright Elements marked with AI GENERATED CODE - are in the public domain
  * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Syed Muhammad Minhal Rizvi <154814405+Minhal128@users.noreply.github.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2025 Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2026 Syed Muhammad Minhal Rizvi
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -500,6 +504,7 @@ class FhirMedicationRequestServiceUSCore8Test extends TestCase
         ]);
 
         $medicationRequest = $this->fhirMedicationRequestService->parseOpenEMRRecord($data);
+        $this->assertInstanceOf(FHIRMedicationRequest::class, $medicationRequest);
 
         $dispenseQuantity = $medicationRequest->getDispenseRequest()->getQuantity();
         $this->assertEquals(30, $dispenseQuantity->getValue(), "Dispense quantity value must match input data");
@@ -511,20 +516,37 @@ class FhirMedicationRequestServiceUSCore8Test extends TestCase
         $this->assertEquals('mg', (string)$doseQuantity->getUnit(), "Dose quantity must keep the dose unit");
     }
 
-    #[Test]
-    public function testDispenseQuantityFallsBackToDoseUnitWithoutForm(): void
+    /**
+     * A prescription with no form joins to the blank drug_form option, and a medication list
+     * entry has no form at all.
+     *
+     * @return array<string, array{?string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function noFormProvider(): array
     {
-        $data = $this->compliantMedicationRequestData;
-        unset($data['drug_form_title']);
+        return [
+            'blank form option' => [''],
+            'no form' => [null],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('noFormProvider')]
+    public function testDispenseQuantityFallsBackToDoseUnitWithoutForm(?string $formTitle): void
+    {
+        $data = array_merge($this->compliantMedicationRequestData, [
+            'unit_title' => 'mg',
+            'quantity' => 30,
+            'drug_form_title' => $formTitle,
+        ]);
 
         $medicationRequest = $this->fhirMedicationRequestService->parseOpenEMRRecord($data);
+        $this->assertInstanceOf(FHIRMedicationRequest::class, $medicationRequest);
 
         $dispenseQuantity = $medicationRequest->getDispenseRequest()->getQuantity();
-        $this->assertEquals(
-            $this->compliantMedicationRequestData['unit_title'],
-            (string)$dispenseQuantity->getUnit(),
-            "Without a recorded form the dispense unit must be unchanged"
-        );
+        $this->assertEquals('mg', (string)$dispenseQuantity->getUnit(), 'Without a recorded form the dispense unit must be unchanged');
     }
 
     #[Test]
