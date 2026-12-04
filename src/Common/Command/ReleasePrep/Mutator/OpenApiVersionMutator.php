@@ -25,6 +25,7 @@ use PhpParser\Node;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Scalar;
 use PhpParser\NodeFinder;
+use Webmozart\Assert\Assert;
 
 final readonly class OpenApiVersionMutator implements MutatorInterface
 {
@@ -49,11 +50,11 @@ final readonly class OpenApiVersionMutator implements MutatorInterface
             $finder = new NodeFinder();
             $infoAttribute = $finder->findFirst($ast, fn(Node $node): bool => $node instanceof Node\Attribute
                 && $node->name->toString() === 'OA\\Info');
-            if (!$infoAttribute instanceof Node\Attribute) {
-                throw new \RuntimeException(
-                    "Did not find #[OA\\Info(...)] attribute in OpenApiDefinitions.php",
-                );
-            }
+            Assert::isInstanceOf(
+                $infoAttribute,
+                Node\Attribute::class,
+                'Did not find #[OA\Info(...)] attribute in OpenApiDefinitions.php',
+            );
             foreach ($infoAttribute->args as $arg) {
                 if (
                     $arg->name instanceof Identifier
