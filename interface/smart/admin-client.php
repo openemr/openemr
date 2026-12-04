@@ -35,7 +35,8 @@ try {
         $oeGlobals,
         $session,
         new ClientRepository(),
-        'admin-client.php'
+        'admin-client.php',
+        ServiceContainer::getClock(),
     );
     $response = $router->dispatch($request);
     $response->send();

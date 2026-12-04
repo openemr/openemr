@@ -2176,7 +2176,7 @@ class AuthorizationController implements LoggerAwareInterface
 
     public function tokenIntrospection(HttpRestRequest $request): ResponseInterface
     {
-        $tokenRestController = new TokenIntrospectionRestController($this->globalsBag);
+        $tokenRestController = new TokenIntrospectionRestController($this->globalsBag, ServiceContainer::getClock());
         $tokenRestController->setServerConfig($this->getServerConfig());
         $tokenRestController->setRefreshTokenRepository($this->getRefreshTokenRepository());
         $tokenRestController->setCryptoGen($this->cryptoGen);

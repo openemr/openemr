@@ -11,6 +11,7 @@
 
 namespace OpenEMR\Tests\Unit\FHIR\SMART;
 
+use Lcobucci\Clock\FrozenClock;
 use OpenEMR\Common\Acl\AccessDeniedException;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
@@ -72,6 +73,7 @@ class ClientAdminControllerTest extends TestCase
             $this->session,
             $this->mockClientRepo,
             $this->actionURL,
+            new FrozenClock(new \DateTimeImmutable()),
         );
         $this->controller->setTwig($mockTwig);
         // The edit page lists the scopes a client could be given; keep that off the real scope catalog.
@@ -498,7 +500,7 @@ class ClientAdminControllerTest extends TestCase
 
     private function getAdminController(): ClientAdminController
     {
-        return new class ($this->globalsBag, $this->session, $this->mockClientRepo, $this->actionURL) extends ClientAdminController {
+        return new class ($this->globalsBag, $this->session, $this->mockClientRepo, $this->actionURL, new FrozenClock(new \DateTimeImmutable())) extends ClientAdminController {
             public function checkSecurity(Request $request, string $action): void
             {
                 // Override to skip ACL check for testing

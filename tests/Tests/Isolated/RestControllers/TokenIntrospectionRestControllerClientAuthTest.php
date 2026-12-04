@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\RestControllers;
 
+use Lcobucci\Clock\FrozenClock;
 use Monolog\Handler\TestHandler;
 use Monolog\Logger;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
@@ -39,6 +40,7 @@ use OpenEMR\Services\TrustedUserService;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
@@ -229,7 +231,18 @@ final class TokenIntrospectionRestControllerClientAuthTest extends TestCase
             'client_assertion_type' => self::JWT_BEARER,
         ]);
         $controller = $this->buildController();
-        $controller->setJWTClientAuthenticationService($this->buildJwtAuthService(self::TEST_CLIENT_ID));
+        $jwtAuthService = $this->buildJwtAuthService(self::TEST_CLIENT_ID);
+        $jwtAuthService->expects($this->once())
+            ->method('validateJWTClientAssertion')
+            ->with(
+                $this->callback(static function (ServerRequestInterface $psrRequest): bool {
+                    $body = $psrRequest->getParsedBody();
+                    return is_array($body) && ($body['client_assertion'] ?? null) === 'fake.jwt.signature';
+                }),
+                $this->callback(static fn(ClientEntity $client): bool
+                    => $client->getIdentifier() === self::TEST_CLIENT_ID),
+            );
+        $controller->setJWTClientAuthenticationService($jwtAuthService);
         $controller->setClientRepository($this->buildClientRepo([
             'client_id' => self::TEST_CLIENT_ID,
             'is_enabled' => 1,
@@ -282,7 +295,10 @@ final class TokenIntrospectionRestControllerClientAuthTest extends TestCase
         $kernel->method('getEventDispatcher')->willReturn(new EventDispatcher());
         $kernel->method('isDev')->willReturn(true);
 
-        $controller = new TokenIntrospectionRestController(new OEGlobalsBag(['kernel' => $kernel]));
+        $controller = new TokenIntrospectionRestController(
+            new OEGlobalsBag(['kernel' => $kernel]),
+            new FrozenClock(new \DateTimeImmutable()),
+        );
         $controller->setLogger(new Logger('test', [$this->log]));
 
         // ServerConfig reads the ambient session, globals and $_SERVER.

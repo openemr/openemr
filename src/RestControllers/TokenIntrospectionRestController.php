@@ -37,6 +37,7 @@ use OpenEMR\FHIR\Config\ServerConfig;
 use OpenEMR\Services\JWTClientAuthenticationService;
 use OpenEMR\Services\Trait\GlobalInterfaceTrait;
 use OpenEMR\Services\TrustedUserService;
+use Psr\Clock\ClockInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Symfony\Bridge\PsrHttpMessage\Factory\PsrHttpFactory;
@@ -67,7 +68,7 @@ class TokenIntrospectionRestController {
 
     protected ?JWTClientAuthenticationService $jwtClientAuthenticationService = null;
 
-    public function __construct(OEGlobalsBag $globalsBag)
+    public function __construct(OEGlobalsBag $globalsBag, private readonly ClockInterface $clock)
     {
         $this->setGlobalsBag($globalsBag);
     }
@@ -178,7 +179,7 @@ class TokenIntrospectionRestController {
         $this->jsonWebKeyParser ??= new JsonWebKeyParser(
             $this->getOAuth2KeyConfig()->getEncryptionKey(),
             $this->getOAuth2KeyConfig()->getPublicKeyLocation(),
-            ServiceContainer::getClock(),
+            $this->clock,
         );
         return $this->jsonWebKeyParser;
     }
@@ -214,7 +215,7 @@ class TokenIntrospectionRestController {
             $this->getServerConfig()->getTokenUrl(),
             $this->getClientRepository(),
             $this->getJWTRepository(),
-            ServiceContainer::getClock(),
+            $this->clock,
             $this->getSystemLogger(),
         );
         return $this->jwtClientAuthenticationService;
