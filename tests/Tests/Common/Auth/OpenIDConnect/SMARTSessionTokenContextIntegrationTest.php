@@ -123,11 +123,9 @@ class SMARTSessionTokenContextIntegrationTest extends TestCase
         $this->contextBuilder->setSystemLogger($this->logger);
         $this->idTokenResponse->setSystemLogger($this->logger);
 
-        $cryptKey = $this->createMock(CryptKey::class);
-        $cryptKey->method('getKeyPath')
-            ->willReturn(self::KEY_PATH_PRIVATE);
-
-        $this->idTokenResponse->setPrivateKey($cryptKey);
+        // Use a real CryptKey: it loads the key contents, which is the only
+        // signing path the OIDC server library supports with lcobucci/jwt 5.
+        $this->idTokenResponse->setPrivateKey(new CryptKey(self::KEY_PATH_PRIVATE, null, false));
     }
 
     protected function tearDown(): void
@@ -419,6 +417,7 @@ class SMARTSessionTokenContextIntegrationTest extends TestCase
             public function getIdentifier()
             {
                 return 'workflow-user-id'; }
+            /** @return array<string, string> */
             public function getClaims()
             {
                 return ['sub' => 'workflow-user-id']; }
@@ -485,6 +484,7 @@ class SMARTSessionTokenContextIntegrationTest extends TestCase
             public function getIdentifier()
             {
                 return 'standalone-user-id'; }
+            /** @return array<string, string> */
             public function getClaims()
             {
                 return ['sub' => 'standalone-user-id']; }

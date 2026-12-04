@@ -29,7 +29,12 @@
 // any questions contact Daniel Pflieger at daniel@growlingflea.com
 
 
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Billing\EraAutoPost\EngineCheckPoster;
+use OpenEMR\Billing\EraAutoPost\RemittancePayer;
+use OpenEMR\Billing\EraAutoPost\RemittanceReader;
 use OpenEMR\Billing\EraFilenameValidator;
+use OpenEMR\Billing\EraWorklist\WorklistRepository;
 use OpenEMR\Billing\Invoice\InvoiceCategory;
 use OpenEMR\Billing\Invoice\InvoiceList;
 use OpenEMR\Billing\Invoice\InvoiceSearchCriteria;
@@ -574,19 +579,23 @@ if ($searchRequest->getString('form_search') === 'Search') {
                         </table>
                     </div><!--End of table-responsive div-->
                 </fieldset>
-                <?php if ($eracount && $eraname !== '') { ?>
-                <div class="form-group clearfix">
-                    <div class="form-row text-left position-override oe-show-hide" id="era-process">
-                        <div class="btn-group" role="group">
-                            <button type="button" class="btn btn-secondary btn-save" name="Submit" onclick='processERA()' value="<?php echo xla('Process ERA File'); ?>">
-                                <?php echo xlt('Process ERA File'); ?></button>
-                            <label class="radio-inline btn"><?php echo xlt('Without Update'); ?>
-                                <input type='checkbox' name='form_without' value='1'/>
-                            </label>
-                        </div>
-                    </div>
-                </div>
-                <?php } ?>
+                <?php if ($eracount && $eraname !== '') {
+                    // The posting window looks for an earlier posting of a check, and of each claim
+                    // payment, under the insurance company it is opened for: unattended posting and
+                    // the ERA worklist post for one, so this page asks for it too. The company
+                    // unattended posting would post the file for comes chosen.
+                    $eraPayer = (new RemittancePayer(
+                        new RemittanceReader(),
+                        new EngineCheckPoster(OEGlobalsBag::getInstance()->getBoolean('add_unmatched_code_from_ins_co_era_to_billing'))
+                    ))->forFile(OEGlobalsBag::getInstance()->getString('OE_SITE_DIR') . '/documents/era/' . $eraname . '.edi');
+                    $eraPayers = (new WorklistRepository())->insuranceCompanies($eraPayer > 0 ? [$eraPayer] : []);
+                    echo ServiceContainer::getTwig()->render('billing/era_process.html.twig', [
+                        'payers' => $eraPayers,
+                        'chosen' => $eraPayer,
+                        'eraname' => $eraname,
+                        'csrfToken' => CsrfUtils::collectCsrfToken(session: $session),
+                    ]);
+                } ?>
             </form>
         </div>
     </div>
@@ -608,21 +617,6 @@ if ($searchRequest->getString('form_search') === 'Search') {
 </div>
 
 <script>
-
-    function processERA() {
-        var f = document.forms[0];
-        var debug = f.form_without.checked ? '1' : '0';
-        var paydate = f.form_paydate.value;
-        const params = new URLSearchParams({
-            csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>,
-            debug: debug,
-            eraname: <?php echo js_escape($eraname); ?>,
-            original: 'original',
-            paydate: paydate
-        });
-        window.open('sl_eob_process.php?' + params, '_blank');
-        return false;
-    }
 
     $(function () {
 //https://www.abeautifulsite.net/whipping-file-inputs-into-shape-with-bootstrap-3

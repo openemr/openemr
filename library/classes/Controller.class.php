@@ -321,8 +321,10 @@ class Controller extends Smarty implements ControllerInterface
          $link = array_shift($url_parts);
          //print_r($url_parts);
 
-        if (!str_contains($url_parts[0], "=")) {
-            $inline_arg = $url_parts[0];
+        $inline_arg = '';
+        $first_part = $url_parts[0] ?? '';
+        if (!str_contains($first_part, "=")) {
+            $inline_arg = $first_part;
             $url_parts[0] = $action;
         } else {
             array_unshift($url_parts, $action);

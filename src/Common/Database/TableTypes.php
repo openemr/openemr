@@ -395,6 +395,7 @@ namespace OpenEMR\Common\Database;
  *   ped_bmi: ?numeric-string,
  *   ped_head_circ: ?numeric-string,
  *   inhaled_oxygen_concentration: ?numeric-string,
+ *   questionnaire_response_id: ?numeric-string,
  *   last_updated: string
  * }
  *
