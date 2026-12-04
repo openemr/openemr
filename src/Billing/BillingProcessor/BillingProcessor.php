@@ -313,6 +313,11 @@ class BillingProcessor
 
     protected function zipDenialFor(BillingClaim $billingClaim): FacilityZipDenial
     {
+        $pidText = $billingClaim->getPid();
+        if (is_string($pidText) && ctype_digit($pidText) && (int) $pidText > 0) {
+            EventAuditLogger::getInstance()->setRequestPatientId((int) $pidText);
+        }
+
         return FacilityZipDenial::forClaim(new Claim(
             $billingClaim->getPid(),
             $billingClaim->getEncounter(),
