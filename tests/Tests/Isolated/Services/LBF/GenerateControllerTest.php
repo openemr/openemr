@@ -78,6 +78,26 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
         }
 
         /**
+         * A posted digest matches the proposal, and a CRLF copy of the text still matches.
+         */
+        public function testProposalBaselineIgnoresLineEndings(): void
+        {
+            $proposal = "EF is mildly reduced.\nFollow-up advised.";
+            $this->assertTrue(GenerateController::proposalIsCurrent(
+                GenerateController::proposalBaseline($proposal),
+                str_replace("\n", "\r\n", $proposal)
+            ));
+            $this->assertTrue(GenerateController::proposalIsCurrent(
+                "EF is mildly reduced.",
+                "EF is mildly reduced."
+            ));
+            $this->assertFalse(GenerateController::proposalIsCurrent(
+                GenerateController::proposalBaseline($proposal),
+                'EF is normal.'
+            ));
+        }
+
+        /**
          * The editor keeps the note and adds a generated sentence once.
          */
         public function testEditorParagraphKeepsTheNoteAndAddsANewSentence(): void
