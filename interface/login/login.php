@@ -224,7 +224,7 @@ if ($sameSite) {
 
 $cookie = json_encode($cookie);
 
-if ($_GET['testing_mode'] ?? 0 == 1) {
+if (($_GET['testing_mode'] ?? 0) == 1) {
     $session->set('testing_mode', 1);
 }
 
