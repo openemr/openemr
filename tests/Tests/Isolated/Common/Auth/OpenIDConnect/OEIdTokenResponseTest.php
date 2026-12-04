@@ -178,7 +178,10 @@ class OEIdTokenResponseTest extends TestCase
         $this->assertInstanceOf(Builder::class, $builder);
         $claims = $builder->getToken(new Sha256(), InMemory::file(self::KEY_PATH_PRIVATE))->claims();
         $this->assertSame(self::ISSUER, $claims->get('iss'));
+        $this->assertSame('test-user-id', $claims->get('sub'));
+        $this->assertSame(['test-client-id'], $claims->get('aud'));
         $this->assertEquals(self::now(), $claims->get('iat'));
+        $this->assertEquals(self::now()->modify('+1 hour'), $claims->get('exp'));
         $this->assertSame('test-nonce', $claims->get('nonce'));
     }
 
