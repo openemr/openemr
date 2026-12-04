@@ -963,9 +963,10 @@ class AuthorizationController implements LoggerAwareInterface
             $this->getServerConfig()->getTokenUrl(), // Use token URL as audience
             $this->getClientRepository(),
             new JWTRepository(),
-            null // HTTP client will be created as needed
+            ServiceContainer::getClock(),
+            $this->logger,
+            null, // HTTP client will be created as needed
         );
-        $jwtAuthService->setLogger($this->logger);
 
         $this->logger->debug("AuthorizationController->getAuthorizationServer() grantType is " . $this->grantType);
         if ($this->grantType === 'authorization_code') {

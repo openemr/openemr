@@ -967,7 +967,11 @@ class ClientAdminController
     {
         $keyConfig = new OAuth2KeyConfig();
         $keyConfig->configKeyPairs();
-        $webKeyParser = new JsonWebKeyParser($keyConfig->getEncryptionKey(), $keyConfig->getPublicKeyLocation());
+        $webKeyParser = new JsonWebKeyParser(
+            $keyConfig->getEncryptionKey(),
+            $keyConfig->getPublicKeyLocation(),
+            ServiceContainer::getClock(),
+        );
 
         $tokenType = $webKeyParser->getTokenHintFromToken($rawToken);
         if ($tokenType === 'refresh_token') {

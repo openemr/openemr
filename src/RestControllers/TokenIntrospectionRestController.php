@@ -8,9 +8,11 @@
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2020 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2020 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2025 Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
 * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -27,7 +29,6 @@ use OpenEMR\Common\Auth\OpenIDConnect\Repositories\JWTRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\RefreshTokenRepository;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Crypto\CryptoInterface;
-use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Common\Http\Psr17Factory;
 use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
@@ -63,6 +64,8 @@ class TokenIntrospectionRestController {
     protected ?AccessTokenRepository $accessTokenRepository = null;
 
     protected ?Psr17Factory $psr17Factory = null;
+
+    protected ?JWTClientAuthenticationService $jwtClientAuthenticationService = null;
 
     public function __construct(OEGlobalsBag $globalsBag)
     {
@@ -172,7 +175,11 @@ class TokenIntrospectionRestController {
     }
 
     public function getJsonWebKeyParser() : JsonWebKeyParser {
-        $this->jsonWebKeyParser ??= new JsonWebKeyParser($this->getOAuth2KeyConfig()->getEncryptionKey(), $this->getOAuth2KeyConfig()->getPublicKeyLocation());
+        $this->jsonWebKeyParser ??= new JsonWebKeyParser(
+            $this->getOAuth2KeyConfig()->getEncryptionKey(),
+            $this->getOAuth2KeyConfig()->getPublicKeyLocation(),
+            ServiceContainer::getClock(),
+        );
         return $this->jsonWebKeyParser;
     }
 
@@ -203,12 +210,18 @@ class TokenIntrospectionRestController {
 
 
     public function getJWTClientAuthenticationService(): JWTClientAuthenticationService {
-        return new JWTClientAuthenticationService(
+        $this->jwtClientAuthenticationService ??= new JWTClientAuthenticationService(
             $this->getServerConfig()->getTokenUrl(),
             $this->getClientRepository(),
             $this->getJWTRepository(),
-            null
+            ServiceContainer::getClock(),
+            $this->getSystemLogger(),
         );
+        return $this->jwtClientAuthenticationService;
+    }
+
+    public function setJWTClientAuthenticationService(JWTClientAuthenticationService $service): void {
+        $this->jwtClientAuthenticationService = $service;
     }
 
     public function getServerConfig(): ServerConfig
@@ -292,14 +305,7 @@ class TokenIntrospectionRestController {
         try {
             // Handle JWT client authentication if present
             if (!empty($clientAssertion) && !empty($clientAssertionType)) {
-                // Create JWT authentication service
-                $jwtAuthService = new JWTClientAuthenticationService(
-                    $this->getServerConfig()->getTokenUrl(),
-                    $this->getClientRepository(),
-                    new JWTRepository(),
-                    null
-                );
-                $jwtAuthService->setLogger($this->getSystemLogger());
+                $jwtAuthService = $this->getJWTClientAuthenticationService();
 
                 // Convert the request to PSR-7 format for JWT validation
                 $psrRequest = $this->convertRestRequestToPsrRequest($request);
@@ -323,9 +329,9 @@ class TokenIntrospectionRestController {
                 }
 
                 $clientId = $extractedClientId;
-                $client = QueryUtils::querySingleRow('SELECT * FROM `oauth_clients` WHERE `client_id` = ?', [$clientId]);
+                $client = $this->getClientRepository()->getRawClientRow($clientId);
 
-                if ($client === false || $client === []) {
+                if ($client === null) {
                     throw new OAuthServerException('Not a registered client', 0, 'invalid_request', Response::HTTP_UNAUTHORIZED);
                 }
 
@@ -342,8 +348,8 @@ class TokenIntrospectionRestController {
                 $this->getSystemLogger()->debug('tokenIntrospection() JWT client authentication successful');
             } else {
                 // so regardless of client type(private/public) we need client for client app type and secret.
-                $client = QueryUtils::querySingleRow("SELECT * FROM `oauth_clients` WHERE `client_id` = ?", [$clientId]);
-                if (empty($client)) {
+                $client = is_string($clientId) ? $this->getClientRepository()->getRawClientRow($clientId) : null;
+                if ($client === null) {
                     throw new OAuthServerException('Not a registered client', 0, 'invalid_request', Response::HTTP_UNAUTHORIZED);
                 }
                 // a no no. if private we need a secret.

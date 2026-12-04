@@ -34,13 +34,11 @@ use Lcobucci\JWT\Validation\RequiredConstraintsViolated;
 use Lcobucci\JWT\Validation\Validator;
 use League\OAuth2\Server\Exception\OAuthServerException;
 use League\OAuth2\Server\Repositories\ClientRepositoryInterface;
-use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\JsonWebKeySet;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\JWKValidatorException;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\RsaSha384Signer;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\Validation\UniqueID;
-use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\JWTRepository;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Http\SsrfSafeUrlValidator;
@@ -54,13 +52,6 @@ use Psr\Log\LoggerInterface;
 // AI Generated - Start
 class JWTClientAuthenticationService
 {
-    /**
-     * @var LoggerInterface
-     */
-    private $logger;
-
-    private readonly ClockInterface $clock;
-
     /**
      * The required value for the jwt assertion type
      */
@@ -80,23 +71,23 @@ class JWTClientAuthenticationService
      * JWTClientAuthenticationService constructor
      *
      * @param non-empty-string $authTokenUrl The OAuth2 token endpoint URL to be used as audience
-     * @param ClientRepository $clientRepository Repository for client operations
+     * @param ClientRepositoryInterface $clientRepository Repository for client operations
      * @param JWTRepository $jwtRepository Repository for JWT tracking (replay prevention)
+     * @param ClockInterface $clock Clock for time-based claim checks
+     * @param LoggerInterface $logger Receives validation failures and debug traces
      * @param ClientInterface|null $httpClient HTTP client for fetching JWKS
-     * @param ?ClockInterface $clock Clock for time-based claim checks
      */
     public function __construct(
         private readonly string $authTokenUrl,
         private readonly ClientRepositoryInterface $clientRepository,
         private readonly JWTRepository $jwtRepository,
+        private readonly ClockInterface $clock,
+        private readonly LoggerInterface $logger,
         /**
          * The http client that retrieves JWK URIs
          */
         private ?ClientInterface $httpClient = null,
-        ?ClockInterface $clock = null,
     ) {
-        $this->logger = ServiceContainer::getLogger();
-        $this->clock = $clock ?? ServiceContainer::getClock();
     }
 
 
@@ -195,16 +186,6 @@ class JWTClientAuthenticationService
         ];
     }
 
-
-    /**
-     * Set logger for debugging
-     *
-     * @param LoggerInterface $logger
-     */
-    public function setLogger(LoggerInterface $logger): void
-    {
-        $this->logger = $logger;
-    }
 
     /**
      * Check if request contains JWT client assertion
