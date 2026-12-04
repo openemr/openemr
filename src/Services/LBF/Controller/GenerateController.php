@@ -146,6 +146,7 @@ class GenerateController
         $paragraphTitle = '';
         $paragraphCurrent = '';
         $encounter = 0;
+        $formLocked = false;
 
         $selectedInstance = null;
         $layoutWrite = $this->layoutWriteAllowed($catalog, $formId);
@@ -181,6 +182,7 @@ class GenerateController
                     $error = xl('Access Denied');
                     $instanceId = 0;
                 } else {
+                    $formLocked = $this->writeIsLocked($reader, Values::rowInt($row, 'id'), $encounter);
                     $values = $reader->readValues($instanceId);
                     $meta = $catalog->fieldMeta($formId);
                     $paragraphField = $catalog->paragraphField($formId);
@@ -572,7 +574,10 @@ class GenerateController
             'canSave' => self::maySaveParagraph(
                 AclMain::aclCheckCore('encounters', 'notes', '', 'write'),
                 $this->layoutWriteAllowed($catalog, $formId)
-            ) && $this->categoryAllows($this->categoryId($reader, $pid, $encounter), true),
+            ) && $this->categoryAllows($this->categoryId($reader, $pid, $encounter), true)
+                && !$formLocked,
+            'formLocked' => $formLocked,
+            'proposalBaseline' => self::proposalBaseline($paragraphProposed),
             'canAdmin' => AclMain::aclCheckCore('admin', 'super'),
             'activeTab' => 'generate',
             'postUrl' => $this->bootstrap->pageUrl('generate'),
@@ -989,9 +994,31 @@ class GenerateController
     /**
      * True when the posted proposal is still the one these rules generate.
      */
+    public static function proposalBaseline(string $proposal): string
+    {
+        return hash('sha256', self::normalizeProposal($proposal));
+    }
+
+    /**
+     * True when the posted baseline is still this proposal.
+     *
+     * A 64-character digest is the value the page submits. Older pages
+     * posted the proposal text. Line endings are ignored either way.
+     */
     public static function proposalIsCurrent(string $baseline, string $proposal): bool
     {
+        $proposal = self::normalizeProposal($proposal);
+        $baseline = self::normalizeProposal($baseline);
+        if (strlen($baseline) === 64 && ctype_xdigit($baseline)) {
+            return hash_equals($baseline, hash('sha256', $proposal));
+        }
+
         return $baseline === $proposal;
+    }
+
+    private static function normalizeProposal(string $text): string
+    {
+        return str_replace(["\r\n", "\r"], "\n", $text);
     }
 
     /**
