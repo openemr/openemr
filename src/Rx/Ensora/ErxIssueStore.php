@@ -30,16 +30,24 @@ final class ErxIssueStore
     {
         return QueryUtils::fetchRecords(
             <<<'SQL'
-            SELECT id, lists.title as title1, list_options.title as title2, comments, lists.outcome
+            SELECT
+                id,
+                lists.title AS title1,
+                list_options.title AS title2,
+                comments,
+                lists.outcome
             FROM lists
-                LEFT JOIN list_options ON lists.outcome = list_options.option_id
+            LEFT JOIN list_options
+                ON
+                    lists.outcome = list_options.option_id
                     AND list_options.list_id = 'outcome'
-            WHERE `type` = 'allergy'
+            WHERE
+                `type` = 'allergy'
                 AND pid = ?
                 AND erx_source = '0'
                 AND erx_uploaded = '0'
                 AND (
-                    enddate is NULL
+                    enddate IS NULL
                     OR enddate = '0000-00-00'
                 )
             SQL,
@@ -53,7 +61,8 @@ final class ErxIssueStore
             <<<'SQL'
             UPDATE lists
             SET erx_uploaded = '1'
-            WHERE type = 'allergy'
+            WHERE
+                type = 'allergy'
                 AND pid = ?
                 AND id = ?
                 AND CAST(title AS BINARY) <=> CAST(? AS BINARY)
@@ -70,7 +79,8 @@ final class ErxIssueStore
             <<<'SQL'
             UPDATE lists
             SET erx_uploaded = '1'
-            WHERE type = 'medication'
+            WHERE
+                type = 'medication'
                 AND id = ?
                 AND CAST(title AS BINARY) = CAST(? AS BINARY)
                 AND begdate <=> ?

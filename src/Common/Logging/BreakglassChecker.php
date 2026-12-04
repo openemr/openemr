@@ -51,8 +51,9 @@ class BreakglassChecker implements BreakglassCheckerInterface
             FROM gacl_aro aro
             JOIN gacl_groups_aro_map map ON aro.id = map.aro_id
             JOIN gacl_aro_groups grp ON map.group_id = grp.id
-            WHERE grp.value = ?
-            AND CAST(aro.value AS BINARY) = ?
+            WHERE
+                grp.value = ?
+                AND CAST(aro.value AS BINARY) = ?
             SQL;
 
         $result = $this->conn->fetchOne($sql, ['breakglass', $username]);

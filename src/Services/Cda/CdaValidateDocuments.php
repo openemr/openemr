@@ -399,7 +399,8 @@ class CdaValidateDocuments
     public function fetchValidationLog(int|string $audit_id): ?array
     {
         $sql = <<<'SQL'
-            SELECT `document_data` FROM `documents` WHERE `audit_master_id` = ?
+            SELECT `document_data` FROM `documents`
+            WHERE `audit_master_id` = ?
             SQL;
         $row = QueryUtils::querySingleRow($sql, [$audit_id]);
         $log = is_array($row) ? $row['document_data'] ?? null : null;
