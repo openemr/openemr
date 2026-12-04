@@ -971,7 +971,6 @@ class AuthorizationController implements LoggerAwareInterface
             new JWTRepository(),
             $this->clock,
             $this->logger,
-            null, // HTTP client will be created as needed
         );
 
         $this->logger->debug("AuthorizationController->getAuthorizationServer() grantType is " . $this->grantType);

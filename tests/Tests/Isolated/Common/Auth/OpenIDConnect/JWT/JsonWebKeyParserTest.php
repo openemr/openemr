@@ -9,7 +9,7 @@
  *
  * Setup generates a fresh RSA key pair per test via RsaTestKeyPair,
  * so there is no committed key fixture. The encryption key is a
- * constant so the encrypt helper and the parser share one
+ * constant so RefreshTokenBlobBuilder and the parser share one
  * defuse/php-encryption password.
  *
  * @package   OpenEMR
@@ -29,7 +29,6 @@ use Lcobucci\JWT\Configuration;
 use Lcobucci\JWT\Signer\Key\InMemory;
 use Lcobucci\JWT\Signer\Rsa\Sha256;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\JsonWebKeyParser;
-use OpenEMR\Common\Utils\Json;
 use OpenEMR\Tests\Support\Crypto\RsaTestKeyPair;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
@@ -39,7 +38,7 @@ final class JsonWebKeyParserTest extends TestCase
     private const ENCRYPTION_KEY = 'def00000-test-encryption-password-32bytesABCD';
 
     /** The parser's clock is frozen here, and every token time is set relative to it. */
-    public const NOW = '2026-06-01T12:00:00+00:00';
+    private const NOW ='2026-06-01T12:00:00+00:00';
 
     /** @var non-empty-string */
     private string $publicKeyFile;
@@ -48,7 +47,7 @@ final class JsonWebKeyParserTest extends TestCase
     /** @var non-empty-string */
     private string $publicKeyPem;
     private JsonWebKeyParser $parser;
-    private JsonWebKeyParserTestEncryptHelper $encrypt;
+    private RefreshTokenBlobBuilder $refreshTokens;
 
     protected function setUp(): void
     {
@@ -66,7 +65,7 @@ final class JsonWebKeyParserTest extends TestCase
 
         $clock = new FrozenClock(self::now());
         $this->parser = new JsonWebKeyParser(self::ENCRYPTION_KEY, $this->publicKeyFile, $clock);
-        $this->encrypt = new JsonWebKeyParserTestEncryptHelper(self::ENCRYPTION_KEY, $this->publicKeyFile, $clock);
+        $this->refreshTokens = new RefreshTokenBlobBuilder(self::ENCRYPTION_KEY, $clock);
     }
 
     protected function tearDown(): void
@@ -94,9 +93,9 @@ final class JsonWebKeyParserTest extends TestCase
         // RFC 7662 introspection response derives from this method
         // (scope/exp/sub/jti/client_id) so a refactor that drops a
         // mapping is loud.
-        $blob = $this->encrypt->buildRefreshToken([
+        $blob = $this->refreshTokens->build([
             'scopes' => ['openid', 'api:fhir'],
-            'expire_time' => JsonWebKeyParserTest::now()->getTimestamp() + 3600,
+            'expire_time' => self::now()->getTimestamp() + 3600,
             'user_id' => 'user-uuid-fresh',
             'refresh_token_id' => 'jti-fresh',
             'client_id' => 'client-id-fresh',
@@ -116,7 +115,7 @@ final class JsonWebKeyParserTest extends TestCase
     {
         // expire_time strictly in the past — must surface as
         // active:false, status:'expired'. RFC 7662 contract.
-        $blob = $this->encrypt->buildRefreshToken([
+        $blob = $this->refreshTokens->build([
             'expire_time' => self::now()->getTimestamp() - 60,
         ]);
 
@@ -135,12 +134,11 @@ final class JsonWebKeyParserTest extends TestCase
         // but the throw has to actually fire — silent acceptance of a
         // malformed/wrong-key token would let an attacker replay
         // arbitrary content.
-        $foreign = new JsonWebKeyParserTestEncryptHelper(
+        $foreign = new RefreshTokenBlobBuilder(
             'def00000-DIFFERENT-encryption-password-32B',
-            $this->publicKeyFile,
             new FrozenClock(self::now()),
         );
-        $blob = $foreign->buildRefreshToken(['user_id' => 'attacker']);
+        $blob = $foreign->build(['user_id' => 'attacker']);
 
         $this->expectException(\Throwable::class);
 
@@ -268,7 +266,7 @@ final class JsonWebKeyParserTest extends TestCase
     // JWT-builder helpers
     // -----------------------------------------------------------------
 
-    public static function now(): \DateTimeImmutable
+    private static function now(): \DateTimeImmutable
     {
         return new \DateTimeImmutable(self::NOW);
     }
@@ -318,32 +316,5 @@ final class JsonWebKeyParserTest extends TestCase
             ->getToken($config->signer(), $config->signingKey());
 
         return $token->toString();
-    }
-}
-
-/**
- * Subclass that re-exposes CryptTrait::encrypt() as a public method
- * for tests. Inherits the same trait JsonWebKeyParser uses, so blobs
- * produced here decrypt cleanly through the parser's own decrypt()
- * when both share the same encryption key.
- *
- * @internal
- */
-final class JsonWebKeyParserTestEncryptHelper extends JsonWebKeyParser
-{
-    /**
-     * @param array<string, mixed> $claims
-     */
-    public function buildRefreshToken(array $claims = []): string
-    {
-        $defaults = [
-            'scopes' => ['openid', 'api:fhir'],
-            'expire_time' => JsonWebKeyParserTest::now()->getTimestamp() + 3600,
-            'user_id' => 'default-user-id',
-            'refresh_token_id' => 'default-jti',
-            'client_id' => 'default-client',
-        ];
-        $payload = Json::encode(array_merge($defaults, $claims));
-        return $this->encrypt($payload);
     }
 }
