@@ -513,7 +513,11 @@ final readonly class ObservationExtractionWriter
 
     /**
      * Whether a stored vital sign column holds a reading: the writer stores null (blood
-     * pressure) or 0 (the rest) for a vital sign that was not answered.
+     * pressure) or 0 (the rest) for a vital sign that was not answered. form_vitals keeps no
+     * other record of which were answered, so a recorded 0 counts as unanswered, and is not
+     * updated while recording is off. No column here takes 0 as a real measurement: blood
+     * pressure, pulse, respiration, oxygen saturation, BMI, weight, height, head
+     * circumference and temperature.
      */
     private static function isReading(mixed $value): bool
     {

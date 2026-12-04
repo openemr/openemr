@@ -313,16 +313,16 @@ final readonly class QuestionnaireObservationExtraction
         if (is_array($linked) && self::int($linked['active'] ?? null) === 1) {
             return self::recording($linked['record_observations'] ?? null);
         }
-        // No link, a link to a row since deleted, or a link to an inactive row: the newest active
-        // row with the questionnaire id, the one the availability grid shows and the only kind
-        // whose setting can be changed there.
+        // No link, a link to a row since deleted, or a link to an inactive row: the active rows
+        // with the questionnaire id, the only kind whose setting the availability grid shows
+        // and changes. The grid has a box for each, so it records only if every one allows it.
         if (is_array($linked) && self::text($linked['questionnaire_id'] ?? null) !== '') {
             $questionnaireId = self::text($linked['questionnaire_id'] ?? null);
         }
         if ($questionnaireId !== '') {
             $active = QueryUtils::fetchSingleValue(
-                'SELECT `record_observations` FROM `questionnaire_repository` WHERE `questionnaire_id` = ? AND `active` = 1'
-                . ' ORDER BY `id` DESC LIMIT 1',
+                'SELECT MIN(`record_observations`) AS `record_observations` FROM `questionnaire_repository`'
+                . ' WHERE `questionnaire_id` = ? AND `active` = 1',
                 'record_observations',
                 [$questionnaireId]
             );

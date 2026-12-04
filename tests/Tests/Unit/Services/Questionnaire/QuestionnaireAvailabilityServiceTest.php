@@ -42,6 +42,7 @@ use OpenEMR\Services\Questionnaire\AvailabilityContext;
 use OpenEMR\Services\Questionnaire\QuestionnaireAvailabilityService;
 use OpenEMR\Services\Questionnaire\QuestionnaireSurface;
 use OpenEMR\Services\QuestionnaireService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -1127,21 +1128,34 @@ class QuestionnaireAvailabilityServiceTest extends TestCase
     }
 
     /**
+     * @return array<string, array{\Throwable, bool}> the failure, and whether it is rethrown
+     */
+    public static function auditFailures(): array
+    {
+        return [
+            'a database error' => [new DBALInvalidArgumentException('the audit insert failed'), false],
+            'a failed query' => [new SqlQueryException('', 'the audit insert failed'), false],
+            'a defect' => [new \TypeError('the audit logger is broken'), true],
+        ];
+    }
+
+    /**
      * After a grid save commits, an audit write that fails neither undoes the save nor stops
      * the events after it: the failure goes to the error log with the event, and the next event
-     * is still written.
+     * is still written. An \Error is rethrown after that, since the project never suppresses one.
      */
-    public function testAFailedAuditWriteAfterCommitIsLoggedAndTheRestAreWritten(): void
+    #[DataProvider('auditFailures')]
+    public function testAFailedAuditWriteAfterCommitIsLoggedAndTheRestAreWritten(\Throwable $failure, bool $rethrown): void
     {
         $first = $this->addQuestionnaire('availability audit fails');
         $second = $this->addQuestionnaire('availability audit follows');
         $comments = [];
         $audit = $this->createMock(EventAuditLogger::class);
         $audit->expects($this->exactly(2))->method('newEvent')->willReturnCallback(
-            function (string $event, string $user, string $provider, int $success, string $comment) use (&$comments): void {
+            function (string $event, string $user, string $provider, int $success, string $comment) use (&$comments, $failure): void {
                 $comments[] = $comment;
                 if (count($comments) === 1) {
-                    throw new DBALInvalidArgumentException('the audit insert failed');
+                    throw $failure;
                 }
             }
         );
@@ -1152,14 +1166,20 @@ class QuestionnaireAvailabilityServiceTest extends TestCase
         );
         $service = new QuestionnaireAvailabilityService(SessionWrapperFactory::getInstance(), $audit, $logger);
 
-        $changed = $service->inTransaction(fn(): int => (int) $service->setRecordObservations($first, false) + (int) $service->setRecordObservations($second, false));
-
-        $this->assertSame(2, $changed);
-        $recording = array_column($service->listManageableQuestionnaires(), 'recordObservations', 'id');
-        $this->assertFalse($recording[$first] ?? null, 'the save stays committed');
-        $this->assertFalse($recording[$second] ?? null);
-        $this->assertCount(2, $comments);
-        $this->assertStringContainsString('"availability audit follows"', $comments[1], 'the next event is still written');
+        if ($rethrown) {
+            $this->expectException($failure::class);
+            $this->expectExceptionMessage($failure->getMessage());
+        }
+        try {
+            $this->assertSame(2, $service->inTransaction(fn(): int => (int) $service->setRecordObservations($first, false) + (int) $service->setRecordObservations($second, false)));
+        } finally {
+            // Checked whether or not the failure is rethrown.
+            $recording = array_column($service->listManageableQuestionnaires(), 'recordObservations', 'id');
+            $this->assertFalse($recording[$first] ?? null, 'the save stays committed');
+            $this->assertFalse($recording[$second] ?? null);
+            $this->assertCount(2, $comments);
+            $this->assertStringContainsString('"availability audit follows"', $comments[1], 'the next event is still written');
+        }
     }
 
     /**

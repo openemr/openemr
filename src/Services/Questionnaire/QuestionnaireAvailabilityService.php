@@ -467,24 +467,49 @@ class QuestionnaireAvailabilityService
     }
 
     /**
-     * Audits a change that is already committed. The change cannot be undone now, so a failed
-     * audit write goes to the error log with the event in full, and the events after it are
-     * still written.
+     * Audits changes that are already committed. They cannot be undone now, so a failed audit
+     * write goes to the error log with the event in full, and the events after it are still
+     * written. An exception stops there. An \Error is a defect, which the project never
+     * suppresses: it is rethrown once the rest are written.
      *
+     * @param list<array{string, string, string}> $events user, provider and comment
+     */
+    private function auditCommitted(array $events): void
+    {
+        foreach ($events as $i => $event) {
+            try {
+                $this->audit($event);
+            } catch (DBALException | \RuntimeException | \LogicException $e) {
+                $this->logUnaudited($event, $e);
+            } catch (\Throwable $e) {
+                $this->logUnaudited($event, $e);
+                $this->auditCommitted(array_slice($events, $i + 1));
+                throw $e;
+            }
+        }
+    }
+
+    /**
      * @param array{string, string, string} $event user, provider and comment
      */
-    private function auditCommitted(array $event): void
+    private function logUnaudited(array $event, \Throwable $e): void
     {
-        try {
-            $this->audit($event);
-        } catch (DBALException $e) {
-            $this->logger->error('Questionnaire observation recording change saved but not audited', [
-                'user' => $event[0],
-                'provider' => $event[1],
-                'comment' => $event[2],
-                'exception' => $e,
-            ]);
-        }
+        $this->logger->error('Questionnaire observation recording change saved but not audited', [
+            'user' => $event[0],
+            'provider' => $event[1],
+            'comment' => $event[2],
+            'exception' => $e,
+        ]);
+    }
+
+    /**
+     * The audit events queued so far.
+     *
+     * @return list<array{string, string, string}>
+     */
+    private function queuedAudits(): array
+    {
+        return $this->pendingAudits ?? [];
     }
 
     /**
@@ -524,8 +549,7 @@ class QuestionnaireAvailabilityService
                 return $result;
             });
             // Filled by setRecordObservations() while $action ran.
-            /** @var list<array{string, string, string}> $committed */
-            $committed = $this->pendingAudits;
+            $committed = $this->queuedAudits();
         } catch (\Throwable $e) {
             // $action ran to the end, so this is the commit failing: the database marked the
             // transaction failed and it was rolled back. Reported like any failed write.
@@ -536,9 +560,7 @@ class QuestionnaireAvailabilityService
         } finally {
             $this->pendingAudits = null;
         }
-        foreach ($committed as $event) {
-            $this->auditCommitted($event);
-        }
+        $this->auditCommitted($committed);
 
         return $result;
     }

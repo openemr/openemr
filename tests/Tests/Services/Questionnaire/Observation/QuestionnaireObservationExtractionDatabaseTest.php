@@ -573,12 +573,12 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
     }
 
     /**
-     * A response matched by questionnaire id reads the newest active repository row with it,
-     * the one the availability grid shows, not an older inactive import. A response linked to
+     * A response matched by questionnaire id reads the active repository rows with it, the
+     * ones the availability grid shows, not an older inactive import. A response linked to
      * a repository row since deleted falls back to the same match instead of recording. One
      * matching only inactive rows records.
      */
-    public function testTheQuestionnaireIdMatchReadsTheNewestActiveRowAndAStaleLinkFallsBackToIt(): void
+    public function testTheQuestionnaireIdMatchReadsTheActiveRowsAndAStaleLinkFallsBackToThem(): void
     {
         $old = QueryUtils::sqlInsert(
             "INSERT INTO `questionnaire_repository` (`name`, `questionnaire_id`, `type`, `active`, `record_observations`) VALUES ('PHPUnit observations old import', 'phpunit-observations-twice', 'Questionnaire', 0, 1)"
@@ -608,6 +608,35 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
             $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($unlinked, $this->pid, 'admin')), 'matching only inactive rows, it records');
         } finally {
             QueryUtils::sqlStatementThrowException('DELETE FROM `questionnaire_repository` WHERE `id` IN (?, ?)', [$old, $current]);
+        }
+    }
+
+    /**
+     * Matched by questionnaire id, a response records only if every active copy allows it:
+     * the grid shows a box for each, and unticking any one turns recording off.
+     */
+    public function testAQuestionnaireIdMatchRecordsOnlyIfEveryActiveCopyAllowsIt(): void
+    {
+        $older = QueryUtils::sqlInsert(
+            "INSERT INTO `questionnaire_repository` (`name`, `questionnaire_id`, `type`, `active`, `record_observations`) VALUES ('PHPUnit observations copy one', 'phpunit-observations-copies', 'Questionnaire', 1, 0)"
+        );
+        $newer = QueryUtils::sqlInsert(
+            "INSERT INTO `questionnaire_repository` (`name`, `questionnaire_id`, `type`, `active`, `record_observations`) VALUES ('PHPUnit observations copy two', 'phpunit-observations-copies', 'Questionnaire', 1, 1)"
+        );
+        try {
+            $responseId = $this->response('completed', 0, ['phq9-total' => 14]);
+            QueryUtils::sqlStatementThrowException(
+                "UPDATE `questionnaire_response` SET `questionnaire_id` = 'phpunit-observations-copies' WHERE `id` = ?",
+                [$responseId]
+            );
+
+            $this->assertSame(0, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), 'the older copy is off');
+            $this->assertSame([], $this->observations($responseId));
+
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_repository` SET `record_observations` = 1 WHERE `id` = ?', [$older]);
+            $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), 'every copy is on');
+        } finally {
+            QueryUtils::sqlStatementThrowException('DELETE FROM `questionnaire_repository` WHERE `id` IN (?, ?)', [$older, $newer]);
         }
     }
 
