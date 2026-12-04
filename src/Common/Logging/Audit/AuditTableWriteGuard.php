@@ -25,7 +25,7 @@ final class AuditTableWriteGuard
 
     public static function rejects(string $sql): bool
     {
-        $statement = self::expandUpdateModifiers(self::withoutLeadingComments($sql));
+        $statement = self::expandUpdateModifiers(ltrim(self::withoutSqlComments($sql)));
         if (self::upsertsGuardedTable($statement)) {
             return true;
         }
@@ -92,7 +92,7 @@ final class AuditTableWriteGuard
             return false;
         }
 
-        return preg_match('/^alter\s+table\b/i', self::withoutLeadingComments($sql)) === 1;
+        return preg_match('/^alter\s+table\b/i', ltrim(self::withoutSqlComments($sql))) === 1;
     }
 
     /**
@@ -152,6 +152,67 @@ final class AuditTableWriteGuard
     /**
      * Drop a comment that sits in front of the statement.
      */
+    /**
+     * Comments between tokens are whitespace. Text inside quotes stays.
+     */
+    private static function withoutSqlComments(string $sql): string
+    {
+        $length = strlen($sql);
+        $out = '';
+        $i = 0;
+        while ($i < $length) {
+            $ch = $sql[$i];
+            if ($ch === "'" || $ch === '"') {
+                $quote = $ch;
+                $out .= $ch;
+                $i++;
+                while ($i < $length) {
+                    $inner = $sql[$i];
+                    $out .= $inner;
+                    if ($inner === '\\' && ($i + 1) < $length) {
+                        $out .= $sql[$i + 1];
+                        $i += 2;
+                        continue;
+                    }
+                    $i++;
+                    if ($inner === $quote) {
+                        break;
+                    }
+                }
+                continue;
+            }
+            if ($ch === '`') {
+                $end = strpos($sql, '`', $i + 1);
+                if ($end === false) {
+                    $out .= substr($sql, $i);
+                    break;
+                }
+                $out .= substr($sql, $i, $end - $i + 1);
+                $i = $end + 1;
+                continue;
+            }
+            if ($ch === '/' && ($i + 1) < $length && $sql[$i + 1] === '*') {
+                $end = strpos($sql, '*/', $i + 2);
+                $i = $end === false ? $length : $end + 2;
+                $out .= ' ';
+                continue;
+            }
+            $lineComment = ($ch === '#')
+                || ($ch === '-' && ($i + 1) < $length && $sql[$i + 1] === '-'
+                    && (($i + 2) >= $length || $sql[$i + 2] === ' ' || $sql[$i + 2] === "\t" || $sql[$i + 2] === "\n" || $sql[$i + 2] === "\r"));
+            if ($lineComment) {
+                $end = strpos($sql, "\n", $i);
+                $i = $end === false ? $length : $end + 1;
+                $out .= ' ';
+                continue;
+            }
+            $out .= $ch;
+            $i++;
+        }
+
+        return $out;
+    }
+
     private static function withoutLeadingComments(string $sql): string
     {
         $statement = ltrim($sql);
