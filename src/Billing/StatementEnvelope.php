@@ -307,6 +307,40 @@ final readonly class StatementEnvelope
      * Each baseline clears the glass by a Courier descender.
      * HTML still uses the shared 8-point check.
      */
+    /**
+     * True when every remit line fits in the return window.
+     * A partial return address is not delivered as a windowed text statement.
+     */
+    public function remitFits(string $name, string $street, string $csz): bool
+    {
+        $geometry = $this->geometry();
+        if ($geometry === null) {
+            return false;
+        }
+        $lines = [];
+        $name = trim($name);
+        if ($name !== '') {
+            $lines[] = $name;
+        }
+        foreach (preg_split("/\n/", $street) ?: [] as $line) {
+            $line = trim($line);
+            if ($line !== '') {
+                $lines[] = $line;
+            }
+        }
+        $csz = trim($csz);
+        if ($csz !== '') {
+            $lines[] = $csz;
+        }
+        if ($lines === []) {
+            return false;
+        }
+        $wrapped = self::wrappedWindowLines($lines, self::textWindowColumns($geometry['return']));
+        $rows = self::textRowsInWindow($geometry['return']['top'], $geometry['return']['h']);
+
+        return $wrapped !== [] && count($wrapped) <= $rows;
+    }
+
     public function textWindowFits(): bool
     {
         return $this->geometry() !== null && $this->textWindowProblem() === null;
@@ -1250,6 +1284,26 @@ body { margin: 0; padding: 0; }
     public static function textHeaderRows(int $addressLines, string $cityAmountLine): int
     {
         return $addressLines + 17 + self::textRows($cityAmountLine, self::textPageColumns());
+    }
+
+    /**
+     * Charge rows that fit on this sheet, and whether the last row is the omission notice.
+     *
+     * A notice is printed only when a row inside the same budget is free.
+     * When the sheet has no free row, the footer stays and the notice is left off.
+     *
+     * @return array{show: int, notice: bool}
+     */
+    public static function textChargesOnSheet(int $room, int $charges): array
+    {
+        if ($charges < 1 || $room < 1) {
+            return ['show' => 0, 'notice' => false];
+        }
+        if ($charges <= $room) {
+            return ['show' => $charges, 'notice' => false];
+        }
+
+        return ['show' => $room - 1, 'notice' => true];
     }
 
     /**
