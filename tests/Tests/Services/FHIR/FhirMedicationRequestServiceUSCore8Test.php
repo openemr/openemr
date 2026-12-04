@@ -495,7 +495,7 @@ class FhirMedicationRequestServiceUSCore8Test extends TestCase
     #[Test]
     public function testDispenseQuantityUsesPrescribedForm(): void
     {
-        // 10 mg per dose, 30 tablets dispensed: the dispense amount is counted in the form.
+        // 10 mg per dose, 30 tablets dispensed: the form counts the dispense amount.
         $data = array_merge($this->compliantMedicationRequestData, [
             'prescription_drug_size' => 10,
             'unit_title' => 'mg',
@@ -507,13 +507,13 @@ class FhirMedicationRequestServiceUSCore8Test extends TestCase
         $this->assertInstanceOf(FHIRMedicationRequest::class, $medicationRequest);
 
         $dispenseQuantity = $medicationRequest->getDispenseRequest()->getQuantity();
-        $this->assertEquals(30, $dispenseQuantity->getValue(), "Dispense quantity value must match input data");
-        $this->assertEquals('tablet', (string)$dispenseQuantity->getUnit(), "Dispense quantity must use the prescribed form");
+        $this->assertEquals(30, $dispenseQuantity->getValue(), 'Dispense quantity value must match input data');
+        $this->assertEquals('tablet', $dispenseQuantity->getUnit()->getValue(), 'Dispense quantity must use the prescribed form');
 
         $dosageInstructions = $medicationRequest->getDosageInstruction();
-        $this->assertNotEmpty($dosageInstructions, "Dosage instruction must be present");
+        $this->assertNotEmpty($dosageInstructions, 'Dosage instruction must be present');
         $doseQuantity = $dosageInstructions[0]->getDoseAndRate()[0]->getDoseQuantity();
-        $this->assertEquals('mg', (string)$doseQuantity->getUnit(), "Dose quantity must keep the dose unit");
+        $this->assertEquals('mg', $doseQuantity->getUnit()->getValue(), 'Dose quantity must keep the dose unit');
     }
 
     /**
@@ -546,7 +546,7 @@ class FhirMedicationRequestServiceUSCore8Test extends TestCase
         $this->assertInstanceOf(FHIRMedicationRequest::class, $medicationRequest);
 
         $dispenseQuantity = $medicationRequest->getDispenseRequest()->getQuantity();
-        $this->assertEquals('mg', (string)$dispenseQuantity->getUnit(), 'Without a recorded form the dispense unit must be unchanged');
+        $this->assertEquals('mg', $dispenseQuantity->getUnit()->getValue(), 'Without a recorded form the dispense unit must be unchanged');
     }
 
     #[Test]

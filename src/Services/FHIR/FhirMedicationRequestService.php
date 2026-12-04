@@ -682,9 +682,9 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
         $dispenseRequest->setNumberOfRepeatsAllowed($dataRecord['refills'] ?? 0);
         if (!empty($dataRecord['quantity']) && is_numeric($dataRecord['quantity'])) {
             $quantity = intval($dataRecord['quantity']);
-            // dispenseRequest.quantity is the amount dispensed for one fill, which is counted in the
-            // prescribed form (30 tablet) and not in the dose unit (10 mg). Only fall back to the
-            // dose unit when no form was recorded, so prescriptions without a form are unchanged.
+            // dispenseRequest.quantity is the amount one fill dispenses, which the prescription counts
+            // in its form (30 tablet), not in the dose unit (10 mg). Fall back to the dose unit only
+            // when the prescription has no form, so those prescriptions keep their earlier output.
             $formTitle = $dataRecord['drug_form_title'] ?? null;
             $dispenseUnit = is_string($formTitle) && trim($formTitle) !== ''
                 ? $formTitle
