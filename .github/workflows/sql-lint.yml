@@ -2,7 +2,7 @@
 #
 # Runs the sql-lint pre-commit hook rather than its own command, so CI uses the
 # sqruff version that .pre-commit-config.yaml pins for commits. The hook fixes
-# what it can; prek then fails and prints the diff it made, which is the change
+# what it can; prek-action then fails and prints the diff it made, which is the change
 # the pull request needs. No `paths:` filter, so it can be a required check.
 name: SQL Lint
 
@@ -39,4 +39,4 @@ jobs:
     - name: Lint SQL nowdocs
       uses: j178/prek-action@v2
       with:
-        extra-args: --all-files --show-diff-on-failure sql-lint
+        extra-args: --all-files sql-lint
