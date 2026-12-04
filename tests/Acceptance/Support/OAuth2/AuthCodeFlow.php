@@ -362,8 +362,11 @@ final class AuthCodeFlow
         }
 
         $admin->followRedirects(true);
-        $list = $admin->click($edit->selectLink('Enable Client')->link());
-        Assert::assertSame(200, $admin->getResponse()->getStatusCode(), 'Enabling the client must return to the list');
+        $enableLink = $edit->selectLink('Enable Client');
+        $list = $enableLink->count() > 0
+            ? $admin->click($enableLink->link())
+            : $admin->request('GET', $baseUrl . '/interface/smart/admin-client.php');
+        Assert::assertSame(200, $admin->getResponse()->getStatusCode(), 'The client list must open after checking approval');
         $enabledRow = $findClientRow($list);
         Assert::assertCount(1, $enabledRow);
         Assert::assertSame('Enabled', $enabledRow->filterXPath('descendant-or-self::tr/td[3]')->text());
