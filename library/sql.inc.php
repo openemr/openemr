@@ -50,9 +50,17 @@ if (!defined('OPENEMR_STATIC_ANALYSIS') || !OPENEMR_STATIC_ANALYSIS) {
     }
     $connectionOptions = DatabaseConnectionOptions::forSite($siteDir);
     $persistent = DatabaseConnectionFactory::detectConnectionPersistenceFromGlobalState();
-    $database = DatabaseConnectionFactory::createAdodb($connectionOptions, $persistent);
-    $GLOBALS['adodb']['db'] = $database;
-    $GLOBALS['dbh'] = $database->_connectionID;
+    $connectionFailure = null;
+    try {
+        $database = DatabaseConnectionFactory::createAdodb($connectionOptions, $persistent);
+        $GLOBALS['adodb']['db'] = $database;
+        $GLOBALS['dbh'] = $database->_connectionID;
+    } catch (\RuntimeException $failure) {
+        $connectionFailure = $failure;
+        $database = null;
+        $GLOBALS['adodb']['db'] = null;
+        $GLOBALS['dbh'] = false;
+    }
 
 // set up associations in adodb calls (not sure why above define
 //  command does not work)
