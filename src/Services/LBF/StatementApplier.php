@@ -115,7 +115,7 @@ class StatementApplier
         if ($this->endsWithAbbreviation($existing)) {
             return "\n";
         }
-        if (preg_match('/[.!?]["\']?\s*$/u', $existing) === 1) {
+        if (preg_match('/[.!?]["\'\x{201C}\x{201D}\x{2018}\x{2019}]?\s*$/u', $existing) === 1) {
             return ' ';
         }
 
