@@ -107,7 +107,7 @@ final class JsonWebKeySetSigningKeyTest extends TestCase
         new JsonWebKeySet($this->httpClient, self::JWKS_URI, null, new NullLogger());
     }
 
-    public function testRejectsJwksWhoseOnlyKeyHasNoKid(): void
+    public function testRejectsJwksWhoseOnlyKeyIsEmpty(): void
     {
         $this->expectException(JWKValidatorException::class);
         $this->expectExceptionMessage('Malformed JWKS: no key usable for signature verification');
@@ -132,6 +132,64 @@ final class JsonWebKeySetSigningKeyTest extends TestCase
         $pem = $set->getSigningKeyAsPem(self::KID, 'RS256');
 
         self::assertStringContainsString('-----BEGIN PUBLIC KEY-----', $pem->contents());
+    }
+
+    public function testRejectsRsaKeyShorterThanTheMinimum(): void
+    {
+        $short = RsaTestKeyPair::generate(1024);
+        $jwks = Json::encode(['keys' => [['kty' => 'RSA', 'kid' => self::KID, 'n' => $short->modulus, 'e' => $short->exponent]]]);
+        $set = new JsonWebKeySet($this->httpClient, null, $jwks, new NullLogger());
+
+        $this->expectException(JWKValidatorException::class);
+        $this->expectExceptionMessage('RSA JWK modulus is 1024 bits; at least 2048 bits are required');
+        $set->getSigningKeyAsPem(self::KID, 'RS384');
+    }
+
+    public function testSoleSigningKeyResolvesAKeyWithoutKid(): void
+    {
+        $jwks = Json::encode(['keys' => [['kty' => 'RSA', ...$this->jwkComponents]]]);
+        $set = new JsonWebKeySet($this->httpClient, null, $jwks, new NullLogger());
+
+        $pem = $set->getSoleSigningKeyAsPem('RS384');
+
+        self::assertStringContainsString('-----BEGIN PUBLIC KEY-----', $pem->contents());
+    }
+
+    public function testSoleSigningKeySkipsKeysThatCannotVerify(): void
+    {
+        $jwks = Json::encode(['keys' => [
+            ['kty' => 'RSA', 'kid' => self::ROTATED_KID, 'use' => 'enc', ...$this->jwkComponents],
+            ['kty' => 'RSA', 'kid' => 'other-alg', 'alg' => 'RS256', ...$this->jwkComponents],
+            self::EC_KEY,
+            ['kty' => 'RSA', 'kid' => self::KID, 'alg' => 'RS384', ...$this->jwkComponents],
+        ]]);
+        $set = new JsonWebKeySet($this->httpClient, null, $jwks, new NullLogger());
+
+        $pem = $set->getSoleSigningKeyAsPem('RS384');
+
+        self::assertStringContainsString('-----BEGIN PUBLIC KEY-----', $pem->contents());
+    }
+
+    public function testSoleSigningKeyRejectsASetWithTwoUsableKeys(): void
+    {
+        $jwks = Json::encode(['keys' => [
+            ['kty' => 'RSA', 'kid' => self::KID, ...$this->jwkComponents],
+            ['kty' => 'RSA', 'kid' => self::ROTATED_KID, ...$this->jwkComponents],
+        ]]);
+        $set = new JsonWebKeySet($this->httpClient, null, $jwks, new NullLogger());
+
+        $this->expectException(JWKValidatorException::class);
+        $this->expectExceptionMessage('JWT has no kid and the JWKS does not hold exactly one usable signing key');
+        $set->getSoleSigningKeyAsPem('RS384');
+    }
+
+    public function testSoleSigningKeyRejectsASetWhoseOnlyKeyDeclaresAnotherAlg(): void
+    {
+        $set = new JsonWebKeySet($this->httpClient, null, $this->jwksJson(self::KID, ['alg' => 'RS256']), new NullLogger());
+
+        $this->expectException(JWKValidatorException::class);
+        $this->expectExceptionMessage('JWT has no kid and the JWKS does not hold exactly one usable signing key');
+        $set->getSoleSigningKeyAsPem('RS384');
     }
 
     /**

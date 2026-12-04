@@ -65,6 +65,9 @@ class JsonWebKeySet implements Key
     /** Decoded modulus byte cap. 1024 bytes = 8192-bit RSA — well above the 4096-bit ceiling most providers use. */
     private const MAX_RSA_MODULUS_BYTES = 1024;
 
+    /** lcobucci's RSA signers refuse shorter keys; checking here names the cause in the log. */
+    public const MIN_RSA_MODULUS_BITS = 2048;
+
     /** Decoded exponent byte cap. RSA exponents are tiny (65537 = 3 bytes); 32 is overkill protection. */
     private const MAX_RSA_EXPONENT_BYTES = 32;
 
@@ -165,15 +168,14 @@ class JsonWebKeySet implements Key
     }
 
     /**
-     * Whether findJwkStrict() could ever return this key: an RSA key with a kid whose metadata permits verification.
+     * Whether a signing-key lookup could ever return this key: an RSA key whose metadata permits verification.
+     *
+     * A key without a kid stays selectable so getSoleSigningKeyAsPem() can serve legacy clients.
      */
     private static function isSelectable(object $jwk): bool
     {
         $props = get_object_vars($jwk);
-        return isset($props['kid'])
-            && is_string($props['kid'])
-            && $props['kid'] !== ''
-            && ($props['kty'] ?? null) === 'RSA'
+        return ($props['kty'] ?? null) === 'RSA'
             && (!array_key_exists('alg', $props) || is_string($props['alg']))
             && self::permitsVerification($props);
     }
@@ -301,6 +303,38 @@ class JsonWebKeySet implements Key
     }
 
     /**
+     * Resolve the signing key for a token without a kid, when the set leaves no doubt which key signed it.
+     *
+     * Transitional: clients registered before kid was required may omit it. Succeeds only when exactly
+     * one key passes the checks getSigningKeyAsPem() applies, apart from the kid match. A cached set is
+     * not refreshed, because without a kid there is no unknown key to signal a rotation.
+     *
+     * @param non-empty-string $alg The JWT header "alg" value (e.g. "RS384").
+     * @throws JWKValidatorException When no key or more than one key qualifies, or the key material is malformed.
+     */
+    public function getSoleSigningKeyAsPem(string $alg): InMemory
+    {
+        $candidates = array_values(array_filter(
+            $this->jwks,
+            static fn (object $jwk): bool => self::isSelectable($jwk) && self::permitsAlg($jwk, $alg),
+        ));
+        if (count($candidates) !== 1) {
+            throw new JWKValidatorException('JWT has no kid and the JWKS does not hold exactly one usable signing key');
+        }
+
+        return $this->jwkToPem($candidates[0]);
+    }
+
+    /**
+     * A JWK that declares "alg" must declare the requested one; a JWK without "alg" allows any.
+     */
+    private static function permitsAlg(object $jwk, string $alg): bool
+    {
+        $props = get_object_vars($jwk);
+        return !array_key_exists('alg', $props) || $props['alg'] === $alg;
+    }
+
+    /**
      * Decide whether an unknown kid may refetch the key set (CWE-400).
      *
      * The kid comes from an unverified token header, so an unlimited refetch lets any caller
@@ -352,7 +386,7 @@ class JsonWebKeySet implements Key
             ) {
                 continue;
             }
-            if (array_key_exists('alg', $props) && $props['alg'] !== $alg) {
+            if (!self::permitsAlg($jwk, $alg)) {
                 continue;
             }
             return $jwk;
@@ -424,6 +458,14 @@ class JsonWebKeySet implements Key
         $rsaKey = PublicKeyLoader::load(['n' => $bigN, 'e' => $bigE]);
         if (!$rsaKey instanceof \phpseclib3\Crypt\RSA\PublicKey) {
             throw new JWKValidatorException('RSA JWK parameters did not load as an RSA public key');
+        }
+        $bits = $rsaKey->getLength();
+        if ($bits < self::MIN_RSA_MODULUS_BITS) {
+            throw new JWKValidatorException(sprintf(
+                'RSA JWK modulus is %d bits; at least %d bits are required',
+                $bits,
+                self::MIN_RSA_MODULUS_BITS,
+            ));
         }
 
         $pem = $rsaKey->toString('PKCS8');

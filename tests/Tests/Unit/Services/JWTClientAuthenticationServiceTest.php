@@ -34,6 +34,7 @@ use League\OAuth2\Server\Repositories\ClientRepositoryInterface;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Grant\CustomClientCredentialsGrant;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\JWTRepository;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Services\JWTClientAuthenticationService;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
@@ -122,18 +123,41 @@ final class JWTClientAuthenticationServiceTest extends TestCase
     // validateJWTClientAssertion — JWT header / kid resolution
     // -----------------------------------------------------------------
 
-    public function testRejectsJwtMissingKidHeader(): void
+    public function testAcceptsJwtMissingKidHeaderWhenJwksHasOneKeyAndWarns(): void
+    {
+        // Transition for clients registered before kid was enforced: with a
+        // single usable key there is no ambiguity, so accept and warn.
+        $client = $this->buildClient();
+        $request = $this->buildRequest($this->buildJwt(['kid' => false]));
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('warning')->with(
+            'JWT client assertion has no kid header; a future release will reject it',
+            ['client_id' => self::TEST_CLIENT_ID],
+        );
+        $logger->expects($this->never())->method('error');
+        $service = $this->buildService(logger: $logger);
+
+        $token = $service->validateJWTClientAssertion($request, $client);
+
+        self::assertFalse($token->headers()->has('kid'));
+    }
+
+    public function testRejectsJwtMissingKidHeaderWhenJwksHasTwoKeys(): void
     {
         // CWE-400. RFC 7515 §4.1.4 + SMART Backend
         // Services require kid so the verifier can pick the right JWK
         // out of a multi-key set. The previous implementation fell
         // through to a "first matching key" path that bypassed the
-        // JWK size/use/alg caps. The hardened resolver throws
-        // JWKValidatorException without a kid; the service catches and
-        // remaps to invalidClient.
-        $client = $this->buildClient();
+        // JWK size/use/alg caps.
+        $fixture = Json::decode((new Filesystem())->readFile(self::FIXTURE_DIR . '/jwk-public-valid.json'));
+        self::assertIsArray($fixture);
+        $keys = $fixture['keys'] ?? null;
+        self::assertIsArray($keys);
+        $key = $keys[0] ?? null;
+        self::assertIsArray($key);
+        $client = $this->buildClient(jwks: Json::encode(['keys' => [$key, ['kid' => 'second-kid'] + $key]]));
         $request = $this->buildRequest($this->buildJwt(['kid' => false]));
-        $service = $this->buildService();
+        $service = $this->buildService(logger: $this->loggerExpectingError('Failed to retrieve or validate JWK for client'));
 
         $this->expectException(OAuthServerException::class);
         $this->expectExceptionMessage('Client authentication failed');
@@ -413,7 +437,7 @@ final class JWTClientAuthenticationServiceTest extends TestCase
         return $builder->getToken($configuration->signer(), $configuration->signingKey())->toString();
     }
 
-    private function buildClient(bool $enabled = true, bool $withJwks = true): ClientEntity
+    private function buildClient(bool $enabled = true, bool $withJwks = true, ?string $jwks = null): ClientEntity
     {
         $client = new ClientEntity();
         $client->setIdentifier(self::TEST_CLIENT_ID);
@@ -421,8 +445,7 @@ final class JWTClientAuthenticationServiceTest extends TestCase
         $client->setIsEnabled($enabled);
 
         if ($withJwks) {
-            $jwks = (new Filesystem())->readFile(self::FIXTURE_DIR . '/jwk-public-valid.json');
-            $client->setJwks($jwks);
+            $client->setJwks($jwks ?? (new Filesystem())->readFile(self::FIXTURE_DIR . '/jwk-public-valid.json'));
         }
 
         return $client;
