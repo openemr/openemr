@@ -40,8 +40,6 @@
                     <tr>
                         <td>
                             {{ service.client.name|text }}
-                            <br />
-                            <em>{{ service.client.identifier|text }}</em>
                         </td>
                         <td>{{ service.client.isEnabled() ? "Enabled"|xlt : "Disabled"|xlt }}</td>
                         <td>{{ service.type == 'evidence-based' ? "Evidence Based DSI"|xlt : "Predictive DSI"|xlt }}</td>

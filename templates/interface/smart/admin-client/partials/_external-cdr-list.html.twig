@@ -23,8 +23,6 @@
             </td>
             <td>
                 {{ listService.service.client.name|text }}
-                <br />
-                <em>{{ listService.service.client.identifier|text }}</em>
             </td>
             <td>{{ listService.service.client.isEnabled() ? "Enabled"|xlt : "Disabled"|xlt }}</td>
             {# TODO: @adunsulag need to switch this to be service type, evidence / vs predictive DSI #}

@@ -179,7 +179,12 @@ class ClientAdminController
         $mainActionChild = $parts[1] ?? '';
         $subAction = $parts[2] ?? '';
 
-        // route /list
+        if ($mainAction === 'edit') {
+            $mainActionChild = $this->actionUrlBuilder->resolveClientReference($mainActionChild);
+            if ($mainActionChild === null) {
+                return $this->notFoundAction();
+            }
+        }
 
         return match ($mainAction) {
             'list' => $this->listAction(),
@@ -199,6 +204,7 @@ class ClientAdminController
                 ,self::REVOKE_REFRESH_TOKEN => $this->revokeRefreshToken($mainActionChild, $request)
                 ,'address-book' => $this->addressBookAction($mainActionChild, $request)
                 ,'connection-settings' => $this->connectionSettingsAction($mainActionChild, $request)
+                ,'client-id' => $this->clientIdAction($mainActionChild, $request)
                 ,'client-secret' => $this->clientSecretAction($mainActionChild, $request)
                 ,'rotate-secret' => $this->rotateSecretAction($mainActionChild, $request)
                 ,'scopes' => $this->scopesAction($mainActionChild, $request)
@@ -585,7 +591,7 @@ class ClientAdminController
             // we want to make sure we can add additional services at some point
             $servicesList[] = [
                 'service' => $service
-                ,'link' => $this->getActionUrl([RouteController::EXTERNAL_CDR_ACTION, 'edit', $client->getIdentifier()])
+                ,'link' => $this->getActionUrl([RouteController::EXTERNAL_CDR_ACTION, 'edit', $this->actionUrlBuilder->clientReference($client->getIdentifier())])
             ];
         }
         // The entry a client is limited to can drop off the list (made inactive, or given a login) while
@@ -610,6 +616,7 @@ class ClientAdminController
             ,'formValues' => $formValues
             ,'connectionSettings' => ClientConnectionSettings::fromClient($client)
             ,'connectionSettingsLink' => $this->getActionUrl(['edit', $client->getIdentifier(), 'connection-settings'])
+            ,'clientIdLink' => $this->getActionUrl(['edit', $client->getIdentifier(), 'client-id'])
             ,'clientSecretLink' => $this->getActionUrl(['edit', $client->getIdentifier(), 'client-secret'])
             ,'rotateSecretLink' => $this->getActionUrl(['edit', $client->getIdentifier(), 'rotate-secret'])
             ,'secretVersion' => $client->isConfidential() ? $this->clientRepo->getClientSecretVersion($client->getIdentifier()) : null
@@ -675,41 +682,12 @@ class ClientAdminController
     }
 
     /**
-     * Retrieves the CSRF token string to use
-     */
-    private function getCSRFToken(): string
-    {
-        return CsrfUtils::collectCsrfToken($this->session, self::CSRF_TOKEN_NAME);
-    }
-
-    /**
-     * Returns a URL string representing an action request to this controller.  You can pass in a single action
-     * or pass in an array with each element representing a segment of the action.  Additional query params to pass
-     * to the actions can be specified in the options array.
-     * @param $action
-     * @param array $options
-     * @return string
-     */
-    /**
      * @param string|array<int, mixed> $action
      * @param array<string, mixed> $options
      */
     private function getActionUrl(string|array $action, array $options = []): string
     {
-        if (is_array($action)) {
-            $action = implode("/", $action);
-        }
-        $csrfToken = $this->getCSRFToken();
-        $url = $this->actionURL . "?action=" . urlencode($action) . "&csrf_token=" . urlencode($csrfToken !== false ? $csrfToken : '');
-        if (isset($options['queryParams']) && is_array($options['queryParams'])) {
-            /** @var array<string, string> $queryParams */
-            $queryParams = $options['queryParams'];
-            foreach ($queryParams as $key => $param) {
-                $url .= "&" . urlencode($key) . "=" . urlencode($param);
-            }
-        }
-
-        return $url;
+        return $this->actionUrlBuilder->buildUrl($action, $options);
     }
 
     /**
@@ -775,7 +753,10 @@ class ClientAdminController
      */
     private function toolsRevokeAccessTokenAction(Request $request): Response
     {
-        $clientId = $request->query->getString('clientId');
+        $clientId = $this->actionUrlBuilder->resolveClientReference($request->query->getString('clientId'));
+        if ($clientId === null) {
+            return $this->notFoundAction();
+        }
         $tokenParam = $request->query->getString('token');
         $service = $this->getAccessTokenRepository();
         /** @var array<string, scalar|null>|null $accessToken */
@@ -797,7 +778,10 @@ class ClientAdminController
      */
     private function toolsRevokeRefreshToken(Request $request): Response
     {
-        $clientId = $request->query->getString('clientId');
+        $clientId = $this->actionUrlBuilder->resolveClientReference($request->query->getString('clientId'));
+        if ($clientId === null) {
+            return $this->notFoundAction();
+        }
         $tokenParam = $request->query->getString('token');
         $service = new RefreshTokenRepository();
         /** @var array<string, scalar|null>|null $accessToken */
@@ -885,7 +869,7 @@ class ClientAdminController
                     $parts['client_id'] = $databaseRecord['client_id'];
                     $parts['status'] = $databaseRecord['revoked'] != 0 ? 'revoked' : $parts['status'];
 
-                    $queryParams = ['token' => $databaseRecord['id'], 'clientId' => $databaseRecord['client_id']];
+                    $queryParams = ['token' => $databaseRecord['id'], 'clientId' => $this->actionUrlBuilder->clientReference($databaseRecord['client_id'])];
                     if ($parts['token_type'] == 'refresh_token') {
                         $parts['revoke_link'] = $this->getActionUrl([self::TOKEN_TOOLS_ACTION, self::REVOKE_REFRESH_TOKEN], ['queryParams' => $queryParams]);
                     } else {
@@ -1111,6 +1095,20 @@ class ClientAdminController
         return $this->redirectToEdit($client, xl('Saved the client connection settings.'));
     }
 
+    private function clientIdAction(string $clientId, Request $request): Response
+    {
+        if (!$request->isMethod('POST')) {
+            return new Response('', Response::HTTP_METHOD_NOT_ALLOWED, ['Allow' => 'POST']);
+        }
+        $client = $this->clientRepo->getClientEntity($clientId);
+        $headers = ['Cache-Control' => 'no-store, private'];
+        if ($client === false) {
+            return new JsonResponse(null, Response::HTTP_NOT_FOUND, $headers);
+        }
+        $this->auditClientAction($clientId, 'read_client_id');
+        return new JsonResponse(['value' => $client->getIdentifier()], Response::HTTP_OK, $headers);
+    }
+
     private function clientSecretAction(string $clientId, Request $request): Response
     {
         if (!$request->isMethod('POST')) {
@@ -1127,7 +1125,7 @@ class ClientAdminController
             return new JsonResponse(null, Response::HTTP_NOT_FOUND, $headers);
         }
         $this->auditClientAction($clientId, 'read_client_secret');
-        return new JsonResponse(['secret' => $secret], Response::HTTP_OK, $headers);
+        return new JsonResponse(['value' => $secret], Response::HTTP_OK, $headers);
     }
 
     private function rotateSecretAction(string $clientId, Request $request): Response
