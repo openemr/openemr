@@ -365,53 +365,44 @@ class C_Document extends Controller
         } elseif ($_POST['identifier'] == "yes") {
             // send the document via email
             $d = new Document($_POST['foreign_id']);
-            $url =  $d->get_url();
-            $storagemethod = $d->get_storagemethod();
-            $couch_docid = $d->get_couch_docid();
-            $couch_revid = $d->get_couch_revid();
-            if ($couch_docid && $couch_revid) {
-                $couch = new CouchDB();
-                $resp = $couch->retrieve_doc($couch_docid);
-                $content = $resp->data;
-                if ($content == '' && OEGlobalsBag::getInstance()->getBoolean('couchdb_log')) {
-                    $log_content = date('Y-m-d H:i:s') . " ==> Retrieving document\r\n";
-                    $log_content = date('Y-m-d H:i:s') . " ==> URL: " . $url . "\r\n";
-                    $log_content .= date('Y-m-d H:i:s') . " ==> CouchDB Document Id: " . $couch_docid . "\r\n";
-                    $log_content .= date('Y-m-d H:i:s') . " ==> CouchDB Revision Id: " . $couch_revid . "\r\n";
-                    $log_content .= date('Y-m-d H:i:s') . " ==> Failed to fetch document content from CouchDB.\r\n";
-                    //$log_content .= date('Y-m-d H:i:s')." ==> Will try to download file from HardDisk if exists.\r\n\r\n";
-                    $this->document_upload_download_log($d->get_foreign_id(), $log_content);
-                    die(xlt("File retrieval from CouchDB failed"));
-                }
-                // place it in a temporary file and will remove the file below after emailed
-                $temp_couchdb_url = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . '/documents/temp/couch_' . date("YmdHis") . $d->get_url_file();
-                $fh = fopen($temp_couchdb_url, "w");
-                fwrite($fh, base64_decode((string) $content));
-                fclose($fh);
-                $temp_url = $temp_couchdb_url; // doing this ensure hard drive file never deleted in case something weird happens
+            // Always attach Document::get_data() (decrypted plaintext) in memory —
+            // never the on-disk / CouchDB ciphertext blob.
+            $unavailableMessage = xl(
+                'The requested document is not present at the expected location on the filesystem or there are not sufficient permissions to access it.'
+            );
+            $attachment = null;
+            $retrievalFailed = false;
+            try {
+                $attachment = $this->resolveEmailAttachment($d);
+            } catch (RuntimeException | BadMethodCallException $e) {
+                // get_data() throws when the file is missing, unreadable, expired,
+                // deleted, or decrypt fails. Convert to a view error; do not email.
+                ServiceContainer::getLogger()->error(
+                    'Failed to retrieve document for email attachment',
+                    [
+                        'document_id' => $documentForeignId,
+                        'exception' => $e,
+                    ]
+                );
+                $retrievalFailed = true;
+            }
+            if ($retrievalFailed || $attachment === null) {
+                $this->assign('process_result', $unavailableMessage);
             } else {
-                $url = preg_replace("|^(.*)://|", "", (string) $url);
-        // Collect filename and path
-                $from_all = explode("/", (string) $url);
-                $from_filename = array_pop($from_all);
-                $from_pathname_array = [];
-                for ($i = 0; $i < $d->get_path_depth(); $i++) {
-                    $from_pathname_array[] = array_pop($from_all);
-                }
-                $from_pathname_array = array_reverse($from_pathname_array);
-                $from_pathname = implode("/", $from_pathname_array);
-                $temp_url = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . '/documents/' . $from_pathname . '/' . $from_filename;
-            }
-            if (!file_exists($temp_url)) {
-                echo xlt('The requested document is not present at the expected location on the filesystem or there are not sufficient permissions to access it.') . ' ' . text($temp_url);
-            }
-            $url = $temp_url;
-            $pdetails = getPatientData($patient_id);
-            $pname = $pdetails['fname'] . " " . $pdetails['lname'];
-            $this->document_send($_POST['provide_email'], $_POST['note'], $url, $pname);
-            if ($couch_docid && $couch_revid) {
-      // remove the temporary couchdb file
-                unlink($temp_couchdb_url);
+                $pdetails = getPatientData($patient_id);
+                $pname = $pdetails['fname'] . " " . $pdetails['lname'];
+                $emailRaw = $_POST['provide_email'] ?? '';
+                $email = is_string($emailRaw) ? $emailRaw : '';
+                $noteRaw = $_POST['note'] ?? '';
+                $note = is_string($noteRaw) ? $noteRaw : '';
+                $this->document_send(
+                    $email,
+                    $note,
+                    $attachment['contents'],
+                    $attachment['filename'],
+                    $attachment['mimetype'],
+                    $pname,
+                );
             }
         }
         $this->_state = false;
@@ -1425,14 +1416,68 @@ class C_Document extends Controller
         }
     }
 
-    public function document_send($email, $body, $attfile, $pname)
+    /**
+     * Resolve in-memory attachment bytes for document email (no temp file).
+     *
+     * Uses Document::get_data() so drive_encryption ciphertext is decrypted and
+     * CouchDB payloads are handled correctly.
+     *
+     * @return array{contents: string, filename: string, mimetype: string}|null
+     */
+    protected function resolveEmailAttachment(Document $document): ?array
     {
-        if (empty($email)) {
-            $this->assign("process_result", "Email could not be sent, the address supplied: '$email' was empty or invalid.");
+        // get_data() may throw (expired/deleted/decrypt failure); let that
+        // propagate — emailing an unreadable document is not fail-open.
+        $data = $document->get_data();
+        if ($data === false || $data === '') {
+            return null;
+        }
+
+        $filename = $document->get_url_file();
+        if ($filename === '') {
+            $name = $document->get_name();
+            $filename = is_string($name) && $name !== '' ? basename($name) : 'document.bin';
+        } else {
+            $filename = basename($filename);
+        }
+
+        $mime = $document->get_mimetype();
+        $mimetype = is_string($mime) && $mime !== '' ? $mime : 'application/octet-stream';
+
+        return [
+            'contents' => $data,
+            'filename' => $filename,
+            'mimetype' => $mimetype,
+        ];
+    }
+
+    public function document_send(
+        mixed $email,
+        mixed $body,
+        string $attContents,
+        string $attFilename,
+        string $attMimeType,
+        mixed $pname,
+    ): void {
+        if (!is_string($email) || $email === '') {
+            $shown = is_scalar($email) ? (string) $email : '';
+            $this->assign("process_result", "Email could not be sent, the address supplied: '$shown' was empty or invalid.");
             return;
         }
 
-          $desc = "Please check the attached patient document.\n Content:" . $body;
+        if ($attContents === '') {
+            $this->assign("process_result", "Email could not be sent, the document attachment was empty.");
+            return;
+        }
+        if ($attFilename === '') {
+            $attFilename = 'document.bin';
+        }
+        if ($attMimeType === '') {
+            $attMimeType = 'application/octet-stream';
+        }
+
+        $bodyText = is_string($body) ? $body : '';
+          $desc = "Please check the attached patient document.\n Content:" . $bodyText;
           $mail = new MyMailer();
           $from_name = OEGlobalsBag::getInstance()->getString("practice_return_email_path");
           $from =  OEGlobalsBag::getInstance()->getString("practice_return_email_path");
@@ -1444,7 +1489,7 @@ class C_Document extends Controller
           $subject = "Patient documents";
           $mail->Subject = $subject;
           $mail->Body = $desc;
-          $mail->AddAttachment($attfile);
+          $mail->addStringAttachment($attContents, $attFilename, 'base64', $attMimeType);
         if ($mail->Send()) {
             $retstatus = "email_sent";
         } else {
