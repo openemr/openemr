@@ -109,7 +109,7 @@ class Claim
         "b.user, b.groupname, b.authorized, b.encounter, b.code_text, b.billed, " .
         "b.activity, b.payer_id, b.bill_process, b.bill_date, b.process_date, " .
         "b.process_file, b.modifier, b.units, b.fee, b.justify, b.target, b.x12_partner_id, " .
-        "b.ndc_info, b.notecodes, b.revenue_code, ct.ct_diag " .
+        "b.ndc_info, b.notecodes, b.revenue_code, b.referring_provider_id, b.ordering_provider_id, ct.ct_diag " .
         "FROM billing as b " .
         "INNER JOIN code_types as ct ON b.code_type = ct.ct_key " .
         "WHERE ct.ct_claim = '1' AND ct.ct_active = '1' AND b.pid = ? AND b.encounter = ? AND " .
@@ -2854,5 +2854,57 @@ class Claim
             && $this->ordererCity() !== ''
             && $this->ordererState() !== ''
             && in_array(strlen($this->x12Zip($this->ordererZip())), [5, 9], true);
+    }
+
+    /**
+     * The ordering provider a service line names in place of the encounter's
+     * (billing.ordering_provider_id), for loop 2420E. Null when the charge has none of its
+     * own, or names the encounter's.
+     */
+    public function lineOrderingProvider(int $prockey): ?ClaimLineProvider
+    {
+        return $this->lineProvider($prockey, 'ordering_provider_id', $this->orderer);
+    }
+
+    /**
+     * The referring provider a service line names (billing.referring_provider_id), for loop
+     * 2420F: one who is not the claim's referring provider (loop 2310A). Null when the charge
+     * has none of its own, or names the claim's.
+     */
+    public function lineReferringProvider(int $prockey): ?ClaimLineProvider
+    {
+        return $this->lineProvider($prockey, 'referring_provider_id', $this->referrer);
+    }
+
+    /**
+     * @param mixed $claimProvider the users row the claim already names in that role, if any
+     */
+    private function lineProvider(int $prockey, string $column, mixed $claimProvider): ?ClaimLineProvider
+    {
+        $procs = is_array($this->procs) ? $this->procs : [];
+        $proc = $procs[$prockey] ?? null;
+        $id = is_array($proc) ? ($proc[$column] ?? null) : null;
+        if (!is_numeric($id) || (int) $id <= 0) {
+            return null;
+        }
+        $claimProviderId = is_array($claimProvider) ? ($claimProvider['id'] ?? null) : null;
+        if (is_numeric($claimProviderId) && (int) $claimProviderId === (int) $id) {
+            return null;
+        }
+        $user = (new UserService())->getUser((int) $id);
+        if ($user === false) {
+            return null;
+        }
+
+        return new ClaimLineProvider(
+            $this->x12Clean(trim($user['lname'] ?? '')),
+            $this->x12Clean(trim($user['fname'] ?? '')),
+            $this->x12Clean(trim($user['mname'] ?? '')),
+            self::npiDigits($user['npi'] ?? ''),
+            $this->x12Clean(trim($user['street'] ?? '')),
+            $this->x12Clean(trim($user['city'] ?? '')),
+            $this->x12Clean(trim($user['state'] ?? '')),
+            $this->x12Zip($user['zip'] ?? ''),
+        );
     }
 }
