@@ -383,6 +383,13 @@ class GenerateController
                                     try {
                                         $values = $reader->readValues($instanceId);
                                         $paragraphCurrent = $values[$paragraphField] ?? '';
+                                        // The next baseline is this preview. It has to use the
+                                        // rules on file now, not the set from the start of the request.
+                                        $meta = $catalog->fieldMeta($formId);
+                                        $rules = $this->rulesWithLists(
+                                            $repo->rulesForForm($formId, true),
+                                            $meta
+                                        );
                                         $actions = self::actionsForValues(
                                             $engine,
                                             $formId,
@@ -425,6 +432,11 @@ class GenerateController
                                     $keptDraft = $edited;
                                     $values = $reader->readValues($instanceId);
                                     $paragraphCurrent = $values[$paragraphField] ?? '';
+                                    $meta = $catalog->fieldMeta($formId);
+                                    $rules = $this->rulesWithLists(
+                                        $repo->rulesForForm($formId, true),
+                                        $meta
+                                    );
                                     $actions = $engine->evaluate($formId, $values, $rules, $reader->patientSex($pid));
                                 } finally {
                                     // A release failure is logged and does not change a committed save.
@@ -478,7 +490,8 @@ class GenerateController
             $paragraphProposed,
             $submittedText,
             $message !== '' && $error === '',
-            $keepSubmission
+            $keepSubmission,
+            $actions
         );
         $measurements = [];
         $traces = [];
@@ -625,8 +638,21 @@ class GenerateController
         return $engine->evaluate($formId, $values, $rules, $patientSex);
     }
 
-    public static function editorParagraph(string $current, string $proposed): string
+    /**
+     * @param list<array<string, mixed>> $actions
+     */
+    public static function editorParagraph(string $current, string $proposed, array $actions = []): string
     {
+        if ($actions !== []) {
+            $merged = (new StatementApplier())->apply(
+                ['summary' => $current],
+                $actions,
+                'append',
+                'summary'
+            );
+
+            return $merged['summary'] ?? $current;
+        }
         if ($proposed === '') {
             return $current;
         }
@@ -944,12 +970,16 @@ class GenerateController
     /**
      * Text already on the form, the generated draft, or the text just submitted.
      */
+    /**
+     * @param list<array<string, mixed>> $actions
+     */
     public static function textareaAfterSave(
         string $stored,
         string $proposed,
         string $submitted,
         bool $saved,
-        bool $keepSubmission
+        bool $keepSubmission,
+        array $actions = []
     ): string {
         if ($saved) {
             return $stored;
@@ -958,7 +988,7 @@ class GenerateController
             return $submitted;
         }
 
-        return self::editorParagraph($stored, $proposed);
+        return self::editorParagraph($stored, $proposed, $actions);
     }
 
     /**

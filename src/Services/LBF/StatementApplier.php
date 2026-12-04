@@ -46,15 +46,64 @@ class StatementApplier
         ?string $paragraphOverride = null
     ): array {
         Identifiers::assertFieldId($paragraphField);
-        $paragraph = $paragraphOverride ?? StatementParagraph::fromActions($actions);
         $existing = $current[$paragraphField] ?? '';
         $out = $current;
         if ($mode === 'overwrite') {
-            $out[$paragraphField] = $paragraph;
-        } elseif ($paragraph !== '') {
-            $out[$paragraphField] = $this->appendText($existing, $paragraph);
+            $out[$paragraphField] = $paragraphOverride ?? StatementParagraph::fromActions($actions);
+        } elseif ($paragraphOverride === null) {
+            $out[$paragraphField] = $this->appendFindings($existing, $actions);
+        } elseif ($paragraphOverride !== '') {
+            $out[$paragraphField] = $this->appendText($existing, $paragraphOverride);
         }
         return $out;
+    }
+
+    /**
+     * Each finding is one unit. Join only the ones not already stored.
+     *
+     * @param list<array<string, mixed>> $actions
+     */
+    private function appendFindings(string $existing, array $actions): string
+    {
+        $have = $this->sentenceTokens($existing);
+        $missing = [];
+        foreach ($actions as $action) {
+            if (!is_array($action)) {
+                continue;
+            }
+            $sentence = trim(Values::asString($action['sentence'] ?? ''));
+            if ($sentence === '') {
+                continue;
+            }
+            if (preg_match('/[.!?]$/u', $sentence) !== 1) {
+                $sentence .= '.';
+            }
+            $norm = $this->normalizeFinding($sentence);
+            if ($norm === '' || in_array($norm, $have, true)) {
+                continue;
+            }
+            $missing[] = $sentence;
+            $have[] = $norm;
+        }
+        if ($missing === []) {
+            return $existing;
+        }
+        $joined = $this->joinSentences($missing);
+        if ($existing === '') {
+            return $joined;
+        }
+
+        return rtrim($existing) . $this->sentenceSeparator($existing) . $joined;
+    }
+
+    /**
+     * A line break inside one finding stays part of that finding.
+     */
+    private function normalizeFinding(string $text): string
+    {
+        $flat = preg_replace('/\s+/u', ' ', trim($text)) ?? trim($text);
+
+        return $this->normalizeSentence($flat);
     }
 
     /**
