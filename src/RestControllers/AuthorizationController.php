@@ -89,6 +89,7 @@ use OpenEMR\Services\DecisionSupportInterventionService;
 use OpenEMR\Services\JWTClientAuthenticationService;
 use OpenEMR\Services\TrustedUserService;
 use OpenEMR\Services\UserService;
+use Psr\Clock\ClockInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerAwareInterface;
@@ -174,20 +175,25 @@ class AuthorizationController implements LoggerAwareInterface
 
     private LoggerInterface $logger;
 
+    private readonly ClockInterface $clock;
+
     /**
      * @param SessionInterface $session
      * @param OEHttpKernel $kernel
      * @param bool $providerForm
      * @param LoggerInterface|null $logger
+     * @param ClockInterface|null $clock Defaults to the service container's clock
      * @throws OAuthServerException
      */
     public function __construct(
         private SessionInterface $session,
         private OEHttpKernel $kernel,
         private bool $providerForm = true,
-        ?LoggerInterface $logger = null
+        ?LoggerInterface $logger = null,
+        ?ClockInterface $clock = null,
     ) {
         $this->logger = $logger ?? ServiceContainer::getLogger();
+        $this->clock = $clock ?? ServiceContainer::getClock();
         $globalsBag = $this->kernel->getGlobalsBag();
         $this->webroot = $globalsBag->getWebRoot();
         $this->globalsBag = $globalsBag;
@@ -943,7 +949,7 @@ class AuthorizationController implements LoggerAwareInterface
             new ClaimExtractor($customClaim),
             new SMARTSessionTokenContextBuilder($this->getServerConfig(), $this->session),
             $this->logger,
-            ServiceContainer::getClock(),
+            $this->clock,
         );
         if (empty($this->grantType)) {
             $this->grantType = 'authorization_code';
@@ -963,7 +969,7 @@ class AuthorizationController implements LoggerAwareInterface
             $this->getServerConfig()->getTokenUrl(), // Use token URL as audience
             $this->getClientRepository(),
             new JWTRepository(),
-            ServiceContainer::getClock(),
+            $this->clock,
             $this->logger,
             null, // HTTP client will be created as needed
         );
@@ -2176,7 +2182,7 @@ class AuthorizationController implements LoggerAwareInterface
 
     public function tokenIntrospection(HttpRestRequest $request): ResponseInterface
     {
-        $tokenRestController = new TokenIntrospectionRestController($this->globalsBag, ServiceContainer::getClock());
+        $tokenRestController = new TokenIntrospectionRestController($this->globalsBag, $this->clock);
         $tokenRestController->setServerConfig($this->getServerConfig());
         $tokenRestController->setRefreshTokenRepository($this->getRefreshTokenRepository());
         $tokenRestController->setCryptoGen($this->cryptoGen);
