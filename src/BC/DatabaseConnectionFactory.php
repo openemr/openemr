@@ -86,7 +86,11 @@ class DatabaseConnectionFactory
                 argDatabaseName: $config->dbname,
             );
         if ($connected !== true) {
-            throw new RuntimeException('The database connection failed.');
+            $driverError = $conn->ErrorMsg();
+            $detail = is_string($driverError) && $driverError !== ''
+                ? $driverError
+                : 'The database connection failed.';
+            throw new RuntimeException($detail);
         }
 
         $conn->ExecuteNoLog("SET NAMES '$config->charset'");
