@@ -105,8 +105,8 @@ final readonly class RescheduleEndpoint
 
         $expect = $body['expect'] ?? null;
         $value = $body['value'] ?? null;
-        // A comment may be empty, before or after; a picked value never is.
-        if (!is_string($expect) || !is_string($value) || ($field->isPicked() && ($expect === '' || $value === ''))) {
+        // A comment or Stop # may be empty, before or after; any other value never is.
+        if (!is_string($expect) || !is_string($value) || (!$field->mayBeEmpty() && ($expect === '' || $value === ''))) {
             return self::failure('request', JsonResponse::HTTP_BAD_REQUEST);
         }
         return $this->result($this->change->change($eventId, $field, $expect, $value, $this->anyway($body)));

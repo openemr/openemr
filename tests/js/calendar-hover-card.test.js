@@ -27,7 +27,7 @@ const hoverCard = new Function(
 )();
 
 const LABELS = {
-    visitList: 'Visit List', order: 'Order #', date: 'Date', time: 'Time', provider: 'Provider',
+    visitList: 'Visit List', order: 'Order #', stop: 'Stop #', date: 'Date', time: 'Time', provider: 'Provider',
     facility: 'Facility', category: 'Category', status: 'Status', phoneCell: 'Mobile Phone',
     comment: 'Comment', patients: 'Patients'
 };
@@ -1095,6 +1095,36 @@ describe('Changing a line', () => {
         expect(button(card, 'reschedule')).toBeNull();
         expect(line(card, 'date')).not.toBeNull();
         expect(button(card, 'edit').textContent).toBe('Edit Block');
+        // Alone in its row, Edit Block starts at the left like the lines above it.
+        expect(button(card, 'edit').classList.contains('pc-hover-btn-end')).toBe(false);
+    });
+
+    test('a Visit List patient\'s Stop # can be cleared, and an empty one shows a dash', async () => {
+        const stops = {
+            current: '2',
+            options: [
+                { value: '', label: 'None', text: '' },
+                { value: '1', label: '1', text: '1' },
+                { value: '2', label: '2', text: '2' }
+            ]
+        };
+        const { api, card, calls } = setUpEditing({ options: stops });
+        const row = Object.assign({}, ROW, {
+            fields: Object.assign({}, ROW.fields, { stop: '2' }),
+            reschedule: Object.assign({}, OFFER, { eid: 61 }),
+            change: { order: '1', stop: '2', time: '', provider: '7', facility: '3' }
+        });
+        document.getElementById('row').setAttribute('data-hover', JSON.stringify(row));
+        api.show(document.getElementById('row'), { x: 10, y: 10 });
+        expect(button(card, 'edit').classList.contains('pc-hover-btn-end')).toBe(true);
+        line(card, 'stop').click();
+        await settle();
+        expect(calls.options).toEqual([{ eid: 61, field: 'stop' }]);
+        card.querySelectorAll('.pc-hover-choice')[0].click();
+        await settle();
+
+        expect(calls.changes).toEqual([{ eid: 61, field: 'stop', expect: '2', value: '', anyway: false }]);
+        expect(line(card, 'stop').textContent).toBe('—');
     });
 
     test('a Visit List patient\'s Order # opens its places and saves the one picked', async () => {

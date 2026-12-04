@@ -33,6 +33,7 @@ final readonly class RescheduleAppointment
      * @param string $comment   the comment as stored (pc_hometext)
      * @param bool   $isBlock   a Visit List block (the Visit List category), which has no patient
      * @param int    $order     a Visit List patient's Order # (pc_visit_seq), 0 when it has none
+     * @param int    $stop      a Visit List patient's Stop # (pc_visit_stop), 0 when it has none
      * @param bool   $seen      checked in or out (its status), or on the Flow Board, on its date;
      *                          for a block, a patient on it
      */
@@ -55,6 +56,7 @@ final readonly class RescheduleAppointment
         public bool $isBlock = false,
         public bool $seen = false,
         public int $order = 0,
+        public int $stop = 0,
     ) {
     }
 
@@ -65,6 +67,7 @@ final readonly class RescheduleAppointment
     {
         return match ($field) {
             ChangeField::Order => $this->order > 0 ? (string) $this->order : '',
+            ChangeField::Stop => $this->stop > 0 ? (string) $this->stop : '',
             ChangeField::Time => $this->startTime,
             ChangeField::Provider => (string) $this->providerId,
             ChangeField::Facility => (string) $this->facilityId,

@@ -4,7 +4,7 @@
  * AppointmentChange
  *
  * Changes the start time, provider, facility, category, status or comment of a patient's
- * appointment, or a Visit List patient's Order #, from the calendar's hover box, keeping
+ * appointment, or a Visit List patient's Order # or Stop #, from the calendar's hover box, keeping
  * everything else. Like AppointmentReschedule, only a single,
  * non-repeating appointment of one patient with one provider; and the time of neither a Visit
  * List patient (its list sets it) nor an all-day appointment.
@@ -112,8 +112,8 @@ final readonly class AppointmentChange
             // A block's date, time, provider and facility; its category would make it no block.
             $appointment->isBlock && !in_array($field, [ChangeField::Time, ChangeField::Provider, ChangeField::Facility], true) => RescheduleResult::NotChangeable,
             $field === ChangeField::Time && ($appointment->onVisitList || $appointment->allDay) => RescheduleResult::NotChangeable,
-            // Only a Visit List patient has a place on a list.
-            $field === ChangeField::Order && !$appointment->onVisitList => RescheduleResult::NotChangeable,
+            // Only a Visit List patient has a place and a stop on a list.
+            ($field === ChangeField::Order || $field === ChangeField::Stop) && !$appointment->onVisitList => RescheduleResult::NotChangeable,
             default => null,
         };
     }

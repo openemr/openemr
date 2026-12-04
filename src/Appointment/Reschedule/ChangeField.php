@@ -23,6 +23,9 @@ enum ChangeField: string
     /** A Visit List patient's place on its list (pc_visit_seq), 1 to the list's length. */
     case Order = 'order';
 
+    /** A Visit List patient's Stop # (pc_visit_stop), shared by patients at one address; it may be cleared. */
+    case Stop = 'stop';
+
     /** The start time (H:i); the length is kept. */
     case Time = 'time';
 
@@ -47,5 +50,13 @@ enum ChangeField: string
     public function isPicked(): bool
     {
         return $this !== self::Comment;
+    }
+
+    /**
+     * Whether the line may be empty, before or after: a comment, or a Stop # (none).
+     */
+    public function mayBeEmpty(): bool
+    {
+        return $this === self::Comment || $this === self::Stop;
     }
 }

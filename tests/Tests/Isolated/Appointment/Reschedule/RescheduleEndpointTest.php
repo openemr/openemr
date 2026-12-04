@@ -197,6 +197,18 @@ final class RescheduleEndpointTest extends TestCase
         $this->assertSame(['comment 60 Call first>'], $this->store->moves);
     }
 
+    public function testAStopNumberCanBeSetAndCleared(): void
+    {
+        $this->store = FakeRescheduleStore::single(onVisitList: true);
+        $set = $this->endpoint()->respond(self::postChange(['field' => 'stop', 'expect' => '', 'value' => '1']));
+        $this->store = FakeRescheduleStore::single(onVisitList: true, stop: 1);
+        $cleared = $this->endpoint()->respond(self::postChange(['field' => 'stop', 'expect' => '1', 'value' => '']));
+
+        $this->assertSame(200, $set->getStatusCode());
+        $this->assertSame(200, $cleared->getStatusCode());
+        $this->assertSame(['stop 60 1> visitList'], $this->store->moves);
+    }
+
     public function testATooLongCommentIsRefused(): void
     {
         $response = $this->endpoint()->respond(self::postChange(['field' => 'comment', 'expect' => 'Call first', 'value' => str_repeat('a', 1001)]));

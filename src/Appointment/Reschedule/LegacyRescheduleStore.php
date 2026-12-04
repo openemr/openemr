@@ -73,7 +73,7 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
         $row = QueryUtils::querySingleRow(
             'SELECT `e`.`pc_pid`, `e`.`pc_gid`, `e`.`pc_eventDate`, `e`.`pc_recurrtype`, `e`.`pc_visit_list`,'
             . ' `e`.`pc_startTime`, `e`.`pc_duration`, `e`.`pc_alldayevent`, `e`.`pc_aid`, `e`.`pc_facility`, `e`.`pc_catid`,'
-            . ' `e`.`pc_apptstatus`, `e`.`pc_hometext`, `e`.`pc_visit_seq`,'
+            . ' `e`.`pc_apptstatus`, `e`.`pc_hometext`, `e`.`pc_visit_seq`, `e`.`pc_visit_stop`,'
             . ' (' . self::SEEN . ') AS `seen`,'
             . ' (SELECT COUNT(*) FROM `openemr_postcalendar_events` `c`'
             . ' WHERE `e`.`pc_multiple` > 0 AND `c`.`pc_multiple` = `e`.`pc_multiple` AND `c`.`pc_eid` <> `e`.`pc_eid`) AS `copies`'
@@ -111,6 +111,7 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             isBlock: $isBlock,
             seen: $seen,
             order: self::number($row['pc_visit_seq'] ?? null),
+            stop: self::number($row['pc_visit_stop'] ?? null),
         );
     }
 
@@ -354,6 +355,8 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
         [$set, $setBinds, $where, $whereBinds] = match ($field) {
             // An Order # the list never numbered is stored as none (NULL or 0).
             ChangeField::Order => ['`e`.`pc_visit_seq` = ?', [$value], 'COALESCE(`e`.`pc_visit_seq`, 0) = ?', [$expect === '' ? 0 : (int) $expect]],
+            // No Stop # is stored as NULL; the other patients keep theirs.
+            ChangeField::Stop => ['`e`.`pc_visit_stop` = ?', [$value === '' ? null : $value], 'COALESCE(`e`.`pc_visit_stop`, 0) = ?', [$expect === '' ? 0 : (int) $expect]],
             ChangeField::Time => [
                 '`e`.`pc_startTime` = ?, `e`.`pc_endTime` = ADDTIME(?, SEC_TO_TIME(`e`.`pc_duration`))',
                 [$value . ':00', $value . ':00'],
