@@ -33,5 +33,41 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
             );
             $this->assertSame("\u{201C}Stable.\u{201D} Review advised.", $out['note']);
         }
+
+        /**
+         * Two findings stay separate until a duplicate is dropped.
+         * An abbreviation must not glue the next finding onto the first.
+         */
+        public function testAppendDropsADuplicateFindingAfterAnAbbreviation(): void
+        {
+            $applier = new StatementApplier();
+            $out = $applier->apply(
+                ['note' => 'Follow-up advised.'],
+                [
+                    ['sentence' => 'Discussed risks, etc.'],
+                    ['sentence' => 'Follow-up advised.'],
+                ],
+                'append',
+                'note'
+            );
+            $this->assertSame('Follow-up advised. Discussed risks, etc.', $out['note']);
+        }
+
+        /**
+         * A line break inside one finding is not a sentence boundary.
+         */
+        public function testAppendKeepsAMultilineFindingTogether(): void
+        {
+            $applier = new StatementApplier();
+            $out = $applier->apply(
+                ['note' => 'No.'],
+                [
+                    ['sentence' => "No\nstenosis."],
+                ],
+                'append',
+                'note'
+            );
+            $this->assertSame("No. No\nstenosis.", $out['note']);
+        }
     }
 }
