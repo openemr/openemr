@@ -177,7 +177,7 @@ function generate_qoe_html($ptid = 0, $orderid = 0, $dbseq = 0, $formseq = 0): s
                     $s .= "<br />";
                 }
 
-                $s .= "<label class='radio-inline'><input class='input-sm' type='checkbox' name='" . attr($qfieldid[$i]) . "' value='" . attr($code) . "'";
+                $s .= "<label class='radio-inline'><input class='input-sm' type='checkbox' name='" . attr($qfieldid . '[]') . "' value='" . attr($code) . "'";
                 if (in_array($code, $answers)) {
                     $s .= " checked";
                 }
