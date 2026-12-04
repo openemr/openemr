@@ -68,7 +68,7 @@ class JsonWebKeySet implements Key
         }
 
         if (!is_string($content) || $content === '') {
-            throw new JWKValidatorException('Malformed jwks missing keys property');
+            throw new JWKValidatorException('JWKS content is empty or not a string');
         }
 
         // grab the keys array from the content

@@ -503,7 +503,8 @@ class JWTClientAuthenticationService
             throw OAuthServerException::invalidRequest('client_assertion', 'Invalid issuer claim');
         }
 
-        // Check expiration is not too far in future (24 hours max per SMART spec)
+        // Check expiration is not too far in future (24 hours max per SMART spec).
+        // This runs before the Validator, so PermissiveValidAt has not yet rejected a missing exp.
         $exp = $claims->get('exp');
         if ($exp instanceof \DateTimeInterface) {
             $maxExp = $this->clock->now()->add(
@@ -553,21 +554,16 @@ class JWTClientAuthenticationService
      */
     private function saveJwtHistory(UnencryptedToken $token, string $clientId): void
     {
+        $expClaim = $token->claims()->get('exp');
+        // PermissiveValidAt has already rejected any assertion without exp.
+        if (!$expClaim instanceof \DateTimeInterface) {
+            throw new \LogicException('Validated client assertion has no exp claim');
+        }
+        $exp = $expClaim->getTimestamp();
+        $jti = $token->claims()->get('jti');
+
         try {
-            $exp = $token->claims()->get('exp');
-            if ($exp instanceof \DateTimeInterface) {
-                $exp = $exp->getTimestamp();
-            }
-
-            $jti = $token->claims()->get('jti');
-
             $this->jwtRepository->saveJwtHistory($jti, $clientId, $exp);
-
-            $this->logger->debug(
-                'Saved JWT history for replay prevention',
-                ['client_id' => $clientId, 'jti' => $jti, 'exp' => $exp]
-            );
-
         } catch (SqlQueryException $exception) {
             $this->logger->error(
                 'Failed to save JWT history',
@@ -575,6 +571,11 @@ class JWTClientAuthenticationService
             );
             throw OAuthServerException::serverError('Server error occurred while processing JWT');
         }
+
+        $this->logger->debug(
+            'Saved JWT history for replay prevention',
+            ['client_id' => $clientId, 'jti' => $jti, 'exp' => $exp]
+        );
     }
 
     /**

@@ -307,7 +307,12 @@ class TokenIntrospectionRestController {
                 // A request that names an assertion must authenticate with it. Skipping
                 // the JWT checks here would also skip the client-secret branch below.
                 if (!$jwtAuthService->hasJWTClientAssertion($psrRequest)) {
-                    throw new OAuthServerException('Invalid client assertion', 0, 'invalid_request', Response::HTTP_BAD_REQUEST);
+                    throw new OAuthServerException(
+                        'Client assertion must be a JWT with client_assertion_type ' . JWTClientAuthenticationService::OAUTH_JWT_CLIENT_ASSERTION_TYPE,
+                        0,
+                        'invalid_request',
+                        Response::HTTP_BAD_REQUEST
+                    );
                 }
 
                 $extractedClientId = $jwtAuthService->extractClientIdFromJWT($psrRequest);
