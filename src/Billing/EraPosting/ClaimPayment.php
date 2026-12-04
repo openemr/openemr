@@ -103,6 +103,24 @@ final readonly class ClaimPayment
     }
 
     /**
+     * Whether CLP01 has the form of a claim id OpenEMR sends: pid-encounter, which a payer
+     * may return with a space for the hyphen or with something after the encounter. A claim
+     * that is not found and whose id does not have this form was billed from another system.
+     */
+    public function hasOurClaimIdForm(): bool
+    {
+        return preg_match('/^\d+[ -]\d+(?:[ -][^ -]*)?$/', $this->ourClaimId) === 1;
+    }
+
+    /**
+     * The date of service as yyyy-mm-dd, or '' when the ERA gave none.
+     */
+    public function serviceDay(): string
+    {
+        return ClaimPosting::parseDate($this->serviceDate);
+    }
+
+    /**
      * @param array<mixed> $values
      */
     private static function string(array $values, string $key): string

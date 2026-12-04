@@ -32,6 +32,7 @@ namespace OpenEMR\Common\Forms;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\PatientSessionUtil;
+use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\Response;
 
 final class EncounterFormAccess
@@ -159,6 +160,28 @@ final class EncounterFormAccess
         if (is_object($form) && method_exists($form, 'set_pid')) {
             $form->set_pid($sessionPid);
         }
+    }
+
+    /**
+     * The patient and encounter a Billing Manager link names, or null when
+     * the request is not one.
+     *
+     * The Billing Manager opens Misc Billing Options for any claim, so the
+     * form's patient is often not the open chart; the form switches to the
+     * link's patient and encounter when it loads. Only that form honors
+     * `isBilling`. For every other form the session patient stays the one
+     * the form must belong to.
+     *
+     * @param InputBag<string> $query the page's query string
+     *
+     * @return array{pid: int, encounter: int}|null
+     */
+    public static function billingLinkTarget(InputBag $query, string $formDir): ?array
+    {
+        if ($formDir !== 'misc_billing_options' || !$query->has('isBilling')) {
+            return null;
+        }
+        return ['pid' => $query->getInt('pid'), 'encounter' => $query->getInt('enc')];
     }
 
     /**

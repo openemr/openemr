@@ -759,7 +759,12 @@ $twig = ServiceContainer::getTwig();
                 $logoTitleDefault = xl('OpenEMR Website');
                 $logoLink = trim($bag->getString('main_menu_logo_link', $logoLinkDefault));
                 $logoTitle = trim($bag->getString('main_menu_logo_title', $logoTitleDefault));
-                $logoImg = '<img src="' . attr($menuLogo) . '" class="d-inline-block align-middle" height="16" alt="' . xla('Main Menu Logo') . '">';
+                // Mark the stock logo (not a site or module logo) so themes can restyle it,
+                // e.g. the dark theme inverts the black SVG. Compare the exact web path,
+                // ignoring the cache-busting query string.
+                $stockMenuLogo = $bag->getKernel()->getImagesRelative() . '/logos/core/menu/primary/logo.svg';
+                $logoClass = explode('?', $menuLogo, 2)[0] === $stockMenuLogo ? ' oe-stock-menu-logo' : '';
+                $logoImg = '<img src="' . attr($menuLogo) . '" class="d-inline-block align-middle' . $logoClass . '" height="16" alt="' . xla('Main Menu Logo') . '">';
                 if ($logoLink !== '') {
                     echo '<a class="navbar-brand" href="' . attr($logoLink) . '" title="' . attr($logoTitle) . '" rel="noopener" target="_blank">' . $logoImg . '</a>' . "\n";
                 } else {

@@ -166,7 +166,7 @@ function fetchEvents($from_date, $to_date, $where_param = null, $orderby_param =
 
         $query = "SELECT " .
         "e.pc_eventDate, e.pc_endDate, e.pc_startTime, e.pc_endTime, e.pc_duration, e.pc_recurrtype, e.pc_recurrspec, e.pc_recurrfreq, e.pc_catid, e.pc_eid, e.pc_gid, " .
-        "e.pc_title, e.pc_hometext, e.pc_apptstatus, " .
+        "e.pc_title, e.pc_hometext, e.pc_apptstatus, e.pc_multiple, e.pc_visit_list, " .
         "p.fname, p.mname, p.lname, p.DOB, p.pid, p.pubpid, p.phone_home, p.phone_cell, " .
         "p.street AS address1, p.street_line_2 AS address2," .
         "p.hipaa_allowsms, p.phone_home, p.phone_cell, p.hipaa_voice, p.hipaa_allowemail, p.email, " .

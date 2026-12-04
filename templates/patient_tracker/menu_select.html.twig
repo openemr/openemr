@@ -1,0 +1,31 @@
+{# A Flow Board menu for a filter or the date range: a button showing the current choice, which
+   opens the same menu as the Status and Room badges (library/js/flowBoard.js), and a hidden
+   <select> that keeps the value, so the form and the board's scripts read it as before. A choice
+   in the menu sets the select and fires its change event.
+
+   menu(id, label, options, current, extra):
+   - id: the select's id (and name, unless extra.name is given); the button is id ~ '_menu'
+   - label: the menu's heading, and the select's aria-label
+   - options: list of { id, label } (label already translated); hidden: true keeps a choice out
+     of the menu, for a value only the board sets
+   - current: the chosen id
+   - extra: { name, onchange (script for the select's onchange), disabled (bool),
+     search (bool, default true: a search box when the list is long) }
+
+   @package   OpenEMR
+   @link      https://www.open-emr.org
+   @author    David Eschelbacher <psoas@tampabay.rr.com>
+   @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+   @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3 #}
+{% macro menu(id, label, options, current, extra = {}) %}
+    {% set chosen = options|filter(option => option.id == current)|first %}
+    <button type="button" id="{{ (id ~ '_menu')|attr }}" class="form-control form-control-sm flb-select" data-flb-select="{{ id|attr }}" aria-haspopup="menu" aria-expanded="false" title="{{ label|attr }}"{% if extra.disabled ?? false %} disabled{% endif %}>
+        <span class="flb-select-text">{{ (chosen ? chosen.label : (options|first).label ?? '')|text }}</span>
+        <i class="fa fa-chevron-down flb-select-caret" aria-hidden="true"></i>
+    </button>
+    <select id="{{ id|attr }}" name="{{ (extra.name ?? id)|attr }}" aria-label="{{ label|attr }}" hidden{% if extra.onchange ?? false %} onchange="{{ extra.onchange|attr }}"{% endif %}{% if not (extra.search ?? true) %} data-flb-no-search{% endif %}{% if extra.disabled ?? false %} disabled{% endif %}>
+        {% for option in options %}
+        <option value="{{ option.id|attr }}"{% if option.id == current %} selected{% endif %}{% if option.hidden ?? false %} hidden{% endif %}>{{ option.label|text }}</option>
+        {% endfor %}
+    </select>
+{% endmacro %}

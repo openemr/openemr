@@ -146,6 +146,23 @@ class DicomZipTest extends TestCase
         $this->assertFalse(DicomZip::normalizeIfDicom($zip));
     }
 
+    public function testFailedRenameLeavesTheArchiveAsUploaded(): void
+    {
+        // a/2 is renamed first; a/1 then collides with a/1.dcm. The earlier rename must not be saved on close.
+        $zip = $this->zip(['a/2' => self::dicom(), 'a/1' => self::dicom(), 'a/1.dcm' => self::dicom()]);
+        $sizeBefore = filesize($this->path);
+        $this->assertFalse(DicomZip::normalizeIfDicom($zip));
+        $this->assertTrue($zip->close());
+        clearstatcache();
+        $this->assertSame($sizeBefore, filesize($this->path));
+        $check = new ZipArchive();
+        $this->assertTrue($check->open($this->path));
+        $this->assertSame(
+            ['a/2', 'a/1', 'a/1.dcm'],
+            [$check->getNameIndex(0), $check->getNameIndex(1), $check->getNameIndex(2)]
+        );
+    }
+
     public function testDicomFileWithADotNameDoesNotCrash(): void
     {
         $zip = $this->zip(['1.dcm' => self::dicom(), '.hidden' => self::dicom()]);

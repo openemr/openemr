@@ -86,7 +86,7 @@ class ClaimPostingTest extends TestCase
         $this->assertSame([], $result->issues);
         $this->assertSame(self::PID, $result->pid);
         $this->assertSame(self::ENC, $result->encounter);
-        $this->assertSame(self::PID . '.' . self::ENC, $result->invoiceNumber);
+        $this->assertSame(self::PID . '-' . self::ENC, $result->invoiceNumber, 'As the claim has it, pid-encounter');
         $this->assertSame(1, $result->level);
         $this->assertSame($this->sessionId, $result->sessionId);
         $this->assertSame(70.0, $result->paymentsPosted);

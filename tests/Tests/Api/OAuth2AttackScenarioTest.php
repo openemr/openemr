@@ -232,7 +232,7 @@ class OAuth2AttackScenarioTest extends TestCase
         $keyLocation = __DIR__ . '/../data/Unit/Common/Auth/Grant/';
         $foreignPrivateKey = InMemory::file($keyLocation . 'openemr-rsa384-private.key');
         $signer = new RsaSha256Signer();
-        $assertion = (new JwtTokenBuilder(new JoseEncoder(), ChainedFormatter::default()))
+        $assertion = (JwtTokenBuilder::new(new JoseEncoder(), ChainedFormatter::default()))
             ->issuedBy($cid)
             ->relatedTo($cid)
             ->permittedFor($this->baseUrl . '/oauth2/default/token')
@@ -562,7 +562,7 @@ class OAuth2AttackScenarioTest extends TestCase
         $keyLocation = __DIR__ . '/../data/Unit/Common/Auth/Grant/';
         $foreignPrivateKey = InMemory::file($keyLocation . 'openemr-rsa384-private.key');
         $signer = new RsaSha256Signer();
-        $forged = (new JwtTokenBuilder(new JoseEncoder(), ChainedFormatter::default()))
+        $forged = (JwtTokenBuilder::new(new JoseEncoder(), ChainedFormatter::default()))
             ->issuedBy('http://attacker.example/oauth2/default')
             ->relatedTo('admin')
             ->permittedFor('attacker-client-id')
@@ -655,6 +655,32 @@ class OAuth2AttackScenarioTest extends TestCase
         $this->assertFalse(
             $body['active'] ?? null,
             'Introspection must report active=false for a token issued to a different client. Body: ' . $resp['body']
+        );
+    }
+
+    #[Test]
+    public function testIntrospectionRejectsAnAssertionOfTheWrongType(): void
+    {
+        // A request that carries client_assertion and client_assertion_type
+        // takes the JWT authentication path, so it must not fall through to
+        // token inspection when the assertion type is not the JWT bearer type.
+        // Otherwise a caller holding a token could introspect it with no client
+        // secret and no valid assertion.
+        [$cid, $csec] = $this->dcrConfidentialPasswordGrantClient('IntrospectWrongAssertionType');
+        $tokens = $this->passwordGrantForTest($cid, $csec, 'openid api:oemr');
+
+        $resp = $this->rawPostForm('/oauth2/default/introspect', [
+            'client_id' => $cid,
+            'client_assertion' => 'not-a-jwt',
+            'client_assertion_type' => 'urn:example:not-the-jwt-bearer-type',
+            'token' => $tokens['access_token'],
+        ]);
+        $this->assertSame(200, $resp['status'], 'Introspection should answer with the RFC 7662 shape. Body: ' . $resp['body']);
+        $body = json_decode($resp['body'], true);
+        $this->assertIsArray($body);
+        $this->assertFalse(
+            $body['active'] ?? null,
+            'Introspection must report active=false when the client did not authenticate. Body: ' . $resp['body']
         );
     }
 
@@ -1250,7 +1276,7 @@ class OAuth2AttackScenarioTest extends TestCase
      * DCR + enable password grant + fix is_enabled=1 (admin-UI equivalent).
      *
      * @param array<string, mixed> $overrides
-     * @return array{0: string, 1: string}
+     * @return array{0: non-empty-string, 1: string}
      */
     private function dcrConfidentialPasswordGrantClient(string $tag, array $overrides = []): array
     {
@@ -1267,7 +1293,7 @@ class OAuth2AttackScenarioTest extends TestCase
      * for /authorize endpoint deny-path tests.
      *
      * @param array<string, mixed> $overrides
-     * @return array{0: string, 1: string}
+     * @return array{0: non-empty-string, 1: string}
      */
     private function dcrConfidentialAuthCodeClient(string $tag, array $overrides = []): array
     {
@@ -1307,7 +1333,7 @@ class OAuth2AttackScenarioTest extends TestCase
 
     /**
      * @param array<string, mixed> $overrides
-     * @return array{0: string, 1: string, 2: string}
+     * @return array{0: non-empty-string, 1: string, 2: string}
      */
     private function dcrFull(string $tag, array $overrides = []): array
     {
@@ -1319,6 +1345,7 @@ class OAuth2AttackScenarioTest extends TestCase
         $data = json_decode($resp['body'], true);
         $this->assertIsArray($data);
         $this->assertIsString($data['client_id'] ?? null);
+        $this->assertNotSame('', $data['client_id']);
         $this->assertIsString($data['client_secret'] ?? null);
         return [$data['client_id'], $data['client_secret'], $resp['body']];
     }

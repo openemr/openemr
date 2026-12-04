@@ -800,6 +800,28 @@ final readonly class VisitListService
     }
 
     /**
+     * The start of the provider's block that claims an appointment starting then, or null when
+     * none does. A patient moved to another date (the hover box's Reschedule) takes it, so it
+     * sits at the start of its new list rather than at the time its old list began.
+     *
+     * Also null when starting at the block's start would put the patient on another list (two
+     * of the provider's blocks overlap, and the other claims that start), and for no provider:
+     * the patient then keeps its time.
+     */
+    public function claimingBlockStart(int $providerId, DateTimeImmutable $start): ?DateTimeImmutable
+    {
+        if ($providerId <= 0) {
+            return null;
+        }
+        $schedule = $this->forDates($start, $start, [$providerId]);
+        $list = self::claimingList($schedule, $providerId, $start);
+        if ($list === null || self::claimingList($schedule, $providerId, $list->block->start) !== $list) {
+            return null;
+        }
+        return $list->block->start;
+    }
+
+    /**
      * When a Visit List patient of this provider starting then should start: unchanged when a
      * block claims that time, else the start of the provider's first block that day, else
      * unchanged.

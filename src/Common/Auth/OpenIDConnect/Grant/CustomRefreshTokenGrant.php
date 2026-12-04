@@ -201,9 +201,6 @@ class CustomRefreshTokenGrant extends RefreshTokenGrant
         }
         if (isset($this->jwtAuthService) && $this->jwtAuthService->hasJWTClientAssertion($request)) {
             $clientId = $this->jwtAuthService->extractClientIdFromJWT($request);
-            if (!is_string($clientId) || $clientId === '') {
-                throw OAuthServerException::invalidClient($request);
-            }
             $client = $this->clientRepository->getClientEntity($clientId);
             if (!($client instanceof ClientEntity)) {
                 throw OAuthServerException::invalidClient($request);

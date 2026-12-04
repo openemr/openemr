@@ -33,6 +33,8 @@ class UniqueID implements Constraint
         if (empty($jti)) {
             throw new ConstraintViolation("jti claim is required for JWT");
         }
+        // exp can still be absent here: the Validator runs every constraint and
+        // collects violations, so PermissiveValidAt's rejection does not stop this one.
         $expCheck = null;
         if ($exp instanceof \DateTimeInterface) {
             $expCheck = $exp->getTimestamp();

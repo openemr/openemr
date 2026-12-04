@@ -21,6 +21,7 @@ namespace OpenEMR\Tests\Isolated\Common\Forms;
 use OpenEMR\Common\Forms\EncounterFormAccess;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\Request;
 
 final class EncounterFormAccessTest extends TestCase
 {
@@ -135,5 +136,34 @@ final class EncounterFormAccessTest extends TestCase
         // No exception thrown for non-object input; no observable side effects.
         EncounterFormAccess::applySessionPidToForm('not an object', sessionPid: 42);
         $this->expectNotToPerformAssertions();
+    }
+
+    /**
+     * @param array<string, string> $query
+     * @param array{pid: int, encounter: int}|null $expected
+     */
+    #[DataProvider('billingLinkCasesProvider')]
+    public function testBillingLinkTarget(array $query, string $formDir, ?array $expected): void
+    {
+        $request = Request::create('/interface/patient_file/encounter/view_form.php', 'GET', $query);
+        $this->assertSame($expected, EncounterFormAccess::billingLinkTarget($request->query, $formDir));
+    }
+
+    /**
+     * @return array<string, array{array<string, string>, string, array{pid: int, encounter: int}|null}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function billingLinkCasesProvider(): array
+    {
+        $link = ['isBilling' => '1', 'pid' => '42', 'enc' => '100', 'id' => '7'];
+        return [
+            'Billing Manager link'                 => [$link, 'misc_billing_options', ['pid' => 42, 'encounter' => 100]],
+            'link with no patient or encounter'    => [['isBilling' => '1'], 'misc_billing_options', ['pid' => 0, 'encounter' => 0]],
+            'same form opened from the encounter'  => [['pid' => '42', 'enc' => '100', 'id' => '7'], 'misc_billing_options', null],
+            // No other form switches to the link's patient, so isBilling must not move its check off the session patient.
+            'isBilling on another form'            => [$link, 'soap', null],
+            'isBilling on a layout based form'     => [$link, 'LBFmisc_billing_options', null],
+        ];
     }
 }

@@ -26,6 +26,8 @@
 require_once("../globals.php");
 require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php";
 
+use OpenEMR\Billing\CollectionsReportCsvColumn as CsvColumn;
+use OpenEMR\Billing\CollectionsReportCsvColumns;
 use OpenEMR\Billing\InvoiceSummary;
 use OpenEMR\Billing\SLEOB;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
@@ -994,58 +996,50 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
 
     ksort($rows);
 
+    // The CSV header and its detail lines come from the same column list.
+    $csvColumns = new CollectionsReportCsvColumns(
+        isDueIns: $is_due_ins,
+        ssn: $form_cb_ssn,
+        dob: $form_cb_dob,
+        pubpid: $form_cb_pubpid,
+        policy: $form_cb_policy,
+        groupNumber: $form_cb_group_number,
+        phone: $form_cb_phone,
+        city: $form_cb_city,
+        primaryInsurance: $form_cb_ins1 || $form_payer_id,
+        agingDays: $form_cb_idays,
+        error: $form_cb_err,
+    );
+
     if ($_POST['form_export']) {
         echo "<textarea rows='35' cols='100' readonly>";
     } elseif ($_POST['form_csvexport']) {
-        # CSV headers added conditions if they are checked to display then export them (TLH)
-        if (true) {
-            echo xlc('Insurance') . ',';
-            echo xlc('Name') . ',';
-            if ($form_cb_ssn) {
-                echo xlc('SSN') . ',';
-            }
-
-            if ($form_cb_dob) {
-                echo xlc('DOB') . ',';
-            }
-
-            if ($form_cb_pubpid) {
-                echo xlc('Pubpid') . ',';
-            }
-
-            if ($form_cb_policy) {
-                echo xlc('Policy') . ',';
-            }
-            if ($form_cb_group_number) {
-                echo xlc('Group Number') . ',';
-            }
-            if ($form_cb_phone) {
-                echo xlc('Phone') . ',';
-            }
-
-            if ($form_cb_city) {
-                echo xlc('City') . ',';
-            }
-
-            echo xlc('Invoice') . ',';
-            echo xlc('DOS') . ',';
-            echo xlc('Referrer') . ',';
-            echo xlc('Provider') . ',';
-            echo xlc('Charge') . ',';
-            echo xlc('Adjust') . ',';
-            echo xlc('Paid') . ',';
-            echo xlc('Balance') . ',';
-
-            if ($form_cb_idays) {
-                echo xlc('Aging Days') . ',';
-            }
-
-            if ($form_cb_err) {
-                echo xlc('Error') . "\n";
-            } else {
-                echo "\n";
-            }
+        $csvHeader = [];
+        foreach ($csvColumns->columns() as $csvColumn) {
+            $csvHeader[] = match ($csvColumn) {
+                CsvColumn::Insurance => xlc('Insurance'),
+                CsvColumn::Name => xlc('Name'),
+                CsvColumn::Ssn => xlc('SSN'),
+                CsvColumn::Dob => xlc('DOB'),
+                CsvColumn::Pubpid => xlc('Pubpid'),
+                CsvColumn::Policy => xlc('Policy'),
+                CsvColumn::GroupNumber => xlc('Group Number'),
+                CsvColumn::Phone => xlc('Phone'),
+                CsvColumn::City => xlc('City'),
+                CsvColumn::PrimaryInsurance => xlc('Primary Ins'),
+                CsvColumn::Invoice => xlc('Invoice'),
+                CsvColumn::Dos => xlc('DOS'),
+                CsvColumn::Referrer => xlc('Referrer'),
+                CsvColumn::Provider => xlc('Provider'),
+                CsvColumn::Charge => xlc('Charge'),
+                CsvColumn::Adjust => xlc('Adjust'),
+                CsvColumn::Paid => xlc('Paid'),
+                CsvColumn::Balance => xlc('Balance'),
+                CsvColumn::AgingDays => xlc('Aging Days'),
+                CsvColumn::Error => xlc('Error'),
+            };
         }
+        echo implode(',', $csvHeader) . "\n";
     } else {
         ?>
 
@@ -1337,49 +1331,36 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
                     $balance > 0 || ($_POST['form_zero_balances'] ?? '')
                 )
             ) {
-                echo csvEscape($row['ins1'])                         . ','; // insname
-                echo csvEscape($ptname)                              . ',';
-                if ($form_cb_ssn) {
-                    echo csvEscape($row['ss'])                          . ',';
+                $primaryIns = is_string($row['ins1']) ? $row['ins1'] : '';
+                $csvLine = [];
+                foreach ($csvColumns->columns() as $csvColumn) {
+                    $csvValue = match ($csvColumn) {
+                        // Due Ins: the plan payment is awaited from, as on screen.
+                        CsvColumn::Insurance => $csvColumns->insurance($insname, $primaryIns),
+                        CsvColumn::Name => $ptname,
+                        CsvColumn::Ssn => $row['ss'],
+                        CsvColumn::Dob => oeFormatShortDate($row['DOB']),
+                        CsvColumn::Pubpid => $row['pubpid'],
+                        CsvColumn::Policy => $row['policy'],
+                        CsvColumn::GroupNumber => $row['groupnumber'],
+                        CsvColumn::Phone => $row['phone'],
+                        CsvColumn::City => $row['city'],
+                        CsvColumn::PrimaryInsurance => $primaryIns,
+                        CsvColumn::Invoice => empty($row['irnumber']) ? $row['invnumber'] : $row['irnumber'],
+                        CsvColumn::Dos => oeFormatShortDate($row['dos']),
+                        CsvColumn::Referrer => $row['referrer'],
+                        CsvColumn::Provider => $row['provider'],
+                        CsvColumn::Charge => oeFormatMoney($row['charges']),
+                        CsvColumn::Adjust => oeFormatMoney($row['adjustments']),
+                        CsvColumn::Paid => oeFormatMoney($row['paid']),
+                        CsvColumn::Balance => oeFormatMoney($balance),
+                        CsvColumn::AgingDays => $row['inactive_days'],
+                        CsvColumn::Error => $row['billing_errmsg'],
+                    };
+                    // Row values are DB strings or null, and Aging Days is a number.
+                    $csvLine[] = csvEscape(is_scalar($csvValue) ? (string) $csvValue : '');
                 }
-
-                if ($form_cb_dob) {
-                    echo csvEscape(oeFormatShortDate($row['DOB']))       . ',';
-                }
-
-                if ($form_cb_pubpid) {
-                    echo csvEscape($row['pubpid'])                       . ',';
-                }
-
-                if ($form_cb_policy) {
-                    echo csvEscape($row['policy'])                       . ',';
-                }
-                if ($form_cb_group_number) {
-                    echo csvEscape($row['groupnumber'])                 . ',';
-                }
-
-                if ($form_cb_phone) {
-                    echo csvEscape($row['phone'])                       . ',';
-                }
-
-                if ($form_cb_city) {
-                    echo csvEscape($row['city'])                       . ',';
-                }
-
-                echo (empty($row['irnumber']) ? csvEscape($row['invnumber']) : csvEscape($row['irnumber'])) . ',';
-                echo csvEscape(oeFormatShortDate($row['dos']))       . ',';
-                echo csvEscape($row['referrer'])                     . ',';
-                echo csvEscape($row['provider'])                     . ',';
-                echo csvEscape(oeFormatMoney($row['charges']))       . ',';
-                echo csvEscape(oeFormatMoney($row['adjustments']))   . ',';
-                echo csvEscape(oeFormatMoney($row['paid']))          . ',';
-                echo csvEscape(oeFormatMoney($balance))              . ',';
-                echo csvEscape($row['inactive_days'])                . ',';
-                if ($form_cb_err) {
-                    echo csvEscape($row['billing_errmsg'])               . "\n";
-                } else {
-                    echo "\n";
-                }
+                echo implode(',', $csvLine) . "\n";
             } // end $balance > 0 or $_POST['form_zero_balances']
         }
     } // end loop

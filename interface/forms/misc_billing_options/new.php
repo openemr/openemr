@@ -25,7 +25,9 @@ declare(strict_types=1);
 
 require_once(__DIR__ . "/../../globals.php");
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\MiscBillingOptions;
+use OpenEMR\Billing\PayerClaimNumber;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\EncounterSessionUtil;
@@ -51,19 +53,23 @@ $isBilling = $request->query->has('isBilling');
 if ($isBilling) {
     // The billing report opens this for any claim's patient and encounter.
     // Switching to another patient or encounter needs a CSRF token in the link.
-    $pid = $request->query->getInt('pid');
-    $encounter = $request->query->getInt('enc');
-    PatientSessionUtil::requireCsrfForLinkSwitch($request, $pid, $encounter);
+    $billPid = $request->query->getInt('pid');
+    $billEncounter = $request->query->getInt('enc');
+    PatientSessionUtil::requireCsrfForLinkSwitch($request, $billPid, $billEncounter);
 
-    SessionUtil::setSession('billpid', $pid);
-    if ($pid !== PatientSessionUtil::getPid()) {
-        setpid($pid);
+    // setpid() clears the global $encounter when the patient changes, so the
+    // link's encounter is kept in its own variable until the switch is done.
+    SessionUtil::setSession('billpid', $billPid);
+    if ($billPid !== PatientSessionUtil::getPid()) {
+        setpid($billPid);
     }
 
-    SessionUtil::setSession('billencounter', $encounter);
-    if ($encounter !== EncounterSessionUtil::getEncounter()) {
-        setencounter($encounter);
+    SessionUtil::setSession('billencounter', $billEncounter);
+    if ($billEncounter !== EncounterSessionUtil::getEncounter()) {
+        setencounter($billEncounter);
     }
+    $pid = $billPid;
+    $encounter = $billEncounter;
 } elseif ($session->has('billencounter')) {
     SessionUtil::unsetSession(['billpid', 'billencounter']);
 }
@@ -74,7 +80,7 @@ if (!$encounter) { // comes from globals.php
     die(xlt("Internal error: we do not seem to be in an encounter!"));
 }
 //only one misc billing form per encounter so grab if exists
-$formid = (int) ($_GET['id'] ?? 0);
+$formid = $request->query->getInt('id');
 if (empty($formid)) {
     $mboquery = sqlquery("SELECT `id` FROM `form_misc_billing_options` WHERE
                           `encounter` = ?", [$encounter]);
@@ -84,6 +90,19 @@ if (empty($formid)) {
 }
 $fetched = $formid ? formFetch("form_misc_billing_options", $formid) : [];
 $obj = is_array($fetched) ? $fetched : [];
+
+// The ICN box, offering the claim numbers from this encounter's posted remits.
+$icnValue = $obj['icn_resubmission_number'] ?? '';
+$icnBoxHtml = ServiceContainer::getTwig()->render(
+    'billing/misc_billing_options_icn.html.twig',
+    [
+        'value' => is_string($icnValue) ? $icnValue : '',
+        'payerClaimNumbers' => PayerClaimNumber::forEncounter(
+            PatientSessionUtil::getPid(),
+            EncounterSessionUtil::getEncounter()
+        ),
+    ]
+);
 ?>
 <html>
 <head>
@@ -363,9 +382,7 @@ $obj = is_array($fetched) ? $fetched : [];
                                 <label class="btn btn-secondary" for="new_claim"><?php echo xlt('New Claim'); ?>:</label>
                             </div>
                             <div class="col-md">
-                                <label><?php echo xlt('X12 only ICN resubmission No.'); ?>:</label>
-                                <input type="text" class="form-control" name="icn_resubmission_number" id="icn_resubmission_number"
-                                    value="<?php echo attr($obj["icn_resubmission_number"] ?? ''); ?>" />
+                                <?php echo $icnBoxHtml; ?>
                             </div>
                         </div>
                     </div>

@@ -25,6 +25,7 @@ use OpenEMR\Services\CodeTypesService;
 use OpenEMR\Services\InsuranceCompanyService;
 use OpenEMR\Services\InsuranceService;
 use OpenEMR\Services\ListService;
+use OpenEMR\Services\ObservationFormIds;
 use OpenEMR\Services\PatientIssuesService;
 
 class CdaTemplateImportDispose
@@ -2141,11 +2142,7 @@ class CdaTemplateImportDispose
         if (empty($observation_preformed_array)) {
             return;
         }
-        $newid = '';
-        $res = QueryUtils::fetchRecords('SELECT MAX(form_id) as largestId FROM `form_observation`');
-        foreach ($res as $val) {
-            $newid = $val['largestId'] ? $val['largestId'] + 1 : 1;
-        }
+        $newid = (new ObservationFormIds())->next();
 
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $authUser = $session->get('authUser');

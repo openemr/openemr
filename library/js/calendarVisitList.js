@@ -125,7 +125,8 @@ function pcOpenVisitList(block, container, fewerLabel) {
 }
 
 /**
- * Fits every Visit List block in root (the on-screen views) and wires up "+N more".
+ * Fits every Visit List block in root (the on-screen views, or a grid redrawn in place) and
+ * wires up "+N more".
  * labels.more is a phrase with %s for the number of hidden patients; labels.fewer closes
  * an opened list. A click elsewhere or Escape also closes it. The click is caught on its
  * way down (capture), since the calendar's own controls stop it on its way back up.
@@ -159,6 +160,11 @@ function pcSetUpVisitLists(root, labels) {
             });
         });
     });
+    // The page-wide listeners once, though root is set up again when the calendar is redrawn.
+    if (doc.pcVisitListsWired) {
+        return;
+    }
+    doc.pcVisitListsWired = true;
     doc.addEventListener('click', function (e) {
         doc.querySelectorAll('.visit-list-expanded').forEach(function (block) {
             if (!block.contains(e.target)) {

@@ -223,6 +223,7 @@
                                     <div data-eid="{{ event.eid|attr }}" class="{{ event.evtClass|attr }} event in_start"
                                          style="top:{{ event.inLabelTopCss }}; height:{{ event.inLabelHeightCss }}; {{ event.divWidthCss }}; {{ event.divLeftCss }}; border: none"
                                          title="{{ event.tooltip|attr }}"
+                                         {% if event.hover is defined %}data-hover="{{ event.hover|json_encode|attr }}"{% endif %}
                                          id="{{ event.eventDate|attr }}-{{ event.eid|attr }}-{{ event.pccattype|attr }}">
                                         {{ event.inLabelContent|raw }}
                                     </div>
@@ -234,6 +235,7 @@
                                     <div data-eid="{{ event.eid|attr }}" class="{{ event.evtClass|attr }} event visit-list-compact"
                                          style="top:{{ event.evtTopCss }}; height:{{ event.evtHeightCss }}; {{ event.divWidthCss }}; {{ event.divLeftCss }}"
                                          title="{{ event.tooltip|attr }}"
+                                         {% if event.hover is defined %}data-hover="{{ event.hover|json_encode|attr }}"{% endif %}
                                          id="{{ event.eventDate|attr }}-{{ event.eid|attr }}-{{ event.pccattype|attr }}">
                                         {% include 'calendar/default/views/_visit_list.html.twig' with {visitList: event.visitList, compact: true, addDisabled: column.isHolidayDay} only %}
                                     </div>
@@ -241,6 +243,7 @@
                                     <div data-eid="{{ event.eid|attr }}" class="{{ event.evtClass|attr }} event"
                                          style="top:{{ event.evtTopCss }}; height:{{ event.evtHeightCss }}; background-color: {{ event.displayBgColor }}; {{ event.divWidthCss }}; {{ event.divLeftCss }}"
                                          title="{{ event.tooltip|attr }}"
+                                         {% if event.hover is defined %}data-hover="{{ event.hover|json_encode|attr }}"{% endif %}
                                          id="{{ event.eventDate|attr }}-{{ event.eid|attr }}-{{ event.pccattype|attr }}">
                                         {% if event.catid != 2 %}
                                             {{ event.displayContentHtml|raw }}
@@ -251,6 +254,7 @@
                                     <div data-eid="{{ event.eid|attr }}" class="{{ event.evtClass|attr }} event hiddenevent"
                                          style="top:{{ event.evtTopCss }}; height:{{ event.evtHeightCss }}; {{ event.divWidthCss }}; {{ event.divLeftCss }}"
                                          title="{{ event.tooltip|attr }}"
+                                         {% if event.hover is defined %}data-hover="{{ event.hover|json_encode|attr }}"{% endif %}
                                          id="{{ event.eventDate|attr }}-{{ event.eid|attr }}-{{ event.pccattype|attr }}">
                                         {{ event.displayContentHtml|raw }}
                                     </div>

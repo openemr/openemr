@@ -1,7 +1,14 @@
 <?php
 
-/*
- * FhirObservationObservationFormService.php
+/**
+ * Observation parsing for questionnaire answers, with no data source of its own.
+ *
+ * FhirObservationService does not register it: observations recorded from questionnaire
+ * answers are form_observation rows linked to their response, which
+ * FhirObservationObservationFormService serves with the screening-assessment profile. It is
+ * kept as the subject of the FhirObservationTrait tests, and it names the reason Observation
+ * writes for questionnaire answers are refused.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>

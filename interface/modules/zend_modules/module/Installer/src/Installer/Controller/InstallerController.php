@@ -52,6 +52,10 @@ class InstallerController extends AbstractActionController
      */
     public function indexAction()
     {
+        if (!AclMain::aclCheckCore('admin', 'manage_modules')) {
+            AccessDeniedHelper::deny('Installer indexAction: admin/manage_modules');
+        }
+
         $this->scanAndRegisterCustomModules();
         //get the list of installed and new modules
         $result = $this->InstallerTable->allModules();

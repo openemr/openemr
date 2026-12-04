@@ -2089,6 +2089,49 @@ class Claim
     }
 
     /**
+     * The claim control number the destination payer gave this claim on its
+     * most recent 835, for a replacement or void sent back to that payer.
+     * Payments posted under a session for a different payer are skipped, so
+     * a number from an insurance the patient has since dropped is not sent.
+     *
+     * @return string empty if no remit from this payer carried one
+     */
+    public function destinationPayerClaimControlNumber(): string
+    {
+        $level = $this->payerLevel(0);
+        $payerId = $this->payerCompanyId(0);
+        if ($level < 1 || $payerId < 1) {
+            return '';
+        }
+
+        $icn = QueryUtils::fetchSingleValue(
+            "SELECT a.payer_claim_number FROM ar_activity AS a " .
+            "LEFT JOIN ar_session AS s ON s.session_id = a.session_id WHERE " .
+            "a.pid = ? AND a.encounter = ? AND a.payer_type = ? AND " .
+            "a.payer_claim_number IS NOT NULL AND a.payer_claim_number != '' AND " .
+            "a.deleted IS NULL AND COALESCE(s.payer_id, 0) IN (0, ?) " .
+            "ORDER BY a.post_time DESC, a.sequence_no DESC LIMIT 1",
+            'payer_claim_number',
+            [$this->pid, $this->encounter_id, $level, $payerId]
+        );
+
+        return is_string($icn) ? $this->x12Clean(trim($icn)) : '';
+    }
+
+    /**
+     * The insurance_companies.id of the payer at this index into $this->payers.
+     *
+     * @return int 0 if there is no such payer
+     */
+    private function payerCompanyId(int $ins): int
+    {
+        $payer = is_array($this->payers) ? ($this->payers[$ins] ?? null) : null;
+        $company = is_array($payer) ? ($payer['company'] ?? null) : null;
+        $id = is_array($company) ? ($company['id'] ?? null) : null;
+        return is_numeric($id) ? (int) $id : 0;
+    }
+
+    /**
      * Whether loop 2430 reports this prior payer's adjudication of at least one
      * service line, which is when the 837P generator sends an SVD for it: the
      * payer paid something on the line or has adjustments on it.
@@ -2154,11 +2197,24 @@ class Claim
     }
 
     /**
-     * @return string
+     * The payer's claim control number for a replacement (7) or void (8)
+     * claim, for loop 2300 REF*F8.  A number entered on the Misc Billing
+     * Options form wins; without one, the number from the payer's last 835
+     * is used.  An original claim (1) gets one only if it was entered.
      */
-    public function icnResubmissionNumber()
+    public function icnResubmissionNumber(): string
     {
-        return $this->x12Clean($this->billing_options['icn_resubmission_number']);
+        $entered = $this->billing_options['icn_resubmission_number'] ?? '';
+        $entered = is_string($entered) ? trim($entered) : '';
+        if ($entered !== '') {
+            return $this->x12Clean($entered);
+        }
+
+        if (!in_array($this->frequencyTypeCode(), ['7', '8'], true)) {
+            return '';
+        }
+
+        return $this->destinationPayerClaimControlNumber();
     }
 
     /**
@@ -2811,5 +2867,18 @@ class Claim
     public function ordererZip()
     {
         return $this->x12Clean(trim((string) $this->orderer['zip']));
+    }
+
+    /**
+     * Whether the ordering provider has an address complete enough for the 837P's N3/N4 segments in
+     * loop 2420E: a street, a city, a state and a 5 or 9 digit ZIP. The pair is optional there, and a
+     * segment without data elements is invalid X12, so the generator leaves it out when this is false.
+     */
+    public function hasOrdererAddress(): bool
+    {
+        return $this->ordererStreet() !== ''
+            && $this->ordererCity() !== ''
+            && $this->ordererState() !== ''
+            && in_array(strlen($this->x12Zip($this->ordererZip())), [5, 9], true);
     }
 }

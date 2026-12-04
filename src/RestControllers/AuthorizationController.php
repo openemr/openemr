@@ -123,6 +123,7 @@ class AuthorizationController implements LoggerAwareInterface
     const GRANT_TYPE_REFRESH_TOKEN_TTL = 'P3M';
 
     public string $authBaseUrl;
+    /** @var non-empty-string */
     public string $authBaseFullUrl;
     public string $siteId;
     private string $privateKey;
@@ -2002,6 +2003,7 @@ class AuthorizationController implements LoggerAwareInterface
      * server's OAuth2 public key, verifies the issuer matches this
      * server's auth-base URL, and returns the full claims array.
      *
+     * @param non-empty-string $idToken
      * @return array<string, mixed>
      * @throws OAuthServerException
      */
@@ -2268,7 +2270,7 @@ class AuthorizationController implements LoggerAwareInterface
     /**
      * @param OEGlobalsBag $globalsBag
      * @param SessionInterface $session
-     * @return string
+     * @return non-empty-string
      */
     public static function getAuthBaseFullURL(OEGlobalsBag $globalsBag, SessionInterface $session): string
     {

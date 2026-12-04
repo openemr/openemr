@@ -73,11 +73,9 @@ class IdTokenSMARTResponseTest extends TestCase
             $this->claimExtractor,
             $this->createMock(SMARTSessionTokenContextBuilder::class)
         );
-        $cryptKey = $this->createMock(CryptKey::class);
-        $cryptKey->method('getKeyPath')
-            ->willReturn(self::KEY_PATH_PRIVATE);
-
-        $this->idTokenResponse->setPrivateKey($cryptKey);
+        // Use a real CryptKey: it loads the key contents, which is the only
+        // signing path the OIDC server library supports with lcobucci/jwt 5.
+        $this->idTokenResponse->setPrivateKey(new CryptKey(self::KEY_PATH_PRIVATE, null, false));
         $this->idTokenResponse->setSystemLogger($this->logger);
     }
 
@@ -206,6 +204,32 @@ class IdTokenSMARTResponseTest extends TestCase
         $builder = $method->invoke($this->idTokenResponse, $accessToken, $userEntity);
 
         $this->assertInstanceOf(Builder::class, $builder);
+    }
+
+    public function testGetBuilderRefusesAnEmptyAudience(): void
+    {
+        $client = $this->createMock(ClientEntityInterface::class);
+        $client->method('getIdentifier')->willReturn('');
+        $accessToken = $this->createMock(AccessTokenEntityInterface::class);
+        $accessToken->method('getClient')->willReturn($client);
+
+        $method = (new \ReflectionClass($this->idTokenResponse))->getMethod('getBuilder');
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('ID token audience');
+        $method->invoke($this->idTokenResponse, $accessToken, $this->createMockUserEntity());
+    }
+
+    public function testGetBuilderRefusesAnEmptySubject(): void
+    {
+        $userEntity = $this->createMock(UserEntityInterface::class);
+        $userEntity->method('getIdentifier')->willReturn('');
+
+        $method = (new \ReflectionClass($this->idTokenResponse))->getMethod('getBuilder');
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('ID token subject');
+        $method->invoke($this->idTokenResponse, $this->createMockAccessToken(), $userEntity);
     }
 
     public function testGetExtraParams(): void

@@ -328,6 +328,8 @@ final class CalendarRenderDataBuilderVisitListTest extends TestCase
         $events = self::arrayAt($days, 0, 'events');
         $this->assertSame(['40', '60'], self::eids($events));
         $this->assertSame(['#1 Kerr, Lee', '#2 Stop 1 Hollis, Margaret'], self::rows(self::eventWith($events, '40')));
+        $this->assertSame('block', self::arrayAt(self::eventWith($events, '40'), 'hover')['kind'] ?? null);
+        $this->assertSame('Park, Sam', self::arrayAt(self::eventWith($events, '60'), 'hover')['heading'] ?? null);
         $this->assertFalse(self::arrayAt($days, 0)['isHolidayDay'] ?? null);
         $this->assertTrue(self::arrayAt($days, 1)['isHolidayDay'] ?? null);
     }
@@ -375,6 +377,19 @@ final class CalendarRenderDataBuilderVisitListTest extends TestCase
         $this->assertSame(['#1 Kerr, Lee', '#2 Stop 1 Hollis, Margaret'], self::rows($block));
         $this->assertSame('#FEFDCF', self::arrayAt($block, 'visitList', 'rows', 0)['bgColor'] ?? null);
         $this->assertSame([], self::eids(self::arrayAt($columns, 1, 'events')));
+
+        // Hover boxes: the block's is its list's; each row and timed appointment has its own.
+        $this->assertSame(self::arrayAt($block, 'visitList', 'hover'), self::arrayAt($block, 'hover'));
+        $this->assertSame('block', self::arrayAt($block, 'hover')['kind'] ?? null);
+        $this->assertSame('2', self::arrayAt($block, 'hover', 'fields')['patients'] ?? null);
+        $this->assertSame('9:00am–12:00pm', self::arrayAt($block, 'hover', 'fields')['time'] ?? null);
+        $firstRow = self::arrayAt($block, 'visitList', 'rows', 0, 'hover');
+        $this->assertSame('Kerr, Lee', $firstRow['heading'] ?? null);
+        $this->assertSame('1', self::arrayAt($firstRow, 'fields')['order'] ?? null);
+        $this->assertSame('Visit List 9:00am–12:00pm', self::arrayAt($firstRow, 'fields')['visitList'] ?? null);
+        $timed = self::arrayAt(self::eventWith($events, '60'), 'hover');
+        $this->assertSame('Park, Sam', $timed['heading'] ?? null);
+        $this->assertSame('10:00am–10:30am', self::arrayAt($timed, 'fields')['time'] ?? null);
     }
 
     /**

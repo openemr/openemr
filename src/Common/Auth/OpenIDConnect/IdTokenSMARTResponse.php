@@ -28,6 +28,7 @@ use OpenIDConnectServer\Repositories\IdentityProviderInterface;
 use Psr\Http\Message\ResponseInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
+use Webmozart\Assert\Assert;
 
 // TODO: Look at renaming this class to OEIdTokenResponse since it applies to all OpenEMR OAuth2 responses
 class IdTokenSMARTResponse extends IdTokenResponse
@@ -160,15 +161,21 @@ class IdTokenSMARTResponse extends IdTokenResponse
     protected function getBuilder(AccessTokenEntityInterface $accessToken, UserEntityInterface $userEntity): Builder
     {
         $claimsFormatter = ChainedFormatter::withUnixTimestampDates();
-        $builder = new Builder(new JoseEncoder(), $claimsFormatter);
+        $builder = Builder::new(new JoseEncoder(), $claimsFormatter);
+
+        // lcobucci/jwt 5 types these claims as non-empty strings; refuse to sign a token without them.
+        $audience = $accessToken->getClient()->getIdentifier();
+        Assert::stringNotEmpty($audience, 'ID token audience (client identifier) must be a non-empty string');
+        $subject = $userEntity->getIdentifier();
+        Assert::stringNotEmpty($subject, 'ID token subject (user identifier) must be a non-empty string');
 
         // Add required id_token claims
         $builder = $builder
-            ->permittedFor($accessToken->getClient()->getIdentifier())
+            ->permittedFor($audience)
             ->issuedBy($this->globalsBag->get('site_addr_oath') . $this->globalsBag->getKernel()->getWebRoot() . "/oauth2/" . $this->session->get('site_id'))
             ->issuedAt(new \DateTimeImmutable('@' . time()))
             ->expiresAt(new \DateTimeImmutable('@' . $accessToken->getExpiryDateTime()->getTimestamp()))
-            ->relatedTo($userEntity->getIdentifier());
+            ->relatedTo($subject);
         if ($this->session->has("nonce")) {
             $nonce = $this->session->get("nonce");
             $this->getSystemLogger()->debug("IdTokenSMARTResponse->getBuilder() nonce found in session", ["nonce" => $nonce]);

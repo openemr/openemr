@@ -878,12 +878,14 @@ class X125010837P
                 "~\n";
         }
 
-        // Segment REF*F8 Payer Claim Control Number for claim re-submission.icn_resubmission_number
-        if (strlen(trim($claim->billing_options['icn_resubmission_number'] ?? '')) > 3) {
+        // Segment REF*F8 Payer Claim Control Number for claim re-submission,
+        // from Misc Billing Options or else the payer's last 835.
+        $icnResubmissionNumber = $claim->icnResubmissionNumber();
+        if (strlen($icnResubmissionNumber) > 3) {
             ++$edicount;
             $out .= "REF" .
                 "*" . "F8" .
-                "*" . $claim->icnResubmissionNumber() .
+                "*" . $icnResubmissionNumber .
                 "~\n";
         }
 
@@ -1615,11 +1617,15 @@ class X125010837P
                     "*" .
                     "*" . "XX" .
                     "*" . $claim->ordererNPI() . "~\n";
-                ++$edicount;
-                $out .= "N3" . "*" . $claim->ordererStreet() . "~\n";
-                ++$edicount;
-                $out .= "N4" . "*" . $claim->ordererCity() . "*" .
-                    $claim->ordererState() . "*" . $claim->ordererZip() . "~\n";
+                // N3 and N4 are optional here, and an ordering provider from the address
+                // book often has no address: a segment without data elements is invalid.
+                if ($claim->hasOrdererAddress()) {
+                    ++$edicount;
+                    $out .= "N3" . "*" . $claim->ordererStreet() . "~\n";
+                    ++$edicount;
+                    $out .= "N4" . "*" . $claim->ordererCity() . "*" .
+                        $claim->ordererState() . "*" . $claim->x12Zip($claim->ordererZip()) . "~\n";
+                }
             }
 
             // Segment NM1 (Referring Provider Name) omitted.

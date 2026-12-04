@@ -51,6 +51,7 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
+use Webmozart\Assert\Assert;
 
 final class PatchPrepCommand extends Command
 {
@@ -220,9 +221,7 @@ final class PatchPrepCommand extends Command
     private function requiredString(InputInterface $input, string $name): string
     {
         $raw = $input->getOption($name);
-        if (!is_string($raw) || $raw === '') {
-            throw new \InvalidArgumentException('--' . $name . ' is required');
-        }
+        Assert::stringNotEmpty($raw, '--' . $name . ' is required');
         return $raw;
     }
 }

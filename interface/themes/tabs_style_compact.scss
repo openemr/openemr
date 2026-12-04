@@ -26,6 +26,12 @@
 /* TODO: Fully redesign the navbar to be better supported with BS4 */
 
 @import "directional";
+// Cancels this layout's dropdown padding-top and border, as for nested submenus
+$oe-menu-dropdown-top: -4px;
+// Collapsed-menu sidebar items: the same padding as this layout's dropdown items
+$oe-collapsed-menu-item-padding-block: 0.3125rem;
+$oe-collapsed-menu-item-padding-inline: 0.625rem;
+@import "oe-common/tabs-collapsed-menu";
 
 html {
   border: 0;
@@ -63,9 +69,28 @@ body {
 }
 
 #mainBox > nav {
+  border-bottom: 1px solid color-mix(in srgb, var(--dark) 12%, transparent);
   font-size: small;
   line-height: 14px;
   z-index: 10;
+}
+
+/*
+ * Keep everything in the bar no taller than the 24px menu labels, so the
+ * labels fill the bar and the hover underline sits on the bottom line.
+ */
+#mainBox > nav > .navbar-brand {
+  line-height: 1;
+  padding-bottom: 0;
+  padding-top: 0;
+}
+
+#mainBox > nav #anySearchBox,
+#mainBox > nav #search_globals {
+  font-size: inherit;
+  height: auto;
+  line-height: 1rem;
+  padding: 0.125rem 0.375rem;
 }
 
 #mainBox > div {
@@ -108,8 +133,8 @@ body {
 #framesDisplay > div {
   align-content: stretch;
   align-items: stretch;
-  border-left: 1px solid var(--black);
-  border-right: 1px solid var(--black);
+  border-left: 1px solid var(--primary);
+  border-right: 1px solid var(--primary);
   display: flex;
   flex: 1 0 auto;
   flex-direction: column;
@@ -131,12 +156,23 @@ body {
   padding: 9px 0 0;
 }
 
+// Tabs stretch to the row height; center each label vertically in its tab
+// so it sits at the same height whether the tab is selected or not.
+.tabControls > .tabSpan {
+  align-items: center;
+  display: flex;
+}
+
+// Tab borders match the full layout: square corners, primary-colored sides
+// and a 4px primary top on the selected tab.
 .tabSpan {
-  border: 1px solid var(--black);
   border-bottom: 0;
-  border-radius: 6px 6px 0 0;
+  border-left: 1px solid var(--primary);
+  border-right: 1px solid var(--primary);
+  border-top: 4px solid var(--primary);
   cursor: pointer;
   flex: 0 1 auto;
+  font-size: small; // same size as the compact menu bar
   margin: 0;
   overflow: visible;
   padding: 0.1125rem 0.4375rem;
@@ -152,13 +188,17 @@ body {
 }
 
 .tabNotchosen {
-  border-bottom: 1px solid var(--black);
+  border-bottom: 1px solid var(--primary);
+  border-left: 0;
+  border-right: 0;
+  border-top: 4px solid transparent;
   display: block;
+  opacity: 80%;
 }
 
 .tabsNoHover {
   background: transparent !important;
-  border-bottom: 1px solid var(--black);
+  border-bottom: 1px solid var(--primary);
   border-left: 0;
   border-right: 0;
   border-top: 4px solid transparent;
@@ -365,7 +405,7 @@ body {
   padding-right: 0;
   padding-top: 3px;
   position: absolute;
-  top: 19px;
+  top: 100%;
   white-space: nowrap;
   z-index: 1000;
 }
@@ -375,7 +415,13 @@ body {
   position: absolute;
   top: -4px;
   transition: 2s background-color;
-  #{$left}: 159px;
+  #{$left}: 100%;
+}
+
+// Bootstrap's .dropdown-menu resets font-size to 1rem; use the bar's size
+// so dropdowns match the compact menu bar.
+#mainBox > nav .menuEntries {
+  font-size: inherit;
 }
 
 .menuSection:hover > .menuEntries {
@@ -402,6 +448,21 @@ body {
   color: var(--dark);
 }
 
+/* Top level: tight compact spacing, with the same tint and underline as the full layout */
+.appMenu > div > .menuLabel,
+.appMenu > div > .menuSection > .menuLabel {
+  padding-left: 0.25rem;
+  padding-right: 0.25rem;
+  white-space: nowrap;
+}
+
+.appMenu > div > .menuLabel:hover,
+.appMenu > div > .menuSection:hover > .menuLabel,
+.appMenu > div > .menuSection.show > .menuLabel {
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+  box-shadow: inset 0 -3px 0 var(--primary);
+}
+
 .menuDisabled {
   background-color: transparent;
   color: var(--gray300) !important;
@@ -410,6 +471,14 @@ body {
 
 #username {
   cursor: pointer;
+  padding-bottom: 1px;
+  padding-top: 1px;
+}
+
+// The user icon is a Font Awesome stack (2em square); 22px plus padding
+// keeps it at the 24px label height.
+#username .fa-stack {
+  font-size: 0.6875rem;
 }
 
 .userSection {

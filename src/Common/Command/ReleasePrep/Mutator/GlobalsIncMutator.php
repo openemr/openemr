@@ -27,6 +27,7 @@ use PhpParser\Node\ArrayItem;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Scalar;
 use PhpParser\NodeFinder;
+use Webmozart\Assert\Assert;
 
 final readonly class GlobalsIncMutator implements MutatorInterface
 {
@@ -55,11 +56,7 @@ final readonly class GlobalsIncMutator implements MutatorInterface
             $entries = $finder->find($ast, fn(Node $node): bool => $node instanceof ArrayItem
                 && $node->key instanceof Scalar\String_
                 && $node->key->value === self::TARGET_KEY);
-            if ($entries === []) {
-                throw new \RuntimeException(
-                    "Did not find an entry keyed '" . self::TARGET_KEY . "' in globals.inc.php",
-                );
-            }
+            Assert::notEmpty($entries, 'Did not find an entry keyed "' . self::TARGET_KEY . '" in globals.inc.php');
             $ranges = [];
             foreach ($entries as $entry) {
                 if (!$entry instanceof ArrayItem || !$entry->value instanceof Expr\Array_) {

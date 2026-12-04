@@ -31,7 +31,7 @@
            double click edit the appointment; the name opens the chart. #}
         <li class="visit-list-entry" style="background-color: {{ row.bgColor }}"
             data-eid="{{ row.eid|attr }}" data-date="{{ row.eventDate|attr }}" data-cattype="{{ row.pccattype|attr }}"
-            title="{{ row.tooltip|attr }}">
+            title="{{ row.tooltip|attr }}"{% if row.hover is defined %} data-hover="{{ row.hover|json_encode|attr }}"{% endif %}>
             <button type="button" class="visit-list-sequence" title="{{ 'Click to edit'|xla }}">{{ row.sequenceLabel|text }}</button>
             <a class="visit-list-patient" href="#" data-pid="{{ row.pid|attr }}" title="{{ row.patientTooltip|attr }}">{{ row.patientName|text }}</a>
             {% if not compact %}

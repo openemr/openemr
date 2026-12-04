@@ -487,6 +487,39 @@ class VisitListServiceTest extends TestCase
         $this->assertSame([1, null, '10:00:00', 42], $statements[0][1], "the day's first block");
     }
 
+    public function testTheClaimingBlockStartIsTheStartOfTheBlockCoveringTheTime(): void
+    {
+        $service = $this->service(
+            [
+                self::blockRow(1, 7, '2026-03-10', '09:00:00', 10800),
+                self::blockRow(2, 7, '2026-03-10', '14:00:00', 3600),
+            ],
+            []
+        );
+
+        // 10:00 falls in the 09:00–12:00 block; 13:00 in none.
+        $this->assertSame('2026-03-10 09:00', $service->claimingBlockStart(7, new DateTimeImmutable('2026-03-10 10:00'))?->format('Y-m-d H:i'));
+        $this->assertNull($service->claimingBlockStart(7, new DateTimeImmutable('2026-03-10 13:00')));
+        $this->assertNull($service->claimingBlockStart(8, new DateTimeImmutable('2026-03-10 10:00')));
+        $this->assertNull($service->claimingBlockStart(0, new DateTimeImmutable('2026-03-10 10:00')));
+    }
+
+    public function testNoClaimingBlockStartWhenThatStartWouldPutThePatientOnAnotherList(): void
+    {
+        // Both blocks start at 09:00, and the matcher puts 09:00 on the lower pc_eid (1); 11:00
+        // is claimed by block 2 only, so it keeps its time rather than move to block 1's list.
+        $service = $this->service(
+            [
+                self::blockRow(1, 7, '2026-03-10', '09:00:00', 3600),
+                self::blockRow(2, 7, '2026-03-10', '09:00:00', 10800),
+            ],
+            []
+        );
+
+        $this->assertNull($service->claimingBlockStart(7, new DateTimeImmutable('2026-03-10 11:00')));
+        $this->assertSame('2026-03-10 09:00', $service->claimingBlockStart(7, new DateTimeImmutable('2026-03-10 09:30'))?->format('Y-m-d H:i'));
+    }
+
     public function testPlaceKeepsTheTimeWhenTheDayHasNoBlock(): void
     {
         $statements = [];

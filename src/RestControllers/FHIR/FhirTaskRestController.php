@@ -321,6 +321,10 @@ class FhirTaskRestController
     )]
     public function post(): Response
     {
+        // A patient token is handled by the generic controller's own patient write rules.
+        if (!$this->request->isPatientRequest()) {
+            RestConfig::request_authorization_check($this->request, 'patients', 'med', ['write', 'addonly']);
+        }
         $data = RestControllerHelper::parseJsonRequestBody($this->request, true);
         if ($data instanceof Response) {
             return $data;
@@ -375,7 +379,7 @@ class FhirTaskRestController
     {
         // A patient token is refused by the generic controller (403) before anything is read.
         if (!$this->request->isPatientRequest()) {
-            RestConfig::request_authorization_check($this->request, 'patients', 'med');
+            RestConfig::request_authorization_check($this->request, 'patients', 'med', 'write');
             $expected = self::ifMatchVersion($this->request->headers->get('If-Match'));
             if ($expected === false) {
                 return self::outcome('invalid', 'If-Match must be a version as W/"{versionId}"', 400);

@@ -18,6 +18,7 @@ namespace OpenEMR\Services\Questionnaire;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Services\PatientService;
+use OpenEMR\Services\Questionnaire\Observation\QuestionnaireObservationExtraction;
 use OpenEMR\Services\QuestionnaireResponseService;
 use OpenEMR\Services\QuestionnaireService;
 
@@ -28,6 +29,7 @@ final readonly class AssessmentRepository implements AssessmentStore
         private QuestionnaireService $questionnaires,
         private QuestionnaireResponseService $responses,
         private PatientService $patients,
+        private QuestionnaireObservationExtraction $observations = new QuestionnaireObservationExtraction(),
     ) {
     }
 
@@ -94,6 +96,11 @@ final readonly class AssessmentRepository implements AssessmentStore
             'response_id' => is_string($savedResponseId) ? $savedResponseId : '',
             'new' => $saved['new'],
         ];
+    }
+
+    public function recordObservations(int $responseId, int $pid, string $recordedBy): void
+    {
+        QueryUtils::inTransaction(fn(): int => $this->observations->record($responseId, $pid, $recordedBy));
     }
 
     /**

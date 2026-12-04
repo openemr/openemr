@@ -73,6 +73,8 @@ final class DicomZip
         }
         foreach ($renames as $index => $newName) {
             if (!$zip->renameIndex($index, $newName)) {
+                // Drop the renames already made, so closing the archive leaves it as uploaded.
+                $zip->unchangeAll();
                 return false;
             }
         }

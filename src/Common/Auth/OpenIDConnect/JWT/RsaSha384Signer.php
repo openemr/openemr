@@ -59,7 +59,7 @@ class RsaSha384Signer implements Signer
     /**
      * Returns the algorithm id
      *
-     * @return string
+     * @return non-empty-string
      */
     public function algorithmId(): string
     {

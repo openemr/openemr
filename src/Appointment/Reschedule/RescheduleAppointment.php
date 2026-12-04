@@ -1,0 +1,73 @@
+<?php
+
+/**
+ * RescheduleAppointment
+ *
+ * What moving an appointment to another date, or changing a line of it, needs to know about it.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    David Eschelbacher <psoas@tampabay.rr.com>
+ * @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Appointment\Reschedule;
+
+use DateTimeImmutable;
+
+final readonly class RescheduleAppointment
+{
+    /**
+     * @param int  $patientId   0 when it has no patient
+     * @param int  $groupId     0 when it is not a group session
+     * @param bool $repeats     a repeating appointment (pc_recurrtype other than 0)
+     * @param bool $hasCopies   one of several providers' copies, the others still there (pc_multiple)
+     * @param bool $onVisitList a Visit List patient (pc_visit_list)
+     * @param string $startTime H:i
+     * @param int    $duration  seconds
+     * @param bool   $allDay    an all-day appointment (no start time to change)
+     * @param string $status    the status code (apptstat option_id)
+     * @param string $comment   the comment as stored (pc_hometext)
+     * @param bool   $isBlock   a Visit List block (the Visit List category), which has no patient
+     * @param bool   $seen      checked in or out (its status), or on the Flow Board, on its date;
+     *                          for a block, a patient on it
+     */
+    public function __construct(
+        public int $eventId,
+        public int $patientId,
+        public int $groupId,
+        public DateTimeImmutable $date,
+        public bool $repeats,
+        public bool $hasCopies,
+        public bool $onVisitList,
+        public string $startTime = '',
+        public int $duration = 0,
+        public bool $allDay = false,
+        public int $providerId = 0,
+        public int $facilityId = 0,
+        public int $categoryId = 0,
+        public string $status = '',
+        public string $comment = '',
+        public bool $isBlock = false,
+        public bool $seen = false,
+    ) {
+    }
+
+    /**
+     * The value a line of the hover box has now, as the box posts it.
+     */
+    public function current(ChangeField $field): string
+    {
+        return match ($field) {
+            ChangeField::Time => $this->startTime,
+            ChangeField::Provider => (string) $this->providerId,
+            ChangeField::Facility => (string) $this->facilityId,
+            ChangeField::Category => (string) $this->categoryId,
+            ChangeField::Status => $this->status,
+            ChangeField::Comment => $this->comment,
+        };
+    }
+}
