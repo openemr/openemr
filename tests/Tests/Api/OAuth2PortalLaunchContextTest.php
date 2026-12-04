@@ -12,7 +12,7 @@
  * this file locks the end-to-end wiring — /authorize + login + consent all
  * succeed and issue a code, then /token rejects with the correct error
  * code + message. That ordering is the reject's actual shape: the gate
- * fires at IdTokenSMARTResponse build time when the League grant is
+ * fires at OEIdTokenResponse build time when the League grant is
  * already past the redirect_uri / PKCE / scope checks and building the
  * final token payload.
  *
