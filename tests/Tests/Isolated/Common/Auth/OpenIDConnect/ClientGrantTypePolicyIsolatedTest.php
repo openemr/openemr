@@ -56,6 +56,31 @@ class ClientGrantTypePolicyIsolatedTest extends TestCase
         $this->assertSame($expected, (new ClientGrantTypePolicy())->isGrantAllowed($registered, $grantType));
     }
 
+    public function testAdminGrantSelectionCanTurnOffImplicitRefresh(): void
+    {
+        $policy = new ClientGrantTypePolicy();
+        $legacy = [ClientGrantTypePolicy::AUTHORIZATION_CODE];
+        $explicit = explode('|', $policy->encodeExplicitGrantTypes($legacy));
+
+        self::assertSame(
+            [ClientGrantTypePolicy::AUTHORIZATION_CODE, ClientGrantTypePolicy::REFRESH_TOKEN],
+            $policy->allowedGrantTypes($legacy)
+        );
+        self::assertSame($legacy, $policy->allowedGrantTypes($explicit));
+        self::assertFalse($policy->isGrantAllowed($explicit, ClientGrantTypePolicy::REFRESH_TOKEN));
+    }
+
+    public function testAdminGrantSelectionCanDisableEveryGrantOrAllowOnlyRefresh(): void
+    {
+        $policy = new ClientGrantTypePolicy();
+        $empty = explode('|', $policy->encodeExplicitGrantTypes([]));
+        $refresh = [ClientGrantTypePolicy::REFRESH_TOKEN];
+
+        self::assertSame([], $policy->allowedGrantTypes($empty));
+        self::assertSame($refresh, $policy->allowedGrantTypes(explode('|', $policy->encodeExplicitGrantTypes($refresh))));
+    }
+
+
     /**
      * @return array<string, array{mixed, bool, bool, bool, list<string>}>
      *
