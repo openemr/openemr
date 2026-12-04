@@ -1071,7 +1071,7 @@ class ClientAdminController
         );
         $message = match (true) {
             $version !== $current->version() => xl('The connection settings changed after this page loaded. Review them and save again.'),
-            $settings->redirectUri !== $current->redirectUri && !$settings->hasValidRedirects() => xl('Enter valid redirect URIs separated by a vertical bar.'),
+            $settings->redirectUri !== $current->redirectUri && !$settings->hasValidRedirects() => xl('Separate redirect URIs with a vertical bar. Use HTTPS for remote callbacks. HTTP is allowed for loopback callbacks.'),
             $settings->launchUri !== $current->launchUri && !$settings->hasValidLaunchUri() => xl('Enter a valid HTTP or HTTPS launch URI.'),
             $settings->jwksUri !== $current->jwksUri && !$settings->hasValidJwksUri() => xl('Enter a publicly reachable HTTPS JSON Web Key Set URI.'),
             $settings->jwks !== $current->jwks && !$settings->hasValidJwks() => xl('Enter a JSON Web Key Set containing public keys.'),

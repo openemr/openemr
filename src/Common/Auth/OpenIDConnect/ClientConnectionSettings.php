@@ -46,7 +46,7 @@ final readonly class ClientConnectionSettings
     public function hasValidRedirects(): bool
     {
         foreach (explode('|', $this->redirectUri) as $uri) {
-            if (!self::isValidBrowserUri($uri, allowNativeScheme: true)) {
+            if (!self::isValidBrowserUri($uri, isRedirect: true)) {
                 return false;
             }
         }
@@ -58,7 +58,7 @@ final readonly class ClientConnectionSettings
         return $this->launchUri === '' || self::isValidBrowserUri($this->launchUri);
     }
 
-    private static function isValidBrowserUri(string $uri, bool $allowNativeScheme = false): bool
+    private static function isValidBrowserUri(string $uri, bool $isRedirect = false): bool
     {
         if (preg_match('/[\x00-\x20\x7f]/', $uri) !== 0 || str_contains($uri, chr(92))) {
             return false;
@@ -68,9 +68,20 @@ final readonly class ClientConnectionSettings
             return false;
         }
         $scheme = strtolower($parts['scheme']);
-        return in_array($scheme, ['http', 'https'], true)
-            ? ($parts['host'] ?? '') !== ''
-            : $allowNativeScheme && str_contains($scheme, '.');
+        $host = strtolower($parts['host'] ?? '');
+
+        return match ($scheme) {
+            'https' => $host !== '',
+            'http' => $host !== '' && (!$isRedirect || self::isLoopbackHost($host)),
+            default => $isRedirect && str_contains($scheme, '.'),
+        };
+    }
+
+    private static function isLoopbackHost(string $host): bool
+    {
+        return $host === 'localhost'
+            || $host === '[::1]'
+            || (str_starts_with($host, '127.') && filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false);
     }
 
     public function hasValidJwksUri(): bool
@@ -88,14 +99,61 @@ final readonly class ClientConnectionSettings
             return false;
         }
         foreach ($set->keys as $key) {
-            if (!$key instanceof \stdClass || !is_string($key->kty ?? null) || $key->kty === '') {
-                return false;
-            }
-            // A registered set is published key material for signature verification.
-            if ($key->kty === 'oct' || property_exists($key, 'd') || property_exists($key, 'k')) {
+            if (!$key instanceof \stdClass || !self::isValidPublicKey($key)) {
                 return false;
             }
         }
         return true;
+    }
+
+    private static function isValidPublicKey(\stdClass $key): bool
+    {
+        // Inline JWKS may contain only public key material.
+        foreach (['d', 'k', 'p', 'q', 'dp', 'dq', 'qi', 'oth'] as $privateParameter) {
+            if (property_exists($key, $privateParameter)) {
+                return false;
+            }
+        }
+
+        return match ($key->kty ?? null) {
+            'RSA' => self::isValidRsaParameter($key->n ?? null) && self::isValidRsaParameter($key->e ?? null),
+            'EC' => self::hasValidCoordinates($key, ['P-256' => 32, 'P-384' => 48, 'P-521' => 66, 'secp256k1' => 32], hasY: true),
+            'OKP' => self::hasValidCoordinates($key, ['Ed25519' => 32, 'Ed448' => 57, 'X25519' => 32, 'X448' => 56], hasY: false),
+            default => false,
+        };
+    }
+
+    /**
+     * @param array<string, positive-int> $curveLengths
+     */
+    private static function hasValidCoordinates(\stdClass $key, array $curveLengths, bool $hasY): bool
+    {
+        $curve = $key->crv ?? null;
+        if (!is_string($curve) || !isset($curveLengths[$curve])) {
+            return false;
+        }
+        $length = $curveLengths[$curve];
+        $x = self::decodeBase64Url($key->x ?? null);
+        $y = $hasY ? self::decodeBase64Url($key->y ?? null) : null;
+        return $x !== null && strlen($x) === $length && (!$hasY || ($y !== null && strlen($y) === $length));
+    }
+
+    private static function isValidRsaParameter(mixed $value): bool
+    {
+        $decoded = self::decodeBase64Url($value);
+        // Both the modulus and the public exponent are odd integers greater than one.
+        return $decoded !== null && $decoded[0] !== "\0" && $decoded !== "\1" && (ord($decoded[-1]) & 1) === 1;
+    }
+
+    private static function decodeBase64Url(mixed $value): ?string
+    {
+        if (!is_string($value) || preg_match('/\A[A-Za-z0-9_-]+\z/', $value) !== 1) {
+            return null;
+        }
+        $decoded = base64_decode(strtr($value, '-_', '+/'), true);
+        if ($decoded === false || rtrim(strtr(base64_encode($decoded), '+/', '-_'), '=') !== $value) {
+            return null;
+        }
+        return $decoded;
     }
 }
