@@ -342,7 +342,8 @@ class PrescriptionService extends BaseService
                             -- lists have a 0..* relationship with issue_encounters which is a problem as FHIR treats medications as a 0.1
                             -- we take the very first encounter that the issue was tied to.
                             MIN(encounter) AS issues_encounter_encounter
-                        FROM issue_encounter GROUP BY pid, list_id
+                        FROM issue_encounter
+                        GROUP BY pid, list_id
                     ) issues_encounter
                     ON
                         lists.pid = issues_encounter.issues_encounter_pid
