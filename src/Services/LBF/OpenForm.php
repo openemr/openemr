@@ -18,7 +18,9 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\LBF\Controller\GenerateController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -27,11 +29,6 @@ final class OpenForm
     public function run(Request $request): void
     {
         CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
-
-        if (!AclMain::aclCheckCore('encounters', 'notes')) {
-            $this->sendText(xlt('Access Denied'), 401);
-            return;
-        }
 
         $pid = Values::asInt($request->query->getString('pid'));
         $instanceId = Values::asInt($request->query->getString('instance_id'));
@@ -59,6 +56,12 @@ final class OpenForm
             return;
         }
 
+        $policy = $reader->encounterPolicy($pid, $encounter);
+        if (!is_array($policy) || !self::mayOpenEncounter($policy)) {
+            $this->sendText(xlt('Access Denied'), 401);
+            return;
+        }
+
         PatientSessionUtil::setPid($pid);
         EncounterSessionUtil::setEncounter((string) $encounter);
 
@@ -76,6 +79,63 @@ final class OpenForm
             . rawurlencode((string) $encounter)
             . '&set_pid=' . rawurlencode((string) $pid);
         header('Location: ' . $url, true, 302);
+    }
+
+    /**
+     * Same encounter rule as the generate screen: own notes, sensitivity, and category.
+     *
+     * @param array<string, mixed> $policy
+     */
+    public static function mayOpenEncounter(array $policy): bool
+    {
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        $authUser = Values::asString($session->get('authUser'));
+        $sensitivity = Values::asString($policy['sensitivity'] ?? '');
+        $sensitivityAllowed = $sensitivity === '' || AclMain::aclCheckCore('sensitivities', $sensitivity);
+        $categorySpec = '';
+        $categoryPermitted = false;
+        $pcCatId = Values::asInt($policy['pc_catid'] ?? 0);
+        if ($pcCatId > 0) {
+            $spec = AclMain::fetchPostCalendarCategoryACO($pcCatId);
+            if (is_string($spec) && str_contains($spec, '|')) {
+                $categorySpec = $spec;
+                [$section, $value] = explode('|', $spec, 2);
+                if ($section !== '' && $value !== '') {
+                    $categoryPermitted = AclMain::aclCheckCore($section, $value) === true;
+                }
+            }
+        }
+
+        return self::mayOpen(
+            AclMain::aclCheckCore('encounters', 'notes_a'),
+            AclMain::aclCheckCore('encounters', 'notes'),
+            Values::asString($policy['encounter_user'] ?? ''),
+            $authUser,
+            $sensitivityAllowed,
+            $categorySpec,
+            $categoryPermitted,
+        );
+    }
+
+    /**
+     * Own-encounter notes do not open someone else's chart, and a category rule still applies.
+     */
+    public static function mayOpen(
+        bool $notesAny,
+        bool $notesOwn,
+        string $encounterUser,
+        string $authUser,
+        bool $sensitivityAllowed,
+        string $categorySpec,
+        bool $categoryPermitted,
+    ): bool {
+        return GenerateController::encounterVisible(
+            $notesAny,
+            $notesOwn,
+            $encounterUser,
+            $authUser,
+            $sensitivityAllowed,
+        ) && GenerateController::categorySpecAllows($categorySpec, $categoryPermitted);
     }
 
     /**
