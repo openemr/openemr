@@ -342,8 +342,8 @@ final class AuthCodeFlow
         Assert::assertStringNotContainsString($clientId, $admin->getResponse()->getContent(), 'The client list must omit the raw client ID');
 
         $findClientRow = static fn (Crawler $list): Crawler => $list->filterXPath('//tbody/tr')->reduce(
-            static fn (Crawler $row): bool => $row->filterXPath('./td[2]')->count() === 1
-                && $row->filterXPath('./td[2]')->text() === $clientName
+            static fn (Crawler $row): bool => $row->filterXPath('descendant-or-self::tr/td[2]')->count() === 1
+                && $row->filterXPath('descendant-or-self::tr/td[2]')->text() === $clientName
         );
         $row = $findClientRow($list);
         Assert::assertCount(1, $row, "The client list must contain {$clientName}");
@@ -357,7 +357,7 @@ final class AuthCodeFlow
         Assert::assertSame(200, $admin->getResponse()->getStatusCode(), 'Enabling the client must return to the list');
         $enabledRow = $findClientRow($list);
         Assert::assertCount(1, $enabledRow);
-        Assert::assertSame('Enabled', $enabledRow->filterXPath('./td[3]')->text());
+        Assert::assertSame('Enabled', $enabledRow->filterXPath('descendant-or-self::tr/td[3]')->text());
     }
 
     /**
