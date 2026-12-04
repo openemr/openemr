@@ -47,9 +47,17 @@ if (!defined('OPENEMR_STATIC_ANALYSIS') || !OPENEMR_STATIC_ANALYSIS) {
     }
     $connectionOptions = DatabaseConnectionOptions::forSite($siteDir);
     $persistent = DatabaseConnectionFactory::detectConnectionPersistenceFromGlobalState();
-    $database = DatabaseConnectionFactory::createAdodb($connectionOptions, $persistent);
-    $GLOBALS['adodb']['db'] = $database;
-    $GLOBALS['dbh'] = $database->_connectionID;
+    $connectionFailure = null;
+    try {
+        $database = DatabaseConnectionFactory::createAdodb($connectionOptions, $persistent);
+        $GLOBALS['adodb']['db'] = $database;
+        $GLOBALS['dbh'] = $database->_connectionID;
+    } catch (\RuntimeException $failure) {
+        $connectionFailure = $failure;
+        $database = null;
+        $GLOBALS['adodb']['db'] = null;
+        $GLOBALS['dbh'] = false;
+    }
 
 // This makes the login screen informative when no connection can be made
     if (!$GLOBALS['dbh']) {
@@ -58,7 +66,10 @@ if (!defined('OPENEMR_STATIC_ANALYSIS') || !OPENEMR_STATIC_ANALYSIS) {
         } else {
             echo "Check that you can ping the server " . text($connectionOptions->host) . ".<p>";
         }
-        HelpfulDie("Could not connect to server!", QueryUtils::getLastError());
+        $detail = $connectionFailure !== null
+            ? $connectionFailure->getMessage()
+            : QueryUtils::getLastError();
+        HelpfulDie("Could not connect to server!", $detail);
     }
 
 // set up associations in adodb calls (not sure why above define
