@@ -833,7 +833,11 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
     $appointmentService->deleteAppointment($eid, $_POST['recurr_affect'], $_POST['selected_date']);
 }
 
-$info_msg .= $visitListEditor->afterSave(CurrentRequest::get()->request, VisitListEditor::eventId($eid), $visitListBefore);
+// One transaction, so the Visit Lists it locks and renumbers stay locked until all of it is
+// written; another save on those lists waits for it rather than leaving duplicate numbers.
+$info_msg .= QueryUtils::inOuterTransaction(
+    static fn(): string => $visitListEditor->afterSave(CurrentRequest::get()->request, VisitListEditor::eventId($eid), $visitListBefore)
+);
 
 if (!empty($_POST['form_action'])) {
     $closeEvent = new AppointmentDialogCloseEvent();

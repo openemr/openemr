@@ -454,6 +454,20 @@ class VisitListServiceTest extends TestCase
         $this->assertSame([3, null, '09:00:00', 42], $statements[0][1], 'a block claims its time, so it keeps it');
     }
 
+    public function testPlaceLocksTheListsItLandsOnAndLeavesBeforeAnythingElse(): void
+    {
+        // Moved from provider 7's list on 3/9 to provider 8 on 3/10.
+        $statements = [];
+        $service = $this->placingService([self::appointmentRow(42, 8, '2026-03-10', '09:00:00')], [], $statements);
+        $before = new VisitListCopies(null, [7 => new DateTimeImmutable('2026-03-09 09:00')], [self::list([42 => 1])]);
+
+        $service->place(42, null, null, $before);
+
+        $this->assertSame([42, 42], $this->queries[0][1], 'first the copies, to know their lists');
+        $this->assertSame([['7', '2026-03-09'], ['8', '2026-03-10']], [$this->queries[1][1], $this->queries[2][1]], 'then both lists, locked');
+        $this->assertStringEndsWith('FOR UPDATE', $this->queries[1][0]);
+    }
+
     public function testPlaceMarksEveryProvidersCopy(): void
     {
         $statements = [];
@@ -604,6 +618,58 @@ class VisitListServiceTest extends TestCase
         self::writingService($statements)->renumber(self::list([10 => 1, 11 => 2]));
 
         $this->assertSame([], $statements);
+    }
+
+    public function testRenumberWorksFromTheNumbersStoredNowNotTheListAsRead(): void
+    {
+        // Read as 10, 11, 12; another save has since moved 12 to #2, so it is 10, 12, 11 now.
+        $statements = [];
+        $queries = [];
+        $service = new VisitListService(
+            static function (string $sql, array $binds) use (&$queries): array {
+                $queries[] = [$sql, $binds];
+                return [
+                    ['pc_eid' => '10', 'pc_visit_seq' => '1', 'pc_visit_stop' => null],
+                    ['pc_eid' => '11', 'pc_visit_seq' => '3', 'pc_visit_stop' => null],
+                    ['pc_eid' => '12', 'pc_visit_seq' => '2', 'pc_visit_stop' => null],
+                ];
+            },
+            static fn (string $from, string $to, string $where, array $binds): array => [],
+            execute: static function (string $sql, array $binds) use (&$statements): int {
+                $statements[] = [$sql, $binds];
+                return 1;
+            }
+        );
+
+        $service->renumber(self::list([10 => 1, 11 => 2, 12 => 3]), 10, 3);
+
+        $this->assertStringEndsWith('FOR UPDATE', $queries[0][0], 'the numbers are read locked');
+        $this->assertSame([10, 11, 12], $queries[0][1]);
+        $this->assertSame(
+            [[3, 10, '7', '2026-03-09', '09:00:00'], [1, 12, '7', '2026-03-09', '09:00:00'], [2, 11, '7', '2026-03-09', '09:00:00']],
+            array_column($statements, 1)
+        );
+    }
+
+    public function testLockListsLocksEachListOnceInProviderThenDateOrder(): void
+    {
+        $queries = [];
+        $service = new VisitListService(
+            static function (string $sql, array $binds) use (&$queries): array {
+                $queries[] = [$sql, $binds];
+                return [];
+            },
+            static fn (string $from, string $to, string $where, array $binds): array => [],
+        );
+
+        $service->lockLists([[12, '2026-03-10'], [7, '2026-03-11'], [7, '2026-03-10'], [12, '2026-03-10'], [0, '2026-03-10']]);
+
+        $this->assertSame([['7', '2026-03-10'], ['7', '2026-03-11'], ['12', '2026-03-10']], array_column($queries, 1));
+        $this->assertSame(
+            'SELECT `pc_eid` FROM `openemr_postcalendar_events`'
+            . ' WHERE `pc_aid` = ? AND `pc_eventDate` = ? AND `pc_visit_list` = 1 ORDER BY `pc_eid` FOR UPDATE',
+            $queries[0][0]
+        );
     }
 
     public function testListOfAnAppointmentThatIsNotAVisitListPatientIsNull(): void
