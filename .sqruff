@@ -18,6 +18,10 @@ param_style = question_mark
 [sqruff:layout:type:comma]
 line_position = trailing
 
+# sqruff cannot wrap a comment, so a long one would need wrapping by hand.
+[sqruff:rules:layout.long_lines]
+ignore_comment_lines = True
+
 [sqruff:rules:capitalisation.keywords]
 capitalisation_policy = upper
 
