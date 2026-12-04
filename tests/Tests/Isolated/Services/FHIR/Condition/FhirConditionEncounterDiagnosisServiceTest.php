@@ -133,4 +133,31 @@ class FhirConditionEncounterDiagnosisServiceTest extends TestCase
         $this->assertNotEmpty($fhirResource->getRecorder(), "Expected recorder to be set in FHIRCondition resource.");
         $this->assertEquals('Practitioner/provider-uuid-12345', $fhirResource->getRecorder()->getReference(), "Expected recorder reference to match OpenEMR provider UUID.");
     }
+
+    public function testParseWithMultipleDiagnosisCodesKeepsDistinctCodings(): void
+    {
+        $record = $this->getDefaultOpenEMRRecord();
+        $record['diagnosis'] = [
+            'A01.1' => [
+                'code' => 'A01.1',
+                'system' => FhirCodeSystemConstants::HL7_ICD10,
+                'description' => 'Typhoid meningitis'
+            ],
+            'J45.909' => [
+                'code' => 'J45.909',
+                'system' => FhirCodeSystemConstants::HL7_ICD10,
+                'description' => 'Unspecified asthma, uncomplicated'
+            ]
+        ];
+        $diagnosticService = new FhirConditionEncounterDiagnosisService();
+        $fhirResource = $diagnosticService->parseOpenEMRRecord($record);
+        $this->assertInstanceOf(FHIRCondition::class, $fhirResource, "Expected FHIRCondition instance from parseOpenEMRRecord.");
+
+        $codings = $fhirResource->getCode()->getCoding();
+        $this->assertCount(2, $codings, "Expected one coding per diagnosis code.");
+        $this->assertEquals('A01.1', $codings[0]->getCode(), "Expected the first coding to keep its own code.");
+        $this->assertEquals('Typhoid meningitis', $codings[0]->getDisplay(), "Expected the first coding to keep its own display.");
+        $this->assertEquals('J45.909', $codings[1]->getCode(), "Expected the second coding to keep its own code.");
+        $this->assertEquals('Unspecified asthma, uncomplicated', $codings[1]->getDisplay(), "Expected the second coding to keep its own display.");
+    }
 }
