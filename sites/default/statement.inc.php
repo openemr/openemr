@@ -713,6 +713,10 @@ function create_statement($stmt, bool $forPortal = false): string
     $windowed = $env->usesWindowedText($forPortal);
     $remit_name = StatementEnvelope::stmtString($row, 'name');
     [$remit_addr, $remit_csz] = StatementEnvelope::remitLines($row, $windowed);
+    if ($windowed && !$env->remitFits($remit_name, $remit_addr, $remit_csz)) {
+        $windowed = false;
+        [$remit_addr, $remit_csz] = StatementEnvelope::remitLines($row, false);
+    }
 
 
     // Contacts
@@ -813,7 +817,6 @@ function create_statement($stmt, bool $forPortal = false): string
         if ($stmt['to'][3] != '') {
             $out .= sprintf("   %-32s\n", $stmt['to'][3]);
         }
-        $out .= "\n";
         $count = 25;
     }
 
@@ -994,7 +997,6 @@ function create_statement($stmt, bool $forPortal = false): string
     //
     // A windowed sheet keeps the footer on this page. Charges that do not
     // fit are named once and are not moved onto a second sheet.
-    $omitted = false;
     $windowedLines = [];
     foreach ($chargeLines as $line) {
         if (!is_array($line)) {
@@ -1055,16 +1057,12 @@ function create_statement($stmt, bool $forPortal = false): string
         $room = $pageLines > 0
             ? StatementEnvelope::textDetailRoom($padTo, $count)
             : count($windowedLines);
-        $show = count($windowedLines);
-        if ($pageLines > 0 && $show > $room) {
-            $omitted = true;
-            $show = max(0, $room - 1);
-        }
-        for ($shown = 0; $shown < $show; ++$shown) {
+        $placed = StatementEnvelope::textChargesOnSheet($room, count($windowedLines));
+        for ($shown = 0; $shown < $placed['show']; ++$shown) {
             $out .= $windowedLines[$shown];
             ++$count;
         }
-        if ($omitted) {
+        if ($placed['notice']) {
             $out .= xl('Further charges are not on this page.') . "\n";
             ++$count;
         }
