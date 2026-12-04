@@ -605,10 +605,7 @@ class EventAuditLogger implements AuditLoggerInterface
             }
         }
 
-        $primaryTable = '';
-        if (preg_match('/\bfrom\s+`?([a-z0-9_]+)`?/i', $truncated_sql, $fromMatch) === 1) {
-            $primaryTable = strtolower($fromMatch[1]);
-        }
+        $primaryTable = self::outerFromTable($truncated_sql);
         // The table after FROM is the read. A joined users row must not
         // replace an unknown form table, and a known table named there
         // wins over a table that only appears later in the statement.
@@ -681,6 +678,11 @@ class EventAuditLogger implements AuditLoggerInterface
                 $user,
                 $groupName,
             );
+            foreach (self::outerReadTables($truncated_sql) as $readTable) {
+                if ($readTable !== $matchedTable) {
+                    $this->pendingSelects->addReadTable($readTable);
+                }
+            }
             $this->armQueryFlush();
             return;
         }
@@ -703,6 +705,129 @@ class EventAuditLogger implements AuditLoggerInterface
      * The caller uses this only when the table after FROM is itself a
      * security table.
      */
+    /**
+     * The table after the outer FROM, ignoring a FROM inside a subquery.
+     */
+    private static function outerFromTable(string $sql): string
+    {
+        $tables = self::outerReadTables($sql);
+        return $tables[0] ?? '';
+    }
+
+    /**
+     * Tables named by the outer FROM and its joins. A FROM inside parentheses is not one of them.
+     *
+     * @return list<string>
+     */
+    private static function outerReadTables(string $sql): array
+    {
+        $length = strlen($sql);
+        $i = 0;
+        $depth = 0;
+        $inFrom = false;
+        $expectTable = false;
+        $tables = [];
+        while ($i < $length) {
+            $ch = $sql[$i];
+            if ($ch === "'" || $ch === '"') {
+                $quote = $ch;
+                $i++;
+                while ($i < $length) {
+                    $inner = $sql[$i];
+                    if ($inner === '\\' && ($i + 1) < $length) {
+                        $i += 2;
+                        continue;
+                    }
+                    $i++;
+                    if ($inner === $quote) {
+                        break;
+                    }
+                }
+                continue;
+            }
+            if ($ch === '`') {
+                $end = strpos($sql, '`', $i + 1);
+                $ident = $end === false ? substr($sql, $i + 1) : substr($sql, $i + 1, $end - $i - 1);
+                $i = $end === false ? $length : $end + 1;
+                if ($depth === 0 && $expectTable && $ident !== '') {
+                    $tables[] = strtolower($ident);
+                    $expectTable = false;
+                }
+                continue;
+            }
+            if ($ch === '/' && ($i + 1) < $length && $sql[$i + 1] === '*') {
+                $end = strpos($sql, '*/', $i + 2);
+                $i = $end === false ? $length : $end + 2;
+                continue;
+            }
+            if (
+                $ch === '#'
+                || ($ch === '-' && ($i + 1) < $length && $sql[$i + 1] === '-'
+                    && (($i + 2) >= $length || ctype_space($sql[$i + 2])))
+            ) {
+                $end = strpos($sql, "\n", $i);
+                $i = $end === false ? $length : $end + 1;
+                continue;
+            }
+            if ($ch === '(') {
+                $depth++;
+                $i++;
+                if ($expectTable) {
+                    $expectTable = false;
+                }
+                continue;
+            }
+            if ($ch === ')') {
+                if ($depth > 0) {
+                    $depth--;
+                }
+                $i++;
+                continue;
+            }
+            if ($depth !== 0) {
+                $i++;
+                continue;
+            }
+            if ($ch === ',') {
+                if ($inFrom) {
+                    $expectTable = true;
+                }
+                $i++;
+                continue;
+            }
+            if (ctype_alpha($ch) || $ch === '_') {
+                $start = $i;
+                $i++;
+                while ($i < $length && (ctype_alnum($sql[$i]) || $sql[$i] === '_')) {
+                    $i++;
+                }
+                $word = strtolower(substr($sql, $start, $i - $start));
+                if ($word === 'from') {
+                    $inFrom = true;
+                    $expectTable = true;
+                    continue;
+                }
+                if ($word === 'join') {
+                    $expectTable = true;
+                    continue;
+                }
+                if (in_array($word, ['where', 'group', 'order', 'having', 'limit', 'union', 'window'], true)) {
+                    $inFrom = false;
+                    $expectTable = false;
+                    continue;
+                }
+                if ($expectTable) {
+                    $tables[] = $word;
+                    $expectTable = false;
+                }
+                continue;
+            }
+            $i++;
+        }
+
+        return $tables;
+    }
+
     private function joinedClinicalTable(string $sql): ?string
     {
         $from = stripos($sql, " from ");
@@ -926,6 +1051,9 @@ class EventAuditLogger implements AuditLoggerInterface
         $user_notes = '',
         $api = null
     ) {
+        // Reads buffered earlier in this request are written first.
+        // The summary consume empties that buffer before it records, so this does not loop.
+        $this->flushPendingQuerySummary();
         if ($patientId == "NULL") {
             $patientId = null;
         }

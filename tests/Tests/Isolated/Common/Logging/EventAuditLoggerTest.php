@@ -689,8 +689,8 @@ class EventAuditLoggerTest extends TestCase
         self::assertSame(4, $captured[0]->patientId);
         $comments = base64_decode($captured[0]->comments, true);
         self::assertIsString($comments);
-        self::assertStringContainsString('tables=prescriptions', $comments);
-        self::assertStringNotContainsString('form_echo', $comments);
+        self::assertStringContainsString('tables=prescriptions,form_echo', $comments);
+        self::assertSame('order-select', $captured[0]->event);
     }
 
     public function testAnUnknownFormTableIsStillNamed(): void
@@ -832,6 +832,93 @@ class EventAuditLoggerTest extends TestCase
     /**
      * A column named in the select list is not a joined table.
      */
+    public function testANestedFromStaysOnTheOuterPatient(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())
+            ->method('record')
+            ->willReturnCallback(function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            });
+        $this->session->method('get')
+            ->willReturnCallback(fn (string $key): ?string => match ($key) {
+                'authUser' => 'drwho',
+                'authProvider' => 'default',
+                'pid' => '4',
+                default => null,
+            });
+
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent(
+            'SELECT p.*, (SELECT username FROM users LIMIT 1) AS provider_name FROM patient_data p',
+            true,
+        );
+        $logger->flushPendingQuerySummary();
+
+        self::assertCount(1, $captured);
+        self::assertSame('patient-record-select', $captured[0]->event);
+        $comments = base64_decode($captured[0]->comments, true);
+        self::assertIsString($comments);
+        self::assertStringContainsString('tables=patient_data', $comments);
+        self::assertStringNotContainsString('tables=users', $comments);
+    }
+
+    public function testAJoinedReadNamesEveryOuterTable(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())
+            ->method('record')
+            ->willReturnCallback(function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            });
+        $this->session->method('get')
+            ->willReturnCallback(fn (string $key): ?string => match ($key) {
+                'authUser' => 'drwho',
+                'authProvider' => 'default',
+                'pid' => '4',
+                default => null,
+            });
+
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent(
+            'SELECT p.* FROM patient_data p JOIN insurance_data i ON i.pid = p.pid',
+            true,
+        );
+        $logger->flushPendingQuerySummary();
+
+        self::assertCount(1, $captured);
+        self::assertSame('patient-record-select', $captured[0]->event);
+        $comments = base64_decode($captured[0]->comments, true);
+        self::assertIsString($comments);
+        self::assertStringContainsString('tables=patient_data,insurance_data', $comments);
+    }
+
+    public function testRecordLogItemWritesTheSelectSummaryFirst(): void
+    {
+        $events = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->exactly(2))
+            ->method('record')
+            ->willReturnCallback(function (Event $event) use (&$events): void {
+                $events[] = $event->event;
+            });
+        $this->session->method('get')
+            ->willReturnCallback(fn (string $key): ?string => match ($key) {
+                'authUser' => 'drwho',
+                'authProvider' => 'default',
+                'pid' => '4',
+                default => null,
+            });
+
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent('SELECT id FROM patient_data WHERE pid = ?', true);
+        $logger->recordLogItem(1, 'api', 'drwho', 'default', 'api', 4, 'other');
+
+        self::assertSame(['patient-record-select', 'api'], $events);
+    }
+
     public function testASelectListNameIsNotAJoinedTable(): void
     {
         $sink = $this->createMock(SinkInterface::class);
