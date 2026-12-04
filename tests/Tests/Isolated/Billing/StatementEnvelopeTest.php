@@ -775,6 +775,41 @@ final class StatementEnvelopeTest extends TestCase
         $this->assertSame(0, StatementEnvelope::textDetailRoom(42, 50));
     }
 
+    public function testTheOmissionNoticeStaysInsideTheSheetBudget(): void
+    {
+        $this->assertSame(
+            ['show' => 1, 'notice' => true],
+            StatementEnvelope::textChargesOnSheet(2, 3)
+        );
+        $this->assertSame(
+            ['show' => 0, 'notice' => false],
+            StatementEnvelope::textChargesOnSheet(0, 3)
+        );
+        $this->assertSame(
+            ['show' => 2, 'notice' => false],
+            StatementEnvelope::textChargesOnSheet(2, 2)
+        );
+    }
+
+    public function testTheDescenderKeepsAReturnBaselineOffTheGlass(): void
+    {
+        $custom = self::defaultCarton();
+        $custom['return_height'] = '0.40';
+        $custom['return_bottom'] = '2';
+        $env = new StatementEnvelope(StatementEnvelope::PROFILE_CUSTOM, $custom);
+
+        $this->assertNotNull($env->geometry());
+        $this->assertSame(TextWindowProblem::ReturnWindow, $env->textWindowProblem());
+        $this->assertFalse($env->remitFits('Clinic', 'PO Box 9', 'Town, ND 00000'));
+    }
+
+    public function testHash9HoldsAThreeLineReturnAddress(): void
+    {
+        $env = new StatementEnvelope(StatementEnvelope::PROFILE_HASH9);
+
+        $this->assertTrue($env->remitFits('Clinic', 'PO Box 9', 'Town, ND 00000'));
+    }
+
     public function testABaselineOnTheGlassIsNotATextRow(): void
     {
         $custom = self::defaultCarton();
