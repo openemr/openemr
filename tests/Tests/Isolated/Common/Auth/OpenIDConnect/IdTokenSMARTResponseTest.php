@@ -215,7 +215,7 @@ class IdTokenSMARTResponseTest extends TestCase
 
         $method = (new \ReflectionClass($this->idTokenResponse))->getMethod('getBuilder');
 
-        $this->expectException(\RuntimeException::class);
+        $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('ID token audience');
         $method->invoke($this->idTokenResponse, $accessToken, $this->createMockUserEntity());
     }
@@ -227,7 +227,7 @@ class IdTokenSMARTResponseTest extends TestCase
 
         $method = (new \ReflectionClass($this->idTokenResponse))->getMethod('getBuilder');
 
-        $this->expectException(\RuntimeException::class);
+        $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('ID token subject');
         $method->invoke($this->idTokenResponse, $this->createMockAccessToken(), $userEntity);
     }

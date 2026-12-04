@@ -23,6 +23,7 @@ use Lcobucci\JWT\UnencryptedToken;
 use Lcobucci\JWT\Validation\Constraint\SignedWith;
 use Lcobucci\JWT\Validation\Validator;
 use League\OAuth2\Server\CryptTrait;
+use Webmozart\Assert\Assert;
 
 class JsonWebKeyParser
 {
@@ -68,9 +69,7 @@ class JsonWebKeyParser
 
         // Parse the JWT here; SignedWith below checks its signature.
         $token = (new Parser(new JoseEncoder()))->parse($rawToken);
-        if (!$token instanceof UnencryptedToken) {
-            throw new \InvalidArgumentException('Token must be an unencrypted JWT');
-        }
+        Assert::isInstanceOf($token, UnencryptedToken::class, 'Token must be an unencrypted JWT');
         // defaults
         $result = [
             'active' => true,

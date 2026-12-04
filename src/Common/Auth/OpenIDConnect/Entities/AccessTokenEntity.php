@@ -17,6 +17,7 @@ use League\OAuth2\Server\Entities\AccessTokenEntityInterface;
 use League\OAuth2\Server\Entities\Traits\AccessTokenTrait;
 use League\OAuth2\Server\Entities\Traits\EntityTrait;
 use League\OAuth2\Server\Entities\Traits\TokenEntityTrait;
+use Webmozart\Assert\Assert;
 
 class AccessTokenEntity implements AccessTokenEntityInterface
 {
@@ -67,20 +68,14 @@ class AccessTokenEntity implements AccessTokenEntityInterface
 
         // lcobucci/jwt 5 types these claims as non-empty strings; refuse to sign a token without them.
         $clientId = $this->getClient()->getIdentifier();
-        if ($clientId === '') {
-            throw new \RuntimeException('Access token client identifier must be a non-empty string');
-        }
+        Assert::stringNotEmpty($clientId, 'Access token client identifier must be a non-empty string');
         $tokenId = $this->getIdentifier();
-        if (!is_string($tokenId) || $tokenId === '') {
-            throw new \RuntimeException('Access token identifier must be a non-empty string');
-        }
+        Assert::stringNotEmpty($tokenId, 'Access token identifier must be a non-empty string');
         $userIdentifier = $this->getUserIdentifier();
         if (is_int($userIdentifier)) {
             $userIdentifier = (string) $userIdentifier;
         }
-        if (!is_string($userIdentifier) || $userIdentifier === '') {
-            throw new \RuntimeException('Access token user identifier must be set');
-        }
+        Assert::stringNotEmpty($userIdentifier, 'Access token user identifier must be set');
 
         $builder = $this->jwtConfiguration->builder()
             ->permittedFor($clientId)

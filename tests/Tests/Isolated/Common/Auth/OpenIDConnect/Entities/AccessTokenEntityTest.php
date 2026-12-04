@@ -65,7 +65,7 @@ final class AccessTokenEntityTest extends TestCase
     ): void {
         $token = $this->newToken($clientId, $tokenId, $userIdentifier);
 
-        $this->expectException(\RuntimeException::class);
+        $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage($expectedMessage);
         $token->__toString();
     }

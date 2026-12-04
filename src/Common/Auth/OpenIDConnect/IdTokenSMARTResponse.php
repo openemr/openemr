@@ -28,6 +28,7 @@ use OpenIDConnectServer\Repositories\IdentityProviderInterface;
 use Psr\Http\Message\ResponseInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
+use Webmozart\Assert\Assert;
 
 // TODO: Look at renaming this class to OEIdTokenResponse since it applies to all OpenEMR OAuth2 responses
 class IdTokenSMARTResponse extends IdTokenResponse
@@ -164,13 +165,9 @@ class IdTokenSMARTResponse extends IdTokenResponse
 
         // lcobucci/jwt 5 types these claims as non-empty strings; refuse to sign a token without them.
         $audience = $accessToken->getClient()->getIdentifier();
-        if ($audience === '') {
-            throw new \RuntimeException('ID token audience (client identifier) must be a non-empty string');
-        }
+        Assert::stringNotEmpty($audience, 'ID token audience (client identifier) must be a non-empty string');
         $subject = $userEntity->getIdentifier();
-        if (!is_string($subject) || $subject === '') {
-            throw new \RuntimeException('ID token subject (user identifier) must be a non-empty string');
-        }
+        Assert::stringNotEmpty($subject, 'ID token subject (user identifier) must be a non-empty string');
 
         // Add required id_token claims
         $builder = $builder
