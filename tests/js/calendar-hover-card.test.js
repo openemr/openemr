@@ -1099,6 +1099,27 @@ describe('Changing a line', () => {
         expect(button(card, 'edit').classList.contains('pc-hover-btn-end')).toBe(false);
     });
 
+    test('a patient\'s first Order # is saved, with no undo back to none', async () => {
+        const places = { current: '', options: [{ value: '1', label: '1', text: '1' }, { value: '2', label: '2', text: '2' }] };
+        const { api, card, calls } = setUpEditing({ options: places });
+        const row = Object.assign({}, ROW, {
+            fields: Object.assign({}, ROW.fields, { order: '' }),
+            reschedule: Object.assign({}, OFFER, { eid: 61 }),
+            change: { order: '', time: '', provider: '7', facility: '3' }
+        });
+        document.getElementById('row').setAttribute('data-hover', JSON.stringify(row));
+        api.show(document.getElementById('row'), { x: 10, y: 10 });
+        expect(line(card, 'order').textContent).toBe('—');
+        line(card, 'order').click();
+        await settle();
+        card.querySelectorAll('.pc-hover-choice')[1].click();
+        await settle();
+
+        expect(calls.changes).toEqual([{ eid: 61, field: 'order', expect: '', value: '2', anyway: false }]);
+        expect(line(card, 'order').textContent).toBe('2');
+        expect(button(card, 'undo')).toBeNull();
+    });
+
     test('a Visit List patient\'s Stop # can be cleared, and an empty one shows a dash', async () => {
         const stops = {
             current: '2',

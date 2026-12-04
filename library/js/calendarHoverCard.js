@@ -1109,9 +1109,10 @@ function pcSetUpHoverCards(root, config) {
                     }
                     return;
                 }
-                // An undo forgets its change only if no later save replaced it meanwhile.
+                // An undo forgets its change only if no later save replaced it meanwhile. A
+                // patient given its first Order # can't be unnumbered again: nothing to undo.
                 if (!isUndo) {
-                    lastChange = record;
+                    lastChange = record.field === 'order' && record.before.value === '' ? null : record;
                 } else if (lastChange === record) {
                     lastChange = null;
                 }

@@ -170,6 +170,14 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             // Its new place, then the rest of its list moved down (or up) around it, as the
             // dialog's Order # does; one transaction, so the list is never left half numbered.
             return QueryUtils::inTransaction(function () use ($appointment, $eventId, $expect, $value): bool {
+                // First, before anything else is read: hold the provider's Visit List patients that
+                // day (in pc_eid order), so another Order # save on the list waits until this one
+                // commits and then renumbers from its numbers, not from a list read before them.
+                QueryUtils::fetchRecords(
+                    'SELECT `pc_eid` FROM `openemr_postcalendar_events`'
+                    . ' WHERE `pc_aid` = ? AND `pc_eventDate` = ? AND `pc_visit_list` = 1 ORDER BY `pc_eid` FOR UPDATE',
+                    [(string) $appointment->providerId, $appointment->date->format('Y-m-d')]
+                );
                 if (!$this->writeField($appointment, ChangeField::Order, $expect, $value)) {
                     return false;
                 }
