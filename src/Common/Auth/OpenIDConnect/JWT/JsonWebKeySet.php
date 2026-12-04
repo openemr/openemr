@@ -168,14 +168,15 @@ class JsonWebKeySet implements Key
     }
 
     /**
-     * Whether a signing-key lookup could ever return this key: an RSA key whose metadata permits verification.
-     *
-     * A key without a kid stays selectable so getSoleSigningKeyAsPem() can serve legacy clients.
+     * Whether findJwkStrict() could ever return this key: an RSA key with a kid whose metadata permits verification.
      */
     private static function isSelectable(object $jwk): bool
     {
         $props = get_object_vars($jwk);
-        return ($props['kty'] ?? null) === 'RSA'
+        return isset($props['kid'])
+            && is_string($props['kid'])
+            && $props['kid'] !== ''
+            && ($props['kty'] ?? null) === 'RSA'
             && (!array_key_exists('alg', $props) || is_string($props['alg']))
             && self::permitsVerification($props);
     }
@@ -300,29 +301,6 @@ class JsonWebKeySet implements Key
         }
 
         return $this->jwkToPem($jwk);
-    }
-
-    /**
-     * Resolve the signing key for a token without a kid, when the set leaves no doubt which key signed it.
-     *
-     * Transitional: clients registered before kid was required may omit it. Succeeds only when exactly
-     * one key passes the checks getSigningKeyAsPem() applies, apart from the kid match. A cached set is
-     * not refreshed, because without a kid there is no unknown key to signal a rotation.
-     *
-     * @param non-empty-string $alg The JWT header "alg" value (e.g. "RS384").
-     * @throws JWKValidatorException When no key or more than one key qualifies, or the key material is malformed.
-     */
-    public function getSoleSigningKeyAsPem(string $alg): InMemory
-    {
-        $candidates = array_values(array_filter(
-            $this->jwks,
-            static fn (object $jwk): bool => self::isSelectable($jwk) && self::permitsAlg($jwk, $alg),
-        ));
-        if (count($candidates) !== 1) {
-            throw new JWKValidatorException('JWT has no kid and the JWKS does not hold exactly one usable signing key');
-        }
-
-        return $this->jwkToPem($candidates[0]);
     }
 
     /**

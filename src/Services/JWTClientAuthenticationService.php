@@ -24,7 +24,6 @@ use GuzzleHttp\Psr7\Utils;
 use Lcobucci\Clock\FrozenClock;
 use Lcobucci\JWT\Encoding\CannotDecodeContent;
 use Lcobucci\JWT\Encoding\JoseEncoder;
-use Lcobucci\JWT\Signer\Key\InMemory;
 use Lcobucci\JWT\Signer\Rsa\Sha384 as LcobucciRsaSha384;
 use Lcobucci\JWT\Token;
 use Lcobucci\JWT\Token\InvalidTokenStructure;
@@ -431,15 +430,24 @@ class JWTClientAuthenticationService
                 OAuthLogContext::forJwtAssertion($token, $clientId),
             );
 
+            // SMART Backend Services / RFC 7515 §4.1.4: kid is required so
+            // the verifier can resolve the right JWK. Reject up front
+            // before any validation so the error message is precise.
+            $kid = $token->headers()->get('kid');
+            if (!is_string($kid) || $kid === '') {
+                $this->logger->error(
+                    'JWT client assertion missing required kid header',
+                    ['client_id' => $clientId],
+                );
+                throw new JWKValidatorException('JWT missing kid header');
+            }
+
             // Resolve the signing key through the hardened path. This
             // applies the JWK caps (RSA modulus / exponent
             // length, use=sig, alg-match) and the strict kid
             // matching. Returns a PEM that lcobucci's stock Sha384
             // signer accepts directly via Key\InMemory.
-            $kid = $token->headers()->get('kid');
-            $publicKey = (is_string($kid) && $kid !== '')
-                ? $jsonWebKeySet->getSigningKeyAsPem($kid, self::ALG_RS384)
-                : $this->resolveKeyWithoutKid($jsonWebKeySet, $clientId);
+            $publicKey = $jsonWebKeySet->getSigningKeyAsPem($kid, self::ALG_RS384);
 
             // One frozen instant shared by PermissiveValidAt (for the iat/nbf/exp
             // window), the exact exp check below, and UniqueID (for the
@@ -529,25 +537,6 @@ class JWTClientAuthenticationService
             );
             throw OAuthServerException::invalidClient($request);
         }
-    }
-
-    /**
-     * Resolve the signing key for an assertion that has no kid header.
-     *
-     * SMART Backend Services requires kid, but clients registered before it was
-     * enforced omit it. Accept those while the JWKS holds exactly one usable key,
-     * and warn so operators can update the client before kid becomes mandatory.
-     *
-     * @throws JWKValidatorException When the JWKS does not identify a single signing key.
-     */
-    private function resolveKeyWithoutKid(JsonWebKeySet $jsonWebKeySet, string $clientId): InMemory
-    {
-        $publicKey = $jsonWebKeySet->getSoleSigningKeyAsPem(self::ALG_RS384);
-        $this->logger->warning(
-            'JWT client assertion has no kid header; a future release will reject it',
-            ['client_id' => $clientId],
-        );
-        return $publicKey;
     }
 
     /**
