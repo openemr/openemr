@@ -1,6 +1,8 @@
 <?php
 
 /**
+ * Tests CacheFactory's backend choice and per-site namespaces.
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Michael A. Smith <michael@opencoreemr.com>
@@ -14,6 +16,7 @@ namespace OpenEMR\Tests\Isolated\Services\Cache;
 
 use OpenEMR\Services\Cache\CacheFactory;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Cache\Adapter\ApcuAdapter;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Cache\CacheItem;
 
@@ -22,6 +25,15 @@ final class CacheFactoryTest extends TestCase
     public function testFallsBackToInMemoryCacheWithoutApcu(): void
     {
         self::assertInstanceOf(ArrayAdapter::class, CacheFactory::adapterForSite('/var/www/openemr/sites/default', false));
+    }
+
+    public function testUsesApcuWhenEnabled(): void
+    {
+        if (!ApcuAdapter::isSupported()) {
+            self::markTestSkipped('APCu extension is not loaded or apc.enabled is off.');
+        }
+
+        self::assertInstanceOf(ApcuAdapter::class, CacheFactory::adapterForSite('/var/www/openemr/sites/default', true));
     }
 
     public function testCacheRoundTripsValues(): void

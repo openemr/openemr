@@ -35,25 +35,18 @@ use OpenEMR\Common\Http\Psr17Factory;
 use OpenEMR\Common\Installer\InstallerInterface;
 use OpenEMR\Core\ErrorHandler;
 use OpenEMR\Services;
-use OpenEMR\Services\Cache\CacheFactory;
 use OpenEMR\Services\Storage\{
     Location,
     Manager,
     ManagerInterface,
 };
 use Psr\Log\LoggerInterface;
-use Symfony\Component\Cache\Psr16Cache;
 use Psr\Http\Message\{
     ResponseFactoryInterface,
     StreamFactoryInterface,
 };
 
 return [
-    // Caching (bound to PSR-16 CacheInterface in psr.php)
-    Psr16Cache::class => fn (TC $c): Psr16Cache => CacheFactory::forSite(
-        sprintf('%s/sites/%s', $c->getString('installRoot'), $c->getString('OPENEMR_SITE')),
-    ),
-
     // Error handling
     ErrorHandler::class => fn (TC $c): ErrorHandler => new ErrorHandler(
         logger: $c->get(LoggerInterface::class),

@@ -180,7 +180,7 @@ never contain a query; services do, and eventually only a repository/Doctrine la
 | Configuration  | `OEGlobalsBag` typed getters (`getString`, `getInt`, `getBoolean`) | Read `$GLOBALS` directly |
 | Logging        | Injected PSR-3 `LoggerInterface`, context arrays | `error_log`, string interpolation into messages |
 | Time           | Injected PSR-20 `ClockInterface` | `new DateTime()`, `time()` in logic |
-| Caching        | Injected PSR-16 `CacheInterface` (`ServiceContainer::getCache()` from legacy code) | Call `apcu_*` directly or write ad-hoc cache files |
+| Caching        | PSR-16 `CacheInterface` from `ServiceContainer::getCache()`, passed to services through their constructors | Call `apcu_*` directly or write ad-hoc cache files |
 | Session        | OpenEMR session classes (`SessionWrapperFactory`) → the Symfony `SessionInterface` session bag they return | Any raw `$_SESSION` read or write |
 | Errors         | Catch `\Throwable`, let it propagate unless you can recover | catch-log-continue; expose `getMessage()` to users |
 

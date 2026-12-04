@@ -4,7 +4,7 @@
  * Builds the application's PSR-16 cache.
  *
  * Callers depend on CacheInterface and never on a backend, so a deployment can
- * swap in Redis or Memcached through the container without touching them.
+ * swap in Redis or Memcached with ServiceContainer::override() without touching them.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
