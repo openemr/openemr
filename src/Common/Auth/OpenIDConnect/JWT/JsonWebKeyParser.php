@@ -15,16 +15,23 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Auth\OpenIDConnect\JWT;
 
-use Lcobucci\JWT\Configuration;
+use Lcobucci\JWT\Encoding\JoseEncoder;
 use Lcobucci\JWT\Signer\Key\InMemory;
 use Lcobucci\JWT\Signer\Rsa\Sha256;
+use Lcobucci\JWT\Token\Parser;
+use Lcobucci\JWT\UnencryptedToken;
 use Lcobucci\JWT\Validation\Constraint\SignedWith;
+use Lcobucci\JWT\Validation\Validator;
 use League\OAuth2\Server\CryptTrait;
+use Webmozart\Assert\Assert;
 
 class JsonWebKeyParser
 {
     use CryptTrait;
 
+    /**
+     * @param non-empty-string $publicKeyLocation
+     */
     public function __construct(string $oaEncryptionKey, private string $publicKeyLocation)
     {
         $this->setEncryptionKey($oaEncryptionKey);
@@ -32,7 +39,7 @@ class JsonWebKeyParser
 
     public function parseRefreshToken($rawToken): array
     {
-        if (empty($rawToken)) {
+        if (!is_string($rawToken) || $rawToken === '') {
             throw new \InvalidArgumentException("Token cannot be empty");
         }
         $refreshTokenData = null;
@@ -56,17 +63,13 @@ class JsonWebKeyParser
 
     public function parseAccessToken($rawToken): array
     {
-        if (empty($rawToken)) {
+        if (!is_string($rawToken) || $rawToken === '') {
             throw new \InvalidArgumentException("Token cannot be empty");
         }
 
-        // Create the jwtConfiguration object
-        //  Just using object for parsing, so keys not needed
-        //   (ie. not using forAsymmetricSigner and just using forUnsecuredSigner)
-        $configuration = Configuration::forUnsecuredSigner();
-
-        // Attempt to parse the JWT
-        $token = $configuration->parser()->parse($rawToken);
+        // Parse the JWT here; SignedWith below checks its signature.
+        $token = (new Parser(new JoseEncoder()))->parse($rawToken);
+        Assert::isInstanceOf($token, UnencryptedToken::class, 'Token must be an unencrypted JWT');
         // defaults
         $result = [
             'active' => true,
@@ -80,7 +83,7 @@ class JsonWebKeyParser
         ];
 
         // Attempt to validate the JWT
-        $validator = $configuration->validator();
+        $validator = new Validator();
         try {
             if ($validator->validate($token, (new SignedWith(new Sha256(), InMemory::file($this->publicKeyLocation)))) === false) {
                 $result['active'] = false;
@@ -103,11 +106,11 @@ class JsonWebKeyParser
 
     public function getTokenHintFromToken($rawToken): string
     {
-        if (empty($rawToken)) {
+        if (!is_string($rawToken) || $rawToken === '') {
             throw new \InvalidArgumentException("Token cannot be empty");
         }
         // determine if access or refresh.
-        $access_parts = explode(".", (string) $rawToken);
+        $access_parts = explode('.', $rawToken);
         $token_hint = count($access_parts) === 3 ? 'access_token' : 'refresh_token';
         return $token_hint;
     }

@@ -192,10 +192,6 @@ class CustomAuthCodeGrant extends AuthCodeGrant
                 // Extract client ID from JWT
                 $clientId = $this->jwtAuthService->extractClientIdFromJWT($request);
 
-                if (empty($clientId)) {
-                    throw OAuthServerException::invalidClient($request);
-                }
-
                 // Get the client entity from repository
                 $client = $this->clientRepository->getClientEntity($clientId);
 

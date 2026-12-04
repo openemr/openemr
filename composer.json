@@ -80,7 +80,7 @@
         "laminas/laminas-stdlib": "^3.21.0",
         "laminas/laminas-view": "^2.43.0",
         "lcobucci/clock": "^2.3 || ^3.0",
-        "lcobucci/jwt": "^4.3.0",
+        "lcobucci/jwt": "^5.7",
         "league/csv": "^9.28.0",
         "league/flysystem": "^3.33",
         "league/flysystem-local": "^3.31",

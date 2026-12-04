@@ -19,18 +19,19 @@ use GuzzleHttp\Client;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\DroppingStream;
 use GuzzleHttp\Psr7\Utils;
-use Lcobucci\Clock\SystemClock;
-use Lcobucci\JWT\Configuration;
 use Lcobucci\JWT\Encoding\CannotDecodeContent;
+use Lcobucci\JWT\Encoding\JoseEncoder;
 use Lcobucci\JWT\Token;
 use Lcobucci\JWT\Token\InvalidTokenStructure;
-use Lcobucci\JWT\Token\Plain;
+use Lcobucci\JWT\Token\Parser;
 use Lcobucci\JWT\Token\UnsupportedHeaderFound;
+use Lcobucci\JWT\UnencryptedToken;
 use Lcobucci\JWT\Validation\Constraint\IssuedBy;
-use Lcobucci\JWT\Validation\Constraint\LooseValidAt;
+use Lcobucci\JWT\Validation\Constraint\PermissiveValidAt;
 use Lcobucci\JWT\Validation\Constraint\PermittedFor;
 use Lcobucci\JWT\Validation\Constraint\SignedWith;
 use Lcobucci\JWT\Validation\RequiredConstraintsViolated;
+use Lcobucci\JWT\Validation\Validator;
 use League\OAuth2\Server\Exception\OAuthServerException;
 use League\OAuth2\Server\Repositories\ClientRepositoryInterface;
 use OpenEMR\BC\ServiceContainer;
@@ -44,6 +45,7 @@ use OpenEMR\Common\Auth\OpenIDConnect\Repositories\JWTRepository;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Http\SsrfSafeUrlValidator;
 use OpenEMR\Common\Logging\EventAuditLogger;
+use Psr\Clock\ClockInterface;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -56,6 +58,8 @@ class JWTClientAuthenticationService
      * @var LoggerInterface
      */
     private $logger;
+
+    private readonly ClockInterface $clock;
 
     /**
      * The required value for the jwt assertion type
@@ -75,10 +79,11 @@ class JWTClientAuthenticationService
     /**
      * JWTClientAuthenticationService constructor
      *
-     * @param string $authTokenUrl The OAuth2 token endpoint URL to be used as audience
+     * @param non-empty-string $authTokenUrl The OAuth2 token endpoint URL to be used as audience
      * @param ClientRepository $clientRepository Repository for client operations
      * @param JWTRepository $jwtRepository Repository for JWT tracking (replay prevention)
      * @param ClientInterface|null $httpClient HTTP client for fetching JWKS
+     * @param ?ClockInterface $clock Clock for time-based claim checks
      */
     public function __construct(
         private readonly string $authTokenUrl,
@@ -87,9 +92,11 @@ class JWTClientAuthenticationService
         /**
          * The http client that retrieves JWK URIs
          */
-        private ?ClientInterface $httpClient = null
+        private ?ClientInterface $httpClient = null,
+        ?ClockInterface $clock = null,
     ) {
         $this->logger = ServiceContainer::getLogger();
+        $this->clock = $clock ?? ServiceContainer::getClock();
     }
 
 
@@ -97,7 +104,7 @@ class JWTClientAuthenticationService
      * Allows the http client that retrieves jwks to be overridden.  Useful for unit testing
      * @param ClientInterface $client
      */
-    public function setHttpClient(ClientInterface $client)
+    public function setHttpClient(ClientInterface $client): void
     {
         $this->httpClient = $client;
     }
@@ -209,9 +216,11 @@ class JWTClientAuthenticationService
     {
         $params = (array) $request->getParsedBody();
 
-        return !empty($params['client_assertion']) &&
-            !empty($params['client_assertion_type']) &&
-            $params['client_assertion_type'] === self::OAUTH_JWT_CLIENT_ASSERTION_TYPE;
+        $assertion = $params['client_assertion'] ?? null;
+
+        return is_string($assertion)
+            && $assertion !== ''
+            && ($params['client_assertion_type'] ?? null) === self::OAUTH_JWT_CLIENT_ASSERTION_TYPE;
     }
 
     /**
@@ -219,10 +228,10 @@ class JWTClientAuthenticationService
      * Used for initial client lookup
      *
      * @param ServerRequestInterface $request
-     * @return string|null Client ID or null if extraction fails
+     * @return non-empty-string Client ID from the sub claim
      * @throws OAuthServerException
      */
-    public function extractClientIdFromJWT(ServerRequestInterface $request): ?string
+    public function extractClientIdFromJWT(ServerRequestInterface $request): string
     {
         $params = (array) $request->getParsedBody();
         $assertionType = $params['client_assertion_type'] ?? '';
@@ -235,15 +244,14 @@ class JWTClientAuthenticationService
             );
         }
 
-        if (empty($jwt)) {
+        if (!is_string($jwt) || $jwt === '') {
             throw OAuthServerException::invalidRequest('client_assertion', 'Client assertion is required');
         }
 
         try {
-            $configuration = Configuration::forUnsecuredSigner();
-            $token = $configuration->parser()->parse($jwt);
+            $token = (new Parser(new JoseEncoder()))->parse($jwt);
 
-            if (!$token instanceof Plain) {
+            if (!$token instanceof UnencryptedToken) {
                 throw OAuthServerException::invalidClient($request);
             }
 
@@ -252,7 +260,7 @@ class JWTClientAuthenticationService
             // Both 'sub' and 'iss' should contain the client_id per RFC 7523
             $clientId = $claims->get('sub');
 
-            if (empty($clientId)) {
+            if (!is_string($clientId) || $clientId === '') {
                 $this->logger->error('JWT assertion missing required sub claim');
                 throw OAuthServerException::invalidClient($request);
             }
@@ -313,7 +321,8 @@ class JWTClientAuthenticationService
         }
 
         // Check if client has JWKS configured
-        if (empty($client->getJwksUri()) && empty($client->getJwks())) {
+        $storedJwksUri = $client->getJwksUri() ?? '';
+        if ($storedJwksUri === '' && ($client->getJwks() ?? '') === '') {
             $this->logger->error('Client has no JWKS or JWKS URI configured', ['client_id' => $clientId]);
             throw OAuthServerException::invalidClient($request);
         }
@@ -327,7 +336,6 @@ class JWTClientAuthenticationService
         // the resolved addresses so the subsequent fetch can bind to the
         // same IP the check saw, closing the gap between validate() and the
         // connect step.
-        $storedJwksUri = (string) $client->getJwksUri();
         $pinResult = null;
         if ($storedJwksUri !== '') {
             $pinResult = $this->getJwksUriValidator()->validateAndPin($storedJwksUri);
@@ -359,6 +367,12 @@ class JWTClientAuthenticationService
         $params = (array) $request->getParsedBody();
         $jwt = $params['client_assertion'] ?? '';
 
+        // lcobucci/jwt 5 types the assertion and expected issuer as non-empty strings.
+        // Check them before fetching the client's JWKS.
+        if (!is_string($jwt) || $jwt === '' || !is_string($clientId) || $clientId === '') {
+            throw OAuthServerException::invalidClient($request);
+        }
+
         try {
             // Get the JSON Web Key Set for signature validation. When the
             // validator returned resolved addresses (hostname URL, not an IP
@@ -375,13 +389,10 @@ class JWTClientAuthenticationService
             );
 
             // Configure JWT validation per RFC 7523 Section 3
-            $configuration = Configuration::forUnsecuredSigner();
-
-            // Set up validation constraints
-            $configuration->setValidationConstraints(
-            // 1. Clock validation with 1 minute drift tolerance
-                new LooseValidAt(
-                    new SystemClock(new \DateTimeZone(\date_default_timezone_get())),
+            $constraints = [
+                // 1. Clock validation with 1 minute drift tolerance; exp is required
+                new PermissiveValidAt(
+                    $this->clock,
                     new DateInterval('PT' . self::MAX_CLOCK_DRIFT_MINUTES . 'M')
                 ),
                 // 2. Signature validation using RS384
@@ -391,11 +402,14 @@ class JWTClientAuthenticationService
                 // 4. Audience must be the token endpoint
                 new PermittedFor($this->authTokenUrl),
                 // 5. JTI uniqueness check for replay prevention
-                new UniqueID($this->jwtRepository)
-            );
+                new UniqueID($this->jwtRepository),
+            ];
 
             // Parse the JWT
-            $token = $configuration->parser()->parse($jwt);
+            $token = (new Parser(new JoseEncoder()))->parse($jwt);
+            if (!$token instanceof UnencryptedToken) {
+                throw OAuthServerException::invalidClient($request);
+            }
 
             $this->logger->debug(
                 'Parsed JWT token',
@@ -410,11 +424,9 @@ class JWTClientAuthenticationService
             $this->performAdditionalValidations($token, $clientId);
 
             // Validate all constraints
-            $constraints = $configuration->validationConstraints();
-
             try {
                 // Note: @ suppresses phpseclib RSA validation notice that gets printed to screen
-                @$configuration->validator()->assert($token, ...$constraints);
+                @(new Validator())->assert($token, ...$constraints);
             } catch (RequiredConstraintsViolated $exception) {
                 $this->logger->error(
                     'JWT failed validation constraints',
@@ -463,11 +475,11 @@ class JWTClientAuthenticationService
     /**
      * Perform additional SMART-specific validations
      *
-     * @param Token $token
+     * @param UnencryptedToken $token
      * @param string $clientId
      * @throws OAuthServerException
      */
-    private function performAdditionalValidations(Token $token, string $clientId): void
+    private function performAdditionalValidations(UnencryptedToken $token, string $clientId): void
     {
         $claims = $token->claims();
 
@@ -491,10 +503,11 @@ class JWTClientAuthenticationService
             throw OAuthServerException::invalidRequest('client_assertion', 'Invalid issuer claim');
         }
 
-        // Check expiration is not too far in future (24 hours max per SMART spec)
+        // Check expiration is not too far in future (24 hours max per SMART spec).
+        // This runs before the Validator, so PermissiveValidAt has not yet rejected a missing exp.
         $exp = $claims->get('exp');
         if ($exp instanceof \DateTimeInterface) {
-            $maxExp = (new \DateTimeImmutable())->add(
+            $maxExp = $this->clock->now()->add(
                 new DateInterval('PT' . self::MAX_JWT_EXPIRATION_HOURS . 'H')
             );
             if ($exp > $maxExp) {
@@ -512,7 +525,7 @@ class JWTClientAuthenticationService
         // Check 'iat' (issued at) is not too old (5 minutes)
         $iat = $claims->get('iat');
         if ($iat instanceof \DateTimeInterface) {
-            $minIat = (new \DateTimeImmutable())->sub(new DateInterval('PT5M'));
+            $minIat = $this->clock->now()->sub(new DateInterval('PT5M'));
             if ($iat < $minIat) {
                 $this->logger->error(
                     'JWT issued too far in the past',
@@ -535,27 +548,22 @@ class JWTClientAuthenticationService
     /**
      * Save JWT information for replay prevention
      *
-     * @param Token $token
+     * @param UnencryptedToken $token
      * @param string $clientId
      * @throws OAuthServerException
      */
-    private function saveJwtHistory(Token $token, string $clientId): void
+    private function saveJwtHistory(UnencryptedToken $token, string $clientId): void
     {
+        $expClaim = $token->claims()->get('exp');
+        // PermissiveValidAt has already rejected any assertion without exp.
+        if (!$expClaim instanceof \DateTimeInterface) {
+            throw new \LogicException('Validated client assertion has no exp claim');
+        }
+        $exp = $expClaim->getTimestamp();
+        $jti = $token->claims()->get('jti');
+
         try {
-            $exp = $token->claims()->get('exp');
-            if ($exp instanceof \DateTimeInterface) {
-                $exp = $exp->getTimestamp();
-            }
-
-            $jti = $token->claims()->get('jti');
-
             $this->jwtRepository->saveJwtHistory($jti, $clientId, $exp);
-
-            $this->logger->debug(
-                'Saved JWT history for replay prevention',
-                ['client_id' => $clientId, 'jti' => $jti, 'exp' => $exp]
-            );
-
         } catch (SqlQueryException $exception) {
             $this->logger->error(
                 'Failed to save JWT history',
@@ -563,6 +571,11 @@ class JWTClientAuthenticationService
             );
             throw OAuthServerException::serverError('Server error occurred while processing JWT');
         }
+
+        $this->logger->debug(
+            'Saved JWT history for replay prevention',
+            ['client_id' => $clientId, 'jti' => $jti, 'exp' => $exp]
+        );
     }
 
     /**
