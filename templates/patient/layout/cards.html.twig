@@ -1,0 +1,17 @@
+{#
+  The cards a page layout puts in one region of a patient page, in order.
+
+  cards: list of CardView (template, vars).
+  fullWidth: true for a full-width row; each card gets a full-width column.
+
+  @package   OpenEMR
+  @link      https://www.open-emr.org
+  @author    David Eschelbacher <psoas@tampabay.rr.com>
+  @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+  @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+#}
+{%- for card in cards -%}
+    {%- if fullWidth|default(false) %}<div class="col-12 m-0 p-0 px-2">{% endif -%}
+    {%- include card.template with card.vars only -%}
+    {%- if fullWidth|default(false) %}</div>{% endif -%}
+{%- endfor -%}

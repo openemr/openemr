@@ -20,6 +20,16 @@ use Symfony\Contracts\EventDispatcher\Event;
 class SectionEvent extends Event
 {
     /**
+     * The Dashboard's wide column, where Demographics, Billing and Insurance are.
+     */
+    public const PRIMARY = 'primary';
+
+    /**
+     * The Dashboard's narrow column.
+     */
+    public const SECONDARY = 'secondary';
+
+    /**
      * The checkViewAuth event occurs when a user attempts to view a
      * patient record from the demographics screen
      */

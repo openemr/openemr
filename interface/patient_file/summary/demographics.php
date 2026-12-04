@@ -40,6 +40,7 @@ require_once($srcdir . "/clinical_rules.php");
 require_once($srcdir . "/group.inc.php");
 require_once(__DIR__ . "/../../../library/appointments.inc.php");
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\FormRegistry;
@@ -51,20 +52,23 @@ use OpenEMR\Common\Twig\TwigContainer;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Patient\Summary\Card\RenderEvent as CardRenderEvent;
-use OpenEMR\Events\Patient\Summary\Card\SectionEvent;
 use OpenEMR\Events\PatientDemographics\RenderEvent;
 use OpenEMR\Events\PatientDemographics\ViewEvent;
 use OpenEMR\FHIR\SMART\SmartLaunchController;
 use OpenEMR\Menu\PatientMenuRole;
 use OpenEMR\OeUI\OemrUI;
-use OpenEMR\Patient\Cards\BillingViewCard;
 use OpenEMR\Patient\Cards\CareExperiencePreferenceViewCard;
 use OpenEMR\Patient\Cards\CarePlanViewCard;
 use OpenEMR\Patient\Cards\CareTeamViewCard;
-use OpenEMR\Patient\Cards\DemographicsViewCard;
-use OpenEMR\Patient\Cards\InsuranceViewCard;
-use OpenEMR\Patient\Cards\PortalCard;
+use OpenEMR\Patient\Cards\HiddenCards;
+use OpenEMR\Patient\Cards\Registry\CardView;
+use OpenEMR\Patient\Cards\Registry\CoreCards;
+use OpenEMR\Patient\Cards\Registry\DemographicsRecords;
+use OpenEMR\Patient\Cards\Registry\PatientCardContext;
 use OpenEMR\Patient\Cards\TreatmentPreferenceViewCard;
+use OpenEMR\Patient\Layout\LayoutCards;
+use OpenEMR\Patient\Layout\LayoutRegion;
+use OpenEMR\Patient\Layout\PageLayoutRepository;
 use OpenEMR\Reminder\BirthdayReminder;
 use OpenEMR\Services\AllergyIntoleranceService;
 use OpenEMR\Services\Forms\CarePlanFormService;
@@ -106,7 +110,7 @@ if ($request->query->has('set_pid')) {
 // want smart support in their system.
 $smartLaunchController = new SMARTLaunchController(OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher());
 $smartLaunchController->registerContextEvents();
-$hiddenCards = getHiddenDashboardCards();
+$hiddenCards = HiddenCards::forSite();
 
 $ed = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
 
@@ -146,17 +150,6 @@ $insurance_array = OEGlobalsBag::getInstance()->getBoolean('insurance_only_one')
 // The care plan card takes an int pid, and $pid arrives from the request as mixed.
 $carePlanCardPid = is_numeric($pid) ? (int) $pid : 0;
 
-function getHiddenDashboardCards(): array
-{
-    $hiddenList = [];
-    $ret = sqlStatement("SELECT gl_value FROM `globals` WHERE `gl_name` = 'hide_dashboard_cards'");
-    while ($row = sqlFetchArray($ret)) {
-        $hiddenList[] = $row['gl_value'];
-    }
-
-    return $hiddenList;
-}
-
 function print_as_money($money): string
 {
     preg_match("/(\d*)\.?(\d*)/", (string) $money, $moneymatches);
@@ -171,123 +164,6 @@ function print_as_money($money): string
     } else {
         return "$ " . strrev($tmp);
     }
-}
-
-// get an array from Photos category
-function pic_array($pid, $picture_directory): array
-{
-    $pics = [];
-    $sql_query = "select documents.id from documents join categories_to_documents " .
-        "on documents.id = categories_to_documents.document_id " .
-        "join categories on categories.id = categories_to_documents.category_id " .
-        "where categories.name like ? and documents.foreign_id = ? and documents.deleted = 0";
-    if ($query = sqlStatement($sql_query, [$picture_directory, $pid])) {
-        while ($results = sqlFetchArray($query)) {
-            array_push($pics, $results['id']);
-        }
-    }
-
-    return ($pics);
-}
-
-// Get the document ID's in a specific catg.
-// this is only used in one place, here for id photos
-function get_document_by_catg($pid, $doc_catg, $limit = 1)
-{
-    $results = null;
-
-    if ($pid and $doc_catg) {
-        $query = sqlStatement("SELECT d.id, d.date, d.url
-            FROM documents AS d, categories_to_documents AS cd, categories AS c
-            WHERE d.foreign_id = ?
-            AND cd.document_id = d.id
-            AND c.id = cd.category_id
-            AND c.name LIKE ?
-            ORDER BY d.date DESC LIMIT ?", [$pid, $doc_catg, $limit]);
-        while ($result = sqlFetchArray($query)) {
-            $results[] = $result['id'];
-        }
-    }
-    return ($results ?? false);
-}
-
-function isPortalEnabled(): bool
-{
-    if (
-        !OEGlobalsBag::getInstance()->getBoolean('portal_onsite_two_enable')
-    ) {
-        return false;
-    }
-
-    return true;
-}
-
-function isPortalSiteAddressValid(): bool
-{
-    if (
-        // maybe can use filter_var() someday but the default value in GLOBALS
-        // fails with FILTER_VALIDATE_URL
-        !OEGlobalsBag::getInstance()->has('portal_onsite_two_address')
-    ) {
-        return false;
-    }
-
-    return true;
-}
-
-function isPortalAllowed($pid): bool
-{
-    $return = false;
-
-    $portalStatus = sqlQuery("SELECT allow_patient_portal FROM patient_data WHERE pid = ?", [$pid]);
-    if ($portalStatus['allow_patient_portal'] == 'YES') {
-        $return = true;
-    }
-    return $return;
-}
-
-function isApiAllowed($pid): bool
-{
-    $return = false;
-
-    $apiStatus = sqlQuery("SELECT prevent_portal_apps FROM patient_data WHERE pid = ?", [$pid]);
-    if (strtoupper($apiStatus['prevent_portal_apps'] ?? '') != 'YES') {
-        $return = true;
-    }
-    return $return;
-}
-
-function areCredentialsCreated($pid): bool
-{
-    $return = false;
-    $credentialsCreated = sqlQuery("SELECT date_created FROM `patient_access_onsite` WHERE `pid`=?", [$pid]);
-    if ($credentialsCreated['date_created'] ?? null) {
-        $return = true;
-    }
-
-    return $return;
-}
-
-function isContactEmail($pid): bool
-{
-    $return = false;
-
-    $email = sqlQuery("SELECT email, email_direct FROM patient_data WHERE pid = ?", [$pid]);
-    if (!empty($email['email']) || !empty($email['email_direct'])) {
-        $return = true;
-    }
-    return $return;
-}
-
-function isEnforceSigninEmailPortal(): bool
-{
-    if (
-        OEGlobalsBag::getInstance()->getBoolean('enforce_signin_email')
-    ) {
-        return true;
-    }
-
-    return false;
 }
 
 function deceasedDays($days_deceased): string
@@ -317,39 +193,6 @@ function deceasedDays($days_deceased): string
 
 $deceased = is_patient_deceased($pid);
 
-
-// Display image in 'widget style'
-function image_widget($doc_id, $doc_catg): void
-{
-    global $pid, $web_root;
-    $docobj = new Document($doc_id);
-    $image_file = $docobj->get_url_file();
-    $image_file_name = $docobj->get_name();
-    $image_width = OEGlobalsBag::getInstance()->getBoolean('generate_doc_thumb') ? '' : 'width=100';
-    $extension = substr((string) $image_file_name, strrpos((string) $image_file_name, "."));
-    $viewable_types = ['.png', '.jpg', '.jpeg', '.png', '.bmp', '.PNG', '.JPG', '.JPEG', '.PNG', '.BMP'];
-    if (in_array($extension, $viewable_types)) { // extension matches list
-        $to_url = "<td> <a href = '$web_root" .
-            "/controller.php?document&retrieve&patient_id=" . attr_url($pid) . "&document_id=" . attr_url($doc_id) . "&as_file=false&original_file=true&disable_exit=false&show_original=true'" .
-            " onclick='top.restoreSession();' class='image_modal'>" .
-            " <img src = '$web_root" .
-            "/controller.php?document&retrieve&patient_id=" . attr_url($pid) . "&document_id=" . attr_url($doc_id) . "&as_file=false'" .
-            " $image_width alt='" . attr($doc_catg) . ":" . attr($image_file_name) . "'>  </a> </td> <td class='align-middle'>" .
-            text($doc_catg) . '<br />&nbsp;' . text($image_file_name) . "</td>";
-    } else {
-        $to_url = "<td> <a href='" . $web_root . "/controller.php?document&retrieve" .
-            "&patient_id=" . attr_url($pid) . "&document_id=" . attr_url($doc_id) . "'" .
-            " onclick='top.restoreSession()' class='btn btn-primary btn-sm'>" .
-            "<span>" .
-            xlt("View") . "</a> &nbsp;" .
-            text("$doc_catg - $image_file_name") .
-            "</span> </td>";
-    }
-
-    echo "<table><tr>";
-    echo $to_url;
-    echo "</tr></table>";
-}
 
 // Determine if the Vitals form is in use for this site.
 $vitals_is_registered = (new FormRegistry())->isEnabled('vitals');
@@ -1089,11 +932,18 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
         // Collect the patient menu then build it
         $menuPatient = new PatientMenuRole();
         $menuPatient->displayHorizNavBarMenu($oemr_ui->tabRowControls(), 'dashboard', $oemr_ui->screenReaderHeading());
-        // Get the document ID of the patient ID card if access to it is wanted here.
-        $idcard_doc_id = false;
-        if (OEGlobalsBag::getInstance()->getString('patient_id_category_name')) {
-            $idcard_doc_id = get_document_by_catg($pid, OEGlobalsBag::getInstance()->getString('patient_id_category_name'), 3);
-        }
+        // The cards the site's page layout places on the Dashboard. Cards not in the registry
+        // yet stay in their places below ("@fixed" in the layout).
+        $layoutCards = new LayoutCards(
+            CoreCards::registry(
+                new DemographicsRecords($result, $result2, is_array($result3) ? $result3 : false, is_string($insco_name) ? $insco_name : ''),
+                $request,
+                CsrfUtils::collectCsrfToken(session: $session)
+            ),
+            new PatientCardContext($carePlanCardPid, $ed, OEGlobalsBag::getInstance(), AclMain::aclCheckCore(...), $hiddenCards, CardView::initiallyCollapsed(...)),
+            ServiceContainer::getLogger()
+        );
+        $dashboardLayout = PageLayoutRepository::forSite(OEGlobalsBag::getInstance())->active(OEGlobalsBag::getInstance())->dashboard;
         ?>
         <div class="main mb-1">
             <!-- start main content div -->
@@ -1364,6 +1214,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                     );
                     echo "</div>";
                 }
+                echo $t->render('patient/layout/cards.html.twig', ['cards' => $layoutCards->views($dashboardLayout, LayoutRegion::Top), 'fullWidth' => true]);
                 ?>
                 <div class="col-md-8 px-2">
                     <?php
@@ -1373,143 +1224,12 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         ]);
                     endif;
 
-                    $sectionRenderEvents = $ed->dispatch(new SectionEvent('primary'), SectionEvent::EVENT_HANDLE);
-                    $sectionRenderEvents->addCard(new DemographicsViewCard($result, $result2, ['dispatcher' => $ed]));
-
-                    if (!OEGlobalsBag::getInstance()->getBoolean('hide_billing_widget')) {
-                        $sectionRenderEvents->addCard(new BillingViewCard($pid, $insco_name, $result['billing_note'], $result3, ['dispatcher' => $ed]));
-                    }
-
-                    if (!in_array('card_insurance', $hiddenCards)) {
-                        $sectionRenderEvents->addCard(new InsuranceViewCard($pid, $request, ['dispatcher' => $ed]));
-                    }
-
-                    // Get the cards to render
-                    $sectionCards = $sectionRenderEvents->getCards();
+                    [$mainCards, $mainCardsAfterFixed] = $layoutCards->aroundFixed($dashboardLayout, LayoutRegion::Main);
 
                     // if anyone wants to render anything before the patient demographic list
                     OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch(new RenderEvent($pid), RenderEvent::EVENT_SECTION_LIST_RENDER_BEFORE);
 
-                    foreach ($sectionCards as $card) {
-                        $_auth = $card->getAcl();
-                        if (!empty($_auth) && !AclMain::aclCheckCore($_auth[0], $_auth[1])) {
-                            continue;
-                        }
-
-                        $btnLabel = false;
-                        if ($card->canAdd()) {
-                            $btnLabel = 'Add';
-                        } elseif ($card->canEdit()) {
-                            $btnLabel = 'Edit';
-                        }
-                        $viewArgs = [
-                            'title' => $card->getTitle(),
-                            'id' => $card->getIdentifier(),
-                            'initiallyCollapsed' => $card->isInitiallyCollapsed(),
-                            'card_bg_color' => $card->getBackgroundColorClass(),
-                            'card_text_color' => $card->getTextColorClass(),
-                            'forceAlwaysOpen' => !$card->canCollapse(),
-                            'btnLabel' => $btnLabel,
-                            'btnLink' => 'test',
-                        ];
-
-                        echo $t->render($card->getTemplateFile(), array_merge($viewArgs, $card->getTemplateVariables()));
-                    }
-                    // Alternative approach: Add it directly in the secondary column section
-                    // Around line 1200 in demographics.php, in the secondary column section:
-
-                    if (AclMain::aclCheckCore('patients', 'notes')) :
-                        $dispatchResult = $ed->dispatch(new CardRenderEvent('note'), CardRenderEvent::EVENT_HANDLE);
-                        // Notes expand collapse widget
-                        $id = "pnotes_ps_expand";
-                        $viewArgs = [
-                            'title' => xl("Messages"),
-                            'id' => $id,
-                            'btnLabel' => "Edit",
-                            'btnLink' => "pnotes_full.php?form_active=1",
-                            'initiallyCollapsed' => getUserSetting($id) == 0,
-                            'linkMethod' => "html",
-                            'bodyClass' => "notab",
-                            'auth' => AclMain::aclCheckCore('patients', 'notes', '', 'write'),
-                            'prependedInjection' => $dispatchResult->getPrependedInjection(),
-                            'appendedInjection' => $dispatchResult->getAppendedInjection(),
-                        ];
-                        echo $twig->getTwig()->render('patient/card/loader.html.twig', $viewArgs);
-                    endif; // end if notes authorized
-
-                    if (AclMain::aclCheckCore('patients', 'reminder') && OEGlobalsBag::getInstance()->getBoolean('enable_cdr') && OEGlobalsBag::getInstance()->getBoolean('enable_cdr_prw')) :
-                        // patient reminders collapse widget
-                        $dispatchResult = $ed->dispatch(new CardRenderEvent('reminder'), CardRenderEvent::EVENT_HANDLE);
-                        $id = "patient_reminders_ps_expand";
-                        $viewArgs = [
-                            'title' => xl('Patient Reminders'),
-                            'id' => $id,
-                            'initiallyCollapsed' => getUserSetting($id) == 0,
-                            'btnLabel' => 'Edit',
-                            'btnLink' => '../reminder/patient_reminders.php?mode=simple&patient_id=' . attr_url($pid),
-                            'linkMethod' => 'html',
-                            'bodyClass' => 'notab collapse show',
-                            'auth' => AclMain::aclCheckCore('patients', 'reminder', '', 'write'),
-                            'prependedInjection' => $dispatchResult->getPrependedInjection(),
-                            'appendedInjection' => $dispatchResult->getAppendedInjection(),
-                        ];
-                        if (!in_array('card_patientreminders', $hiddenCards)) {
-                            echo $twig->getTwig()->render('patient/card/loader.html.twig', $viewArgs);
-                        }
-                    endif; //end if prw is activated
-
-                    if (AclMain::aclCheckCore('patients', 'disclosure')) :
-                        $authWriteDisclosure = AclMain::aclCheckCore('patients', 'disclosure', '', 'write');
-                        $authAddonlyDisclosure = AclMain::aclCheckCore('patients', 'disclosure', '', 'addonly');
-                        $dispatchResult = $ed->dispatch(new CardRenderEvent('disclosure'), CardRenderEvent::EVENT_HANDLE);
-                        // disclosures expand collapse widget
-                        $id = "disclosures_ps_expand";
-                        $viewArgs = [
-                            'title' => xl('Disclosures'),
-                            'id' => $id,
-                            'initiallyCollapsed' => getUserSetting($id) == 0,
-                            'btnLabel' => 'Edit',
-                            'btnLink' => 'disclosure_full.php',
-                            'linkMethod' => 'html',
-                            'bodyClass' => 'notab collapse show',
-                            'auth' => ($authWriteDisclosure || $authAddonlyDisclosure),
-                            'prependedInjection' => $dispatchResult->getPrependedInjection(),
-                            'appendedInjection' => $dispatchResult->getAppendedInjection(),
-                        ];
-                        if (!in_array('card_disclosure', $hiddenCards)) {
-                            echo $twig->getTwig()->render('patient/card/loader.html.twig', $viewArgs);
-                        }
-                    endif; // end if disclosures authorized
-
-                    if (OEGlobalsBag::getInstance()->getBoolean('amendments') && AclMain::aclCheckCore('patients', 'amendment')) :
-                        $dispatchResult = $ed->dispatch(new CardRenderEvent('amendment'), CardRenderEvent::EVENT_HANDLE);
-                        // Amendments widget
-                        $sql = "SELECT * FROM amendments WHERE pid = ? ORDER BY amendment_date DESC";
-                        $result = sqlStatement($sql, [$pid]);
-                        $amendments = [];
-                        while ($row = sqlFetchArray($result)) {
-                            $amendments[] = $row;
-                        }
-
-                        $id = "amendments_ps_expand";
-                        $viewArgs = [
-                            'title' => xl('Amendments'),
-                            'id' => $id,
-                            'initiallyCollapsed' => getUserSetting($id) == 0,
-                            'btnLabel' => 'Edit',
-                            'btnLink' => OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_file/summary/list_amendments.php?id=" . attr_url($pid),
-                            'btnCLass' => '',
-                            'linkMethod' => 'html',
-                            'bodyClass' => 'notab collapse show',
-                            'auth' => AclMain::aclCheckCore('patients', 'amendment', '', ['write', 'addonly']),
-                            'amendments' => $amendments,
-                            'prependedInjection' => $dispatchResult->getPrependedInjection(),
-                            'appendedInjection' => $dispatchResult->getAppendedInjection(),
-                        ];
-                        if (!in_array('card_amendments', $hiddenCards)) {
-                            echo $twig->getTwig()->render('patient/card/amendments.html.twig', $viewArgs);
-                        }
-                    endif; // end amendments authorized
+                    echo $t->render('patient/layout/cards.html.twig', ['cards' => $mainCards]);
 
                     if (AclMain::aclCheckCore('patients', 'lab')) :
                         $dispatchResult = $ed->dispatch(new CardRenderEvent('lab'), CardRenderEvent::EVENT_HANDLE);
@@ -1611,95 +1331,16 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         ];
                         echo $twig->getTwig()->render('patient/card/loader.html.twig', $viewArgs);
                     endwhile; // end while
+
+                    echo $t->render('patient/layout/cards.html.twig', ['cards' => $mainCardsAfterFixed]);
                     ?>
                 </div> <!-- end left column div -->
                 <div class="col-md-4 px-2">
                     <!-- start right column div -->
                     <?php
-                    $_extAccess = [
-                        OEGlobalsBag::getInstance()->getBoolean('portal_onsite_two_enable'),
-                        OEGlobalsBag::getInstance()->get('rest_fhir_api'),
-                        OEGlobalsBag::getInstance()->get('rest_api'),
-                        OEGlobalsBag::getInstance()->get('rest_portal_api'),
-                    ];
-                    foreach ($_extAccess as $_) {
-                        if ($_) {
-                            $portalCard = new PortalCard($GLOBALS);
-                            break;
-                        }
-                    }
-
-                    $sectionRenderEvents = $ed->dispatch(new SectionEvent('secondary'), SectionEvent::EVENT_HANDLE);
-                    $sectionCards = $sectionRenderEvents->getCards();
-
+                    [$sideCards, $sideCardsAfterFixed] = $layoutCards->aroundFixed($dashboardLayout, LayoutRegion::Side);
                     $t = $twig->getTwig();
-
-                    foreach ($sectionCards as $card) {
-                        $_auth = $card->getAcl();
-                        $auth = AclMain::aclCheckCore($_auth[0], $_auth[1]);
-                        if (!$auth) {
-                            continue;
-                        }
-
-                        $btnLabel = false;
-                        if ($card->canAdd()) {
-                            $btnLabel = 'Add';
-                        } elseif ($card->canEdit()) {
-                            $btnLabel = 'Edit';
-                        }
-
-                        $viewArgs = [
-                            'card' => $card,
-                            'title' => $card->getTitle(),
-                            'id' => $card->getIdentifier() . "_expand",
-                            'auth' => $auth,
-                            'linkMethod' => 'html',
-                            'initiallyCollapsed' => $card->isInitiallyCollapsed(),
-                            'card_bg_color' => $card->getBackgroundColorClass(),
-                            'card_text_color' => $card->getTextColorClass(),
-                            'forceAlwaysOpen' => !$card->canCollapse(),
-                            'btnLabel' => $btnLabel,
-                            // Fallback only: a section card that needs a button
-                            // target supplies its own btnLink via
-                            // getTemplateVariables(), which wins the merge
-                            // below. It must stay a safe href — `javascript:`
-                            // URLs are rejected by |safe_href.
-                            'btnLink' => '#',
-                        ];
-
-                        echo $t->render($card->getTemplateFile(), array_merge($viewArgs, $card->getTemplateVariables()));
-                    }
-
-                    if (OEGlobalsBag::getInstance()->getBoolean('erx_enable')) :
-                        $dispatchResult = $ed->dispatch(new CardRenderEvent('demographics'), CardRenderEvent::EVENT_HANDLE);
-                        echo $twig->getTwig()->render('patient/partials/erx.html.twig', [
-                            'prependedInjection' => $dispatchResult->getPrependedInjection(),
-                            'appendedInjection' => $dispatchResult->getAppendedInjection(),
-                        ]);
-                    endif;
-
-                    // If there is an ID Card or any Photos show the widget
-                    $photos = pic_array($pid, OEGlobalsBag::getInstance()->getString('patient_photo_category_name'));
-                    if ($photos or $idcard_doc_id) {
-                        $id = "photos_ps_expand";
-                        $dispatchResult = $ed->dispatch(new CardRenderEvent('patient_photo'), CardRenderEvent::EVENT_HANDLE);
-                        $viewArgs = [
-                            'title' => xl("ID Card / Photos"),
-                            'id' => $id,
-                            'initiallyCollapsed' => getUserSetting($id) == 0,
-                            'btnLabel' => 'Edit',
-                            'linkMethod' => "javascript",
-                            'bodyClass' => 'collapse show',
-                            'auth' => false,
-                            'patientIDCategoryID' => OEGlobalsBag::getInstance()->getString('patient_id_category_name'),
-                            'patientPhotoCategoryName' => OEGlobalsBag::getInstance()->getString('patient_photo_category_name'),
-                            'photos' => $photos,
-                            'idCardDocID' => $idcard_doc_id,
-                            'prependedInjection' => $dispatchResult->getPrependedInjection(),
-                            'appendedInjection' => $dispatchResult->getAppendedInjection(),
-                        ];
-                        echo $twig->getTwig()->render('patient/card/photo.html.twig', $viewArgs);
-                    }
+                    echo $t->render('patient/layout/cards.html.twig', ['cards' => $sideCards]);
 
                     // Advance Directives
                     if (OEGlobalsBag::getInstance()->getBoolean('advance_directives_warning')) {
@@ -2082,17 +1723,16 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         ]);
                     }  // end track_anything
 
-                    if ($thisauth) :
-                        echo $twig->getTwig()->render('patient/partials/delete.html.twig', [
-                            'isAdmin' => AclMain::aclCheckCore('admin', 'super'),
-                            'allowPatientDelete' => OEGlobalsBag::getInstance()->getBoolean('allow_pat_delete'),
-                            'csrf' => CsrfUtils::collectCsrfToken(session: $session),
-                            'pid' => $pid
-                        ]);
-                    endif;
+                    echo $t->render('patient/layout/cards.html.twig', ['cards' => $sideCardsAfterFixed]);
                     ?>
                 </div> <!-- end right column div -->
             </div> <!-- end div.main > row:first  -->
+<?php
+$bottomCards = $layoutCards->views($dashboardLayout, LayoutRegion::Bottom);
+if ($bottomCards !== []) {
+    echo '<div class="row">' . $t->render('patient/layout/cards.html.twig', ['cards' => $bottomCards, 'fullWidth' => true]) . '</div>';
+}
+?>
         </div> <!-- end main content div -->
     </div><!-- end container div -->
     <?php $oemr_ui->oeBelowContainerDiv(); ?>

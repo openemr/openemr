@@ -195,14 +195,6 @@ class TwigExtension extends AbstractExtension implements GlobalsInterface
             ),
 
             new TwigFunction(
-                'imageWidget',
-                function ($id, $category) {
-                    ob_start();
-                    image_widget($id, $category);
-                    return ob_get_clean();
-                }
-            ),
-            new TwigFunction(
                 'fireEvent',
                 function ($eventName, $eventData = []) {
                     if (empty($this->kernel)) {
