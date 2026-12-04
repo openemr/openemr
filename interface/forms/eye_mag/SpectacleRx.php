@@ -39,6 +39,8 @@ use Symfony\Component\HttpFoundation\Response;
 $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
 require_once($srcdir . "/options.inc.php");
 require_once($srcdir . "/report.inc.php");
+require_once($srcdir . "/patient.inc.php");
+require_once($srcdir . "/forms.inc.php");
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $authUserId = EyeFormData::integer($session->get('authUserID') ?? 0);
@@ -75,10 +77,22 @@ $dispensePrismText = static function ($combined, $horizontalPower, $horizontalBa
     return implode(' ', $parts);
 };
 
-// pid comes from the session (patient context), not the request. The prior
-// fallback chain (request pid -> request id -> session) is collapsed here into
-// a single session-driven read so every query below scopes to the opened patient.
+// pid comes from the session (patient context), not the request. For
+// save_pdf/print_view POST/GET flows the session patient context may not be
+// refreshed yet, so allow the explicit request pid for those read-only
+// print/save paths. Mutations (mode=update, dispensed, RXTYPE) still require
+// the session pid.
+$isPdfOrPrintRequest = (
+    (string) (CurrentRequest::get()->request->get('save_pdf', CurrentRequest::get()->query->get('save_pdf')) ?? '') === '1'
+    || (string) (CurrentRequest::get()->request->get('print_view', CurrentRequest::get()->query->get('print_view')) ?? '') === '1'
+);
 $pid = PatientSessionUtil::getPid();
+if ($pid <= 0 && $isPdfOrPrintRequest) {
+    // Read-only print/save path: fall back to the explicit request pid so the
+    // PDF can be generated and the print view rendered even when the session
+    // patient context hasn't been refreshed.
+    $pid = EyeFormData::integer(CurrentRequest::get()->request->get('pid', CurrentRequest::get()->query->get('pid')) ?? 0);
+}
 if ($pid <= 0) {
     (new RequestTerminator())->error(Response::HTTP_BAD_REQUEST, xlt('Missing PID.'));
 }
@@ -255,6 +269,13 @@ if ($BPDD === '' && is_numeric($data['ODMPDD'] ?? null) && is_numeric($data['OSM
 
     $query      = "SELECT * FROM patient_data where pid=?";
     $pat_data   = QueryUtils::querySingleRow($query, [$data['pid'] ?? null]);
+
+    // For save_pdf requests, populate patient data from the request if the
+    // session/form data wasn't loaded (no form data query ran).
+    if (empty($pat_data)) {
+        $pat_data = QueryUtils::querySingleRow("SELECT * FROM patient_data where pid=?", [$pid]) ?: [];
+    }
+    $encounter = EyeFormData::integer(CurrentRequest::get()->request->get('encounter', CurrentRequest::get()->query->get('encounter')) ?? $encounter ?? 0);
 
     $practice_data = $facilityService->getPrimaryBusinessEntity();
 
@@ -735,12 +756,14 @@ if ($refType !== null) {
         }
     }
 
-    //Since we selected the Print Icon, we must be dispensing this - add to dispensed table now
-    $table_name      = "form_eye_mag_dispense";
-    $dispense_fields = QueryUtils::listTableFields($table_name);
-    $fields          = [];
+    //Since we selected the Print Icon, we must be dispensing this - add to dispensed table now.
+    // Skip for save_pdf: that only renders/saves the PDF and doesn't dispense.
+    if (!$isPdfRequest) {
+        $table_name      = "form_eye_mag_dispense";
+        $dispense_fields = QueryUtils::listTableFields($table_name);
+        $fields          = [];
 
-    if (count($dispense_fields) > 0) {
+        if (count($dispense_fields) > 0) {
         //exclude critical columns/fields, define below as needed
         $reserved = ['id', 'pid', 'user', 'groupname', 'authorized', 'activity', 'RXTYPE', 'REFDATE', 'date'];
         foreach ($dispense_fields as $dispense_field) {
@@ -755,6 +778,7 @@ if ($refType !== null) {
         $fields['RXTYPE'] = $RXTYPE;
         $fields['REFDATE'] = $data['date'];
         $insert_this_id = formSubmit($table_name, $fields, $form_id, $session->get('userauthorized'));
+        }
     }
 }
 
@@ -797,22 +821,31 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
         .rx-options-block span {
             text-align: left !important;
         }
+        /* Print-only rows are hidden on the interactive screen; shown on print/PDF. */
+        .rx-print-only { display: none; }
+        /* Screen-only controls stay visible on screen, hidden on print/PDF. */
+        .rx-screen-only { display: table-row; }
         @media print {
             html, body { background: #fff !important; color: #000 !important; font-size: 11px !important; }
             .rx-form-wrap, .rx-form-wrap > table { text-align: center !important; width: auto !important; margin: 0 auto !important; }
+            .rx-print-only { display: table-row !important; }
+            .rx-print-only td { text-align: center !important; }
+            .rx-screen-only { display: none !important; }
+            .no-print, .btn-print, .btn { display: none !important; }
             .borderShadow, .bordershadow, .rx-prescription-panel {
                 box-shadow: 0 1px 3px rgba(0, 0, 0, 0.10) !important;
                 border: 1px solid #555 !important;
                 background: #fff !important;
-                width: auto !important;
-                max-width: 95% !important;
+                width: 90% !important;
+                max-width: 7.5in !important;
                 margin: 0 auto !important;
                 display: table !important;
             }
-            input[type="text"], textarea {
-                border: none !important;
-                border-bottom: 1px dotted #333 !important;
-                background: #fff !important;
+            #SpectacleRx hr, #CTLRx hr { display: none !important; }
+            input[type="text"], textarea, select {
+                border: 0 !important;
+                box-shadow: none !important;
+                background: transparent !important;
                 color: #000 !important;
                 font-size: 11px !important;
             }
@@ -1550,6 +1583,13 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
             var restoreRxPrintTitle = function () {
                 document.title = originalTitle;
                 try { if (topTitle !== null) top.document.title = topTitle; } catch (e) {}
+                // Dispense modal work is done once printed; close back to the Eye Form.
+                setTimeout(function () {
+                    try {
+                        if (window.opener && !window.opener.closed) { window.close(); return; }
+                    } catch (e) {}
+                    try { if (typeof dlgclose === 'function') { dlgclose(); } catch (e) {} }
+                }, 400);
             };
             window.addEventListener('beforeprint', setRxPrintTitle);
             window.addEventListener('afterprint', restoreRxPrintTitle);
@@ -1569,18 +1609,25 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
                     return;
                 }
                 document.title = rxPdfTitle;
-                // Auto-save as PDF before printing
+                // Save the PDF to Documents in the background (independent of
+                // whether the patient is dispensed). Dispatched first so it runs
+                // while the user is in the print dialogue; do not block the print.
                 if (typeof top.restoreSession === 'function') top.restoreSession();
-                var formData = new FormData(document.getElementById('Spectacle'));
+                var form = document.getElementById('Spectacle');
+                var formData = new FormData(form);
                 formData.append('save_pdf', '1');
                 formData.append('pid', <?php echo js_escape(EyeFormData::text($pid)); ?>);
                 formData.append('encounter', <?php echo js_escape(EyeFormData::text($encounter)); ?>);
-                fetch(window.location.href, {method: 'POST', body: formData})
+                fetch(window.location.href, {method: 'POST', body: formData, credentials: 'same-origin'})
                     .then(function (response) { return response.json(); })
-                    .then(function (result) {
-                        if (!result.success) console.warn(result.error || 'PDF save failed');
-                    })
-                    .catch(function (error) { console.warn(error.message || 'PDF save failed'); });
+                    .catch(function (error) {
+                        console.warn('PDF save to Documents failed:', error.message || error);
+                    });
+                // Print this same modal page so the print dialogue opens
+                // immediately. The @media print CSS hides controls and shows
+                // static Lens Material / Lens Treatments rows on the paper Rx.
+                window.focus();
+                window.print();
             }, true);
 
             var savePdfButton = document.getElementById('savePdfButton');
@@ -1836,22 +1883,47 @@ if ($refType?->isContactLens()) {
                                     $matTitle = EyeFormData::text($LENS_MATERIAL);
                                 }
                                 ?>
-                                <?php if (!$isPdfRequest) { ?>
-                                <tr class="dispense_data<?php echo $matPrint ? '' : ' no-print'; ?>" style="font-weight:bold;text-align:center;">
+                                <?php if ($isPdfRequest) { ?>
+                                <!-- PDF save: static rows only (no editable controls) -->
+                                <?php if ($matPrint) { ?>
+                                <tr style="font-weight:bold;text-align:center;">
+                                    <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>"><?php echo xlt('Lens Material'); ?>: <?php echo text($matTitle); ?></td>
+                                </tr>
+                                <?php } ?>
+                                <?php if ($treatPrint) { ?>
+                                <tr style="font-weight:bold;text-align:center;">
+                                    <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>"><?php echo xlt('Lens Treatments'); ?>: <?php echo text(implode(', ', $treatTitles)); ?></td>
+                                </tr>
+                                <?php } ?>
+                                <?php } else { ?>
+                                <!-- Screen / browser print: static rows (shown on print via CSS) + editable rows -->
+                                <?php if ($matPrint) { ?>
+                                <tr class="rx-print-only" style="font-weight:bold;text-align:center;">
+                                    <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>"><?php echo xlt('Lens Material'); ?>: <?php echo text($matTitle); ?></td>
+                                </tr>
+                                <?php } ?>
+                                <!-- Screen-only editable Lens Material row (always on screen; hidden when printing via CSS) -->
+                                <tr class="dispense_data rx-screen-only<?php echo $matPrint ? '' : ' no-print'; ?>" style="font-weight:bold;text-align:center;">
                                     <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>"><?php echo xlt('Lens Material'); ?>:</td>
                                 </tr>
-                                <tr class="<?php echo $matPrint ? '' : 'no-print'; ?>">
+                                <tr class="rx-screen-only<?php echo $matPrint ? '' : ' no-print'; ?>">
                                     <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>" style="text-align:center;">
                                         <div class="rx-options-block"><?php
                                         echo generate_select_list("LENS_MATERIAL", "Eye_Lens_Material", "$LENS_MATERIAL", '', ' ', '', 'restoreSession;submit_form();', '', ['style' => 'width:120px;height:25px;']);
                                     ?></div>
                                     </td>
                                 </tr>
-                                <tr style="font-weight:bold;text-align:center;" class="<?php echo $treatPrint ? '' : 'no-print'; ?>">
+                                <?php if ($treatPrint) { ?>
+                                <tr class="rx-print-only" style="font-weight:bold;text-align:center;">
+                                    <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>"><?php echo xlt('Lens Treatments'); ?>: <?php echo text(implode(', ', $treatTitles)); ?></td>
+                                </tr>
+                                <?php } ?>
+                                <!-- Screen-only editable Lens Treatments row (always on screen; hidden when printing via CSS) -->
+                                <tr class="rx-screen-only<?php echo $treatPrint ? '' : ' no-print'; ?>" style="font-weight:bold;text-align:center;">
                                     <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>"><?php echo xlt('Lens Treatments'); ?>
                                     </td>
                                 </tr>
-                                <tr style="text-align:center;vertical-align:top;" class="<?php echo $treatPrint ? '' : 'no-print'; ?>">
+                                <tr class="rx-screen-only<?php echo $treatPrint ? '' : ' no-print'; ?>">
                                     <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>" class="bold center">
                                         <div class="rx-options-block dispense-treatment-list">
                                         <input type="hidden" name="LENS_TREATMENTS" value="">
@@ -1881,11 +1953,6 @@ if ($refType?->isContactLens()) {
                                                 </span>
                                     </td>
                                 </tr>
-                                <tr>
-                                    <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>">
-                                        <hr/>
-                                    </td>
-                                </tr>
                                 <?php
                                 // Prism is edited in the main OD/OS refraction rows above.
                                 // Preserve the ancillary lab values without repeating prism.
@@ -1907,22 +1974,7 @@ if ($refType?->isContactLens()) {
                                     <td colspan="<?php echo attr(EyeFormData::text($spectacleCols - 4)); ?>"><input type="text" class="prism" id="OSVERTEXDIST" name="OSVERTEXDIST" value="<?php echo attr($OSVERTEXDIST); ?>"></td>
                                 </tr>
                                 <?php } ?>
-                                <tr class="dispense_data">
-                                    <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>" class="center">
-                                        <hr/>
-                                    </td>
-                                </tr>
                             </table>
-                            <?php if ($isPdfRequest && ($matPrint || $treatPrint)) { ?>
-                            <div style="text-align:center;margin-top:8px;font-size:0.95em;">
-                                <?php if ($matPrint) { ?>
-                                    <div><b><?php echo xlt('Lens Material'); ?>:</b> <?php echo text($matTitle); ?></div>
-                                <?php } ?>
-                                <?php if ($treatPrint) { ?>
-                                    <div><b><?php echo xlt('Lens Treatments'); ?>:</b> <?php echo text(implode(', ', $treatTitles)); ?></div>
-                                <?php } ?>
-                            </div>
-                            <?php } ?>
                             &nbsp;<br/><br/><br/>
                             <?php
                     } else {
