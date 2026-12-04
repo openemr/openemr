@@ -4,9 +4,9 @@
  * Contract for resolving an OAuth2 user identifier into a claim-bearing user
  * entity suitable for id_token issuance.
  *
- * Ported from steverhoades/oauth2-openid-connect-server v3.0.1 (MIT License),
- * originally authored by Steve Rhoades. Full MIT permission notice preserved
- * at src/Common/Auth/OpenIDConnect/LICENSE.steverhoades-oauth2-openid-connect-server.
+ * Steve Rhoades wrote the original in steverhoades/oauth2-openid-connect-server
+ * v3.0.1 (MIT License). Its full MIT permission notice is in
+ * src/Common/Auth/OpenIDConnect/LICENSE.steverhoades-oauth2-openid-connect-server.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org

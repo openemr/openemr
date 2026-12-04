@@ -54,7 +54,7 @@ class OEIdTokenResponseTest extends TestCase
 
     private const ISSUER = 'https://example.com/openemr/oauth2/default';
 
-    /** The response's clock is frozen here, and every token time is set relative to it. */
+    /** The response's frozen clock reads this instant; every token time in these tests is relative to it. */
     private const NOW = '2026-06-01T12:00:00+00:00';
 
     protected function setUp(): void
@@ -84,11 +84,8 @@ class OEIdTokenResponseTest extends TestCase
             $this->logger,
             new FrozenClock(self::now()),
         );
-        $cryptKey = $this->createMock(CryptKey::class);
-        $cryptKey->method('getKeyPath')
-            ->willReturn(self::KEY_PATH_PRIVATE);
-
-        $this->idTokenResponse->setPrivateKey($cryptKey);
+        // A real CryptKey loads the key contents, which is what the response signs with.
+        $this->idTokenResponse->setPrivateKey(new CryptKey(self::KEY_PATH_PRIVATE, null, false));
     }
 
     public function testGenerateHttpResponseWithOfflineAccess(): void
@@ -253,6 +250,26 @@ class OEIdTokenResponseTest extends TestCase
         $this->assertIsArray($params);
         $this->assertArrayHasKey('scope', $params);
         $this->assertEquals('openid patient/*.read', $params['scope']);
+    }
+
+    public function testGetExtraParamsRefusesAKeyWithoutContents(): void
+    {
+        $cryptKey = $this->createMock(CryptKey::class);
+        $cryptKey->method('getKeyContents')->willReturn('');
+        $this->idTokenResponse->setPrivateKey($cryptKey);
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Private signing key has no contents');
+        $this->invokeGetExtraParamsWithOpenIdScope();
+    }
+
+    private function invokeGetExtraParamsWithOpenIdScope(): void
+    {
+        $accessToken = $this->createMockAccessToken();
+        $accessToken->method('getScopes')->willReturn([$this->createMockScope('openid')]);
+
+        $method = (new \ReflectionClass($this->idTokenResponse))->getMethod('getExtraParams');
+        $method->invoke($this->idTokenResponse, $accessToken);
     }
 
     public function testGetExtraParamsWithCustomScopeFiltering(): void

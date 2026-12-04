@@ -125,11 +125,8 @@ class SMARTSessionTokenContextIntegrationTest extends TestCase
 
         $this->contextBuilder->setSystemLogger($this->logger);
 
-        $cryptKey = $this->createMock(CryptKey::class);
-        $cryptKey->method('getKeyPath')
-            ->willReturn(self::KEY_PATH_PRIVATE);
-
-        $this->idTokenResponse->setPrivateKey($cryptKey);
+        // A real CryptKey loads the key contents, which is what the response signs with.
+        $this->idTokenResponse->setPrivateKey(new CryptKey(self::KEY_PATH_PRIVATE, null, false));
     }
 
     protected function tearDown(): void

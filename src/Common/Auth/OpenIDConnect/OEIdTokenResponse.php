@@ -4,10 +4,10 @@
  * Generates the OpenID Connect id_token for OpenEMR's SMART on FHIR / OAuth2
  * token responses.
  *
- * The id_token issuance logic is ported from
- * steverhoades/oauth2-openid-connect-server v3.0.1 (MIT License),
- * originally authored by Steve Rhoades. Full MIT permission notice preserved
- * at src/Common/Auth/OpenIDConnect/LICENSE.steverhoades-oauth2-openid-connect-server.
+ * Steve Rhoades wrote the id_token issuance logic this file ports, in
+ * steverhoades/oauth2-openid-connect-server v3.0.1 (MIT License). Its full
+ * MIT permission notice is in
+ * src/Common/Auth/OpenIDConnect/LICENSE.steverhoades-oauth2-openid-connect-server.
  *
  * @package   OpenEMR
  * @link      http://hl7.org/fhir/smart-app-launch/scopes-and-launch-context/index.html
@@ -43,7 +43,6 @@ use Psr\Clock\ClockInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
-use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Webmozart\Assert\Assert;
@@ -55,8 +54,8 @@ class OEIdTokenResponse extends BearerTokenResponse
     public const SCOPE_SMART_LAUNCH_PATIENT = 'launch/patient';
 
     /**
-     * Context values used when issuing new tokens. Populated by the refresh
-     * grant path so a new access token can preserve existing context.
+     * Context values for new tokens. The refresh grant sets these so a new
+     * access token keeps the existing context.
      *
      * @var array<array-key, mixed>|null
      */
@@ -83,8 +82,8 @@ class OEIdTokenResponse extends BearerTokenResponse
     {
         // If the authorized scopes include offline_access we let the League
         // bearer-token response emit as usual (access + refresh tokens).
-        // offline_access should only be granted to confidential clients (that
-        // can keep a secret) so we don't need to check the client type here.
+        // Only confidential clients (which can keep a secret) receive
+        // offline_access, so this skips checking the client type.
         // @see https://github.com/thephpleague/oauth2-server/issues/1005 for
         // why the League server doesn't handle offline_access itself.
         if ($this->hasScope($this->accessToken->getScopes(), self::SCOPE_OFFLINE_ACCESS)) {
@@ -125,9 +124,9 @@ class OEIdTokenResponse extends BearerTokenResponse
 
         $extraParams = array_merge($idTokenParams, $contextParams);
 
-        // The SMART spec requires the authorized scopes to be returned on
-        // the token response. They're already inside the access token, but
-        // to stay spec-compliant we echo them at the envelope level too.
+        // The SMART spec requires the token response to carry the authorized
+        // scopes. The access token already holds them, but to stay
+        // spec-compliant we echo them at the envelope level too.
         $extraParams['scope'] = $this->getScopeString($accessToken->getScopes());
 
         $this->logger->debug('OEIdTokenResponse->getExtraParams() final params', ['params' => $extraParams]);
@@ -167,17 +166,14 @@ class OEIdTokenResponse extends BearerTokenResponse
             $builder = $builder->withClaim($claimName, $claimValue);
         }
 
+        // CryptKey loads the key contents at construction, so there is no file to fall back to.
         $keyContents = $this->privateKey->getKeyContents();
         if ($keyContents === '') {
-            $keyContents = (new Filesystem())->readFile($this->privateKey->getKeyPath());
+            throw new RuntimeException('Private signing key has no contents for id_token issuance');
         }
-        if ($keyContents === '') {
-            throw new RuntimeException('Unable to read private signing key for id_token issuance');
-        }
-
         $token = $builder->getToken(
             new Sha256(),
-            InMemory::plainText($keyContents, (string) $this->privateKey->getPassPhrase()),
+            InMemory::plainText($keyContents, $this->privateKey->getPassPhrase() ?? ''),
         );
 
         return ['id_token' => $token->toString()];
@@ -231,11 +227,11 @@ class OEIdTokenResponse extends BearerTokenResponse
     {
         $scopeList = [];
         foreach ($scopes as $scope) {
-            $scopeId = (string) $scope->getIdentifier();
-            // Don't include granular api:<resource> scopes in the envelope
-            // scope string. They're still bundled into the access token but
-            // exposing them here breaks ONC certification, which rejects
-            // custom scope permissions even though they're valid per spec.
+            $scopeId = $scope->getIdentifier();
+            // Leave granular api:<resource> scopes out of the envelope scope
+            // string. The access token still carries them, but listing them
+            // here breaks ONC certification, which rejects custom scope
+            // permissions even though they're valid per spec.
             if (!str_starts_with($scopeId, 'api:')) {
                 $scopeList[] = $scopeId;
             }
@@ -254,9 +250,9 @@ class OEIdTokenResponse extends BearerTokenResponse
     }
 
     /**
-     * Returns the context to use for new access tokens: the existing context
-     * if one was preserved (refresh grant), otherwise a fresh context derived
-     * from the scopes.
+     * Returns the context for new access tokens: the context the refresh
+     * grant kept, when there is one, otherwise a fresh context built from
+     * the scopes.
      *
      * @param array<ScopeEntityInterface> $scopes
      * @return array<array-key, mixed>

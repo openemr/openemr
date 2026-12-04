@@ -4,13 +4,13 @@
  * Maps OpenID Connect scopes to claim names and extracts the relevant subset
  * of a user's claims for a given list of requested scopes.
  *
- * The four scopes defined by the OIDC core spec (profile, email, address,
- * phone) are registered by default; callers may register additional claim
- * sets via the constructor.
+ * It always registers the four scopes the OIDC core spec defines (profile,
+ * email, address, phone); callers pass additional claim sets to the
+ * constructor.
  *
- * Ported from steverhoades/oauth2-openid-connect-server v3.0.1 (MIT License),
- * originally authored by Steve Rhoades. Full MIT permission notice preserved
- * at src/Common/Auth/OpenIDConnect/LICENSE.steverhoades-oauth2-openid-connect-server.
+ * Steve Rhoades wrote the original in steverhoades/oauth2-openid-connect-server
+ * v3.0.1 (MIT License). Its full MIT permission notice is in
+ * src/Common/Auth/OpenIDConnect/LICENSE.steverhoades-oauth2-openid-connect-server.
  *
  * @package   OpenEMR
  * @link      https://openid.net/specs/openid-connect-core-1_0.html#ScopeClaims

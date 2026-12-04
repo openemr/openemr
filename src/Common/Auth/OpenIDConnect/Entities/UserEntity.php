@@ -48,7 +48,7 @@ class UserEntity implements ClaimSetInterface, UserEntityInterface
      */
     public function getClaims(): array
     {
-        // Note: session-type claims like nonce get added in OEIdTokenResponse.
+        // OEIdTokenResponse adds session-type claims such as nonce.
         if ($this->identifier === null || $this->identifier === '') {
             throw new \RuntimeException('User entity identifier must be set before requesting claims');
         }
@@ -86,7 +86,7 @@ class UserEntity implements ClaimSetInterface, UserEntityInterface
             'gender' => '',
             'birthdate' => '',
             'zoneinfo' => '',
-            // TODO: locale should be set to the user's locale
+            // TODO: use the user's locale
             'locale' => 'US',
             'updated_at' => '',
             'email' => $user['email'],
