@@ -20,6 +20,9 @@ namespace OpenEMR\Appointment\Reschedule;
 
 enum ChangeField: string
 {
+    /** A Visit List patient's place on its list (pc_visit_seq), 1 to the list's length. */
+    case Order = 'order';
+
     /** The start time (H:i); the length is kept. */
     case Time = 'time';
 

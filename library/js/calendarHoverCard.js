@@ -43,7 +43,7 @@ var PC_HOVER_PATIENT_FIELDS = ['born', 'address', 'phoneCell', 'phoneHome'];
 
 // The lines a changeable appointment's box can change, besides the date. Each is picked from
 // a list, except those in PC_HOVER_TYPED, which are typed in the line itself.
-var PC_HOVER_CHANGEABLE = ['time', 'provider', 'facility', 'category', 'status', 'comment'];
+var PC_HOVER_CHANGEABLE = ['order', 'time', 'provider', 'facility', 'category', 'status', 'comment'];
 var PC_HOVER_TYPED = ['comment'];
 
 // Longest comment the box saves (AppointmentChange::MAX_COMMENT).
@@ -252,7 +252,8 @@ function pcBuildHoverCard(card, data, config, state) {
 
     var actions = doc.createElement('div');
     actions.className = 'pc-hover-actions';
-    if (data.reschedule && config.reschedule) {
+    // A Visit List block moves by its Date line; the Reschedule presets are for appointments.
+    if (data.reschedule && config.reschedule && data.kind !== 'block') {
         actions.appendChild(pcHoverButton(doc, 'reschedule', text.reschedule || 'Reschedule', 'pc-hover-btn pc-hover-btn-primary', 'calendar-days'));
     }
     var editLabel = data.kind === 'block' ? (text.editBlock || 'Edit Block') : (text.edit || 'Edit Appointment');

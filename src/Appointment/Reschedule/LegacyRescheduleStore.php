@@ -73,7 +73,7 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
         $row = QueryUtils::querySingleRow(
             'SELECT `e`.`pc_pid`, `e`.`pc_gid`, `e`.`pc_eventDate`, `e`.`pc_recurrtype`, `e`.`pc_visit_list`,'
             . ' `e`.`pc_startTime`, `e`.`pc_duration`, `e`.`pc_alldayevent`, `e`.`pc_aid`, `e`.`pc_facility`, `e`.`pc_catid`,'
-            . ' `e`.`pc_apptstatus`, `e`.`pc_hometext`,'
+            . ' `e`.`pc_apptstatus`, `e`.`pc_hometext`, `e`.`pc_visit_seq`,'
             . ' (' . self::SEEN . ') AS `seen`,'
             . ' (SELECT COUNT(*) FROM `openemr_postcalendar_events` `c`'
             . ' WHERE `e`.`pc_multiple` > 0 AND `c`.`pc_multiple` = `e`.`pc_multiple` AND `c`.`pc_eid` <> `e`.`pc_eid`) AS `copies`'
@@ -110,6 +110,7 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             comment: self::text($row['pc_hometext'] ?? null),
             isBlock: $isBlock,
             seen: $seen,
+            order: self::number($row['pc_visit_seq'] ?? null),
         );
     }
 
@@ -161,6 +162,20 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
                     return false;
                 }
                 $this->statusTracker->track($eventId, $value);
+                return true;
+            });
+        }
+        if ($field === ChangeField::Order) {
+            // Its new place, then the rest of its list moved down (or up) around it, as the
+            // dialog's Order # does; one transaction, so the list is never left half numbered.
+            return QueryUtils::inTransaction(function () use ($appointment, $eventId, $expect, $value): bool {
+                if (!$this->writeField($appointment, ChangeField::Order, $expect, $value)) {
+                    return false;
+                }
+                $list = $this->visitLists->listOf($eventId);
+                if ($list !== null) {
+                    $this->visitLists->renumber($list, $eventId, (int) $value);
+                }
                 return true;
             });
         }
@@ -337,6 +352,8 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
     private function writeField(RescheduleAppointment $appointment, ChangeField $field, string $expect, string $value): bool
     {
         [$set, $setBinds, $where, $whereBinds] = match ($field) {
+            // An Order # the list never numbered is stored as none (NULL or 0).
+            ChangeField::Order => ['`e`.`pc_visit_seq` = ?', [$value], 'COALESCE(`e`.`pc_visit_seq`, 0) = ?', [$expect === '' ? 0 : (int) $expect]],
             ChangeField::Time => [
                 '`e`.`pc_startTime` = ?, `e`.`pc_endTime` = ADDTIME(?, SEC_TO_TIME(`e`.`pc_duration`))',
                 [$value . ':00', $value . ':00'],
