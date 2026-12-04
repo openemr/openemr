@@ -1903,10 +1903,10 @@ if ($refType?->isContactLens()) {
                                 </tr>
                                 <?php } ?>
                                 <!-- Screen-only editable Lens Material row (always on screen; hidden when printing via CSS) -->
-                                <tr class="dispense_data rx-screen-only<?php echo $matPrint ? '' : ' no-print'; ?>" style="font-weight:bold;text-align:center;">
+                                <tr class="dispense_data rx-screen-only" style="font-weight:bold;text-align:center;">
                                     <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>"><?php echo xlt('Lens Material'); ?>:</td>
                                 </tr>
-                                <tr class="rx-screen-only<?php echo $matPrint ? '' : ' no-print'; ?>">
+                                <tr class="rx-screen-only">
                                     <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>" style="text-align:center;">
                                         <div class="rx-options-block"><?php
                                         echo generate_select_list("LENS_MATERIAL", "Eye_Lens_Material", "$LENS_MATERIAL", '', ' ', '', 'restoreSession;submit_form();', '', ['style' => 'width:120px;height:25px;']);
@@ -1919,11 +1919,11 @@ if ($refType?->isContactLens()) {
                                 </tr>
                                 <?php } ?>
                                 <!-- Screen-only editable Lens Treatments row (always on screen; hidden when printing via CSS) -->
-                                <tr class="rx-screen-only<?php echo $treatPrint ? '' : ' no-print'; ?>" style="font-weight:bold;text-align:center;">
+                                <tr class="rx-screen-only" style="font-weight:bold;text-align:center;">
                                     <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>"><?php echo xlt('Lens Treatments'); ?>
                                     </td>
                                 </tr>
-                                <tr class="rx-screen-only<?php echo $treatPrint ? '' : ' no-print'; ?>">
+                                <tr class="rx-screen-only">
                                     <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>" class="bold center">
                                         <div class="rx-options-block dispense-treatment-list">
                                         <input type="hidden" name="LENS_TREATMENTS" value="">
