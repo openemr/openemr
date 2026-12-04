@@ -1,0 +1,30 @@
+{
+    "name": "openemr/oe-module-ehi-importer",
+    "description": "OpenEMR EHI Importer",
+    "type": "openemr-module",
+    "license": "GPL-3.0",
+    "authors": [
+        {
+            "name": "David Eschelbacher",
+            "email": "psoas@tampabay.rr.com",
+            "role": "Developer"
+        }
+    ],
+    "keywords": [
+        "openemr",
+        "openemr-module"
+    ],
+    "minimum-stability": "stable",
+    "autoload": {
+        "psr-4": {
+            "OpenEMR\\Modules\\EhiImporter\\": "src/"
+        }
+    },
+    "require": {
+        "php": ">= 8.4",
+        "openemr/oe-module-installer-plugin": "^0.1.0"
+    },
+    "conflict": {
+        "openemr/openemr": "<8.0.0"
+    }
+}
