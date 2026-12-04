@@ -11,6 +11,11 @@ namespace OpenEMR\Common\Auth\OpenIDConnect;
 
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Http\SsrfSafeUrlValidator;
+use phpseclib3\Crypt\EC\Curves\secp256k1;
+use phpseclib3\Crypt\EC\Curves\secp256r1;
+use phpseclib3\Crypt\EC\Curves\secp384r1;
+use phpseclib3\Crypt\EC\Curves\secp521r1;
+use phpseclib3\Math\BigInteger;
 
 final readonly class ClientConnectionSettings
 {
@@ -117,25 +122,47 @@ final readonly class ClientConnectionSettings
 
         return match ($key->kty ?? null) {
             'RSA' => self::isValidRsaParameter($key->n ?? null) && self::isValidRsaParameter($key->e ?? null),
-            'EC' => self::hasValidCoordinates($key, ['P-256' => 32, 'P-384' => 48, 'P-521' => 66, 'secp256k1' => 32], hasY: true),
-            'OKP' => self::hasValidCoordinates($key, ['Ed25519' => 32, 'Ed448' => 57, 'X25519' => 32, 'X448' => 56], hasY: false),
+            'EC' => self::hasValidEcPoint($key),
+            'OKP' => self::hasValidOkpCoordinate($key),
             default => false,
         };
     }
 
-    /**
-     * @param array<string, positive-int> $curveLengths
-     */
-    private static function hasValidCoordinates(\stdClass $key, array $curveLengths, bool $hasY): bool
+    private static function hasValidEcPoint(\stdClass $key): bool
     {
-        $curve = $key->crv ?? null;
-        if (!is_string($curve) || !isset($curveLengths[$curve])) {
+        [$curve, $length] = match ($key->crv ?? null) {
+            'P-256' => [new secp256r1(), 32],
+            'P-384' => [new secp384r1(), 48],
+            'P-521' => [new secp521r1(), 66],
+            'secp256k1' => [new secp256k1(), 32],
+            default => [null, 0],
+        };
+        $x = self::decodeBase64Url($key->x ?? null);
+        $y = self::decodeBase64Url($key->y ?? null);
+        if ($curve === null || $x === null || $y === null || strlen($x) !== $length || strlen($y) !== $length) {
             return false;
         }
-        $length = $curveLengths[$curve];
+
+        $xValue = new BigInteger($x, 256);
+        $yValue = new BigInteger($y, 256);
+        $modulus = $curve->getModulo();
+        if ($xValue->compare($modulus) >= 0 || $yValue->compare($modulus) >= 0) {
+            return false;
+        }
+
+        return $curve->verifyPoint([$curve->convertInteger($xValue), $curve->convertInteger($yValue)]);
+    }
+
+    private static function hasValidOkpCoordinate(\stdClass $key): bool
+    {
+        $length = match ($key->crv ?? null) {
+            'Ed25519', 'X25519' => 32,
+            'Ed448' => 57,
+            'X448' => 56,
+            default => 0,
+        };
         $x = self::decodeBase64Url($key->x ?? null);
-        $y = $hasY ? self::decodeBase64Url($key->y ?? null) : null;
-        return $x !== null && strlen($x) === $length && (!$hasY || ($y !== null && strlen($y) === $length));
+        return $x !== null && strlen($x) === $length;
     }
 
     private static function isValidRsaParameter(mixed $value): bool
