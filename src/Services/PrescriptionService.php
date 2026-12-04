@@ -158,7 +158,8 @@ class PrescriptionService extends BaseService
     {
         // order comes from our MedicationRequest intent value set, since we are only reporting on completed prescriptions
         // we will put the intent down as 'order' @see http://hl7.org/fhir/R4/valueset-medicationrequest-intent.html
-        return "SELECT
+        return <<<'SQL'
+                SELECT
                 combined_prescriptions.uuid
                 ,combined_prescriptions.source_table
                 ,combined_prescriptions.drug
@@ -415,7 +416,8 @@ class PrescriptionService extends BaseService
                     ,abook_type AS reporting_source_abook_type
                     FROM users
                     WHERE npi IS NOT NULL AND npi != ''
-                ) reporting_source ON reporting_source.reporting_source_user_id = combined_prescriptions.reporting_source_record_id";
+                ) reporting_source ON reporting_source.reporting_source_user_id = combined_prescriptions.reporting_source_record_id
+                SQL;
     }
 
     public function getUuidFields(): array
