@@ -101,6 +101,21 @@ final class SelectRequestSummary
     }
 
     /**
+     * Another table from the same statement. It does not count as another select.
+     */
+    public function addReadTable(string $table): void
+    {
+        if ($table === '' || isset($this->tables[$table])) {
+            return;
+        }
+        if (count($this->tables) >= self::TABLE_LIMIT) {
+            $this->tablesTruncated = true;
+            return;
+        }
+        $this->tables[$table] = true;
+    }
+
+    /**
      * The summary of what was collected, then the collector is empty again.
      */
     public function consume(string $label): SelectAuditSummary
