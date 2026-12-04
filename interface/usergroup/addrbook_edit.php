@@ -55,11 +55,12 @@ $info_msg = "";
 
 function addrbook_invalue(string $name): string
 {
-    if (empty($_POST[$name])) {
+    $value = $_POST[$name] ?? null;
+    if (!is_string($value) || trim($value) === '') {
         return "''";
     }
 
-    $fld = add_escape_custom(trim((string) $_POST[$name]));
+    $fld = add_escape_custom(trim($value));
     return "'$fld'";
 }
 
