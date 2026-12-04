@@ -18,55 +18,37 @@
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const status = document.getElementById('credential-status');
-            for (const button of document.querySelectorAll('[data-credential-field]')) {
+            for (const button of document.querySelectorAll('[data-credential-url]')) {
                 button.addEventListener('click', async () => {
-                    const field = document.getElementById(button.dataset.credentialField);
-                    const reveal = button.dataset.credentialAction === 'reveal';
                     status.textContent = '';
-                    if (reveal && field.type === 'text') {
-                        field.type = 'password';
-                        button.textContent = button.dataset.showLabel;
-                        button.setAttribute('aria-pressed', 'false');
-                        if (field.dataset.secretUrl) {
-                            field.value = '';
+                    button.disabled = true;
+                    try {
+                        if (!navigator.clipboard) {
+                            throw new Error();
                         }
-                        return;
-                    }
-
-                    let value = field.value;
-                    if (field.dataset.secretUrl) {
-                        button.disabled = true;
-                        try {
-                            top.restoreSession?.();
-                            const response = await fetch(field.dataset.secretUrl, {method: 'POST'});
+                        top.restoreSession?.();
+                        const value = fetch(button.dataset.credentialUrl, {method: 'POST'}).then(async (response) => {
                             if (!response.ok) {
                                 throw new Error();
                             }
-                            ({secret: value} = await response.json());
-                        } catch {
-                            status.textContent = status.dataset.loadError;
-                            return;
-                        } finally {
-                            button.disabled = false;
+                            const credential = await response.json();
+                            if (typeof credential.value !== 'string' || credential.value === '') {
+                                throw new Error();
+                            }
+                            return credential.value;
+                        });
+                        if (typeof ClipboardItem === 'function' && navigator.clipboard.write) {
+                            const content = value.then((text) => new Blob([text], {type: 'text/plain'}));
+                            const item = new ClipboardItem({'text/plain': content});
+                            await Promise.all([content, navigator.clipboard.write([item])]);
+                        } else {
+                            await navigator.clipboard.writeText(await value);
                         }
-                    }
-                    if (!reveal) {
-                        try {
-                            await navigator.clipboard.writeText(value);
-                            status.textContent = status.dataset.copied;
-                            return;
-                        } catch {
-                            status.textContent = status.dataset.copyError;
-                        }
-                    }
-                    field.value = value;
-                    field.type = 'text';
-                    const revealButton = document.querySelector(`[data-credential-field="${field.id}"][data-credential-action="reveal"]`);
-                    revealButton.textContent = revealButton.dataset.hideLabel;
-                    revealButton.setAttribute('aria-pressed', 'true');
-                    if (!reveal) {
-                        field.focus();
-                        field.select();
+                        status.textContent = status.dataset.copied;
+                    } catch {
+                        status.textContent = status.dataset.copyError;
+                    } finally {
+                        button.disabled = false;
                     }
                 });
             }
@@ -157,34 +139,17 @@
             </form>
             <div class="row">
                 <div class="col-6">
-                    <div class="form-group">
-                        <label for="oauth-client-id">{{ "Client ID"|xlt }}</label>
-                        <div class="input-group">
-                            <input type="password" id="oauth-client-id" class="form-control" value="{{ client.getIdentifier()|attr }}" autocomplete="off" readonly>
-                            <div class="input-group-append">
-                                <button type="button" class="btn btn-outline-secondary" data-credential-field="oauth-client-id"
-                                        data-credential-action="reveal" data-show-label="{{ 'Show Client ID'|xla }}"
-                                        data-hide-label="{{ 'Hide Client ID'|xla }}" aria-controls="oauth-client-id"
-                                        aria-pressed="false">{{ "Show Client ID"|xlt }}</button>
-                                <button type="button" class="btn btn-outline-secondary" data-credential-field="oauth-client-id">{{ "Copy Client ID"|xlt }}</button>
-                            </div>
-                        </div>
+                    <div class="mb-2">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-credential-url="{{ clientIdLink|attr }}">
+                            {{ "Copy Client ID"|xlt }}
+                        </button>
+                        {% if secretVersion is defined and secretVersion is not null %}
+                            <button type="button" class="btn btn-outline-secondary btn-sm" data-credential-url="{{ clientSecretLink|attr }}">
+                                {{ "Copy Client Secret"|xlt }}
+                            </button>
+                        {% endif %}
                     </div>
                     {% if secretVersion is defined and secretVersion is not null %}
-                        <div class="form-group">
-                            <label for="oauth-client-secret">{{ "Client Secret"|xlt }}</label>
-                            <div class="input-group">
-                                <input type="password" id="oauth-client-secret" class="form-control" placeholder="••••••••"
-                                       data-secret-url="{{ clientSecretLink|attr }}" autocomplete="off" readonly>
-                                <div class="input-group-append">
-                                    <button type="button" class="btn btn-outline-secondary" data-credential-field="oauth-client-secret"
-                                            data-credential-action="reveal" data-show-label="{{ 'Show Client Secret'|xla }}"
-                                            data-hide-label="{{ 'Hide Client Secret'|xla }}" aria-controls="oauth-client-secret"
-                                            aria-pressed="false">{{ "Show Client Secret"|xlt }}</button>
-                                    <button type="button" class="btn btn-outline-secondary" data-credential-field="oauth-client-secret">{{ "Copy Client Secret"|xlt }}</button>
-                                </div>
-                            </div>
-                        </div>
                         <form method="post" action="{{ rotateSecretLink|attr }}" id="rotate-client-secret" class="mb-2"
                               data-confirm="{{ 'Rotate this client secret? The old secret will stop working and existing access and refresh tokens will be revoked.'|xla }}">
                             <input type="hidden" name="secretVersion" value="{{ secretVersion|attr }}">
@@ -193,8 +158,7 @@
                     {% endif %}
                     <div id="credential-status" role="status" class="form-text mb-2"
                          data-copied="{{ 'Copied to clipboard.'|xla }}"
-                         data-load-error="{{ 'Could not load the client secret.'|xla }}"
-                         data-copy-error="{{ 'Could not access the clipboard. Copy the selected value manually.'|xla }}"></div>
+                         data-copy-error="{{ 'Could not copy the credential. Check your clipboard permissions and try again.'|xla }}"></div>
                     <form method="post" action="{{ connectionSettingsLink|attr }}" class="mb-3" onsubmit="top.restoreSession()">
                         <input type="hidden" name="connectionVersion" value="{{ connectionSettings.version()|attr }}">
                         <div class="form-group">
