@@ -17,6 +17,7 @@ namespace OpenEMR\Common\Command;
 use OpenEMR\Common\LicenseHeaders\GitFileLister;
 use OpenEMR\Common\SqlLint\NowdocFinder;
 use OpenEMR\Common\SqlLint\NowdocRewriter;
+use OpenEMR\Common\SqlLint\ReportFormat;
 use OpenEMR\Common\SqlLint\SqlNowdoc;
 use OpenEMR\Common\SqlLint\Sqruff;
 use OpenEMR\Common\SqlLint\Violation;
@@ -36,8 +37,6 @@ use Webmozart\Assert\Assert;
 )]
 final class SqlLintCommand extends Command
 {
-    private const FORMATS = ['text', 'github'];
-
     public function __construct(
         private readonly Filesystem $filesystem = new Filesystem(),
         private readonly NowdocFinder $finder = new NowdocFinder(),
@@ -53,7 +52,7 @@ final class SqlLintCommand extends Command
             ->addOption('all', null, InputOption::VALUE_NONE, 'Check every PHP file git tracks')
             ->addOption('changed-since', null, InputOption::VALUE_REQUIRED, 'Check the files changed between the merge base of this ref and HEAD')
             ->addOption('fix', null, InputOption::VALUE_NONE, 'Rewrite the nowdocs as sqruff formats them, then report what is left')
-            ->addOption('format', null, InputOption::VALUE_REQUIRED, 'Report as text, or as github workflow annotations', 'text')
+            ->addOption('format', null, InputOption::VALUE_REQUIRED, 'Report as text, or as github workflow annotations', ReportFormat::Text->value)
             ->addOption('sqruff', null, InputOption::VALUE_REQUIRED, 'The sqruff executable: a name to look up on PATH, or a path relative to the project root', 'sqruff')
             ->addOption('config', null, InputOption::VALUE_REQUIRED, 'sqruff configuration file, relative to the project root', '.sqruff')
             ->addOption('project-dir', null, InputOption::VALUE_REQUIRED, 'Project root', dirname(__DIR__, 3))
@@ -77,8 +76,9 @@ final class SqlLintCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $projectDir = $this->stringOption($input, 'project-dir');
-        $format = $this->stringOption($input, 'format');
-        Assert::oneOf($format, self::FORMATS, '--format must be one of: %2$s.');
+        $formatName = $this->stringOption($input, 'format');
+        Assert::oneOf($formatName, ReportFormat::values(), '--format must be one of: %2$s.');
+        $format = ReportFormat::from($formatName);
         $binary = $this->stringOption($input, 'sqruff');
         $sqruff = new Sqruff(
             str_contains($binary, '/') ? Path::makeAbsolute($binary, $projectDir) : $binary,
@@ -156,39 +156,14 @@ final class SqlLintCommand extends Command
         return array_map(static fn(SqlNowdoc $nowdoc): string => $nowdoc->sql, array_merge(...array_values($found)));
     }
 
-    private function describe(string $format, string $path, SqlNowdoc $nowdoc, Violation $violation): string
+    private function describe(ReportFormat $format, string $path, SqlNowdoc $nowdoc, Violation $violation): string
     {
-        $line = $nowdoc->firstLine + $violation->line - 1;
-        $column = strlen($nowdoc->indentation) + $violation->column;
-        $rule = $violation->code ?? 'parse';
-        $message = $violation->isParseError() ? 'sqruff cannot parse this SQL: ' . $violation->message : $violation->message;
-        if ($format === 'github') {
-            return sprintf(
-                '::error file=%s,line=%d,col=%d,title=%s::%s',
-                self::escapeProperty($path),
-                $line,
-                $column,
-                self::escapeProperty('sqruff ' . $rule),
-                self::escapeData($message),
-            );
-        }
-        return sprintf('%s:%d:%d: error - %s [%s]', $path, $line, $column, $message, $rule);
-    }
-
-    /**
-     * Encode the message of a workflow command, as the Actions toolkit does.
-     */
-    private static function escapeData(string $value): string
-    {
-        return str_replace(['%', "\r", "\n"], ['%25', '%0D', '%0A'], $value);
-    }
-
-    /**
-     * Encode a property of a workflow command, where `:` and `,` are separators.
-     */
-    private static function escapeProperty(string $value): string
-    {
-        return str_replace([':', ','], ['%3A', '%2C'], self::escapeData($value));
+        return $format->describe(
+            $path,
+            $nowdoc->firstLine + $violation->line - 1,
+            strlen($nowdoc->indentation) + $violation->column,
+            $violation,
+        );
     }
 
     /**
@@ -221,7 +196,9 @@ final class SqlLintCommand extends Command
     private function stringOption(InputInterface $input, string $name): string
     {
         $value = $input->getOption($name);
-        Assert::stringNotEmpty($value, '--' . $name . ' needs a value.');
+        if (!is_string($value) || $value === '') {
+            throw new \InvalidArgumentException(sprintf('--%s needs a value.', $name));
+        }
         return $value;
     }
 }

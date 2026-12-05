@@ -273,6 +273,17 @@ repos:
     - sqruff==0.44.0
     files: \.php$
 
+  - id: sql-file-lint
+    name: SQL files (sqruff)
+    # Checks the .sql files under sql/ against sql/.sqruff, failing only on the
+    # lines changed since HEAD, or since --from-ref when prek is given one. It
+    # fixes nothing: sqruff fix would rewrite every line of a file.
+    entry: php bin/console --skip-globals openemr:sql-file-lint
+    language: python
+    additional_dependencies:
+    - sqruff==0.44.0
+    files: ^sql/.*\.sql$
+
   - id: composer-validate
     name: Validate composer.json
     entry: composer validate --strict

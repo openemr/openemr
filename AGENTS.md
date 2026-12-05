@@ -444,6 +444,12 @@ messages), [PSR-15](https://www.php-fig.org/psr/psr-15/) (middleware),
   that sqruff cannot parse another label: `MYSQL` for valid MySQL that sqruff
   does not support, `SQLITE` for SQLite, `SQL_UPGRADE` for upgrade scripts with
   `#If` directives.
+- **SQL files:** In `sql/*.sql`, write keywords, functions, and literals in
+  uppercase, column types in lowercase (`int(11)`, `varchar(255)`), and commas
+  at line ends. The `SQL Lint` check and the `sql-file-lint` hook check the
+  lines a change touches against `sql/.sqruff`; to run it by hand, use
+  `php bin/console --skip-globals openemr:sql-file-lint <files>`. Fix findings
+  by hand: `sqruff fix` would rewrite every line of the file.
 - **Schema changes:** Use the sql_upgrade.php system. DO NOT use Doctrine Migrations yet, it is experimental and not fully adopted.
 - **Global settings:** Use `OEGlobalsBag` (extends Symfony `ParameterBag`) instead
   of `$GLOBALS`. Prefer typed getters over `get()` + cast:

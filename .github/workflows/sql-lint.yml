@@ -1,9 +1,11 @@
-# Checks the SQL in nowdocs labeled SQL against .sqruff.
+# Checks the SQL in nowdocs labeled SQL against .sqruff, and on pull requests,
+# the lines a pull request changes in sql/*.sql against sql/.sqruff.
 #
-# Runs the sql-lint pre-commit hook rather than its own command, so CI uses the
-# sqruff version that .pre-commit-config.yaml pins for commits. The hook fixes
-# what it can; prek-action then fails and prints the diff it made, which is the change
-# the pull request needs. No `paths:` filter, so it can be a required check.
+# Runs the sql-lint and sql-file-lint pre-commit hooks rather than their own
+# commands, so CI uses the sqruff version that .pre-commit-config.yaml pins for
+# commits. The sql-lint hook fixes what it can; prek-action then fails and prints
+# the diff it made, which is the change the pull request needs. No `paths:`
+# filter, so it can be a required check.
 name: SQL Lint
 
 on:
@@ -33,6 +35,9 @@ jobs:
     steps:
     - name: Checkout code
       uses: actions/checkout@v7
+      with:
+        # The pull request's merge commit and its first parent, the base branch.
+        fetch-depth: 2
 
     - name: Setup PHP
       uses: ./.github/actions/setup-php-composer
@@ -43,3 +48,9 @@ jobs:
       uses: j178/prek-action@v2
       with:
         extra-args: --all-files sql-lint
+
+    - name: Lint changed lines in SQL files
+      if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+      uses: j178/prek-action@v2
+      with:
+        extra-args: --from-ref HEAD^1 --to-ref HEAD sql-file-lint
