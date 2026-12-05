@@ -1211,7 +1211,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                 alert(<?php echo xlj('All five Wear panels are in use.'); ?>);
                                 return;
                             }
-                            populateSlot(slot, lastRx, <?php echo xlj('Last Refraction'); ?>);
+                            populateSlot(slot, lastRx, <?php echo xlj('Last Rx{{last refraction}}'); ?>);
                         });
                     })(jQuery);
                 </script>
@@ -1732,12 +1732,12 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                               <span id="W_source_label_1" class="wear-source-label badge badge-info"></span>
                               <span class="wear-header-actions">
                                 <button type="button" id="Add_Glasses" name="Add_Glasses" class="btn btn-primary btn-sm wear-action" title="<?php echo xla('Open another blank Wear prescription'); ?>"><?php echo xlt('Add Rx'); ?></button>
-                                <button type="button" class="btn btn-secondary btn-sm wear-action or-toggle" data-rx="1" title="<?php echo xla('Over-refraction for this Wear Rx'); ?>"><?php echo xlt('Over Refraction'); ?></button>
+                                <button type="button" class="btn btn-secondary btn-sm wear-action or-toggle" data-rx="1" title="<?php echo xla('Over-refraction for this Wear Rx'); ?>"><?php echo xlt('Over Rx{{over refraction}}'); ?></button>
                                 <?php if (!empty($wearImports['prior'])) { ?>
                                   <button type="button" id="Import_Prior_Wear" class="btn btn-secondary btn-sm wear-action" title="<?php echo xla('Bring forward Wear prescriptions from the last Eye Form encounter'); ?>"><?php echo xlt('Prior W'); ?></button>
                                 <?php } ?>
                                 <?php if (!empty($wearImports['lastRx'])) { ?>
-                                  <button type="button" id="Import_Last_Rx" class="btn btn-secondary btn-sm wear-action" title="<?php echo xla('Bring forward the last dispensed spectacle refraction'); ?>"><?php echo xlt('Last Rx'); ?></button>
+                                  <button type="button" id="Import_Last_Rx" class="btn btn-secondary btn-sm wear-action" title="<?php echo xla('Bring forward the last dispensed spectacle refraction'); ?>"><?php echo xlt('Import Rx'); ?></button>
                                 <?php } ?>
                               </span>
                             </div>
@@ -1794,10 +1794,10 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                       </table>
                     </div>
                     <div id="LayerVision_OR_1" class="refraction current_W borderShadow nodisplay">
-                      <i class="closeButton fa fa-times or-toggle" data-rx="1" title="<?php echo xla('Close Over Refraction panel'); ?>"></i>
-                      <i onclick="top.restoreSession(); doscript('OR','<?php echo attr($pid); ?>','<?php echo attr($encounter); ?>','1'); return false;" title="<?php echo xla('Dispense Over Refraction'); ?>" class="closeButton_3 fa fa-print"></i>
+                      <i class="closeButton fa fa-times or-toggle" data-rx="1" title="<?php echo xla('Close Over Rx panel'); ?>"></i>
+                      <i onclick="top.restoreSession(); doscript('OR','<?php echo attr($pid); ?>','<?php echo attr($encounter); ?>','1'); return false;" title="<?php echo xla('Dispense Over Rx'); ?>" class="closeButton_3 fa fa-print"></i>
                       <table style="width:100%;border-collapse:collapse;">
-                        <tr><th colspan="6" class="right" style="text-align:left;"><?php echo xlt('Over Refraction'); ?> — <?php echo xlt('Current Glasses'); ?> #1</th></tr>
+                        <tr><th colspan="6" class="right" style="text-align:left;"><?php echo xlt('Over Rx{{over refraction}}'); ?> — <?php echo xlt('Current Glasses'); ?> #1</th></tr>
                         <tr><td></td><td><?php echo xlt('Sph'); ?></td><td><?php echo xlt('Cyl'); ?></td><td><?php echo xlt('Axis'); ?></td><td><?php echo xlt('Add'); ?></td><td><?php echo xlt('Prism'); ?></td></tr>
                         <tr style="background:#f7f7f7;color:#555;"><td><b><?php echo xlt('Wearing OD'); ?></b></td><td id="ORWEAR_ODSPH_1"><?php echo text($wearValues[1]['ODSPH'] ?? ''); ?></td><td id="ORWEAR_ODCYL_1"><?php echo text($wearValues[1]['ODCYL'] ?? ''); ?></td><td id="ORWEAR_ODAXIS_1"><?php echo text($wearValues[1]['ODAXIS'] ?? ''); ?></td><td id="ORWEAR_ODADD_1"><?php echo text($wearValues[1]['ODADD'] ?? ''); ?></td><td id="ORWEAR_ODPRISM_1"><?php echo text($wearValues[1]['ODPRISM'] ?? ''); ?></td></tr>
                         <tr style="background:#f7f7f7;color:#555;"><td><b><?php echo xlt('Wearing OS'); ?></b></td><td id="ORWEAR_OSSPH_1"><?php echo text($wearValues[1]['OSSPH'] ?? ''); ?></td><td id="ORWEAR_OSCYL_1"><?php echo text($wearValues[1]['OSCYL'] ?? ''); ?></td><td id="ORWEAR_OSAXIS_1"><?php echo text($wearValues[1]['OSAXIS'] ?? ''); ?></td><td id="ORWEAR_OSADD_1"><?php echo text($wearValues[1]['OSADD'] ?? ''); ?></td><td id="ORWEAR_OSPRISM_1"><?php echo text($wearValues[1]['OSPRISM'] ?? ''); ?></td></tr>

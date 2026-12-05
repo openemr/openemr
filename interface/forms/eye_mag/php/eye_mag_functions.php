@@ -5405,7 +5405,7 @@ function generate_specRx($W)
                             <div class="wear-header-bar">
                               <span class="wear-header-title"><?php echo xlt('Current Glasses'); ?>: #<?php echo attr($W); ?></span>
                               <span id="W_source_label_<?php echo attr($W); ?>" class="wear-source-label badge badge-info"></span>
-                              <span class="wear-header-actions"><button type="button" class="btn btn-secondary btn-sm wear-action or-toggle" data-rx="<?php echo attr($W); ?>" title="<?php echo xla('Over-refraction for this Wear Rx'); ?>"><?php echo xlt('Over Refraction'); ?></button></span>
+                              <span class="wear-header-actions"><button type="button" class="btn btn-secondary btn-sm wear-action or-toggle" data-rx="<?php echo attr($W); ?>" title="<?php echo xla('Over-refraction for this Wear Rx'); ?>"><?php echo xlt('Over Rx{{over refraction}}'); ?></button></span>
                             </div>
                           </th>
                         </tr>
@@ -5461,10 +5461,10 @@ function generate_specRx($W)
                       </table>
     </div>
     <div id="LayerVision_OR_<?php echo attr($W); ?>" class="refraction current_W borderShadow nodisplay">
-      <i class="closeButton fa fa-times or-toggle" data-rx="<?php echo attr($W); ?>" title="<?php echo xla('Close Over Refraction panel'); ?>"></i>
-      <i onclick="top.restoreSession(); doscript('OR','<?php echo attr(EyeFormData::text($pid)); ?>','<?php echo attr(EyeFormData::text($encounter)); ?>','<?php echo attr($W); ?>'); return false;" title="<?php echo xla('Dispense Over Refraction'); ?>" class="closeButton_3 fa fa-print"></i>
+      <i class="closeButton fa fa-times or-toggle" data-rx="<?php echo attr($W); ?>" title="<?php echo xla('Close Over Rx panel'); ?>"></i>
+      <i onclick="top.restoreSession(); doscript('OR','<?php echo attr(EyeFormData::text($pid)); ?>','<?php echo attr(EyeFormData::text($encounter)); ?>','<?php echo attr($W); ?>'); return false;" title="<?php echo xla('Dispense Over Rx'); ?>" class="closeButton_3 fa fa-print"></i>
       <table style="width:100%;border-collapse:collapse;">
-        <tr><th colspan="6" class="right" style="text-align:left;"><?php echo xlt('Over Refraction'); ?> — <?php echo xlt('Current Glasses'); ?> #<?php echo attr($W); ?></th></tr>
+        <tr><th colspan="6" class="right" style="text-align:left;"><?php echo xlt('Over Rx{{over refraction}}'); ?> — <?php echo xlt('Current Glasses'); ?> #<?php echo attr($W); ?></th></tr>
         <tr><td></td><td><?php echo xlt('Sph'); ?></td><td><?php echo xlt('Cyl'); ?></td><td><?php echo xlt('Axis'); ?></td><td><?php echo xlt('Add'); ?></td><td><?php echo xlt('Prism'); ?></td></tr>
         <tr style="background:#f7f7f7;color:#555;"><td><b><?php echo xlt('Wearing OD'); ?></b></td><td id="ORWEAR_ODSPH_<?php echo attr($W); ?>"><?php echo text($wear['ODSPH'] ?? ''); ?></td><td id="ORWEAR_ODCYL_<?php echo attr($W); ?>"><?php echo text($wear['ODCYL'] ?? ''); ?></td><td id="ORWEAR_ODAXIS_<?php echo attr($W); ?>"><?php echo text($wear['ODAXIS'] ?? ''); ?></td><td id="ORWEAR_ODADD_<?php echo attr($W); ?>"><?php echo text($wear['ODADD'] ?? ''); ?></td><td id="ORWEAR_ODPRISM_<?php echo attr($W); ?>"><?php echo text($wear['ODPRISM'] ?? ''); ?></td></tr>
         <tr style="background:#f7f7f7;color:#555;"><td><b><?php echo xlt('Wearing OS'); ?></b></td><td id="ORWEAR_OSSPH_<?php echo attr($W); ?>"><?php echo text($wear['OSSPH'] ?? ''); ?></td><td id="ORWEAR_OSCYL_<?php echo attr($W); ?>"><?php echo text($wear['OSCYL'] ?? ''); ?></td><td id="ORWEAR_OSAXIS_<?php echo attr($W); ?>"><?php echo text($wear['OSAXIS'] ?? ''); ?></td><td id="ORWEAR_OSADD_<?php echo attr($W); ?>"><?php echo text($wear['OSADD'] ?? ''); ?></td><td id="ORWEAR_OSPRISM_<?php echo attr($W); ?>"><?php echo text($wear['OSPRISM'] ?? ''); ?></td></tr>
