@@ -104,7 +104,7 @@ CREATE TABLE `form_eye_base` (
   `groupname`  varchar(255) DEFAULT NULL,
   `authorized` tinyint(4)   DEFAULT NULL,
   `activity`   tinyint(4)   DEFAULT NULL,
-  PRIMARY KEY (`id`),
+  PRIMARY KEY `form_link` (`id`),
   UNIQUE KEY `id_date` (`id`,`date`)
 ) ENGINE = InnoDB;
 
@@ -144,7 +144,7 @@ CREATE TABLE `form_eye_hpi` (
   `MODIFY3`     text,
   `ASSOCIATED3` text,
   `LOCATION3`   text,
-  PRIMARY KEY (`id`),
+  PRIMARY KEY `hpi_link` (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
   ) ENGINE = InnoDB;
 
@@ -164,7 +164,7 @@ CREATE TABLE `form_eye_ros` (
   `ROSIMMUNO`    text,
   `ROSENDOCRINE` text,
   `ROSCOMMENTS`  text,
-  PRIMARY KEY (`id`),
+  PRIMARY KEY `ros_link` (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
   ) ENGINE = InnoDB;
 
@@ -196,7 +196,7 @@ CREATE TABLE `form_eye_vitals` (
   `OSVF2`       tinyint(1)  DEFAULT NULL,
   `OSVF3`       tinyint(1)  DEFAULT NULL,
   `OSVF4`       tinyint(1)  DEFAULT NULL,
-  PRIMARY KEY (`id`),
+  PRIMARY KEY `vitals_link` (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
   ) ENGINE = InnoDB;
 
@@ -230,7 +230,7 @@ CREATE TABLE `form_eye_acuity` (
   `LIOSVA`        varchar(25) NOT NULL,
   `WODVANEAR`     varchar(25)  DEFAULT NULL,
   `OSVANEARCC`    varchar(25)  DEFAULT NULL,
-  PRIMARY KEY (`id`),
+  PRIMARY KEY `acuity_link` (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
   ) ENGINE = InnoDB;
 
@@ -300,7 +300,7 @@ CREATE TABLE `form_eye_refraction` (
   `CTLOSADD`          varchar(25)  DEFAULT NULL,
   `NVOCHECKED`        varchar(25)  DEFAULT NULL,
   `ADDCHECKED`        varchar(25)  DEFAULT NULL,
-  PRIMARY KEY (`id`),
+  PRIMARY KEY `refraction_link` (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
   ) ENGINE = InnoDB;
 
@@ -323,7 +323,7 @@ CREATE TABLE `form_eye_biometrics` (
   `OSW2W` varchar (20) DEFAULT NULL,
   `ODLT` varchar (20) DEFAULT NULL,
   `OSLT` varchar (20) DEFAULT NULL,
-  PRIMARY KEY (`id`),
+  PRIMARY KEY `biometrics_link` (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
   ) ENGINE = InnoDB;
 
@@ -358,7 +358,7 @@ CREATE TABLE `form_eye_external` (
   `RCNVII`       text,
   `LCNVII`       text,
   `EXT_COMMENTS` text,
-  PRIMARY KEY (`id`),
+  PRIMARY KEY `external_link` (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
   ) ENGINE = InnoDB;
 
@@ -402,7 +402,7 @@ CREATE TABLE `form_eye_antseg` (
   `ODGONIO`              varchar(25) DEFAULT NULL,
   `OSGONIO`              varchar(25) DEFAULT NULL,
   `ANTSEG_COMMENTS`      text,
-  PRIMARY KEY (`id`),
+  PRIMARY KEY `antseg_link` (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
   ) ENGINE = InnoDB;
 
@@ -432,7 +432,7 @@ CREATE  TABLE `form_eye_postseg` (
   `TROPICAMIDE`     varchar(25) NOT NULL,
   `CYCLOGYL`        varchar(25) NOT NULL,
   `NEO25`           varchar(25) NOT NULL,
-  PRIMARY KEY (`id`),
+  PRIMARY KEY `postseg_link` (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
   ) ENGINE = InnoDB;
 
@@ -518,7 +518,7 @@ CREATE  TABLE `form_eye_neuro` (
   `OSCOINS` text,
   `ODREDDESAT` varchar (20) DEFAULT NULL,
   `OSREDDESAT` varchar (20) DEFAULT NULL,
-  PRIMARY KEY (`id`),
+  PRIMARY KEY `neuro_link` (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
 ) ENGINE = InnoDB;
 
@@ -533,7 +533,7 @@ CREATE  TABLE `form_eye_locking` (
   `LOCKEDDATE` timestamp  NOT NULL DEFAULT CURRENT_TIMESTAMP
   ON UPDATE CURRENT_TIMESTAMP,
   `LOCKEDBY`   varchar(50)         DEFAULT NULL,
-  PRIMARY KEY (`id`),
+  PRIMARY KEY `locking_link` (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
 ) ENGINE = InnoDB;
 

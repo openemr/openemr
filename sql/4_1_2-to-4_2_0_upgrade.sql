@@ -2906,7 +2906,7 @@ UPDATE `clinical_rules` SET `amc_2014_flag` = 1 , `amc_code_2014` = '170.314(g)(
 		`modified_by`	int(11)			NULL		COMMENT 'references users.id for session owner',
 		`created_time`	timestamp		NOT NULL DEFAULT '0000-00-00 00:00:00'	COMMENT 'created time',
 		`modified_time`	timestamp		NULL		COMMENT 'modified time',
-		PRIMARY KEY (`amendment_id`),
+		PRIMARY KEY amendments_id(`amendment_id`),
 		KEY amendment_pid(`pid`)
 	) ENGINE = MyISAM;
 #EndIf
