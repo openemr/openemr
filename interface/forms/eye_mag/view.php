@@ -1191,7 +1191,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                             priorWear.forEach(function(wear) {
                                 const slot = nextSlot();
                                 if (slot !== null) {
-                                    populateSlot(slot, wear, <?php echo xlj('Prior Wear'); ?>);
+                                    populateSlot(slot, wear, <?php echo xlj('Prior W{{prior wear}}'); ?>);
                                     imported++;
                                 }
                             });
@@ -1737,7 +1737,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                   <button type="button" id="Import_Prior_Wear" class="btn btn-secondary btn-sm wear-action" title="<?php echo xla('Bring forward Wear prescriptions from the last Eye Form encounter'); ?>"><?php echo xlt('Prior W'); ?></button>
                                 <?php } ?>
                                 <?php if (!empty($wearImports['lastRx'])) { ?>
-                                  <button type="button" id="Import_Last_Rx" class="btn btn-secondary btn-sm wear-action" title="<?php echo xla('Bring forward the last dispensed spectacle refraction'); ?>"><?php echo xlt('Import Rx'); ?></button>
+                                  <button type="button" id="Import_Last_Rx" class="btn btn-secondary btn-sm wear-action" title="<?php echo xla('Bring forward the last dispensed spectacle refraction'); ?>"><?php echo xlt('Last{{last refraction}}'); ?></button>
                                 <?php } ?>
                               </span>
                             </div>
