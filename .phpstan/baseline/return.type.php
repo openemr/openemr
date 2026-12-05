@@ -1432,11 +1432,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../portal/account/account.lib.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Function report_header_2\\(\\) should return outputs but returns string\\|false\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../sites/default/statement.inc.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\BC\\\\Database\\:\\:execute\\(\\) should return int but returns int\\|string\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/BC/Database.php',
