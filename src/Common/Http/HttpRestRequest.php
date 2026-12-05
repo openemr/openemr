@@ -700,6 +700,10 @@ class HttpRestRequest extends Request implements Stringable
 
         $endOfPath = strpos($pathInfo, '/', 1);
         if ($endOfPath === false) {
+            // A lone segment equal to the site is the site root, not a path.
+            if ($pathInfo === '/' . $this->requestSite) {
+                return '/';
+            }
             return $pathInfo; // no site prefix found
         }
         return substr($pathInfo, $endOfPath);
