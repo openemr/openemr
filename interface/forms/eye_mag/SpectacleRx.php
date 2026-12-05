@@ -950,6 +950,9 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
             input[type="radio"] {
                 width: 15px;
             }
+        input[type="checkbox"] {
+            width: 20px;
+        }
             .underline {
                 text-decoration:underline !important
             }
@@ -1395,6 +1398,9 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
         input[type="radio"] {
             width: 15px;
         }
+        input[type="checkbox"] {
+            width: 20px;
+        }
         .rx-form-wrap {
             margin: 0 auto;
             max-width: 100%;
@@ -1458,6 +1464,7 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
         .dispense-treatment-list .treat-row {
             align-items: center;
             display: flex;
+            gap: 8px;
             justify-content: flex-start;
             margin: 0;
             min-width: 0;
