@@ -3207,18 +3207,18 @@ function report_header($pid, $direction = 'shell', $allowLogoEdit = false)
 
     $DOB = oeFormatShortDate($titleres['DOB']);
     // The dialog and the saved Rx PDF share one physical logo box, so the
-    // printed prescription matches what the provider saw on screen. A
-    // percentage width let the browser fill its third of the table, which
-    // dwarfed the rest of the header.
-    $logoStyle = 'display:block;max-height:22mm;max-width:55mm;width:auto;height:auto;';
+    // printed prescription matches what the provider saw on screen. An
+    // explicit physical width keeps small practice logos from shrinking
+    // into the corner and large ones from dwarfing the header text.
+    $logoStyle = 'display:block;width:45mm;height:auto;max-width:60mm;max-height:32mm;';
     $siteDirectory = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
     /******************************************************************/
     ob_start();
     // Prefer the shared practice logo for this site, with the OpenEMR logo as fallback.
     ?>
-    <table style="width:100%;table-layout:fixed;">
+    <table style="width:100%;table-layout:fixed;border-collapse:collapse;">
         <tr>
-            <td style='width:33%;vertical-align:top;padding-right:12px;'>
+            <td style='width:33%;vertical-align:middle;padding:6px 12px 6px 10px;'>
                 <?php
                 if ($direction == "web") {
                     $practice_logo = eye_mag_logo_preview($siteDirectory, OEGlobalsBag::getInstance()->getWebRoot());
@@ -3244,7 +3244,7 @@ function report_header($pid, $direction = 'shell', $allowLogoEdit = false)
                 ?>
             </td>
             <td style='width:33%;vertical-align:top;'>
-                <em style="font-weight:bold;font-size:1.4em;"><?php echo text($facility['name']); ?></em><br />
+                <em style="font-weight:bold;font-size:1.8em;"><?php echo text($facility['name']); ?></em><br />
                 <?php echo text($facility['street']); ?><br />
                 <?php echo text($facility['city']); ?>, <?php echo text($facility['state']); ?> <?php echo text($facility['postal_code']); ?><br />
                 <?php echo xlt('Phone') . ': ' . text($facility['phone']); ?><br />
@@ -3256,7 +3256,7 @@ function report_header($pid, $direction = 'shell', $allowLogoEdit = false)
                 ?>
             </td>
                 <td style='width:34%;vertical-align:top;'>
-                <em style="font-weight:bold;font-size:1.4em;"><?php echo text($titleres['fname']) . " " . text($titleres['lname']); ?></em><br />
+                <em style="font-weight:bold;font-size:1.8em;"><?php echo text($titleres['fname']) . " " . text($titleres['lname']); ?></em><br />
                 <span style="font-weight:bold;"><?php echo xlt('DOB'); ?>:</span> <?php echo text($DOB); ?><br />
                 <span style="font-weight:bold;"><?php echo xlt('Generated on'); ?>:</span> <?php echo text(oeFormatShortDate()); ?><br />
                 <span style="font-weight:bold;"><?php echo xlt('Visit Date'); ?>:</span> <?php echo oeFormatSDFT(strtotime((string) $visit_date)); ?><br />
