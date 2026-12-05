@@ -9,15 +9,18 @@
  * @author    Ken Chapple <ken@mi-squared.com>
  * @author    Tony McCormick <tony@mi-squared.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Simon Quigley <squigley@altispeed.com>
  * @copyright Copyright (c) 2018 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2017-2020 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 require_once("../../globals.php");
 $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
 $session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
-$pid = $session->get('pid', 0);
+$sessionPid = $session->get('pid', 0);
+$pid = is_numeric($sessionPid) ? (int) $sessionPid : 0;
 require_once($srcdir . "/options.inc.php");
 require_once($srcdir . "/report.inc.php");
 require_once(__DIR__ . "/../../../custom/code_types.inc.php");
@@ -29,6 +32,7 @@ require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getProjectDir() . "/cont
 use ESign\Api;
 use Mpdf\Mpdf;
 use Mpdf\MpdfException;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Forms\FormReportRenderer;
@@ -37,6 +41,8 @@ use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\MedicalDevice\MedicalDevice;
 use OpenEMR\Pdf\Config_Mpdf;
+use OpenEMR\Services\ActiveMedicationListService;
+use OpenEMR\Services\ActiveMedicationSectionView;
 use OpenEMR\Services\FacilityService;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -418,14 +424,45 @@ function getContent()
                             echo "<tr><td class='font-weight-bold'>" . xlt('Paid') . "</td><td class='text'>" . text(oeFormatMoney(abs($copays))) . "</td></tr>";
                             echo "<tr><td class='font-weight-bold'>" . xlt('Total') . "</td><td class='text'>" . text(oeFormatMoney($total)) . "</td></tr>";
                             echo "</table></div>";
-                            echo "<pre>";
+                            echo "<pre></pre>";
                             //print_r($billings);
-                            echo "</pre>";
                         } else {
                             printPatientBilling($pid);
                         }
 
                         echo "</div>\n"; // end of billing DIV
+                    } elseif ($val == "medications") {
+                        if (AclMain::aclCheckCore('patients', 'med')) {
+                            $medListService = new ActiveMedicationListService();
+                            $includePrescriptions = !OEGlobalsBag::getInstance()->getBoolean('disable_prescriptions')
+                                && AclMain::aclCheckCore('patients', 'rx');
+                            $activeMeds = $medListService->getActiveList($pid, $includePrescriptions);
+                            $inactiveMeds = $medListService->getInactiveList($pid, $activeMeds, $includePrescriptions);
+                            $medDate = static fn (?string $d): string => ActiveMedicationListService::formatListDate(
+                                $d,
+                                static fn (string $raw) => oeFormatShortDate($raw)
+                            );
+                            $medSection = new ActiveMedicationSectionView(ServiceContainer::getTwig());
+                            $hiddenNote = $includePrescriptions ? '' : xl('(prescriptions not shown)');
+                            echo "<hr />\n<div class='text medications'>\n"
+                                . "<h4>" . text(xl('Medications')) . ":</h4>\n"
+                                . $medSection->render(
+                                    'Active',
+                                    $activeMeds,
+                                    xl(...),
+                                    $medDate,
+                                    'table table-sm',
+                                    $hiddenNote
+                                )
+                                . $medSection->render(
+                                    'Inactive',
+                                    $inactiveMeds,
+                                    xl(...),
+                                    $medDate,
+                                    'table table-sm'
+                                )
+                                . "</div>\n";
+                        }
                     } elseif ($val == "immunizations") {
                         if (AclMain::aclCheckCore('patients', 'med')) {
                             echo "<hr />";
