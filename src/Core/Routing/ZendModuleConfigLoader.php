@@ -62,10 +62,16 @@ final readonly class ZendModuleConfigLoader
             }
         }
 
+        // ConfigListener keys glob matches by file, so a file several paths
+        // match merges once, in the place it first matched.
+        $files = [];
         foreach ($globPaths as $globPath) {
             foreach (array_filter(Glob::glob($globPath, Glob::GLOB_BRACE), is_string(...)) as $file) {
-                $config = ArrayUtils::merge($config, self::toArray(self::includeFile($file), $file));
+                $files[$file] ??= true;
             }
+        }
+        foreach (array_keys($files) as $file) {
+            $config = ArrayUtils::merge($config, self::toArray(self::includeFile($file), $file));
         }
 
         // ServiceListener merges the provider methods' output first and the
@@ -142,10 +148,17 @@ final readonly class ZendModuleConfigLoader
 
     /**
      * Includes a config file in a scope that exposes none of the loader's
-     * variables.
+     * variables. ConfigListener also reads INI, JSON, XML, and YAML; this
+     * refuses them, since including one would print it.
+     *
+     * @throws \UnexpectedValueException when the file is not PHP
      */
     private static function includeFile(string $file): mixed
     {
+        if (strtolower(pathinfo($file, PATHINFO_EXTENSION)) !== 'php') {
+            throw new \UnexpectedValueException(sprintf('Zend module config "%s" is not a PHP file', $file));
+        }
+
         return (static fn(string $path): mixed => include $path)($file);
     }
 }

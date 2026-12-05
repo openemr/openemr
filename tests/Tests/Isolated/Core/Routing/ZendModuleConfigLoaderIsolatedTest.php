@@ -41,6 +41,36 @@ class ZendModuleConfigLoaderIsolatedTest extends TestCase
         $this->assertSame([self::FIXTURE_NAMESPACE . 'ConfigModule'], $config->moduleNames);
     }
 
+    public function testMergesAFileSeveralGlobPathsMatchOnce(): void
+    {
+        $config = (new ZendModuleConfigLoader())->load([
+            'modules' => [self::FIXTURE_NAMESPACE . 'ConfigModule'],
+            'module_listener_options' => [
+                'config_glob_paths' => [
+                    __DIR__ . '/Fixture/config/autoload/{,*.}{global,local}.php',
+                    __DIR__ . '/Fixture/config/autoload/local.php',
+                ],
+            ],
+        ]);
+
+        $this->assertSame(
+            ['source' => 'local', 'list' => ['module', 'local']],
+            $config->config['fixture'],
+        );
+    }
+
+    public function testNonPhpGlobMatchThrowsWithoutPrintingIt(): void
+    {
+        $this->expectOutputString('');
+        $this->expectException(\UnexpectedValueException::class);
+        (new ZendModuleConfigLoader())->load([
+            'modules' => [],
+            'module_listener_options' => [
+                'config_glob_paths' => [__DIR__ . '/Fixture/config/json/*.json'],
+            ],
+        ]);
+    }
+
     public function testConfigKeyOverridesProviderMethodForEachScope(): void
     {
         $config = (new ZendModuleConfigLoader())->load([
