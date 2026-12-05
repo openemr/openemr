@@ -440,13 +440,19 @@ messages), [PSR-15](https://www.php-fig.org/psr/psr-15/) (middleware),
 - **Schema changes:** Use the sql_upgrade.php system. DO NOT use Doctrine Migrations yet, it is experimental and not fully adopted.
   - Don't use `AFTER` in upgrade SQL. Column order is cosmetic, and the
     statement fails if the named column is ever missing.
-  - Before bumping `v_database` in `version.php`, check that master and other
-    open PRs don't already use that number.
-- **Audit events and transactions:** `EventAuditLogger` writes on its own
-  connection, so rolling back a transaction doesn't remove an audit row written
-  inside it. Queue the events and write them after the outermost commit. Then a
-  failed audit write must not lose the events after it, or report a committed
-  save as failed.
+  - Right before merge, rebase on master and check `v_database` in
+    `version.php`. If master already has your number, bump again. Two PRs that
+    merge with the same number both go in cleanly, but sites already on that
+    number never run the second one's schema change.
+- **Audit events for writes in a transaction:** `EventAuditLogger` writes on its
+  own connection, so rolling back a transaction doesn't remove an audit row
+  written inside it. An event that says a write happened ("turned off X") should
+  be queued and written after the outermost commit, so a rollback logs nothing.
+  Once the write is committed, a failed audit write must not report the save as
+  failed, must not stop the events after it, and must be logged with the event
+  in full so the record isn't lost. This is only for events that claim a
+  committed write. Access and query events (`QueryAuditor`, patient-record reads)
+  are written as they happen and never wait for a commit.
 - **Global settings:** Use `OEGlobalsBag` (extends Symfony `ParameterBag`) instead
   of `$GLOBALS`. Prefer typed getters over `get()` + cast:
   - `getString($key)` instead of `(string) get($key)`
@@ -537,13 +543,15 @@ $this->logger->error('Failed to send message', [
 ]);
 ```
 
-**A catch that could catch an `\Error` must end with a `throw`.** This covers
-`\Throwable`, `\Error` and its subclasses (`\TypeError`, ...), `\ErrorException`,
-and `\Exception` (a parent of `\ErrorException`). An `\Error` is a defect, not a
-failure to recover from. Catch `\Throwable` to log or wrap and then rethrow. To
-recover without rethrowing, name the exception types you mean, such as
-`Doctrine\DBAL\Exception`, `\RuntimeException` or `\LogicException`.
-`ForbiddenCatchTypeRule` enforces this.
+**A catch that could catch an `\Error` or `\ErrorException` must end with a
+`throw`.** This covers `\Throwable`, `\Error` and its subclasses (`\TypeError`,
+...), `\ErrorException`, and `\Exception` (a parent of `\ErrorException`). An
+`\Error` is a defect, not a failure to recover from. Catch `\Throwable` to log or
+wrap and then rethrow. To recover without rethrowing, name the exception types
+you mean, such as `Doctrine\DBAL\Exception` or `\RuntimeException`. A
+`\LogicException` is a coding error too, so don't swallow it either.
+`ForbiddenCatchTypeRule` enforces the `throw`; the `\LogicException` part is
+checked in review.
 
 **Tell the user when clinical data is skipped.** If a write drops data it can't
 store (a code system with no code type, an unmapped unit), log it and also say so
@@ -718,8 +726,12 @@ even if every in-tree caller is updated. Modules and site code may call it.
 - Add `!` after the type or scope: `feat(questionnaire)!: ...`.
 - Open the PR description with a **Breaking changes** section: the old and new
   signatures, who is affected, and the fix for their code.
-- `ChangelogGenerator` drops the `!`, so the release notes need that section
-  copied in by hand.
+- The release notes don't pick the section up. `ChangelogGenerator` drops the
+  `!` and lists the PR under **Added**, and every release-prep or
+  release-amendment run regenerates the version's `CHANGELOG.md` section and the
+  GitHub Release body. Until the generator handles breaking changes, ask the
+  release manager in the PR to carry the section into the release notes, and
+  to add it back after any amendment run.
 
 ### AI Assistance Trailer
 

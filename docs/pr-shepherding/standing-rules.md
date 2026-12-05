@@ -436,7 +436,7 @@ because they tell you whether a PR's shape is actually ready to merge:
 - `OEGlobalsBag` instead of `$GLOBALS`. (`AGENTS.md` → "Database and Global Settings")
 - PSR-20 `ClockInterface` injected instead of `new \DateTimeImmutable()`. (`AGENTS.md` →
   "Dependency Injection")
-- A catch that could catch an `\Error` ends with a `throw`. (`AGENTS.md` → "Error Handling and Logging")
+- A catch that could catch an `\Error` or `\ErrorException` ends with a `throw`. (`AGENTS.md` → "Error Handling and Logging")
 
 Flag a `🔶 residual` if a PR does good work but misses one of these in a way that would
 land a baseline entry, a `mixed` cast, or an un-ignored data provider. The maintainer
@@ -474,18 +474,24 @@ exception type in one review, not one per round.
 Before prescribing code, check it against `AGENTS.md` and `tests/PHPStan/Rules/`. A fix
 that fails a custom PHPStan rule costs the author a round.
 
-### 11.5 Don't call a public signature change a nit
+### 11.5 Don't call a breaking signature change a nit
 
-A changed public constructor or method signature is a breaking change. Say so the first
-time you see it, and ask for the **Breaking changes** section (`AGENTS.md` → "Breaking
-Changes").
+A public constructor or method signature change that existing callers can hit (a new
+required parameter, a reordered or removed one) is a breaking change. A new optional
+trailing parameter is not. Say so the first time you see it, and ask for the **Breaking
+changes** section (`AGENTS.md` → "Breaking Changes").
 
 ### 11.6 Out-of-scope asks are follow-ups
 
 If you ask for a refactor that goes beyond the feature, mark it as a follow-up. If the
-author splits it into its own PR, it should target the feature branch, or wait until
-the feature merges. A split-out PR opened against master while it still contains the
-feature gets the feature reviewed twice, and fixes go back and forth between the two.
+author splits it into its own PR:
+
+- **Feature branch in this repository:** target the feature branch.
+- **Feature branch on a fork:** a PR can't target a fork's branch. Open the split PR as a
+  draft against master, review only its own commits, and mark it ready once the feature
+  merges.
+- Either way, don't review it as a normal PR against master while it still contains the
+  feature. The feature gets reviewed twice, and fixes go back and forth between the two.
 
 ### 11.7 Test with real data
 
