@@ -38,6 +38,14 @@ final class SqlLintCommand extends Command
 {
     private const FORMATS = ['text', 'github'];
 
+    public function __construct(
+        private readonly Filesystem $filesystem = new Filesystem(),
+        private readonly NowdocFinder $finder = new NowdocFinder(),
+        private readonly NowdocRewriter $rewriter = new NowdocRewriter(),
+    ) {
+        parent::__construct();
+    }
+
     protected function configure(): void
     {
         $this
@@ -76,24 +84,21 @@ final class SqlLintCommand extends Command
             str_contains($binary, '/') ? Path::makeAbsolute($binary, $projectDir) : $binary,
             Path::makeAbsolute($this->stringOption($input, 'config'), $projectDir),
         );
-        $filesystem = new Filesystem();
-        $finder = new NowdocFinder();
-
         $found = [];
         foreach ($this->selectPaths($input, new GitFileLister($projectDir), $projectDir) as $path) {
             $absolute = Path::join($projectDir, $path);
             if (Path::getExtension($path, true) !== 'php' || !is_file($absolute)) {
                 continue;
             }
-            $source = $filesystem->readFile($absolute);
-            $nowdocs = str_contains($source, '<<<') ? $finder->find($source) : [];
+            $source = $this->filesystem->readFile($absolute);
+            $nowdocs = str_contains($source, '<<<') ? $this->finder->find($source) : [];
             if ($nowdocs !== []) {
                 $found[$path] = $nowdocs;
             }
         }
 
         if ($input->getOption('fix') === true) {
-            $found = $this->fix($found, $sqruff, $filesystem, $projectDir, $output);
+            $found = $this->fix($found, $sqruff, $projectDir, $output);
         }
 
         $violations = $sqruff->lint($this->sqls($found));
@@ -124,11 +129,9 @@ final class SqlLintCommand extends Command
      * @param array<string, list<SqlNowdoc>> $found
      * @return array<string, list<SqlNowdoc>> the nowdocs as they read after the fix
      */
-    private function fix(array $found, Sqruff $sqruff, Filesystem $filesystem, string $projectDir, OutputInterface $output): array
+    private function fix(array $found, Sqruff $sqruff, string $projectDir, OutputInterface $output): array
     {
         $fixed = $sqruff->fix($this->sqls($found));
-        $rewriter = new NowdocRewriter();
-        $finder = new NowdocFinder();
         foreach ($found as $path => $nowdocs) {
             $sqls = array_splice($fixed, 0, count($nowdocs));
             $before = array_map(static fn(SqlNowdoc $nowdoc): string => $nowdoc->sql, $nowdocs);
@@ -136,9 +139,9 @@ final class SqlLintCommand extends Command
                 continue;
             }
             $absolute = Path::join($projectDir, $path);
-            $source = $rewriter->rewrite($filesystem->readFile($absolute), $nowdocs, $sqls);
-            $filesystem->dumpFile($absolute, $source);
-            $found[$path] = $finder->find($source);
+            $source = $this->rewriter->rewrite($this->filesystem->readFile($absolute), $nowdocs, $sqls);
+            $this->filesystem->dumpFile($absolute, $source);
+            $found[$path] = $this->finder->find($source);
             $output->writeln('Formatted the SQL nowdocs in ' . $path, OutputInterface::VERBOSITY_VERBOSE);
         }
         return $found;

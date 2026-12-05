@@ -25,39 +25,54 @@ final class FakeSqruff
 {
     public const SCRIPT = <<<'SH'
         #!/bin/sh
-        case "$1" in
-        fix)
+        set -eu
+
+        fix() {
             for f in ./*.sql; do
-                sed -e 's/select/SELECT/g' -e 's/bad/good/g' "$f" > "$f.new"
-                mv "$f.new" "$f"
+                sed -e 's/select/SELECT/g' -e 's/bad/good/g' "${f}" > "${f}.new"
+                mv "${f}.new" "${f}"
             done
-            ;;
-        lint)
+        }
+
+        lint() {
             separator=''
             printf '{'
             for f in ./*.sql; do
-                printf '%s"%s":[' "$separator" "$f"
-                if grep -q bad "$f"; then
+                printf '%s"%s":[' "${separator}" "${f}"
+                if grep -q bad "${f}"; then
                     printf '{"range":{"start":{"line":2,"character":3}},"message":"Bad SQL","code":"LT01"}'
-                elif grep -q broken "$f"; then
+                elif grep -q broken "${f}"; then
                     printf '{"range":{"start":{"line":1,"character":1}},"message":"Unparsable section","code":null}'
                 fi
                 printf ']'
                 separator=','
             done
             printf '}'
-            ;;
-        *)
-            printf 'not json'
-            ;;
-        esac
-        exit 1
+        }
+
+        main() {
+            case "$1" in
+            fix) fix ;;
+            lint) lint ;;
+            *) printf 'not json' ;;
+            esac
+            # Like sqruff, exit 1 whatever happened.
+            exit 1
+        }
+
+        main "$@"
         SH;
 
     public const NOT_JSON = <<<'SH'
         #!/bin/sh
-        printf 'Error: no such config' >&2
-        exit 1
+        set -eu
+
+        main() {
+            printf 'Error: no such config' >&2
+            exit 1
+        }
+
+        main "$@"
         SH;
 
     /**

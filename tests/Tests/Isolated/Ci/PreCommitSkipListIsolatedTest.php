@@ -127,7 +127,7 @@ class PreCommitSkipListIsolatedTest extends TestCase
      */
     private static function entryRunsProjectTool(string $entry): bool
     {
-        $command = strtok(ltrim($entry), " \t");
+        $command = explode(' ', strtr(ltrim($entry), "\t", ' '), 2)[0];
         return in_array($command, self::PROJECT_TOOLS, true);
     }
 
