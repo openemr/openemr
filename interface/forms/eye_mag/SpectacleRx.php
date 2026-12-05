@@ -1731,26 +1731,37 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
                 try { top.document.title = rxPdfTitle; } catch (e) {}
             };
             var printPending = false;
-            var printCancelled = false;
+            var printAfterFired = false;
+            var printMediaDownFirst = false;
+            var printFocusBeforeAfter = false;
             window.addEventListener('focus', function () {
-                if (printPending) { printCancelled = true; }
+                if (printPending && !printAfterFired) { printFocusBeforeAfter = true; }
             });
+            try {
+                window.matchMedia('print').addEventListener('change', function (e) {
+                    if (!e.matches && printPending && !printAfterFired) { printMediaDownFirst = true; }
+                });
+            } catch (e) {}
             var restoreRxPrintTitle = function () {
                 document.title = originalTitle;
                 try { if (topTitle !== null) top.document.title = topTitle; } catch (e) {}
                 var wasPending = printPending;
                 printPending = false;
+                printAfterFired = true;
                 if (!wasPending) { return; }
                 // Browsers fire afterprint for BOTH Print and Cancel, with no
-                // direct signal which happened. Cancelling returns focus to
-                // this dialog; only close the dispense modal when focus did
-                // not come back here. Erring toward staying open is safe:
-                // edits auto-save and the PDF is saved in the background, and
-                // the provider can close the dialog manually after printing.
+                // direct signal which happened. In Chrome, cancelling reverts
+                // the print media query (and returns focus) BEFORE afterprint,
+                // while a completed print fires afterprint first. Use that
+                // ordering: only treat the job as printed when neither signal
+                // arrived before afterprint. Erring toward "cancelled" (no
+                // note, modal stays) is the safe direction.
                 setTimeout(function () {
-                    if (printCancelled) { printCancelled = false; return; }
+                    var cancelled = printMediaDownFirst || printFocusBeforeAfter;
+                    printMediaDownFirst = false;
+                    printFocusBeforeAfter = false;
+                    if (cancelled) { return; }
                     notifyPrintedToEyeForm();
-                    printCancelled = false;
                     if (document.hasFocus()) { return; }
                     try {
                         if (window.opener && !window.opener.closed) { window.close(); return; }
@@ -1760,7 +1771,9 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
             };
             window.addEventListener('beforeprint', function () {
                 printPending = true;
-                printCancelled = false;
+                printAfterFired = false;
+                printMediaDownFirst = false;
+                printFocusBeforeAfter = false;
                 setRxPrintTitle();
             });
             window.addEventListener('afterprint', restoreRxPrintTitle);
