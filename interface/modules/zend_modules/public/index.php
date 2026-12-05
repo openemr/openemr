@@ -26,6 +26,7 @@ use OpenEMR\Core\OEEnvBag;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Core\Routing\ZendModuleApplication;
 use OpenEMR\Core\Routing\ZendModuleConfigLoader;
+use OpenEMR\Core\Routing\ZendModuleContainerFactory;
 use OpenEMR\Core\Routing\ZendModuleRouteLoader;
 
 require_once(__DIR__ . "/../../../globals.php");
@@ -61,7 +62,9 @@ if (OEEnvBag::getInstance()->getBoolean('OPENEMR__ZEND_SYMFONY_SEAM')) {
             throw new \RuntimeException('Module ServiceManager did not provide a Laminas ViewRenderer');
         }
         $seam = new ZendModuleApplication(
-            (new ZendModuleConfigLoader())->load($modulesApplication->getApplicationConfig()),
+            $modulesApplication->getApplicationConfig(),
+            new ZendModuleConfigLoader(),
+            new ZendModuleContainerFactory(),
             $viewRenderer,
             OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher(),
             new ZendModuleRouteLoader(__DIR__ . '/..'),

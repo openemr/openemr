@@ -33,7 +33,7 @@ final readonly class ZendModuleConfigLoader
      */
     public function load(array $applicationConfig): ZendModuleConfig
     {
-        $moduleNames = self::stringList($applicationConfig['modules'] ?? null);
+        $moduleNames = $this->moduleNames($applicationConfig);
         $options = $applicationConfig['module_listener_options'] ?? null;
         $options = is_array($options) ? $options : [];
         $modulePaths = self::stringList($options['module_paths'] ?? null);
@@ -86,6 +86,18 @@ final readonly class ZendModuleConfigLoader
         }
 
         return new ZendModuleConfig($moduleNames, $applicationConfig, $config, $scopeConfig);
+    }
+
+    /**
+     * The enabled module names, in load order, read without loading any
+     * module.
+     *
+     * @param array<array-key, mixed> $applicationConfig application.config.php as loaded
+     * @return list<string>
+     */
+    public function moduleNames(array $applicationConfig): array
+    {
+        return self::stringList($applicationConfig['modules'] ?? null);
     }
 
     /**

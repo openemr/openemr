@@ -16,11 +16,9 @@ namespace OpenEMR\Tests\Isolated\Core\Routing;
 use Laminas\View\Renderer\RendererInterface;
 use Laminas\View\Resolver\ResolverInterface;
 use OpenEMR\Core\Routing\ZendModuleApplication;
-use OpenEMR\Core\Routing\ZendModuleConfig;
 use OpenEMR\Core\Routing\ZendModuleConfigLoader;
+use OpenEMR\Core\Routing\ZendModuleContainerFactory;
 use OpenEMR\Core\Routing\ZendModuleRouteLoader;
-use OpenEMR\Core\Routing\ZendModuleServiceScope;
-use OpenEMR\Tests\Isolated\Core\Routing\Fixture\CanaryControllerFactory;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\EventDispatcher\EventDispatcher;
@@ -31,8 +29,6 @@ use Symfony\Component\HttpFoundation\Request;
 #[Group('core')]
 class ZendModuleApplicationIsolatedTest extends TestCase
 {
-    private const CANARY = \Application\Controller\IndexController::class;
-
     private function routeLoader(): ZendModuleRouteLoader
     {
         return new ZendModuleRouteLoader(
@@ -41,16 +37,19 @@ class ZendModuleApplicationIsolatedTest extends TestCase
     }
 
     /**
-     * matches() only consults the route collection, which the app loads for
-     * the enabled modules alone, mirroring the legacy ModulesApplication.
-     *
      * @param list<string> $modules
-     * @param array<value-of<ZendModuleServiceScope>, array<array-key, mixed>> $scopeConfig
      */
-    private function application(array $modules = ['Application', 'Acl'], array $scopeConfig = []): ZendModuleApplication
+    private function application(array $modules = ['Application', 'Acl']): ZendModuleApplication
     {
         return new ZendModuleApplication(
-            new ZendModuleConfig($modules, ['modules' => $modules], [], $scopeConfig),
+            [
+                'modules' => $modules,
+                'module_listener_options' => [
+                    'module_paths' => [dirname(__DIR__, 5) . '/interface/modules/zend_modules/module'],
+                ],
+            ],
+            new ZendModuleConfigLoader(),
+            new ZendModuleContainerFactory(),
             $this->stubRenderer(),
             new EventDispatcher(),
             $this->routeLoader(),
@@ -88,46 +87,32 @@ class ZendModuleApplicationIsolatedTest extends TestCase
         $this->assertFalse($this->application(['Acl'])->matches('/application'));
     }
 
+    public function testMatchingLoadsNoModuleConfig(): void
+    {
+        // Loading this config would throw on the unresolvable module, so
+        // building the app and matching must not load it.
+        $this->assertTrue($this->application(['Application', 'NoSuchModule'])->matches('/application'));
+    }
+
+    public function testHandleThrowsWhenModuleConfigDoesNotLoad(): void
+    {
+        // The front controller falls back to the legacy runtime on this throw.
+        $app = $this->application(['Application', 'NoSuchModule']);
+
+        $this->expectException(\UnexpectedValueException::class);
+        $app->handle(Request::create('/application'));
+    }
+
     public function testHandleDispatchesCanaryEndToEnd(): void
     {
-        // Full seam path: match /application, build the controller manager from
-        // the module config, dispatch the genuine canary controller
+        // Full seam path: match /application, load Application's module config,
+        // build the controller with its own factory, dispatch the canary
         // (IndexController::indexAction -> JsonModel([])) and return the Symfony
         // JsonResponse "[]", identical to the legacy Laminas runtime output.
-        $app = $this->application(['Application'], [
-            'controllers' => [
-                'factories' => [self::CANARY => CanaryControllerFactory::create(...)],
-            ],
-        ]);
-
-        $response = $app->handle(Request::create('/application'));
+        $response = $this->application(['Application'])->handle(Request::create('/application'));
 
         $this->assertInstanceOf(JsonResponse::class, $response);
         $this->assertSame(200, $response->getStatusCode());
-        $this->assertSame('[]', $response->getContent());
-    }
-
-    public function testHandleDispatchesCanaryFromTheRealModuleConfig(): void
-    {
-        // The same request, with the controller built by Application's own
-        // module.config.php factory as the config loader merges it.
-        $modules = ['Application'];
-        $moduleConfig = (new ZendModuleConfigLoader())->load([
-            'modules' => $modules,
-            'module_listener_options' => [
-                'module_paths' => [dirname(__DIR__, 5) . '/interface/modules/zend_modules/module'],
-            ],
-        ]);
-        $app = new ZendModuleApplication(
-            $moduleConfig,
-            $this->stubRenderer(),
-            new EventDispatcher(),
-            $this->routeLoader(),
-        );
-
-        $response = $app->handle(Request::create('/application'));
-
-        $this->assertInstanceOf(JsonResponse::class, $response);
         $this->assertSame('[]', $response->getContent());
     }
 

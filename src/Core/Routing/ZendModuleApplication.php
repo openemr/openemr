@@ -12,9 +12,9 @@
  *
  * Controllers come from a container built from the modules' merged config
  * (ZendModuleConfigLoader, ZendModuleContainerFactory), so their existing
- * factories run without laminas-mvc's Application. It takes the Laminas view
- * renderer as a dependency so ViewModel results render identically during
- * migration.
+ * factories run without laminas-mvc's Application. It loads that config only
+ * for a request it handles. It takes the Laminas view renderer as a
+ * dependency so ViewModel results render identically during migration.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -64,15 +64,21 @@ final readonly class ZendModuleApplication
 
     private RouteCollection $routes;
 
+    /**
+     * @param array<array-key, mixed> $applicationConfig application.config.php as loaded
+     */
     public function __construct(
-        private ZendModuleConfig $moduleConfig,
+        private array $applicationConfig,
+        private ZendModuleConfigLoader $configLoader,
+        private ZendModuleContainerFactory $containerFactory,
         private RendererInterface $viewRenderer,
         private EventDispatcherInterface $eventDispatcher,
         ZendModuleRouteLoader $routeLoader,
     ) {
-        // Load only the enabled modules' route configs, so the seam never
-        // requires a disabled module's config.
-        $this->routes = $routeLoader->load($moduleConfig->moduleNames);
+        // Route from the module names alone, and only the enabled modules'
+        // route configs, so a path the seam does not serve loads no module
+        // config and the seam never requires a disabled module's config.
+        $this->routes = $routeLoader->load($configLoader->moduleNames($applicationConfig));
     }
 
     /**
@@ -98,6 +104,8 @@ final readonly class ZendModuleApplication
     /**
      * Match, dispatch, and return the response for the request. The caller is
      * responsible for sending it.
+     *
+     * @throws \UnexpectedValueException when the module config does not load
      */
     public function handle(Request $request): Response
     {
@@ -117,7 +125,8 @@ final readonly class ZendModuleApplication
 
     private function buildResolver(): ZendModuleControllerResolver
     {
-        $services = (new ZendModuleContainerFactory())->create($this->moduleConfig, $this->eventDispatcher);
+        $moduleConfig = $this->configLoader->load($this->applicationConfig);
+        $services = $this->containerFactory->create($moduleConfig, $this->eventDispatcher);
         $locator = new ServiceManagerControllerLocator($services->controllers);
         $renderer = $this->viewRenderer;
         $responder = new ZendModelResponder(static fn(ViewModel $model): string => $renderer->render($model));
