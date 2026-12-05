@@ -2673,7 +2673,7 @@ if ($refType?->isContactLens()) {
             $panel = (new \DOMXPath($doc))->query("//table[@id='SpectacleRx' or @id='CTLRx']")->item(0);
             if ($panel instanceof \DOMElement) {
                 $panel->setAttribute('align', 'center');
-                $panel->setAttribute('style', 'width:440pt;table-layout:fixed;margin-left:auto;margin-right:auto;border:1px solid #555555;border-collapse:collapse;background:#ffffff;');
+                $panel->setAttribute('style', 'width:440pt;table-layout:fixed;margin-left:auto;margin-right:auto;border:1px solid #555555;border-radius:10pt;background:#ffffff;');
                 $firstRow = $panel->getElementsByTagName('tr')->item(0);
                 if ($firstRow instanceof \DOMElement) {
                     $firstRow->setAttribute('class', trim($firstRow->getAttribute('class') . ' rx-title-row'));
@@ -2710,6 +2710,21 @@ if ($refType?->isContactLens()) {
                     }
                     $ancestor = $ancestor->parentNode;
                 }
+            }
+            // The saved PDF is a server-rendered copy, not a capture of the
+            // browser printout, so mark when it was generated.
+            $bodyEl = $doc->getElementsByTagName('body')->item(0);
+            if ($bodyEl instanceof \DOMElement) {
+                $footer = $doc->createElement('p');
+                $footer->setAttribute('style', 'text-align:center;font-size:9pt;color:#666666;margin-top:18pt;');
+                $tzName = OEGlobalsBag::getInstance()->getString('practice_timezone');
+                try {
+                    $savedAt = new \DateTimeImmutable('now', $tzName !== '' ? new \DateTimeZone($tzName) : null);
+                } catch (\Exception) {
+                    $savedAt = new \DateTimeImmutable();
+                }
+                $footer->appendChild($doc->createTextNode(xlt('Saved on') . ': ' . $savedAt->format('m/d/Y H:i')));
+                $bodyEl->appendChild($footer);
             }
             $out = $doc->saveHTML();
             return preg_replace('/^<\?xml[^>]*\?>/', '', $out) ?? $out;
