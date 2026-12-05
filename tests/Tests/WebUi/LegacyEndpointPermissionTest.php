@@ -35,6 +35,8 @@ final class LegacyEndpointPermissionTest extends TestCase
     private const PASSWORD = 'Fixture-legacy-endpoints-1';
 
     private const APPOINTMENTS = 'Appointments (write,wsome optional)';
+    private const SUPERUSER = 'Superuser';
+    private const BATCH_COMMUNICATION = 'Batch Communication Tool';
     private const DEMOGRAPHICS = 'Demographics (write,addonly optional)';
     private const ENCOUNTER_NOTES = 'Notes - my encounters (write,addonly optional)';
 
@@ -429,7 +431,7 @@ final class LegacyEndpointPermissionTest extends TestCase
     }
 
     #[Test]
-    public function thePatientReminderBatchTakesTheBatchCommunicationPermission(): void
+    public function thePatientReminderBatchTakesTheSuperuserOrBatchCommunicationPermission(): void
     {
         [$front, $frontToken] = $this->signInAs('Front', 'Front Office');
         $this->assertRefused($this->setting($front, $frontToken, 'execute_pat_reminder.php', ['process_type' => 'process']), 'reminder batch');
@@ -440,6 +442,14 @@ final class LegacyEndpointPermissionTest extends TestCase
         [$admin, $adminToken] = $this->admin();
         $this->assertReached($this->setting($admin, $adminToken, 'execute_pat_reminder.php', ['process_type' => 'process']), 'ERROR', 'reminder batch');
         $this->assertReached($this->setting($admin, $adminToken, 'status_report.php', []), 'ERROR', 'report status');
+
+        // The Patient Reminders page takes Superuser; the batch job takes Batch Communication.
+        foreach (['Superuser' => self::SUPERUSER, 'Batch' => self::BATCH_COMMUNICATION] as $name => $permission) {
+            [$http, $token] = $this->signInAs($name, '', 'write', [$permission]);
+            $this->assertReached($this->setting($http, $token, 'execute_pat_reminder.php', ['process_type' => 'process']), 'ERROR', $name . ' reminder batch');
+            $this->assertReached($this->setting($http, $token, 'status_report.php', []), 'ERROR', $name . ' report status');
+            $this->assertSame(200, $http->get($this->baseUrl . '/library/ajax/collect_new_report_id.php', ['query' => ['csrf_token_form' => $token]])->getStatusCode(), $name . ' report id');
+        }
     }
 
     #[Test]
