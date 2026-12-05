@@ -36,6 +36,7 @@ namespace OpenEMR\Common\Command\ReleasePrep\Mutator;
 use OpenEMR\Common\Command\ReleasePrep\MutatorContext;
 use OpenEMR\Common\Command\ReleasePrep\MutatorInterface;
 use OpenEMR\Common\Command\ReleasePrep\MutatorResult;
+use Webmozart\Assert\Assert;
 
 final readonly class MasterSqlPatchBridgeMutator implements MutatorInterface
 {
@@ -47,11 +48,10 @@ final readonly class MasterSqlPatchBridgeMutator implements MutatorInterface
     public function apply(MutatorContext $context): MutatorResult
     {
         $fromVersion = $context->fromVersion;
-        if ($fromVersion === null) {
-            throw new \RuntimeException(
-                self::class . ' requires --prev-version (MutatorContext::$fromVersion) to compute the prior bridge filename',
-            );
-        }
+        Assert::notNull(
+            $fromVersion,
+            self::class . ' requires --prev-version (MutatorContext::$fromVersion) to compute the prior bridge filename',
+        );
 
         $sqlDir = $context->projectDir . '/sql';
         // The bridge anchors on (target_major, target_minor + 1, 0); the

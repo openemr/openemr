@@ -7,6 +7,8 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -18,6 +20,7 @@ use GuzzleHttp\ClientInterface as GuzzleClientInterface;
 use InvalidArgumentException;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Crypto\CryptoInterface;
+use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\TestCase;
 use Psr\Clock\ClockInterface;
 use Psr\Http\Client\ClientInterface;
@@ -31,6 +34,9 @@ use Psr\Http\Message\{
 };
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
+use Psr\SimpleCache\CacheInterface;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\Cache\Psr16Cache;
 use Twig\Environment as TwigEnvironment;
 
 /**
@@ -109,6 +115,37 @@ class ServiceContainerTest extends TestCase
         ServiceContainer::override(TwigEnvironment::class, $stub);
 
         self::assertSame($stub, ServiceContainer::getTwig());
+        ServiceContainer::reset();
+    }
+
+    public function testGetCacheBuildsSiteCacheByDefault(): void
+    {
+        ServiceContainer::reset();
+        $globals = OEGlobalsBag::getInstance();
+        $hadSiteDir = $globals->has('OE_SITE_DIR');
+        $siteDir = $globals->get('OE_SITE_DIR');
+        $globals->set('OE_SITE_DIR', '/var/www/openemr/sites/default');
+
+        try {
+            self::assertInstanceOf(Psr16Cache::class, ServiceContainer::getCache());
+        } finally {
+            if ($hadSiteDir) {
+                $globals->set('OE_SITE_DIR', $siteDir);
+            } else {
+                $globals->remove('OE_SITE_DIR');
+            }
+            ServiceContainer::reset();
+        }
+    }
+
+    public function testGetCacheHonorsOverride(): void
+    {
+        ServiceContainer::reset();
+        $cache = new Psr16Cache(new ArrayAdapter());
+
+        ServiceContainer::override(CacheInterface::class, $cache);
+
+        self::assertSame($cache, ServiceContainer::getCache());
         ServiceContainer::reset();
     }
 
