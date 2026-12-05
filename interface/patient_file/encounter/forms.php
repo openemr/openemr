@@ -213,7 +213,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
             ).fail(function () { box.prop('checked', mode !== 'add'); alert(xl('Unable to save the change.')); }).always(function () { box.prop('disabled', false); });
         });
 
-        $("#trans_trand_care").click(function () {
+        $("#trans_trand_care").click(function () { var dependents = [$('#med_reconc_perf').prop('checked'), $('#soc_provided').prop('checked')];
             if ($('#trans_trand_care').prop('checked')) {
                 var mode = "add";
                 // Enable the reconciliation checkbox
@@ -238,7 +238,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                     object_id: <?php echo js_escape($encounter); ?>,
                     csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
                 }
-            ).fail(function () { box.prop('checked', mode !== 'add'); $('#med_reconc_perf, #soc_provided').prop('disabled', mode === 'add'); alert(xl('Unable to save the change.')); }).always(function () { box.prop('disabled', false); });
+            ).fail(function () { box.prop('checked', mode !== 'add'); $('#med_reconc_perf').prop({checked: dependents[0], disabled: mode === 'add'}); $('#soc_provided').prop({checked: dependents[1], disabled: mode === 'add'}); alert(xl('Unable to save the change.')); }).always(function () { box.prop('disabled', false); });
         });
 
         $("#med_reconc_perf").click(function () {
@@ -258,7 +258,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                     object_id: <?php echo js_escape($encounter); ?>,
                     csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
                 }
-            ).fail(function () { box.prop('checked', mode !== 'complete'); alert(xl('Unable to save the change.')); }).always(function () { box.prop('disabled', false); });
+            ).fail(function () { box.prop('checked', mode !== 'complete'); alert(xl('Unable to save the change.')); }).always(function () { box.prop('disabled', !$('#trans_trand_care').prop('checked')); });
         });
         $("#soc_provided").click(function () {
             if ($('#soc_provided').prop('checked')) {
@@ -277,7 +277,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                     object_id: <?php echo js_escape($encounter); ?>,
                     csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
                 }
-            ).fail(function () { box.prop('checked', mode !== 'soc_provided'); alert(xl('Unable to save the change.')); }).always(function () { box.prop('disabled', false); });
+            ).fail(function () { box.prop('checked', mode !== 'soc_provided'); alert(xl('Unable to save the change.')); }).always(function () { box.prop('disabled', !$('#trans_trand_care').prop('checked')); });
         });
 
         $(".deleteme").click(function (evt) {
