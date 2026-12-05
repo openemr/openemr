@@ -143,4 +143,34 @@ class DateHelperTest extends TestCase
         $this->assertSame('20240430', DateHelper::format_date('2024-04-30'));
         $this->assertSame('20241031', DateHelper::format_date('2024-10-31'));
     }
+
+    public function testFormatDatetimeCqmWithUnparseableStringReturnsNull(): void
+    {
+        $this->assertNull(DateHelper::format_datetime_cqm('not-a-date'));
+    }
+
+    public function testFormatDatetimeWithUnparseableStringReturnsNull(): void
+    {
+        $this->assertNull(DateHelper::format_datetime('garbage'));
+    }
+
+    public function testFormatDateWithUnparseableStringReturnsEmptyString(): void
+    {
+        $this->assertSame('', DateHelper::format_date('not-a-date'));
+    }
+
+    public function testFormatDateWithNullReturnsEmptyString(): void
+    {
+        $this->assertSame('', DateHelper::format_date(null));
+    }
+
+    public function testFormatDatetimeCqmWithEmptyStringReturnsNull(): void
+    {
+        $this->assertNull(DateHelper::format_datetime_cqm(''));
+    }
+
+    public function testFormatDatetimeWithNullReturnsNull(): void
+    {
+        $this->assertNull(DateHelper::format_datetime(null));
+    }
 }
