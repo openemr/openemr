@@ -532,6 +532,67 @@ final class AclAdministrationPermissionTest extends TestCase
     }
 
     /**
+     * @return array<string, array{string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function advancedAclPageProvider(): array
+    {
+        return [
+            'about' => ['/gacl/admin/about.php'],
+            'acl admin' => ['/gacl/admin/acl_admin.php'],
+            'acl debug' => ['/gacl/admin/acl_debug.php'],
+            'acl list' => ['/gacl/admin/acl_list.php'],
+            'acl test' => ['/gacl/admin/acl_test.php'],
+            'acl test 2' => ['/gacl/admin/acl_test2.php'],
+            'acl test 3' => ['/gacl/admin/acl_test3.php'],
+            'assign group' => ['/gacl/admin/assign_group.php'],
+            'edit group' => ['/gacl/admin/edit_group.php'],
+            'edit object sections' => ['/gacl/admin/edit_object_sections.php'],
+            'edit objects' => ['/gacl/admin/edit_objects.php'],
+            'group admin' => ['/gacl/admin/group_admin.php'],
+            'object search' => ['/gacl/admin/object_search.php'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('advancedAclPageProvider')]
+    public function aViewerOfTheAclCannotOpenTheAdvancedAclPages(string $path): void
+    {
+        [$http] = $this->signInAs('Viewer', '', 'view', [self::ACL_ADMINISTRATION]);
+
+        $response = $http->get($this->baseUrl . $path);
+
+        $this->assertSame(403, $response->getStatusCode(), (string)$response->getBody());
+    }
+
+    #[Test]
+    public function aWriterOfTheAclOpensTheAdvancedAclPages(): void
+    {
+        [$http] = $this->signInAs('Writer', '', 'write', [self::ACL_ADMINISTRATION]);
+
+        $response = $http->get($this->baseUrl . '/gacl/admin/group_admin.php?group_type=aro');
+
+        $this->assertSame(200, $response->getStatusCode(), (string)$response->getBody());
+        $this->assertStringContainsString('group_admin.php', (string)$response->getBody());
+    }
+
+    #[Test]
+    public function onlyAWriterOfTheAclSeesTheAdvancedAclLink(): void
+    {
+        [$viewer] = $this->signInAs('Viewer', '', 'view', [self::ACL_ADMINISTRATION]);
+        [$writer] = $this->signInAs('Writer', '', 'write', [self::ACL_ADMINISTRATION]);
+
+        $viewerPage = $viewer->get($this->baseUrl . '/interface/usergroup/adminacl.php');
+        $writerPage = $writer->get($this->baseUrl . '/interface/usergroup/adminacl.php');
+
+        $this->assertSame(200, $viewerPage->getStatusCode(), (string)$viewerPage->getBody());
+        $this->assertStringNotContainsString('gacl/admin/acl_admin.php', (string)$viewerPage->getBody());
+        $this->assertSame(200, $writerPage->getStatusCode(), (string)$writerPage->getBody());
+        $this->assertStringContainsString('gacl/admin/acl_admin.php', (string)$writerPage->getBody());
+    }
+
+    /**
      * A group admin adds once per run for the viewer to try to change, so that the viewer's own
      * group and membership stay as they are.
      */
