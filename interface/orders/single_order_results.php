@@ -17,6 +17,7 @@ require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->get("include_root") . "/
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -33,6 +34,7 @@ $orderid = intval($rawOrderId);
 $finals_only = empty($_POST['form_showall']);
 
 if (!empty($_POST['form_sign']) && !empty($_POST['form_sign_list'])) {
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
     if (!AclMain::aclCheckCore('patients', 'sign')) {
         AccessDeniedHelper::deny('Not authorized to sign order results');
     }
