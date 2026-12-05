@@ -79,6 +79,10 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
                 'DELETE FROM `uuid_mapping` WHERE `target_uuid` IN (SELECT `uuid` FROM `form_vitals` WHERE `pid` = ?)',
                 [$pid]
             );
+            QueryUtils::sqlStatementThrowException(
+                'DELETE FROM `questionnaire_vitals_recorded` WHERE `form_vitals_id` IN (SELECT `id` FROM `form_vitals` WHERE `pid` = ?)',
+                [$pid]
+            );
             foreach (['form_observation', 'form_vitals', 'forms', 'form_questionnaire_assessments'] as $table) {
                 QueryUtils::sqlStatementThrowException('DELETE FROM `' . $table . '` WHERE `pid` = ?', [$pid]);
             }
@@ -680,6 +684,79 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
         } finally {
             QueryUtils::sqlStatementThrowException('DELETE FROM `questionnaire_repository` WHERE `id` = ?', [$repositoryId]);
         }
+    }
+
+    /**
+     * Recording again changes only the vital signs the response wrote, and only while they still
+     * hold what it wrote: a weight a clinician corrected and a pulse they added are kept, and the
+     * height the response still owns is updated.
+     */
+    public function testRecordingAgainKeepsAVitalSignAClinicianCorrectedOrAdded(): void
+    {
+        $responseId = $this->response('completed', 0, ['weight' => 70, 'height' => 180]);
+        $this->assertSame(2, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')));
+        $vitalsId = self::id(QueryUtils::fetchSingleValue('SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', 'id', [$responseId]));
+        QueryUtils::sqlStatementThrowException('UPDATE `form_vitals` SET `weight` = 160, `pulse` = 88 WHERE `id` = ?', [$vitalsId]);
+
+        $this->replaceAnswers($responseId, ['weight' => 75, 'height' => 182]);
+        $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), 'only the height is still the response\'s');
+
+        $vitals = QueryUtils::querySingleRow('SELECT `weight`, `height`, `pulse`, `activity` FROM `form_vitals` WHERE `id` = ?', [$vitalsId]);
+        $this->assertIsArray($vitals);
+        $this->assertEqualsWithDelta(160.0, (float) self::text($vitals['weight']), 0.000001, 'the corrected weight is kept');
+        $this->assertEqualsWithDelta(88.0, (float) self::text($vitals['pulse']), 0.000001, 'the added pulse is kept');
+        $this->assertEqualsWithDelta(71.653543, (float) self::text($vitals['height']), 0.0001, 'the height is updated to 182 cm, in inches');
+        $this->assertSame('1', self::text($vitals['activity']));
+        $this->assertSame(
+            ['height'],
+            QueryUtils::fetchTableColumn('SELECT `vital_column` FROM `questionnaire_vitals_recorded` WHERE `form_vitals_id` = ?', 'vital_column', [$vitalsId]),
+            'the response no longer tracks the corrected weight'
+        );
+    }
+
+    /**
+     * Taking back a Vitals form that holds a clinician's reading clears only what the response
+     * wrote, and leaves the form; completing the response again fills the cleared column.
+     */
+    public function testATakeBackLeavesAVitalsFormThatHoldsAClinicianReading(): void
+    {
+        $responseId = $this->response('completed', 0, ['weight' => 70]);
+        QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
+        $vitalsId = self::id(QueryUtils::fetchSingleValue('SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', 'id', [$responseId]));
+        QueryUtils::sqlStatementThrowException('UPDATE `form_vitals` SET `pulse` = 88 WHERE `id` = ?', [$vitalsId]);
+        $vitals = fn(): array => QueryUtils::querySingleRow('SELECT `weight`, `pulse`, `activity` FROM `form_vitals` WHERE `id` = ?', [$vitalsId]) ?: [];
+
+        $this->setStatus($responseId, 'in-progress');
+        $this->assertSame(0, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')));
+        $this->assertSame([0, 0], $this->form('vitals', $vitalsId), 'the form stays, with the clinician\'s pulse');
+        $this->assertEqualsWithDelta(0.0, (float) self::text($vitals()['weight'] ?? null), 0.000001, 'the weight is cleared');
+        $this->assertEqualsWithDelta(88.0, (float) self::text($vitals()['pulse'] ?? null), 0.000001, 'the pulse is kept');
+        $this->assertSame('1', self::text($vitals()['activity'] ?? null));
+
+        $this->setStatus($responseId, 'completed');
+        $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')));
+        $this->assertEqualsWithDelta(154.323584, (float) self::text($vitals()['weight'] ?? null), 0.000001);
+        $this->assertEqualsWithDelta(88.0, (float) self::text($vitals()['pulse'] ?? null), 0.000001);
+    }
+
+    /**
+     * With no record of what the response wrote, every reading in the form counts as someone
+     * else's: recording again fills only the empty columns.
+     */
+    public function testAVitalsFormWithNoRecordOfWhatTheResponseWroteOnlyGetsItsEmptyColumns(): void
+    {
+        $responseId = $this->response('completed', 0, ['weight' => 70]);
+        QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
+        $vitalsId = self::id(QueryUtils::fetchSingleValue('SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', 'id', [$responseId]));
+        QueryUtils::sqlStatementThrowException('DELETE FROM `questionnaire_vitals_recorded` WHERE `form_vitals_id` = ?', [$vitalsId]);
+
+        $this->replaceAnswers($responseId, ['weight' => 80, 'height' => 180]);
+        $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')));
+
+        $vitals = QueryUtils::querySingleRow('SELECT `weight`, `height` FROM `form_vitals` WHERE `id` = ?', [$vitalsId]);
+        $this->assertIsArray($vitals);
+        $this->assertEqualsWithDelta(154.323584, (float) self::text($vitals['weight']), 0.000001, 'the weight already there is left');
+        $this->assertEqualsWithDelta(70.866142, (float) self::text($vitals['height']), 0.0001, 'the empty height is filled');
     }
 
     /**
