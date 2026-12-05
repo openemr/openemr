@@ -377,9 +377,9 @@ class CareTeamService extends BaseService
         // half-reconciled team -- on a FHIR PUT that can mean members already deactivated
         // against a team whose replacements never landed.
         //
-        // createMissingUuidsForTables() stays outside it: that backfill runs its own
-        // start/commit cycle (and commits again mid-loop), so enclosing it would end this
-        // transaction early rather than nest inside it.
+        // createMissingUuidsForTables() stays outside it: that backfill commits every
+        // 10,000 rows to keep its transactions small, which it can only do outside another
+        // transaction; inside this one it would be a level held until this one commits.
         return QueryUtils::inTransaction(function () use ($pid, $teamId, $teamName, $team, $status): int {
             // Create or update main care team record
             $careTeamIdRaw = $this->createOrUpdateCareTeam($pid, $teamId, $teamName, $status);

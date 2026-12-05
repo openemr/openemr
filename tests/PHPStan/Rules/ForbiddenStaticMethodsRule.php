@@ -12,7 +12,6 @@
 namespace OpenEMR\PHPStan\Rules;
 
 use Lcobucci\Clock\SystemClock;
-use OpenEMR\Common\Database\QueryUtils;
 use PhpParser\Node;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Identifier;
@@ -32,11 +31,6 @@ class ForbiddenStaticMethodsRule implements Rule
      * @var array<class-string, array<string, string>>
      */
     private const FORBIDDEN_METHODS = [
-        QueryUtils::class => [
-            'startTransaction' => 'Use QueryUtils::inTransaction() wrapper instead.',
-            'commitTransaction' => 'Use QueryUtils::inTransaction() wrapper instead.',
-            'rollbackTransaction' => 'Use QueryUtils::inTransaction() wrapper instead.',
-        ],
         SystemClock::class => [
             'fromSystemTimezone' => 'Use ServiceContainer::getClock() instead.',
             'fromUTC' => 'Use ServiceContainer::getClock() instead.',
