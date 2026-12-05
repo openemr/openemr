@@ -826,7 +826,7 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
         .rx-screen-only { display: table-row; }
         @media print {
             html, body { background: #fff !important; color: #000 !important; font-size: 11px !important; }
-            .rx-form-wrap, .rx-form-wrap > table { text-align: center !important; width: auto !important; margin: 0 auto !important; }
+            .rx-form-wrap, .rx-form-wrap > table { text-align: center !important; width: auto !important; margin: 14px auto 0 !important; }
             .rx-print-only { display: table-row !important; }
             .rx-print-only td { text-align: center !important; }
             .rx-screen-only { display: none !important; }
@@ -835,16 +835,17 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
                 box-shadow: 0 1px 3px rgba(0, 0, 0, 0.10) !important;
                 border: 1px solid #555 !important;
                 background: #fff !important;
-                width: 90% !important;
-                max-width: 7.5in !important;
+                width: 96% !important;
+                max-width: 7.8in !important;
                 margin: 0 auto !important;
                 display: table !important;
             }
             #SpectacleRx hr, #CTLRx hr { display: none !important; }
             input[type="text"], textarea, select {
-                border: 0 !important;
+                border: 1px solid #999999 !important;
+                border-radius: 6px !important;
                 box-shadow: none !important;
-                background: transparent !important;
+                background-color: #ffffff !important;
                 color: #000 !important;
                 font-size: 11px !important;
             }
@@ -855,6 +856,7 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
             a { color: #000 !important; text-decoration: none !important; }
             table { padding: 2px !important; }
             .refraction td { font-size: 10px !important; padding: 1px 2px !important; }
+            #SpectacleRx tr:first-child td, #CTLRx tr:first-child td { font-size: 13pt !important; font-weight: bold; padding-top: 10pt !important; }
             #Spectacle { page-break-inside: avoid; }
             br { line-height: 0.8; }
         }
@@ -1450,7 +1452,7 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
         @page { margin: 0.35in; }
         @media print {
             html, body { background: #fff !important; color: #000 !important; font-size: 11px !important; }
-            .rx-form-wrap, .rx-form-wrap > table { text-align: center !important; width: auto !important; margin: 0 auto !important; }
+            .rx-form-wrap, .rx-form-wrap > table { text-align: center !important; width: auto !important; margin: 14px auto 0 !important; }
             .rx-print-only { display: table-row !important; }
             .rx-print-only td { text-align: center !important; }
             .rx-screen-only { display: none !important; }
@@ -1459,16 +1461,17 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
                 box-shadow: 0 1px 3px rgba(0, 0, 0, 0.10) !important;
                 border: 1px solid #555 !important;
                 background: #fff !important;
-                width: 90% !important;
-                max-width: 7.5in !important;
+                width: 96% !important;
+                max-width: 7.8in !important;
                 margin: 0 auto !important;
                 display: table !important;
             }
             #SpectacleRx hr, #CTLRx hr { display: none !important; }
             input[type="text"], textarea, select {
-                border: 0 !important;
+                border: 1px solid #999999 !important;
+                border-radius: 6px !important;
                 box-shadow: none !important;
-                background: transparent !important;
+                background-color: #ffffff !important;
                 color: #000 !important;
                 font-size: 11px !important;
             }
@@ -1477,6 +1480,7 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
             select { background: #fff !important; color: #000 !important; font-size: 11px !important; }
             table { padding: 2px !important; }
             .refraction td { font-size: 10px !important; padding: 1px 2px !important; }
+            #SpectacleRx tr:first-child td, #CTLRx tr:first-child td { font-size: 13pt !important; font-weight: bold; padding-top: 10pt !important; }
             #Spectacle { page-break-inside: avoid; }
             br { line-height: 0.8; }
         }
@@ -2493,6 +2497,26 @@ if ($refType?->isContactLens()) {
                     $el->parentNode?->removeChild($el);
                 }
             }
+            // mPDF ignores display:block on spans, so visible field boxes are
+            // nested one-cell tables (which mPDF does lay out at 100% width).
+            $makeFieldBox = static function (string $text, bool $center = true) use ($doc): \DOMElement {
+                $table = $doc->createElement('table');
+                $table->setAttribute('width', '100%');
+                $table->setAttribute('class', 'rx-field-box');
+                $table->setAttribute('style', 'width:100%;border:1px solid #999999;border-collapse:collapse;background-color:#ffffff;');
+                $row = $doc->createElement('tr');
+                $cell = $doc->createElement('td');
+                $cell->setAttribute('style', 'padding:3pt 5pt;font-size:11pt;' . ($center ? 'text-align:center;' : 'text-align:left;'));
+                foreach (preg_split('/\r\n|\r|\n/', $text) ?: [''] as $i => $line) {
+                    if ($i > 0) {
+                        $cell->appendChild($doc->createElement('br'));
+                    }
+                    $cell->appendChild($doc->createTextNode($line));
+                }
+                $row->appendChild($cell);
+                $table->appendChild($row);
+                return $table;
+            };
             foreach ($collect($doc->getElementsByTagName('*')) as $el) {
                 if (!$el instanceof \DOMElement || $el->parentNode === null) {
                     continue;
@@ -2507,20 +2531,16 @@ if ($refType?->isContactLens()) {
                         if (in_array($type, ['hidden', 'checkbox', 'radio', 'submit', 'button', 'file'], true)) {
                             $el->parentNode->removeChild($el);
                         } else {
-                            $el->parentNode->replaceChild($doc->createTextNode(trim($el->getAttribute('value'))), $el);
+                            // Keep a visible field box on paper (border + white
+                            // background), matching the browser-printed Rx.
+                            $value = trim($el->getAttribute('value'));
+                            $el->parentNode->replaceChild($makeFieldBox($value !== '' ? $value : str_repeat("\u{00A0}", 6)), $el);
                         }
                         break;
                     case 'textarea':
                         $parent = $el->parentNode;
                         $text = trim($el->textContent);
-                        if ($text !== '') {
-                            foreach (preg_split('/\r\n|\r|\n/', $text) ?: [] as $i => $line) {
-                                if ($i > 0) {
-                                    $parent->insertBefore($doc->createElement('br'), $el);
-                                }
-                                $parent->insertBefore($doc->createTextNode($line), $el);
-                            }
-                        }
+                        $parent->insertBefore($makeFieldBox($text !== '' ? $text : str_repeat("\u{00A0}", 6), false), $el);
                         $parent->removeChild($el);
                         break;
                     case 'select':
@@ -2537,7 +2557,7 @@ if ($refType?->isContactLens()) {
                                 break;
                             }
                         }
-                        $el->parentNode->replaceChild($doc->createTextNode($chosen), $el);
+                        $el->parentNode->replaceChild($makeFieldBox($chosen !== '' ? $chosen : str_repeat("\u{00A0}", 6)), $el);
                         break;
                     case 'a':
                     case 'form':
@@ -2570,6 +2590,8 @@ if ($refType?->isContactLens()) {
                     . '.align-middle{vertical-align:middle;}'
                     . '#SpectacleRx hr,#CTLRx hr{display:none;}'
                     . '#SpectacleRx tr.center td{text-align:center;}'
+                    . '.rx-field-box{border:1px solid #999999;background-color:#ffffff;}'
+                    . '.rx-title-row td{font-size:13pt;font-weight:bold;padding-top:9pt;}'
                 ));
                 $head->appendChild($style);
             }
@@ -2581,13 +2603,17 @@ if ($refType?->isContactLens()) {
             $panel = (new \DOMXPath($doc))->query("//table[@id='SpectacleRx' or @id='CTLRx']")->item(0);
             if ($panel instanceof \DOMElement) {
                 $panel->setAttribute('align', 'center');
-                $panel->setAttribute('style', 'width:440pt;table-layout:fixed;margin-left:auto;margin-right:auto;border:1px solid #555555;border-collapse:collapse;background:#ffffff;');
+                $panel->setAttribute('style', 'width:520pt;table-layout:fixed;margin-left:auto;margin-right:auto;border:1px solid #555555;border-collapse:collapse;background:#ffffff;');
+                $firstRow = $panel->getElementsByTagName('tr')->item(0);
+                if ($firstRow instanceof \DOMElement) {
+                    $firstRow->setAttribute('class', trim($firstRow->getAttribute('class') . ' rx-title-row'));
+                }
                 if ($panel->getAttribute('id') === 'SpectacleRx') {
                     // Explicit first-row column widths: mPDF otherwise distributes
                     // the full panel width across the (mostly empty) label columns.
                     $widths = match ($panel->getElementsByTagName('tr')->item(0)?->getElementsByTagName('td')->length ?? 0) {
-                        7 => ['30pt', '50pt', '75pt', '75pt', '75pt', '75pt', '60pt'],
-                        default => ['30pt', '55pt', '80pt', '80pt', '80pt', '115pt'],
+                        7 => ['35pt', '55pt', '90pt', '90pt', '90pt', '90pt', '70pt'],
+                        default => ['40pt', '60pt', '95pt', '95pt', '95pt', '135pt'],
                     };
                     foreach ($panel->getElementsByTagName('tr')->item(0)?->getElementsByTagName('td') ?? [] as $i => $cell) {
                         if ($cell instanceof \DOMElement && isset($widths[$i])) {
@@ -2607,7 +2633,8 @@ if ($refType?->isContactLens()) {
                             $ancestor->setAttribute('style', 'width:100%;border-collapse:collapse;');
                             break;
                         case 'div':
-                            $ancestor->setAttribute('style', 'width:100%;margin:0 auto;text-align:center;');
+                            $isWrap = $hasClass($ancestor, ['rx-form-wrap']);
+                            $ancestor->setAttribute('style', 'width:100%;margin:' . ($isWrap ? '14pt' : '0') . ' auto 0 auto;text-align:center;');
                             break;
                     }
                     $ancestor = $ancestor->parentNode;
