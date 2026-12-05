@@ -822,6 +822,7 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
         }
         /* Print-only rows are hidden on the interactive screen; shown on print/PDF. */
         .rx-print-only { display: none; }
+        .rx-print-only-cell { display: none; }
         /* Screen-only controls stay visible on screen, hidden on print/PDF. */
         .rx-screen-only { display: table-row; }
         /* Screen breathing room: the panel sat tight against its border,
@@ -834,6 +835,7 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
             .rx-form-wrap, .rx-form-wrap > table { text-align: center !important; width: 100% !important; margin: 14px auto 0 !important; }
             .rx-print-only { display: table-row !important; }
             .rx-print-only td { text-align: center !important; }
+            .rx-print-only-cell { display: table-cell !important; }
             #SpectacleRx { table-layout: auto !important; }
             #SpectacleRx tr.rx-colhead td { width: auto !important; }
             .rx-screen-only { display: none !important; }
@@ -1491,6 +1493,7 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
         }
         /* Print-only rows are hidden on the interactive screen; shown on print/PDF. */
         .rx-print-only { display: none; }
+        .rx-print-only-cell { display: none; }
         /* Screen-only controls stay visible on screen, hidden when printing. */
         .rx-screen-only { display: table-row; }
         /* Screen breathing room: the panel sat tight against its border,
@@ -1504,6 +1507,7 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
             .rx-form-wrap, .rx-form-wrap > table { text-align: center !important; width: 100% !important; margin: 14px auto 0 !important; }
             .rx-print-only { display: table-row !important; }
             .rx-print-only td { text-align: center !important; }
+            .rx-print-only-cell { display: table-cell !important; }
             #SpectacleRx { table-layout: auto !important; }
             #SpectacleRx tr.rx-colhead td { width: auto !important; }
             .rx-screen-only { display: none !important; }
@@ -1989,6 +1993,7 @@ if ($refType?->isContactLens()) {
                                     </td>
                                 </tr>
                                 <tr>
+                                    <td rowspan="2" class="rx-print-only-cell text-right font-weight-bold">Distance:</td>
                                     <td><b><?php echo xlt('OD{{right eye}}'); ?>:</b></td>
                                     <td><input type="text" id="ODSPH" name="ODSPH" value="<?php echo attr($ODSPH); ?>"></td>
                                     <td><input type="text" id="ODCYL" name="ODCYL" value="<?php echo attr($ODCYL); ?>"></td>
@@ -2019,6 +2024,7 @@ if ($refType?->isContactLens()) {
                                     </td>
                                 </tr>
                                 <tr>
+                                    <td rowspan="2" class="rx-print-only-cell text-right font-weight-bold"><?php echo xlt('ADD'); ?>:<br/><?php echo xlt("Mid{{Middle segment in a trifocal glasses prescription}}"); ?> /<?php echo xlt('Near'); ?></td>
                                     <td><b><?php echo xlt('OD{{right eye}}'); ?>:</b></td>
                                     <td><input type="text" id="ODMIDADD" name="ODMIDADD"
                                                               value="<?php echo attr(EyeFormData::text($ODMIDADD)); ?>"></td>
@@ -2586,7 +2592,7 @@ if ($refType?->isContactLens()) {
                 if (!$el instanceof \DOMElement || $el->parentNode === null) {
                     continue;
                 }
-                if ($hasClass($el, ['no-print', 'btn-print', 'rx-print-hide-col', 'rx-pd-cell']) || $el->getAttribute('id') === 'printbutton') {
+                if ($hasClass($el, ['no-print', 'btn-print', 'rx-print-hide-col', 'rx-pd-cell', 'rx-print-only-cell']) || $el->getAttribute('id') === 'printbutton') {
                     $el->parentNode->removeChild($el);
                     continue;
                 }
