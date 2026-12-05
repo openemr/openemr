@@ -343,9 +343,10 @@ final readonly class ForbiddenTransactionControlRule implements Rule
     /**
      * $sql with each ordinary comment replaced by a space and each executable
      * comment (slash-star-bang, or MariaDB's slash-star-M-bang, with an
-     * optional version) replaced by the SQL inside it, which runs. Quoted
-     * strings and identifiers are kept as they are, and an unterminated
-     * comment ends the SQL.
+     * optional version) replaced by the SQL inside it, which runs, with that
+     * SQL's own comments taken out the same way. Quoted strings and
+     * identifiers are kept as they are, and an unterminated comment ends the
+     * SQL.
      */
     private static function withoutComments(string $sql): string
     {
@@ -353,7 +354,7 @@ final readonly class ForbiddenTransactionControlRule implements Rule
             self::COMMENT_PATTERN,
             static fn (array $match): string => match (true) {
                 in_array($match[0][0], ["'", '"', '`'], true) => $match[0],
-                ($match['executable'] ?? '') !== '' => ' ' . $match['body'] . ' ',
+                ($match['executable'] ?? '') !== '' => ' ' . self::withoutComments($match['body']) . ' ',
                 default => ' ',
             },
             $sql

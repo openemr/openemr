@@ -90,6 +90,7 @@ function transactionControlUsage(\ADODB_mysqli_log $adodb, \mysqli $mysqli, Conn
     $mysqli->multi_query('BEGIN; SELECT 1');
     sqlStatement('START /* maintenance */ TRANSACTION');
     sqlStatement('BEGIN /*! WORK */;');
+    sqlStatement("/*! -- note\nCOMMIT */");
 
     // look-alikes that are fine
     $dbal->beginTransaction();
@@ -98,6 +99,7 @@ function transactionControlUsage(\ADODB_mysqli_log $adodb, \mysqli $mysqli, Conn
     $handle->commit();
     sqlStatement('BEGIN NOT ATOMIC SELECT 1; END');
     sqlStatement('BEGIN /* x */ SELECT 1; END');
+    sqlStatement("/*! -- COMMIT\nSELECT 1 */");
     sqlStatement('BEGIN /* x */ SELECT 1; END /* y */');
     sqlStatement('BEGIN /*! NOT ATOMIC SELECT 1 */; END');
     sqlStatement("BEGIN NOT ATOMIC SELECT '/*'; END");

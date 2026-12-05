@@ -105,6 +105,7 @@ final class ForbiddenTransactionControlRuleTest extends RuleTestCase
             90 => 'BEGIN',
             91 => 'START TRANSACTION',
             92 => 'BEGIN WORK',
+            93 => 'COMMIT',
         ];
 
         $expected = [];
