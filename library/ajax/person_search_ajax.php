@@ -153,8 +153,11 @@ function handleSearchPersons(array $input, $contactService, $linkService, $logge
         return strcasecmp((string)$a['first_name'], (string)$b['first_name']);
     });
 
-    $logger->debug("Person search completed", [
-        'criteria' => ['first_name' => $first_name, 'last_name' => $last_name, 'birthDate' => $birthDate, 'phone' => $phone],
+    $logger->debug('Person search completed', [
+        'criteria_fields' => array_keys(array_filter(
+            ['first_name' => $first_name, 'last_name' => $last_name, 'birth_date' => $birthDate, 'phone' => $phone],
+            static fn(string $value): bool => $value !== '' && $value !== '0'
+        )),
         'result_count' => count($results)
     ]);
 
@@ -383,8 +386,7 @@ function handleCreatePerson(array $input, PersonService $personService, $contact
     $phone = trim($input['phone'] ?? '');
     /*$email = trim($input['email'] ?? '');*/
 
-    $logger->debug("Attempting to create person", [
-        'personData' => $personData,
+    $logger->debug('Attempting to create person', [
         'has_phone' => $phone !== '' && $phone !== '0'
     ]);
 
@@ -393,8 +395,7 @@ function handleCreatePerson(array $input, PersonService $personService, $contact
 
     // Check for validation errors
     if (!$result->isValid()) {
-        $logger->error("Person creation validation failed", [
-            'personData' => $personData,
+        $logger->error('Person creation validation failed', [
             'validationMessages' => $result->getValidationMessages(),
             'internalErrors' => $result->getInternalErrors()
         ]);
@@ -434,10 +435,8 @@ function handleCreatePerson(array $input, PersonService $personService, $contact
 
     // Validate we got valid person data
     if ($personArray === null || $personArray === [] || empty($personArray['id'])) {
-        $logger->error("Person creation succeeded but data extraction failed", [
-            'hasData' => $result->hasData(),
-            'dataStructure' => $allData,
-            'personData' => $personData
+        $logger->error('Person creation succeeded but data extraction failed', [
+            'hasData' => $result->hasData()
         ]);
         echo json_encode([
             'success' => false,
@@ -452,9 +451,8 @@ function handleCreatePerson(array $input, PersonService $personService, $contact
 
     $personId = $personArray['id'];
 
-    $logger->info("Person created successfully via AJAX", [
-        'person_id' => $personId,
-        'name' => $personArray['first_name'] . ' ' . $personArray['last_name']
+    $logger->info('Person created successfully via AJAX', [
+        'person_id' => $personId
     ]);
 
     // Create or get contact for this person
@@ -495,9 +493,8 @@ function handleCreatePerson(array $input, PersonService $personService, $contact
             ]);
 
             $addedTelecoms[] = 'phone';
-            $logger->debug("Phone added to contact_telecom", [
-                'contact_id' => $contactId,
-                'phone' => $phone
+            $logger->debug('Phone added to contact_telecom', [
+                'contact_id' => $contactId
             ]);
         }
 

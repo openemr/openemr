@@ -205,20 +205,6 @@ $templateVars = [
     'csrfToken' => CsrfUtils::collectCsrfToken(session: $session)
 ];
 
-// TODO: @adunsulag - Remove debug log after testing
-$logger->debug("Sending to TWIG", [
-                    'relatedPersons' => $relatedPersons,
-                    'name_field_id' => $name_field_id,
-                    'field_id_esc' => $field_id_esc,
-                    'smallform' => $smallform,
-                    'widget_constants' => $widgetConstants,
-                    'edit_options' => $edit_options ?? null,
-                    'owner_table' => $foreign_table,
-                    'owner_id' => $foreign_id,
-                    'owner_contact_id' => $ownerContactId,
-                    'csrfToken' => CsrfUtils::collectCsrfToken(session: $session)
-                ]);
-
 // Render Twig template
 $twig = ServiceContainer::getTwig();
 echo $twig->render('patient/demographics/relation_form.html.twig', $templateVars);

@@ -161,10 +161,7 @@ class OEIdTokenResponseTest extends TestCase
 
         $this->logger->expects($this->once())
             ->method('debug')
-            ->with(
-                'OEIdTokenResponse->getBuilder() nonce found in session',
-                ['nonce' => 'test-nonce']
-            );
+            ->with('OEIdTokenResponse->getBuilder() nonce found in session', []);
 
         // Use reflection to test protected method
         $reflection = new \ReflectionClass($this->idTokenResponse);
@@ -241,6 +238,12 @@ class OEIdTokenResponseTest extends TestCase
         // Mock the context builder behavior through session
         $this->session->method('get')->willReturn(null);
 
+        $debugContexts = [];
+        $this->logger->method('debug')
+            ->willReturnCallback(static function (string $message, array $context = []) use (&$debugContexts): void {
+                $debugContexts[$message] = $context;
+            });
+
         // Use reflection to test protected method
         $reflection = new \ReflectionClass($this->idTokenResponse);
         $method = $reflection->getMethod('getExtraParams');
@@ -250,6 +253,13 @@ class OEIdTokenResponseTest extends TestCase
         $this->assertIsArray($params);
         $this->assertArrayHasKey('scope', $params);
         $this->assertEquals('openid patient/*.read', $params['scope']);
+
+        // The signed id_token is in the response but must not reach the log.
+        $this->assertIsString($params['id_token']);
+        $this->assertSame(
+            ['param_keys' => array_keys($params), 'has_id_token' => true],
+            $debugContexts['OEIdTokenResponse->getExtraParams() final params'] ?? null,
+        );
     }
 
     public function testGetExtraParamsRefusesAKeyWithoutContents(): void
