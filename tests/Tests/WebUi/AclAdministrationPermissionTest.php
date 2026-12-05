@@ -505,9 +505,12 @@ final class AclAdministrationPermissionTest extends TestCase
         $added = $sectionAcl;
         $added['group_allowed'] = array_values(array_unique([...$sectionAcl['group_allowed'], '10']));
 
-        $saved = $this->moduleAjax($admin, $this->saveSectionFields($added) + ['csrf_token_form' => $token]);
-        $changed = $this->topSectionAcl();
-        $restored = $this->moduleAjax($admin, $this->saveSectionFields($sectionAcl) + ['csrf_token_form' => $token]);
+        try {
+            $saved = $this->moduleAjax($admin, $this->saveSectionFields($added) + ['csrf_token_form' => $token]);
+            $changed = $this->topSectionAcl();
+        } finally {
+            $restored = $this->moduleAjax($admin, $this->saveSectionFields($sectionAcl) + ['csrf_token_form' => $token]);
+        }
 
         $this->assertSame(200, $saved->getStatusCode(), (string)$saved->getBody());
         $this->assertEqualsCanonicalizing($added['group_allowed'], $changed['group_allowed']);
