@@ -4459,13 +4459,17 @@ textarea[name=COMMENTS_W].current-glasses-comments {
   background-color: #fffbeb;
   border: 1px outset #c9c3c3;
   border-radius: 5px;
-  font-size: 1.2em;
-  margin: 7px auto;
+  font-size: 1em;
+  margin: 3px auto;
+}
+
+#CTL_box select {
+  height: 25px;
 }
 
 #CTL_COMMENTS {
   background-color: rgb(255, 255, 153);
-  height: 38px;
+  height: 32px;
   margin-top: 3px;
   width: 99%;
 }
