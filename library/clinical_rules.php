@@ -1773,7 +1773,7 @@ function test_filter($patient_id, $rule, $dateTarget)
         // find procedure items that were entered prior to $dateTarget timepoint
         // procedure_check() is called for both filters and targets. 3rd and 4th params are interval and $dateFocus
         $pc = procedure_check($patient_id, $filter, '', '', $dateTarget);
-        if (!$pc === false) {
+        if ($pc === false) {
             return false;
         } elseif ($pc === 'continue') {
             ;

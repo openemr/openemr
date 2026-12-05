@@ -72,11 +72,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/Installer.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Strict comparison using \\=\\=\\= between false and \'continue\' will always evaluate to false\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/clinical_rules.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Strict comparison using \\=\\=\\= between int and \'collate_inner\' will always evaluate to false\\.$#',
     'count' => 2,
     'path' => __DIR__ . '/../../library/clinical_rules.php',
@@ -98,7 +93,7 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Strict comparison using \\=\\=\\= between true and \'continue\' will always evaluate to false\\.$#',
-    'count' => 6,
+    'count' => 7,
     'path' => __DIR__ . '/../../library/clinical_rules.php',
 ];
 $ignoreErrors[] = [
