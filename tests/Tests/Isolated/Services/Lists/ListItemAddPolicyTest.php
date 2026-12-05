@@ -127,7 +127,69 @@ final class ListItemAddPolicyTest extends TestCase
             'address country' => [54, 'country'],
             'telecom system' => [55, 'telecom_systems'],
             'related person role' => [56, 'related_person_role'],
+            'related person telecom use' => [56, 'telecom_uses'],
+            'related person address type' => [56, 'address-types'],
         ];
+    }
+
+    /**
+     * The template each address, telecom and related-person field renders, by the layout data
+     * type of the field (library/templates/address_form.php, telecom_form.php, relation_form.php).
+     *
+     * @return array<string, array{int, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function fieldTemplateProvider(): array
+    {
+        return [
+            'address' => [54, 'patient/demographics/address_form.html.twig'],
+            'telecom' => [55, 'patient/demographics/telecom_form.html.twig'],
+            'related person' => [56, 'patient/demographics/relation_form.html.twig'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('fieldTemplateProvider')]
+    public function everyListAFieldTemplateShowsAnAddButtonForIsAllowed(int $dataType, string $template): void
+    {
+        $lists = self::addButtonLists($template);
+        $this->assertNotSame([], $lists);
+        $policy = self::policy(self::lookup([$dataType => ['']], userAcos: ['default']));
+        foreach ($lists as $listId) {
+            $this->assertTrue($policy->allows($listId), $template . ' shows an Add button for ' . $listId);
+        }
+    }
+
+    /**
+     * The lists that a template, and the templates it includes, render as a list with an Add button.
+     *
+     * @param array<string, true> $seen
+     * @return list<string>
+     */
+    private static function addButtonLists(string $template, array &$seen = []): array
+    {
+        if (isset($seen[$template])) {
+            return [];
+        }
+        $seen[$template] = true;
+        $source = file_get_contents(dirname(__DIR__, 5) . '/templates/' . $template);
+        self::assertIsString($source, $template);
+        $lists = [];
+        foreach (array_slice(explode('generateFormField(', $source), 1) as $field) {
+            $field = strstr($field, '}', true) ?: $field;
+            if (
+                str_contains($field, 'widget_constants.listWithAddButton')
+                && preg_match("/'list_id':\\s*'([^']+)'/", $field, $match) === 1
+            ) {
+                $lists[] = $match[1];
+            }
+        }
+        preg_match_all("/include\\s+'([^']+\\.twig)'/", $source, $includes);
+        foreach (array_unique($includes[1]) as $included) {
+            $lists = [...$lists, ...self::addButtonLists($included, $seen)];
+        }
+        return array_values(array_unique($lists));
     }
 
     #[Test]

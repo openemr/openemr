@@ -30,14 +30,22 @@ final readonly class ListItemAddPolicy
     /** Layout data type of a single-selection list with an Add button. */
     public const LIST_WITH_ADD_BUTTON = 26;
 
+    private const ADDRESS_LISTS = ['address-uses', 'address-types', 'state', 'country'];
+
+    private const TELECOM_LISTS = ['telecom_systems', 'telecom_uses'];
+
     /**
      * Lists that the address (54), telecom (55) and related-person (56) fields render with an
-     * Add button, by the layout data type of the field.
+     * Add button, by the layout data type of the field. Each related person has its own address
+     * and telecom forms.
      */
     private const FIELD_LISTS = [
-        54 => ['address-uses', 'address-types', 'state', 'country'],
-        55 => ['telecom_systems', 'telecom_uses'],
-        56 => ['administrative_sex', 'related_person_relationship', 'related_person_role'],
+        54 => self::ADDRESS_LISTS,
+        55 => self::TELECOM_LISTS,
+        56 => [
+            'administrative_sex', 'related_person_relationship', 'related_person_role',
+            ...self::ADDRESS_LISTS, ...self::TELECOM_LISTS,
+        ],
     ];
 
     /**
