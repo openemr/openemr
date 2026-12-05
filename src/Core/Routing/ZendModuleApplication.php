@@ -12,8 +12,9 @@
  *
  * Controllers come from a container built from the modules' merged config
  * (ZendModuleConfigLoader, ZendModuleContainerFactory), so their existing
- * factories run without laminas-mvc's Application. The Laminas view renderer
- * is injected so ViewModel results render identically during migration.
+ * factories run without laminas-mvc's Application. It takes the Laminas view
+ * renderer as a dependency so ViewModel results render identically during
+ * migration.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -69,7 +70,7 @@ final readonly class ZendModuleApplication
         private EventDispatcherInterface $eventDispatcher,
         ZendModuleRouteLoader $routeLoader,
     ) {
-        // Only the enabled modules' route configs are loaded, so the seam never
+        // Load only the enabled modules' route configs, so the seam never
         // requires a disabled module's config.
         $this->routes = $routeLoader->load($moduleConfig->moduleNames);
     }

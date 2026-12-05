@@ -29,7 +29,7 @@ final readonly class ZendModuleConfigLoader
 {
     /**
      * @param array<array-key, mixed> $applicationConfig application.config.php as loaded
-     * @throws \UnexpectedValueException when a module cannot be resolved or returns non-array config
+     * @throws \UnexpectedValueException when a module does not resolve or returns non-array config
      */
     public function load(array $applicationConfig): ZendModuleConfig
     {
@@ -90,8 +90,8 @@ final readonly class ZendModuleConfigLoader
 
     /**
      * Mirrors ModuleResolverListener: `<Name>\Module`, else the name itself as
-     * a class. ModuleAutoloader's job of finding `<path>/<Name>/Module.php`
-     * is done here for modules Composer does not autoload.
+     * a class. For modules Composer does not autoload, this also does
+     * ModuleAutoloader's job of finding `<path>/<Name>/Module.php`.
      *
      * @param list<string> $modulePaths
      */

@@ -5,8 +5,8 @@
  * standing in for laminas-mvc's ControllerManager.
  *
  * As with ControllerManager, factories receive the parent ServiceManager, so
- * a controller factory can pull module services, and a controller class is
- * never instantiated unless config registers it.
+ * a controller factory can pull module services, and it never instantiates a
+ * controller class that config does not register.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -32,7 +32,7 @@ final class ZendControllerManager extends AbstractPluginManager
 
     /**
      * Legacy controllers extend Laminas's AbstractActionController and
-     * migrated ones will not, so any object is accepted.
+     * migrated ones will not, so this accepts any object.
      *
      * @throws InvalidServiceException when the factory returned a non-object
      */

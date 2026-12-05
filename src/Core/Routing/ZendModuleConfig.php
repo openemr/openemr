@@ -20,7 +20,7 @@ final readonly class ZendModuleConfig
     /**
      * @param list<string> $moduleNames enabled modules, in load order
      * @param array<array-key, mixed> $applicationConfig application.config.php as loaded
-     * @param array<array-key, mixed> $config every module's getConfig(), merged
+     * @param array<array-key, mixed> $config every module's getConfig() and config_glob_paths file, merged
      * @param array<value-of<ZendModuleServiceScope>, array<array-key, mixed>> $scopeConfig
      */
     public function __construct(
