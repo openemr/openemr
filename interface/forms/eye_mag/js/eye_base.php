@@ -5452,6 +5452,7 @@ $("body").on("click","[name^='old_canvas']", function() {
                   function eyeMagOrNum(v) { var n = parseFloat((v || '').toString().replace(/[^0-9.+-]/g, '')); return isFinite(n) ? n : 0; }
                   function eyeMagOrHas(v) { return /[0-9]/.test((v || '').toString()); }
                   function eyeMagOrSphCyl(sph,cyl,axis,dSph,dCyl,dAxis) {
+                      var origCyl = (cyl || '').toString();
                       // No sphere or cylinder delta means keep the wear refraction as-is.
                       // Axis/prism/add alone must not run the cylinder through vector math.
                       if (!eyeMagOrHas(dSph) && !eyeMagOrHas(dCyl)) {
@@ -5487,7 +5488,8 @@ $("body").on("click","[name^='old_canvas']", function() {
                       }
                       var cStr = '';
                       var aStr = '';
-                      if (Math.abs(C) > 0.00001) { cStr = eyeMagOrFmt(C); aStr = String(Math.round(A)).padStart(3, '0'); }
+                      if (Math.abs(C) > 0.00001) { cStr = eyeMagOrFmt(C); aStr = A > 0 ? String(Math.round(A)).padStart(3, '0') : ''; }
+                      else if (!eyeMagOrHas(origCyl)) { cStr = origCyl; }
                       return {S:eyeMagOrFmt(S), C:cStr, A:aStr};
                   }
                   function eyeMagOrAdd(base, delta) {
@@ -5553,16 +5555,10 @@ $("body").on("click","[name^='old_canvas']", function() {
                           var add=$('#'+side+'ADD_'+rx).val(), prism=$('#'+side+'PRISM_'+rx).val();
                           var oSph=$("input[name='OR"+side+"SPH_"+rx+"']").val(), oCyl=$("input[name='OR"+side+"CYL_"+rx+"']").val(), oAxis=$("input[name='OR"+side+"AXIS_"+rx+"']").val();
                           var oAdd=$("input[name='OR"+side+"ADD_"+rx+"']").val(), oPrism=$("input[name='OR"+side+"PRISM_"+rx+"']").val();
-                          // A blank OR sphere means "no sphere change", not "no over-refraction":
-                          // cylinder, axis, add or prism alone must still calculate.
-                          if (![oSph,oCyl,oAxis,oAdd,oPrism].some(eyeMagOrHas)) {
-                              $('#ORFINAL_'+side+'SPH_'+rx).text('');
-                              $('#ORFINAL_'+side+'CYL_'+rx).text('');
-                              $('#ORFINAL_'+side+'AXIS_'+rx).text('');
-                              $('#ORFINAL_'+side+'ADD_'+rx).text('');
-                              $('#ORFINAL_'+side+'PRISM_'+rx).text('');
-                              return;
-                          }
+                          // Blank OR fields mean "no change" for that component: the
+                          // keep-branch in eyeMagOrSphCyl and the add/prism helpers
+                          // return the wearing values, so Final shows Wearing+delta
+                          // even when a side has no OR entry at all.
                           var r=eyeMagOrSphCyl(sph,cyl,axis,oSph,oCyl,oAxis);
                           $('#ORFINAL_'+side+'SPH_'+rx).text(r.S);
                           $('#ORFINAL_'+side+'CYL_'+rx).text(r.C);
