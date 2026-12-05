@@ -625,7 +625,10 @@ if ($refType !== null) {
                 $aStr = '';
                 if (abs($C) > 0.00001) {
                     $cStr = $fmt($C);
-                    $aStr = str_pad((string)((int)round($A)), 3, '0', STR_PAD_LEFT);
+                    $aStr = $A > 0 ? str_pad((string)((int)round($A)), 3, '0', STR_PAD_LEFT) : '';
+                } elseif (!is_numeric($cylRaw)) {
+                    // Plano cylinder written as SPH on the wearing Rx stays SPH in the final.
+                    $cStr = $cylRaw;
                 }
                 return [$fmt($S), $cStr, $aStr, $axisChanged];
             };
