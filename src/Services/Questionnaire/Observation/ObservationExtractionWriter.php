@@ -5,6 +5,10 @@
  *
  * - Vital signs form_vitals holds go in one Vitals form for the response, so that they show
  *   with the patient's other vitals; the rest go in one Observation form for the response.
+ * - In the Vitals form, recording again changes only the vital signs the response wrote, and only
+ *   while they still hold the value it wrote (questionnaire_vitals_recorded keeps both). A value a
+ *   clinician changed, or a vital sign they added, is theirs: it is never overwritten or cleared,
+ *   and a form that still holds one is not taken back.
  * - Each observation row is keyed on (response, linkId, answer index) and updated in place when
  *   the response is recorded again. A row whose answer is gone is marked entered-in-error and
  *   made inactive, not deleted. A form left with nothing in it is marked deleted.
@@ -398,14 +402,20 @@ final readonly class ObservationExtractionWriter
     }
 
     /**
+     * Writes the response's vital signs into its Vitals form. In an existing form, a vital sign
+     * the response wrote is updated or cleared only while it still holds the value written; one
+     * a clinician changed or added is left as it is, and the response stops tracking it. An empty
+     * column is filled only when not $updateOnly. When the response no longer holds any vital
+     * sign, the form is taken back, unless a clinician's reading is in it: then only the
+     * response's values are cleared, and the form stays theirs.
+     *
      * @param array<string, string> $vitals by column
      */
     private function writeVitals(RecordedResponse $response, array $vitals, bool $updateOnly = false): int
     {
         // A plain read, for the reason writeObservations() gives.
-        $vitalColumns = implode(', ', array_map(fn(string $column): string => '`' . $column . '`', VitalSignColumns::all()));
         $row = QueryUtils::querySingleRow(
-            'SELECT `id`, `activity`, ' . $vitalColumns . ' FROM `form_vitals` WHERE `questionnaire_response_id` = ? AND `pid` = ? ORDER BY `id` LIMIT 1',
+            'SELECT `id`, `activity`, ' . self::vitalColumnList() . ' FROM `form_vitals` WHERE `questionnaire_response_id` = ? AND `pid` = ? ORDER BY `id` LIMIT 1',
             [$response->id, $response->pid]
         );
         $id = is_array($row) ? self::int($row['id'] ?? null) : null;
@@ -421,53 +431,181 @@ final readonly class ObservationExtractionWriter
         if ($updateOnly && ($id === null || self::int($row['activity'] ?? null) !== 1)) {
             return 0;
         }
-        // Update only: of the vital signs, only those with a recorded reading are written, so
-        // a vital sign answered for the first time is not added to the row either.
-        $recorded = VitalSignColumns::all();
-        if ($updateOnly) {
-            $recorded = array_values(array_filter($recorded, fn(string $column): bool => self::isReading($row[$column] ?? null)));
-            $vitals = array_intersect_key($vitals, array_flip($recorded));
+        if ($id === null) {
+            return $vitals === [] ? 0 : $this->addVitals($response, $vitals);
         }
-        if ($vitals === []) {
-            if ($id !== null) {
-                QueryUtils::sqlStatementThrowException('UPDATE `form_vitals` SET `activity` = 0 WHERE `id` = ?', [$id]);
-                $this->updateForm($response, $id, self::VITALS_FORMDIR, false);
+
+        $recorded = $this->recordedVitals($id);
+        $set = [];
+        $held = [];
+        $theirs = false;
+        foreach (VitalSignColumns::all() as $column) {
+            $current = $row[$column] ?? null;
+            if (array_key_exists($column, $recorded)) {
+                if (!self::sameReading($current, $recorded[$column])) {
+                    // Changed since the response wrote it: the clinician's now.
+                    $theirs = $theirs || self::isReading($current);
+                    continue;
+                }
+                $set[$column] = $vitals[$column] ?? self::noReading($column);
+                if (isset($vitals[$column])) {
+                    $held[] = $column;
+                }
+                continue;
             }
+            if (self::isReading($current)) {
+                // A reading the response never wrote.
+                $theirs = true;
+                continue;
+            }
+            if (isset($vitals[$column]) && !$updateOnly) {
+                $set[$column] = $vitals[$column];
+                $held[] = $column;
+            }
+        }
+
+        if ($held === []) {
+            if ($theirs) {
+                // Clear what the response wrote, and leave the form to the clinician.
+                $this->updateVitals($id, $set);
+                $this->rememberVitals($id, []);
+
+                return 0;
+            }
+            // Taken back. The values stay, still the response's, so completing it again picks
+            // them up.
+            QueryUtils::sqlStatementThrowException('UPDATE `form_vitals` SET `activity` = 0 WHERE `id` = ?', [$id]);
+            $this->updateForm($response, $id, self::VITALS_FORMDIR, false);
 
             return 0;
         }
 
-        // Every column a vital sign can go in is set, so one no longer answered is cleared.
-        $columns = [
+        $this->updateVitals($id, self::measuredBy($response) + $set);
+        $this->updateForm($response, $id, self::VITALS_FORMDIR, true);
+        $this->rememberVitals($id, $held);
+
+        return count($held);
+    }
+
+    /**
+     * A new Vitals form for the response, with every column set: an unanswered one is empty.
+     *
+     * @param non-empty-array<string, string> $vitals by column
+     */
+    private function addVitals(RecordedResponse $response, array $vitals): int
+    {
+        $columns = self::measuredBy($response);
+        foreach (VitalSignColumns::all() as $column) {
+            $columns[$column] = $vitals[$column] ?? self::noReading($column);
+        }
+        $set = implode(', ', array_map(fn(string $column): string => '`' . $column . '` = ?', array_keys($columns)));
+        $uuid = (new UuidRegistry(['table_name' => 'form_vitals']))->createUuid();
+        $id = QueryUtils::sqlInsert(
+            'INSERT INTO `form_vitals` SET `uuid` = ?, `pid` = ?, `questionnaire_response_id` = ?, ' . $set,
+            [$uuid, $response->pid, $response->id, ...array_values($columns)]
+        );
+        $this->addForm($response, $id, self::VITALS_FORMDIR, 'Vitals');
+        $this->mapVitalsForFhir($uuid);
+        $this->rememberVitals($id, array_keys($vitals));
+
+        return count($vitals);
+    }
+
+    /**
+     * Who measured them, as for observations: the staff member who answered, or no one for a
+     * patient's answers, never the reviewer who accepted them.
+     *
+     * @return array<string, int|string>
+     */
+    private static function measuredBy(RecordedResponse $response): array
+    {
+        return [
             'date' => $response->authored,
-            // Who measured them, as for observations: the staff member who answered, or no one
-            // for a patient's answers, never the reviewer who accepted them.
             'user' => $response->answeredBy ?? '',
             'groupname' => 'Default',
             'authorized' => $response->answeredBy !== null ? 1 : 0,
             'activity' => 1,
         ];
-        foreach ($recorded as $column) {
-            $columns[$column] = $vitals[$column] ?? (in_array($column, ['bps', 'bpd'], true) ? null : 0);
+    }
+
+    /**
+     * @param array<string, int|string|null> $columns
+     */
+    private function updateVitals(int $id, array $columns): void
+    {
+        if ($columns === []) {
+            return;
         }
         $set = implode(', ', array_map(fn(string $column): string => '`' . $column . '` = ?', array_keys($columns)));
-        if ($id !== null) {
-            QueryUtils::sqlStatementThrowException(
-                'UPDATE `form_vitals` SET ' . $set . ' WHERE `id` = ?',
-                [...array_values($columns), $id]
-            );
-            $this->updateForm($response, $id, self::VITALS_FORMDIR, true);
-        } else {
-            $uuid = (new UuidRegistry(['table_name' => 'form_vitals']))->createUuid();
-            $id = QueryUtils::sqlInsert(
-                'INSERT INTO `form_vitals` SET `uuid` = ?, `pid` = ?, `questionnaire_response_id` = ?, ' . $set,
-                [$uuid, $response->pid, $response->id, ...array_values($columns)]
-            );
-            $this->addForm($response, $id, self::VITALS_FORMDIR, 'Vitals');
-            $this->mapVitalsForFhir($uuid);
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE `form_vitals` SET ' . $set . ' WHERE `id` = ?',
+            [...array_values($columns), $id]
+        );
+    }
+
+    /**
+     * The vital signs the response wrote into the Vitals form, and the value each was stored as.
+     *
+     * @return array<string, ?string> by column
+     */
+    private function recordedVitals(int $id): array
+    {
+        $recorded = [];
+        foreach (QueryUtils::fetchRecords('SELECT `vital_column`, `recorded_value` FROM `questionnaire_vitals_recorded` WHERE `form_vitals_id` = ?', [$id]) as $row) {
+            $value = $row['recorded_value'] ?? null;
+            $recorded[self::text($row['vital_column'] ?? null)] = is_string($value) ? $value : null;
         }
 
-        return count($vitals);
+        return $recorded;
+    }
+
+    /**
+     * Records which vital signs the response now holds in the Vitals form, each with the value
+     * as the database stored it, so a later edit by hand shows up as a different value.
+     *
+     * @param list<string> $columns
+     */
+    private function rememberVitals(int $id, array $columns): void
+    {
+        QueryUtils::sqlStatementThrowException('DELETE FROM `questionnaire_vitals_recorded` WHERE `form_vitals_id` = ?', [$id]);
+        if ($columns === []) {
+            return;
+        }
+        $row = QueryUtils::querySingleRow('SELECT ' . self::vitalColumnList() . ' FROM `form_vitals` WHERE `id` = ?', [$id]);
+        foreach ($columns as $column) {
+            $value = is_array($row) ? ($row[$column] ?? null) : null;
+            QueryUtils::sqlStatementThrowException(
+                'INSERT INTO `questionnaire_vitals_recorded` (`form_vitals_id`, `vital_column`, `recorded_value`) VALUES (?, ?, ?)',
+                [$id, $column, is_scalar($value) ? (string) $value : null]
+            );
+        }
+    }
+
+    private static function vitalColumnList(): string
+    {
+        return implode(', ', array_map(fn(string $column): string => '`' . $column . '`', VitalSignColumns::all()));
+    }
+
+    /**
+     * What an unanswered vital sign column holds: null for blood pressure, 0 for the rest.
+     */
+    private static function noReading(string $column): ?int
+    {
+        return in_array($column, ['bps', 'bpd'], true) ? null : 0;
+    }
+
+    /**
+     * Whether a column still holds the value the response wrote. Numbers are compared to a
+     * hundredth, so a clinician saving the Vitals form without changing a reading, which can
+     * round it, still leaves it the response's.
+     */
+    private static function sameReading(mixed $current, ?string $recorded): bool
+    {
+        if (is_numeric($current) && is_numeric($recorded)) {
+            return abs((float) $current - (float) $recorded) < 0.01;
+        }
+
+        return (is_scalar($current) ? trim((string) $current) : '') === trim($recorded ?? '');
     }
 
     /**
@@ -513,11 +651,9 @@ final readonly class ObservationExtractionWriter
 
     /**
      * Whether a stored vital sign column holds a reading: the writer stores null (blood
-     * pressure) or 0 (the rest) for a vital sign that was not answered. form_vitals keeps no
-     * other record of which were answered, so a recorded 0 counts as unanswered, and is not
-     * updated while recording is off. No column here takes 0 as a real measurement: blood
-     * pressure, pulse, respiration, oxygen saturation, BMI, weight, height, head
-     * circumference and temperature.
+     * pressure) or 0 (the rest) for a vital sign that was not answered. No column here takes 0
+     * as a real measurement: blood pressure, pulse, respiration, oxygen saturation, BMI,
+     * weight, height, head circumference and temperature.
      */
     private static function isReading(mixed $value): bool
     {
