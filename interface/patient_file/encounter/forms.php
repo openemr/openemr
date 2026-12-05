@@ -213,7 +213,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
             ).fail(function () { box.prop('checked', mode !== 'add'); alert(xl('Unable to save the change.')); }).always(function () { box.prop('disabled', false); });
         });
 
-        $("#trans_trand_care").click(function () { var dependents = [$('#med_reconc_perf').prop('checked'), $('#soc_provided').prop('checked')];
+        function lockAmcTrio() { $('#trans_trand_care, #med_reconc_perf, #soc_provided').prop('disabled', true); } function unlockAmcTrio() { $('#trans_trand_care').prop('disabled', false); $('#med_reconc_perf, #soc_provided').prop('disabled', !$('#trans_trand_care').prop('checked')); } $("#trans_trand_care").click(function () { var dependents = [$('#med_reconc_perf').prop('checked'), $('#soc_provided').prop('checked')];
             if ($('#trans_trand_care').prop('checked')) {
                 var mode = "add";
                 // Enable the reconciliation checkbox
@@ -227,7 +227,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                 $("#soc_provided").attr("disabled", true);
                 $("#soc_provided").prop("checked", false);
             }
-            var box = $('#trans_trand_care').prop('disabled', true); top.restoreSession();
+            var box = $('#trans_trand_care'); lockAmcTrio(); top.restoreSession();
             $.post("../../../library/ajax/amc_misc_data.php",
                 {
                     amc_id: "med_reconc_amc",
@@ -238,7 +238,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                     object_id: <?php echo js_escape($encounter); ?>,
                     csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
                 }
-            ).fail(function () { box.prop('checked', mode !== 'add'); $('#med_reconc_perf').prop({checked: dependents[0], disabled: mode === 'add'}); $('#soc_provided').prop({checked: dependents[1], disabled: mode === 'add'}); alert(xl('Unable to save the change.')); }).always(function () { box.prop('disabled', false); });
+            ).fail(function () { box.prop('checked', mode !== 'add'); $('#med_reconc_perf').prop('checked', dependents[0]); $('#soc_provided').prop('checked', dependents[1]); alert(xl('Unable to save the change.')); }).always(unlockAmcTrio);
         });
 
         $("#med_reconc_perf").click(function () {
@@ -247,7 +247,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
             } else {
                 var mode = "incomplete";
             }
-            var box = $('#med_reconc_perf').prop('disabled', true); top.restoreSession();
+            var box = $('#med_reconc_perf'); lockAmcTrio(); top.restoreSession();
             $.post("../../../library/ajax/amc_misc_data.php",
                 {
                     amc_id: "med_reconc_amc",
@@ -258,7 +258,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                     object_id: <?php echo js_escape($encounter); ?>,
                     csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
                 }
-            ).fail(function () { box.prop('checked', mode !== 'complete'); alert(xl('Unable to save the change.')); }).always(function () { box.prop('disabled', !$('#trans_trand_care').prop('checked')); });
+            ).fail(function () { box.prop('checked', mode !== 'complete'); alert(xl('Unable to save the change.')); }).always(unlockAmcTrio);
         });
         $("#soc_provided").click(function () {
             if ($('#soc_provided').prop('checked')) {
@@ -266,7 +266,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
             } else {
                 var mode = "no_soc_provided";
             }
-            var box = $('#soc_provided').prop('disabled', true); top.restoreSession();
+            var box = $('#soc_provided'); lockAmcTrio(); top.restoreSession();
             $.post("../../../library/ajax/amc_misc_data.php",
                 {
                     amc_id: "med_reconc_amc",
@@ -277,7 +277,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                     object_id: <?php echo js_escape($encounter); ?>,
                     csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
                 }
-            ).fail(function () { box.prop('checked', mode !== 'soc_provided'); alert(xl('Unable to save the change.')); }).always(function () { box.prop('disabled', !$('#trans_trand_care').prop('checked')); });
+            ).fail(function () { box.prop('checked', mode !== 'soc_provided'); alert(xl('Unable to save the change.')); }).always(unlockAmcTrio);
         });
 
         $(".deleteme").click(function (evt) {
