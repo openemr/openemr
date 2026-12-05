@@ -12,18 +12,40 @@
 
 require_once(__DIR__ . "/../../interface/globals.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AccessDeniedResponseFormat;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
-//  If all items are valid(ie. not empty) (note object_category and object_id and date_created can be empty), then proceed.
+// The AMC items are recorded from the medical record pages (patients/med) and
+// from the encounter form checkboxes (encounters/notes).
 if (
-    !(empty($_POST['amc_id'])) &&
-     !(empty($_POST['complete'])) &&
-     !(empty($_POST['mode'])) &&
-     !(empty($_POST['patient_id']))
+    !AclMain::aclCheckCore('patients', 'med', '', ['write', 'addonly'])
+    && !AclMain::aclCheckCore('encounters', 'notes', '', ['write', 'addonly'])
 ) {
-    processAmcCall($_POST['amc_id'], $_POST['complete'], $_POST['mode'], $_POST['patient_id'], ($_POST['object_category'] ?? null), ($_POST['object_id'] ?? null), ($_POST['date_created'] ?? null));
+    AccessDeniedHelper::deny('amc_misc_data.php: patients/med or encounters/notes write required', format: AccessDeniedResponseFormat::Json);
+}
+
+$request = CurrentRequest::get()->request;
+$amcId = $request->getString('amc_id');
+$complete = $request->getString('complete');
+$mode = $request->getString('mode');
+$patientId = $request->getString('patient_id');
+
+//  If all items are valid(ie. not empty) (note object_category and object_id and date_created can be empty), then proceed.
+if ($amcId !== '' && $complete !== '' && $mode !== '' && $patientId !== '') {
+    processAmcCall(
+        $amcId,
+        $complete,
+        $mode,
+        $patientId,
+        $request->getString('object_category'),
+        $request->getString('object_id'),
+        $request->getString('date_created'),
+    );
 }
