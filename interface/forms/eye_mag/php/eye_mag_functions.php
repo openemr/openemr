@@ -3243,8 +3243,8 @@ function report_header($pid, $direction = 'shell', $allowLogoEdit = false)
                 }
                 ?>
             </td>
-            <td style='width:33%;vertical-align:top;'>
-                <em style="font-weight:bold;font-size:1.8em;"><?php echo text($facility['name']); ?></em><br />
+            <td style='width:33%;vertical-align:top;padding-left:14px;'>
+                <em style="font-weight:bold;font-size:1.6em;"><?php echo text($facility['name']); ?></em><br />
                 <?php echo text($facility['street']); ?><br />
                 <?php echo text($facility['city']); ?>, <?php echo text($facility['state']); ?> <?php echo text($facility['postal_code']); ?><br />
                 <?php echo xlt('Phone') . ': ' . text($facility['phone']); ?><br />
@@ -3255,8 +3255,8 @@ function report_header($pid, $direction = 'shell', $allowLogoEdit = false)
                     $visit_date = $visit['date'];
                 ?>
             </td>
-                <td style='width:34%;vertical-align:top;'>
-                <em style="font-weight:bold;font-size:1.8em;"><?php echo text($titleres['fname']) . " " . text($titleres['lname']); ?></em><br />
+                <td style='width:34%;vertical-align:top;padding-left:14px;'>
+                <em style="font-weight:bold;font-size:1.6em;"><?php echo text($titleres['fname']) . " " . text($titleres['lname']); ?></em><br />
                 <span style="font-weight:bold;"><?php echo xlt('DOB'); ?>:</span> <?php echo text($DOB); ?><br />
                 <span style="font-weight:bold;"><?php echo xlt('Generated on'); ?>:</span> <?php echo text(oeFormatShortDate()); ?><br />
                 <span style="font-weight:bold;"><?php echo xlt('Visit Date'); ?>:</span> <?php echo oeFormatSDFT(strtotime((string) $visit_date)); ?><br />
