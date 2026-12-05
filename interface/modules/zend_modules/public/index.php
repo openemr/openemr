@@ -7,7 +7,9 @@
  * @link      https://www.open-emr.org
  * @author    Jacob T.Paul <jacob@zhservices.com>
  * @author    Shalini Balakrishnan <shalini@zhservices.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2013 Z&H Consultancy Services Private Limited <sam@zhservices.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -16,14 +18,16 @@
  * to the application root now.
  */
 
+use Laminas\View\Renderer\RendererInterface;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Core\ModulesApplication;
 use OpenEMR\Core\OEEnvBag;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Core\Routing\ZendModuleApplication;
+use OpenEMR\Core\Routing\ZendModuleConfigLoader;
+use OpenEMR\Core\Routing\ZendModuleContainerFactory;
 use OpenEMR\Core\Routing\ZendModuleRouteLoader;
-use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 require_once(__DIR__ . "/../../../globals.php");
 require_once(__DIR__ . "/../../../../library/options.inc.php");
@@ -51,13 +55,18 @@ if (!$modulesApplication instanceof ModulesApplication) {
 // before sending, so a throw cannot leave a partially-sent response behind.
 if (OEEnvBag::getInstance()->getBoolean('OPENEMR__ZEND_SYMFONY_SEAM')) {
     try {
-        $eventDispatcher = $modulesApplication->getServiceManager()->get(EventDispatcherInterface::class);
-        if (!$eventDispatcher instanceof EventDispatcherInterface) {
-            throw new \RuntimeException('Module ServiceManager did not provide an EventDispatcher');
+        // Rendering still borrows the legacy ViewRenderer until the seam has
+        // its own PhpRenderer.
+        $viewRenderer = $modulesApplication->getServiceManager()->get('ViewRenderer');
+        if (!$viewRenderer instanceof RendererInterface) {
+            throw new \RuntimeException('Module ServiceManager did not provide a Laminas ViewRenderer');
         }
         $seam = new ZendModuleApplication(
-            $modulesApplication->getServiceManager(),
-            $eventDispatcher,
+            $modulesApplication->getApplicationConfig(),
+            new ZendModuleConfigLoader(),
+            new ZendModuleContainerFactory(),
+            $viewRenderer,
+            OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher(),
             new ZendModuleRouteLoader(__DIR__ . '/..'),
         );
 
