@@ -13,6 +13,8 @@
 namespace OpenEMR\Services;
 
 use Exception;
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\Config\ServerConfig;
@@ -31,9 +33,11 @@ class QuestionnaireService extends BaseService
     public const TABLE_NAME = 'questionnaire_repository';
 
     /**
-     * Default constructor.
+     * @param ?QuestionnaireAvailabilityService $availability assigns a newly imported
+     *     questionnaire to the dashboard; built with the default collaborators, only when a
+     *     new questionnaire is saved, when not given
      */
-    public function __construct($base_table = null)
+    public function __construct($base_table = null, private ?QuestionnaireAvailabilityService $availability = null)
     {
         parent::__construct($base_table ?? self::TABLE_NAME);
     }
@@ -220,8 +224,7 @@ class QuestionnaireService extends BaseService
             // happened before assignments existed. Only new records get this: re-saving an
             // existing questionnaire must not resurrect an assignment an admin removed.
             if ($id > 0) {
-                (new QuestionnaireAvailabilityService())
-                    ->assignDefault($id, QuestionnaireSurface::Dashboard);
+                $this->availability()->assignDefault($id, QuestionnaireSurface::Dashboard);
             }
         }
 
@@ -472,5 +475,10 @@ class QuestionnaireService extends BaseService
         }
 
         return $answers;
+    }
+
+    private function availability(): QuestionnaireAvailabilityService
+    {
+        return $this->availability ??= new QuestionnaireAvailabilityService(SessionWrapperFactory::getInstance(), EventAuditLogger::getInstance(), ServiceContainer::getLogger());
     }
 }

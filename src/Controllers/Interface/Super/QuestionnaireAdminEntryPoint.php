@@ -17,6 +17,7 @@ namespace OpenEMR\Controllers\Interface\Super;
 use GuzzleHttp\Client;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
+use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\DocumentTemplates\DocumentTemplateService;
@@ -43,7 +44,7 @@ final class QuestionnaireAdminEntryPoint
      */
     public function handle(Request $request): Response
     {
-        $availability = new QuestionnaireAvailabilityService();
+        $availability = new QuestionnaireAvailabilityService(SessionWrapperFactory::getInstance(), EventAuditLogger::getInstance(), ServiceContainer::getLogger());
         $lookups = new QuestionnaireAvailabilityLookups(new ClientRepository());
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $twig = ServiceContainer::getTwig();

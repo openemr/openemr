@@ -33,12 +33,14 @@ declare(strict_types=1);
 
 namespace OpenEMR\Services\Questionnaire;
 
+use Doctrine\DBAL\Exception as DBALException;
 use InvalidArgumentException;
-use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
+use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use Psr\Log\LoggerInterface;
 
 /**
  * @phpstan-type AssignmentRow array{
@@ -77,6 +79,24 @@ class QuestionnaireAvailabilityService
     public const ERROR_MISSING = 5;
     public const ERROR_DUPLICATE = 6;
 
+    /**
+     * @param SessionWrapperFactory $sessions where the writes read the acting user from
+     * @param EventAuditLogger $auditLogger records who turns observation recording on or off
+     * @param LoggerInterface $logger for refused or unreadable availability rules
+     */
+    public function __construct(
+        private readonly SessionWrapperFactory $sessions,
+        private readonly EventAuditLogger $auditLogger,
+        private readonly LoggerInterface $logger,
+    ) {
+    }
+
+    /**
+     * Audit events waiting for inTransaction() to commit; null outside it.
+     *
+     * @var ?list<array{string, string, string}>
+     */
+    private ?array $pendingAudits = null;
 
     /**
      * Questionnaire ids available on this surface, in assignment order.
@@ -235,7 +255,7 @@ class QuestionnaireAvailabilityService
                 // a PHP warning promoted by ErrorHandler is a bug to surface, not a
                 // degraded menu. A query that cannot run is the one failure the caller
                 // can genuinely recover from.
-                ServiceContainer::getLogger()->error(
+                $this->logger->error(
                     'Questionnaire availability lookup failed; questionnaire forms withheld from the encounter form menu',
                     ['surface' => $context->surface->value, 'exception' => $e]
                 );
@@ -372,13 +392,13 @@ class QuestionnaireAvailabilityService
      * picker and wrong here -- the screen must show every questionnaire an administrator
      * could assign anywhere.
      *
-     * @return list<array{id: int, name: string, category: string}>
+     * @return list<array{id: int, name: string, category: string, recordObservations: bool}>
      * @throws SqlQueryException if the lookup cannot run
      */
     public function listManageableQuestionnaires(): array
     {
         $rows = QueryUtils::fetchRecordsNoLog(
-            'SELECT `id`, `name`, `category` FROM `questionnaire_repository`
+            'SELECT `id`, `name`, `category`, `record_observations` FROM `questionnaire_repository`
               WHERE `active` = 1
               ORDER BY COALESCE(`category`, \'\'), `name`',
             []
@@ -394,10 +414,161 @@ class QuestionnaireAvailabilityService
                 'id' => $id,
                 'name' => self::asString($row['name'] ?? null) ?? '',
                 'category' => self::asString($row['category'] ?? null) ?? '',
+                'recordObservations' => self::asInt($row['record_observations'] ?? null) !== 0,
             ];
         }
 
         return $list;
+    }
+
+    /**
+     * Let a questionnaire's accepted answers record observations and vitals, or stop them.
+     *
+     * Read when answers are recorded. Off stops new recordings: a response that has recorded
+     * nothing records nothing, and one that already recorded keeps its recording up to date. On
+     * again, a response records the next time it is saved. Who changed it goes to the audit log.
+     *
+     * @return bool whether the setting changed: false, with nothing written or audited, for a
+     *     questionnaire that does not exist or already has this setting
+     * @throws SqlQueryException if the write cannot run
+     */
+    public function setRecordObservations(int $questionnaireId, bool $record): bool
+    {
+        $row = QueryUtils::querySingleRow(
+            'SELECT `name`, `record_observations` FROM `questionnaire_repository` WHERE `id` = ? FOR UPDATE',
+            [$questionnaireId]
+        );
+        $stored = is_array($row) ? ($row['record_observations'] ?? null) : null;
+        if (!is_numeric($stored) || ((int) $stored !== 0) === $record) {
+            return false;
+        }
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE `questionnaire_repository` SET `record_observations` = ? WHERE `id` = ?',
+            [$record ? 1 : 0, $questionnaireId]
+        );
+        $name = self::asString($row['name'] ?? null) ?? '';
+        $session = $this->sessions->getActiveSession();
+        $event = [
+            self::asString($session->get('authUser')) ?? '',
+            self::asString($session->get('authProvider')) ?? '',
+            ($record ? 'Turned on' : 'Turned off') . ' recording observations from questionnaire '
+            . ($name !== '' ? '"' . $name . '" (' . $questionnaireId . ')' : (string) $questionnaireId),
+        ];
+        // The audit log writes through its own connection, which a rollback cannot undo. Inside
+        // inTransaction() the event waits for the commit, so a save that rolls back logs nothing.
+        if ($this->pendingAudits !== null) {
+            $this->pendingAudits[] = $event;
+        } else {
+            $this->audit($event);
+        }
+
+        return true;
+    }
+
+    /**
+     * Audits changes that are already committed. They cannot be undone now, so a failed audit
+     * write goes to the error log with the event in full, and the events after it are still
+     * written. A database or I/O failure (a DBAL exception or a \RuntimeException) stops there.
+     * Anything else, such as an \Error or a \LogicException, is a defect, which the project
+     * never suppresses: it is rethrown once the rest are written. If a later event fails with a
+     * defect too, that one is only logged, and the first is the one rethrown.
+     *
+     * @param list<array{string, string, string}> $events user, provider and comment
+     */
+    private function auditCommitted(array $events): void
+    {
+        foreach ($events as $i => $event) {
+            try {
+                $this->audit($event);
+            } catch (DBALException | \RuntimeException $e) {
+                $this->logUnaudited($event, $e);
+            } catch (\Throwable $e) {
+                $this->logUnaudited($event, $e);
+                try {
+                    $this->auditCommitted(array_slice($events, $i + 1));
+                } catch (\Throwable) {
+                    // A later defect: already logged, and the events after it written.
+                    throw $e;
+                }
+                throw $e;
+            }
+        }
+    }
+
+    /**
+     * @param array{string, string, string} $event user, provider and comment
+     */
+    private function logUnaudited(array $event, \Throwable $e): void
+    {
+        $this->logger->error('Questionnaire observation recording change saved but not audited', [
+            'user' => $event[0],
+            'provider' => $event[1],
+            'comment' => $event[2],
+            'exception' => $e,
+        ]);
+    }
+
+    /**
+     * The audit events queued so far.
+     *
+     * @return list<array{string, string, string}>
+     */
+    private function queuedAudits(): array
+    {
+        return $this->pendingAudits ?? [];
+    }
+
+    /**
+     * @param array{string, string, string} $event user, provider and comment
+     */
+    private function audit(array $event): void
+    {
+        $this->auditLogger->newEvent('questionnaire-observations', $event[0], $event[1], 1, $event[2]);
+    }
+
+    /**
+     * Runs $action in one transaction, so a save made of several writes goes through whole or
+     * not at all. Transactions the writes start themselves join it. Audit events for the
+     * changes are written once it commits, and not at all if it rolls back.
+     *
+     * It must be the outermost transaction. Inside one a caller already opened, its commit only
+     * joins that one, and the audit events would be written before the real commit.
+     *
+     * @template T
+     * @param callable(): T $action
+     * @return T
+     * @throws SqlQueryException if a write fails, or the transaction fails to commit
+     */
+    public function inTransaction(callable $action): mixed
+    {
+        if ($this->pendingAudits !== null) {
+            // Already inside one: this joins it, and its events wait for the same commit.
+            return QueryUtils::inOuterTransaction($action);
+        }
+        $this->pendingAudits = [];
+        $finished = false;
+        try {
+            $result = QueryUtils::inOuterTransaction(function () use ($action, &$finished): mixed {
+                $result = $action();
+                $finished = true;
+
+                return $result;
+            });
+            // Filled by setRecordObservations() while $action ran.
+            $committed = $this->queuedAudits();
+        } catch (\Throwable $e) {
+            // $action ran to the end, so this is the commit failing: the database marked the
+            // transaction failed and it was rolled back. Reported like any failed write.
+            if ($finished && !$e instanceof SqlQueryException) {
+                throw new SqlQueryException('', 'The transaction was rolled back after a database error', 0, $e);
+            }
+            throw $e;
+        } finally {
+            $this->pendingAudits = null;
+        }
+        $this->auditCommitted($committed);
+
+        return $result;
     }
 
     /**
@@ -435,7 +606,7 @@ class QuestionnaireAvailabilityService
 
         $existing = $this->findMatchingAssignmentId($record);
         $userId = self::asInt(
-            SessionWrapperFactory::getInstance()->getActiveSession()->get('authUserID')
+            $this->sessions->getActiveSession()->get('authUserID')
         );
         $actor = $userId > 0 ? $userId : null;
 
@@ -532,7 +703,7 @@ class QuestionnaireAvailabilityService
         }
 
         $userId = self::asInt(
-            SessionWrapperFactory::getInstance()->getActiveSession()->get('authUserID')
+            $this->sessions->getActiveSession()->get('authUserID')
         );
 
         QueryUtils::sqlStatementThrowException(
@@ -582,7 +753,7 @@ class QuestionnaireAvailabilityService
             return;
         }
         $userId = self::asInt(
-            SessionWrapperFactory::getInstance()->getActiveSession()->get('authUserID')
+            $this->sessions->getActiveSession()->get('authUserID')
         );
         QueryUtils::sqlStatementThrowException(
             'UPDATE `' . self::TABLE_NAME . '` SET `active` = ?, `updated_by` = ?
@@ -602,7 +773,7 @@ class QuestionnaireAvailabilityService
             return;
         }
         $userId = self::asInt(
-            SessionWrapperFactory::getInstance()->getActiveSession()->get('authUserID')
+            $this->sessions->getActiveSession()->get('authUserID')
         );
         QueryUtils::sqlStatementThrowException(
             'UPDATE `' . self::TABLE_NAME . '` SET `seq` = ?, `updated_by` = ?
@@ -864,7 +1035,7 @@ class QuestionnaireAvailabilityService
         if ($section === null && $level === null) {
             [$section, $level] = $surface->defaultAcl();
         } elseif ($section === null || $level === null) {
-            ServiceContainer::getLogger()->warning(
+            $this->logger->warning(
                 'Questionnaire assignment names half an ACL pair and is being denied; '
                 . 'set both acl_section and acl_level, or neither',
                 [

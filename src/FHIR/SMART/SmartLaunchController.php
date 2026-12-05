@@ -47,8 +47,14 @@ class SmartLaunchController
     const CLIENT_APP_REQUIRED_LAUNCH_SCOPE = 'launch';
     const CLIENT_APP_STANDALONE_LAUNCH_SCOPE = 'launch/patient';
 
-    public function __construct(private readonly ?EventDispatcherInterface $dispatcher = null)
-    {
+    /**
+     * @param QuestionnaireAvailabilityService $availability decides whether a questionnaire may
+     *     be launched into a SMART app
+     */
+    public function __construct(
+        private readonly QuestionnaireAvailabilityService $availability,
+        private readonly ?EventDispatcherInterface $dispatcher = null,
+    ) {
     }
 
     public function registerContextEvents()
@@ -262,7 +268,7 @@ class SmartLaunchController
             facility: $this->getPositiveInteger($facility),
             clientId: is_string($clientId) && $clientId !== '' ? $clientId : null,
         );
-        if (!(new QuestionnaireAvailabilityService())->isAvailable($questionnaireId, $smartContext)) {
+        if (!$this->availability->isAvailable($questionnaireId, $smartContext)) {
             throw new AccessDeniedException(
                 "patients",
                 "med",

@@ -58,9 +58,12 @@ final readonly class ObservationExtractionWriter
 
     /**
      * @param list<ExtractedObservation> $observations
+     * @param bool $updateOnly only update what the response has live in the chart, adding no
+     *     observation or vitals it does not already have: what a questionnaire turned off in
+     *     Questionnaire Availability may still write
      * @return int how many observations and vital signs are recorded for the response
      */
-    public function write(RecordedResponse $response, array $observations): int
+    public function write(RecordedResponse $response, array $observations, bool $updateOnly = false): int
     {
         $skipped = [];
         [$vitals, $others] = self::splitVitals($observations, [], $skipped);
@@ -71,7 +74,8 @@ final readonly class ObservationExtractionWriter
             );
         }
         $unstoredSystems = [];
-        $count = $this->writeObservations($response, $others, $unstoredSystems) + $this->writeVitals($response, $vitals);
+        $count = $this->writeObservations($response, $others, $unstoredSystems, $updateOnly)
+            + $this->writeVitals($response, $vitals, $updateOnly);
         foreach (array_keys($unstoredSystems) as $system) {
             ServiceContainer::getLogger()->warning(
                 'Questionnaire items coded in a system with no code type here were not recorded; add a code type for the system to record them.',
@@ -152,7 +156,7 @@ final readonly class ObservationExtractionWriter
      * @param list<ExtractedObservation> $observations
      * @param array<string, true> $unstoredSystems the code systems with no code type here, added to
      */
-    private function writeObservations(RecordedResponse $response, array $observations, array &$unstoredSystems): int
+    private function writeObservations(RecordedResponse $response, array $observations, array &$unstoredSystems, bool $updateOnly = false): int
     {
         // A plain read: the response row record() locks already makes recordings of one response
         // take turns. Locking here would take a gap lock on a first recording, which two first
@@ -185,9 +189,21 @@ final readonly class ObservationExtractionWriter
             return 0;
         }
 
+        // Update only: the rows still live in the chart, by key(). Nothing else is written.
+        $liveKeys = null;
+        if ($updateOnly) {
+            $liveKeys = [];
+            foreach ($existing as $row) {
+                $index = self::int($row['answer_index'] ?? null);
+                if ($index !== null && self::int($row['activity'] ?? null) === 1 && ($row['ob_status'] ?? null) !== self::ENTERED_IN_ERROR) {
+                    $liveKeys[self::key(self::text($row['questionnaire_item_link_id'] ?? null), $index)] = true;
+                }
+            }
+        }
+
         $kept = [];
         foreach ($observations as $observation) {
-            $this->saveWithMembers($response, $formId, $observation, null, $rowIds, $kept, $unstoredSystems);
+            $this->saveWithMembers($response, $formId, $observation, null, $rowIds, $kept, $unstoredSystems, $liveKeys);
         }
 
         foreach ($existing as $row) {
@@ -266,18 +282,23 @@ final readonly class ObservationExtractionWriter
      * @param array<string, int> $rowIds existing row ids by key()
      * @param array<int, true> $kept the ids of the rows saved, added to
      * @param array<string, true> $unstoredSystems the code systems with no code type here, added to
+     * @param ?array<string, true> $liveKeys when set, only the observations with these keys are
+     *     saved: the rows the response still has live
      */
-    private function saveWithMembers(RecordedResponse $response, ?int &$formId, ExtractedObservation $observation, ?int $parentId, array $rowIds, array &$kept, array &$unstoredSystems): void
+    private function saveWithMembers(RecordedResponse $response, ?int &$formId, ExtractedObservation $observation, ?int $parentId, array $rowIds, array &$kept, array &$unstoredSystems, ?array $liveKeys = null): void
     {
-        $id = $this->saveObservation($response, $formId, $observation, $parentId, $rowIds);
-        if ($id !== null) {
-            $kept[$id] = true;
-        } elseif (!$observation->rule->isGroup) {
-            // A panel's code is only a heading; an answer that can't be stored is a lost value.
-            $unstoredSystems[$observation->rule->codeSystem] = true;
+        $id = null;
+        if ($liveKeys === null || isset($liveKeys[self::key($observation->rule->linkId, $observation->answerIndex)])) {
+            $id = $this->saveObservation($response, $formId, $observation, $parentId, $rowIds);
+            if ($id !== null) {
+                $kept[$id] = true;
+            } elseif (!$observation->rule->isGroup) {
+                // A panel's code is only a heading; an answer that can't be stored is a lost value.
+                $unstoredSystems[$observation->rule->codeSystem] = true;
+            }
         }
         foreach ($observation->members as $member) {
-            $this->saveWithMembers($response, $formId, $member, $id ?? $parentId, $rowIds, $kept, $unstoredSystems);
+            $this->saveWithMembers($response, $formId, $member, $id ?? $parentId, $rowIds, $kept, $unstoredSystems, $liveKeys);
         }
     }
 
@@ -379,11 +400,12 @@ final readonly class ObservationExtractionWriter
     /**
      * @param array<string, string> $vitals by column
      */
-    private function writeVitals(RecordedResponse $response, array $vitals): int
+    private function writeVitals(RecordedResponse $response, array $vitals, bool $updateOnly = false): int
     {
         // A plain read, for the reason writeObservations() gives.
+        $vitalColumns = implode(', ', array_map(fn(string $column): string => '`' . $column . '`', VitalSignColumns::all()));
         $row = QueryUtils::querySingleRow(
-            'SELECT `id`, `activity` FROM `form_vitals` WHERE `questionnaire_response_id` = ? AND `pid` = ? ORDER BY `id` LIMIT 1',
+            'SELECT `id`, `activity`, ' . $vitalColumns . ' FROM `form_vitals` WHERE `questionnaire_response_id` = ? AND `pid` = ? ORDER BY `id` LIMIT 1',
             [$response->id, $response->pid]
         );
         $id = is_array($row) ? self::int($row['id'] ?? null) : null;
@@ -393,6 +415,18 @@ final readonly class ObservationExtractionWriter
         if ($id !== null && self::int($row['activity'] ?? null) !== 0
             && $this->formIsDeleted($response, $id, self::VITALS_FORMDIR)) {
             return 0;
+        }
+        // Update only: vitals the response has live are kept up to date; none are added, and a
+        // row that was taken back stays taken back.
+        if ($updateOnly && ($id === null || self::int($row['activity'] ?? null) !== 1)) {
+            return 0;
+        }
+        // Update only: of the vital signs, only those with a recorded reading are written, so
+        // a vital sign answered for the first time is not added to the row either.
+        $recorded = VitalSignColumns::all();
+        if ($updateOnly) {
+            $recorded = array_values(array_filter($recorded, fn(string $column): bool => self::isReading($row[$column] ?? null)));
+            $vitals = array_intersect_key($vitals, array_flip($recorded));
         }
         if ($vitals === []) {
             if ($id !== null) {
@@ -413,7 +447,7 @@ final readonly class ObservationExtractionWriter
             'authorized' => $response->answeredBy !== null ? 1 : 0,
             'activity' => 1,
         ];
-        foreach (VitalSignColumns::all() as $column) {
+        foreach ($recorded as $column) {
             $columns[$column] = $vitals[$column] ?? (in_array($column, ['bps', 'bpd'], true) ? null : 0);
         }
         $set = implode(', ', array_map(fn(string $column): string => '`' . $column . '` = ?', array_keys($columns)));
@@ -475,6 +509,23 @@ final readonly class ObservationExtractionWriter
     private static function cut(string $text): string
     {
         return mb_substr($text, 0, self::TEXT_LENGTH);
+    }
+
+    /**
+     * Whether a stored vital sign column holds a reading: the writer stores null (blood
+     * pressure) or 0 (the rest) for a vital sign that was not answered. form_vitals keeps no
+     * other record of which were answered, so a recorded 0 counts as unanswered, and is not
+     * updated while recording is off. No column here takes 0 as a real measurement: blood
+     * pressure, pulse, respiration, oxygen saturation, BMI, weight, height, head
+     * circumference and temperature.
+     */
+    private static function isReading(mixed $value): bool
+    {
+        if ($value === null || $value === '') {
+            return false;
+        }
+
+        return !is_numeric($value) || (float) $value !== 0.0;
     }
 
     private static function int(mixed $value): ?int
