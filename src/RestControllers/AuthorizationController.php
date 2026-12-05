@@ -43,14 +43,16 @@ use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Auth\MfaUtils;
 use OpenEMR\Common\Auth\OAuth2KeyConfig;
 use OpenEMR\Common\Auth\OAuth2KeyException;
+use OpenEMR\Common\Auth\OpenIDConnect\ClaimExtractor;
 use OpenEMR\Common\Auth\OpenIDConnect\ClientGrantTypePolicy;
+use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClaimSetEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Grant\CustomAuthCodeGrant;
 use OpenEMR\Common\Auth\OpenIDConnect\Grant\CustomClientCredentialsGrant;
 use OpenEMR\Common\Auth\OpenIDConnect\Grant\CustomPasswordGrant;
 use OpenEMR\Common\Auth\OpenIDConnect\Grant\CustomRefreshTokenGrant;
-use OpenEMR\Common\Auth\OpenIDConnect\IdTokenSMARTResponse;
+use OpenEMR\Common\Auth\OpenIDConnect\OEIdTokenResponse;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\AccessTokenRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\AuthCodeRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClaimRepository;
@@ -87,8 +89,6 @@ use OpenEMR\Services\DecisionSupportInterventionService;
 use OpenEMR\Services\JWTClientAuthenticationService;
 use OpenEMR\Services\TrustedUserService;
 use OpenEMR\Services\UserService;
-use OpenIDConnectServer\ClaimExtractor;
-use OpenIDConnectServer\Entities\ClaimSetEntity;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerAwareInterface;
@@ -123,6 +123,7 @@ class AuthorizationController implements LoggerAwareInterface
     const GRANT_TYPE_REFRESH_TOKEN_TTL = 'P3M';
 
     public string $authBaseUrl;
+    /** @var non-empty-string */
     public string $authBaseFullUrl;
     public string $siteId;
     private string $privateKey;
@@ -935,22 +936,17 @@ class AuthorizationController implements LoggerAwareInterface
 
         // OpenID Connect Response Type
         $this->logger->debug("AuthorizationController->getAuthorizationServer() creating server");
-        $responseType = new IdTokenSMARTResponse(
-            $this->globalsBag,
+        $responseType = new OEIdTokenResponse(
+            $this->authBaseFullUrl,
             $this->session,
             $this->getUserRepository(),
             new ClaimExtractor($customClaim),
-            new SMARTSessionTokenContextBuilder($this->getServerConfig(), $this->session)
+            new SMARTSessionTokenContextBuilder($this->getServerConfig(), $this->session),
+            $this->logger,
+            ServiceContainer::getClock(),
         );
-        $responseType->setLogger($this->logger);
         if (empty($this->grantType)) {
             $this->grantType = 'authorization_code';
-        }
-
-        // responseType is cloned inside the league auth server so we have to handle changes here before we send
-        // into the $authServer the $responseType
-        if ($this->grantType === 'authorization_code') {
-            $responseType->markIsAuthorizationGrant(); // we have specific SMART responses for an authorization grant.
         }
 
         $authServer = new AuthorizationServer(
@@ -1242,7 +1238,16 @@ class AuthorizationController implements LoggerAwareInterface
         $request->request->remove('password');
         $request->overrideGlobals(); // override the globals with the cleared out request so we don't have the username/password in the request sequence
         $session->set('persist_login', $request->request->has('persist_login') ? 1 : 0);
-        $user = $this->getUserRepository()->getUserEntityByIdentifier($session->get('user_id'));
+        $sessionUserId = $session->get('user_id');
+        if (!is_string($sessionUserId) || $sessionUserId === '') {
+            $this->logger->error(
+                'AuthorizationController->userLogin() session user_id missing or invalid after successful login',
+                ['type' => get_debug_type($sessionUserId)],
+            );
+            $loginTwigVars['invalid'] = xl('Sorry, an error occurred while processing your request. Please try again later.');
+            return $this->renderTwigPage('oauth2/authorize/login', 'oauth2/oauth2-login.html.twig', $loginTwigVars);
+        }
+        $user = $this->getUserRepository()->getUserEntityByIdentifier($sessionUserId);
         $session->set('claims', $user->getClaims());
         // need to redirect to patient select if we have a launch context && this isn't a patient login
 
@@ -1621,7 +1626,15 @@ class AuthorizationController implements LoggerAwareInterface
             $include_refresh_token = $this->shouldIncludeRefreshTokenForScopes($authRequest->getScopes());
             $server = $this->getAuthorizationServer($this->getScopeRepository($this->session), $include_refresh_token);
 
-            $user = $this->getUserRepository()->getUserEntityByIdentifier($this->session->get('user_id'));
+            $sessionUserId = $this->session->get('user_id');
+            if (!is_string($sessionUserId) || $sessionUserId === '') {
+                $this->logger->error(
+                    'AuthorizationController->authorizeUser() session user_id missing or invalid',
+                    ['type' => get_debug_type($sessionUserId)],
+                );
+                throw OAuthServerException::serverError('Failed authorization due to missing session state.');
+            }
+            $user = $this->getUserRepository()->getUserEntityByIdentifier($sessionUserId);
             $authRequest->setUser($user);
             $authRequest->setAuthorizationApproved(true);
             $result = $server->completeAuthorizationRequest($authRequest, $response);
@@ -2002,6 +2015,7 @@ class AuthorizationController implements LoggerAwareInterface
      * server's OAuth2 public key, verifies the issuer matches this
      * server's auth-base URL, and returns the full claims array.
      *
+     * @param non-empty-string $idToken
      * @return array<string, mixed>
      * @throws OAuthServerException
      */
@@ -2077,7 +2091,7 @@ class AuthorizationController implements LoggerAwareInterface
             $state = $request->query->get('state', '');
 
             // Parse the id_token_hint via the same JWT library the issuing path
-            // uses (IdTokenSMARTResponse signs with Rsa\Sha256). Reject the
+            // uses (OEIdTokenResponse signs with Rsa\Sha256). Reject the
             // hint if the signature doesn't match the server's OAuth2 public
             // key or if the issuer does not match this server's auth-base URL.
             // Expiration is deliberately not enforced: OIDC RP-Initiated
@@ -2268,7 +2282,7 @@ class AuthorizationController implements LoggerAwareInterface
     /**
      * @param OEGlobalsBag $globalsBag
      * @param SessionInterface $session
-     * @return string
+     * @return non-empty-string
      */
     public static function getAuthBaseFullURL(OEGlobalsBag $globalsBag, SessionInterface $session): string
     {

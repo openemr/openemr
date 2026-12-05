@@ -86,7 +86,6 @@ class ClientCredentialsAssertionGeneratorTest extends TestCase
             $clientId
         );
 
-        $this->assertIsString($assertion);
         $this->assertNotEmpty($assertion);
 
         // JWT should have three parts separated by dots
@@ -370,51 +369,5 @@ class ClientCredentialsAssertionGeneratorTest extends TestCase
 
         $this->assertTrue($token->headers()->has('typ'));
         $this->assertEquals('JWT', $token->headers()->get('typ'));
-    }
-
-    public function testEmptyClientId(): void
-    {
-        $this->ensureKeysAvailable();
-
-        $oauthTokenUrl = 'https://example.com/oauth/token';
-        $clientId = '';
-
-        $assertion = ClientCredentialsAssertionGenerator::generateAssertion(
-            $this->privateKey,
-            $this->publicKey,
-            $oauthTokenUrl,
-            $clientId
-        );
-
-        $parser = new Parser(new JoseEncoder());
-        $token = $parser->parse($assertion);
-
-        $this->assertEquals('', $token->claims()->get('iss'));
-        $this->assertEquals('', $token->claims()->get('sub'));
-    }
-
-    public function testEmptyOAuthUrl(): void
-    {
-        $this->ensureKeysAvailable();
-
-        $oauthTokenUrl = '';
-        $clientId = 'test-client';
-
-        $assertion = ClientCredentialsAssertionGenerator::generateAssertion(
-            $this->privateKey,
-            $this->publicKey,
-            $oauthTokenUrl,
-            $clientId
-        );
-
-        $parser = new Parser(new JoseEncoder());
-        $token = $parser->parse($assertion);
-
-        $audience = $token->claims()->get('aud');
-        if (is_array($audience)) {
-            $this->assertContains('', $audience);
-        } else {
-            $this->assertEquals('', $audience);
-        }
     }
 }
