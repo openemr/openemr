@@ -531,19 +531,24 @@ class QuestionnaireAvailabilityService
      * not at all. Transactions the writes start themselves join it. Audit events for the
      * changes are written once it commits, and not at all if it rolls back.
      *
-     * It must be the outermost transaction. Inside one a caller already opened, its commit only
-     * joins that one, and the audit events would be written before the real commit.
+     * It must be the outermost transaction, and refuses to start inside one a caller already
+     * opened: its commit would only join that one, and the audit events would be written before
+     * the real commit, so an outer rollback would leave them logging changes that never happened.
      *
      * @template T
      * @param callable(): T $action
      * @return T
      * @throws SqlQueryException if a write fails, or the transaction fails to commit
+     * @throws \LogicException if called inside a transaction it didn't open
      */
     public function inTransaction(callable $action): mixed
     {
         if ($this->pendingAudits !== null) {
             // Already inside one: this joins it, and its events wait for the same commit.
             return QueryUtils::inOuterTransaction($action);
+        }
+        if (QueryUtils::isInTransaction()) {
+            throw new \LogicException('QuestionnaireAvailabilityService::inTransaction() must open the outermost transaction');
         }
         $this->pendingAudits = [];
         $finished = false;

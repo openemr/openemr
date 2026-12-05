@@ -576,6 +576,18 @@ class QueryUtils
     }
 
     /**
+     * Whether a transaction is open on the application connection, from startTransaction(),
+     * inTransaction() or inOuterTransaction().
+     */
+    public static function isInTransaction(): bool
+    {
+        $database = self::getADODB();
+
+        return (is_int($database->transOff) && $database->transOff > 0)
+            || (is_int($database->transCnt) && $database->transCnt > 0);
+    }
+
+    /**
      * @return \ADODB_mysqli_log
      */
     private static function getADODB()

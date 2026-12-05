@@ -64,7 +64,7 @@ final class QuestionnaireAdminEntryPoint
         $globals = OEGlobalsBag::getInstance();
 
         return (new QuestionnaireImportController(
-            new QuestionnaireImportService(new QuestionnaireService(), $availability, $lookups, new DocumentTemplateService()),
+            new QuestionnaireImportService(new QuestionnaireService(null, $availability), $availability, $lookups, new DocumentTemplateService()),
             new LoincFormClient(new Client()),
             new LhcFormToFhirConverter(),
             $twig,
