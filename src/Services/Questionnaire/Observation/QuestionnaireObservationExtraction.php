@@ -294,11 +294,11 @@ final readonly class QuestionnaireObservationExtraction
 
     /**
      * Whether the response's questionnaire may record observations: false only when its
-     * repository questionnaire is turned off in Questionnaire Availability. The questionnaire is
-     * the active one the response is linked to; otherwise (no link, a link to a row since
-     * deleted, or a link to an inactive row) the newest active one with the same questionnaire
-     * id, the one the grid shows. With no active row, a response linked to an inactive one keeps
-     * that row's setting, and any other response records.
+     * repository questionnaire is turned off in Questionnaire Availability. A response linked to
+     * an active row follows that row's setting. Otherwise (no link, a link to a row since
+     * deleted, or a link to an inactive row) every active row with the same questionnaire id
+     * must allow it, since the grid shows a box for each. With no active row, a response linked
+     * to an inactive one keeps that row's setting, and any other response records.
      *
      * @param array<array-key, mixed> $row
      */
