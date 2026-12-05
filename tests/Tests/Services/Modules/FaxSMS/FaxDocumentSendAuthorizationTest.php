@@ -50,6 +50,7 @@ use ReflectionProperty;
 use RingCentral\SDK\Http\MultipartBuilder;
 use RingCentral\SDK\Platform\Platform;
 use RingCentral\SDK\SDK as RingCentralSdk;
+use Symfony\Component\HttpFoundation\Request;
 
 class FaxDocumentSendAuthorizationTest extends TestCase
 {
@@ -490,6 +491,12 @@ class FaxDocumentSendAuthorizationTest extends TestCase
      */
     private function setRequest(AppDispatch $vendor, array $request): void
     {
+        // RingCentral reads the POST body from its injected Request; the other
+        // vendors still read AppDispatch's $_REQUEST copy.
+        if ($vendor instanceof RCFaxClient) {
+            $this->initialize($vendor, RCFaxClient::class, 'request', Request::create('/', 'POST', $request));
+            return;
+        }
         (new ReflectionProperty(AppDispatch::class, '_request'))->setValue($vendor, $request);
     }
 

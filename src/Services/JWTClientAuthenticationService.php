@@ -41,6 +41,7 @@ use OpenEMR\Common\Auth\OpenIDConnect\JWT\JsonWebKeySet;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\JWKValidatorException;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\RsaSha384Signer;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\Validation\UniqueID;
+use OpenEMR\Common\Auth\OpenIDConnect\Logging\OAuthLogContext;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\JWTRepository;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Http\SsrfSafeUrlValidator;
@@ -274,6 +275,10 @@ class JWTClientAuthenticationService
         ClientEntity $client
     ): Token {
         $clientId = $client->getIdentifier();
+        if (!is_string($clientId) || $clientId === '') {
+            $this->logger->error('Client has no usable identifier');
+            throw OAuthServerException::invalidClient($request);
+        }
 
 
         // @see https://tools.ietf.org/html/rfc7523#section-3
@@ -324,11 +329,10 @@ class JWTClientAuthenticationService
             $pinResult = $this->getJwksUriValidator()->validateAndPin($storedJwksUri);
             $rejectionReason = $pinResult['reason'];
             if ($rejectionReason !== null) {
-                $clientIdForLog = is_scalar($clientId) ? (string) $clientId : '';
                 $this->logger->error(
                     'Rejected persisted jwks_uri as unsafe outbound target',
                     [
-                        'client_id' => $clientIdForLog,
+                        'client_id' => $clientId,
                         'reason' => $rejectionReason,
                     ]
                 );
@@ -339,7 +343,7 @@ class JWTClientAuthenticationService
                     0,
                     sprintf(
                         'jwks_uri rejected at read path for client_id=%s: %s',
-                        $clientIdForLog,
+                        $clientId,
                         $rejectionReason
                     )
                 );
@@ -350,9 +354,9 @@ class JWTClientAuthenticationService
         $params = (array) $request->getParsedBody();
         $jwt = $params['client_assertion'] ?? '';
 
-        // lcobucci/jwt 5 types the assertion and expected issuer as non-empty strings.
-        // Check them before fetching the client's JWKS.
-        if (!is_string($jwt) || $jwt === '' || !is_string($clientId) || $clientId === '') {
+        // lcobucci/jwt 5 types the assertion as a non-empty string.
+        // Check it before fetching the client's JWKS.
+        if (!is_string($jwt) || $jwt === '') {
             throw OAuthServerException::invalidClient($request);
         }
 
@@ -394,13 +398,7 @@ class JWTClientAuthenticationService
                 throw OAuthServerException::invalidClient($request);
             }
 
-            $this->logger->debug(
-                'Parsed JWT token',
-                [
-                    'claims' => $token->claims()->all(),
-                    'headers' => $token->headers()->all()
-                ]
-            );
+            $this->logger->debug('Parsed JWT token', OAuthLogContext::forJwtAssertion($token, $clientId));
 
             // AI Generated - Start
             // Additional validations per SMART Backend Services
@@ -414,10 +412,9 @@ class JWTClientAuthenticationService
                 $this->logger->error(
                     'JWT failed validation constraints',
                     [
-                        'client_id' => $clientId,
+                        ...OAuthLogContext::forJwtAssertion($token, $clientId),
                         'exception' => $exception->getMessage(),
                         'expected_audience' => $this->authTokenUrl,
-                        'claims' => $token->claims()->all()
                     ]
                 );
 

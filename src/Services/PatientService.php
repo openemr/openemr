@@ -1048,9 +1048,14 @@ class PatientService extends BaseService
         // uppercase (COLUMN_NAME, DATA_TYPE) unless the query names them.
         $rows = QueryUtils::fetchRecords(
             <<<'SQL'
-                SELECT column_name AS column_name, data_type AS data_type
+                SELECT
+                    column_name AS column_name,
+                    data_type AS data_type
                 FROM information_schema.columns
-                WHERE table_schema = DATABASE() AND table_name = 'patient_data' AND data_type IN ('date', 'datetime')
+                WHERE
+                    table_schema = DATABASE()
+                    AND table_name = 'patient_data'
+                    AND data_type IN ('date', 'datetime')
                 SQL
         );
         $columns = ['date' => [], 'datetime' => []];
