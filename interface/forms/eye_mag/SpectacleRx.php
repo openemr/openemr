@@ -1400,6 +1400,7 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
         #SpectacleRx {
             table-layout: fixed;
             width: 4.75in;
+            padding-left: 36px;
         }
         #SpectacleRx.rx-cols-6 tr.rx-colhead td:nth-child(1) { width: 66px; }
         #SpectacleRx.rx-cols-6 tr.rx-colhead td:nth-child(2) { width: 44px; }
