@@ -714,3 +714,84 @@ CREATE TABLE `form_observation_sequence` (
 #IfTable form_observation_sequence
 INSERT INTO `form_observation_sequence` (`id`) SELECT `seed`.`id` FROM (SELECT GREATEST(COALESCE(MAX(`id`), 0), COALESCE(MAX(`form_id`), 0)) AS `id` FROM `form_observation`) AS `seed` WHERE NOT EXISTS (SELECT 1 FROM `form_observation_sequence`);
 #EndIf
+
+-- v_database 590: patient flags. Practices define flags (patient_flag_definition) and their
+-- answers (patient_flag_option); each patient's current answer is in patient_flag, and every
+-- change in patient_flag_history.
+#IfNotTable patient_flag
+CREATE TABLE `patient_flag` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'Surrogate key',
+  `uuid` binary(16) DEFAULT NULL COMMENT 'Identifies the flag outside OpenEMR (a later FHIR Flag resource); issued through uuid_registry',
+  `pid` bigint(20) NOT NULL COMMENT 'patient_data.pid of the patient the flag is on',
+  `flag_definition_id` bigint(20) NOT NULL COMMENT 'patient_flag_definition.id: which flag this is',
+  `flag_option_id` bigint(20) NOT NULL COMMENT 'patient_flag_option.id: the current answer, one of the definition''s options',
+  `note` text COMMENT 'Why the answer was set; required when the definition has requires_reason',
+  `updated_by` bigint(20) NOT NULL COMMENT 'users.id of the user who set the current answer',
+  `updated_at` datetime NOT NULL COMMENT 'When the current answer was set',
+  `expires_at` datetime DEFAULT NULL COMMENT 'When the answer lapses and the flag counts as unanswered again; NULL never lapses',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uuid` (`uuid`),
+  UNIQUE KEY `pid_flag_definition` (`pid`,`flag_definition_id`),
+  KEY `flag_definition_id` (`flag_definition_id`),
+  KEY `flag_option_id` (`flag_option_id`)
+) ENGINE=InnoDB COMMENT='Each patient''s current answer to a patient flag; no row (or an expired one) means not answered';
+#EndIf
+
+#IfNotTable patient_flag_definition
+CREATE TABLE `patient_flag_definition` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'Surrogate key',
+  `uuid` binary(16) DEFAULT NULL COMMENT 'Identifies the definition outside OpenEMR; issued through uuid_registry',
+  `title` varchar(255) NOT NULL COMMENT 'Name staff see, e.g. Controlled substance; translated for display like list labels',
+  `description` text COMMENT 'What the flag means and when to set it, for staff and administrators',
+  `abbreviation` varchar(10) NOT NULL DEFAULT '' COMMENT 'Short badge label, 3 to 5 letters, e.g. CS',
+  `code_system` varchar(64) DEFAULT NULL COMMENT 'Code system of code, so questionnaires and decision rules can name the flag across sites; NULL when not coded',
+  `code` varchar(64) DEFAULT NULL COMMENT 'Code naming the flag within code_system; NULL when not coded',
+  `aco_spec` varchar(63) NOT NULL DEFAULT '' COMMENT 'section|value of the access control object a user needs to see this flag; empty means no restriction beyond seeing patient flags',
+  `requires_reason` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 when a note must be entered whenever the flag is set',
+  `valid_for_days` int(11) DEFAULT NULL COMMENT 'Days an answer lasts before it lapses to unanswered; NULL never lapses',
+  `show_in_header` tinyint(1) NOT NULL DEFAULT 1 COMMENT '1 to show the badge near the patient name on patient screens',
+  `show_on_flow_board` tinyint(1) NOT NULL DEFAULT 1 COMMENT '1 to show the badge on the Flow Board',
+  `seq` int(11) NOT NULL DEFAULT 0 COMMENT 'Display order and badge priority, lowest first',
+  `active` tinyint(1) NOT NULL DEFAULT 1 COMMENT '0 retires the flag: kept for history, no longer offered or shown',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uuid` (`uuid`),
+  UNIQUE KEY `code_system_code` (`code_system`,`code`),
+  KEY `active_seq` (`active`,`seq`)
+) ENGINE=InnoDB COMMENT='Kinds of patient flags a practice uses, e.g. Controlled substance or Flu Vaccine';
+#EndIf
+
+#IfNotTable patient_flag_history
+CREATE TABLE `patient_flag_history` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'Surrogate key',
+  `pid` bigint(20) NOT NULL COMMENT 'patient_data.pid of the patient the flag is on',
+  `flag_definition_id` bigint(20) NOT NULL COMMENT 'patient_flag_definition.id: which flag changed',
+  `old_option_id` bigint(20) DEFAULT NULL COMMENT 'patient_flag_option.id of the answer before the change; NULL when it was unanswered',
+  `new_option_id` bigint(20) DEFAULT NULL COMMENT 'patient_flag_option.id of the answer after the change; NULL when the answer was cleared',
+  `note` text COMMENT 'Reason given with the change',
+  `changed_by` bigint(20) NOT NULL COMMENT 'users.id of the user who made or confirmed the change',
+  `changed_at` datetime NOT NULL COMMENT 'When the change was made',
+  `source` varchar(16) NOT NULL DEFAULT 'staff' COMMENT 'What started the change: staff, rule or questionnaire',
+  `source_id` bigint(20) DEFAULT NULL COMMENT 'questionnaire_response.id when source is questionnaire; NULL otherwise',
+  PRIMARY KEY (`id`),
+  KEY `pid_flag_definition` (`pid`,`flag_definition_id`,`changed_at`),
+  KEY `flag_definition_id` (`flag_definition_id`)
+) ENGINE=InnoDB COMMENT='Append-only record of every change to a patient flag: who, when, from what answer to what, and why';
+#EndIf
+
+#IfNotTable patient_flag_option
+CREATE TABLE `patient_flag_option` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'Surrogate key',
+  `flag_definition_id` bigint(20) NOT NULL COMMENT 'patient_flag_definition.id of the flag this answer belongs to',
+  `title` varchar(255) NOT NULL COMMENT 'Answer staff pick, e.g. Yes, No or Unknown; translated for display like list labels',
+  `seq` int(11) NOT NULL DEFAULT 0 COMMENT 'Order of the answers within the flag, lowest first',
+  `is_default` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 for the answer preselected when staff set the flag; at most one per flag',
+  `shows_badge` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 when this answer calls for a badge; the definition decides where it shows',
+  `badge_style` varchar(16) NOT NULL DEFAULT '' COMMENT 'Badge color: danger, warning, info, success, primary, secondary or dark; empty when no badge',
+  `action_text` varchar(255) NOT NULL DEFAULT '' COMMENT 'What staff should do, shown when hovering over the badge',
+  `code` varchar(64) DEFAULT NULL COMMENT 'Code for this answer, e.g. a SNOMED CT code, used for FHIR Flag.code and decision rules; NULL when not coded',
+  `active` tinyint(1) NOT NULL DEFAULT 1 COMMENT '0 retires the answer: kept for patients and history that use it, no longer offered',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `flag_definition_code` (`flag_definition_id`,`code`),
+  KEY `flag_definition_seq` (`flag_definition_id`,`seq`)
+) ENGINE=InnoDB COMMENT='Possible answers for each patient flag, e.g. Yes, No and Unknown';
+#EndIf

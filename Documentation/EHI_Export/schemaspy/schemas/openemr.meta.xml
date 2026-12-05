@@ -1876,6 +1876,77 @@
                 <foreignKey table="patient_data" column="pid" />
             </column>
         </table>
+        <table name="patient_flag" comments="Each patient's current answer to a patient flag; no row (or an expired one) means not answered">
+            <column name="id" comments="Surrogate key"/>
+            <column name="uuid" comments="Identifies the flag outside OpenEMR (a later FHIR Flag resource); issued through uuid_registry"/>
+            <column name="pid" comments="patient_data.pid of the patient the flag is on">
+                <foreignKey table="patient_data" column="pid" />
+            </column>
+            <column name="flag_definition_id" comments="patient_flag_definition.id: which flag this is">
+                <foreignKey table="patient_flag_definition" column="id" />
+            </column>
+            <column name="flag_option_id" comments="patient_flag_option.id: the current answer, one of the definition's options">
+                <foreignKey table="patient_flag_option" column="id" />
+            </column>
+            <column name="note" comments="Why the answer was set; required when the definition has requires_reason"/>
+            <column name="updated_by" comments="users.id of the user who set the current answer">
+                <foreignKey table="users" column="id" />
+            </column>
+            <column name="updated_at" comments="When the current answer was set"/>
+            <column name="expires_at" comments="When the answer lapses and the flag counts as unanswered again; NULL never lapses"/>
+        </table>
+        <table name="patient_flag_definition" comments="Kinds of patient flags a practice uses, e.g. Controlled substance or Flu Vaccine">
+            <column name="id" comments="Surrogate key"/>
+            <column name="uuid" comments="Identifies the definition outside OpenEMR; issued through uuid_registry"/>
+            <column name="title" comments="Name staff see, e.g. Controlled substance; translated for display like list labels"/>
+            <column name="description" comments="What the flag means and when to set it, for staff and administrators"/>
+            <column name="abbreviation" comments="Short badge label, 3 to 5 letters, e.g. CS"/>
+            <column name="code_system" comments="Code system of code, so questionnaires and decision rules can name the flag across sites; NULL when not coded"/>
+            <column name="code" comments="Code naming the flag within code_system; NULL when not coded"/>
+            <column name="aco_spec" comments="section|value of the access control object a user needs to see this flag; empty means no restriction beyond seeing patient flags"/>
+            <column name="requires_reason" comments="1 when a note must be entered whenever the flag is set"/>
+            <column name="valid_for_days" comments="Days an answer lasts before it lapses to unanswered; NULL never lapses"/>
+            <column name="show_in_header" comments="1 to show the badge near the patient name on patient screens"/>
+            <column name="show_on_flow_board" comments="1 to show the badge on the Flow Board"/>
+            <column name="seq" comments="Display order and badge priority, lowest first"/>
+            <column name="active" comments="0 retires the flag: kept for history, no longer offered or shown"/>
+        </table>
+        <table name="patient_flag_history" comments="Append-only record of every change to a patient flag: who, when, from what answer to what, and why">
+            <column name="id" comments="Surrogate key"/>
+            <column name="pid" comments="patient_data.pid of the patient the flag is on">
+                <foreignKey table="patient_data" column="pid" />
+            </column>
+            <column name="flag_definition_id" comments="patient_flag_definition.id: which flag changed">
+                <foreignKey table="patient_flag_definition" column="id" />
+            </column>
+            <column name="old_option_id" comments="patient_flag_option.id of the answer before the change; NULL when it was unanswered">
+                <foreignKey table="patient_flag_option" column="id" />
+            </column>
+            <column name="new_option_id" comments="patient_flag_option.id of the answer after the change; NULL when the answer was cleared">
+                <foreignKey table="patient_flag_option" column="id" />
+            </column>
+            <column name="note" comments="Reason given with the change"/>
+            <column name="changed_by" comments="users.id of the user who made or confirmed the change">
+                <foreignKey table="users" column="id" />
+            </column>
+            <column name="changed_at" comments="When the change was made"/>
+            <column name="source" comments="What started the change: staff, rule or questionnaire"/>
+            <column name="source_id" comments="questionnaire_response.id when source is questionnaire; NULL otherwise"/>
+        </table>
+        <table name="patient_flag_option" comments="Possible answers for each patient flag, e.g. Yes, No and Unknown">
+            <column name="id" comments="Surrogate key"/>
+            <column name="flag_definition_id" comments="patient_flag_definition.id of the flag this answer belongs to">
+                <foreignKey table="patient_flag_definition" column="id" />
+            </column>
+            <column name="title" comments="Answer staff pick, e.g. Yes, No or Unknown; translated for display like list labels"/>
+            <column name="seq" comments="Order of the answers within the flag, lowest first"/>
+            <column name="is_default" comments="1 for the answer preselected when staff set the flag; at most one per flag"/>
+            <column name="shows_badge" comments="1 when this answer calls for a badge; the definition decides where it shows"/>
+            <column name="badge_style" comments="Badge color: danger, warning, info, success, primary, secondary or dark; empty when no badge"/>
+            <column name="action_text" comments="What staff should do, shown when hovering over the badge"/>
+            <column name="code" comments="Code for this answer, e.g. a SNOMED CT code, used for FHIR Flag.code and decision rules; NULL when not coded"/>
+            <column name="active" comments="0 retires the answer: kept for patients and history that use it, no longer offered"/>
+        </table>
         <table name="patient_review_request" comments="Patient-submitted data awaiting staff review, one row per submission, including denied and cancelled submissions">
             <column name="pid" comments="The patient the submission belongs to">
                 <foreignKey table="patient_data" column="pid" />

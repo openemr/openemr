@@ -60,6 +60,8 @@ class UuidRegistry
         'openemr_postcalendar_events' => ['table_name' => 'openemr_postcalendar_events', 'table_id' => 'pc_eid'],
         'patient_care_experience_preferences' => ['table_name' => 'patient_care_experience_preferences'],
         'patient_data' => ['table_name' => 'patient_data'],
+        'patient_flag' => ['table_name' => 'patient_flag'],
+        'patient_flag_definition' => ['table_name' => 'patient_flag_definition'],
         'patient_history' => ['table_name' => 'patient_history'],
         'patient_treatment_intervention_preferences' => ['table_name' => 'patient_treatment_intervention_preferences'],
         'person' => ['table_name' => 'person'],
