@@ -1129,6 +1129,8 @@ class QuestionnaireAvailabilityServiceTest extends TestCase
 
     /**
      * @return array<string, array{\Throwable, bool}> the failure, and whether it is rethrown
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
     public static function auditFailures(): array
     {
