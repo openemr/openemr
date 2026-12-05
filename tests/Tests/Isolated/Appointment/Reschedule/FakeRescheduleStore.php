@@ -43,6 +43,8 @@ final class FakeRescheduleStore implements RescheduleStore
         bool $allDay = false,
         bool $isBlock = false,
         bool $seen = false,
+        int $order = 0,
+        int $stop = 0,
     ): self {
         return new self(
             new RescheduleAppointment(
@@ -63,6 +65,8 @@ final class FakeRescheduleStore implements RescheduleStore
                 comment: 'Call first',
                 isBlock: $isBlock,
                 seen: $seen,
+                order: $order,
+                stop: $stop,
             ),
             $moveSucceeds
         );

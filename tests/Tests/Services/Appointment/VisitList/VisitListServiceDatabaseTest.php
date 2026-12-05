@@ -301,10 +301,11 @@ class VisitListServiceDatabaseTest extends TestCase
             ['2031-03-24', $this->eids['second']]
         );
 
-        // The list as read before that move would put the second patient at #1.
+        // The list as read before that move would put the second patient at #1; it is no
+        // longer on the list, so the first is numbered alone.
         $this->service->renumber($list, $this->eids['second'], 1);
 
-        $this->assertSame([$this->eids['first'] => 2], $this->sequencesOn('2031-03-10'));
+        $this->assertSame([$this->eids['first'] => 1], $this->sequencesOn('2031-03-10'));
         $this->assertSame([$this->eids['second'] => 3], $this->sequencesOn('2031-03-24'));
     }
 

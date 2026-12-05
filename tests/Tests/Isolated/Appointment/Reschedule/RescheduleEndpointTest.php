@@ -197,6 +197,27 @@ final class RescheduleEndpointTest extends TestCase
         $this->assertSame(['comment 60 Call first>'], $this->store->moves);
     }
 
+    public function testAStopNumberCanBeSetAndCleared(): void
+    {
+        $this->store = FakeRescheduleStore::single(onVisitList: true);
+        $set = $this->endpoint()->respond(self::postChange(['field' => 'stop', 'expect' => '', 'value' => '1']));
+        $this->store = FakeRescheduleStore::single(onVisitList: true, stop: 1);
+        $cleared = $this->endpoint()->respond(self::postChange(['field' => 'stop', 'expect' => '1', 'value' => '']));
+
+        $this->assertSame(200, $set->getStatusCode());
+        $this->assertSame(200, $cleared->getStatusCode());
+        $this->assertSame(['stop 60 1> visitList'], $this->store->moves);
+    }
+
+    public function testAPatientTheListHasNotNumberedGetsAPlace(): void
+    {
+        $this->store = FakeRescheduleStore::single(onVisitList: true);
+        $response = $this->endpoint()->respond(self::postChange(['field' => 'order', 'expect' => '', 'value' => '1']));
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(['order 60 >1 visitList'], $this->store->moves);
+    }
+
     public function testATooLongCommentIsRefused(): void
     {
         $response = $this->endpoint()->respond(self::postChange(['field' => 'comment', 'expect' => 'Call first', 'value' => str_repeat('a', 1001)]));
@@ -232,6 +253,9 @@ final class RescheduleEndpointTest extends TestCase
             'a line array' => [['field' => ['provider'], 'expect' => '7', 'value' => '8'], 400, 'request'],
             'no value' => [['field' => 'provider', 'expect' => '7'], 400, 'request'],
             'an empty value' => [['field' => 'provider', 'expect' => '7', 'value' => ''], 400, 'request'],
+            'an empty expected provider' => [['field' => 'provider', 'expect' => '', 'value' => '8'], 400, 'request'],
+            'an Order # with no place to go to' => [['field' => 'order', 'expect' => '', 'value' => ''], 400, 'request'],
+            'an Order # taken away' => [['field' => 'order', 'expect' => '2', 'value' => ''], 400, 'request'],
             'changed since' => [['field' => 'provider', 'expect' => '8', 'value' => '7'], 409, 'changed'],
             'the same value' => [['field' => 'category', 'expect' => '5', 'value' => '5'], 400, 'unchanged'],
             'a value not offered' => [['field' => 'category', 'expect' => '5', 'value' => '99'], 400, 'unknown_choice'],

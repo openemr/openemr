@@ -43,7 +43,7 @@ var PC_HOVER_PATIENT_FIELDS = ['born', 'address', 'phoneCell', 'phoneHome'];
 
 // The lines a changeable appointment's box can change, besides the date. Each is picked from
 // a list, except those in PC_HOVER_TYPED, which are typed in the line itself.
-var PC_HOVER_CHANGEABLE = ['time', 'provider', 'facility', 'category', 'status', 'comment'];
+var PC_HOVER_CHANGEABLE = ['order', 'stop', 'time', 'provider', 'facility', 'category', 'status', 'comment'];
 var PC_HOVER_TYPED = ['comment'];
 
 // Longest comment the box saves (AppointmentChange::MAX_COMMENT).
@@ -252,11 +252,15 @@ function pcBuildHoverCard(card, data, config, state) {
 
     var actions = doc.createElement('div');
     actions.className = 'pc-hover-actions';
-    if (data.reschedule && config.reschedule) {
+    // A Visit List block moves by its Date line; the Reschedule presets are for appointments.
+    if (data.reschedule && config.reschedule && data.kind !== 'block') {
         actions.appendChild(pcHoverButton(doc, 'reschedule', text.reschedule || 'Reschedule', 'pc-hover-btn pc-hover-btn-primary', 'calendar-days'));
     }
+    // Edit sits at the right, after Reschedule; a block's Edit Block, alone, starts at the left
+    // like the lines above it.
     var editLabel = data.kind === 'block' ? (text.editBlock || 'Edit Block') : (text.edit || 'Edit Appointment');
-    actions.appendChild(pcHoverButton(doc, 'edit', editLabel, 'pc-hover-btn pc-hover-btn-secondary pc-hover-btn-end', 'pen-to-square'));
+    var editClass = 'pc-hover-btn pc-hover-btn-secondary' + (data.kind === 'block' ? '' : ' pc-hover-btn-end');
+    actions.appendChild(pcHoverButton(doc, 'edit', editLabel, editClass, 'pen-to-square'));
     card.appendChild(actions);
 }
 
@@ -1105,9 +1109,10 @@ function pcSetUpHoverCards(root, config) {
                     }
                     return;
                 }
-                // An undo forgets its change only if no later save replaced it meanwhile.
+                // An undo forgets its change only if no later save replaced it meanwhile. A
+                // patient given its first Order # can't be unnumbered again: nothing to undo.
                 if (!isUndo) {
-                    lastChange = record;
+                    lastChange = record.field === 'order' && record.before.value === '' ? null : record;
                 } else if (lastChange === record) {
                     lastChange = null;
                 }

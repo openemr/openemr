@@ -180,6 +180,9 @@ final readonly class VisitListService
      * Each list a copy lands on is then renumbered with that copy at place $sequence (last when
      * null), moving the others down; each list a copy left ($before) is renumbered to close the
      * gap.
+     *
+     * Run it inside a transaction: those lists are locked (lockLists()) before anything is
+     * written, so two saves on one list can't leave it with duplicate numbers.
      */
     public function place(int $eventId, ?int $sequence, ?int $stop, ?VisitListCopies $before = null): void
     {
@@ -193,8 +196,23 @@ final readonly class VisitListService
             throw new DomainException('Visit List stop must be positive');
         }
 
+        $copyRows = $this->copyRows($eventId, $before?->multiple);
+        // The lists the copies land on and the lists they left, held before anything is written.
+        $lists = [];
+        foreach ($copyRows as $row) {
+            $start = self::startOf($row);
+            $providerId = self::positiveInt($row['pc_aid'] ?? null);
+            if ($start !== null && $providerId !== null) {
+                $lists[] = [$providerId, $start->format('Y-m-d')];
+            }
+        }
+        foreach ($before->lists ?? [] as $left) {
+            $lists[] = [$left->block->providerId, $left->block->start->format('Y-m-d')];
+        }
+        $this->lockLists($lists);
+
         $copyIds = [];
-        foreach ($this->copyRows($eventId, $before?->multiple) as $row) {
+        foreach ($copyRows as $row) {
             $copyId = self::positiveInt($row['pc_eid'] ?? null);
             if ($copyId === null) {
                 continue;
@@ -238,13 +256,35 @@ final readonly class VisitListService
     /**
      * Number a list's patients 1 to n in list order, with one patient put at a place (last
      * when the place is null or past the end) and the others moved down to make room. Only the
-     * Order # of patients whose number changes is written; Stop # is never changed. A patient
-     * that has left the list since it was read is not written.
+     * Order # of patients whose number changes is written; Stop # is never changed. The list's patients are those on it now,
+     * not those it was read with: a patient that has left it since is not written, and one
+     * that has joined it is numbered too.
      */
     public function renumber(VisitList $list, ?int $movingEventId = null, ?int $position = null): void
     {
-        $numbers = VisitListOrder::place($list->entries, $movingEventId, $position);
-        foreach ($list->entries as $entry) {
+        $this->write($this->lockedEntries($list), $movingEventId, $position);
+    }
+
+    /**
+     * Number the patients the list was read with, by the Order # and Stop # stored now (read
+     * locked), for a list whose block has moved since it was read: the block no longer claims
+     * them where they are, so they are not found on it now. A patient that has left the list
+     * since is not written.
+     */
+    private function renumberAsRead(VisitList $list): void
+    {
+        $this->write($this->lockedAsRead($list->entries), null, null);
+    }
+
+    /**
+     * Write the Order # of each patient whose number changes.
+     *
+     * @param list<VisitListEntry> $entries in list order
+     */
+    private function write(array $entries, ?int $movingEventId, ?int $position): void
+    {
+        $numbers = VisitListOrder::place($entries, $movingEventId, $position);
+        foreach ($entries as $entry) {
             $number = $numbers[$entry->eventId] ?? null;
             if ($number === null || $number === $entry->sequence) {
                 continue;
@@ -254,6 +294,98 @@ final readonly class VisitListService
                 [$number, $entry->eventId, ...self::stillThereBinds($entry)]
             );
         }
+    }
+
+    /**
+     * Hold every Visit List patient of these providers on these dates, one provider and date
+     * at a time in a fixed order (provider, then date; each in pc_eid order), so saves that
+     * renumber the same lists wait for each other instead of renumbering from numbers another
+     * save is changing. Call it inside a transaction, before writing any of those patients:
+     * locks taken in one order by every save cannot deadlock each other.
+     *
+     * @param list<array{int, string}> $providerDates provider ID and date (Y-m-d) of each list
+     */
+    public function lockLists(array $providerDates): void
+    {
+        $keys = [];
+        foreach ($providerDates as [$providerId, $date]) {
+            if ($providerId > 0) {
+                $keys[sprintf('%011d|%s', $providerId, $date)] = [$providerId, $date];
+            }
+        }
+        ksort($keys);
+        foreach ($keys as [$providerId, $date]) {
+            ($this->fetchRecords)(
+                'SELECT `pc_eid` FROM `openemr_postcalendar_events`'
+                . ' WHERE `pc_aid` = ? AND `pc_eventDate` = ? AND `pc_visit_list` = 1 ORDER BY `pc_eid` FOR UPDATE',
+                [(string) $providerId, $date]
+            );
+        }
+    }
+
+    /**
+     * The patients on the list's block now, with their Order # and Stop # as stored now, read
+     * locked, in list order. A transaction's plain reads see the database as it was at its
+     * first one, which may be before another save added a patient to the list or renumbered
+     * it; a locking read sees that save. The provider's patients that day are read (in pc_eid
+     * order, as lockLists() holds them) and matched to the day's blocks, as forDates() does.
+     *
+     * @return list<VisitListEntry>
+     */
+    private function lockedEntries(VisitList $list): array
+    {
+        $block = $list->block;
+        $date = $block->start->format('Y-m-d');
+        $schedule = $this->matcher->match(
+            $this->blocks($date, $date, [$block->providerId]),
+            $this->entries($date, $date, [$block->providerId], true)
+        );
+        foreach ($schedule->lists as $now) {
+            if (self::listKey($now) === self::listKey($list)) {
+                return VisitListMatcher::inListOrder($now->entries);
+            }
+        }
+        return [];
+    }
+
+    /**
+     * These patients with their Order # and Stop # as stored now, read locked, in list order.
+     *
+     * @param list<VisitListEntry> $entries
+     * @return list<VisitListEntry>
+     */
+    private function lockedAsRead(array $entries): array
+    {
+        if ($entries === []) {
+            return [];
+        }
+        $eventIds = array_map(static fn(VisitListEntry $entry): int => $entry->eventId, $entries);
+        $now = [];
+        foreach (
+            ($this->fetchRecords)(
+                'SELECT `pc_eid`, `pc_visit_seq`, `pc_visit_stop` FROM `openemr_postcalendar_events`'
+                . ' WHERE `pc_eid` IN (' . self::placeholders($eventIds) . ') ORDER BY `pc_eid` FOR UPDATE',
+                $eventIds
+            ) as $row
+        ) {
+            $eventId = self::positiveInt($row['pc_eid'] ?? null);
+            if ($eventId !== null) {
+                $now[$eventId] = $row;
+            }
+        }
+        $fresh = [];
+        foreach ($entries as $entry) {
+            $row = $now[$entry->eventId] ?? null;
+            $fresh[] = $row === null ? $entry : new VisitListEntry(
+                $entry->eventId,
+                $entry->patientId,
+                $entry->providerId,
+                $entry->start,
+                self::positiveInt($row['pc_visit_seq'] ?? null),
+                self::positiveInt($row['pc_visit_stop'] ?? null),
+            );
+        }
+        return VisitListMatcher::inListOrder($fresh);
     }
 
     /**
@@ -510,7 +642,7 @@ final readonly class VisitListService
         // Number each list in its captured order first: at their new start, patients that
         // shared an Order # would otherwise be put in order by event ID, not by their old start.
         foreach ($plan->from as $list) {
-            $this->renumber($list);
+            $this->renumberAsRead($list);
         }
         foreach ($plan->moves as $move) {
             $entry = $move->entry;
@@ -901,18 +1033,20 @@ final readonly class VisitListService
 
     /**
      * Visit List patients are single appointments, so they are read directly rather than
-     * through the series expansion.
+     * through the series expansion. Locked, they are read with a locking read (see
+     * lockedEntries()).
      *
      * @param non-empty-list<int> $providerIds
      * @return list<VisitListEntry>
      */
-    private function entries(string $fromDate, string $toDate, array $providerIds): array
+    private function entries(string $fromDate, string $toDate, array $providerIds, bool $locked = false): array
     {
         $rows = ($this->fetchRecords)(
             'SELECT `pc_eid`, `pc_pid`, `pc_aid`, `pc_eventDate`, `pc_startTime`, `pc_visit_seq`, `pc_visit_stop`'
             . ' FROM `openemr_postcalendar_events`'
             . ' WHERE `pc_aid` IN (' . self::placeholders($providerIds) . ')'
-            . ' AND `pc_eventDate` BETWEEN ? AND ? AND `pc_visit_list` = 1 AND `pc_eventstatus` = 1',
+            . ' AND `pc_eventDate` BETWEEN ? AND ? AND `pc_visit_list` = 1 AND `pc_eventstatus` = 1'
+            . ($locked ? ' ORDER BY `pc_eid` FOR UPDATE' : ''),
             [...array_map(strval(...), $providerIds), $fromDate, $toDate]
         );
 

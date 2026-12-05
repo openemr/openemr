@@ -82,6 +82,28 @@ final class AppointmentChangeTest extends TestCase
         $this->assertSame(['provider 60 7>8 visitList'], $store->moves);
     }
 
+    public function testAVisitListPatientMovesToAnotherPlaceOnItsList(): void
+    {
+        $store = FakeRescheduleStore::single(onVisitList: true, order: 2);
+
+        $result = self::change($store)->change(60, ChangeField::Order, '2', '3');
+
+        $this->assertSame(RescheduleResult::Saved, $result);
+        $this->assertSame(['order 60 2>3 visitList'], $store->moves);
+    }
+
+    public function testAVisitListPatientGetsAStopAndLosesItAgain(): void
+    {
+        $store = FakeRescheduleStore::single(onVisitList: true);
+        $this->assertSame(RescheduleResult::Saved, self::change($store)->change(60, ChangeField::Stop, '', '2'));
+
+        $stopped = FakeRescheduleStore::single(onVisitList: true, stop: 2);
+        $this->assertSame(RescheduleResult::Saved, self::change($stopped)->change(60, ChangeField::Stop, '2', ''));
+
+        $this->assertSame(['stop 60 >2 visitList'], $store->moves);
+        $this->assertSame(['stop 60 2> visitList'], $stopped->moves);
+    }
+
     /**
      * @return array<string, array{ChangeField, string, string}>
      *
@@ -125,6 +147,14 @@ final class AppointmentChangeTest extends TestCase
             'a repeating block' => [FakeRescheduleStore::single(patientId: 0, repeats: true, isBlock: true), ChangeField::Time, '09:30', '10:00', RescheduleResult::Repeating],
             'a block with several providers' => [FakeRescheduleStore::single(patientId: 0, hasCopies: true, isBlock: true), ChangeField::Provider, '7', '8', RescheduleResult::MultipleProviders],
             'a Visit List patient\'s time' => [FakeRescheduleStore::single(onVisitList: true), ChangeField::Time, '09:30', '10:00', RescheduleResult::NotChangeable],
+            'the Order # of a patient on no Visit List' => [FakeRescheduleStore::single(order: 2), ChangeField::Order, '2', '3', RescheduleResult::NotChangeable],
+            'a block\'s Order #' => [FakeRescheduleStore::single(patientId: 0, isBlock: true), ChangeField::Order, '', '1', RescheduleResult::NotChangeable],
+            'a place not on the list' => [FakeRescheduleStore::single(onVisitList: true, order: 2), ChangeField::Order, '2', '9', RescheduleResult::UnknownChoice],
+            'the Stop # of a patient on no Visit List' => [FakeRescheduleStore::single(), ChangeField::Stop, '', '1', RescheduleResult::NotChangeable],
+            'a block\'s Stop #' => [FakeRescheduleStore::single(patientId: 0, isBlock: true), ChangeField::Stop, '', '1', RescheduleResult::NotChangeable],
+            'a stop past the list\'s length' => [FakeRescheduleStore::single(onVisitList: true), ChangeField::Stop, '', '9', RescheduleResult::UnknownChoice],
+            'a Stop # changed since the calendar showed it' => [FakeRescheduleStore::single(onVisitList: true, stop: 1), ChangeField::Stop, '2', '', RescheduleResult::Changed],
+            'an Order # changed since the calendar showed it' => [FakeRescheduleStore::single(onVisitList: true, order: 1), ChangeField::Order, '2', '3', RescheduleResult::Changed],
             'an all-day time' => [FakeRescheduleStore::single(allDay: true), ChangeField::Time, '09:30', '10:00', RescheduleResult::NotChangeable],
             'changed since the calendar showed it' => [FakeRescheduleStore::single(), ChangeField::Provider, '8', '7', RescheduleResult::Changed],
             'the same value' => [FakeRescheduleStore::single(), ChangeField::Facility, '3', '3', RescheduleResult::Unchanged],

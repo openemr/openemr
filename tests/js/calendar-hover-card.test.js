@@ -27,7 +27,7 @@ const hoverCard = new Function(
 )();
 
 const LABELS = {
-    visitList: 'Visit List', order: 'Order #', date: 'Date', time: 'Time', provider: 'Provider',
+    visitList: 'Visit List', order: 'Order #', stop: 'Stop #', date: 'Date', time: 'Time', provider: 'Provider',
     facility: 'Facility', category: 'Category', status: 'Status', phoneCell: 'Mobile Phone',
     comment: 'Comment', patients: 'Patients'
 };
@@ -1071,18 +1071,105 @@ describe('Changing a line', () => {
     });
 
     test('a block with a patient seen on it says so', async () => {
+        let pick = null;
         const { api, card } = setUpEditing({ move: { saved: false, reason: 'seen' } }, {
             text: Object.assign({}, EDIT_TEXT, {
                 failed: Object.assign({}, EDIT_TEXT.failed, { seen: 'Checked in.', seen_block: 'A patient is checked in.' })
-            })
+            }),
+            datePicker: (container, onPick) => {
+                pick = onPick;
+            }
         });
         document.getElementById('block').setAttribute('data-hover', JSON.stringify(Object.assign({}, BLOCK, { reschedule: OFFER })));
         api.show(document.getElementById('block'), { x: 10, y: 10 });
-        button(card, 'reschedule').click();
-        card.querySelector('[data-date="2026-03-16"]').click();
-        button(card, 'rs-move').click();
+        line(card, 'date').click();
+        pick('2026-03-16', 'Mon 03/16/2026');
         await settle();
         expect(card.querySelector('.pc-hover-error').textContent).toBe('A patient is checked in.');
+    });
+
+    test('a block moves by its Date line: it has no Reschedule button', () => {
+        const { api, card } = setUpEditing();
+        document.getElementById('block').setAttribute('data-hover', JSON.stringify(Object.assign({}, BLOCK, { reschedule: OFFER })));
+        api.show(document.getElementById('block'), { x: 10, y: 10 });
+        expect(button(card, 'reschedule')).toBeNull();
+        expect(line(card, 'date')).not.toBeNull();
+        expect(button(card, 'edit').textContent).toBe('Edit Block');
+        // Alone in its row, Edit Block starts at the left like the lines above it.
+        expect(button(card, 'edit').classList.contains('pc-hover-btn-end')).toBe(false);
+    });
+
+    test('a patient\'s first Order # is saved, with no undo back to none', async () => {
+        const places = { current: '', options: [{ value: '1', label: '1', text: '1' }, { value: '2', label: '2', text: '2' }] };
+        const { api, card, calls } = setUpEditing({ options: places });
+        const row = Object.assign({}, ROW, {
+            fields: Object.assign({}, ROW.fields, { order: '' }),
+            reschedule: Object.assign({}, OFFER, { eid: 61 }),
+            change: { order: '', time: '', provider: '7', facility: '3' }
+        });
+        document.getElementById('row').setAttribute('data-hover', JSON.stringify(row));
+        api.show(document.getElementById('row'), { x: 10, y: 10 });
+        expect(line(card, 'order').textContent).toBe('—');
+        line(card, 'order').click();
+        await settle();
+        card.querySelectorAll('.pc-hover-choice')[1].click();
+        await settle();
+
+        expect(calls.changes).toEqual([{ eid: 61, field: 'order', expect: '', value: '2', anyway: false }]);
+        expect(line(card, 'order').textContent).toBe('2');
+        expect(button(card, 'undo')).toBeNull();
+    });
+
+    test('a Visit List patient\'s Stop # can be cleared, and an empty one shows a dash', async () => {
+        const stops = {
+            current: '2',
+            options: [
+                { value: '', label: 'None', text: '' },
+                { value: '1', label: '1', text: '1' },
+                { value: '2', label: '2', text: '2' }
+            ]
+        };
+        const { api, card, calls } = setUpEditing({ options: stops });
+        const row = Object.assign({}, ROW, {
+            fields: Object.assign({}, ROW.fields, { stop: '2' }),
+            reschedule: Object.assign({}, OFFER, { eid: 61 }),
+            change: { order: '1', stop: '2', time: '', provider: '7', facility: '3' }
+        });
+        document.getElementById('row').setAttribute('data-hover', JSON.stringify(row));
+        api.show(document.getElementById('row'), { x: 10, y: 10 });
+        expect(button(card, 'edit').classList.contains('pc-hover-btn-end')).toBe(true);
+        line(card, 'stop').click();
+        await settle();
+        expect(calls.options).toEqual([{ eid: 61, field: 'stop' }]);
+        card.querySelectorAll('.pc-hover-choice')[0].click();
+        await settle();
+
+        expect(calls.changes).toEqual([{ eid: 61, field: 'stop', expect: '2', value: '', anyway: false }]);
+        expect(line(card, 'stop').textContent).toBe('—');
+    });
+
+    test('a Visit List patient\'s Order # opens its places and saves the one picked', async () => {
+        const places = {
+            current: '1',
+            options: [
+                { value: '1', label: '1', text: '1' },
+                { value: '2', label: '2', text: '2' },
+                { value: '3', label: '3', text: '3' }
+            ]
+        };
+        const { api, card, calls } = setUpEditing({ options: places });
+        const row = Object.assign({}, ROW, { reschedule: Object.assign({}, OFFER, { eid: 61 }), change: { order: '1', time: '', provider: '7', facility: '3' } });
+        document.getElementById('row').setAttribute('data-hover', JSON.stringify(row));
+        api.show(document.getElementById('row'), { x: 10, y: 10 });
+        expect(line(card, 'order').textContent).toBe('1');
+        line(card, 'order').click();
+        await settle();
+        expect(calls.options).toEqual([{ eid: 61, field: 'order' }]);
+        card.querySelectorAll('.pc-hover-choice')[2].click();
+        await settle();
+
+        expect(calls.changes).toEqual([{ eid: 61, field: 'order', expect: '1', value: '3', anyway: false }]);
+        expect(line(card, 'order').textContent).toBe('3');
     });
 
     test('the date line opens the date picker and saves the picked date without asking', async () => {

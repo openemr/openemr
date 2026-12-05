@@ -73,7 +73,7 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
         $row = QueryUtils::querySingleRow(
             'SELECT `e`.`pc_pid`, `e`.`pc_gid`, `e`.`pc_eventDate`, `e`.`pc_recurrtype`, `e`.`pc_visit_list`,'
             . ' `e`.`pc_startTime`, `e`.`pc_duration`, `e`.`pc_alldayevent`, `e`.`pc_aid`, `e`.`pc_facility`, `e`.`pc_catid`,'
-            . ' `e`.`pc_apptstatus`, `e`.`pc_hometext`,'
+            . ' `e`.`pc_apptstatus`, `e`.`pc_hometext`, `e`.`pc_visit_seq`, `e`.`pc_visit_stop`,'
             . ' (' . self::SEEN . ') AS `seen`,'
             . ' (SELECT COUNT(*) FROM `openemr_postcalendar_events` `c`'
             . ' WHERE `e`.`pc_multiple` > 0 AND `c`.`pc_multiple` = `e`.`pc_multiple` AND `c`.`pc_eid` <> `e`.`pc_eid`) AS `copies`'
@@ -110,6 +110,8 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             comment: self::text($row['pc_hometext'] ?? null),
             isBlock: $isBlock,
             seen: $seen,
+            order: self::number($row['pc_visit_seq'] ?? null),
+            stop: self::number($row['pc_visit_stop'] ?? null),
         );
     }
 
@@ -123,6 +125,12 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
         $eventId = $appointment->eventId;
         $from = $appointment->date;
         return QueryUtils::inTransaction(function () use ($appointment, $eventId, $from, $to): bool {
+            // The lists it leaves and joins first, in lockLists() order, as every save that
+            // renumbers a list holds them; holding the row before them could deadlock with one.
+            $this->visitLists->lockLists([
+                [$appointment->providerId, $from->format('Y-m-d')],
+                [$appointment->providerId, $to->format('Y-m-d')],
+            ]);
             // Hold the row so its Stop # and list place cannot change before it is placed again.
             $row = QueryUtils::querySingleRow(
                 'SELECT `pc_visit_stop`, `pc_aid`, `pc_startTime` FROM `openemr_postcalendar_events`'
@@ -164,11 +172,38 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
                 return true;
             });
         }
+        if ($field === ChangeField::Order) {
+            // Its new place, then the rest of its list moved down (or up) around it, as the
+            // dialog's Order # does; one transaction, so the list is never left half numbered.
+            return QueryUtils::inTransaction(function () use ($appointment, $eventId, $expect, $value): bool {
+                // First, before anything else is read: hold the provider's Visit List patients that
+                // day (in pc_eid order), so another Order # save on the list waits until this one
+                // commits and then renumbers from its numbers, not from a list read before them.
+                $this->visitLists->lockLists([[$appointment->providerId, $appointment->date->format('Y-m-d')]]);
+                if (!$this->writeField($appointment, ChangeField::Order, $expect, $value)) {
+                    return false;
+                }
+                $list = $this->visitLists->listOf($eventId);
+                if ($list !== null) {
+                    $this->visitLists->renumber($list, $eventId, (int) $value);
+                }
+                return true;
+            });
+        }
         if ($field !== ChangeField::Provider || !$onVisitList) {
             return $this->writeField($appointment, $field, $expect, $value);
         }
         // A Visit List patient seen by another provider joins that provider's list that day.
         return QueryUtils::inTransaction(function () use ($appointment, $eventId, $expect, $value): bool {
+            // The lists it leaves and joins first, in lockLists() order, as every save that
+            // renumbers a list holds them; holding the row before them could deadlock with one.
+            $date = $appointment->date->format('Y-m-d');
+            $lists = [[$appointment->providerId, $date]];
+            $newProviderId = filter_var($value, FILTER_VALIDATE_INT);
+            if (is_int($newProviderId)) {
+                $lists[] = [$newProviderId, $date];
+            }
+            $this->visitLists->lockLists($lists);
             $row = QueryUtils::querySingleRow(
                 'SELECT `pc_visit_stop` FROM `openemr_postcalendar_events`'
                 . ' WHERE `pc_eid` = ? AND `pc_aid` = ? AND `pc_recurrtype` = 0 AND `pc_visit_list` = 1'
@@ -337,6 +372,10 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
     private function writeField(RescheduleAppointment $appointment, ChangeField $field, string $expect, string $value): bool
     {
         [$set, $setBinds, $where, $whereBinds] = match ($field) {
+            // An Order # the list never numbered is stored as none (NULL or 0).
+            ChangeField::Order => ['`e`.`pc_visit_seq` = ?', [$value], 'COALESCE(`e`.`pc_visit_seq`, 0) = ?', [$expect === '' ? 0 : (int) $expect]],
+            // No Stop # is stored as NULL; the other patients keep theirs.
+            ChangeField::Stop => ['`e`.`pc_visit_stop` = ?', [$value === '' ? null : $value], 'COALESCE(`e`.`pc_visit_stop`, 0) = ?', [$expect === '' ? 0 : (int) $expect]],
             ChangeField::Time => [
                 '`e`.`pc_startTime` = ?, `e`.`pc_endTime` = ADDTIME(?, SEC_TO_TIME(`e`.`pc_duration`))',
                 [$value . ':00', $value . ':00'],
