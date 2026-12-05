@@ -15,9 +15,11 @@ require_once "../../globals.php";
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\RecallService;
 
 require_once OEGlobalsBag::getInstance()->getSrcDir() . "/MedEx/API.php";
 
@@ -177,7 +179,7 @@ if ($_REQUEST['action'] == "new_recall") {
     }
     $query = "SELECT * FROM patient_data WHERE pid=?";
     $result = sqlQuery($query, [$targetPidInput]);
-    $result['age'] = $MedEx->events->getAge($result['DOB']);
+    $result['age'] = RecallService::getAge(is_string($result['DOB'] ?? null) ? $result['DOB'] : '');
     // uuid is binary and will break json_encode in binary form (not needed, so will remove it from $result array)
     unset($result['uuid']);
 
@@ -208,7 +210,7 @@ if ($_REQUEST['action'] == "new_recall") {
      * Is there an existing Recall in place already????
      * If so we need to use that info...
      */
-    $query = "SELECT * from medex_recalls where r_pid=?";
+    $query = "SELECT * FROM patient_recalls WHERE r_pid=?";
     $result3 = sqlQuery($query, [$targetPidInput]);
     if ($result3) {
         $result['recall_date']  = $result3['r_eventDate'];
@@ -231,7 +233,44 @@ if (($_REQUEST['action'] == 'addRecall') || ($_REQUEST['add_new'])) {
         http_response_code(400);
         exit;
     }
-    $MedEx->events->save_recall($targetPidInput, $_REQUEST);
+    $recallInput = CurrentRequest::get()->request->all();
+    $recallField = static function (string $key) use ($recallInput): string {
+        $value = $recallInput[$key] ?? '';
+        return is_scalar($value) ? (string) $value : '';
+    };
+    $data = [
+        'new_pid' => $targetPidInput,
+        'new_provider' => $recallField('new_provider') !== '' ? $recallField('new_provider') : $recallField('provider'),
+        'new_facility' => $recallField('new_facility') !== '' ? $recallField('new_facility') : $recallField('facility'),
+        'form_recall_date' => $recallField('form_recall_date'),
+        'new_reason' => $recallField('new_reason') !== '' ? $recallField('new_reason') : $recallField('reason'),
+    ];
+    // Only include demographic fields when the user holds the write permission
+    if (AclMain::aclCheckCore('patients', 'demo', '', 'write')) {
+        $data += [
+            'new_phone_home' => $recallInput['new_phone_home'] ?? null,
+            'new_phone_cell' => $recallInput['new_phone_cell'] ?? null,
+            'new_email' => $recallInput['new_email'] ?? null,
+            'new_email_allow' => $recallInput['new_email_allow'] ?? null,
+            'new_voice' => $recallInput['new_voice'] ?? null,
+            'new_allowsms' => $recallInput['new_allowsms'] ?? null,
+            'new_address' => $recallInput['new_address'] ?? null,
+            'new_postal_code' => $recallInput['new_postal_code'] ?? null,
+            'new_city' => $recallInput['new_city'] ?? null,
+            'new_state' => $recallInput['new_state'] ?? null,
+        ];
+    }
+    $saveError = null;
+    try {
+        (new RecallService())->saveWithDemographics($data);
+    } catch (\InvalidArgumentException $e) {
+        $saveError = $e->getMessage();
+    }
+    if ($saveError !== null) {
+        http_response_code(400);
+        echo json_encode(['error' => $saveError]);
+        exit;
+    }
     echo json_encode('saved');
     exit;
 }
@@ -248,14 +287,14 @@ if ($_REQUEST['action'] == 'delete_Recall') {
         exit;
     }
     $recallRow = QueryUtils::querySingleRow(
-        'SELECT r_pid FROM medex_recalls WHERE r_ID = ?',
+        'SELECT r_pid FROM patient_recalls WHERE r_ID = ?',
         [$recallIdInput],
     );
     if (!is_array($recallRow) || !is_numeric($recallRow['r_pid'] ?? null)) {
         http_response_code(404);
         exit;
     }
-    $MedEx->events->delete_Recall((int) $recallRow['r_pid'], $recallIdInput);
+    (new RecallService())->deleteRecallByPidOrId((int) $recallRow['r_pid'], $recallIdInput);
     echo json_encode('deleted');
     exit;
 }
