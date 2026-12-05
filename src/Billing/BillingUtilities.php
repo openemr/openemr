@@ -1698,7 +1698,7 @@ class BillingUtilities
                     INSERT INTO claims SET
                         patient_id = ?,
                         encounter_id = ?,
-                        bill_time = NOW(), status = ? ,
+                        bill_time = NOW(), status = ?,
                         version = ?
                     SQL;
                     array_push($sqlBindArray, $status, $version['increment']);

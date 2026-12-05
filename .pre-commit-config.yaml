@@ -262,6 +262,17 @@ repos:
     language: system
     files: \.(php|js|mjs|css|scss|twig)$
 
+  - id: sql-lint
+    name: SQL nowdocs (sqruff)
+    # Formats the SQL in nowdocs labeled SQL to .sqruff, then fails on anything
+    # sqruff cannot fix. The python environment only supplies sqruff; the
+    # sql-lint workflow runs this hook, so this pin is the version CI uses too.
+    entry: php bin/console --skip-globals openemr:sql-lint --fix
+    language: python
+    additional_dependencies:
+    - sqruff==0.44.0
+    files: \.php$
+
   - id: composer-validate
     name: Validate composer.json
     entry: composer validate --strict

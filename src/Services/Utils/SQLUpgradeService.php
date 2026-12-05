@@ -923,8 +923,9 @@ class SQLUpgradeService implements ISQLUpgradeService
         // also match the bytes where the server keeps table names case-sensitive.
         $sql = <<<'SQL'
             SELECT 1 FROM information_schema.tables
-            WHERE table_schema = DATABASE() AND table_name LIKE ?
-            AND (@@lower_case_table_names <> 0 OR CAST(table_name AS BINARY) LIKE ?)
+            WHERE
+                table_schema = DATABASE() AND table_name LIKE ?
+                AND (@@lower_case_table_names <> 0 OR CAST(table_name AS BINARY) LIKE ?)
             LIMIT 1
             SQL;
         return QueryUtils::fetchRecords($sql, [$tblname, $tblname]) !== [];

@@ -1,0 +1,45 @@
+# Checks the SQL in nowdocs labeled SQL against .sqruff.
+#
+# Runs the sql-lint pre-commit hook rather than its own command, so CI uses the
+# sqruff version that .pre-commit-config.yaml pins for commits. The hook fixes
+# what it can; prek-action then fails and prints the diff it made, which is the change
+# the pull request needs. No `paths:` filter, so it can be a required check.
+name: SQL Lint
+
+on:
+  push:
+    branches:
+    - master
+    - rel-*
+  pull_request:
+    branches:
+    - master
+    - rel-*
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'pull_request' && github.event.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  sql-lint:
+    name: SQL Lint (${{ matrix.php-version }})
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        php-version: ['8.4']
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v7
+
+    - name: Setup PHP
+      uses: ./.github/actions/setup-php-composer
+      with:
+        php-version: ${{ matrix.php-version }}
+
+    - name: Lint SQL nowdocs
+      uses: j178/prek-action@v2
+      with:
+        extra-args: --all-files sql-lint
