@@ -636,26 +636,6 @@ abstract class AppDispatch
     }
 
     /**
-     * Read a request parameter as a string. A missing parameter, or one that
-     * arrived as an array, yields $default.
-     */
-    public function getRequestString(string $param, string $default = ''): string
-    {
-        $value = $this->getRequest($param);
-        return is_string($value) ? $value : $default;
-    }
-
-    /**
-     * Read a session value as a string. A missing or non-string value yields
-     * $default.
-     */
-    public function getSessionString(string $param, string $default = ''): string
-    {
-        $value = $this->getSession($param);
-        return is_string($value) ? $value : $default;
-    }
-
-    /**
      * @return string|null
      */
     public static function getModuleVendor(): ?string

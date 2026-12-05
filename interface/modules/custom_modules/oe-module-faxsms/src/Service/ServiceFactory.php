@@ -12,6 +12,7 @@
 
 namespace OpenEMR\Modules\FaxSMS\Service;
 
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Modules\FaxSMS\Controller\AppDispatch;
 use OpenEMR\Modules\FaxSMS\Controller\ClickatellSMSClient;
 use OpenEMR\Modules\FaxSMS\Controller\EmailClient;
@@ -42,12 +43,12 @@ class ServiceFactory
     {
         $factoryMap = [
             'sms' => [
-                ServiceType::RINGCENTRAL->value => fn(): RCFaxClient => new RCFaxClient(),
+                ServiceType::RINGCENTRAL->value => fn(): RCFaxClient => new RCFaxClient(CurrentRequest::get()),
                 ServiceType::TWILIO_SMS->value => fn(): TwilioSMSClient => new TwilioSMSClient(),
                 ServiceType::CLICKATELL_SMS->value => fn(): ClickatellSMSClient => new ClickatellSMSClient(),
             ],
             'fax' => [
-                ServiceType::RINGCENTRAL->value => fn(): RCFaxClient => new RCFaxClient(),
+                ServiceType::RINGCENTRAL->value => fn(): RCFaxClient => new RCFaxClient(CurrentRequest::get()),
                 ServiceType::ETHERFAX->value => fn(): EtherFaxActions => new EtherFaxActions(),
                 ServiceType::SIGNALWIRE->value => fn(): SignalWireClient => new SignalWireClient(),
             ],

@@ -27,6 +27,7 @@ use OpenEMR\Modules\FaxSMS\Service\FaxMailer;
 use OpenEMR\Modules\FaxSMS\Service\FaxUploadStaging;
 use OpenEMR\Services\ImageUtilities\HandleImageService;
 use RingCentral\SDK\Http\ApiException;
+use Symfony\Component\HttpFoundation\Request;
 
 class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannelInterface, FaxDocumentDisposalInterface
 {
@@ -49,7 +50,7 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
 
     private const AUTH_RATE_LIMIT = 5; // Max attempts per minute
 
-    public function __construct()
+    public function __construct(private readonly Request $request)
     {
         $this->crypto = ServiceContainer::getCrypto();
         $this->uploadStaging = FaxUploadStaging::create();
@@ -94,10 +95,10 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
             return text(js_escape($authErrorMsg));
             // goes to alert
         }
-        $toPhone = $toPhone ?: $this->getRequestString('phone');
-        $from = $from ?: $this->getRequestString('from');
+        $toPhone = $toPhone ?: $this->request->request->getString('phone');
+        $from = $from ?: $this->request->request->getString('from');
         $from = $from ?: (is_array($this->credentials) ? ($this->credentials['smsNumber'] ?? '') : '');
-        $message = $message ?: $this->getRequestString('comments');
+        $message = $message ?: $this->request->request->getString('comments');
 
         $smsNumber = $this->formatPhone($from);
         $toPhone = $this->formatPhone($toPhone);
@@ -123,8 +124,8 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
      */
     public function fetchTextMessage(): string
     {
-        $id = $this->getRequestString('id');
-        $uri = $this->getRequestString('uri');
+        $id = $this->request->request->getString('id');
+        $uri = $this->request->request->getString('uri');
 
         if ($id === '' || $uri === '') {
             return "Missing id or uri parameters.";
@@ -167,9 +168,9 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
             return text(js_escape($authErrorMsg)); // goes to alert
         }
 
-        $jobId = $this->getRequestString('docid');
-        $email = $this->getRequestString('email');
-        $faxNumber = $this->formatPhone($this->getRequestString('phone'));
+        $jobId = $this->request->request->getString('docid');
+        $email = $this->request->request->getString('email');
+        $faxNumber = $this->formatPhone($this->request->request->getString('phone'));
         $hasEmail = $this->validEmail($email);
         $smtpEnabled = !empty(OEGlobalsBag::getInstance()->getString('SMTP_HOST') ?? null);
         $user = $this::getLoggedInUser();
@@ -211,7 +212,7 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
                 }
 
                 if ($hasEmail && $smtpEnabled) {
-                    $statusMsg .= FaxMailer::send($email, $this->getRequestString('comments'), $plainPath, $user) . '<br />';
+                    $statusMsg .= FaxMailer::send($email, $this->request->request->getString('comments'), $plainPath, $user) . '<br />';
                 }
                 if ($faxNumber) {
                     try {
@@ -253,18 +254,19 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
         }
 
         // Ensure some needed args if not past in or from API abstracted endpoint sendFax().
+        $post = $this->request->request;
         // The patient report sets isContent; it doesn't just mean there is content.
-        $isContent = !in_array($this->getRequestString('isContent'), ['', '0'], true);
-        $file = $this->getRequestString('file', is_string($file) ? $file : ''); // could be content or file path.
-        $isDocuments = $this->getRequestString('isDocuments') === '1'; // from patient documents
-        $docId = $this->getRequestString('docid');
-        $phone = $this->formatPhone($this->getRequestString('phone', is_string($phone) ? $phone : ''));
-        $comments = trim($this->getRequestString('comments', is_string($comments) ? $comments : ''));
-        $email = $this->getRequestString('email');
+        $isContent = !in_array($post->getString('isContent'), ['', '0'], true);
+        $file = $post->getString('file', is_string($file) ? $file : ''); // could be content or file path.
+        $isDocuments = $post->getString('isDocuments') === '1'; // from patient documents
+        $docId = $post->getString('docid');
+        $phone = $this->formatPhone($post->getString('phone', is_string($phone) ? $phone : ''));
+        $comments = trim($post->getString('comments', is_string($comments) ? $comments : ''));
+        $email = $post->getString('email');
         $hasEmail = $this->validEmail($email);
         $smtpEnabled = !empty(OEGlobalsBag::getInstance()->getString('SMTP_HOST') ?? null);
         $user = $this::getLoggedInUser();
-        $name = $this->getRequestString('name', is_string($name) ? $name : '') . ' ' . $this->getRequestString('surname');
+        $name = $post->getString('name', is_string($name) ? $name : '') . ' ' . $post->getString('surname');
         $fileName ??= pathinfo($file, PATHINFO_BASENAME);
 
         $allowedTempDir = realpath($this->baseDir . '/send/');
@@ -492,7 +494,7 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
      */
     public function getStoredDoc(): string
     {
-        $docuri = $this->getRequestString('docuri');
+        $docuri = $this->request->request->getString('docuri');
         $authErrorMsg = $this->authenticate();
         if ($authErrorMsg !== 1) {
             return text(js_escape($authErrorMsg));
@@ -542,8 +544,8 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
      */
     public function disposeDoc($content = ''): void
     {
-        $where = $this->getSessionString('where');
-        if ($where !== '' && file_exists($where)) {
+        $where = $this->getSession('where');
+        if (is_string($where) && $where !== '' && file_exists($where)) {
             ob_clean();
             header("Cache-Control: public");
             header("Content-Description: File Transfer");
@@ -568,9 +570,9 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
             return text(js_escape($authErrorMsg)); // goes to alert
         }
 
-        $jobId = $this->getRequestString('docid');
-        $isDownload = $this->getRequestString('download') === 'true';
-        $isDelete = $this->getRequestString('delete') === 'true';
+        $jobId = $this->request->request->getString('docid');
+        $isDownload = $this->request->request->getString('download') === 'true';
+        $isDelete = $this->request->request->getString('delete') === 'true';
 
         $messageStoreDir = $this->baseDir;
         if (!file_exists($messageStoreDir)) {
@@ -778,7 +780,7 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
      */
     public function getUser(): string
     {
-        $id = $this->getRequestString('uid');
+        $id = $this->request->request->getString('uid');
         $query = "SELECT * FROM users WHERE id = ?";
         $result = sqlStatement($query, [$id]);
         $u = sqlFetchArray($result);
@@ -790,8 +792,8 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
      */
     public function getNotificationLog(): string
     {
-        $fromDate = $this->getRequestString('datefrom');
-        $toDate = $this->getRequestString('dateto');
+        $fromDate = $this->request->request->getString('datefrom');
+        $toDate = $this->request->request->getString('dateto');
         try {
             $query = "SELECT notification_log.* FROM notification_log WHERE notification_log.dSentDateTime > ? AND notification_log.dSentDateTime < ?";
             $res = sqlStatement($query, [$fromDate, $toDate]);
@@ -814,8 +816,8 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
      */
     public function getCallLogs(): string
     {
-        $fromDate = $this->getRequestString('datefrom');
-        $toDate = $this->getRequestString('dateto');
+        $fromDate = $this->request->request->getString('datefrom');
+        $toDate = $this->request->request->getString('dateto');
         $authErrorMsg = $this->authenticate();
         if ($authErrorMsg !== 1) {
             return text(js_escape($authErrorMsg));
@@ -878,9 +880,9 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
         }
 
         // 2) Build date range
-        $dateFrom = $this->getRequestString('datefrom') . 'T00:00:01.000Z';
-        $dateTo = $this->getRequestString('dateto') . 'T23:59:59.000Z';
-        $serviceType = strtolower($this->getRequestString('type'));
+        $dateFrom = $this->request->request->getString('datefrom') . 'T00:00:01.000Z';
+        $dateTo = $this->request->request->getString('dateto') . 'T23:59:59.000Z';
+        $serviceType = strtolower($this->request->request->getString('type'));
 
         // Decide messageType param
         if ($serviceType === 'sms') {
