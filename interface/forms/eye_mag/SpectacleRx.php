@@ -2442,6 +2442,166 @@ if ($refType?->isContactLens()) {
 <?php
     $content = (string) ob_get_clean();
 
+    // mPDF cannot render the interactive screen form (it ignores the print
+    // stylesheet, so inputs arrive as boxed HTML fields, the Print Rx button
+    // prints, and the fixed-width screen wrapper defeats centering). For the
+    // saved PDF only, transform the captured HTML into a static document:
+    // drop scripts/controls/no-print elements, replace inputs with their
+    // values, and lay the panel out with explicit pt widths that mPDF honors.
+    $staticizeRxForPdf = static function (string $html): string {
+        $prevErrors = libxml_use_internal_errors(true);
+        try {
+            $doc = new \DOMDocument();
+            if (!$doc->loadHTML('<?xml encoding="UTF-8"?>' . $html)) {
+                return $html;
+            }
+            $collect = static function (\DOMNodeList $list): array {
+                $nodes = [];
+                foreach ($list as $node) {
+                    $nodes[] = $node;
+                }
+                return $nodes;
+            };
+            $hasClass = static function (\DOMNode $node, array $classes): bool {
+                if (!$node instanceof \DOMElement) {
+                    return false;
+                }
+                $tokens = preg_split('/\s+/', trim($node->getAttribute('class'))) ?: [];
+                return array_intersect($tokens, $classes) !== [];
+            };
+            foreach (['script', 'style', 'link', 'iframe', 'button'] as $tag) {
+                foreach ($collect($doc->getElementsByTagName($tag)) as $el) {
+                    $el->parentNode?->removeChild($el);
+                }
+            }
+            foreach ($collect($doc->getElementsByTagName('*')) as $el) {
+                if (!$el instanceof \DOMElement || $el->parentNode === null) {
+                    continue;
+                }
+                if ($hasClass($el, ['no-print', 'btn-print']) || $el->getAttribute('id') === 'printbutton') {
+                    $el->parentNode->removeChild($el);
+                    continue;
+                }
+                switch (strtolower($el->tagName)) {
+                    case 'input':
+                        $type = strtolower($el->getAttribute('type') ?: 'text');
+                        if (in_array($type, ['hidden', 'checkbox', 'radio', 'submit', 'button', 'file'], true)) {
+                            $el->parentNode->removeChild($el);
+                        } else {
+                            $el->parentNode->replaceChild($doc->createTextNode(trim($el->getAttribute('value'))), $el);
+                        }
+                        break;
+                    case 'textarea':
+                        $parent = $el->parentNode;
+                        $text = trim($el->textContent);
+                        if ($text !== '') {
+                            foreach (preg_split('/\r\n|\r|\n/', $text) ?: [] as $i => $line) {
+                                if ($i > 0) {
+                                    $parent->insertBefore($doc->createElement('br'), $el);
+                                }
+                                $parent->insertBefore($doc->createTextNode($line), $el);
+                            }
+                        }
+                        $parent->removeChild($el);
+                        break;
+                    case 'select':
+                        $chosen = '';
+                        foreach ($el->getElementsByTagName('option') as $opt) {
+                            if (!$opt instanceof \DOMElement) {
+                                continue;
+                            }
+                            if ($chosen === '') {
+                                $chosen = trim($opt->textContent);
+                            }
+                            if ($opt->hasAttribute('selected')) {
+                                $chosen = trim($opt->textContent);
+                                break;
+                            }
+                        }
+                        $el->parentNode->replaceChild($doc->createTextNode($chosen), $el);
+                        break;
+                    case 'a':
+                    case 'form':
+                        $parent = $el->parentNode;
+                        while ($el->firstChild !== null) {
+                            $parent->insertBefore($el->firstChild, $el);
+                        }
+                        $parent->removeChild($el);
+                        break;
+                }
+            }
+            $head = $doc->getElementsByTagName('head')->item(0);
+            if ($head instanceof \DOMElement) {
+                while ($head->firstChild !== null) {
+                    $head->removeChild($head->firstChild);
+                }
+                $meta = $doc->createElement('meta');
+                $meta->setAttribute('charset', 'UTF-8');
+                $head->appendChild($meta);
+                $style = $doc->createElement('style');
+                $style->appendChild($doc->createTextNode(
+                    'body{font-family:sans-serif;font-size:11pt;color:#000000;}'
+                    . 'table{border-collapse:collapse;}'
+                    . '#SpectacleRx td,#CTLRx td{padding:5pt 7pt;vertical-align:middle;font-size:11pt;}'
+                    . '.text-right{text-align:right;}'
+                    . '.text-center,.center{text-align:center;}'
+                    . '.font-weight-bold,.bold{font-weight:bold;}'
+                    . '.underline{text-decoration:underline;}'
+                    . '.text-nowrap{white-space:nowrap;}'
+                    . '.align-middle{vertical-align:middle;}'
+                    . '#SpectacleRx hr,#CTLRx hr{display:none;}'
+                    . '#SpectacleRx tr.center td{text-align:center;}'
+                ));
+                $head->appendChild($style);
+            }
+            $body = $doc->getElementsByTagName('body')->item(0);
+            if ($body instanceof \DOMElement) {
+                $body->removeAttribute('background');
+                $body->setAttribute('style', 'margin:0;');
+            }
+            $panel = (new \DOMXPath($doc))->query("//table[@id='SpectacleRx' or @id='CTLRx']")->item(0);
+            if ($panel instanceof \DOMElement) {
+                $panel->setAttribute('align', 'center');
+                $panel->setAttribute('style', 'width:440pt;table-layout:fixed;margin-left:auto;margin-right:auto;border:1px solid #555555;border-collapse:collapse;background:#ffffff;');
+                if ($panel->getAttribute('id') === 'SpectacleRx') {
+                    // Explicit first-row column widths: mPDF otherwise distributes
+                    // the full panel width across the (mostly empty) label columns.
+                    $widths = match ($panel->getElementsByTagName('tr')->item(0)?->getElementsByTagName('td')->length ?? 0) {
+                        7 => ['30pt', '50pt', '75pt', '75pt', '75pt', '75pt', '60pt'],
+                        default => ['30pt', '55pt', '80pt', '80pt', '80pt', '115pt'],
+                    };
+                    foreach ($panel->getElementsByTagName('tr')->item(0)?->getElementsByTagName('td') ?? [] as $i => $cell) {
+                        if ($cell instanceof \DOMElement && isset($widths[$i])) {
+                            $cell->setAttribute('style', 'width:' . $widths[$i] . ';');
+                        }
+                    }
+                }
+                $ancestor = $panel->parentNode;
+                while ($ancestor instanceof \DOMElement && strtolower($ancestor->tagName) !== 'body') {
+                    switch (strtolower($ancestor->tagName)) {
+                        case 'td':
+                            $ancestor->setAttribute('align', 'center');
+                            $ancestor->setAttribute('style', 'text-align:center;');
+                            break;
+                        case 'table':
+                            $ancestor->setAttribute('width', '100%');
+                            $ancestor->setAttribute('style', 'width:100%;border-collapse:collapse;');
+                            break;
+                        case 'div':
+                            $ancestor->setAttribute('style', 'width:100%;margin:0 auto;text-align:center;');
+                            break;
+                    }
+                    $ancestor = $ancestor->parentNode;
+                }
+            }
+            $out = $doc->saveHTML();
+            return preg_replace('/^<\?xml[^>]*\?>/', '', $out) ?? $out;
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($prevErrors);
+        }
+    };
+
     $savePdf = CurrentRequest::get()->request->get('save_pdf', CurrentRequest::get()->query->get('save_pdf')) ?? '';
     if ($savePdf === '1' || $savePdf === 1 || $savePdf === true) {
         header('Content-Type: application/json');
@@ -2452,7 +2612,7 @@ if ($refType?->isContactLens()) {
                 if ($session->get('language_direction') === 'rtl') {
                     $pdf->SetDirectionality('rtl');
                 }
-                $pdf->WriteHTML($content);
+                $pdf->WriteHTML($staticizeRxForPdf($content));
                 $pdfBytes = EyeFormData::text($pdf->Output('', 'S'));
             } catch (\Mpdf\MpdfException $e) {
                 // mPDF reports render failures as ErrorException subclasses; re-wrap
