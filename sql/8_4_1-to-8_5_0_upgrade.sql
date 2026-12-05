@@ -654,12 +654,25 @@ INSERT INTO list_options (list_id, option_id, title, seq, notes, is_default, act
 UPDATE `categories` SET `value` = 'RETINA' WHERE `name` IN ('Fundus - Eye', 'Optic Disc - Eye') AND `value` = 'POSTSEG';
 
 -- Eye Form: add a "Glasses Rx" document category for dispensed prescriptions.
+-- Resolve parents by name and allocate the id from MAX(id)+1: category ids are
+-- not fixed across installs (fresh installs sequence differently from upgraded
+-- ones), so a hardcoded id collides or points at an unrelated category.
+SET @glasses_rx_parent_id = (SELECT `id` FROM `categories` WHERE `name` = 'Encounters - Eye');
+SET @glasses_rx_imaging_id = (SELECT `id` FROM `categories` WHERE `name` = 'Imaging - Eye');
 -- Move from Imaging - Eye to Encounters - Eye if it was previously created there.
-UPDATE `categories` SET `parent` = 16, `value` = 'RX' WHERE `name` = 'Glasses Rx - Eye' AND `parent` = 17;
--- If it doesn't exist yet, insert it under Encounters - Eye.
+UPDATE `categories` SET `parent` = @glasses_rx_parent_id, `value` = 'RX'
+  WHERE `name` = 'Glasses Rx - Eye' AND `parent` = @glasses_rx_imaging_id;
+-- If it doesn't exist yet, insert it as the last child of Encounters - Eye,
+-- shifting the nested set open at the parent's right edge.
+#IfNotRow categories name Glasses Rx - Eye
+SET @glasses_rx_parent_rght = (SELECT `rght` FROM `categories` WHERE `name` = 'Encounters - Eye');
+UPDATE `categories` SET `rght` = `rght` + 2 WHERE `rght` >= @glasses_rx_parent_rght;
+UPDATE `categories` SET `lft` = `lft` + 2 WHERE `lft` >= @glasses_rx_parent_rght;
 INSERT INTO `categories` (`id`, `name`, `value`, `parent`, `lft`, `rght`, `aco_spec`)
-  SELECT 37, 'Glasses Rx - Eye', 'RX', 16, 29, 30, 'patients|docs'
-  WHERE NOT EXISTS (SELECT 1 FROM `categories` WHERE `name` = 'Glasses Rx - Eye');
+  SELECT (SELECT MAX(`id`) FROM `categories`) + 1, 'Glasses Rx - Eye', 'RX', @glasses_rx_parent_id, @glasses_rx_parent_rght, @glasses_rx_parent_rght + 1, 'patients|docs';
+DELETE FROM `categories_seq`;
+INSERT INTO `categories_seq` (`id`) SELECT COALESCE(MAX(`id`), 0) FROM `categories`;
+#EndIf
 
 -- Eye Form: Over Refraction (OR) columns attached to each wearing Rx row.
 #IfMissingColumn form_eye_mag_wearing ORODSPH

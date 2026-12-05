@@ -1658,6 +1658,40 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
                 setRxPrintTitle();
                 return nativePrint();
             };
+            // Keep the print-only Lens Material/Treatments rows in sync with the
+            // live selections. The rows are rendered server-side from saved values,
+            // which are usually blank; without this sync, choosing a material or
+            // treatment in the dialog would never reach the printed Rx (the
+            // editable rows are hidden by the print CSS).
+            var updateRxPrintRows = function () {
+                var syncRow = function (rowId, valId, value) {
+                    var row = document.getElementById(rowId);
+                    var val = document.getElementById(valId);
+                    if (!row || !val) { return; }
+                    value = String(value || '').trim();
+                    val.textContent = value;
+                    if (value) {
+                        row.style.removeProperty('display');
+                    } else {
+                        row.style.setProperty('display', 'none', 'important');
+                    }
+                };
+                var matSel = document.querySelector('select[name="LENS_MATERIAL"]');
+                var matText = '';
+                if (matSel && matSel.selectedIndex >= 0 && matSel.options[matSel.selectedIndex]) {
+                    matText = matSel.options[matSel.selectedIndex].text;
+                }
+                syncRow('rxPrintMaterialRow', 'rxPrintMaterialVal', matText);
+                var treatTitles = [];
+                document.querySelectorAll('input[name^="LENS_TREATMENTS_"]:checked').forEach(function (box) {
+                    var label = document.querySelector('label[for="' + box.id + '"]');
+                    var title = label ? label.textContent.trim() : String(box.value || '').trim();
+                    if (title) { treatTitles.push(title); }
+                });
+                syncRow('rxPrintTreatmentsRow', 'rxPrintTreatmentsVal', treatTitles.join(', '));
+            };
+            $('#Spectacle').on('change', 'select[name="LENS_MATERIAL"], input[name^="LENS_TREATMENTS_"]', updateRxPrintRows);
+            updateRxPrintRows();
             if (win && printButton) { win.printLogSetup(printButton); }
             if (printButton) printButton.addEventListener('click', function (event) {
                 var pd = document.getElementById('BPDD');
@@ -1669,6 +1703,7 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
                     return;
                 }
                 document.title = rxPdfTitle;
+                updateRxPrintRows();
                 // Save the PDF to Documents in the background (independent of
                 // whether the patient is dispensed). Dispatched first so it runs
                 // while the user is in the print dialogue; do not block the print.
@@ -1956,12 +1991,14 @@ if ($refType?->isContactLens()) {
                                 </tr>
                                 <?php } ?>
                                 <?php } else { ?>
-                                <!-- Screen / browser print: static rows (shown on print via CSS) + editable rows -->
-                                <?php if ($matPrint) { ?>
-                                <tr class="rx-print-only" style="font-weight:bold;text-align:center;">
-                                    <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>"><?php echo xlt('Lens Material'); ?>: <?php echo text($matTitle); ?></td>
+                                <!-- Screen / browser print: static rows (shown on print via CSS) + editable rows.
+                                     Always rendered: most wearing records have no lens material/treatments
+                                     saved yet, and the provider picks them in this dialog. The print
+                                     handler syncs these rows from the live selections before printing
+                                     and hides empty ones (see updateRxPrintRows below). -->
+                                <tr class="rx-print-only" id="rxPrintMaterialRow" style="font-weight:bold;text-align:center;">
+                                    <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>"><?php echo xlt('Lens Material'); ?>: <span id="rxPrintMaterialVal"><?php echo text($matTitle); ?></span></td>
                                 </tr>
-                                <?php } ?>
                                 <!-- Screen-only editable Lens Material row (always on screen; hidden when printing via CSS) -->
                                 <tr class="dispense_data rx-screen-only" style="font-weight:bold;text-align:center;">
                                     <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>"><?php echo xlt('Lens Material'); ?>:</td>
@@ -1973,11 +2010,9 @@ if ($refType?->isContactLens()) {
                                     ?></div>
                                     </td>
                                 </tr>
-                                <?php if ($treatPrint) { ?>
-                                <tr class="rx-print-only" style="font-weight:bold;text-align:center;">
-                                    <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>"><?php echo xlt('Lens Treatments'); ?>: <?php echo text(implode(', ', $treatTitles)); ?></td>
+                                <tr class="rx-print-only" id="rxPrintTreatmentsRow" style="font-weight:bold;text-align:center;">
+                                    <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>"><?php echo xlt('Lens Treatments'); ?>: <span id="rxPrintTreatmentsVal"><?php echo text(implode(', ', $treatTitles)); ?></span></td>
                                 </tr>
-                                <?php } ?>
                                 <!-- Screen-only editable Lens Treatments row (always on screen; hidden when printing via CSS) -->
                                 <tr class="rx-screen-only" style="font-weight:bold;text-align:center;">
                                     <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>"><?php echo xlt('Lens Treatments'); ?>
@@ -2427,10 +2462,48 @@ if ($refType?->isContactLens()) {
 
             $pid = EyeFormData::integer(CurrentRequest::get()->request->get('pid', CurrentRequest::get()->query->get('pid')) ?? $pid);
             $encounter = EyeFormData::integer(CurrentRequest::get()->request->get('encounter', CurrentRequest::get()->query->get('encounter')) ?? $encounter);
+            // Resolve the Glasses Rx category by name; never assume a fixed id
+            // (fresh installs, upgraded installs, and restored backups allocate
+            // category ids differently). Create it under 'Encounters - Eye' on
+            // first use so installs that predate the seed SQL (or never ran the
+            // upgrade) still file the PDF visibly. CategoryTree inserts with a
+            // proper nested-set shift and allocates the id from categories_seq,
+            // mirroring eye_mag_ensure_handout_category().
             $rxCategory = QueryUtils::querySingleRow(
-                "SELECT id FROM categories WHERE name = 'Glasses Rx - Eye' LIMIT 1"
+                "SELECT id FROM categories WHERE name = 'Glasses Rx - Eye' ORDER BY id LIMIT 1"
             );
-            $categoryId = EyeFormData::integer($rxCategory['id'] ?? 37);
+            $categoryId = EyeFormData::integer($rxCategory['id'] ?? 0);
+            if ($categoryId <= 0) {
+                $lockName = 'eye_mag_glasses_rx_category';
+                $lock = QueryUtils::querySingleRow("SELECT GET_LOCK(?, 5) AS acquired", [$lockName]);
+                if (EyeFormData::integer($lock['acquired'] ?? 0) !== 1) {
+                    throw new \RuntimeException('Glasses Rx category lock unavailable');
+                }
+                try {
+                    $rxCategory = QueryUtils::querySingleRow(
+                        "SELECT id FROM categories WHERE name = 'Glasses Rx - Eye' ORDER BY id LIMIT 1"
+                    );
+                    $categoryId = EyeFormData::integer($rxCategory['id'] ?? 0);
+                    if ($categoryId <= 0) {
+                        $parent = QueryUtils::querySingleRow(
+                            "SELECT id FROM categories WHERE name = 'Encounters - Eye' ORDER BY id LIMIT 1"
+                        );
+                        $parentId = EyeFormData::integer($parent['id'] ?? 0);
+                        if ($parentId <= 0) {
+                            throw new \RuntimeException('Encounters - Eye category not found');
+                        }
+                        require_once($srcdir . '/classes/Tree.class.php');
+                        require_once($srcdir . '/classes/CategoryTree.class.php');
+                        $tree = new CategoryTree(1);
+                        $categoryId = EyeFormData::integer($tree->add_node($parentId, 'Glasses Rx - Eye', 'RX'));
+                    }
+                } finally {
+                    QueryUtils::querySingleRow("SELECT RELEASE_LOCK(?) AS released", [$lockName]);
+                }
+            }
+            if ($categoryId <= 0) {
+                throw new \RuntimeException('Glasses Rx category unavailable');
+            }
             $ptName = trim(EyeFormData::text($pat_data['fname'] ?? '') . '_' . EyeFormData::text($pat_data['lname'] ?? ''));
             $ptName = (string) preg_replace('/[^A-Za-z0-9_-]+/', '_', $ptName);
             $ptName = trim($ptName, '_');
