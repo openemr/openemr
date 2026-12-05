@@ -393,6 +393,11 @@ try {
 
 // This will open the openemr mysql connection.
 require_once(__DIR__ . "/../library/sql.inc.php");
+require_once(__DIR__ . "/../library/registry.inc.php");
+require_once(__DIR__ . "/../library/user.inc.php");
+require_once(__DIR__ . "/../library/pid.inc.php");
+require_once(__DIR__ . "/../library/patient.inc.php");
+require_once(__DIR__ . "/../library/api.inc.php");
 $globalsBag->set("adodb", $GLOBALS['adodb'] ?? null);
 $globalsBag->set("dbh", $GLOBALS['dbh'] ?? null);
 

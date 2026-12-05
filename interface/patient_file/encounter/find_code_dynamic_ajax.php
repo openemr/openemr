@@ -366,8 +366,11 @@ if ($what == 'fields' && $source == 'V') {
     $iTotalRecords = $start;
     if (!empty($res)) {
         while ($count < $number && $row = sqlFetchArray($res)) {// && $iFilteredTotal < $maxCount) {
-            $dynCodeType = $codetype;
-            if (stripos($codetype, 'VALUESET') !== false) {
+            // In a multi-code-set search the row identifies its own code type;
+            // the request's codetype is the whole search list and may include
+            // VALUESET even when this row came from ICD10, SNOMED, etc.
+            $dynCodeType = $row['code_type_name'] ?? $codetype;
+            if (stripos((string) $dynCodeType, 'VALUESET') !== false) {
                 $dynCodeType = $row['valueset_code_type'] ?? 'VALUESET';
             }
             $arow = ['DT_RowId' => genFieldIdString([
