@@ -395,10 +395,18 @@ class JWTClientAuthenticationService
             );
 
             // Pick the verification key by the token's kid header before validating.
-            $kid = $token->headers()->get('kid');
-            $publicKey = (is_string($kid) && $kid !== '')
-                ? $jsonWebKeySet->getSigningKeyAsPem($kid, self::ALG_RS384)
-                : $this->resolveKeyWithoutKid($jsonWebKeySet, $clientId);
+            $headers = $token->headers();
+            if ($headers->has('kid')) {
+                $kid = $headers->get('kid');
+                // RFC 7515 section 4.1.4 makes kid a string. Reject a malformed kid
+                // instead of letting it take the kid-less fallback.
+                if (!is_string($kid) || $kid === '') {
+                    throw new JWKValidatorException('JWT kid header must be a non-empty string');
+                }
+                $publicKey = $jsonWebKeySet->getSigningKeyAsPem($kid, self::ALG_RS384);
+            } else {
+                $publicKey = $this->resolveKeyWithoutKid($jsonWebKeySet, $clientId);
+            }
 
             // Configure JWT validation per RFC 7523 Section 3
             $constraints = [

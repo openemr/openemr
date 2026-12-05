@@ -91,8 +91,7 @@ class JsonWebKeySet implements Key
             // on null throws a TypeError that bubbles out as an HTTP 500
             // rather than the usual invalid_client / 401 shape. The
             // is_array check also rejects `{"keys":null}`, which would
-            // otherwise store null and emit an ErrorException when
-            // getJSONWebKey() iterates it under the repo error handler.
+            // otherwise reach array_filter() below and throw a TypeError.
             throw new JWKValidatorException("Malformed jwks missing keys property");
         }
         $this->jwks = array_values(array_filter($jwks->keys, is_object(...)));

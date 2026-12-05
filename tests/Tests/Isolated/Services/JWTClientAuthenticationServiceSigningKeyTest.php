@@ -30,6 +30,7 @@ use OpenEMR\Common\Auth\OpenIDConnect\Repositories\JWTRepository;
 use OpenEMR\Common\Utils\Json;
 use OpenEMR\Services\JWTClientAuthenticationService;
 use OpenEMR\Tests\Support\Crypto\RsaTestKeyPair;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
@@ -120,6 +121,31 @@ final class JWTClientAuthenticationServiceSigningKeyTest extends TestCase
     }
 
     /**
+     * @return array<string, array{string|int}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function malformedKidProvider(): array
+    {
+        return [
+            'empty string' => [''],
+            'integer' => [7],
+        ];
+    }
+
+    #[DataProvider('malformedKidProvider')]
+    public function testRejectsAnAssertionWithAMalformedKidEvenWhenTheJwksHasOneKey(string|int $kid): void
+    {
+        // Without the check, a malformed kid would fall through to the kid-less one-key fallback.
+        $client = $this->client([$this->jwk(self::$signingKey, self::KID)]);
+
+        $this->expectException(OAuthServerException::class);
+        $this->expectExceptionMessage('Client authentication failed');
+        $this->service($this->loggerExpectingError('Failed to retrieve or validate JWK for client'))
+            ->validateJWTClientAssertion($this->request($this->assertion($kid)), $client);
+    }
+
+    /**
      * @return array<string, string>
      */
     private function jwk(RsaTestKeyPair $keyPair, string $kid): array
@@ -143,10 +169,10 @@ final class JWTClientAuthenticationServiceSigningKeyTest extends TestCase
     /**
      * Build an assertion signed with self::$signingKey.
      *
-     * @param ?non-empty-string $kid The kid header, or null to leave it out.
+     * @param string|int|null $kid The kid header value, or null to leave the header out.
      * @return non-empty-string
      */
-    private function assertion(?string $kid, Signer $signer = new Sha384()): string
+    private function assertion(string|int|null $kid, Signer $signer = new Sha384()): string
     {
         $configuration = Configuration::forAsymmetricSigner(
             $signer,
