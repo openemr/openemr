@@ -56,6 +56,9 @@ final readonly class NowdocFinder
                 $nowdocs[] = $nowdoc;
             }
         }
+        // The tree is not always in source order: an anonymous class's body comes
+        // before its constructor arguments.
+        usort($nowdocs, static fn(SqlNowdoc $a, SqlNowdoc $b): int => $a->bodyStart <=> $b->bodyStart);
         return $nowdocs;
     }
 
@@ -76,7 +79,9 @@ final readonly class NowdocFinder
         }
         $bodyStart = $open->pos + strlen($open->text);
         $bodyLength = $close->pos - 1 - $bodyStart;
-        if ($bodyLength <= 0) {
+        // Skip nowdocs with no SQL: sqruff would format blank lines to nothing,
+        // which leaves no body to find again.
+        if ($bodyLength <= 0 || trim($node->value) === '') {
             return null;
         }
         return new SqlNowdoc($node->value, $open->line + 1, $indentation, $bodyStart, $bodyLength);

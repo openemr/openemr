@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Common\SqlLint;
 
 use OpenEMR\Common\SqlLint\NowdocFinder;
+use OpenEMR\Common\SqlLint\SqlNowdoc;
 use PhpParser\Error;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -59,6 +60,33 @@ final class NowdocFinderTest extends TestCase
         self::assertSame(17, $f->firstLine);
         self::assertSame('', $f->indentation);
         self::assertSame('select f', substr(self::SOURCE, $f->bodyStart, $f->bodyLength));
+    }
+
+    public function testReturnsNowdocsInSourceOrder(): void
+    {
+        // The syntax tree puts an anonymous class's body before its arguments.
+        $source = <<<'PHP'
+            <?php
+            $x = new class (<<<'SQL'
+                select 1
+                SQL) {
+                public function q(): string
+                {
+                    return <<<'SQL'
+                        select 2
+                        SQL;
+                }
+            };
+            PHP;
+
+        $nowdocs = (new NowdocFinder())->find($source);
+
+        self::assertSame(['select 1', 'select 2'], array_map(static fn(SqlNowdoc $nowdoc): string => $nowdoc->sql, $nowdocs));
+    }
+
+    public function testSkipsNowdocsHoldingOnlyBlankLines(): void
+    {
+        self::assertSame([], (new NowdocFinder())->find("<?php\n\$q = <<<'SQL'\n\n  \n    SQL;\n"));
     }
 
     public function testFindsNothingWithoutSqlNowdocs(): void

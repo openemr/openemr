@@ -10,6 +10,8 @@ dialect = mysql
 templater = placeholder
 rules = layout, capitalisation
 exclude_rules = CP02
+# sqruff skips larger files without a word by default; check every nowdoc.
+large_file_skip_byte_limit = 0
 
 # Queries bind values with ? placeholders.
 [sqruff:templater:placeholder]
