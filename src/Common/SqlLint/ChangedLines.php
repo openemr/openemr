@@ -35,14 +35,41 @@ final readonly class ChangedLines
     /**
      * The lines of `$path` in the working tree that differ from `$base`.
      *
+     * A file renamed since `$base` is compared with its old path.
+     *
      * @return ?array<int, true> line numbers, or null when the file is new since `$base`
      */
     public function since(string $base, string $path): ?array
     {
-        if (!$this->git(['cat-file', '-e', $base . ':' . $path], mustRun: false)->isSuccessful()) {
+        $source = $this->git(['cat-file', '-e', $base . ':' . $path], mustRun: false)->isSuccessful()
+            ? $path
+            : $this->renamedFrom($base, $path);
+        if ($source === null) {
             return null;
         }
-        return self::fromDiff($this->git(['diff', '-U0', '--no-color', '--no-ext-diff', '--end-of-options', $base, '--', $path])->getOutput());
+        // Inter-hunk context 0 overrides diff.interHunkContext, which would merge
+        // nearby hunks and count the unchanged lines between them.
+        $diff = $this->git([
+            'diff', '-U0', '--inter-hunk-context=0', '--find-renames', '--no-color', '--no-ext-diff',
+            '--end-of-options', $base, '--', ...array_unique([$source, $path]),
+        ]);
+        return self::fromDiff($diff->getOutput());
+    }
+
+    /**
+     * The path `$path` had at `$base`, when git sees it as renamed since then.
+     */
+    private function renamedFrom(string $base, string $path): ?string
+    {
+        $output = $this->git(['diff', '--name-status', '-z', '--find-renames', '--diff-filter=R', '--end-of-options', $base])->getOutput();
+        // Each rename is three NUL-terminated fields: status, old path, new path.
+        $fields = explode(chr(0), $output);
+        for ($i = 0; $i + 2 < count($fields); $i += 3) {
+            if ($fields[$i + 2] === $path) {
+                return $fields[$i + 1];
+            }
+        }
+        return null;
     }
 
     /**

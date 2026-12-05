@@ -77,6 +77,30 @@ final class ChangedLinesTest extends TestCase
         }
     }
 
+    public function testIgnoresInterHunkContextAndFollowsRenames(): void
+    {
+        $filesystem = new Filesystem();
+        $dir = Path::join(sys_get_temp_dir(), uniqid('changed-lines-', true));
+        try {
+            $filesystem->dumpFile(Path::join($dir, 'gap.sql'), "a\nb\nc\nd\n");
+            $filesystem->dumpFile(Path::join($dir, 'old.sql'), "line 1\nline 2\nline 3\nline 4\nline 5\n");
+            $this->git($dir, 'init', '--quiet');
+            $this->git($dir, 'config', 'diff.interHunkContext', '3');
+            $this->git($dir, 'add', '.');
+            $this->git($dir, 'commit', '--quiet', '-m', 'base');
+            $filesystem->dumpFile(Path::join($dir, 'gap.sql'), "A\nb\nc\nD\n");
+            $this->git($dir, 'mv', 'old.sql', 'moved.sql');
+            $filesystem->dumpFile(Path::join($dir, 'moved.sql'), "line 1\nline 2\nline three\nline 4\nline 5\n");
+
+            $changed = new ChangedLines($dir);
+            $base = $changed->base('HEAD');
+            self::assertSame([1, 4], array_keys($changed->since($base, 'gap.sql') ?? []));
+            self::assertSame([3], array_keys($changed->since($base, 'moved.sql') ?? []));
+        } finally {
+            $filesystem->remove($dir);
+        }
+    }
+
     private function git(string $dir, string ...$arguments): void
     {
         $command = ['git', '-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', ...$arguments];
