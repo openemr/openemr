@@ -1426,6 +1426,60 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
             min-width: 0;
             text-align: left !important;
         }
+        /* Centered, bordered Rx panel (screen, browser print, and saved PDF). */
+        .rx-prescription-panel {
+            width: auto !important;
+            max-width: 95%;
+            margin: 0 auto !important;
+            display: table;
+            background: #fff;
+            border: 1px solid #cfcfcf;
+            border-radius: 6px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            padding: 10px 14px;
+        }
+        .rx-options-block {
+            display: inline-block;
+            text-align: left !important;
+            margin: 0 auto;
+        }
+        /* Print-only rows are hidden on the interactive screen; shown on print/PDF. */
+        .rx-print-only { display: none; }
+        /* Screen-only controls stay visible on screen, hidden when printing. */
+        .rx-screen-only { display: table-row; }
+        @page { margin: 0.35in; }
+        @media print {
+            html, body { background: #fff !important; color: #000 !important; font-size: 11px !important; }
+            .rx-form-wrap, .rx-form-wrap > table { text-align: center !important; width: auto !important; margin: 0 auto !important; }
+            .rx-print-only { display: table-row !important; }
+            .rx-print-only td { text-align: center !important; }
+            .rx-screen-only { display: none !important; }
+            .no-print, .btn-print, .btn { display: none !important; }
+            .borderShadow, .bordershadow, .rx-prescription-panel {
+                box-shadow: 0 1px 3px rgba(0, 0, 0, 0.10) !important;
+                border: 1px solid #555 !important;
+                background: #fff !important;
+                width: 90% !important;
+                max-width: 7.5in !important;
+                margin: 0 auto !important;
+                display: table !important;
+            }
+            #SpectacleRx hr, #CTLRx hr { display: none !important; }
+            input[type="text"], textarea, select {
+                border: 0 !important;
+                box-shadow: none !important;
+                background: transparent !important;
+                color: #000 !important;
+                font-size: 11px !important;
+            }
+            input[type="radio"], input[type="checkbox"] { color: #000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .dispense-treatment-list { display: grid !important; text-align: left !important; }
+            select { background: #fff !important; color: #000 !important; font-size: 11px !important; }
+            table { padding: 2px !important; }
+            .refraction td { font-size: 10px !important; padding: 1px 2px !important; }
+            #Spectacle { page-break-inside: avoid; }
+            br { line-height: 0.8; }
+        }
         .underline {
             text-decoration:underline !important
         }
@@ -1561,7 +1615,14 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
             }
         }
         $(function () {
-            var win = top.printLogSetup ? top : opener.top;
+            var win = null;
+            try {
+                if (typeof top !== 'undefined' && top && typeof top.printLogSetup === 'function') {
+                    win = top;
+                } else if (typeof opener !== 'undefined' && opener && opener.top && typeof opener.top.printLogSetup === 'function') {
+                    win = opener.top;
+                }
+            } catch (e) { win = null; }
             var printButton = document.getElementById('printbutton');
             var rxPdfTitle = (function () {
                 var d = new Date();
@@ -1587,7 +1648,7 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
                     try {
                         if (window.opener && !window.opener.closed) { window.close(); return; }
                     } catch (e) {}
-                    try { if (typeof dlgclose === 'function') { dlgclose(); } catch (e) {} }
+                    try { if (typeof dlgclose === 'function') { dlgclose(); } } catch (e) {}
                 }, 400);
             };
             window.addEventListener('beforeprint', setRxPrintTitle);
@@ -1597,8 +1658,8 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
                 setRxPrintTitle();
                 return nativePrint();
             };
-            win.printLogSetup(printButton);
-            printButton.addEventListener('click', function (event) {
+            if (win && printButton) { win.printLogSetup(printButton); }
+            if (printButton) printButton.addEventListener('click', function (event) {
                 var pd = document.getElementById('BPDD');
                 if (pd && !String(pd.value || '').trim()) {
                     event.preventDefault();
