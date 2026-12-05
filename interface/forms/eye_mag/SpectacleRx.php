@@ -1699,18 +1699,37 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
                 document.title = rxPdfTitle;
                 try { top.document.title = rxPdfTitle; } catch (e) {}
             };
+            var printPending = false;
+            var printCancelled = false;
+            window.addEventListener('focus', function () {
+                if (printPending) { printCancelled = true; }
+            });
             var restoreRxPrintTitle = function () {
                 document.title = originalTitle;
                 try { if (topTitle !== null) top.document.title = topTitle; } catch (e) {}
-                // Dispense modal work is done once printed; close back to the Eye Form.
+                var wasPending = printPending;
+                printPending = false;
+                if (!wasPending) { return; }
+                // Browsers fire afterprint for BOTH Print and Cancel, with no
+                // direct signal which happened. Cancelling returns focus to
+                // this dialog; only close the dispense modal when focus did
+                // not come back here. Erring toward staying open is safe:
+                // edits auto-save and the PDF is saved in the background, and
+                // the provider can close the dialog manually after printing.
                 setTimeout(function () {
+                    if (printCancelled || document.hasFocus()) { printCancelled = false; return; }
+                    printCancelled = false;
                     try {
                         if (window.opener && !window.opener.closed) { window.close(); return; }
                     } catch (e) {}
                     try { if (typeof dlgclose === 'function') { dlgclose(); } } catch (e) {}
                 }, 400);
             };
-            window.addEventListener('beforeprint', setRxPrintTitle);
+            window.addEventListener('beforeprint', function () {
+                printPending = true;
+                printCancelled = false;
+                setRxPrintTitle();
+            });
             window.addEventListener('afterprint', restoreRxPrintTitle);
             var nativePrint = window.print.bind(window);
             window.print = function () {
@@ -2073,7 +2092,7 @@ if ($refType?->isContactLens()) {
                                 <?php if ($matPrint) { ?>
                                 <tr>
                                     <td colspan="2" class="text-right font-weight-bold">Lens Type:</td>
-                                    <td colspan="5"><span class="rx-pdf-field"><?php echo text($matTitle); ?></span></td>
+                                    <td colspan="5"><span class="rx-pdf-field rx-pdf-field-left"><?php echo text($matTitle); ?></span></td>
                                 </tr>
                                 <?php } ?>
                                 <?php if ($treatPrint) { ?>
@@ -2094,7 +2113,7 @@ if ($refType?->isContactLens()) {
                                      and hides empty ones (see updateRxPrintRows below). -->
                                 <tr class="rx-print-only" id="rxPrintMaterialRow">
                                     <td colspan="2" class="text-right font-weight-bold">Lens Type:</td>
-                                    <td colspan="5"><span id="rxPrintMaterialVal"><?php echo text($matTitle); ?></span></td>
+                                    <td colspan="5" style="text-align:left;"><span id="rxPrintMaterialVal"><?php echo text($matTitle); ?></span></td>
                                 </tr>
                                 <!-- Screen-only editable Lens Type row, aligned into the grid
                                      (label in the label columns, control starting at the Sph column) -->
@@ -2568,7 +2587,8 @@ if ($refType?->isContactLens()) {
                 }
                 if ($hasClass($el, ['rx-pdf-field'])) {
                     $fieldText = trim($el->textContent);
-                    $el->parentNode->replaceChild($makeFieldBox($fieldText !== '' ? $fieldText : str_repeat("\u{00A0}", 6)), $el);
+                    $centerField = !$hasClass($el, ['rx-pdf-field-left']);
+                    $el->parentNode->replaceChild($makeFieldBox($fieldText !== '' ? $fieldText : str_repeat("\u{00A0}", 6), $centerField), $el);
                     continue;
                 }
                 switch (strtolower($el->tagName)) {
