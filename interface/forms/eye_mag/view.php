@@ -5110,7 +5110,7 @@ if ($adjustedLabel !== '') {
     </script>
     <?php require __DIR__ . '/php/neuro_pattern_strings.php'; ?>
     <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/neuro_patterns.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>&amp;overaction=1"></script>
-    <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/eye_base.php?enc=<?php echo attr(EyeFormData::text($encounter)); ?>&providerID=<?php echo attr($provider_id); ?>&v=<?php echo attr_url(filemtime(__DIR__ . '/js/eye_base.php')); ?>&amp;feedback=16"></script>
+    <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/eye_base.php?enc=<?php echo attr(EyeFormData::text($encounter)); ?>&providerID=<?php echo attr($provider_id); ?>&v=<?php echo attr_url(strval(filemtime(__DIR__ . '/js/eye_base.php') ?: 0)); ?>&amp;feedback=16"></script>
     <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/visual_acuity_history.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
     <script>
       window.eyeMagDocumentNotesStrings = {

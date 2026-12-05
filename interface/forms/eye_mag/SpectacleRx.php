@@ -2036,7 +2036,7 @@ if ($refType?->isContactLens()) {
                                     <td><input type="text" id="ODSPH" name="ODSPH" value="<?php echo attr($ODSPH); ?>"></td>
                                     <td><input type="text" id="ODCYL" name="ODCYL" value="<?php echo attr($ODCYL); ?>"></td>
                                     <td><input type="text" id="ODAXIS" name="ODAXIS" value="<?php echo attr($ODAXIS); ?>"></td>
-                                    <td class="rx-print-hide-col"><input type="text" id="ODVA" name="ODVA" value="<?php echo attr($ODVA); ?>"></td>
+                                    <td class="rx-print-hide-col"><input type="text" id="ODVA" name="ODVA" value="<?php echo attr(EyeFormData::text($ODVA)); ?>"></td>
                                     <td class="rx-print-hide-col">
                                         <input type="text" class="prism dispense-prism-input" id="ODPRISM" name="ODPRISM"
                                                value="<?php echo attr($odPrismTxt); ?>">
@@ -2051,7 +2051,7 @@ if ($refType?->isContactLens()) {
                                     <td><input type="text" id="OSSPH" name="OSSPH" value="<?php echo attr($OSSPH); ?>"></td>
                                     <td><input type="text" id="OSCYL" name="OSCYL" value="<?php echo attr($OSCYL); ?>"></td>
                                     <td><input type="text" id="OSAXIS" name="OSAXIS" value="<?php echo attr($OSAXIS); ?>"></td>
-                                    <td class="rx-print-hide-col"><input type="text" id="OSVA" name="OSVA" value="<?php echo attr($OSVA); ?>"></td>
+                                    <td class="rx-print-hide-col"><input type="text" id="OSVA" name="OSVA" value="<?php echo attr(EyeFormData::text($OSVA)); ?>"></td>
                                     <td class="rx-print-hide-col">
                                         <input type="text" class="prism dispense-prism-input" id="OSPRISM" name="OSPRISM"
                                                value="<?php echo attr($osPrismTxt); ?>">
@@ -2100,7 +2100,7 @@ if ($refType?->isContactLens()) {
                                     <td colspan="4"></td>
                                 </tr>
                                 <?php } ?>
-                                <?php if ($orAxisChangeOD || $orAxisChangeOS) { ?>
+                                <?php if (($orAxisChangeOD ?? false) || ($orAxisChangeOS ?? false)) { ?>
                                 <tr class="no-print">
                                     <td colspan="7" style="color:red;font-weight:bold;">
                                         <span style="color:red;font-weight:bold;">*</span> <?php echo xlt('Values recalculated based on cylinder/axis changes. Confirm before printing.'); ?>
@@ -2594,7 +2594,7 @@ if ($refType?->isContactLens()) {
                 }
                 return $nodes;
             };
-            $hasClass = static function (\DOMNode $node, array $classes): bool {
+            $hasClass = static function (\DOMNode $node, string ...$classes): bool {
                 if (!$node instanceof \DOMElement) {
                     return false;
                 }
@@ -2603,7 +2603,9 @@ if ($refType?->isContactLens()) {
             };
             foreach (['script', 'style', 'link', 'iframe', 'button'] as $tag) {
                 foreach ($collect($doc->getElementsByTagName($tag)) as $el) {
-                    $el->parentNode?->removeChild($el);
+                    if ($el instanceof \DOMNode) {
+                        $el->parentNode?->removeChild($el);
+                    }
                 }
             }
             // mPDF ignores display:block on spans, so visible field boxes are
@@ -2630,13 +2632,13 @@ if ($refType?->isContactLens()) {
                 if (!$el instanceof \DOMElement || $el->parentNode === null) {
                     continue;
                 }
-                if ($hasClass($el, ['no-print', 'btn-print', 'rx-print-hide-col', 'rx-pd-cell', 'rx-print-only-cell']) || $el->getAttribute('id') === 'printbutton') {
+                if ($hasClass($el, 'no-print', 'btn-print', 'rx-print-hide-col', 'rx-pd-cell', 'rx-print-only-cell') || $el->getAttribute('id') === 'printbutton') {
                     $el->parentNode->removeChild($el);
                     continue;
                 }
-                if ($hasClass($el, ['rx-pdf-field'])) {
+                if ($hasClass($el, 'rx-pdf-field')) {
                     $fieldText = trim($el->textContent);
-                    $centerField = !$hasClass($el, ['rx-pdf-field-left']);
+                    $centerField = !$hasClass($el, 'rx-pdf-field-left');
                     $el->parentNode->replaceChild($makeFieldBox($fieldText !== '' ? $fieldText : str_repeat("\u{00A0}", 6), $centerField), $el);
                     continue;
                 }
@@ -2661,9 +2663,6 @@ if ($refType?->isContactLens()) {
                     case 'select':
                         $chosen = '';
                         foreach ($el->getElementsByTagName('option') as $opt) {
-                            if (!$opt instanceof \DOMElement) {
-                                continue;
-                            }
                             if ($chosen === '') {
                                 $chosen = trim($opt->textContent);
                             }
@@ -2717,12 +2716,13 @@ if ($refType?->isContactLens()) {
                 $body->removeAttribute('background');
                 $body->setAttribute('style', 'margin:0;');
             }
-            $panel = (new \DOMXPath($doc))->query("//table[@id='SpectacleRx' or @id='CTLRx']")->item(0);
+            $panelList = (new \DOMXPath($doc))->query("//table[@id='SpectacleRx' or @id='CTLRx']");
+            $panel = $panelList !== false ? $panelList->item(0) : null;
             if ($panel instanceof \DOMElement) {
                 $panel->setAttribute('align', 'center');
                 $panel->setAttribute('style', 'width:440pt;table-layout:fixed;margin-left:auto;margin-right:auto;border:1px solid #555555;border-radius:14pt;border-collapse:separate;background:#ffffff;');
                 $firstRow = $panel->getElementsByTagName('tr')->item(0);
-                if ($firstRow instanceof \DOMElement) {
+                if ($firstRow !== null) {
                     $firstRow->setAttribute('class', trim($firstRow->getAttribute('class') . ' rx-title-row'));
                 }
                 if ($panel->getAttribute('id') === 'SpectacleRx') {
@@ -2734,7 +2734,7 @@ if ($refType?->isContactLens()) {
                         default => ['40pt', '60pt', '95pt', '95pt', '95pt', '135pt'],
                     };
                     foreach ($panel->getElementsByTagName('tr')->item(0)?->getElementsByTagName('td') ?? [] as $i => $cell) {
-                        if ($cell instanceof \DOMElement && isset($widths[$i])) {
+                        if (isset($widths[$i])) {
                             $cell->setAttribute('style', 'width:' . $widths[$i] . ';');
                         }
                     }
@@ -2751,7 +2751,7 @@ if ($refType?->isContactLens()) {
                             $ancestor->setAttribute('style', 'width:100%;border-collapse:collapse;');
                             break;
                         case 'div':
-                            $isWrap = $hasClass($ancestor, ['rx-form-wrap']);
+                            $isWrap = $hasClass($ancestor, 'rx-form-wrap');
                             $ancestor->setAttribute('style', 'width:100%;margin:' . ($isWrap ? '14pt' : '0') . ' auto 0 auto;text-align:center;');
                             break;
                     }
@@ -2761,19 +2761,20 @@ if ($refType?->isContactLens()) {
             // The saved PDF is a server-rendered copy, not a capture of the
             // browser printout, so mark when it was generated.
             $bodyEl = $doc->getElementsByTagName('body')->item(0);
-            if ($bodyEl instanceof \DOMElement) {
+            if ($bodyEl !== null) {
                 $footer = $doc->createElement('p');
                 $footer->setAttribute('style', 'text-align:center;font-size:9pt;color:#666666;margin-top:18pt;');
                 $tzName = OEGlobalsBag::getInstance()->getString('practice_timezone');
-                try {
-                    $savedAt = new \DateTimeImmutable('now', $tzName !== '' ? new \DateTimeZone($tzName) : null);
-                } catch (\Exception) {
-                    $savedAt = new \DateTimeImmutable();
-                }
+                $savedAt = in_array($tzName, \DateTimeZone::listIdentifiers(), true)
+                    ? new \DateTimeImmutable('now', new \DateTimeZone($tzName))
+                    : new \DateTimeImmutable();
                 $footer->appendChild($doc->createTextNode(xlt('Saved on') . ': ' . $savedAt->format('m/d/Y H:i')));
                 $bodyEl->appendChild($footer);
             }
             $out = $doc->saveHTML();
+            if ($out === false) {
+                return $html;
+            }
             return preg_replace('/^<\?xml[^>]*\?>/', '', $out) ?? $out;
         } finally {
             libxml_clear_errors();
