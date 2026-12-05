@@ -438,6 +438,15 @@ messages), [PSR-15](https://www.php-fig.org/psr/psr-15/) (middleware),
 
 - **Database:** Use `QueryUtils` for queries.
 - **Schema changes:** Use the sql_upgrade.php system. DO NOT use Doctrine Migrations yet, it is experimental and not fully adopted.
+  - Don't use `AFTER` in upgrade SQL. Column order is cosmetic, and the
+    statement fails if the named column is ever missing.
+  - Before bumping `v_database` in `version.php`, check that master and other
+    open PRs don't already use that number.
+- **Audit events and transactions:** `EventAuditLogger` writes on its own
+  connection, so rolling back a transaction doesn't remove an audit row written
+  inside it. Queue the events and write them after the outermost commit. Then a
+  failed audit write must not lose the events after it, or report a committed
+  save as failed.
 - **Global settings:** Use `OEGlobalsBag` (extends Symfony `ParameterBag`) instead
   of `$GLOBALS`. Prefer typed getters over `get()` + cast:
   - `getString($key)` instead of `(string) get($key)`
@@ -528,8 +537,17 @@ $this->logger->error('Failed to send message', [
 ]);
 ```
 
-**Catch `\Throwable`, not `\Exception`.** `\Exception` misses `\TypeError`,
-`\ParseError`, and other `\Error` subclasses.
+**A catch that could catch an `\Error` must end with a `throw`.** This covers
+`\Throwable`, `\Error` and its subclasses (`\TypeError`, ...), `\ErrorException`,
+and `\Exception` (a parent of `\ErrorException`). An `\Error` is a defect, not a
+failure to recover from. Catch `\Throwable` to log or wrap and then rethrow. To
+recover without rethrowing, name the exception types you mean, such as
+`Doctrine\DBAL\Exception`, `\RuntimeException` or `\LogicException`.
+`ForbiddenCatchTypeRule` enforces this.
+
+**Tell the user when clinical data is skipped.** If a write drops data it can't
+store (a code system with no code type, an unmapped unit), log it and also say so
+where the user who saved it will see it. A log line alone looks like a bug.
 
 **Let exceptions propagate.** Only catch when the caller can meaningfully
 recover. Do not catch-log-continue — it hides failures from callers.
@@ -690,6 +708,18 @@ Follow [Conventional Commits](https://www.conventionalcommits.org/):
 - `feat(api): add PATCH support for patient resource`
 - `fix(calendar): correct date parsing for recurring events`
 - `chore(deps): bump monolog/monolog to 3.10.0`
+
+### Breaking Changes
+
+A change to a public constructor or method signature that existing callers can
+hit (a new required parameter, a reordered or removed one) is a breaking change,
+even if every in-tree caller is updated. Modules and site code may call it.
+
+- Add `!` after the type or scope: `feat(questionnaire)!: ...`.
+- Open the PR description with a **Breaking changes** section: the old and new
+  signatures, who is affected, and the fix for their code.
+- `ChangelogGenerator` drops the `!`, so the release notes need that section
+  copied in by hand.
 
 ### AI Assistance Trailer
 
