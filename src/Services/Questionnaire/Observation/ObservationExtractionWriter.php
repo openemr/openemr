@@ -480,7 +480,10 @@ final readonly class ObservationExtractionWriter
             return 0;
         }
 
-        $this->updateVitals($id, self::measuredBy($response) + $set);
+        // The form has one date and author for all its readings. While it holds a clinician's
+        // reading, it keeps theirs: the response's readings would otherwise lend that reading the
+        // response's time and author.
+        $this->updateVitals($id, ($theirs ? ['activity' => 1] : self::measuredBy($response)) + $set);
         $this->updateForm($response, $id, self::VITALS_FORMDIR, true);
         $this->rememberVitals($id, $held);
 

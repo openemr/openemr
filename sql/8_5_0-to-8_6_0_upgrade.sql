@@ -725,6 +725,7 @@ ALTER TABLE `questionnaire_repository` ADD `record_observations` tinyint(1) NOT 
 -- and only while they still hold the value it wrote, so a clinician's edits in the Vitals form are
 -- kept. Vitals forms recorded before this treat every reading they hold as the response's, which
 -- is how they were rewritten until now. Seeded in the same block as the create, so it runs once.
+-- Every value is cast, so each branch of the UNION has the connection's collation.
 #IfNotTable questionnaire_vitals_recorded
 CREATE TABLE `questionnaire_vitals_recorded` (
   `form_vitals_id` bigint(20) NOT NULL COMMENT 'form_vitals.id of the Vitals form a questionnaire response recorded',
@@ -733,14 +734,14 @@ CREATE TABLE `questionnaire_vitals_recorded` (
   PRIMARY KEY (`form_vitals_id`, `vital_column`)
 ) ENGINE=InnoDB COMMENT='Which vital signs a questionnaire response wrote, so recording again leaves edits by hand alone';
 INSERT INTO `questionnaire_vitals_recorded` (`form_vitals_id`, `vital_column`, `recorded_value`)
-SELECT `id`, 'bps', `bps` FROM `form_vitals` WHERE `questionnaire_response_id` IS NOT NULL AND `bps` IS NOT NULL AND `bps` <> ''
-UNION ALL SELECT `id`, 'bpd', `bpd` FROM `form_vitals` WHERE `questionnaire_response_id` IS NOT NULL AND `bpd` IS NOT NULL AND `bpd` <> ''
-UNION ALL SELECT `id`, 'weight', CAST(`weight` AS CHAR) FROM `form_vitals` WHERE `questionnaire_response_id` IS NOT NULL AND `weight` IS NOT NULL AND `weight` <> 0
-UNION ALL SELECT `id`, 'height', CAST(`height` AS CHAR) FROM `form_vitals` WHERE `questionnaire_response_id` IS NOT NULL AND `height` IS NOT NULL AND `height` <> 0
-UNION ALL SELECT `id`, 'temperature', CAST(`temperature` AS CHAR) FROM `form_vitals` WHERE `questionnaire_response_id` IS NOT NULL AND `temperature` IS NOT NULL AND `temperature` <> 0
-UNION ALL SELECT `id`, 'pulse', CAST(`pulse` AS CHAR) FROM `form_vitals` WHERE `questionnaire_response_id` IS NOT NULL AND `pulse` IS NOT NULL AND `pulse` <> 0
-UNION ALL SELECT `id`, 'respiration', CAST(`respiration` AS CHAR) FROM `form_vitals` WHERE `questionnaire_response_id` IS NOT NULL AND `respiration` IS NOT NULL AND `respiration` <> 0
-UNION ALL SELECT `id`, 'BMI', CAST(`BMI` AS CHAR) FROM `form_vitals` WHERE `questionnaire_response_id` IS NOT NULL AND `BMI` IS NOT NULL AND `BMI` <> 0
-UNION ALL SELECT `id`, 'head_circ', CAST(`head_circ` AS CHAR) FROM `form_vitals` WHERE `questionnaire_response_id` IS NOT NULL AND `head_circ` IS NOT NULL AND `head_circ` <> 0
-UNION ALL SELECT `id`, 'oxygen_saturation', CAST(`oxygen_saturation` AS CHAR) FROM `form_vitals` WHERE `questionnaire_response_id` IS NOT NULL AND `oxygen_saturation` IS NOT NULL AND `oxygen_saturation` <> 0;
+SELECT `id`, 'bps', CAST(`bps` AS char) FROM `form_vitals` WHERE `questionnaire_response_id` IS NOT NULL AND `bps` IS NOT NULL AND `bps` <> ''
+UNION ALL SELECT `id`, 'bpd', CAST(`bpd` AS char) FROM `form_vitals` WHERE `questionnaire_response_id` IS NOT NULL AND `bpd` IS NOT NULL AND `bpd` <> ''
+UNION ALL SELECT `id`, 'weight', CAST(`weight` AS char) FROM `form_vitals` WHERE `questionnaire_response_id` IS NOT NULL AND `weight` IS NOT NULL AND `weight` <> 0
+UNION ALL SELECT `id`, 'height', CAST(`height` AS char) FROM `form_vitals` WHERE `questionnaire_response_id` IS NOT NULL AND `height` IS NOT NULL AND `height` <> 0
+UNION ALL SELECT `id`, 'temperature', CAST(`temperature` AS char) FROM `form_vitals` WHERE `questionnaire_response_id` IS NOT NULL AND `temperature` IS NOT NULL AND `temperature` <> 0
+UNION ALL SELECT `id`, 'pulse', CAST(`pulse` AS char) FROM `form_vitals` WHERE `questionnaire_response_id` IS NOT NULL AND `pulse` IS NOT NULL AND `pulse` <> 0
+UNION ALL SELECT `id`, 'respiration', CAST(`respiration` AS char) FROM `form_vitals` WHERE `questionnaire_response_id` IS NOT NULL AND `respiration` IS NOT NULL AND `respiration` <> 0
+UNION ALL SELECT `id`, 'BMI', CAST(`BMI` AS char) FROM `form_vitals` WHERE `questionnaire_response_id` IS NOT NULL AND `BMI` IS NOT NULL AND `BMI` <> 0
+UNION ALL SELECT `id`, 'head_circ', CAST(`head_circ` AS char) FROM `form_vitals` WHERE `questionnaire_response_id` IS NOT NULL AND `head_circ` IS NOT NULL AND `head_circ` <> 0
+UNION ALL SELECT `id`, 'oxygen_saturation', CAST(`oxygen_saturation` AS char) FROM `form_vitals` WHERE `questionnaire_response_id` IS NOT NULL AND `oxygen_saturation` IS NOT NULL AND `oxygen_saturation` <> 0;
 #EndIf

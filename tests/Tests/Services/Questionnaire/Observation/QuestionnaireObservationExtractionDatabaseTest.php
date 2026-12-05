@@ -696,13 +696,17 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
         $responseId = $this->response('completed', 0, ['weight' => 70, 'height' => 180]);
         $this->assertSame(2, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')));
         $vitalsId = self::id(QueryUtils::fetchSingleValue('SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', 'id', [$responseId]));
-        QueryUtils::sqlStatementThrowException('UPDATE `form_vitals` SET `weight` = 160, `pulse` = 88 WHERE `id` = ?', [$vitalsId]);
+        QueryUtils::sqlStatementThrowException(
+            "UPDATE `form_vitals` SET `weight` = 160, `pulse` = 88, `date` = '2026-11-21 14:00:00', `user` = 'clinician', `authorized` = 1 WHERE `id` = ?",
+            [$vitalsId]
+        );
 
         $this->replaceAnswers($responseId, ['weight' => 75, 'height' => 182]);
         $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), 'only the height is still the response\'s');
 
-        $vitals = QueryUtils::querySingleRow('SELECT `weight`, `height`, `pulse`, `activity` FROM `form_vitals` WHERE `id` = ?', [$vitalsId]);
+        $vitals = QueryUtils::querySingleRow('SELECT `weight`, `height`, `pulse`, `activity`, `date`, `user` FROM `form_vitals` WHERE `id` = ?', [$vitalsId]);
         $this->assertIsArray($vitals);
+        $this->assertSame(['2026-11-21 14:00:00', 'clinician'], [self::text($vitals['date']), self::text($vitals['user'])], "the form keeps the clinician's date and author");
         $this->assertEqualsWithDelta(160.0, (float) self::text($vitals['weight']), 0.000001, 'the corrected weight is kept');
         $this->assertEqualsWithDelta(88.0, (float) self::text($vitals['pulse']), 0.000001, 'the added pulse is kept');
         $this->assertEqualsWithDelta(71.653543, (float) self::text($vitals['height']), 0.0001, 'the height is updated to 182 cm, in inches');
