@@ -308,11 +308,74 @@ function newTherapyGroupEncounter()
     });
 }
 
+/** The tab the visit history list gets while the encounter tab shows something else. */
+const visitHistoryTab = 'ens';
+
+const visitHistoryPath = '/interface/patient_file/history/encounters.php';
+
+/** Whether a URL, absolute or relative to interface/ as loadFrame() takes it, is the list's. */
+function isVisitHistoryPath(path)
+{
+    return typeof path === 'string' && /(^|\/)patient_file\/history\/encounters\.php$/.test(path.split(/[?#]/)[0]);
+}
+
+/**
+ * The tab the visit history list opens in. The list used to take the encounter
+ * tab whatever that held, so asking for it threw away an open encounter's view.
+ * It still goes there when no encounter tab is open or it shows the list
+ * already; while it shows anything else, the list gets a tab of its own.
+ */
+function visitHistoryTabName()
+{
+    const encounterTab = app_view_model.application_data.tabs.tabsList().find((tab) => tab.name() === 'enc');
+    if (!encounterTab) {
+        return 'enc';
+    }
+    try {
+        return isVisitHistoryPath(encounterTab.window.location.pathname) ? 'enc' : visitHistoryTab;
+    } catch {
+        // A frame that can't be read is not the list.
+        return visitHistoryTab;
+    }
+}
+
+/**
+ * The tab a row of the visit history list opens its encounter in: the encounter
+ * tab when the list has a tab of its own, else the tab the list is in, which
+ * gives way to the encounter.
+ */
+function encounterTabFromList(listTab)
+{
+    return listTab === visitHistoryTab ? 'enc' : listTab;
+}
+
+/**
+ * A page that puts the visit history list in the encounter tab (a new visit
+ * cancelled, an encounter deleted, a billing screen's link) leaves one list:
+ * the list's own tab is closed.
+ */
+function closeVisitHistoryTabFor(name, url)
+{
+    if (name === 'enc' && isVisitHistoryPath(url)) {
+        tabCloseByName(visitHistoryTab);
+    }
+}
+
+/**
+ * Shows the list in the encounter tab, in place of an encounter that is gone
+ * (deleted), instead of beside it.
+ */
+function encounterListInEncounterTab()
+{
+    left_nav.loadFrame('ens1', 'enc', visitHistoryPath.replace('/interface/', ''));
+}
+
 function encounterList()
 {
-    var url=webroot_url+'/interface/patient_file/history/encounters.php';
-    navigateTab(url, "enc", function () {
-        activateTabByName("enc",true);
+    const url = webroot_url + visitHistoryPath;
+    const name = visitHistoryTabName();
+    navigateTab(url, name, function () {
+        activateTabByName(name, true);
     });
 }
 
@@ -421,8 +484,12 @@ function menuActionClick(data,evt)
             dataurl += '&csrf_token_form=' + encodeURIComponent(csrf_token_js);
         }
 
-        navigateTab(webroot_url + dataurl, data.target, function () {
-            activateTabByName(data.target,true);
+        // Visit History names the encounter tab as its target; it gets its own
+        // tab while an encounter is open there.
+        const target = data.target === 'enc' && isVisitHistoryPath(dataurl) ? visitHistoryTabName() : data.target;
+
+        navigateTab(webroot_url + dataurl, target, function () {
+            activateTabByName(target,true);
             // Send telemetry event. This is sent after the tab is activated to ensure the tab is visible.
             if (top.telemetryEnabled) {
                 reportMenuClickData(data);
@@ -484,7 +551,7 @@ function patientChartCanClose()
         return true;
     }
     // The tabs clearPatient() closes along with the patient.
-    const chartTabs = ['enc', 'rev', 'pop', 'pat'];
+    const chartTabs = ['enc', visitHistoryTab, 'rev', 'pop', 'pat'];
     const dirty = app_view_model.application_data.tabs.tabsList().some(
         (tab) => chartTabs.includes(tab.name()) && tabHasUnsavedChanges(tab.window)
     );
@@ -539,6 +606,7 @@ function clearPatient(openFinder = true)
     top.restoreSession();
     app_view_model.application_data.patient(null);
     tabCloseByName('enc');
+    tabCloseByName(visitHistoryTab);
     tabCloseByName('rev');
     tabCloseByName('pop');
     tabCloseByName('pat');
@@ -571,6 +639,7 @@ function clearTherapyGroup()
     app_view_model.application_data.therapy_group(null);
     tabCloseByName('gdg');
     tabCloseByName('enc');
+    tabCloseByName(visitHistoryTab);
     navigateTab(webroot_url+'/interface/therapy_groups/index.php?method=listGroups','gfn', function () {
         activateTabByName('gfn',true);
     });
