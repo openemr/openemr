@@ -228,12 +228,6 @@ class UserService
         $query .= " ORDER BY lname, fname ";
         $records = QueryUtils::fetchRecords($query, $bind);
 
-        //if only one result returned take the key/value pairs in array [0] and merge them down into
-        // the base array so that $resultval[0]['key'] is also accessible from $resultval['key']
-        if (count($records) == 1) {
-            $akeys = array_keys($records[0]);
-        }
-
         return ($records ?? null);
     }
 
