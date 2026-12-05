@@ -15,6 +15,11 @@
  * and either `options=1`, answered with {"current": value, "options": [{value, label, text}]},
  * or `expect` (the value the calendar showed) and `value`, answered as a move is.
  *
+ * A drag on the day or week grid posts `pc_move`, `eid`, where the calendar showed it (`from`,
+ * `from_time`, '' for a Visit List patient, and `from_provider`) and where it was dropped
+ * (`to`, `time` H:i, `provider`, and `position`, the Order # on the Visit List it was dropped
+ * on, or '' for the grid), answered as a move is.
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    David Eschelbacher <psoas@tampabay.rr.com>
@@ -42,6 +47,7 @@ final readonly class RescheduleEndpoint
     public function __construct(
         private AppointmentReschedule $reschedule,
         private AppointmentChange $change,
+        private AppointmentMove $drag,
         private Closure $verifyCsrf,
         private bool $mayOverride,
     ) {
@@ -66,6 +72,9 @@ final readonly class RescheduleEndpoint
         }
         if (array_key_exists('pc_change', $body)) {
             return $this->respondToChange($eventId, $body);
+        }
+        if (array_key_exists('pc_move', $body)) {
+            return $this->respondToDrag($eventId, $body);
         }
 
         $from = self::date($body['from'] ?? null);
@@ -112,6 +121,29 @@ final readonly class RescheduleEndpoint
         return $this->result($this->change->change($eventId, $field, $expect, $value, $this->anyway($body)));
     }
 
+    /**
+     * A drag from one slot of the grid to another, or onto a Visit List.
+     *
+     * @param array<mixed> $body
+     */
+    private function respondToDrag(int $eventId, array $body): JsonResponse
+    {
+        $from = self::slot($body['from'] ?? null, $body['from_time'] ?? null, $body['from_provider'] ?? null);
+        $to = self::slot($body['to'] ?? null, $body['time'] ?? null, $body['provider'] ?? null);
+        $position = $body['position'] ?? null;
+        if ($from === null || $to === null || $to->time === '' || !is_string($position)) {
+            return self::failure('request', JsonResponse::HTTP_BAD_REQUEST);
+        }
+        $place = null;
+        if ($position !== '') {
+            $place = self::eventId($position);
+            if ($place === null) {
+                return self::failure('request', JsonResponse::HTTP_BAD_REQUEST);
+            }
+        }
+        return $this->result($this->drag->move($eventId, $from, $to, $place, $this->anyway($body)));
+    }
+
     private function result(RescheduleResult $result): JsonResponse
     {
         return match ($result) {
@@ -129,6 +161,7 @@ final readonly class RescheduleEndpoint
             RescheduleResult::ProviderUnavailable => $this->warning('provider_unavailable'),
             RescheduleResult::SlotTaken => $this->warning('slot_taken'),
             RescheduleResult::Seen => self::failure('seen', JsonResponse::HTTP_CONFLICT),
+            RescheduleResult::NoList => self::failure('no_list', JsonResponse::HTTP_CONFLICT),
         };
     }
 
@@ -154,11 +187,24 @@ final readonly class RescheduleEndpoint
     }
 
     /**
-     * A positive event ID posted as digits, or null.
+     * A positive whole number posted as digits (an event ID, provider or place), or null.
      */
     private static function eventId(mixed $value): ?int
     {
         return is_string($value) && ctype_digit($value) && ltrim($value, '0') !== '' ? (int) $value : null;
+    }
+
+    /**
+     * A slot of the grid from a posted date, time (H:i, or '' for none) and provider, or null.
+     */
+    private static function slot(mixed $date, mixed $time, mixed $provider): ?CalendarSlot
+    {
+        $day = self::date($date);
+        $providerId = self::eventId($provider);
+        if ($day === null || $providerId === null || !is_string($time) || ($time !== '' && preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $time) !== 1)) {
+            return null;
+        }
+        return new CalendarSlot($day, $time, $providerId);
     }
 
     /**

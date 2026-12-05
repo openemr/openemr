@@ -59,4 +59,7 @@ enum RescheduleResult
 
     /** Checked in or out, or on the Flow Board, on its date: the dialog moves it. */
     case Seen;
+
+    /** Dropped on a Visit List that is no longer there (no block of the provider starts then). */
+    case NoList;
 }

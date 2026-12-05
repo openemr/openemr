@@ -101,6 +101,7 @@
 </script>
 <script src="{{ webroot }}/library/js/calendarVisitList.js?v={{ assetVersion|attr_url }}"></script>
 <script src="{{ webroot }}/library/js/calendarHoverCard.js?v={{ assetVersion|attr_url }}"></script>
+<script src="{{ webroot }}/library/js/calendarDragDrop.js?v={{ assetVersion|attr_url }}"></script>
 {# The hover box's R/S other date picker. #}
 <link rel="stylesheet" href="{{ webroot }}/public/assets/jquery-datetimepicker/build/jquery.datetimepicker.min.css?v={{ assetVersion|attr_url }}">
 <script src="{{ webroot }}/public/assets/jquery-datetimepicker/build/jquery.datetimepicker.full.min.js?v={{ assetVersion|attr_url }}"></script>
@@ -425,6 +426,63 @@
                     }
                 });
             } : null
+        });
+    });
+
+    $(function () {
+        // Dragging an appointment, a Visit List patient or a block moves it (index.php answers
+        // {saved, reason}); the hover box is the keyboard's way to do the same.
+        pcSetUpDragDrop(document, {
+            view: pcViewtype,
+            slotHeight: tsHeightNum,
+            move: function (move) {
+                return pcHoverPost({
+                    pc_move: '1', eid: String(move.eid),
+                    from: move.from, from_time: move.fromTime, from_provider: String(move.fromProvider),
+                    to: move.to, time: move.time, provider: String(move.provider), position: move.position,
+                    anyway: move.anyway ? '1' : ''
+                });
+            },
+            reschedule: function (move) {
+                return pcHoverPost({pc_reschedule: '1', eid: String(move.eid), from: move.from, to: move.to, anyway: move.anyway ? '1' : ''});
+            },
+            moved: pcRedrawCalendar,
+            hideHover: function () {
+                if (pcHover) {
+                    pcHover.hide();
+                }
+            },
+            text: {
+                toList: {{ '%1$s, #%2$s'|xlj }},
+                moving: {{ 'Moving...'|xlj }},
+                moved: {{ 'Moved to %s.'|xlj }},
+                undo: {{ 'Undo'|xlj }},
+                undoMove: {{ 'Undo (the status is not put back)'|xlj }},
+                undone: {{ 'Move undone.'|xlj }},
+                anyway: {{ 'Use it anyway'|xlj }},
+                cancel: {{ 'Cancel'|xlj }},
+                close: {{ 'Close'|xlj }},
+                failed: {
+                    changed: {{ 'Someone else changed this appointment. Reload the calendar and try again.'|xlj }},
+                    not_found: {{ 'This appointment no longer exists.'|xlj }},
+                    repeating: {{ 'A repeating appointment is changed from the appointment dialog.'|xlj }},
+                    multiple_providers: {{ 'An appointment with several providers is changed from the appointment dialog.'|xlj }},
+                    not_changeable: {{ 'This appointment is moved from the appointment dialog.'|xlj }},
+                    no_list: {{ 'That Visit List is no longer there. Reload the calendar and try again.'|xlj }},
+                    unknown_choice: {{ 'Appointments can not be moved to this provider.'|xlj }},
+                    holiday: {{ 'On this date there is a holiday, use it anyway?'|xlj }},
+                    provider_unavailable: {{ 'Provider not available, use it anyway?'|xlj }},
+                    slot_taken: {{ 'This appointment slot is already used, use it anyway?'|xlj }},
+                    holiday_choose: {{ 'On this date there is a holiday, please choose another.'|xlj }},
+                    provider_unavailable_choose: {{ 'Provider not available, please choose another.'|xlj }},
+                    slot_taken_choose: {{ 'This appointment slot is already used, please choose another.'|xlj }},
+                    seen: {{ 'This appointment has been checked in. It is moved from the appointment dialog.'|xlj }},
+                    seen_block: {{ 'A patient on this block has been checked in. The block is moved from the appointment dialog.'|xlj }},
+                    csrf: {{ 'Your session may have expired. Reload the calendar and try again.'|xlj }}
+                },
+                failedOther: {{ 'The appointment was not moved.'|xlj }},
+                failedUndo: {{ 'The move was not undone.'|xlj }}
+            }
         });
     });
 

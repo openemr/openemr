@@ -1273,3 +1273,97 @@ $side-calendar-date-padding: 0.3rem !default;
     animation: none;
   }
 }
+
+// Drag and drop (library/js/calendarDragDrop.js): the appointment being dragged, the label by
+// the pointer, where it would go (a slot of the grid, a place on a Visit List, a day of the
+// month), and the message after a move with its Undo.
+.pc-drag-active,
+.pc-drag-active * {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.pc-dragging {
+  opacity: 0.5;
+}
+
+.visit-list-entry[data-hover],
+.event[data-hover],
+.month_event[data-hover] {
+  -webkit-touch-callout: none;
+}
+
+.pc-drag-ghost {
+  position: fixed;
+  z-index: 1070;
+  max-width: 24rem;
+  padding: 0.25rem 0.5rem;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  color: var(--dark);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+  background-color: var(--white);
+  border: 1px solid rgb(0 0 0 / 15%);
+  border-radius: 0.375rem;
+  box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 16%);
+}
+
+.pc-drop-slot {
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 5;
+  padding-left: 0.25rem;
+  overflow: hidden;
+  font-size: 0.75rem;
+  color: var(--dark);
+  white-space: nowrap;
+  pointer-events: none;
+  background-color: rgb(0 123 255 / 12%);
+  border: 2px dashed var(--primary);
+  border-radius: 0.25rem;
+}
+
+.pc-drop-list,
+td.pc-drop-day {
+  outline: 2px dashed var(--primary);
+  outline-offset: -2px;
+}
+
+.visit-list-entry.pc-drop-before {
+  box-shadow: inset 0 3px 0 var(--primary);
+}
+
+.visit-list-entry.pc-drop-after {
+  box-shadow: inset 0 -3px 0 var(--primary);
+}
+
+.pc-drag-toast {
+  position: fixed;
+  bottom: 1rem;
+  left: 50%;
+  z-index: 1070;
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  max-width: calc(100vw - 2rem);
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  color: var(--dark);
+  background-color: var(--white);
+  border: 1px solid rgb(0 0 0 / 15%);
+  border-radius: 0.5rem;
+  box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 16%);
+  transform: translateX(-50%);
+}
+
+.pc-drag-toast-close {
+  padding: 0 0.25rem;
+  font-size: 1.25rem;
+  line-height: 1;
+  color: var(--secondary);
+  background: transparent;
+  border: 0;
+}

@@ -41,8 +41,8 @@ final class RescheduleEndpointTest extends TestCase
 
     private function endpoint(): RescheduleEndpoint
     {
-        [$reschedule, $change] = $this->schedule->services($this->store);
-        return new RescheduleEndpoint($reschedule, $change, static fn(string $token): bool => $token === 'good-token', $this->mayOverride);
+        [$reschedule, $change, $move] = $this->schedule->services($this->store);
+        return new RescheduleEndpoint($reschedule, $change, $move, static fn(string $token): bool => $token === 'good-token', $this->mayOverride);
     }
 
     /**
@@ -258,6 +258,76 @@ final class RescheduleEndpointTest extends TestCase
 
         $this->assertSame(409, $response->getStatusCode());
         $this->assertSame('not_changeable', self::json((string) $response->getContent())['reason'] ?? null);
+    }
+
+    public function testADragIsSaved(): void
+    {
+        $response = $this->endpoint()->respond(self::post([
+            'csrf_token_form' => 'good-token', 'pc_move' => '1', 'eid' => '60',
+            'from' => '2026-03-09', 'from_time' => '09:30', 'from_provider' => '7',
+            'to' => '2026-03-10', 'time' => '11:15', 'provider' => '8', 'position' => '',
+        ]));
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(['saved' => true], self::json((string) $response->getContent()));
+        $this->assertSame(['timed 60 2026-03-09 09:30 7>2026-03-10 11:15 8'], $this->store->moves);
+    }
+
+    public function testADropOnAVisitListPostsItsPlace(): void
+    {
+        $this->store->listStarts['7 2026-03-09 08:00'] = '08:00';
+
+        $response = $this->endpoint()->respond(self::post([
+            'csrf_token_form' => 'good-token', 'pc_move' => '1', 'eid' => '60',
+            'from' => '2026-03-09', 'from_time' => '09:30', 'from_provider' => '7',
+            'to' => '2026-03-09', 'time' => '08:00', 'provider' => '7', 'position' => '3',
+        ]));
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(['list 60 2026-03-09 09:30 7>2026-03-09 08:00 7 #3'], $this->store->moves);
+    }
+
+    /**
+     * @return array<string, array{array<string, mixed>, int, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function refusedDragProvider(): array
+    {
+        $good = [
+            'csrf_token_form' => 'good-token', 'pc_move' => '1', 'eid' => '60',
+            'from' => '2026-03-09', 'from_time' => '09:30', 'from_provider' => '7',
+            'to' => '2026-03-10', 'time' => '11:15', 'provider' => '8', 'position' => '',
+        ];
+        return [
+            'no token' => [['csrf_token_form' => 'bad'] + $good, 403, 'csrf'],
+            'no time' => [['time' => ''] + $good, 400, 'request'],
+            'a time that is not real' => [['time' => '24:00'] + $good, 400, 'request'],
+            'a time with seconds' => [['time' => '11:15:00'] + $good, 400, 'request'],
+            'no provider' => [['provider' => null] + $good, 400, 'request'],
+            'provider 0' => [['provider' => '0'] + $good, 400, 'request'],
+            'no shown provider' => [['from_provider' => null] + $good, 400, 'request'],
+            'no shown time' => [['from_time' => null] + $good, 400, 'request'],
+            'no place' => [['position' => null] + $good, 400, 'request'],
+            'place 0' => [['position' => '0'] + $good, 400, 'request'],
+            'a place that is no number' => [['position' => 'first'] + $good, 400, 'request'],
+            'a date that is not real' => [['to' => '2026-02-30'] + $good, 400, 'request'],
+            'moved since' => [['from_time' => '09:00'] + $good, 409, 'changed'],
+            'no list there' => [['position' => '1'] + $good, 409, 'no_list'],
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $body
+     */
+    #[DataProvider('refusedDragProvider')]
+    public function testARefusedDrag(array $body, int $status, string $reason): void
+    {
+        $response = $this->endpoint()->respond(self::post(array_filter($body, static fn(mixed $value): bool => $value !== null)));
+
+        $this->assertSame($status, $response->getStatusCode());
+        $this->assertSame(['saved' => false, 'reason' => $reason], self::json((string) $response->getContent()));
+        $this->assertSame([], $this->store->moves);
     }
 
     public function testOnlyAPostIsAnswered(): void
