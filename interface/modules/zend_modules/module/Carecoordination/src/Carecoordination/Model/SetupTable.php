@@ -16,18 +16,29 @@ use OpenEMR\Common\Database\QueryUtils;
 
 class SetupTable
 {
-    /*
-    * This function will return an array of CCDA components and its sections, which will be displayed in the configuration screen.
-
-    * @param        none
-    * @return       array       $sections.
-    */
-    public function getSections()
+    /**
+     * Return each CCDA component with its sections for the configuration screen.
+     *
+     * @return list<array<mixed>>
+     */
+    public function getSections(): array
     {
-        $query      = "select com.ccda_components_field, com.ccda_components_name, ccda_sections_field, ccda_sections_name, ccda_sections_req_mapping
-                        from ccda_components as com
-                        left join ccda_sections as sec on sec.ccda_components_id = com.ccda_components_id
-                        where 1=1 ORDER BY sec.ccda_components_id, sec.ccda_sections_id";
+        // Components without sections sort first, because their joined
+        // sec.ccda_components_id is NULL. Break that tie on the component's own ID
+        // so they come back in the same order on every load.
+        $query = <<<'SQL'
+            SELECT
+                com.ccda_components_field,
+                com.ccda_components_name,
+                sec.ccda_sections_field,
+                sec.ccda_sections_name,
+                sec.ccda_sections_req_mapping
+            FROM ccda_components AS com
+            LEFT JOIN
+                ccda_sections AS sec
+                ON com.ccda_components_id = sec.ccda_components_id
+            ORDER BY sec.ccda_components_id, com.ccda_components_id, sec.ccda_sections_id
+            SQL;
         return QueryUtils::fetchRecords($query, []);
     }
 
