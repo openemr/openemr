@@ -247,7 +247,7 @@ class PrescriptionService extends BaseService
                     drugs.uuid AS drug_uuid,
                     prescriptions.drug_dosage_instructions,
                     prescriptions.quantity,
-                    COALESCE(prescriptions.form, drugs.form) AS drug_form,
+                    COALESCE(NULLIF(prescriptions.form, 0), drugs.form) AS drug_form,
                     meds.medication_adherence_date_asserted,
                     meds.medication_adherence,
                     meds.medication_adherence_information_source,
