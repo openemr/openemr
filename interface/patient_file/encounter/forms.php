@@ -347,7 +347,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
     function imdeleted(EncounterId) {
         top.window.parent.left_nav.removeOptionSelected(EncounterId);
         top.window.parent.left_nav.clearEncounter();
-        top.encounterList();
+        top.encounterListInEncounterTab();
     }
 
     // Called to open the data entry form a specified encounter form instance.
