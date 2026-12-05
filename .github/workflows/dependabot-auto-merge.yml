@@ -22,9 +22,18 @@ jobs:
     # Check both who opened the PR and who triggered this run.
     # github.actor alone is the most recent triggerer, which is not
     # always the PR author.
+    #
+    # On `pull_request` this job runs the PR's own copy of the workflow
+    # and its actions, with the app key. Only run it on Dependabot
+    # `docker_compose` branches, the only ecosystem auto-merged below. Those PRs
+    # change compose files only, never workflow or action code, so the steps
+    # holding the key always run the same code as master. A
+    # github-actions bump (e.g. a new create-github-app-token release)
+    # never gets the key before review.
     if: >-
       github.event.pull_request.user.login == 'dependabot[bot]' &&
-      github.actor == 'dependabot[bot]'
+      github.actor == 'dependabot[bot]' &&
+      startsWith(github.head_ref, 'dependabot/docker_compose/')
     runs-on: ubuntu-24.04
     steps:
     # Sparse checkout of just the composite action so the token-mint
