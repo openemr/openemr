@@ -7,9 +7,13 @@
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
+
+declare(strict_types=1);
 
 namespace OpenEMR\Common\Auth\OpenIDConnect\JWT;
 
@@ -17,7 +21,12 @@ use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Exception\RequestException;
 use GuzzleHttp\Psr7\Request;
 use Lcobucci\JWT\Signer\Key;
+use Lcobucci\JWT\Signer\Key\InMemory;
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Utils\HttpUtils;
+use phpseclib3\Crypt\PublicKeyLoader;
+use phpseclib3\Crypt\RSA\PublicKey;
+use phpseclib3\Math\BigInteger;
 use Psr\Http\Client\ClientInterface;
 use Psr\Log\LoggerInterface;
 
@@ -27,6 +36,9 @@ class JsonWebKeySet implements Key
      * Largest JWKS document, in bytes, that a jwks_uri download may return.
      */
     public const MAX_JWKS_BYTES = 262144;
+
+    /** Smallest RSA modulus accepted for signature verification; lcobucci's RSA signers refuse shorter keys. */
+    public const MIN_RSA_MODULUS_BITS = 2048;
 
     /**
      * @var non-empty-string
@@ -43,7 +55,8 @@ class JsonWebKeySet implements Key
      */
     private $httpClient;
 
-    private $jwks = [];
+    /** @var list<object> */
+    private array $jwks = [];
 
     /**
      * @var LoggerInterface
@@ -82,36 +95,149 @@ class JsonWebKeySet implements Key
             // getJSONWebKey() iterates it under the repo error handler.
             throw new JWKValidatorException("Malformed jwks missing keys property");
         }
-        $this->jwks = $jwks->keys;
+        $this->jwks = array_values(array_filter($jwks->keys, is_object(...)));
 
         $this->content = $content;
         $this->passphrase = $passphrase;
     }
     /**
-     * Returns a JWK that matches the given key id and algorithm in the JWK Set.
-     * @param $kid The key id for the JWK we are attempting to retrieve
-     * @param $alg The algorithm for the JWK we are attempting to retrieve
-     * @return object
+     * Resolve the JWK with the given kid to a PEM public key.
+     *
+     * The kid must match exactly, and the key must be RSA. A JWK that declares "alg" must declare
+     * the requested one; one without "alg" allows any. A declared "use" must be "sig" and a declared
+     * "key_ops" must list "verify" (RFC 7517); malformed values exclude the key.
+     *
+     * @param non-empty-string $kid The JWT header "kid" value.
+     * @param non-empty-string $alg The JWT header "alg" value (e.g. "RS384").
+     * @throws JWKValidatorException When no key qualifies or its key material is unusable.
      */
-    public function getJSONWebKey($kid, $alg)
+    public function getSigningKeyAsPem(string $kid, string $alg): InMemory
     {
-        $this->logger->debug("JsonWebKeySet::getJSONWebKey() Attempting to find web key for kid & alg", ['kid' => $kid, 'alg' => $alg]);
-        foreach ($this->jwks as $key) {
-            if ($key->kty === 'RSA') {
-                if (!isset($kid) || $key->kid === $kid) {
-                    return $key;
-                }
-            } else {
-                if (isset($key->alg) && $key->alg === $alg && $key->kid === $kid) {
-                    return $key;
-                }
+        foreach ($this->jwks as $jwk) {
+            // RFC 7517 lets keys of different types share a kid, so match on kid and the other checks together.
+            if ((get_object_vars($jwk)['kid'] ?? null) === $kid && self::isSelectable($jwk) && self::permitsAlg($jwk, $alg)) {
+                return $this->jwkToPem($jwk);
             }
         }
-        $this->logger->debug("Failed to find jwk key");
-        return null;
+        $this->logger->debug('No JWK matches the requested kid and alg', ['kid' => $kid, 'alg' => $alg]);
+        throw new JWKValidatorException('No signing key found for the requested kid');
     }
 
-    public function setHttpClient(?ClientInterface $client)
+    /**
+     * Resolve the signing key for a token without a kid, when the set leaves no doubt which key signed it.
+     *
+     * Transitional: clients registered before kid was required may omit it. Succeeds only when exactly
+     * one key passes the checks getSigningKeyAsPem() applies, apart from the kid match.
+     *
+     * @param non-empty-string $alg The JWT header "alg" value (e.g. "RS384").
+     * @throws JWKValidatorException When no key or more than one key qualifies, or the key material is unusable.
+     */
+    public function getSoleSigningKeyAsPem(string $alg): InMemory
+    {
+        $candidates = array_values(array_filter(
+            $this->jwks,
+            static fn (object $jwk): bool => self::isSelectable($jwk) && self::permitsAlg($jwk, $alg),
+        ));
+        if (count($candidates) !== 1) {
+            throw new JWKValidatorException('JWT has no kid and the JWKS does not hold exactly one usable signing key');
+        }
+
+        return $this->jwkToPem($candidates[0]);
+    }
+
+    /**
+     * Whether this key could verify a signature: an RSA key whose metadata permits verification.
+     */
+    private static function isSelectable(object $jwk): bool
+    {
+        $props = get_object_vars($jwk);
+        return ($props['kty'] ?? null) === 'RSA'
+            && (!array_key_exists('alg', $props) || is_string($props['alg']))
+            && self::permitsVerification($props);
+    }
+
+    /**
+     * Apply the optional RFC 7517 "use" and "key_ops" fields: an absent field allows
+     * verification, and a present one must say so ("sig", or a list containing "verify").
+     * A key_ops list must hold distinct strings, as RFC 7517 section 4.3 requires.
+     *
+     * @param array<mixed> $props
+     */
+    private static function permitsVerification(array $props): bool
+    {
+        if (array_key_exists('use', $props) && $props['use'] !== 'sig') {
+            return false;
+        }
+        if (!array_key_exists('key_ops', $props)) {
+            return true;
+        }
+        $ops = $props['key_ops'];
+        if (!is_array($ops) || !array_is_list($ops)) {
+            return false;
+        }
+        foreach ($ops as $op) {
+            if (!is_string($op)) {
+                return false;
+            }
+        }
+        return count(array_unique($ops)) === count($ops) && in_array('verify', $ops, true);
+    }
+
+    /**
+     * A JWK that declares "alg" must declare the requested one; a JWK without "alg" allows any.
+     */
+    private static function permitsAlg(object $jwk, string $alg): bool
+    {
+        $props = get_object_vars($jwk);
+        return !array_key_exists('alg', $props) || $props['alg'] === $alg;
+    }
+
+    /**
+     * @throws JWKValidatorException When the RSA parameters are missing, malformed, or shorter than MIN_RSA_MODULUS_BITS.
+     */
+    private function jwkToPem(object $jwk): InMemory
+    {
+        $props = get_object_vars($jwk);
+        $n = $props['n'] ?? null;
+        $e = $props['e'] ?? null;
+        if (!is_string($n) || !is_string($e)) {
+            throw new JWKValidatorException('RSA JWK missing "n" or "e" parameter');
+        }
+
+        // The decoder throws RangeException on characters outside the base64url
+        // alphabet; callers only handle JWKValidatorException, so translate it.
+        try {
+            $decodedN = HttpUtils::base64url_decode($n);
+            $decodedE = HttpUtils::base64url_decode($e);
+        } catch (\RangeException $exception) {
+            throw new JWKValidatorException('Invalid base64url encoding in RSA JWK parameters', 0, $exception);
+        }
+        if ($decodedN === '' || $decodedE === '') {
+            throw new JWKValidatorException('RSA JWK parameters decoded to empty bytes');
+        }
+
+        $rsaKey = PublicKeyLoader::load(['n' => new BigInteger($decodedN, 256), 'e' => new BigInteger($decodedE, 256)]);
+        if (!$rsaKey instanceof PublicKey) {
+            throw new JWKValidatorException('RSA JWK parameters did not load as an RSA public key');
+        }
+        $bits = $rsaKey->getLength();
+        if ($bits < self::MIN_RSA_MODULUS_BITS) {
+            throw new JWKValidatorException(sprintf(
+                'RSA JWK modulus is %d bits; at least %d bits are required',
+                $bits,
+                self::MIN_RSA_MODULUS_BITS,
+            ));
+        }
+
+        $pem = $rsaKey->toString('PKCS8');
+        if (!is_string($pem) || $pem === '') {
+            throw new JWKValidatorException('RSA JWK could not be encoded as PEM');
+        }
+
+        return InMemory::plainText($pem);
+    }
+
+    public function setHttpClient(ClientInterface $client): void
     {
         $this->httpClient = $client;
     }

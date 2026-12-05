@@ -14,6 +14,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Services;
 
 use DateInterval;
@@ -23,6 +25,8 @@ use GuzzleHttp\Psr7\DroppingStream;
 use GuzzleHttp\Psr7\Utils;
 use Lcobucci\JWT\Encoding\CannotDecodeContent;
 use Lcobucci\JWT\Encoding\JoseEncoder;
+use Lcobucci\JWT\Signer\Key\InMemory;
+use Lcobucci\JWT\Signer\Rsa\Sha384;
 use Lcobucci\JWT\Token;
 use Lcobucci\JWT\Token\InvalidTokenStructure;
 use Lcobucci\JWT\Token\Parser;
@@ -39,7 +43,6 @@ use League\OAuth2\Server\Repositories\ClientRepositoryInterface;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\JsonWebKeySet;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\JWKValidatorException;
-use OpenEMR\Common\Auth\OpenIDConnect\JWT\RsaSha384Signer;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\Validation\UniqueID;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\JWTRepository;
 use OpenEMR\Common\Database\SqlQueryException;
@@ -68,6 +71,11 @@ class JWTClientAuthenticationService
      * Maximum allowed clock drift (1 minute)
      */
     const MAX_CLOCK_DRIFT_MINUTES = 1;
+
+    /**
+     * The only signing algorithm accepted for client assertions (SMART Backend Services).
+     */
+    private const ALG_RS384 = 'RS384';
 
     /**
      * JWTClientAuthenticationService constructor
@@ -368,25 +376,9 @@ class JWTClientAuthenticationService
             $jsonWebKeySet = new JsonWebKeySet(
                 $jwksClient,
                 $client->getJwksUri(),
-                $client->getJwks()
+                $client->getJwks(),
+                $this->logger,
             );
-
-            // Configure JWT validation per RFC 7523 Section 3
-            $constraints = [
-                // 1. Clock validation with 1 minute drift tolerance; exp is required
-                new PermissiveValidAt(
-                    $this->clock,
-                    new DateInterval('PT' . self::MAX_CLOCK_DRIFT_MINUTES . 'M')
-                ),
-                // 2. Signature validation using RS384
-                new SignedWith(new RsaSha384Signer(), $jsonWebKeySet),
-                // 3. Issuer must be the client_id
-                new IssuedBy($clientId),
-                // 4. Audience must be the token endpoint
-                new PermittedFor($this->authTokenUrl),
-                // 5. JTI uniqueness check for replay prevention
-                new UniqueID($this->jwtRepository),
-            ];
 
             // Parse the JWT
             $token = (new Parser(new JoseEncoder()))->parse($jwt);
@@ -401,6 +393,29 @@ class JWTClientAuthenticationService
                     'headers' => $token->headers()->all()
                 ]
             );
+
+            // Pick the verification key by the token's kid header before validating.
+            $kid = $token->headers()->get('kid');
+            $publicKey = (is_string($kid) && $kid !== '')
+                ? $jsonWebKeySet->getSigningKeyAsPem($kid, self::ALG_RS384)
+                : $this->resolveKeyWithoutKid($jsonWebKeySet, $clientId);
+
+            // Configure JWT validation per RFC 7523 Section 3
+            $constraints = [
+                // 1. Clock validation with 1 minute drift tolerance; exp is required
+                new PermissiveValidAt(
+                    $this->clock,
+                    new DateInterval('PT' . self::MAX_CLOCK_DRIFT_MINUTES . 'M')
+                ),
+                // 2. Signature validation using RS384; SignedWith also requires the header alg to be RS384
+                new SignedWith(new Sha384(), $publicKey),
+                // 3. Issuer must be the client_id
+                new IssuedBy($clientId),
+                // 4. Audience must be the token endpoint
+                new PermittedFor($this->authTokenUrl),
+                // 5. JTI uniqueness check for replay prevention
+                new UniqueID($this->jwtRepository),
+            ];
 
             // AI Generated - Start
             // Additional validations per SMART Backend Services
@@ -453,6 +468,25 @@ class JWTClientAuthenticationService
             );
             throw OAuthServerException::invalidClient($request);
         }
+    }
+
+    /**
+     * Resolve the signing key for an assertion that has no kid header.
+     *
+     * SMART Backend Services requires kid, but clients registered before it was
+     * enforced omit it. Accept those while the JWKS holds exactly one usable key,
+     * and warn so operators can update the client before kid becomes mandatory.
+     *
+     * @throws JWKValidatorException When the JWKS does not identify a single signing key.
+     */
+    private function resolveKeyWithoutKid(JsonWebKeySet $jsonWebKeySet, string $clientId): InMemory
+    {
+        $publicKey = $jsonWebKeySet->getSoleSigningKeyAsPem(self::ALG_RS384);
+        $this->logger->warning(
+            'JWT client assertion has no kid header; a future release will reject it',
+            ['client_id' => $clientId],
+        );
+        return $publicKey;
     }
 
     /**
