@@ -855,7 +855,7 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
                 width: 5.2in !important;
                 max-width: 96% !important;
                 padding: 22px 30px 26px !important;
-                border-radius: 10px !important;
+                border-radius: 14px !important;
                 margin: 0 auto !important;
                 display: table !important;
             }
@@ -1422,10 +1422,11 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
         #SpectacleRx {
             table-layout: fixed;
             width: 4.3in;
-            padding: 10px 12px;
+            padding: 18px 24px 22px;
+            border-radius: 14px;
         }
         #SpectacleRx.rx-cols-7 { width: 5.6in; }
-        #CTLRx { padding: 10px 12px; }
+        #CTLRx { padding: 18px 24px 22px; border-radius: 14px; }
         #SpectacleRx.rx-cols-6 tr.rx-colhead td:nth-child(1) { width: 62px; }
         #SpectacleRx.rx-cols-6 tr.rx-colhead td:nth-child(2) { width: 40px; }
         #SpectacleRx.rx-cols-6 tr.rx-colhead td:nth-child(3) { width: 77px; }
@@ -1527,7 +1528,7 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
                 width: 5.2in !important;
                 max-width: 96% !important;
                 padding: 22px 30px 26px !important;
-                border-radius: 10px !important;
+                border-radius: 14px !important;
                 margin: 0 auto !important;
                 display: table !important;
             }
@@ -2682,7 +2683,7 @@ if ($refType?->isContactLens()) {
                 $style->appendChild($doc->createTextNode(
                     'body{font-family:sans-serif;font-size:12pt;color:#000000;}'
                     . 'table{border-collapse:collapse;}'
-                    . '#SpectacleRx td,#CTLRx td{padding:8pt 10pt;vertical-align:middle;font-size:12.5pt;}'
+                    . '#SpectacleRx td,#CTLRx td{padding:9pt 12pt;vertical-align:middle;font-size:12.5pt;}'
                     . '.text-right{text-align:right;}'
                     . '.text-center,.center{text-align:center;}'
                     . '.font-weight-bold,.bold{font-weight:bold;}'
@@ -2706,7 +2707,7 @@ if ($refType?->isContactLens()) {
             $panel = (new \DOMXPath($doc))->query("//table[@id='SpectacleRx' or @id='CTLRx']")->item(0);
             if ($panel instanceof \DOMElement) {
                 $panel->setAttribute('align', 'center');
-                $panel->setAttribute('style', 'width:440pt;table-layout:fixed;margin-left:auto;margin-right:auto;border:1px solid #555555;border-radius:10pt;background:#ffffff;');
+                $panel->setAttribute('style', 'width:440pt;table-layout:fixed;margin-left:auto;margin-right:auto;border:1px solid #555555;border-radius:14pt;border-collapse:separate;background:#ffffff;');
                 $firstRow = $panel->getElementsByTagName('tr')->item(0);
                 if ($firstRow instanceof \DOMElement) {
                     $firstRow->setAttribute('class', trim($firstRow->getAttribute('class') . ' rx-title-row'));
