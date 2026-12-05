@@ -179,7 +179,8 @@ if ($isRegistering) {
     );
 
     if (empty($check['id'])) {
-        $questionnaireService = new QuestionnaireService();
+        $availability = new QuestionnaireAvailabilityService(SessionWrapperFactory::getInstance(), EventAuditLogger::getInstance(), ServiceContainer::getLogger());
+        $questionnaireService = new QuestionnaireService(null, $availability);
         try {
             $formForeignId = $questionnaireService->saveQuestionnaireResource(
                 $questionnaireJson,
@@ -214,8 +215,7 @@ if ($isRegistering) {
         // registered and then immediately filtered back out of the encounter form menu.
         $registeredQuestionnaireId = is_numeric($formForeignId) ? (int)$formForeignId : 0;
         if ($registeredQuestionnaireId > 0) {
-            (new QuestionnaireAvailabilityService(SessionWrapperFactory::getInstance(), EventAuditLogger::getInstance(), ServiceContainer::getLogger()))
-                ->assignDefault($registeredQuestionnaireId, QuestionnaireSurface::Encounter);
+            $availability->assignDefault($registeredQuestionnaireId, QuestionnaireSurface::Encounter);
         }
     } else {
         $msg = "<br /><br /><div><h3 style='color: red;font-weight: normal;'>"

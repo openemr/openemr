@@ -34,8 +34,10 @@ class QuestionnaireService extends BaseService
 
     /**
      * @param ?QuestionnaireAvailabilityService $availability assigns a newly imported
-     *     questionnaire to the dashboard; built with the default collaborators, only when a
-     *     new questionnaire is saved, when not given
+     *     questionnaire to the dashboard. Entry points that save questionnaires pass it in.
+     *     When it isn't given (the FHIR write path, whose services are built without
+     *     injection, and callers that only read), it is built with the default collaborators,
+     *     only when a new questionnaire is saved.
      */
     public function __construct($base_table = null, private ?QuestionnaireAvailabilityService $availability = null)
     {

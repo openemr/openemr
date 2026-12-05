@@ -1128,6 +1128,27 @@ class QuestionnaireAvailabilityServiceTest extends TestCase
     }
 
     /**
+     * inTransaction() opens the outermost transaction itself. Inside one a caller already
+     * opened, its commit would only join that one and the audit events would be written
+     * before the real commit, so it refuses, and the change never runs.
+     */
+    public function testInTransactionRefusesToRunInsideAnOpenTransaction(): void
+    {
+        $id = $this->addQuestionnaire('availability nested transaction');
+
+        $this->expectException(\LogicException::class);
+        try {
+            // The outer transaction rolls back when the refusal propagates out of it.
+            QueryUtils::inTransaction(fn(): bool => $this->service->inTransaction(
+                fn(): bool => $this->service->setRecordObservations($id, false)
+            ));
+        } finally {
+            $recording = array_column($this->service->listManageableQuestionnaires(), 'recordObservations', 'id');
+            $this->assertTrue($recording[$id] ?? null, 'the change never ran');
+        }
+    }
+
+    /**
      * @return array<string, array{\Throwable, bool}> the failure, and whether it is rethrown
      *
      * @codeCoverageIgnore Data providers run before coverage instrumentation starts.

@@ -361,6 +361,11 @@ class QuestionnaireAvailabilityController
      * nothing, so the authority is the full set of boxes rendered, not the keys that came
      * back. Only unscoped questionnaire rules are touched: a tick cannot express a limit.
      *
+     * Each rendered box also posts whether it was ticked when the page loaded, and only a box
+     * the administrator changed is written. A box left as it loaded keeps whatever the
+     * database has now, so saving a page loaded before another administrator's save doesn't
+     * undo their change.
+     *
      * That only holds if every rendered box arrived. PHP drops fields past max_input_vars
      * with nothing but a log warning, and the grid posts two fields per box, so a large
      * repository can lose the tail of the form -- or the checkbox half of one box, which
@@ -376,6 +381,12 @@ class QuestionnaireAvailabilityController
 
             return new PostOutcome(errors: [
                 xl('The form was cut short before it reached the server, so nothing was saved. Ask your administrator to raise the PHP max_input_vars setting.'),
+            ]);
+        }
+
+        if (self::isOutOfDatePage($post->all('rendered')) || self::isOutOfDatePage($post->all('observations_rendered'))) {
+            return new PostOutcome(errors: [
+                xl('This page is out of date, so nothing was saved. Reload it and make your changes again.'),
             ]);
         }
 
@@ -415,7 +426,7 @@ class QuestionnaireAvailabilityController
         }
 
         $changes = 0;
-        foreach ($post->all('rendered') as $key) {
+        foreach ($post->all('rendered') as $key => $loaded) {
             if (!is_string($key) || !str_contains($key, '|')) {
                 continue;
             }
@@ -428,6 +439,10 @@ class QuestionnaireAvailabilityController
 
             $canonicalKey = $questionnaireId . '|' . $surface->value;
             $wanted = isset($checked[$canonicalKey]);
+            if ($wanted === ($loaded === '1')) {
+                // Left as it loaded: not this administrator's change.
+                continue;
+            }
             $existing = $unscopedByKey[$canonicalKey] ?? null;
 
             if ($existing === null) {
@@ -542,7 +557,19 @@ class QuestionnaireAvailabilityController
     }
 
     /**
-     * Saves the grid's Observations boxes that changed, for the rows the form drew.
+     * A page drawn before each box posted its loaded state sends a plain list instead. Its
+     * boxes can't be told apart from another administrator's later save, so it saves nothing.
+     *
+     * @param array<array-key, mixed> $rendered
+     */
+    private static function isOutOfDatePage(array $rendered): bool
+    {
+        return $rendered !== [] && array_is_list($rendered);
+    }
+
+    /**
+     * Saves the grid's Observations boxes the administrator changed, for the rows the form
+     * drew. A box left as it loaded is not written, as in saveGridChanges().
      *
      * @param InputBag<string> $post
      * @return int how many changed
@@ -558,17 +585,19 @@ class QuestionnaireAvailabilityController
         $current = array_column($this->service->listManageableQuestionnaires(), 'recordObservations', 'id');
 
         $changes = 0;
-        foreach ($post->all('observations_rendered') as $rawId) {
-            $questionnaireId = is_string($rawId) && preg_match('/^\d+$/', $rawId) === 1 ? (int) $rawId : 0;
+        foreach ($post->all('observations_rendered') as $rawId => $loaded) {
+            $questionnaireId = is_int($rawId) || preg_match('/^\d+$/', $rawId) === 1 ? (int) $rawId : 0;
             if (!isset($current[$questionnaireId])) {
                 continue;
             }
             $record = isset($wanted[$questionnaireId]);
+            if ($record === ($loaded === '1')) {
+                // Left as it loaded: not this administrator's change.
+                continue;
+            }
             if ($current[$questionnaireId] !== $record && $this->service->setRecordObservations($questionnaireId, $record)) {
                 $changes++;
             }
-            // An id posted twice is handled once.
-            $current[$questionnaireId] = $record;
         }
 
         return $changes;
