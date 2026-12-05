@@ -73,6 +73,10 @@ class PatientMenuRole extends MenuRole
         if (!$menu_parsed) {
             die("\nJSON ERROR: " . json_last_error());
         }
+        // Sites whose custom menu predates the Demographics and Notes pages still get them.
+        if (is_array($menu_parsed)) {
+            $menu_parsed = PatientSummaryMenuItems::ensure($menu_parsed);
+        }
 
         $menu_parsed = $this->setPatientMenuUrl($menu_parsed);
 

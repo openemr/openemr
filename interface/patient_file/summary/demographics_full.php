@@ -465,7 +465,7 @@ $constraints = LBF_Validation::generate_validate_constraints("DEM");
                             <button type="submit" class="btn btn-primary btn-save" id="submit_btn" disabled="disabled" value="<?php echo xla('Save'); ?>">
                                 <?php echo xlt('Save'); ?>
                             </button>
-                            <a class="btn btn-secondary btn-cancel" href="demographics.php" onclick="top.restoreSession()">
+                            <a class="btn btn-secondary btn-cancel" href="demographics.php?page=demographics" onclick="top.restoreSession()">
                                 <?php echo xlt('Cancel'); ?>
                             </a>
                         </div>
@@ -496,7 +496,7 @@ $constraints = LBF_Validation::generate_validate_constraints("DEM");
                             <button type="submit" class="btn btn-primary btn-save" id="submit_btn" disabled="disabled" value="<?php echo xla('Save'); ?>">
                                 <?php echo xlt('Save'); ?>
                             </button>
-                            <a class="btn btn-secondary btn-cancel" href="demographics.php" onclick="top.restoreSession()">
+                            <a class="btn btn-secondary btn-cancel" href="demographics.php?page=demographics" onclick="top.restoreSession()">
                                 <?php echo xlt('Cancel'); ?>
                             </a>
                         </div>

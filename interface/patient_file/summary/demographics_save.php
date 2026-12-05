@@ -23,6 +23,8 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Controllers\Interface\PatientFile\Summary\PatientSummaryEntryPoint;
+use OpenEMR\Controllers\Interface\PatientFile\Summary\PatientSummaryPage;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Patient\PatientUpdatedEventAux;
 use OpenEMR\Services\ContactAddressService;
@@ -448,4 +450,5 @@ try {
     ]);
 }
 
-include_once("demographics.php");
+// Back to the patient's Demographics page.
+(new PatientSummaryEntryPoint())->render(PatientSummaryPage::Demographics)->send();

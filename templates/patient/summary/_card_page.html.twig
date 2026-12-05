@@ -1,0 +1,57 @@
+{#
+  Layout of the patient's Demographics and Notes pages: the patient menu, then a wide main
+  column and a narrow side column of cards. Rendered by the controllers in
+  OpenEMR\Controllers\Interface\PatientFile\Summary.
+
+  Autoescape is off in OpenEMR, so every value goes through |text, |attr or a translation
+  filter; chrome holds HTML the legacy page helpers already rendered.
+
+  pageConfig holds the options PatientCardPage.init takes (library/js/patientCardPage.js).
+  Block: head, for extra head content.
+
+  @package   OpenEMR
+  @link      https://www.open-emr.org
+  @author    David Eschelbacher <psoas@tampabay.rr.com>
+  @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+  @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+#}
+<!DOCTYPE html>
+<html>
+<head>
+    {{ setupHeader(['common', 'utility']) }}
+    {% block head %}{% endblock %}
+    {% include 'patient/summary/_card_page_styles.html.twig' %}
+    <title>{{ pageTitle|text }}</title>
+</head>
+<body class="mt-1 patient-demographic bg-light">
+    <div id="container_div" class="{{ chrome.containerClass|attr }} mb-2">
+        {{ chrome.patientMenu }}
+        <div class="main mb-1">
+            <div class="row">
+                <div class="col-md-8 px-2">
+                    {# What PageRenderEvent listeners echo, above and below the page's cards. #}
+                    {{ chrome.beforeCards }}
+                    {% for card in mainCards %}
+                        {% include card.template with card.vars only %}
+                    {% endfor %}
+                    {{ chrome.afterCards }}
+                </div>
+                <div class="col-md-4 px-2">
+                    {% for card in sideCards %}
+                        {% include card.template with card.vars only %}
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {{ chrome.belowContainer }}
+    <script src="{{ webroot|attr }}/library/js/patientCardPage.js?v={{ assetVersion|attr_url }}"></script>
+    <script>
+        PatientCardPage.init({{ pageConfig|js_escape }});
+        {% if chrome.patientSwitch %}
+        {# This request switched patients (set_pid), so show the new one in the app's patient bar. #}
+        PatientCardPage.showSwitchedPatient({{ chrome.patientSwitch|js_escape }});
+        {% endif %}
+    </script>
+</body>
+</html>

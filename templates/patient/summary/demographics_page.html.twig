@@ -1,0 +1,42 @@
+{#
+  The patient's Demographics page. Rendered by
+  OpenEMR\Controllers\Interface\PatientFile\Summary\DemographicsPageController.
+
+  optionsScript is library/options.js.php's output, which the Demographics layout needs.
+  demFontSize and rightJustifyLabels carry the layout's font size and label alignment
+  settings, as the Dashboard applied them before this card moved here.
+
+  @package   OpenEMR
+  @link      https://www.open-emr.org
+  @author    David Eschelbacher <psoas@tampabay.rr.com>
+  @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+  @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+#}
+{% extends 'patient/summary/_card_page.html.twig' %}
+
+{% block head %}
+    {{ optionsScript }}
+    {% if rightJustifyLabels or demFontSize is not null %}
+    <style>
+        {% if rightJustifyLabels %}
+        div.tab td.label_custom, div.label_custom {
+            text-align: right !important;
+        }
+
+        div.tab td.data, div.data {
+            padding-left: 0.5em;
+            padding-right: 2em;
+        }
+        {% endif %}
+        {% if demFontSize is not null %}
+        /* Override font sizes in the theme. */
+        #DEM .groupname,
+        #DEM .label,
+        #DEM .data,
+        #DEM .data td {
+            font-size: {{ demFontSize|attr }}rem;
+        }
+        {% endif %}
+    </style>
+    {% endif %}
+{% endblock %}

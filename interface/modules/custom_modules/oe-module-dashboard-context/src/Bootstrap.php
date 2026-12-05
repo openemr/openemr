@@ -14,6 +14,7 @@ namespace OpenEMR\Modules\DashboardContext;
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Events\Patient\Summary\PageRenderEvent;
 use OpenEMR\Events\PatientDemographics\RenderEvent;
 use OpenEMR\Events\PatientDemographics\RenderEvent as pRenderEvent;
 use OpenEMR\Events\UserInterface\PageHeadingRenderEvent;
@@ -124,8 +125,9 @@ class Bootstrap
         $pageId = $event->getPageId();
         $this->logger->debug("DashboardContext: PageHeadingRenderEvent fired", ['page_id' => $pageId]);
 
-        // Only render on demographics/patient dashboard page
-        if (!in_array($pageId, ['core.mrd'])) {
+        // Only render on the patient's Dashboard and on the Demographics and Notes pages, which
+        // hold cards that moved off the Dashboard.
+        if (!in_array($pageId, ['core.mrd', PageRenderEvent::PAGE_DEMOGRAPHICS, PageRenderEvent::PAGE_NOTES], true)) {
             $this->logger->debug("DashboardContext: Skipping - page_id not matched", ['page_id' => $pageId]);
             return $event;
         }

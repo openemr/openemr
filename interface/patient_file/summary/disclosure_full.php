@@ -102,7 +102,7 @@ $active = $_GET['active'] ?? '';
             <?php if ($authWrite || $authAddonly) { ?>
                 <a href="record_disclosure.php" class="btn btn-primary iframe" onclick="top.restoreSession()"><?php echo xlt('Record'); ?></a>
             <?php } ?>
-            <a href="demographics.php" class="btn btn-primary" onclick="top.restoreSession()"> <?php echo xlt('View Patient') ?></a>
+            <a href="demographics.php?page=notes" class="btn btn-primary" onclick="top.restoreSession()"> <?php echo xlt('View Patient') ?></a>
         </div>
         <div class="col-12 jumbotron mt-3 p-4">
             <?php

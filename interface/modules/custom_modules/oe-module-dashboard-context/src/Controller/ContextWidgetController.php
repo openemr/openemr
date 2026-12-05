@@ -184,8 +184,8 @@ class ContextWidgetController
 
                 init: function() {
                     this.bindEvents();
-                    // Load and watch for late-loading widgets (loaded after page ready)
-                    this.observeWidgetAdditions();
+                    this.applyWidgetVisibility(); // The cards already on the page,
+                    this.observeWidgetAdditions(); // then widgets that load after page ready.
                 },
 
                 observeWidgetAdditions: function() {
