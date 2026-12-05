@@ -177,7 +177,7 @@ describe('closeVisitHistoryTabFor', () => {
         expect(tabs.map((tab) => tab.name())).toEqual(['enc']);
     });
 
-    test('leaves it when the encounter tab kept its encounter (the navigation was cancelled)', () => {
+    test('leaves it when the encounter tab kept its encounter (the navigation was canceled)', () => {
         tabs = [fakeTab('enc', ENCOUNTER), fakeTab(visitHistoryTab, LIST)];
         closeVisitHistoryTabFor('enc');
         expect(tabs.map((tab) => tab.name())).toEqual(['enc', visitHistoryTab]);

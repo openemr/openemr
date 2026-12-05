@@ -357,10 +357,10 @@ function encounterTabFromList(listTab)
 
 /**
  * A page that puts the visit history list in the encounter tab (a new visit
- * cancelled, an encounter deleted, a billing screen's link) leaves one list:
+ * canceled, an encounter deleted, a billing screen's link) leaves one list:
  * the list's own tab is closed. Called once the tab has loaded, and it goes
  * by what the two tabs show then: nothing is closed when the encounter tab's
- * navigation was cancelled (the encounter there has unsaved changes), or when
+ * navigation was canceled (the encounter there has unsaved changes), or when
  * the list's own tab has moved on to another page, a document for one.
  */
 function closeVisitHistoryTabFor(name)

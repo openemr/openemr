@@ -64,7 +64,7 @@ observable (`tabs_view_model.js`). Two behaviors worth knowing:
   button open the list in a tab of its own (`ens`, `visitHistoryTabName()`), and a row
   clicked there opens its encounter in `enc` (`encounterTabFromList()`). The list still
   takes `enc` when no encounter is open there, and when a page puts it there in place of an
-  encounter (another patient selected, a new visit cancelled, an encounter deleted).
+  encounter (another patient selected, a new visit canceled, an encounter deleted).
 
 ## Cookie / session management — the `read_and_close` mechanism
 
