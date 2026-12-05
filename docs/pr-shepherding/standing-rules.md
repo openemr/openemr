@@ -478,8 +478,10 @@ that fails a custom PHPStan rule costs the author a round.
 
 A public constructor or method signature change that existing callers can hit (a new
 required parameter, a reordered or removed one) is a breaking change. A new optional
-trailing parameter is not. Say so the first time you see it, and ask for the **Breaking
-changes** section (`AGENTS.md` → "Breaking Changes").
+trailing parameter is not, unless existing classes override or implement the method:
+PHP rejects an override whose signature lacks the new parameter. Say so the first time
+you see it, and ask for the **Breaking changes** section (`AGENTS.md` → "Breaking
+Changes").
 
 ### 11.6 Out-of-scope asks are follow-ups
 
@@ -488,8 +490,10 @@ author splits it into its own PR:
 
 - **Feature branch in this repository:** target the feature branch.
 - **Feature branch on a fork:** a PR can't target a fork's branch. Open the split PR as a
-  draft against master, review only its own commits, and mark it ready once the feature
-  merges.
+  draft against master and review only its own commits. Once the feature merges, have
+  the author rebase it on master, check that its diff no longer contains the feature (a
+  squash merge leaves the feature's original commits on the split branch), and then mark
+  it ready.
 - Either way, don't review it as a normal PR against master while it still contains the
   feature. The feature gets reviewed twice, and fixes go back and forth between the two.
 

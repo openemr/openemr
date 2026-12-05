@@ -441,9 +441,10 @@ messages), [PSR-15](https://www.php-fig.org/psr/psr-15/) (middleware),
   - Don't use `AFTER` in upgrade SQL. Column order is cosmetic, and the
     statement fails if the named column is ever missing.
   - Right before merge, rebase on master and check `v_database` in
-    `version.php`. If master already has your number, bump again. Two PRs that
-    merge with the same number both go in cleanly, but sites already on that
-    number never run the second one's schema change.
+    `version.php`. If master already has your number, bump again. If another
+    open PR also bumps it, agree with its author which one merges first. Two PRs
+    that merge with the same number both go in cleanly, but sites already on
+    that number never run the second one's schema change.
 - **Audit events for writes in a transaction:** `EventAuditLogger` writes on its
   own connection, so rolling back a transaction doesn't remove an audit row
   written inside it. An event that says a write happened ("turned off X") should
@@ -721,17 +722,21 @@ Follow [Conventional Commits](https://www.conventionalcommits.org/):
 
 A change to a public constructor or method signature that existing callers can
 hit (a new required parameter, a reordered or removed one) is a breaking change,
-even if every in-tree caller is updated. Modules and site code may call it.
+even if every in-tree caller is updated. Modules and site code may call it. So is
+any new parameter, even an optional one, on a method that existing classes
+override or implement.
 
 - Add `!` after the type or scope: `feat(questionnaire)!: ...`.
 - Open the PR description with a **Breaking changes** section: the old and new
   signatures, who is affected, and the fix for their code.
 - The release notes don't pick the section up. `ChangelogGenerator` drops the
-  `!` and lists the PR under **Added**, and every release-prep or
-  release-amendment run regenerates the version's `CHANGELOG.md` section and the
-  GitHub Release body. Until the generator handles breaking changes, ask the
-  release manager in the PR to carry the section into the release notes, and
-  to add it back after any amendment run.
+  `!` and files the PR under its type's usual heading (**Added** for `feat`,
+  **Fixed** for `fix`, **Changed** for the rest). Every release-prep run
+  regenerates the version's `CHANGELOG.md` section, and every release-amendment
+  run regenerates it and the GitHub Release body. Until the generator handles
+  breaking changes, ask the release manager in the PR to carry the section into
+  the release notes, restore it after each of those runs, and check that the
+  published Release body still has it.
 
 ### AI Assistance Trailer
 
