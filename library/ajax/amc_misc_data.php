@@ -35,10 +35,10 @@ $request = CurrentRequest::get()->request;
 $amcId = $request->getString('amc_id');
 $complete = $request->getString('complete');
 $mode = $request->getString('mode');
-$patientId = $request->getString('patient_id');
+$patientId = $request->getInt('patient_id');
 
 //  If all items are valid(ie. not empty) (note object_category and object_id and date_created can be empty), then proceed.
-if ($amcId !== '' && $complete !== '' && $mode !== '' && $patientId !== '') {
+if ($amcId !== '' && $complete !== '' && $mode !== '' && $patientId > 0) {
     processAmcCall(
         $amcId,
         $complete,
