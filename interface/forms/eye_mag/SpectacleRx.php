@@ -831,19 +831,22 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
         #SpectacleRx tr.rx-screen-only td, #CTLRx tr.rx-screen-only td { padding-top: 6px; padding-bottom: 6px; }
         @media print {
             html, body { background: #fff !important; color: #000 !important; font-size: 11px !important; }
-            .rx-form-wrap, .rx-form-wrap > table { text-align: center !important; width: auto !important; margin: 14px auto 0 !important; }
+            .rx-form-wrap, .rx-form-wrap > table { text-align: center !important; width: 100% !important; margin: 14px auto 0 !important; }
             .rx-print-only { display: table-row !important; }
             .rx-print-only td { text-align: center !important; }
             #SpectacleRx { table-layout: auto !important; }
             #SpectacleRx tr.rx-colhead td { width: auto !important; }
             .rx-screen-only { display: none !important; }
+            #SpectacleRx td.rx-print-hide-col, #CTLRx td.rx-print-hide-col, #SpectacleRx td.rx-pd-cell { display: none !important; }
+            #rxPrintPdVal { border: 1px solid #999999 !important; border-radius: 6px !important; padding: 2px 12px !important; background-color: #ffffff !important; }
             .no-print, .btn-print, .btn { display: none !important; }
             .borderShadow, .bordershadow, .rx-prescription-panel {
                 box-shadow: 0 1px 3px rgba(0, 0, 0, 0.10) !important;
                 border: 1px solid #555 !important;
                 background: #fff !important;
-                width: 96% !important;
-                max-width: 7.8in !important;
+                width: 6.2in !important;
+                max-width: 96% !important;
+                padding: 18px 22px !important;
                 margin: 0 auto !important;
                 display: table !important;
             }
@@ -863,8 +866,8 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
             .btn, .btn-print { border: 1px solid #000 !important; background: #fff !important; color: #000 !important; }
             a { color: #000 !important; text-decoration: none !important; }
             table { padding: 2px !important; }
-            .refraction td { font-size: 10px !important; padding: 1px 2px !important; }
-            #SpectacleRx tr:first-child td, #CTLRx tr:first-child td { font-size: 13pt !important; font-weight: bold; padding-top: 10pt !important; }
+            .refraction td { font-size: 13px !important; padding: 5px 6px !important; }
+            #SpectacleRx tr:first-child td, #CTLRx tr:first-child td { font-size: 15pt !important; font-weight: bold; padding-top: 10pt !important; }
             #Spectacle { page-break-inside: avoid; }
             br { line-height: 0.8; }
         }
@@ -1487,19 +1490,22 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
         @page { margin: 0.35in; }
         @media print {
             html, body { background: #fff !important; color: #000 !important; font-size: 11px !important; }
-            .rx-form-wrap, .rx-form-wrap > table { text-align: center !important; width: auto !important; margin: 14px auto 0 !important; }
+            .rx-form-wrap, .rx-form-wrap > table { text-align: center !important; width: 100% !important; margin: 14px auto 0 !important; }
             .rx-print-only { display: table-row !important; }
             .rx-print-only td { text-align: center !important; }
             #SpectacleRx { table-layout: auto !important; }
             #SpectacleRx tr.rx-colhead td { width: auto !important; }
             .rx-screen-only { display: none !important; }
+            #SpectacleRx td.rx-print-hide-col, #CTLRx td.rx-print-hide-col, #SpectacleRx td.rx-pd-cell { display: none !important; }
+            #rxPrintPdVal { border: 1px solid #999999 !important; border-radius: 6px !important; padding: 2px 12px !important; background-color: #ffffff !important; }
             .no-print, .btn-print, .btn { display: none !important; }
             .borderShadow, .bordershadow, .rx-prescription-panel {
                 box-shadow: 0 1px 3px rgba(0, 0, 0, 0.10) !important;
                 border: 1px solid #555 !important;
                 background: #fff !important;
-                width: 96% !important;
-                max-width: 7.8in !important;
+                width: 6.2in !important;
+                max-width: 96% !important;
+                padding: 18px 22px !important;
                 margin: 0 auto !important;
                 display: table !important;
             }
@@ -1517,8 +1523,8 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
             .dispense-treatment-list { display: grid !important; text-align: left !important; }
             select { background: #fff !important; color: #000 !important; font-size: 11px !important; }
             table { padding: 2px !important; }
-            .refraction td { font-size: 10px !important; padding: 1px 2px !important; }
-            #SpectacleRx tr:first-child td, #CTLRx tr:first-child td { font-size: 13pt !important; font-weight: bold; padding-top: 10pt !important; }
+            .refraction td { font-size: 13px !important; padding: 5px 6px !important; }
+            #SpectacleRx tr:first-child td, #CTLRx tr:first-child td { font-size: 15pt !important; font-weight: bold; padding-top: 10pt !important; }
             #Spectacle { page-break-inside: avoid; }
             br { line-height: 0.8; }
         }
@@ -1731,6 +1737,8 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
                     if (title) { treatTitles.push(title); }
                 });
                 syncRow('rxPrintTreatmentsRow', 'rxPrintTreatmentsVal', treatTitles.join(', '));
+                var pdInput = document.getElementById('BPDD');
+                if (pdInput) { syncRow('rxPrintPdRow', 'rxPrintPdVal', pdInput.value); }
             };
             $('#Spectacle').on('change', 'select[name="LENS_MATERIAL"], input[name^="LENS_TREATMENTS_"]', updateRxPrintRows);
             updateRxPrintRows();
@@ -1886,8 +1894,8 @@ if ($refType?->isContactLens()) {
                                     <td><?php echo xlt('Sph{{Sphere}}'); ?></td>
                                     <td><?php echo xlt('Cyl{{Cylinder}}'); ?></td>
                                     <td><?php echo xlt('Axis{{Axis of a glasses prescription}}'); ?></td>
-                                    <td><?php echo xlt('Acuity'); ?></td>
-                                    <td><?php echo xlt('Prism'); ?></td>
+                                    <td class="rx-print-hide-col"><?php echo xlt('Acuity'); ?></td>
+                                    <td class="rx-print-hide-col"><?php echo xlt('Prism'); ?></td>
                                     <td rowspan="5" class="text-right align-middle font-weight-bold rx-type-cell" colspan="1" >
                                         <span class="rx-type-title"><?php echo xlt('Rx Type'); ?></span>
                                         <br/><br/>
@@ -1935,8 +1943,8 @@ if ($refType?->isContactLens()) {
                                     <td><input type="text" id="ODSPH" name="ODSPH" value="<?php echo attr($ODSPH); ?>"></td>
                                     <td><input type="text" id="ODCYL" name="ODCYL" value="<?php echo attr($ODCYL); ?>"></td>
                                     <td><input type="text" id="ODAXIS" name="ODAXIS" value="<?php echo attr($ODAXIS); ?>"></td>
-                                    <td><input type="text" id="ODVA" name="ODVA" value="<?php echo attr($ODVA); ?>"></td>
-                                    <td>
+                                    <td class="rx-print-hide-col"><input type="text" id="ODVA" name="ODVA" value="<?php echo attr($ODVA); ?>"></td>
+                                    <td class="rx-print-hide-col">
                                         <input type="text" class="prism dispense-prism-input" id="ODPRISM" name="ODPRISM"
                                                value="<?php echo attr($odPrismTxt); ?>">
                                         <input type="hidden" id="ODHPD" name="ODHPD" value="<?php echo attr($ODHPD); ?>">
@@ -1950,8 +1958,8 @@ if ($refType?->isContactLens()) {
                                     <td><input type="text" id="OSSPH" name="OSSPH" value="<?php echo attr($OSSPH); ?>"></td>
                                     <td><input type="text" id="OSCYL" name="OSCYL" value="<?php echo attr($OSCYL); ?>"></td>
                                     <td><input type="text" id="OSAXIS" name="OSAXIS" value="<?php echo attr($OSAXIS); ?>"></td>
-                                    <td><input type="text" id="OSVA" name="OSVA" value="<?php echo attr($OSVA); ?>"></td>
-                                    <td>
+                                    <td class="rx-print-hide-col"><input type="text" id="OSVA" name="OSVA" value="<?php echo attr($OSVA); ?>"></td>
+                                    <td class="rx-print-hide-col">
                                         <input type="text" class="prism dispense-prism-input" id="OSPRISM" name="OSPRISM"
                                                value="<?php echo attr($osPrismTxt); ?>">
                                         <input type="hidden" id="OSHPD" name="OSHPD" value="<?php echo attr($OSHPD); ?>">
@@ -1967,8 +1975,8 @@ if ($refType?->isContactLens()) {
                                     <td><input type="text" id="ODADD2" name="ODADD2"
                                                               value="<?php echo attr($ODADD2); ?>"></td>
                                     <td></td>
-                                    <td></td>
-                                    <td style="text-align:center;">
+                                    <td class="rx-print-hide-col"></td>
+                                    <td class="rx-pd-cell" style="text-align:center;">
                                         <span class="font-weight-bold"><?php echo xlt('PD'); ?></span><br/>
                                         <input type="text" class="dispense-pd-input" id="BPDD" name="BPDD" required
                                                value="<?php echo attr($BPDD); ?>" onchange="submit_form();">
@@ -1982,9 +1990,20 @@ if ($refType?->isContactLens()) {
                                     <td><input type="text" id="OSMIDADD" name="OSMIDADD" value="<?php echo attr(EyeFormData::text($OSMIDADD)); ?>"></td>
                                     <td><input type="text" id="OSADD2" name="OSADD2" value="<?php echo attr($OSADD2); ?>"></td>
                                     <td></td>
-                                    <td></td>
-                                    <td></td>
+                                    <td class="rx-print-hide-col"></td>
+                                    <td class="rx-print-hide-col"></td>
                                 </tr>
+                                <?php if ($isPdfRequest) { ?>
+                                <tr>
+                                    <td colspan="2" class="text-right font-weight-bold">Binocular PD:</td>
+                                    <td colspan="2"><span class="rx-pdf-field"><?php echo text($BPDD); ?></span></td>
+                                </tr>
+                                <?php } else { ?>
+                                <tr class="rx-print-only" id="rxPrintPdRow">
+                                    <td colspan="2" class="text-right font-weight-bold">Binocular PD:</td>
+                                    <td colspan="5" style="text-align:left;"><span id="rxPrintPdVal"><?php echo text($BPDD); ?></span></td>
+                                </tr>
+                                <?php } ?>
                                 <?php if ($orAxisChangeOD || $orAxisChangeOS) { ?>
                                 <tr class="no-print">
                                     <td colspan="7" style="color:red;font-weight:bold;">
@@ -2507,8 +2526,13 @@ if ($refType?->isContactLens()) {
                 if (!$el instanceof \DOMElement || $el->parentNode === null) {
                     continue;
                 }
-                if ($hasClass($el, ['no-print', 'btn-print']) || $el->getAttribute('id') === 'printbutton') {
+                if ($hasClass($el, ['no-print', 'btn-print', 'rx-print-hide-col', 'rx-pd-cell']) || $el->getAttribute('id') === 'printbutton') {
                     $el->parentNode->removeChild($el);
+                    continue;
+                }
+                if ($hasClass($el, ['rx-pdf-field'])) {
+                    $fieldText = trim($el->textContent);
+                    $el->parentNode->replaceChild($makeFieldBox($fieldText !== '' ? $fieldText : str_repeat("\u{00A0}", 6)), $el);
                     continue;
                 }
                 switch (strtolower($el->tagName)) {
@@ -2565,9 +2589,9 @@ if ($refType?->isContactLens()) {
                 $head->appendChild($meta);
                 $style = $doc->createElement('style');
                 $style->appendChild($doc->createTextNode(
-                    'body{font-family:sans-serif;font-size:11pt;color:#000000;}'
+                    'body{font-family:sans-serif;font-size:12pt;color:#000000;}'
                     . 'table{border-collapse:collapse;}'
-                    . '#SpectacleRx td,#CTLRx td{padding:5pt 7pt;vertical-align:middle;font-size:11pt;}'
+                    . '#SpectacleRx td,#CTLRx td{padding:7pt 8pt;vertical-align:middle;font-size:12.5pt;}'
                     . '.text-right{text-align:right;}'
                     . '.text-center,.center{text-align:center;}'
                     . '.font-weight-bold,.bold{font-weight:bold;}'
@@ -2577,7 +2601,7 @@ if ($refType?->isContactLens()) {
                     . '#SpectacleRx hr,#CTLRx hr{display:none;}'
                     . '#SpectacleRx tr.center td{text-align:center;}'
                     . '.rx-field-box{border:1px solid #999999;background-color:#ffffff;}'
-                    . '.rx-title-row td{font-size:13pt;font-weight:bold;padding-top:9pt;}'
+                    . '.rx-title-row td{font-size:15pt;font-weight:bold;padding-top:9pt;}'
                 ));
                 $head->appendChild($style);
             }
@@ -2598,6 +2622,7 @@ if ($refType?->isContactLens()) {
                     // Explicit first-row column widths: mPDF otherwise distributes
                     // the full panel width across the (mostly empty) label columns.
                     $widths = match ($panel->getElementsByTagName('tr')->item(0)?->getElementsByTagName('td')->length ?? 0) {
+                        5 => ['40pt', '110pt', '110pt', '110pt', '150pt'],
                         7 => ['40pt', '85pt', '85pt', '85pt', '80pt', '75pt', '70pt'],
                         default => ['40pt', '60pt', '95pt', '95pt', '95pt', '135pt'],
                     };
