@@ -451,6 +451,22 @@ messages), [PSR-15](https://www.php-fig.org/psr/psr-15/) (middleware),
   `php bin/console --skip-globals openemr:sql-file-lint <files>`. Fix findings
   by hand: `sqruff fix` would rewrite every line of the file.
 - **Schema changes:** Use the sql_upgrade.php system. DO NOT use Doctrine Migrations yet, it is experimental and not fully adopted.
+  - Don't use `AFTER` in upgrade SQL. Column order is cosmetic, and the
+    statement fails if the named column is ever missing.
+  - Right before merge, rebase on master and check `v_database` in
+    `version.php`. If master already has your number, bump again. If another
+    open PR also bumps it, agree with its author which one merges first. Two PRs
+    that merge with the same number both go in cleanly, but sites already on
+    that number never run the second one's schema change.
+- **Audit events for writes in a transaction:** `EventAuditLogger` writes on its
+  own connection, so rolling back a transaction doesn't remove an audit row
+  written inside it. An event that says a write happened ("turned off X") should
+  be queued and written after the outermost commit, so a rollback logs nothing.
+  Once the write is committed, a failed audit write must not report the save as
+  failed, must not stop the events after it, and must be logged with the event
+  in full so the record isn't lost. This is only for events that claim a
+  committed write. Access and query events (`QueryAuditor`, patient-record reads)
+  are written as they happen and never wait for a commit.
 - **Global settings:** Use `OEGlobalsBag` (extends Symfony `ParameterBag`) instead
   of `$GLOBALS`. Prefer typed getters over `get()` + cast:
   - `getString($key)` instead of `(string) get($key)`
@@ -541,8 +557,19 @@ $this->logger->error('Failed to send message', [
 ]);
 ```
 
-**Catch `\Throwable`, not `\Exception`.** `\Exception` misses `\TypeError`,
-`\ParseError`, and other `\Error` subclasses.
+**A catch that could catch an `\Error` or `\ErrorException` must end with a
+`throw`.** This covers `\Throwable`, `\Error` and its subclasses (`\TypeError`,
+...), `\ErrorException`, and `\Exception` (a parent of `\ErrorException`). An
+`\Error` is a defect, not a failure to recover from. Catch `\Throwable` to log or
+wrap and then rethrow. To recover without rethrowing, name the exception types
+you mean, such as `Doctrine\DBAL\Exception` or `\RuntimeException`. A
+`\LogicException` is a coding error too, so don't swallow it either.
+`ForbiddenCatchTypeRule` enforces the `throw`; the `\LogicException` part is
+checked in review.
+
+**Tell the user when clinical data is skipped.** If a write drops data it can't
+store (a code system with no code type, an unmapped unit), log it and also say so
+where the user who saved it will see it. A log line alone looks like a bug.
 
 **Let exceptions propagate.** Only catch when the caller can meaningfully
 recover. Do not catch-log-continue — it hides failures from callers.
@@ -703,6 +730,26 @@ Follow [Conventional Commits](https://www.conventionalcommits.org/):
 - `feat(api): add PATCH support for patient resource`
 - `fix(calendar): correct date parsing for recurring events`
 - `chore(deps): bump monolog/monolog to 3.10.0`
+
+### Breaking Changes
+
+A change to a public constructor or method signature that existing callers can
+hit (a new required parameter, a reordered or removed one) is a breaking change,
+even if every in-tree caller is updated. Modules and site code may call it. So is
+any new parameter, even an optional one, on a method that existing classes
+override or implement.
+
+- Add `!` after the type or scope: `feat(questionnaire)!: ...`.
+- Open the PR description with a **Breaking changes** section: the old and new
+  signatures, who is affected, and the fix for their code.
+- The release notes don't pick the section up. `ChangelogGenerator` drops the
+  `!` and files the PR under its type's usual heading (**Added** for `feat`,
+  **Fixed** for `fix`, **Changed** for the rest). Every release-prep run
+  regenerates the version's `CHANGELOG.md` section, and every release-amendment
+  run regenerates it and the GitHub Release body. Until the generator handles
+  breaking changes, ask the release manager in the PR to carry the section into
+  the release notes, restore it after each of those runs, and check that the
+  published Release body still has it.
 
 ### AI Assistance Trailer
 
