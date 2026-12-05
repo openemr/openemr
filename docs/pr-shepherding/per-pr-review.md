@@ -24,8 +24,17 @@ a private review brief that walks the evidence and ends in a defensible verdict.
 Before reading code, pull the PR head as a local branch so diffs are cheap:
 
 ```bash
-git fetch upstream pull/<N>/head:pr-<N>
+git fetch upstream +pull/<N>/head:pr-<N>
 ```
+
+The `+` lets a later re-fetch (for a delta review after the author rebases or
+force-pushes) update the existing `pr-<N>` branch instead of failing as
+non-fast-forward.
+
+If the fetch fails, stop: don't review from whatever `pr-<N>` already holds. The usual
+cause is a `pr-<N>` worktree left from an earlier §6.7 run, since git won't fetch into
+a branch that a worktree has checked out. Remove it first
+(`yes | openemr-cmd worktree remove pr-<N>`), then fetch again.
 
 (`origin` on the primary repo's remotes is the maintainer's fork, not upstream. Use the
 remote that points at `openemr/openemr`.)
@@ -232,8 +241,9 @@ git diff $base..pr-<N> --stat -- .phpstan/baseline/
 
 ### 6.4 "Tests fail on master / pass on this PR"
 
-Check at least one test method's assertions line up with the fix, or run it locally if
-the DB-backed suite is set up.
+Check at least one test method's assertions line up with the fix. When the maintainer's
+setup supports it, run the tests and a mutation check locally — see
+[§6.7](#67-local-verification-optional).
 
 ### 6.5 "US Core validator confirms X"
 
@@ -301,6 +311,84 @@ credentials (`$HOME/.config/gh/`, `$HOME/.ssh/`, env vars, maintainer-level push
 access). CI runs in a credential-free sandbox for exactly this reason; the rebase
 delegates the baseline-regen there.
 
+### 6.7 Local verification (optional)
+
+Reading the diff and CI answers most questions. Running the PR answers the ones they
+can't: does the new test actually fail without the fix, does a script really exit
+non-zero, does the behavior a reviewer or author describes actually happen. This step
+applies only when the maintainer has `openemr-cmd worktree` working (see `AGENTS.md` →
+"Working in a git worktree"); without it, rely on code reading plus CI and say so in
+the brief.
+
+**VITAL: never build a stack without the maintainer's explicit agreement.** A stack
+runs the PR's code on the maintainer's own machine, not in CI's credential-free
+sandbox, and the PR controls more of that run than its diff suggests:
+
+- The stack is built from the PR's own `docker/development-easy/docker-compose.yml`,
+  so a PR that edits it decides what host paths the containers mount.
+- `openemr-cmd worktree` bind-mounts the primary repo's `.git` directory read-write
+  into the container (in-container git needs it). Code running there can change
+  `.git/hooks/` or `.git/config`, and the host's next git command would act on that.
+- Each stack is also a full set of containers using real CPU, memory and disk.
+
+So ask every time, and say what will run ("OK to build a stack for #A to run its
+services tests and two mutations?"). One ask can cover a batch, or the maintainer can
+give standing approval; an OK for one batch doesn't carry over to the next. Without an
+OK, review from code reading plus CI and record "not run locally" in the brief.
+
+**When to ask for a stack.** Ask when there is something to run:
+
+- The PR adds or changes tests — run them yourself rather than relying on CI alone.
+- A mutation check would show whether a test guards the fix (temporarily undo the fix
+  or drop a filter, confirm the intended test fails, revert).
+- A claim needs checking against real behavior — an author's worry in the PR body, or
+  a reviewer's "this is still broken" scenario that they haven't run.
+- The PR changes a script or CLI flow with observable results (exit codes, files moved,
+  rows written).
+
+Skip it when nothing would be learned by running: docs-only or baseline-only changes,
+a small change that reads clearly with no tests to run, or a PR already held on CI,
+conflicts, or an open maintainer ask before the deep review.
+
+**Before building.** Even with an OK, don't build when the diff touches anything that
+shapes the environment rather than the app: `docker/`, `composer.json` or
+`package.json` scripts, PHPUnit or jest config and bootstrap files, or the `openemr-cmd`
+hooks. Review those PRs from code reading plus CI and say so in the brief. Otherwise,
+read every test and script that will run before running it; the deep review has
+usually covered this already.
+
+**How.** Start from the `pr-<N>` branch fetched in §1 (if that fetch failed, stop
+there). Record the primary repo's hooks and config, bring the stack up, and wait for it
+to finish installing before running tests; `--start` returns while OpenEMR is still
+setting up. The HTTPS port is 9300 plus the offset `worktree add` prints.
+
+```bash
+primary_git=$(git rev-parse --path-format=absolute --git-common-dir)
+find "$primary_git/hooks" "$primary_git/config" -type f -exec sha256sum {} + | sort > /tmp/pr-<N>-git-before.txt
+openemr-cmd worktree add pr-<N> --start --env easy &&   # no -b: the branch exists
+  timeout 900 sh -c 'until curl -sfk https://localhost:<9300+offset>/meta/health/readyz >/dev/null; do sleep 15; done' &&
+  openemr-cmd worktree exec pr-<N> at                     # or ut / st / jut, filtered to the PR's tests
+```
+
+If the wait times out (15 minutes; a first `easy` install takes several), check the
+openemr container's logs, remove the worktree, and record "not run locally: stack
+didn't come up" in the brief.
+
+- Run the PR's own tests three times. For DB-backed tests, check afterwards that no
+  fixture rows, tokens, or OAuth clients are left behind.
+- Do one or two mutation checks, revert each one, and leave the worktree clean.
+- Run PR-controlled code (PHPUnit, jest, scripts) only inside the container, never on
+  the host — the same reason as the §6.6 note on host credentials.
+- When done: `yes | openemr-cmd worktree remove pr-<N>`. The local `pr-<N>` branch
+  stays, which keeps a later delta review cheap.
+- Then confirm the primary repo's hooks and config are unchanged. Run the same `find`
+  into a second file and `diff` it against the first. Any difference means stop and
+  tell the maintainer before running any other git command.
+
+**What the brief records.** The environment (env, PHP version, database engine and
+version), run counts and results, each mutation and which tests it failed, and any
+probe results. When no stack was built, say "not run locally" and why.
+
 ---
 
 ## 7. Check baseline integrity
@@ -355,9 +443,15 @@ Not every green rollup is cleanly green. Call out explicitly:
     shepherd doesn't trigger any of these itself.
   - A single FAILURE lane clearly outside the PR's changed-file surface (e.g., an e2e
     lane on an unrelated feature), or a lane known-flaky on master, may be a flake.
-    Request a rerun; cleared on rerun → record "flake, cleared on rerun" in the brief
-    and don't hold. Rerun still red, or failure is scope-related (test file overlaps
-    or is transitively reached) → real FAIL regardless of rerun history.
+    Confirm it one of two ways: the same test fails the same way elsewhere (a recent
+    master run, or an unrelated PR's run), or a rerun clears it. Record which —
+    "flake, same failure on master run <id>", "flake, same failure on #<M> run <id>",
+    or "flake, cleared on rerun" — and don't hold. A flake confirmed elsewhere still
+    leaves its lane red, so `All Checks Passed` stays red too: merge then needs that
+    lane rerun green or an admin merge override, the maintainer's call (the same paths
+    as the aggregator case above). Failure is scope-related (test file overlaps or is
+    transitively reached), or a rerun stays red with no matching failure elsewhere →
+    real FAIL.
 
 A common masking pattern: "All Checks Passed" job shows FAILURE because it depends on a
 preceding CANCELLED or FAILURE. The underlying lane is what matters; the aggregator is
@@ -532,6 +626,11 @@ history. Minimum prompt fields:
   current master" or "this is part of chain X." The agent doesn't have the running
   shepherd log in context.
 - **Brief output path.** Standard convention: `<git-parent>/pr-<N>-review-brief.md`.
+- **Local verification.** Pass along the maintainer's §6.7 decision for this PR:
+  either "approved — build a stack and run <tests / mutations / a specific probe>", or
+  "no stack — review from code reading plus CI". A subagent never builds a stack on its
+  own judgment, and stops without building if the diff touches the files listed under
+  §6.7 "Before building".
 - **Standing rules re-emphasis.** The agent must not post anything publicly. Brief on
   disk only.
 - **Return-format expectations.** A `<250-word` summary with verdict, 3–5 key findings,
