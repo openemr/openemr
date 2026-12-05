@@ -72,7 +72,7 @@ $provider  = trim($_POST['form_provider'] ?? '');
    else {
      var mode = "remove";
    }
-   top.restoreSession();
+   var box = $('#send_sum_flag_' + patient_id + '_' + transaction_id).prop('disabled', true); top.restoreSession();
    $.post( "../../library/ajax/amc_misc_data.php",
      { amc_id: "send_sum_amc",
        complete: true,
@@ -82,7 +82,7 @@ $provider  = trim($_POST['form_provider'] ?? '');
        object_id: transaction_id,
        csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
      }
-   ).fail(function () { $('#send_sum_flag_' + patient_id + '_' + transaction_id).prop('checked', mode !== 'add'); alert(xl('Unable to save the change.')); });
+   ).fail(function () { box.prop('checked', mode !== 'add'); alert(xl('Unable to save the change.')); }).always(function () { box.prop('disabled', false); });
  }
 
  function send_sum_elec(patient_id,transaction_id) {
@@ -97,7 +97,7 @@ $provider  = trim($_POST['form_provider'] ?? '');
    else {
      var mode = "remove";
    }
-   top.restoreSession();
+   var box = $('#send_sum_elec_flag_' + patient_id + '_' + transaction_id).prop('disabled', true); top.restoreSession();
    $.post( "../../library/ajax/amc_misc_data.php",
      { amc_id: "send_sum_elec_amc",
        complete: true,
@@ -107,7 +107,7 @@ $provider  = trim($_POST['form_provider'] ?? '');
        object_id: transaction_id,
        csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
      }
-   ).fail(function () { $('#send_sum_elec_flag_' + patient_id + '_' + transaction_id).prop('checked', mode !== 'add'); alert(xl('Unable to save the change.')); });
+   ).fail(function () { box.prop('checked', mode !== 'add'); alert(xl('Unable to save the change.')); }).always(function () { box.prop('disabled', false); });
  }
 
  function provide_rec_pat(patient_id,date_created) {
@@ -117,7 +117,7 @@ $provider  = trim($_POST['form_provider'] ?? '');
    else {
      var mode = "incomplete_safe";
    }
-   top.restoreSession();
+   var box = $('#provide_rec_pat_flag_' + patient_id).prop('disabled', true); top.restoreSession();
    $.post( "../../library/ajax/amc_misc_data.php",
      { amc_id: "provide_rec_pat_amc",
        complete: true,
@@ -126,7 +126,7 @@ $provider  = trim($_POST['form_provider'] ?? '');
        patient_id: patient_id,
        csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
      }
-   ).fail(function () { $('#provide_rec_pat_flag_' + patient_id).prop('checked', mode !== 'complete_safe'); alert(xl('Unable to save the change.')); });
+   ).fail(function () { box.prop('checked', mode !== 'complete_safe'); alert(xl('Unable to save the change.')); }).always(function () { box.prop('disabled', false); });
  }
 
  function provide_sum_pat(patient_id,encounter_id) {
@@ -136,7 +136,7 @@ $provider  = trim($_POST['form_provider'] ?? '');
    else {
      var mode = "remove";
    }
-   top.restoreSession();
+   var box = $('#provide_sum_pat_flag_' + patient_id + '_' + encounter_id).prop('disabled', true); top.restoreSession();
    $.post( "../../library/ajax/amc_misc_data.php",
      { amc_id: "provide_sum_pat_amc",
        complete: true,
@@ -146,7 +146,7 @@ $provider  = trim($_POST['form_provider'] ?? '');
        object_id: encounter_id,
        csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
      }
-   ).fail(function () { $('#provide_sum_pat_flag_' + patient_id + '_' + encounter_id).prop('checked', mode !== 'add'); alert(xl('Unable to save the change.')); });
+   ).fail(function () { box.prop('checked', mode !== 'add'); alert(xl('Unable to save the change.')); }).always(function () { box.prop('disabled', false); });
  }
 
 </script>
