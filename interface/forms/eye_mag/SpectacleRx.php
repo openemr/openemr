@@ -839,15 +839,16 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
             .rx-screen-only { display: none !important; }
             #SpectacleRx td.rx-print-hide-col, #CTLRx td.rx-print-hide-col, #SpectacleRx td.rx-pd-cell { display: none !important; }
             #rxPrintPdVal { display: inline-block; border: 1px solid #999999 !important; border-radius: 6px !important; padding: 2px 12px !important; background-color: #ffffff !important; }
+            #rxPrintMaterialVal { display: block; text-align: left; }
             .rx-print-treat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; text-align: left; }
             .no-print, .btn-print, .btn { display: none !important; }
             .borderShadow, .bordershadow, .rx-prescription-panel {
-                box-shadow: 0 1px 3px rgba(0, 0, 0, 0.10) !important;
+                box-shadow: none !important;
                 border: 1px solid #555 !important;
                 background: #fff !important;
                 width: 5.2in !important;
                 max-width: 96% !important;
-                padding: 18px 22px !important;
+                padding: 22px 30px 26px !important;
                 border-radius: 10px !important;
                 margin: 0 auto !important;
                 display: table !important;
@@ -1507,15 +1508,16 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
             .rx-screen-only { display: none !important; }
             #SpectacleRx td.rx-print-hide-col, #CTLRx td.rx-print-hide-col, #SpectacleRx td.rx-pd-cell { display: none !important; }
             #rxPrintPdVal { display: inline-block; border: 1px solid #999999 !important; border-radius: 6px !important; padding: 2px 12px !important; background-color: #ffffff !important; }
+            #rxPrintMaterialVal { display: block; text-align: left; }
             .rx-print-treat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; text-align: left; }
             .no-print, .btn-print, .btn { display: none !important; }
             .borderShadow, .bordershadow, .rx-prescription-panel {
-                box-shadow: 0 1px 3px rgba(0, 0, 0, 0.10) !important;
+                box-shadow: none !important;
                 border: 1px solid #555 !important;
                 background: #fff !important;
                 width: 5.2in !important;
                 max-width: 96% !important;
-                padding: 18px 22px !important;
+                padding: 22px 30px 26px !important;
                 border-radius: 10px !important;
                 margin: 0 auto !important;
                 display: table !important;
@@ -2648,7 +2650,7 @@ if ($refType?->isContactLens()) {
                 $style->appendChild($doc->createTextNode(
                     'body{font-family:sans-serif;font-size:12pt;color:#000000;}'
                     . 'table{border-collapse:collapse;}'
-                    . '#SpectacleRx td,#CTLRx td{padding:7pt 8pt;vertical-align:middle;font-size:12.5pt;}'
+                    . '#SpectacleRx td,#CTLRx td{padding:8pt 10pt;vertical-align:middle;font-size:12.5pt;}'
                     . '.text-right{text-align:right;}'
                     . '.text-center,.center{text-align:center;}'
                     . '.font-weight-bold,.bold{font-weight:bold;}'
