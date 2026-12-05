@@ -28,6 +28,7 @@ use OpenEMR\Rx\RxList;
 use OpenEMR\Services\CodeTypesService;
 use OpenEMR\Services\DrugSalesService;
 use OpenEMR\Services\PatientIssuesService;
+use GuzzleHttp\Exception\GuzzleException;
 
 class C_Prescription extends Controller
 {
@@ -227,7 +228,7 @@ class C_Prescription extends Controller
                                 $interaction = xlt('No interactions found');
                             }
                         }
-                    } catch (\GuzzleHttp\Exception\GuzzleException) {
+                    } catch (GuzzleException) {
                         $interaction = xlt('Drug interactions could not be checked. Please verify these medications using another source.');
                     }
                 }
