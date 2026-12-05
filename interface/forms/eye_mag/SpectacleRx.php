@@ -834,6 +834,8 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
             .rx-form-wrap, .rx-form-wrap > table { text-align: center !important; width: auto !important; margin: 14px auto 0 !important; }
             .rx-print-only { display: table-row !important; }
             .rx-print-only td { text-align: center !important; }
+            #SpectacleRx { table-layout: auto !important; }
+            #SpectacleRx tr.rx-colhead td { width: auto !important; }
             .rx-screen-only { display: none !important; }
             .no-print, .btn-print, .btn { display: none !important; }
             .borderShadow, .bordershadow, .rx-prescription-panel {
@@ -1390,12 +1392,28 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
         .rx-form-wrap {
             margin: 0 auto;
             max-width: 100%;
-            width: 820px;
+            width: auto;
         }
+        /* Refraction-panel shape: a content-width vertical card whose height
+           follows its content, with a fixed aligned column grid (like the
+           Eye Form refraction panels at ~4.3in wide). */
         #SpectacleRx {
-            table-layout: auto;
-            width: 100%;
+            table-layout: fixed;
+            width: 4.75in;
         }
+        #SpectacleRx.rx-cols-6 tr.rx-colhead td:nth-child(1) { width: 66px; }
+        #SpectacleRx.rx-cols-6 tr.rx-colhead td:nth-child(2) { width: 44px; }
+        #SpectacleRx.rx-cols-6 tr.rx-colhead td:nth-child(3) { width: 84px; }
+        #SpectacleRx.rx-cols-6 tr.rx-colhead td:nth-child(4) { width: 84px; }
+        #SpectacleRx.rx-cols-6 tr.rx-colhead td:nth-child(5) { width: 84px; }
+        #SpectacleRx.rx-cols-6 tr.rx-colhead td:nth-child(6) { width: 94px; }
+        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(1) { width: 56px; }
+        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(2) { width: 38px; }
+        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(3) { width: 76px; }
+        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(4) { width: 76px; }
+        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(5) { width: 76px; }
+        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(6) { width: 76px; }
+        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(7) { width: 58px; }
         #SpectacleRx input[type="text"].dispense-prism-input {
             box-sizing: border-box;
             min-width: 112px;
@@ -1418,7 +1436,7 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
             align-items: start;
             display: grid;
             gap: 10px 32px;
-            grid-template-columns: repeat(2, minmax(180px, 1fr));
+            grid-template-columns: repeat(2, minmax(150px, 1fr));
             justify-content: start;
             margin: 0;
             max-width: 460px;
@@ -1465,6 +1483,8 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
             .rx-form-wrap, .rx-form-wrap > table { text-align: center !important; width: auto !important; margin: 14px auto 0 !important; }
             .rx-print-only { display: table-row !important; }
             .rx-print-only td { text-align: center !important; }
+            #SpectacleRx { table-layout: auto !important; }
+            #SpectacleRx tr.rx-colhead td { width: auto !important; }
             .rx-screen-only { display: none !important; }
             .no-print, .btn-print, .btn { display: none !important; }
             .borderShadow, .bordershadow, .rx-prescription-panel {
@@ -1851,9 +1871,9 @@ if ($refType?->isContactLens()) {
                         $spectacleCols = $hasPrism ? 7 : 6;
                         $nearSpacerCols = $hasPrism ? 2 : 1;
                         ?>
-                            <table id="SpectacleRx" name="SpectacleRx" class="refraction bordershadow rx-prescription-panel"
+                            <table id="SpectacleRx" name="SpectacleRx" class="refraction bordershadow rx-prescription-panel rx-cols-<?php echo $hasPrism ? '7' : '6'; ?>"
                                    style="top:0px;margin:0 auto;">
-                                <tr class="font-weight-bold text-center">
+                                <tr class="font-weight-bold text-center rx-colhead">
                                     <td><i name="reverse" id="reverse" class="fa fa-gamepad fa-2x no-print"></i></td>
                                     <td></td>
                                     <td><?php echo xlt('Sph{{Sphere}}'); ?></td>
@@ -1862,8 +1882,8 @@ if ($refType?->isContactLens()) {
                                     <?php if ($hasPrism) { ?>
                                     <td><?php echo xlt('Prism'); ?></td>
                                     <?php } ?>
-                                    <td rowspan="5" class="text-right align-middle font-weight-bold" colspan="1" >
-                                        <span class="font-weight-bold underline"><?php echo xlt('Rx Type'); ?></span>
+                                    <td rowspan="5" class="text-right align-middle font-weight-bold rx-type-cell" colspan="1" >
+                                        <span class="rx-type-title"><?php echo xlt('Rx Type'); ?></span>
                                         <br/><br/>
                                         <?php if ($isPdfRequest) { ?>
                                             <?php echo text($rxTypeLabel); ?>
@@ -2032,28 +2052,25 @@ if ($refType?->isContactLens()) {
                                 <tr class="rx-print-only" id="rxPrintMaterialRow" style="font-weight:bold;text-align:center;">
                                     <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>"><?php echo xlt('Lens Material'); ?>: <span id="rxPrintMaterialVal"><?php echo text($matTitle); ?></span></td>
                                 </tr>
-                                <!-- Screen-only editable Lens Material row (always on screen; hidden when printing via CSS) -->
-                                <tr class="dispense_data rx-screen-only" style="font-weight:bold;text-align:center;">
-                                    <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>"><?php echo xlt('Lens Material'); ?>:</td>
-                                </tr>
-                                <tr class="rx-screen-only">
-                                    <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>" style="text-align:center;">
+                                <!-- Screen-only editable Lens Material row, aligned into the grid
+                                     (label in the label columns, control starting at the Sph column) -->
+                                <tr class="dispense_data rx-screen-only">
+                                    <td colspan="2" class="text-right font-weight-bold" style="vertical-align:middle;"><?php echo xlt('Lens Material'); ?>:</td>
+                                    <td colspan="<?php echo attr(EyeFormData::text($spectacleCols - 2)); ?>" style="text-align:left;">
                                         <div class="rx-options-block"><?php
-                                        echo generate_select_list("LENS_MATERIAL", "Eye_Lens_Material", "$LENS_MATERIAL", '', ' ', '', 'restoreSession;submit_form();', '', ['style' => 'width:120px;height:25px;']);
+                                        echo generate_select_list("LENS_MATERIAL", "Eye_Lens_Material", "$LENS_MATERIAL", '', ' ', '', 'restoreSession;submit_form();', '', ['style' => 'width:150px;height:25px;']);
                                     ?></div>
                                     </td>
                                 </tr>
                                 <tr class="rx-print-only" id="rxPrintTreatmentsRow" style="font-weight:bold;text-align:center;">
                                     <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>"><?php echo xlt('Lens Treatments'); ?>: <span id="rxPrintTreatmentsVal"><?php echo text(implode(', ', $treatTitles)); ?></span></td>
                                 </tr>
-                                <!-- Screen-only editable Lens Treatments row (always on screen; hidden when printing via CSS) -->
-                                <tr class="rx-screen-only" style="font-weight:bold;text-align:center;">
-                                    <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>"><?php echo xlt('Lens Treatments'); ?>
-                                    </td>
-                                </tr>
+                                <!-- Screen-only editable Lens Treatments row, aligned into the grid
+                                     (label in the label columns, checkboxes starting at the Sph column) -->
                                 <tr class="rx-screen-only">
-                                    <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>" class="bold center">
-                                        <div class="rx-options-block dispense-treatment-list">
+                                    <td colspan="2" class="text-right font-weight-bold" style="vertical-align:top;"><?php echo xlt('Lens Treatments'); ?>:</td>
+                                    <td colspan="<?php echo attr(EyeFormData::text($spectacleCols - 2)); ?>" class="bold">
+                                        <div class="dispense-treatment-list">
                                         <input type="hidden" name="LENS_TREATMENTS" value="">
                                         <?php echo generate_lens_treatments($W ?? '', $LENS_TREATMENTS); ?>
                                         </div>
