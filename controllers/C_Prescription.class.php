@@ -205,22 +205,30 @@ class C_Prescription extends Controller
                     // If there are drugs to compare, collect the data
                     // (array_filter removes empty items)
                     $rxcui_list = implode("+", array_filter($nameList));
-                    // Unable to urlencode the $rxcui, since this breaks the + items on call to rxnav.nlm.nih.gov; so need to include it in the path
-                    $response = oeHttp::get('https://rxnav.nlm.nih.gov/REST/interaction/list.json?rxcuis=' . $rxcui_list);
-                    $data = $response->body();
-                    $json = json_decode((string) $data, true);
-                    if (!empty($json['fullInteractionTypeGroup'][0]['fullInteractionType'])) {
-                        foreach ($json['fullInteractionTypeGroup'][0]['fullInteractionType'] as $item) {
-                            $interaction .= '<div class="alert alert-danger">';
-                            $interaction .= xlt('Comment') . ":" . text($item['comment']) . "<br />";
-                            $interaction .= xlt('Drug1 Name{{Drug1 Interaction}}') . ":" . text($item['minConcept'][0]['name']) . "<br />";
-                            $interaction .= xlt('Drug2 Name{{Drug2 Interaction}}') . ":" . text($item['minConcept'][1]['name']) . "<br />";
-                            $interaction .= xlt('Severity') . ":" . text($item['interactionPair'][0]['severity']) . "<br />";
-                            $interaction .= xlt('Description') . ":" . text($item['interactionPair'][0]['description']);
-                            $interaction .= '</div>';
+                    try {
+                        // Unable to urlencode the $rxcui, since this breaks the + items on call to rxnav.nlm.nih.gov; so need to include it in the path
+                        $response = oeHttp::get('https://rxnav.nlm.nih.gov/REST/interaction/list.json?rxcuis=' . $rxcui_list);
+                        if ($response->status() < 200 || $response->status() >= 300) {
+                            $interaction = xlt('Drug interactions could not be checked. Please verify these medications using another source.');
+                        } else {
+                            $data = $response->body();
+                            $json = json_decode((string) $data, true);
+                            if (!empty($json['fullInteractionTypeGroup'][0]['fullInteractionType'])) {
+                                foreach ($json['fullInteractionTypeGroup'][0]['fullInteractionType'] as $item) {
+                                    $interaction .= '<div class="alert alert-danger">';
+                                    $interaction .= xlt('Comment') . ":" . text($item['comment']) . "<br />";
+                                    $interaction .= xlt('Drug1 Name{{Drug1 Interaction}}') . ":" . text($item['minConcept'][0]['name']) . "<br />";
+                                    $interaction .= xlt('Drug2 Name{{Drug2 Interaction}}') . ":" . text($item['minConcept'][1]['name']) . "<br />";
+                                    $interaction .= xlt('Severity') . ":" . text($item['interactionPair'][0]['severity']) . "<br />";
+                                    $interaction .= xlt('Description') . ":" . text($item['interactionPair'][0]['description']);
+                                    $interaction .= '</div>';
+                                }
+                            } else {
+                                $interaction = xlt('No interactions found');
+                            }
                         }
-                    } else {
-                        $interaction = xlt('No interactions found');
+                    } catch (\GuzzleHttp\Exception\GuzzleException) {
+                        $interaction = xlt('Drug interactions could not be checked. Please verify these medications using another source.');
                     }
                 }
             }
