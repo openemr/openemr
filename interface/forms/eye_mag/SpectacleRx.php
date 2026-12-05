@@ -805,7 +805,7 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
             display: table;
             background: #fff;
             border: 1px solid #cfcfcf;
-            border-radius: 6px;
+            border-radius: 10px;
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
             padding: 22px 26px;
         }
@@ -839,14 +839,16 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
             .rx-screen-only { display: none !important; }
             #SpectacleRx td.rx-print-hide-col, #CTLRx td.rx-print-hide-col, #SpectacleRx td.rx-pd-cell { display: none !important; }
             #rxPrintPdVal { border: 1px solid #999999 !important; border-radius: 6px !important; padding: 2px 12px !important; background-color: #ffffff !important; }
+            .rx-print-treat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; text-align: left; }
             .no-print, .btn-print, .btn { display: none !important; }
             .borderShadow, .bordershadow, .rx-prescription-panel {
                 box-shadow: 0 1px 3px rgba(0, 0, 0, 0.10) !important;
                 border: 1px solid #555 !important;
                 background: #fff !important;
-                width: 6.2in !important;
+                width: 5.2in !important;
                 max-width: 96% !important;
                 padding: 18px 22px !important;
+                border-radius: 10px !important;
                 margin: 0 auto !important;
                 display: table !important;
             }
@@ -1469,7 +1471,7 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
             display: table;
             background: #fff;
             border: 1px solid #cfcfcf;
-            border-radius: 6px;
+            border-radius: 10px;
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
             padding: 22px 26px;
         }
@@ -1498,14 +1500,16 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
             .rx-screen-only { display: none !important; }
             #SpectacleRx td.rx-print-hide-col, #CTLRx td.rx-print-hide-col, #SpectacleRx td.rx-pd-cell { display: none !important; }
             #rxPrintPdVal { border: 1px solid #999999 !important; border-radius: 6px !important; padding: 2px 12px !important; background-color: #ffffff !important; }
+            .rx-print-treat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; text-align: left; }
             .no-print, .btn-print, .btn { display: none !important; }
             .borderShadow, .bordershadow, .rx-prescription-panel {
                 box-shadow: 0 1px 3px rgba(0, 0, 0, 0.10) !important;
                 border: 1px solid #555 !important;
                 background: #fff !important;
-                width: 6.2in !important;
+                width: 5.2in !important;
                 max-width: 96% !important;
                 padding: 18px 22px !important;
+                border-radius: 10px !important;
                 margin: 0 auto !important;
                 display: table !important;
             }
@@ -1736,7 +1740,23 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
                     var title = label ? label.textContent.trim() : String(box.value || '').trim();
                     if (title) { treatTitles.push(title); }
                 });
-                syncRow('rxPrintTreatmentsRow', 'rxPrintTreatmentsVal', treatTitles.join(', '));
+                var treatGrid = document.getElementById('rxPrintTreatmentsVal');
+                if (treatGrid) {
+                    while (treatGrid.firstChild) { treatGrid.removeChild(treatGrid.firstChild); }
+                    treatTitles.forEach(function (title) {
+                        var item = document.createElement('span');
+                        item.textContent = title;
+                        treatGrid.appendChild(item);
+                    });
+                }
+                var treatRow = document.getElementById('rxPrintTreatmentsRow');
+                if (treatRow) {
+                    if (treatTitles.length) {
+                        treatRow.style.removeProperty('display');
+                    } else {
+                        treatRow.style.setProperty('display', 'none', 'important');
+                    }
+                }
                 var pdInput = document.getElementById('BPDD');
                 if (pdInput) { syncRow('rxPrintPdRow', 'rxPrintPdVal', pdInput.value); }
             };
@@ -2001,7 +2021,8 @@ if ($refType?->isContactLens()) {
                                 <?php } else { ?>
                                 <tr class="rx-print-only" id="rxPrintPdRow">
                                     <td colspan="2" class="text-right font-weight-bold">Binocular PD:</td>
-                                    <td colspan="5" style="text-align:left;"><span id="rxPrintPdVal"><?php echo text($BPDD); ?></span></td>
+                                    <td colspan="2" style="text-align:left;"><span id="rxPrintPdVal"><?php echo text($BPDD); ?></span></td>
+                                    <td colspan="3"></td>
                                 </tr>
                                 <?php } ?>
                                 <?php if ($orAxisChangeOD || $orAxisChangeOS) { ?>
@@ -2012,8 +2033,8 @@ if ($refType?->isContactLens()) {
                                 </tr>
                                 <?php } ?>
                                 <tr>
-                                    <td class="text-right font-weight-bold" style="vertical-align:top;"><?php echo xlt('Comments'); ?>:</td>
-                                    <td colspan="6">
+                                    <td colspan="2" class="text-right font-weight-bold" style="vertical-align:top;"><?php echo xlt('Comments'); ?>:</td>
+                                    <td colspan="5">
                                     <?php // Editable before printing. Posted as COMMENTS, the form_eye_mag_dispense
                                     // column, so the dispensed record keeps what was actually printed. ?>
                                     <textarea class="w-100" style="height:3em;" id="CRCOMMENTS"
@@ -2043,14 +2064,20 @@ if ($refType?->isContactLens()) {
                                 <?php if ($isPdfRequest) { ?>
                                 <!-- PDF save: static rows only (no editable controls) -->
                                 <?php if ($matPrint) { ?>
-                                <tr style="font-weight:bold;text-align:center;">
-                                    <td colspan="7"><?php echo xlt('Lens Type'); ?>: <?php echo text($matTitle); ?></td>
+                                <tr>
+                                    <td colspan="2" class="text-right font-weight-bold">Lens Type:</td>
+                                    <td colspan="5"><span class="rx-pdf-field"><?php echo text($matTitle); ?></span></td>
                                 </tr>
                                 <?php } ?>
                                 <?php if ($treatPrint) { ?>
-                                <tr style="font-weight:bold;text-align:center;">
-                                    <td colspan="7"><?php echo xlt('Lens Treatments'); ?>: <?php echo text(implode(', ', $treatTitles)); ?></td>
+                                <?php $treatPairs = array_chunk($treatTitles, 2); ?>
+                                <?php foreach ($treatPairs as $pairIdx => $pair) { ?>
+                                <tr>
+                                    <?php if ($pairIdx === 0) { ?><td colspan="2" rowspan="<?php echo count($treatPairs); ?>" class="text-right font-weight-bold" style="vertical-align:top;">Lens Treatments:</td><?php } ?>
+                                    <td><?php echo text($pair[0]); ?></td>
+                                    <td colspan="2"><?php echo isset($pair[1]) ? text($pair[1]) : ''; ?></td>
                                 </tr>
+                                <?php } ?>
                                 <?php } ?>
                                 <?php } else { ?>
                                 <!-- Screen / browser print: static rows (shown on print via CSS) + editable rows.
@@ -2058,8 +2085,9 @@ if ($refType?->isContactLens()) {
                                      saved yet, and the provider picks them in this dialog. The print
                                      handler syncs these rows from the live selections before printing
                                      and hides empty ones (see updateRxPrintRows below). -->
-                                <tr class="rx-print-only" id="rxPrintMaterialRow" style="font-weight:bold;text-align:center;">
-                                    <td colspan="7"><?php echo xlt('Lens Type'); ?>: <span id="rxPrintMaterialVal"><?php echo text($matTitle); ?></span></td>
+                                <tr class="rx-print-only" id="rxPrintMaterialRow">
+                                    <td colspan="2" class="text-right font-weight-bold">Lens Type:</td>
+                                    <td colspan="5"><span id="rxPrintMaterialVal"><?php echo text($matTitle); ?></span></td>
                                 </tr>
                                 <!-- Screen-only editable Lens Type row, aligned into the grid
                                      (label in the label columns, control starting at the Sph column) -->
@@ -2071,8 +2099,9 @@ if ($refType?->isContactLens()) {
                                     ?></div>
                                     </td>
                                 </tr>
-                                <tr class="rx-print-only" id="rxPrintTreatmentsRow" style="font-weight:bold;text-align:center;">
-                                    <td colspan="7"><?php echo xlt('Lens Treatments'); ?>: <span id="rxPrintTreatmentsVal"><?php echo text(implode(', ', $treatTitles)); ?></span></td>
+                                <tr class="rx-print-only" id="rxPrintTreatmentsRow">
+                                    <td colspan="2" class="text-right font-weight-bold" style="vertical-align:top;">Lens Treatments:</td>
+                                    <td colspan="5"><div class="rx-print-treat-grid" id="rxPrintTreatmentsVal"></div></td>
                                 </tr>
                                 <!-- Screen-only editable Lens Treatments row, aligned into the grid
                                      (label in the label columns, checkboxes starting at the Sph column) -->
@@ -2602,6 +2631,7 @@ if ($refType?->isContactLens()) {
                     . '#SpectacleRx tr.center td{text-align:center;}'
                     . '.rx-field-box{border:1px solid #999999;background-color:#ffffff;}'
                     . '.rx-title-row td{font-size:15pt;font-weight:bold;padding-top:9pt;}'
+                    . '.rx-treat-grid td{padding:2pt 4pt;font-size:12.5pt;}'
                 ));
                 $head->appendChild($style);
             }
@@ -2613,7 +2643,7 @@ if ($refType?->isContactLens()) {
             $panel = (new \DOMXPath($doc))->query("//table[@id='SpectacleRx' or @id='CTLRx']")->item(0);
             if ($panel instanceof \DOMElement) {
                 $panel->setAttribute('align', 'center');
-                $panel->setAttribute('style', 'width:520pt;table-layout:fixed;margin-left:auto;margin-right:auto;border:1px solid #555555;border-collapse:collapse;background:#ffffff;');
+                $panel->setAttribute('style', 'width:440pt;table-layout:fixed;margin-left:auto;margin-right:auto;border:1px solid #555555;border-collapse:collapse;background:#ffffff;');
                 $firstRow = $panel->getElementsByTagName('tr')->item(0);
                 if ($firstRow instanceof \DOMElement) {
                     $firstRow->setAttribute('class', trim($firstRow->getAttribute('class') . ' rx-title-row'));
@@ -2622,7 +2652,7 @@ if ($refType?->isContactLens()) {
                     // Explicit first-row column widths: mPDF otherwise distributes
                     // the full panel width across the (mostly empty) label columns.
                     $widths = match ($panel->getElementsByTagName('tr')->item(0)?->getElementsByTagName('td')->length ?? 0) {
-                        5 => ['40pt', '110pt', '110pt', '110pt', '150pt'],
+                        5 => ['36pt', '84pt', '84pt', '84pt', '152pt'],
                         7 => ['40pt', '85pt', '85pt', '85pt', '80pt', '75pt', '70pt'],
                         default => ['40pt', '60pt', '95pt', '95pt', '95pt', '135pt'],
                     };
