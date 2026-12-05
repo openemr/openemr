@@ -15,9 +15,65 @@ namespace OpenEMR\Services\ImageUtilities;
 use Exception;
 use Imagick;
 use ImagickException;
+use Symfony\Component\Process\Process;
 
 class HandleImageService
 {
+    /**
+     * Density, resize and append arguments used when rasterising an uploaded
+     * document into a preview thumbnail.
+     */
+    private const THUMBNAIL_DENSITY = '200';
+    private const THUMBNAIL_RESIZE = '850';
+
+    /**
+     * Directory holding the ImageMagick configuration (policy.xml) that scopes
+     * the coders, delegates and file access available during thumbnailing.
+     */
+    public function getImageMagickConfigPath(): string
+    {
+        return __DIR__ . '/Resources';
+    }
+
+    /**
+     * Build the `convert` invocation that rasterises $sourcePath into a JPEG
+     * thumbnail at $destinationPath. The process runs with MAGICK_CONFIGURE_PATH
+     * pointed at the bundled configuration so ImageMagick loads the restrictive
+     * policy rather than relying on whatever the host happens to ship.
+     *
+     * Arguments are passed as a list (no shell), so the paths need no manual
+     * quoting.
+     */
+    public function buildThumbnailProcess(string $sourcePath, string $destinationPath): Process
+    {
+        return new Process(
+            [
+                'convert',
+                '-density',
+                self::THUMBNAIL_DENSITY,
+                $sourcePath,
+                '-append',
+                '-resize',
+                self::THUMBNAIL_RESIZE,
+                $destinationPath,
+            ],
+            null,
+            ['MAGICK_CONFIGURE_PATH' => $this->getImageMagickConfigPath()],
+        );
+    }
+
+    /**
+     * Rasterise an uploaded document into a JPEG preview thumbnail at
+     * $destinationPath. Returns whether the destination file was produced.
+     */
+    public function generateDocumentThumbnail(string $sourcePath, string $destinationPath): bool
+    {
+        $process = $this->buildThumbnailProcess($sourcePath, $destinationPath);
+        $process->run();
+
+        return is_file($destinationPath);
+    }
+
     /**
      * @param $imageContent
      * @param $pdfOutPath
