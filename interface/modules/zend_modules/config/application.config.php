@@ -15,6 +15,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 // The required application modules we need to load all the time are listed here.
 
 use OpenEMR\Core\OEGlobalsBag;
@@ -35,7 +37,7 @@ $plugin_modules = \OpenEMR\Core\ModulesApplication::oemr_zend_load_modules_from_
     $webRootPath ?? '',
     $zendConfigurationPath ?? ''
 );
-$vendor_path = !empty(OEGlobalsBag::getInstance()->getKernel()->getVendorDir()) ? OEGlobalsBag::getInstance()->getKernel()->getVendorDir() : (realpath(__DIR__) . '/../vendor');
+$vendor_path = OEGlobalsBag::getInstance()->getKernel()->getVendorDir();
 
 return [
     'modules' =>  array_merge($core_modules, $plugin_modules)
