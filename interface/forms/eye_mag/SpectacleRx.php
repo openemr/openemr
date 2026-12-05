@@ -1692,7 +1692,17 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
             };
             $('#Spectacle').on('change', 'select[name="LENS_MATERIAL"], input[name^="LENS_TREATMENTS_"]', updateRxPrintRows);
             updateRxPrintRows();
-            if (win && printButton) { win.printLogSetup(printButton); }
+            if (win && printButton) {
+                // Pass the title as logdata so print logging stays enabled (and
+                // the button is not hidden) when gbl_print_log_option hides
+                // buttons that have no logdata. printLogSetup also wires
+                // btn.onclick -> printLogPrint -> window.print(); clear that
+                // handler because the click listener below prints explicitly
+                // via printLogPrint. Leaving both in place opened the print
+                // dialogue twice per click.
+                win.printLogSetup(printButton, rxPdfTitle);
+                printButton.onclick = null;
+            }
             if (printButton) printButton.addEventListener('click', function (event) {
                 var pd = document.getElementById('BPDD');
                 if (pd && !String(pd.value || '').trim()) {
@@ -1721,8 +1731,17 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
                 // Print this same modal page so the print dialogue opens
                 // immediately. The @media print CSS hides controls and shows
                 // static Lens Material / Lens Treatments rows on the paper Rx.
+                // Go through printLogPrint (print + optional print logging)
+                // exactly once; fall back to window.print() when the print-log
+                // helper is unavailable in the host window.
+                event.preventDefault();
+                event.stopImmediatePropagation();
                 window.focus();
-                window.print();
+                if (win && typeof win.printLogPrint === 'function') {
+                    win.printLogPrint(printButton);
+                } else {
+                    window.print();
+                }
             }, true);
 
             var savePdfButton = document.getElementById('savePdfButton');
