@@ -474,12 +474,6 @@ jobs:
       with:
         php-version: ${{ needs.setup.outputs.php }}
 
-    - name: Install npm package
-      if: ${{ matrix.suite == 'e2e' }}
-      uses: actions/setup-node@v7
-      with:
-        node-version: ${{ needs.setup.outputs.node_version }}
-
     ##
     # Restore build artifacts from GHA cache (populated by setup job)
     #
@@ -506,7 +500,13 @@ jobs:
         . ci/ciLibrary.source
         composer_install
 
+    ##
+    # Same reasoning for the npm build output: a prefix match would serve
+    # public/assets/ and public/themes/ built from a different
+    # package-lock.json. Only the setup jobs with save_node_cache save this
+    # key, so on a miss build it here from this checkout's lock file.
     - name: Restore npm build artifacts
+      id: npm-build-cache-restore
       uses: actions/cache/restore@v6
       with:
         key: ${{ needs.setup.outputs.npm_build_key }}
@@ -514,9 +514,20 @@ jobs:
           node_modules/
           public/assets/
           public/themes/
-        restore-keys: |
-          ${{ runner.os }}-npm-build-${{ needs.setup.outputs.node_version }}-
-          ${{ runner.os }}-npm-build-
+
+    ##
+    # e2e always needs node; other suites only need it to rebuild on a miss.
+    - name: Install npm package
+      if: ${{ matrix.suite == 'e2e' || steps.npm-build-cache-restore.outputs.cache-hit != 'true' }}
+      uses: actions/setup-node@v7
+      with:
+        node-version: ${{ needs.setup.outputs.node_version }}
+
+    - name: NPM Build
+      if: ${{ steps.npm-build-cache-restore.outputs.cache-hit != 'true' }}
+      run: |
+        . ci/ciLibrary.source
+        npm_build
 
     - name: Download setup snapshot
       uses: actions/download-artifact@v8
