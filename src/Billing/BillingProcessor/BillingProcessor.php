@@ -31,17 +31,21 @@
  * @author    Terry Hill <terry@lilysystems.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Stephen Waite <stephen.waite@cmsvt.com>
+ * @author    Simon Quigley <squigley@altispeed.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
  * @copyright Copyright (c) 2021 Daniel Pflieger <daniel@growlingflea.com>
  * @copyright Copyright (c) 2014-2020 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2016 Terry Hill <terry@lillysystems.com>
  * @copyright Copyright (c) 2017-2020 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2018-2020 Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Billing\BillingProcessor;
 
+use OpenEMR\Billing\Claim;
+use OpenEMR\Billing\FacilityZipDenial;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -67,9 +71,10 @@ class BillingProcessor
      * @param mixed $post Post from the billing manager form
      */
     public function __construct(
-        protected $post
+        protected $post,
+        ?BillingLogger $logger = null,
     ) {
-        $this->logger = new BillingLogger();
+        $this->logger = $logger ?? new BillingLogger();
     }
 
     /**
@@ -112,7 +117,10 @@ class BillingProcessor
                 // [ pid-encounter => [ 'partner' => partnerId, 'payor' => 'p'.payorId ], ... ]
                 // Since the format is cryptic, we use the BillingClaim constructor to parse that into meaningful
                 // attributes
-                $billingClaim = new BillingClaim($claimId, $partner_and_payor, $processing_task_action);
+                if (!is_array($partner_and_payor)) {
+                    continue;
+                }
+                $billingClaim = $this->makeBillingClaim($claimId, $partner_and_payor, $processing_task_action);
                 // A claim without a valid patient ID can't be audited against its
                 // patient, and isn't one the billing page lists, so don't process it.
                 // The round trip through int rejects IDs beyond PHP_INT_MAX, which
@@ -125,6 +133,9 @@ class BillingProcessor
                 if (($billingClaim->getPartner() == -1) && $bn_x12) {
                     // If the x-12 partner is unassigned, don't process it.
                     $this->logger->printToScreen(xl("No X-12 partner assigned for claim " . $billingClaim->getId()));
+                    continue;
+                }
+                if ($this->holdDenyingClaim($billingClaim, $processing_task_action)) {
                     continue;
                 }
 
@@ -243,5 +254,77 @@ class BillingProcessor
         }
 
         return $action;
+    }
+
+    /**
+     * @param array<mixed, mixed> $partnerAndPayor
+     */
+    protected function makeBillingClaim(mixed $claimId, array $partnerAndPayor, mixed $action): BillingClaim
+    {
+        return new BillingClaim($claimId, $partnerAndPayor, $action);
+    }
+
+    /**
+     * Leave the claim out of an 837P batch when the hold is on and the
+     * facility ZIP will deny it. Validate Only still processes the claim,
+     * so the generator log names it. The screen gets the same sentences
+     * the 837 log writes, plus the claim id, because this claim never
+     * reaches the generator.
+     */
+    private function holdDenyingClaim(BillingClaim $billingClaim, mixed $action): bool
+    {
+        if (!$this->x12ProfessionalSelected()) {
+            return false;
+        }
+        if ($action === self::VALIDATE_ONLY) {
+            return false;
+        }
+        if (!OEGlobalsBag::getInstance()->getBoolean('gbl_hold_claims_that_will_deny')) {
+            return false;
+        }
+        $denial = $this->zipDenialFor($billingClaim);
+        if (!$denial->willDeny()) {
+            return false;
+        }
+        $claimId = $billingClaim->getId();
+        if (is_int($claimId)) {
+            $claimId = sprintf('%d', $claimId);
+        }
+        if (!is_string($claimId)) {
+            $claimId = '';
+        }
+        $this->logger->printToScreen($denial->logText() . "\n" . $claimId);
+
+        return true;
+    }
+
+    /**
+     * 837P generation. Institutional X12 and the other formats are not this hold.
+     */
+    private function x12ProfessionalSelected(): bool
+    {
+        $post = $this->post;
+        if (!is_array($post)) {
+            return false;
+        }
+
+        return isset($post['bn_x12']) || isset($post['bn_x12_encounter']);
+    }
+
+    protected function zipDenialFor(BillingClaim $billingClaim): FacilityZipDenial
+    {
+        $auditLogger = EventAuditLogger::getInstance();
+        $pid = $billingClaim->getPid();
+        $auditLogger->setRequestPatientId(ctype_digit($pid) && (int) $pid > 0 ? (int) $pid : null);
+        try {
+            return FacilityZipDenial::forClaim(new Claim(
+                $billingClaim->getPid(),
+                $billingClaim->getEncounter(),
+                $billingClaim->getPartner(),
+                $billingClaim->getSelectedPayerId(),
+            ));
+        } finally {
+            $auditLogger->setRequestPatientId(null);
+        }
     }
 }
