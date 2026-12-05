@@ -6,7 +6,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -15,6 +17,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Common\Logging\Audit;
 
 use OpenEMR\Common\Logging\Audit\ApiLogRedactor;
+use OpenEMR\Common\Utils\Json;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -51,6 +54,8 @@ final class ApiLogRedactorTest extends TestCase
 
     /**
      * @return iterable<string, array{string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
     public static function tokenRequestCredentialFieldProvider(): iterable
     {
@@ -85,6 +90,8 @@ final class ApiLogRedactorTest extends TestCase
 
     /**
      * @return iterable<string, array{string, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
     public static function otherOAuth2RequestProvider(): iterable
     {
@@ -103,8 +110,7 @@ final class ApiLogRedactorTest extends TestCase
 
     public function testOtherOAuth2ResponseBodiesPassThrough(): void
     {
-        $body = json_encode(['active' => true, 'scope' => 'openid']);
-        self::assertIsString($body);
+        $body = Json::encode(['active' => true, 'scope' => 'openid']);
         self::assertSame($body, $this->redactor->redactResponse('/oauth2/default/introspect', $body));
     }
 

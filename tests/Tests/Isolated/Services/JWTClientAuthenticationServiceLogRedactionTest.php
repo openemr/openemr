@@ -42,7 +42,7 @@ final class JWTClientAuthenticationServiceLogRedactionTest extends TestCase
              */
             public function log($level, string|Stringable $message, array $context = []): void
             {
-                $this->records[] = ['level' => $level, 'message' => (string) $message, 'context' => $context];
+                $this->records[] = ['level' => $level, 'message' => $message instanceof Stringable ? $message->__toString() : $message, 'context' => $context];
             }
         };
 

@@ -73,15 +73,16 @@ final class OAuthLogContext
     /**
      * Session key names, the client id, and a has_* flag per OAuth slot.
      *
-     * @return array<string, mixed>
+     * @return array<string, list<string>|string|bool|null>
      */
     public static function forSession(SessionInterface $session): array
     {
         $all = $session->all();
+        $clientId = $session->get('client_id');
 
         $context = [
             'session_keys' => array_keys($all),
-            'client_id' => $session->get('client_id'),
+            'client_id' => is_string($clientId) ? $clientId : null,
         ];
         foreach (self::SESSION_FLAG_KEYS as $key) {
             $context['has_' . $key] = self::hasNonEmptyValue($all, $key);
@@ -94,13 +95,14 @@ final class OAuthLogContext
      * Query key names, the public OAuth parameters by value, and a has_* flag per sensitive parameter.
      *
      * @param array<array-key, mixed> $queryParams
-     * @return array<string, mixed>
+     * @return array<string, list<string>|string|bool|null>
      */
     public static function forAuthorizeQueryParams(array $queryParams): array
     {
         $context = ['query_keys' => self::sanitizeKeyList(array_keys($queryParams))];
         foreach (self::QUERY_VALUE_KEYS as $key) {
-            $context[$key] = $queryParams[$key] ?? null;
+            $value = $queryParams[$key] ?? null;
+            $context[$key] = is_string($value) ? $value : null;
         }
         foreach (self::QUERY_FLAG_KEYS as $key) {
             $context['has_' . $key] = self::hasNonEmptyValue($queryParams, $key);

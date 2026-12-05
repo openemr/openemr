@@ -16,6 +16,7 @@
  * @author    Stephen Nielson <stephen@nielson.org>
  * @author    Steve Rhoades <sedonami@gmail.com>
  * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2020 Stephen Nielson <stephen@nielson.org>
  * @copyright Copyright (c) 2018 Steve Rhoades <sedonami@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>

@@ -3,7 +3,7 @@
 /**
  * Tests for ApiResponseLoggerListener
  *
- * @package   openemr
+ * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @author    Michael A. Smith <michael@opencoreemr.com>
@@ -12,11 +12,14 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Tests\Isolated\RestControllers\Subscriber;
 
 use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Common\Logging\Audit\ApiLogRedactor;
 use OpenEMR\Common\Logging\EventAuditLogger;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Core\OEHttpKernel;
 use OpenEMR\RestControllers\Subscriber\ApiResponseLoggerListener;
@@ -274,8 +277,7 @@ class ApiResponseLoggerListenerTest extends TestCase
         $kernel = $this->createMock(OEHttpKernel::class);
         $kernel->method('getGlobalsBag')->willReturn($globalsBag);
 
-        $body = json_encode(['resourceType' => 'Patient']);
-        $this->assertIsString($body);
+        $body = Json::encode(['resourceType' => 'Patient']);
         $request = HttpRestRequest::create(
             '/apis/default/fhir/Patient',
             'POST',

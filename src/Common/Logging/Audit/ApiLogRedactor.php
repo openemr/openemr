@@ -22,13 +22,17 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 declare(strict_types=1);
 
 namespace OpenEMR\Common\Logging\Audit;
+
+use OpenEMR\Common\Utils\Json;
 
 final class ApiLogRedactor
 {
@@ -142,7 +146,11 @@ final class ApiLogRedactor
     {
         $trimmed = ltrim($body);
         if (str_starts_with($trimmed, '{') || str_starts_with($trimmed, '[')) {
-            $decoded = json_decode($body, true);
+            try {
+                $decoded = Json::decode($body);
+            } catch (\JsonException) {
+                return self::SENTINEL;
+            }
             if (!is_array($decoded)) {
                 return self::SENTINEL;
             }
@@ -151,8 +159,11 @@ final class ApiLogRedactor
             if (!$redactedAny) {
                 return $body;
             }
-            $encoded = json_encode($decoded);
-            return $encoded === false ? self::SENTINEL : $encoded;
+            try {
+                return Json::encode($decoded);
+            } catch (\JsonException) {
+                return self::SENTINEL;
+            }
         }
 
         // parse_str is permissive — it will produce a non-empty array for any
