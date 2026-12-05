@@ -827,8 +827,8 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
         /* Screen breathing room: the panel sat tight against its border,
            especially at the top header row and the lens controls at the
            bottom. Print rules override these with !important. */
-        #SpectacleRx tr:first-child td, #CTLRx tr:first-child td { padding-top: 12px; }
-        #SpectacleRx tr.rx-screen-only td, #CTLRx tr.rx-screen-only td { padding-top: 8px; padding-bottom: 8px; }
+        #SpectacleRx tr:first-child td, #CTLRx tr:first-child td { padding-top: 6px; }
+        #SpectacleRx tr.rx-screen-only td, #CTLRx tr.rx-screen-only td { padding-top: 6px; padding-bottom: 6px; }
         @media print {
             html, body { background: #fff !important; color: #000 !important; font-size: 11px !important; }
             .rx-form-wrap, .rx-form-wrap > table { text-align: center !important; width: auto !important; margin: 14px auto 0 !important; }
@@ -1329,7 +1329,7 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
         .refraction td {
             text-align:center;
             font-size:12px;
-            padding: 7px 8px;
+            padding: 4px 8px;
             width:0.35in;
             vertical-align: text-middle;
             text-decoration: unset;
@@ -1397,24 +1397,29 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
         /* Refraction-panel shape: a content-width vertical card whose height
            follows its content, with a fixed aligned column grid (like the
            Eye Form refraction panels at ~4.3in wide). */
+        /* Spacing matches the Eye Form refraction panels (.borderShadow
+           padding 6px 10px, .refraction width 4.3in, th padding 2px 8px):
+           words sit ~20px from the border, not tight and not sprawling. */
         #SpectacleRx {
             table-layout: fixed;
-            width: 4.75in;
-            padding-left: 36px;
+            width: 4.3in;
+            padding: 10px 12px;
         }
-        #SpectacleRx.rx-cols-6 tr.rx-colhead td:nth-child(1) { width: 66px; }
-        #SpectacleRx.rx-cols-6 tr.rx-colhead td:nth-child(2) { width: 44px; }
-        #SpectacleRx.rx-cols-6 tr.rx-colhead td:nth-child(3) { width: 84px; }
-        #SpectacleRx.rx-cols-6 tr.rx-colhead td:nth-child(4) { width: 84px; }
-        #SpectacleRx.rx-cols-6 tr.rx-colhead td:nth-child(5) { width: 84px; }
-        #SpectacleRx.rx-cols-6 tr.rx-colhead td:nth-child(6) { width: 94px; }
-        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(1) { width: 56px; }
+        #SpectacleRx.rx-cols-7 { width: 5.3in; }
+        #CTLRx { padding: 10px 12px; }
+        #SpectacleRx.rx-cols-6 tr.rx-colhead td:nth-child(1) { width: 62px; }
+        #SpectacleRx.rx-cols-6 tr.rx-colhead td:nth-child(2) { width: 40px; }
+        #SpectacleRx.rx-cols-6 tr.rx-colhead td:nth-child(3) { width: 77px; }
+        #SpectacleRx.rx-cols-6 tr.rx-colhead td:nth-child(4) { width: 77px; }
+        #SpectacleRx.rx-cols-6 tr.rx-colhead td:nth-child(5) { width: 77px; }
+        #SpectacleRx.rx-cols-6 tr.rx-colhead td:nth-child(6) { width: 80px; }
+        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(1) { width: 54px; }
         #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(2) { width: 38px; }
-        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(3) { width: 76px; }
-        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(4) { width: 76px; }
-        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(5) { width: 76px; }
-        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(6) { width: 76px; }
-        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(7) { width: 58px; }
+        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(3) { width: 74px; }
+        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(4) { width: 74px; }
+        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(5) { width: 74px; }
+        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(6) { width: 122px; }
+        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(7) { width: 73px; }
         #SpectacleRx input[type="text"].dispense-prism-input {
             box-sizing: border-box;
             min-width: 112px;
@@ -1436,7 +1441,7 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
         .dispense-treatment-list {
             align-items: start;
             display: grid;
-            gap: 10px 32px;
+            gap: 8px 32px;
             grid-template-columns: repeat(2, minmax(150px, 1fr));
             justify-content: start;
             margin: 0;
@@ -1476,8 +1481,8 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
         /* Screen breathing room: the panel sat tight against its border,
            especially at the top header row and the lens controls at the
            bottom. Print rules override these with !important. */
-        #SpectacleRx tr:first-child td, #CTLRx tr:first-child td { padding-top: 12px; }
-        #SpectacleRx tr.rx-screen-only td, #CTLRx tr.rx-screen-only td { padding-top: 8px; padding-bottom: 8px; }
+        #SpectacleRx tr:first-child td, #CTLRx tr:first-child td { padding-top: 6px; }
+        #SpectacleRx tr.rx-screen-only td, #CTLRx tr.rx-screen-only td { padding-top: 6px; padding-bottom: 6px; }
         @page { margin: 0.35in; }
         @media print {
             html, body { background: #fff !important; color: #000 !important; font-size: 11px !important; }
@@ -1843,7 +1848,7 @@ if ($refType?->isContactLens()) {
     $expir_date = oeFormatShortDate($expir);
 ?>
 <div style="text-align:center;">
-<p style="text-align:center;"><span class="font-weight-bold"><?php echo xlt('Expiration Date'); ?>: </span>
+<p style="text-align:center;font-size:16px;margin-top:50px;"><span class="font-weight-bold"><?php echo xlt('Expiration Date'); ?>: </span>
     &nbsp;&nbsp;     <?php echo text($expir_date); ?>
 </p>
 
