@@ -838,7 +838,7 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
             #SpectacleRx tr.rx-colhead td { width: auto !important; }
             .rx-screen-only { display: none !important; }
             #SpectacleRx td.rx-print-hide-col, #CTLRx td.rx-print-hide-col, #SpectacleRx td.rx-pd-cell { display: none !important; }
-            #rxPrintPdVal { border: 1px solid #999999 !important; border-radius: 6px !important; padding: 2px 12px !important; background-color: #ffffff !important; }
+            #rxPrintPdVal { display: inline-block; border: 1px solid #999999 !important; border-radius: 6px !important; padding: 2px 12px !important; background-color: #ffffff !important; }
             .rx-print-treat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; text-align: left; }
             .no-print, .btn-print, .btn { display: none !important; }
             .borderShadow, .bordershadow, .rx-prescription-panel {
@@ -1506,7 +1506,7 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
             #SpectacleRx tr.rx-colhead td { width: auto !important; }
             .rx-screen-only { display: none !important; }
             #SpectacleRx td.rx-print-hide-col, #CTLRx td.rx-print-hide-col, #SpectacleRx td.rx-pd-cell { display: none !important; }
-            #rxPrintPdVal { border: 1px solid #999999 !important; border-radius: 6px !important; padding: 2px 12px !important; background-color: #ffffff !important; }
+            #rxPrintPdVal { display: inline-block; border: 1px solid #999999 !important; border-radius: 6px !important; padding: 2px 12px !important; background-color: #ffffff !important; }
             .rx-print-treat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; text-align: left; }
             .no-print, .btn-print, .btn { display: none !important; }
             .borderShadow, .bordershadow, .rx-prescription-panel {
@@ -2042,13 +2042,14 @@ if ($refType?->isContactLens()) {
                                 <?php if ($isPdfRequest) { ?>
                                 <tr>
                                     <td colspan="2" class="text-right font-weight-bold">Binocular PD:</td>
-                                    <td colspan="2"><span class="rx-pdf-field"><?php echo text($BPDD); ?></span></td>
+                                    <td><span class="rx-pdf-field"><?php echo text($BPDD); ?></span></td>
+                                    <td colspan="2"></td>
                                 </tr>
                                 <?php } else { ?>
                                 <tr class="rx-print-only" id="rxPrintPdRow">
                                     <td colspan="2" class="text-right font-weight-bold">Binocular PD:</td>
-                                    <td colspan="2" style="text-align:left;"><span id="rxPrintPdVal"><?php echo text($BPDD); ?></span></td>
-                                    <td colspan="3"></td>
+                                    <td style="text-align:center;"><span id="rxPrintPdVal"><?php echo text($BPDD); ?></span></td>
+                                    <td colspan="4"></td>
                                 </tr>
                                 <?php } ?>
                                 <?php if ($orAxisChangeOD || $orAxisChangeOS) { ?>
