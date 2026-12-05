@@ -132,11 +132,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/edihistory/edih_io.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Loose comparison using \\=\\= between \'2000A\' and \'2010A\' will always evaluate to false\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/edihistory/edih_segments.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Loose comparison using \\=\\= between int\\<2, max\\> and 1 will always evaluate to false\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/patient.inc.php',
