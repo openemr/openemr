@@ -139,7 +139,9 @@ final readonly class Sqruff
      */
     private function process(string $dir, array $arguments): Process
     {
-        return new Process([$this->binary, ...$arguments, '--ignore-local-config', '--config', $this->configFile], $dir);
+        $process = new Process([$this->binary, ...$arguments, '--ignore-local-config', '--config', $this->configFile], $dir);
+        // Recovering from a parse error in sql/database.sql takes sqruff minutes, past Process's 60-second default.
+        return $process->setTimeout(null);
     }
 
     private function stripFinalNewline(string $text): string

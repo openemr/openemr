@@ -265,13 +265,31 @@ repos:
   - id: sql-lint
     name: SQL nowdocs (sqruff)
     # Formats the SQL in nowdocs labeled SQL to .sqruff, then fails on anything
-    # sqruff cannot fix. The python environment only supplies sqruff; the
-    # sql-lint workflow runs this hook, so this pin is the version CI uses too.
+    # sqruff cannot fix. The sql-lint workflow runs this hook, so this pin is
+    # the version CI uses too.
+    #
+    # sqruff is written in Rust, but PyPI ships it as prebuilt binary wheels.
+    # language: python installs one in seconds and puts sqruff on the hook's
+    # PATH; nothing here runs Python. language: rust would build it from source
+    # with cargo, which needs a Rust toolchain and a long first build.
     entry: php bin/console --skip-globals openemr:sql-lint --fix
     language: python
     additional_dependencies:
     - sqruff==0.44.0
     files: \.php$
+
+  - id: sql-file-lint
+    name: SQL files (sqruff)
+    # Checks the .sql files under sql/ against sql/.sqruff, failing only on the
+    # lines changed since HEAD, or since --from-ref when prek is given one. It
+    # fixes nothing: sqruff fix would rewrite every line of a file. Like
+    # sql-lint, it uses language: python only to install sqruff's binary wheel;
+    # keep the two pins the same.
+    entry: php bin/console --skip-globals openemr:sql-file-lint
+    language: python
+    additional_dependencies:
+    - sqruff==0.44.0
+    files: ^sql/.*\.sql$
 
   - id: composer-validate
     name: Validate composer.json
