@@ -94,6 +94,39 @@ class ApiResponseLoggerListenerTest extends TestCase
     }
 
     /**
+     * The request URL is logged at every api_log_option level, so an OAuth2
+     * query string is replaced with the sentinel even at the minimal level.
+     *
+     * @throws Exception
+     */
+    public function testOnRequestTerminatedRedactsOAuth2QueryStringAtMinimalLevel(): void
+    {
+        $globalsBag = new OEGlobalsBag(['api_log_option' => 1]);
+        $kernel = $this->createMock(OEHttpKernel::class);
+        $kernel->method('getGlobalsBag')->willReturn($globalsBag);
+
+        $request = HttpRestRequest::create('/oauth2/default/logout?id_token_hint=eyJ.secret.sig');
+        $session = new Session((new MockFileSessionStorageFactory())->createStorage(null));
+        $request->setSession($session);
+
+        $terminatedEvent = new TerminateEvent($kernel, $request, new Response('', Response::HTTP_OK));
+
+        $auditLogger = $this->createMock(EventAuditLogger::class);
+        $auditLogger
+            ->expects($this->once())
+            ->method('recordLogItem')
+            ->willReturnCallback(function ($success, $event, $user, $group, $comments, $patientId, $category, $logFrom, $menuItemId, $ccdaDocId, $user_notes, $api): void {
+                $this->assertIsArray($api);
+                $this->assertSame('/oauth2/default/logout?' . ApiLogRedactor::SENTINEL, $api['request_url']);
+            });
+
+        $listener = new ApiResponseLoggerListener();
+        $listener->setLogger($this->createMock(LoggerInterface::class));
+        $listener->setEventAuditLogger($auditLogger);
+        $listener->onRequestTerminated($terminatedEvent);
+    }
+
+    /**
      * Full-logging mode must capture the request body and the response body
      * separately, so an auditor can see both what the client sent and what
      * the server replied with. The two columns are no longer identical.

@@ -249,4 +249,25 @@ final class ApiLogRedactorTest extends TestCase
         $body = 'this is neither JSON nor x-www-form-urlencoded shaped data';
         self::assertSame($body, $this->redactor->redactRequest('/oauth2/default/token', $body));
     }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function urlProvider(): iterable
+    {
+        yield 'oauth2 logout query' => ['/oauth2/default/logout?id_token_hint=eyJ.x.y', '/oauth2/default/logout?[REDACTED]'];
+        yield 'oauth2 authorize query' => ['/oauth2/default/authorize?state=s&nonce=n&launch=l', '/oauth2/default/authorize?[REDACTED]'];
+        yield 'oauth2 without query' => ['/oauth2/default/token', '/oauth2/default/token'];
+        yield 'oauth2 with empty query' => ['/oauth2/default/token?', '/oauth2/default/token?'];
+        yield 'fhir query' => ['/apis/default/fhir/Patient?name=Smith', '/apis/default/fhir/Patient?name=Smith'];
+        yield 'oauth2 only in query' => ['/apis/default/api/patient?next=/oauth2/x', '/apis/default/api/patient?next=/oauth2/x'];
+    }
+
+    #[DataProvider('urlProvider')]
+    public function testRedactUrl(string $url, string $expected): void
+    {
+        self::assertSame($expected, $this->redactor->redactUrl($url));
+    }
 }

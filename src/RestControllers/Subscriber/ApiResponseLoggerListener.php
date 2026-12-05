@@ -125,7 +125,7 @@ class ApiResponseLoggerListener implements EventSubscriberInterface
                 'patient_id' => $patientId,
                 'method' => $method,
                 'request' => $request->getResource() ?? '',
-                'request_url' => $url,
+                'request_url' => $this->getRedactor()->redactUrl($url),
                 'request_body' => $logRequestBody,
                 'response' => $logResponse
             ];

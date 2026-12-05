@@ -17,7 +17,8 @@
  * with no field policy here, so the whole body is replaced with the
  * sentinel. A token or registration body that looks like JSON but does
  * not decode is replaced whole too, because it cannot be redacted field
- * by field. Non-OAuth2 endpoints pass through unchanged.
+ * by field. The query string of an /oauth2/ URL is replaced with the
+ * sentinel too. Non-OAuth2 endpoints pass through unchanged.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -103,6 +104,22 @@ final class ApiLogRedactor
             return self::redactKeys($body, self::REGISTRATION_FIELDS);
         }
         return $body;
+    }
+
+    /**
+     * Replaces the query string of an /oauth2/ URL with SENTINEL. Other URLs
+     * pass through unchanged.
+     */
+    public function redactUrl(string $url): string
+    {
+        if (!self::isOAuth2Url($url)) {
+            return $url;
+        }
+        $parts = explode('?', $url, 2);
+        if (count($parts) === 1 || $parts[1] === '') {
+            return $url;
+        }
+        return $parts[0] . '?' . self::SENTINEL;
     }
 
     private static function isOAuth2Url(string $url): bool
