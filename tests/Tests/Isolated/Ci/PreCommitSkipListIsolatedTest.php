@@ -13,7 +13,8 @@
  * needs nothing external silently drops it from CI.
  *
  * The invariant asserted here is that SKIP contains exactly the local hooks
- * whose `language` requires a toolchain the workflow does not install.
+ * whose `language` or `entry` requires a toolchain the workflow does not
+ * install.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -37,12 +38,11 @@ class PreCommitSkipListIsolatedTest extends TestCase
 
     private const PREK_ACTION = 'j178/prek-action';
 
+    private const PROJECT_TOOLS = ['composer', 'node', 'npm', 'npx', 'php'];
+
     public function testSkipListExactlyCoversToolchainDependentLocalHooks(): void
     {
-        $expected = array_keys(array_filter(
-            $this->localHookLanguages(),
-            SelfContainedHookLanguage::requiresToolchain(...)
-        ));
+        $expected = array_keys(array_filter($this->localHooksNeedingToolchain()));
         $actual = $this->skipList();
         sort($expected);
         sort($actual);
@@ -70,7 +70,7 @@ class PreCommitSkipListIsolatedTest extends TestCase
     public function testHooksAndSkipListAreDiscoverable(): void
     {
         $this->assertNotEmpty(
-            $this->localHookLanguages(),
+            $this->localHooksNeedingToolchain(),
             'Found no `repo: local` hooks in .pre-commit-config.yaml. The parsing in this '
                 . 'test is out of date with the config layout.'
         );
@@ -85,16 +85,18 @@ class PreCommitSkipListIsolatedTest extends TestCase
     }
 
     /**
-     * Map of local hook id to its declared `language`.
+     * Map of local hook id to whether it needs a toolchain the workflow does
+     * not install: either its `language` does, or its `entry` runs a project
+     * tool. A `language: python` hook can still call `php`, for instance.
      *
-     * @return array<string, string>
+     * @return array<string, bool>
      */
-    private function localHookLanguages(): array
+    private function localHooksNeedingToolchain(): array
     {
         $repos = self::parseYamlFile(self::CONFIG_FILE)['repos'] ?? null;
         $this->assertIsArray($repos, 'Expected a `repos` list in .pre-commit-config.yaml.');
 
-        $languages = [];
+        $needs = [];
         foreach ($repos as $repo) {
             if (!is_array($repo) || ($repo['repo'] ?? null) !== 'local') {
                 continue;
@@ -109,12 +111,24 @@ class PreCommitSkipListIsolatedTest extends TestCase
                 }
                 $id = $hook['id'] ?? null;
                 $language = $hook['language'] ?? null;
-                if (is_string($id) && is_string($language)) {
-                    $languages[$id] = $language;
+                $entry = $hook['entry'] ?? null;
+                if (is_string($id) && is_string($language) && is_string($entry)) {
+                    $needs[$id] = SelfContainedHookLanguage::requiresToolchain($language)
+                        || self::entryRunsProjectTool($entry);
                 }
             }
         }
-        return $languages;
+        return $needs;
+    }
+
+    /**
+     * Whether a hook's `entry` starts with a command from a toolchain the
+     * workflow does not install.
+     */
+    private static function entryRunsProjectTool(string $entry): bool
+    {
+        $command = strtok(ltrim($entry), " \t");
+        return in_array($command, self::PROJECT_TOOLS, true);
     }
 
     /**
