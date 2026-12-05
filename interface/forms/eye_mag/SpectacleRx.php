@@ -1733,13 +1733,22 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
             var printPending = false;
             var printAfterFired = false;
             var printMediaDownFirst = false;
-            var printFocusBeforeAfter = false;
+            var printSeq = [];
+            var rxPrintLog = function (ev) {
+                printSeq.push(ev);
+                try { console.info('[RxPrint]', printSeq.join(' -> ')); } catch (e) {}
+            };
             window.addEventListener('focus', function () {
-                if (printPending && !printAfterFired) { printFocusBeforeAfter = true; }
+                if (printPending && !printAfterFired) { rxPrintLog('focus-before-afterprint'); }
             });
             try {
                 window.matchMedia('print').addEventListener('change', function (e) {
-                    if (!e.matches && printPending && !printAfterFired) { printMediaDownFirst = true; }
+                    if (!e.matches && printPending && !printAfterFired) {
+                        printMediaDownFirst = true;
+                        rxPrintLog('media-down-before-afterprint');
+                    } else if (e.matches && printPending) {
+                        rxPrintLog('media-up');
+                    }
                 });
             } catch (e) {}
             var restoreRxPrintTitle = function () {
@@ -1748,21 +1757,21 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
                 var wasPending = printPending;
                 printPending = false;
                 printAfterFired = true;
+                rxPrintLog('afterprint');
                 if (!wasPending) { return; }
                 // Browsers fire afterprint for BOTH Print and Cancel, with no
                 // direct signal which happened. In Chrome, cancelling reverts
-                // the print media query (and returns focus) BEFORE afterprint,
-                // while a completed print fires afterprint first. Use that
-                // ordering: only treat the job as printed when neither signal
-                // arrived before afterprint. Erring toward "cancelled" (no
-                // note, modal stays) is the safe direction.
+                // the print media query BEFORE afterprint; a completed print
+                // fires afterprint first. (Focus returns in both cases, so it
+                // is logged for diagnosis but not used as the cancel signal,
+                // and document.hasFocus() must not gate closing either: it is
+                // true again by decision time on either path in Chrome.)
                 setTimeout(function () {
-                    var cancelled = printMediaDownFirst || printFocusBeforeAfter;
+                    var cancelled = printMediaDownFirst;
                     printMediaDownFirst = false;
-                    printFocusBeforeAfter = false;
+                    rxPrintLog(cancelled ? 'decision=cancel' : 'decision=printed');
                     if (cancelled) { return; }
                     notifyPrintedToEyeForm();
-                    if (document.hasFocus()) { return; }
                     try {
                         if (window.opener && !window.opener.closed) { window.close(); return; }
                     } catch (e) {}
@@ -1773,7 +1782,8 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
                 printPending = true;
                 printAfterFired = false;
                 printMediaDownFirst = false;
-                printFocusBeforeAfter = false;
+                printSeq = [];
+                rxPrintLog('beforeprint');
                 setRxPrintTitle();
             });
             window.addEventListener('afterprint', restoreRxPrintTitle);
