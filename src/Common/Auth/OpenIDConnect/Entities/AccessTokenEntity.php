@@ -17,6 +17,7 @@ use League\OAuth2\Server\Entities\AccessTokenEntityInterface;
 use League\OAuth2\Server\Entities\Traits\AccessTokenTrait;
 use League\OAuth2\Server\Entities\Traits\EntityTrait;
 use League\OAuth2\Server\Entities\Traits\TokenEntityTrait;
+use Webmozart\Assert\Assert;
 
 class AccessTokenEntity implements AccessTokenEntityInterface
 {
@@ -29,12 +30,15 @@ class AccessTokenEntity implements AccessTokenEntityInterface
      */
     private bool $revoked = false;
 
-    private string $issuer;
+    /** @var ?non-empty-string */
+    private ?string $issuer = null;
 
+    /** @param ?non-empty-string $issuer */
     public function setIssuer(?string $issuer): void
     {
         $this->issuer = $issuer;
     }
+    /** @return ?non-empty-string */
     public function getIssuer(): ?string
     {
         return $this->issuer;
@@ -62,17 +66,29 @@ class AccessTokenEntity implements AccessTokenEntityInterface
     {
         $this->initJwtConfiguration();
 
+        // lcobucci/jwt 5 types these claims as non-empty strings; refuse to sign a token without them.
+        $clientId = $this->getClient()->getIdentifier();
+        Assert::stringNotEmpty($clientId, 'Access token client identifier must be a non-empty string');
+        $tokenId = $this->getIdentifier();
+        Assert::stringNotEmpty($tokenId, 'Access token identifier must be a non-empty string');
+        $userIdentifier = $this->getUserIdentifier();
+        if (is_int($userIdentifier)) {
+            $userIdentifier = (string) $userIdentifier;
+        }
+        Assert::stringNotEmpty($userIdentifier, 'Access token user identifier must be set');
+
         $builder = $this->jwtConfiguration->builder()
-            ->permittedFor($this->getClient()->getIdentifier())
-            ->identifiedBy($this->getIdentifier())
+            ->permittedFor($clientId)
+            ->identifiedBy($tokenId)
             ->issuedAt(new DateTimeImmutable())
             ->canOnlyBeUsedAfter(new DateTimeImmutable())
             ->expiresAt($this->getExpiryDateTime())
-            ->relatedTo((string) $this->getUserIdentifier())
+            ->relatedTo($userIdentifier)
             ->withClaim('scopes', $this->getScopes());
         // add issuer to token
-        if ($this->getIssuer() != null) {
-            $builder = $builder->issuedBy($this->getIssuer());
+        $issuer = $this->getIssuer();
+        if ($issuer !== null) {
+            $builder = $builder->issuedBy($issuer);
         }
         return $builder->getToken($this->jwtConfiguration->signer(), $this->jwtConfiguration->signingKey());
     }
