@@ -1451,6 +1451,23 @@ input[type=text] {
   position: relative;
 }
 
+
+.eye-printed-note {
+  animation: eyeMagPrintedFade 5s ease forwards;
+  color: #d40000;
+  font-weight: 700;
+  pointer-events: none;
+  position: absolute;
+  right: 12px;
+  top: 38px;
+  z-index: 5;
+}
+
+@keyframes eyeMagPrintedFade {
+  0%, 80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
 .borderShadow2 {
   box-shadow: 1px 1px 1px #888;
 }

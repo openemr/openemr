@@ -828,7 +828,6 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
         .rx-print-only-cell { display: none; }
         /* Screen-only controls stay visible on screen, hidden on print/PDF. */
         .rx-screen-only { display: table-row; }
-        .rx-printed-note { color: #d40000; font-weight: bold; margin-left: 2px; }
         /* Screen breathing room: the panel sat tight against its border,
            especially at the top header row and the lens controls at the
            bottom. Print rules override these with !important. */
@@ -845,7 +844,6 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
             .rx-screen-only { display: none !important; }
             #SpectacleRx td.rx-print-hide-col, #CTLRx td.rx-print-hide-col, #SpectacleRx td.rx-pd-cell { display: none !important; }
             #rxPrintPdVal { display: inline-block; border: 1px solid #999999 !important; border-radius: 6px !important; padding: 2px 12px !important; background-color: #ffffff !important; }
-            .rx-printed-note { display: none !important; }
             #rxPrintMaterialVal { display: block; text-align: left; }
             #SpectacleRx .rx-type-title { text-align: right !important; }
             .rx-print-treat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; text-align: left; }
@@ -1501,7 +1499,6 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
         .rx-print-only-cell { display: none; }
         /* Screen-only controls stay visible on screen, hidden when printing. */
         .rx-screen-only { display: table-row; }
-        .rx-printed-note { color: #d40000; font-weight: bold; margin-left: 2px; }
         /* Screen breathing room: the panel sat tight against its border,
            especially at the top header row and the lens controls at the
            bottom. Print rules override these with !important. */
@@ -1519,7 +1516,6 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
             .rx-screen-only { display: none !important; }
             #SpectacleRx td.rx-print-hide-col, #CTLRx td.rx-print-hide-col, #SpectacleRx td.rx-pd-cell { display: none !important; }
             #rxPrintPdVal { display: inline-block; border: 1px solid #999999 !important; border-radius: 6px !important; padding: 2px 12px !important; background-color: #ffffff !important; }
-            .rx-printed-note { display: none !important; }
             #rxPrintMaterialVal { display: block; text-align: left; }
             #SpectacleRx .rx-type-title { text-align: right !important; }
             .rx-print-treat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; text-align: left; }
@@ -1707,6 +1703,25 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
                 var base = 'Glasses_Rx_' + (ptName ? ptName + '_' : '') + ptId + '_' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '_' + ref;
                 return base;
             })();
+            var rxRefType = <?php echo js_escape(EyeFormData::text($REFTYPE)); ?>;
+            var rxNumber = <?php echo js_escape(EyeFormData::text(CurrentRequest::get()->request->get('rx_number', CurrentRequest::get()->query->get('rx_number')) ?? '')); ?>;
+            var rxPrintedNotified = false;
+            function notifyPrintedToEyeForm() {
+                var info = { refType: rxRefType, rx: rxNumber };
+                var targets = [];
+                [window.parent, top, (window.opener && window.opener.top) || null].forEach(function (w) {
+                    if (w && targets.indexOf(w) === -1) { targets.push(w); }
+                });
+                targets.forEach(function (w) {
+                    try {
+                        if (typeof w.eyeMagShowPrintedNote === 'function') { w.eyeMagShowPrintedNote(info); }
+                    } catch (e) {}
+                });
+                rxPrintedNotified = true;
+            }
+            window.addEventListener('pagehide', function () {
+                if (rxPrintedNotified) { notifyPrintedToEyeForm(); }
+            });
             var originalTitle = document.title;
             var topTitle = null;
             try { topTitle = top.document.title; } catch (e) {}
@@ -1733,7 +1748,7 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
                 // the provider can close the dialog manually after printing.
                 setTimeout(function () {
                     if (printCancelled) { printCancelled = false; return; }
-                    if (typeof markPrintedFields === 'function') { markPrintedFields(); }
+                    notifyPrintedToEyeForm();
                     printCancelled = false;
                     if (document.hasFocus()) { return; }
                     try {
@@ -1805,33 +1820,6 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
             };
             $('#Spectacle').on('change', 'select[name="LENS_MATERIAL"], input[name^="LENS_TREATMENTS_"]', updateRxPrintRows);
             updateRxPrintRows();
-            var rxPrintedTitle = <?php echo xlj('Printed'); ?>;
-            function markPrintedFields() {
-                var ids = ['ODSPH','ODCYL','ODAXIS','ODVA','ODPRISM','OSSPH','OSCYL','OSAXIS','OSVA','OSPRISM','ODMIDADD','ODADD2','OSMIDADD','OSADD2','BPDD','CRCOMMENTS','COMMENTS','LENS_MATERIAL','CTLODSPH','CTLODCYL','CTLODAXIS','CTLODBC','CTLODDIAM','CTLODADD','CTLODVA','CTLOSSPH','CTLOSCYL','CTLOSAXIS','CTLOSBC','CTLOSDIAM','CTLOSADD','CTLOSVA','CTLODQUANTITY','CTLOSQUANTITY'];
-                ids.forEach(function (id) {
-                    var el = document.getElementById(id);
-                    if (!el || !el.parentNode || el.parentNode.querySelector('.rx-printed-note')) { return; }
-                    var note = document.createElement('span');
-                    note.className = 'rx-printed-note';
-                    note.title = rxPrintedTitle;
-                    note.textContent = '*';
-                    el.parentNode.insertBefore(note, el.nextSibling);
-                });
-                document.querySelectorAll('input[name^="LENS_TREATMENTS_"]:checked').forEach(function (box) {
-                    if (!box.parentNode || box.parentNode.querySelector('.rx-printed-note')) { return; }
-                    var note = document.createElement('span');
-                    note.className = 'rx-printed-note';
-                    note.title = rxPrintedTitle;
-                    note.textContent = '*';
-                    box.parentNode.insertBefore(note, box.nextSibling);
-                });
-            }
-            $('#Spectacle').on('input change', 'input,select,textarea', function () {
-                if (this.parentNode) {
-                    var note = this.parentNode.querySelector('.rx-printed-note');
-                    if (note) { note.remove(); }
-                }
-            });
             if (win && printButton) {
                 // Pass the title as logdata so print logging stays enabled (and
                 // the button is not hidden) when gbl_print_log_option hides

@@ -5551,6 +5551,27 @@ $("body").on("click","[name^='old_canvas']", function() {
                       }
                       return ($field.val() || '').toString();
                   }
+                  window.eyeMagShowPrintedNote = function (info) {
+                      if (!info) return;
+                      var panelId = null;
+                      switch ((info.refType || '').toUpperCase()) {
+                          case 'W': panelId = 'LayerVision_W_' + info.rx; break;
+                          case 'OR': panelId = 'LayerVision_OR_' + info.rx; break;
+                          case 'MR': case 'CR': panelId = 'LayerVision_MR'; break;
+                          case 'CTL': panelId = 'LayerVision_CTL'; break;
+                          case 'AR': panelId = 'LayerVision_CR'; break;
+                      }
+                      if (!panelId) return;
+                      var panel = document.getElementById(panelId);
+                      if (!panel) return;
+                      var existing = panel.querySelector('.eye-printed-note');
+                      if (existing) { existing.remove(); }
+                      var note = document.createElement('span');
+                      note.className = 'eye-printed-note';
+                      note.textContent = <?php echo xlj('*printed to patient'); ?>;
+                      panel.appendChild(note);
+                      setTimeout(function () { if (note.parentNode) { note.remove(); } }, 5500);
+                  };
                   function syncORWearing(rx) {
                       ['OD','OS'].forEach(function(side){
                           ['SPH','CYL','AXIS','ADD','PRISM'].forEach(function(field){
