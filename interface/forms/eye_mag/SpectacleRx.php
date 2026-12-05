@@ -853,6 +853,7 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
                 border-radius: 6px !important;
                 box-shadow: none !important;
                 background-color: #ffffff !important;
+                resize: none !important;
                 color: #000 !important;
                 font-size: 11px !important;
             }
@@ -1405,7 +1406,7 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
             width: 4.3in;
             padding: 10px 12px;
         }
-        #SpectacleRx.rx-cols-7 { width: 5.3in; }
+        #SpectacleRx.rx-cols-7 { width: 5.6in; }
         #CTLRx { padding: 10px 12px; }
         #SpectacleRx.rx-cols-6 tr.rx-colhead td:nth-child(1) { width: 62px; }
         #SpectacleRx.rx-cols-6 tr.rx-colhead td:nth-child(2) { width: 40px; }
@@ -1413,13 +1414,13 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
         #SpectacleRx.rx-cols-6 tr.rx-colhead td:nth-child(4) { width: 77px; }
         #SpectacleRx.rx-cols-6 tr.rx-colhead td:nth-child(5) { width: 77px; }
         #SpectacleRx.rx-cols-6 tr.rx-colhead td:nth-child(6) { width: 80px; }
-        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(1) { width: 54px; }
-        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(2) { width: 38px; }
-        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(3) { width: 74px; }
-        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(4) { width: 74px; }
-        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(5) { width: 74px; }
-        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(6) { width: 122px; }
-        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(7) { width: 73px; }
+        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(1) { width: 50px; }
+        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(2) { width: 72px; }
+        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(3) { width: 72px; }
+        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(4) { width: 72px; }
+        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(5) { width: 72px; }
+        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(6) { width: 124px; }
+        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(7) { width: 76px; }
         #SpectacleRx input[type="text"].dispense-prism-input {
             box-sizing: border-box;
             min-width: 112px;
@@ -1508,6 +1509,7 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
                 border-radius: 6px !important;
                 box-shadow: none !important;
                 background-color: #ffffff !important;
+                resize: none !important;
                 color: #000 !important;
                 font-size: 11px !important;
             }
@@ -1874,20 +1876,18 @@ if ($refType?->isContactLens()) {
                         $odPrismTxt = $dispensePrismText($ODPRISM ?? '', $ODHPD, $ODHBASE, $ODVPD, $ODVBASE);
                         $osPrismTxt = $dispensePrismText($OSPRISM ?? '', $OSHPD, $OSHBASE, $OSVPD, $OSVBASE);
                         $hasPrism = $odPrismTxt !== '' || $osPrismTxt !== '';
-                        $spectacleCols = $hasPrism ? 7 : 6;
+                        $spectacleCols = 7;
                         $nearSpacerCols = $hasPrism ? 2 : 1;
                         ?>
-                            <table id="SpectacleRx" name="SpectacleRx" class="refraction bordershadow rx-prescription-panel rx-cols-<?php echo $hasPrism ? '7' : '6'; ?>"
+                                                        <table id="SpectacleRx" name="SpectacleRx" class="refraction bordershadow rx-prescription-panel rx-cols-7"
                                    style="top:0px;margin:0 auto;">
                                 <tr class="font-weight-bold text-center rx-colhead">
                                     <td><i name="reverse" id="reverse" class="fa fa-gamepad fa-2x no-print"></i></td>
-                                    <td></td>
                                     <td><?php echo xlt('Sph{{Sphere}}'); ?></td>
                                     <td><?php echo xlt('Cyl{{Cylinder}}'); ?></td>
                                     <td><?php echo xlt('Axis{{Axis of a glasses prescription}}'); ?></td>
-                                    <?php if ($hasPrism) { ?>
+                                    <td><?php echo xlt('Acuity'); ?></td>
                                     <td><?php echo xlt('Prism'); ?></td>
-                                    <?php } ?>
                                     <td rowspan="5" class="text-right align-middle font-weight-bold rx-type-cell" colspan="1" >
                                         <span class="rx-type-title"><?php echo xlt('Rx Type'); ?></span>
                                         <br/><br/>
@@ -1930,15 +1930,12 @@ if ($refType?->isContactLens()) {
                                         <?php } ?>
                                     </td>
                                 </tr>
-                                <?php $orAxisChangeOD = $orAxisChangeOD ?? false; $orAxisChangeOS = $orAxisChangeOS ?? false; ?>
-                                <tr class="center">
-                                    <td rowspan="2" colspan="1" class="text-right align-middle font-weight-bold"><?php echo xlt('Distance'); ?>: </td>
-                                    <td class="text-right align-middle font-weight-bold"><?php if ($orAxisChangeOD) { ?><span style="color:red;font-weight:bold;" class="no-print">* </span><?php } ?><?php echo xlt('OD{{right eye}}'); ?></td>
+                                <tr>
+                                    <td><b><?php echo xlt('OD{{right eye}}'); ?>:</b></td>
                                     <td><input type="text" id="ODSPH" name="ODSPH" value="<?php echo attr($ODSPH); ?>"></td>
                                     <td><input type="text" id="ODCYL" name="ODCYL" value="<?php echo attr($ODCYL); ?>"></td>
-                                    <td><input type="text" id="ODAXIS" name="ODAXIS" value="<?php echo attr($ODAXIS); ?>">
-                                    </td>
-                                    <?php if ($hasPrism) { ?>
+                                    <td><input type="text" id="ODAXIS" name="ODAXIS" value="<?php echo attr($ODAXIS); ?>"></td>
+                                    <td><input type="text" id="ODVA" name="ODVA" value="<?php echo attr($ODVA); ?>"></td>
                                     <td>
                                         <input type="text" class="prism dispense-prism-input" id="ODPRISM" name="ODPRISM"
                                                value="<?php echo attr($odPrismTxt); ?>">
@@ -1947,66 +1944,57 @@ if ($refType?->isContactLens()) {
                                         <input type="hidden" id="ODVPD" name="ODVPD" value="<?php echo attr($ODVPD); ?>">
                                         <input type="hidden" id="ODVBASE" name="ODVBASE" value="<?php echo attr($ODVBASE); ?>">
                                     </td>
-                                    <?php } ?>
                                 </tr>
-                                <tr class="center">
-                                    <td name="W_wide" class="text-right align-middle font-weight-bold"><?php if ($orAxisChangeOS) { ?><span style="color:red;font-weight:bold;" class="no-print">* </span><?php } ?><?php echo xlt('OS{{left eye}}'); ?></td>
+                                <tr>
+                                    <td><b><?php echo xlt('OS{{left eye}}'); ?>:</b></td>
                                     <td><input type="text" id="OSSPH" name="OSSPH" value="<?php echo attr($OSSPH); ?>"></td>
                                     <td><input type="text" id="OSCYL" name="OSCYL" value="<?php echo attr($OSCYL); ?>"></td>
-                                    <td><input type="text" id="OSAXIS" name="OSAXIS" value="<?php echo attr($OSAXIS); ?>">
-                                    </td>
-                                    <?php if ($hasPrism) { ?>
+                                    <td><input type="text" id="OSAXIS" name="OSAXIS" value="<?php echo attr($OSAXIS); ?>"></td>
+                                    <td><input type="text" id="OSVA" name="OSVA" value="<?php echo attr($OSVA); ?>"></td>
                                     <td>
                                         <input type="text" class="prism dispense-prism-input" id="OSPRISM" name="OSPRISM"
                                                value="<?php echo attr($osPrismTxt); ?>">
                                         <input type="hidden" id="OSHPD" name="OSHPD" value="<?php echo attr($OSHPD); ?>">
                                         <input type="hidden" id="OSHBASE" name="OSHBASE" value="<?php echo attr($OSHBASE); ?>">
-                                        <input type="hidden" id="OSVPD" name="OSVPD" value="<?php echo attr($OSVPD); ?>">
                                         <input type="hidden" id="OSVBASE" name="OSVBASE" value="<?php echo attr($OSVBASE); ?>">
+                                        <input type="hidden" id="OSVPD" name="OSVPD" value="<?php echo attr($OSVPD); ?>">
                                     </td>
-                                    <?php } ?>
-                                </tr>
-                                <tr class="NEAR center">
-                                    <td rowspan="2" colspan="1" class="text-right align-middle font-weight-bold text-nowrap"><?php echo xlt('ADD'); ?>:<br/>
-                                        <?php echo xlt("Mid{{Middle segment in a trifocal glasses prescription}}"); ?>
-                                        /<?php echo xlt("Near"); ?></td>
-                                    <td class="text-right align-middle font-weight-bold"><?php echo xlt('OD{{right eye}}'); ?></td>
-                                    <td name="COLADD1"><input type="text" id="ODMIDADD" name="ODMIDADD"
-                                                              value="<?php echo attr(EyeFormData::text($ODMIDADD)); ?>"></td>
-                                    <td class="WAdd2"><input type="text" id="ODADD2" name="ODADD2"
-                                                             value="<?php echo attr($ODADD2); ?>"></td>
-                                    <td colspan="<?php echo attr(EyeFormData::text($nearSpacerCols)); ?>"></td>
-                                </tr>
-                                <tr class="NEAR center">
-                                    <td class="text-right align-middle font-weight-bold"><?php echo xlt('OS{{left eye}}'); ?></td>
-                                    <td name="COLADD1">
-                                        <input type="text" id="OSMIDADD" name="OSMIDADD" value="<?php echo attr(EyeFormData::text($OSMIDADD)); ?>"></td>
-                                    <td class="WAdd2">
-                                        <input type="text" id="OSADD2" name="OSADD2" value="<?php echo attr($OSADD2); ?>"></td>
-                                    <td colspan="<?php echo attr(EyeFormData::text($nearSpacerCols)); ?>"></td>
                                 </tr>
                                 <tr>
-                                    <td colspan="2" class="font-weight-bold" style="text-align:left;"><?php echo xlt('Binocular PD'); ?>: </td>
-                                    <td colspan="<?php echo attr(EyeFormData::text($spectacleCols - 2)); ?>">
-                                        <div class="dispense-pd-values">
-                                            <input type="text" class="dispense-pd-input" id="BPDD" name="BPDD" required
-                                                   value="<?php echo attr($BPDD); ?>" onchange="submit_form();">
-                                            <?php if ($pdHighestRecorded) { ?>
-                                                <span style="color:red;font-size:0.85em;margin-left:6px;">* <?php echo xlt('highest recorded'); ?></span>
-                                            <?php } ?>
-                                        </div>
+                                    <td><b><?php echo xlt('OD{{right eye}}'); ?>:</b></td>
+                                    <td><input type="text" id="ODMIDADD" name="ODMIDADD"
+                                                              value="<?php echo attr(EyeFormData::text($ODMIDADD)); ?>"></td>
+                                    <td><input type="text" id="ODADD2" name="ODADD2"
+                                                              value="<?php echo attr($ODADD2); ?>"></td>
+                                    <td></td>
+                                    <td></td>
+                                    <td style="text-align:center;">
+                                        <span class="font-weight-bold"><?php echo xlt('PD'); ?></span><br/>
+                                        <input type="text" class="dispense-pd-input" id="BPDD" name="BPDD" required
+                                               value="<?php echo attr($BPDD); ?>" onchange="submit_form();">
+                                        <?php if ($pdHighestRecorded) { ?>
+                                            <br/><span style="color:red;font-size:0.85em;">* <?php echo xlt('highest recorded'); ?></span>
+                                        <?php } ?>
                                     </td>
+                                </tr>
+                                <tr>
+                                    <td><b><?php echo xlt('OS{{left eye}}'); ?>:</b></td>
+                                    <td><input type="text" id="OSMIDADD" name="OSMIDADD" value="<?php echo attr(EyeFormData::text($OSMIDADD)); ?>"></td>
+                                    <td><input type="text" id="OSADD2" name="OSADD2" value="<?php echo attr($OSADD2); ?>"></td>
+                                    <td></td>
+                                    <td></td>
+                                    <td></td>
                                 </tr>
                                 <?php if ($orAxisChangeOD || $orAxisChangeOS) { ?>
                                 <tr class="no-print">
-                                    <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>" style="color:red;font-weight:bold;">
+                                    <td colspan="7" style="color:red;font-weight:bold;">
                                         <span style="color:red;font-weight:bold;">*</span> <?php echo xlt('Values recalculated based on cylinder/axis changes. Confirm before printing.'); ?>
                                     </td>
                                 </tr>
                                 <?php } ?>
                                 <tr>
-                                    <td colspan="2" class="font-weight-bold" style="text-align:left;"><?php echo xlt('Comments'); ?>: </td>
-                                    <td colspan="<?php echo attr(EyeFormData::text($spectacleCols - 2)); ?>">
+                                    <td class="text-right font-weight-bold" style="vertical-align:top;"><?php echo xlt('Comments'); ?>:</td>
+                                    <td colspan="6">
                                     <?php // Editable before printing. Posted as COMMENTS, the form_eye_mag_dispense
                                     // column, so the dispensed record keeps what was actually printed. ?>
                                     <textarea class="w-100" style="height:3em;" id="CRCOMMENTS"
@@ -2014,12 +2002,8 @@ if ($refType?->isContactLens()) {
                                     </td>
                                 </tr>
                                 <?php
-                                // Lens material and treatments are part of the Rx itself,
-                                // not the ancillary lab data, so the dialog shows them
-                                // without the provider having to expand a collapsed
-                                // section. MPD/BPD cells never print (the PD row above
-                                // covers it); material prints only when selected and
-                                // treatments only when indicated.
+                                // Lens material/treatments sit below the core Rx grid, aligned
+                                // into the same columns (label columns + field starting at Sph).
                                 $matPrint = trim(EyeFormData::text($LENS_MATERIAL)) !== '';
                                 $treatPrint = false;
                                 $treatTitles = [];
@@ -2041,12 +2025,12 @@ if ($refType?->isContactLens()) {
                                 <!-- PDF save: static rows only (no editable controls) -->
                                 <?php if ($matPrint) { ?>
                                 <tr style="font-weight:bold;text-align:center;">
-                                    <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>"><?php echo xlt('Lens Material'); ?>: <?php echo text($matTitle); ?></td>
+                                    <td colspan="7"><?php echo xlt('Lens Type'); ?>: <?php echo text($matTitle); ?></td>
                                 </tr>
                                 <?php } ?>
                                 <?php if ($treatPrint) { ?>
                                 <tr style="font-weight:bold;text-align:center;">
-                                    <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>"><?php echo xlt('Lens Treatments'); ?>: <?php echo text(implode(', ', $treatTitles)); ?></td>
+                                    <td colspan="7"><?php echo xlt('Lens Treatments'); ?>: <?php echo text(implode(', ', $treatTitles)); ?></td>
                                 </tr>
                                 <?php } ?>
                                 <?php } else { ?>
@@ -2056,26 +2040,26 @@ if ($refType?->isContactLens()) {
                                      handler syncs these rows from the live selections before printing
                                      and hides empty ones (see updateRxPrintRows below). -->
                                 <tr class="rx-print-only" id="rxPrintMaterialRow" style="font-weight:bold;text-align:center;">
-                                    <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>"><?php echo xlt('Lens Material'); ?>: <span id="rxPrintMaterialVal"><?php echo text($matTitle); ?></span></td>
+                                    <td colspan="7"><?php echo xlt('Lens Type'); ?>: <span id="rxPrintMaterialVal"><?php echo text($matTitle); ?></span></td>
                                 </tr>
-                                <!-- Screen-only editable Lens Material row, aligned into the grid
+                                <!-- Screen-only editable Lens Type row, aligned into the grid
                                      (label in the label columns, control starting at the Sph column) -->
                                 <tr class="dispense_data rx-screen-only">
-                                    <td colspan="2" class="text-right font-weight-bold" style="vertical-align:middle;"><?php echo xlt('Lens Material'); ?>:</td>
-                                    <td colspan="<?php echo attr(EyeFormData::text($spectacleCols - 2)); ?>" style="text-align:left;">
+                                    <td colspan="2" class="text-right font-weight-bold" style="vertical-align:middle;"><?php echo xlt('Lens Type'); ?>:</td>
+                                    <td colspan="5" style="text-align:left;">
                                         <div class="rx-options-block"><?php
                                         echo generate_select_list("LENS_MATERIAL", "Eye_Lens_Material", "$LENS_MATERIAL", '', ' ', '', 'restoreSession;submit_form();', '', ['style' => 'width:150px;height:25px;']);
                                     ?></div>
                                     </td>
                                 </tr>
                                 <tr class="rx-print-only" id="rxPrintTreatmentsRow" style="font-weight:bold;text-align:center;">
-                                    <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>"><?php echo xlt('Lens Treatments'); ?>: <span id="rxPrintTreatmentsVal"><?php echo text(implode(', ', $treatTitles)); ?></span></td>
+                                    <td colspan="7"><?php echo xlt('Lens Treatments'); ?>: <span id="rxPrintTreatmentsVal"><?php echo text(implode(', ', $treatTitles)); ?></span></td>
                                 </tr>
                                 <!-- Screen-only editable Lens Treatments row, aligned into the grid
                                      (label in the label columns, checkboxes starting at the Sph column) -->
                                 <tr class="rx-screen-only">
                                     <td colspan="2" class="text-right font-weight-bold" style="vertical-align:top;"><?php echo xlt('Lens Treatments'); ?>:</td>
-                                    <td colspan="<?php echo attr(EyeFormData::text($spectacleCols - 2)); ?>" class="bold">
+                                    <td colspan="5" class="bold">
                                         <div class="dispense-treatment-list">
                                         <input type="hidden" name="LENS_TREATMENTS" value="">
                                         <?php echo generate_lens_treatments($W ?? '', $LENS_TREATMENTS); ?>
@@ -2083,46 +2067,25 @@ if ($refType?->isContactLens()) {
                                     </td>
                                 </tr>
                                 <?php } ?>
-                                <!-- start Dispense data -->
-                                <tr class="header closeButton no-print">
-                                    <td colspan="<?php echo attr(EyeFormData::text($spectacleCols)); ?>" class="right">
-                                                <span><?php
-                                                if (
-                                                    $REFTYPE !== 'W' ||
-                                                        $ODPRISM || $ODHPD || $ODHBASE || $ODVPD || $ODVBASE || $ODSLABOFF || $ODVERTEXDIST ||
-                                                        $OSPRISM || $OSHPD || $OSHBASE || $OSVPD || $OSVBASE || $OSSLABOFF || $OSVERTEXDIST ||
-                                                        $ODMPDD || $ODMPDN || $OSMPDD || $OSMPDN || $BPDD || $BPDN ||
-                                                        $LENS_MATERIAL || $LENS_TREATMENTS
-                                                ) {
-                                                    $detailed = '1';
-                                                    ?><i class="fa fa-minus-square-o"></i><?php
-                                                } else {
-                                                    $detailed = '0';
-                                                    ?><i class="fa fa-plus-square-o"></i><?php
-                                                }
-                                                ?>
-                                                </span>
-                                    </td>
-                                </tr>
                                 <?php
-                                // Prism is edited in the main OD/OS refraction rows above.
-                                // Preserve the ancillary lab values without repeating prism.
+                                // Ancillary lab values (slab off / vertex distance) ride along
+                                // below the lens rows when present; no collapse header line.
                                 $showLabValues = trim(EyeFormData::text($ODSLABOFF) . EyeFormData::text($OSSLABOFF) . EyeFormData::text($ODVERTEXDIST) . EyeFormData::text($OSVERTEXDIST)) !== '';
                                 if ($showLabValues) { ?>
                                 <tr class="dispense_data" style="font-weight:bold;text-align:center;">
                                     <td colspan="2"></td>
                                     <td colspan="2"><?php echo xlt('Slab Off'); ?></td>
-                                    <td colspan="<?php echo attr(EyeFormData::text($spectacleCols - 4)); ?>"><?php echo xlt('Vert Distance{{abbreviation for Vertex Distance}}'); ?></td>
+                                    <td colspan="3"><?php echo xlt('Vert Distance{{abbreviation for Vertex Distance}}'); ?></td>
                                 </tr>
                                 <tr class="dispense_data">
                                     <td colspan="2" class="font-weight-bold text-right"><?php echo xlt('OD{{right eye}}'); ?></td>
                                     <td colspan="2"><input type="text" class="prism" id="ODSLABOFF" name="ODSLABOFF" value="<?php echo attr($ODSLABOFF); ?>"></td>
-                                    <td colspan="<?php echo attr(EyeFormData::text($spectacleCols - 4)); ?>"><input type="text" class="prism" id="ODVERTEXDIST" name="ODVERTEXDIST" value="<?php echo attr($ODVERTEXDIST); ?>"></td>
+                                    <td colspan="3"><input type="text" class="prism" id="ODVERTEXDIST" name="ODVERTEXDIST" value="<?php echo attr($ODVERTEXDIST); ?>"></td>
                                 </tr>
                                 <tr class="dispense_data">
                                     <td colspan="2" class="font-weight-bold text-right"><?php echo xlt('OS{{left eye}}'); ?></td>
                                     <td colspan="2"><input type="text" class="prism" id="OSSLABOFF" name="OSSLABOFF" value="<?php echo attr($OSSLABOFF); ?>"></td>
-                                    <td colspan="<?php echo attr(EyeFormData::text($spectacleCols - 4)); ?>"><input type="text" class="prism" id="OSVERTEXDIST" name="OSVERTEXDIST" value="<?php echo attr($OSVERTEXDIST); ?>"></td>
+                                    <td colspan="3"><input type="text" class="prism" id="OSVERTEXDIST" name="OSVERTEXDIST" value="<?php echo attr($OSVERTEXDIST); ?>"></td>
                                 </tr>
                                 <?php } ?>
                             </table>
@@ -2178,11 +2141,6 @@ if ($refType?->isContactLens()) {
                                     <td colspan="4" class="left"><input id="CTLODQUANTITY" name="CTLODQUANTITY" value="<?php echo attr($CTLODQUANTITY); ?>" type="text" class="left" /></td>
                                 </tr>
                                 <tr>
-                                    <td colspan="7">
-                                        <hr />
-                                    </td>
-                                </tr>
-                                <tr>
                                     <td class="right bold large underline"><?php echo xlt('Left Lens'); ?></td>
                                 </tr>
                                 <tr>
@@ -2228,11 +2186,6 @@ if ($refType?->isContactLens()) {
                                 </tr>
 
                                 <?php if ($CTL_COMMENTS > '') { ?>
-                                    <tr>
-                                        <td colspan="7">
-                                            <hr />
-                                        </td>
-                                    </tr>
                                     <tr>
                                         <td class="right bold red" colspan="2"
                                             style="vertical-align:top;"><?php echo xlt('Comments'); ?>:</u></td>
@@ -2645,7 +2598,7 @@ if ($refType?->isContactLens()) {
                     // Explicit first-row column widths: mPDF otherwise distributes
                     // the full panel width across the (mostly empty) label columns.
                     $widths = match ($panel->getElementsByTagName('tr')->item(0)?->getElementsByTagName('td')->length ?? 0) {
-                        7 => ['35pt', '55pt', '90pt', '90pt', '90pt', '90pt', '70pt'],
+                        7 => ['40pt', '85pt', '85pt', '85pt', '80pt', '75pt', '70pt'],
                         default => ['40pt', '60pt', '95pt', '95pt', '95pt', '135pt'],
                     };
                     foreach ($panel->getElementsByTagName('tr')->item(0)?->getElementsByTagName('td') ?? [] as $i => $cell) {
