@@ -10,9 +10,10 @@
  * by one or the other, never both — so modules can migrate off laminas-mvc
  * (which has no PHP 8.5 support) incrementally.
  *
- * The legacy ServiceManager is reused so controllers are built by their
- * existing module factories, and the Laminas view renderer is reused so
- * ViewModel results render identically during migration.
+ * Controllers come from a container built from the modules' merged config
+ * (ZendModuleConfigLoader, ZendModuleContainerFactory), so their existing
+ * factories run without laminas-mvc's Application. The Laminas view renderer
+ * is injected so ViewModel results render identically during migration.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -25,11 +26,10 @@ declare(strict_types=1);
 
 namespace OpenEMR\Core\Routing;
 
-use Laminas\Mvc\Controller\ControllerManager;
-use Laminas\ServiceManager\ServiceManager;
 use Laminas\View\Model\ViewModel;
 use Laminas\View\Renderer\RendererInterface;
 use OpenEMR\Core\OEHttpKernel;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Controller\ArgumentResolverInterface;
@@ -38,7 +38,6 @@ use Symfony\Component\HttpKernel\HttpKernel;
 use Symfony\Component\Routing\Matcher\UrlMatcher;
 use Symfony\Component\Routing\RequestContext;
 use Symfony\Component\Routing\RouteCollection;
-use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 final readonly class ZendModuleApplication
 {
@@ -65,40 +64,14 @@ final readonly class ZendModuleApplication
     private RouteCollection $routes;
 
     public function __construct(
-        private ServiceManager $serviceManager,
+        private ZendModuleConfig $moduleConfig,
+        private RendererInterface $viewRenderer,
         private EventDispatcherInterface $eventDispatcher,
         ZendModuleRouteLoader $routeLoader,
     ) {
-        $this->routes = $routeLoader->load($this->enabledModuleNames());
-    }
-
-    /**
-     * The module names the legacy ModulesApplication has loaded: core_modules
-     * plus DB-enabled plugins, taken from the ServiceManager's ApplicationConfig
-     * (set in ModulesApplication from application.config.php's `modules` list).
-     * Only these modules' route configs are loaded by the seam, so it never
-     * requires a disabled module's config. Falls back to an empty list when the
-     * config is unavailable or malformed.
-     *
-     * @return list<string>
-     */
-    private function enabledModuleNames(): array
-    {
-        if (!$this->serviceManager->has('ApplicationConfig')) {
-            return [];
-        }
-
-        $config = $this->serviceManager->get('ApplicationConfig');
-        if (!is_array($config)) {
-            return [];
-        }
-
-        $modules = $config['modules'] ?? null;
-        if (!is_array($modules)) {
-            return [];
-        }
-
-        return array_values(array_filter($modules, is_string(...)));
+        // Only the enabled modules' route configs are loaded, so the seam never
+        // requires a disabled module's config.
+        $this->routes = $routeLoader->load($moduleConfig->moduleNames);
     }
 
     /**
@@ -143,13 +116,10 @@ final readonly class ZendModuleApplication
 
     private function buildResolver(): ZendModuleControllerResolver
     {
-        $controllerManager = $this->serviceManager->get('ControllerManager');
-        if (!$controllerManager instanceof ControllerManager) {
-            throw new \RuntimeException('Module ServiceManager did not provide a ControllerManager');
-        }
-
-        $locator = new ServiceManagerControllerLocator($controllerManager);
-        $responder = new ZendModelResponder($this->viewRenderer());
+        $services = (new ZendModuleContainerFactory())->create($this->moduleConfig, $this->eventDispatcher);
+        $locator = new ServiceManagerControllerLocator($services->controllers);
+        $renderer = $this->viewRenderer;
+        $responder = new ZendModelResponder(static fn(ViewModel $model): string => $renderer->render($model));
 
         return new ZendModuleControllerResolver($locator, $responder);
     }
@@ -162,18 +132,5 @@ final readonly class ZendModuleApplication
             null,
             $resolver,
         );
-    }
-
-    /**
-     * @return \Closure(ViewModel): string
-     */
-    private function viewRenderer(): \Closure
-    {
-        $renderer = $this->serviceManager->get('ViewRenderer');
-        if (!$renderer instanceof RendererInterface) {
-            throw new \RuntimeException('ViewRenderer service is not a Laminas renderer');
-        }
-
-        return static fn(ViewModel $model): string => $renderer->render($model);
     }
 }
