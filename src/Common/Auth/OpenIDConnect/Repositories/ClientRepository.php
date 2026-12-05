@@ -142,6 +142,20 @@ class ClientRepository implements ClientRepositoryInterface
     }
 
     /**
+     * The client's `oauth_clients` row as stored, without hydrating a ClientEntity.
+     *
+     * @return array<mixed>|null null when no client has this id
+     */
+    public function getRawClientRow(string $clientId): ?array
+    {
+        $row = QueryUtils::querySingleRow('SELECT * FROM `oauth_clients` WHERE `client_id` = ?', [$clientId]);
+        if ($row === false || $row === []) {
+            return null;
+        }
+        return $row;
+    }
+
+    /**
      * @return ClientEntity[]
      */
     public function listClientEntities(): array
