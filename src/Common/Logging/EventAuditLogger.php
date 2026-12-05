@@ -22,6 +22,8 @@ use OpenEMR\BC\{
     ServiceContainer,
 };
 use OpenEMR\Common\Auth\AuthEvent;
+use OpenEMR\Common\Logging\Audit\AuditRequestLabel;
+use OpenEMR\Common\Logging\Audit\SelectRequestSummary;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Core\Traits\SingletonTrait;
@@ -40,13 +42,29 @@ class EventAuditLogger implements AuditLoggerInterface
         $bag = OEGlobalsBag::getInstance();
 
         $site = $bag->getString('OE_SITE_DIR');
-        $opts = DatabaseConnectionOptions::forSite($site);
+        $appOpts = DatabaseConnectionOptions::forSite($site);
+        $opts = $appOpts;
+        $auditCredential = Audit\AuditDatabaseCredential::read($site);
+        if ($auditCredential instanceof Audit\AuditDatabaseCredential) {
+            $opts = $appOpts->withCredentials($auditCredential->user, $auditCredential->password);
+        }
         // IMPORTANT: this connection must be separate from the main application
         // connection. See notes in LogTablesSink and BreakglassChecker.
-        $auditConn = DatabaseConnectionFactory::createDbal($opts, false);
+        // A dedicated account that cannot connect must not swallow every row.
+        $auditConn = self::openAuditConnection($opts);
+        if ($opts->user !== $appOpts->user) {
+            try {
+                $auditConn->executeQuery('SELECT 1');
+            } catch (\Doctrine\DBAL\Exception $failure) {
+                ServiceContainer::getLogger()->error('The audit database account could not connect', [
+                    'exception' => $failure::class,
+                ]);
+                $auditConn = self::openAuditConnection($appOpts);
+            }
+        }
 
         $sinks = [];
-        $sinks[] = new Audit\LogTablesSink(conn: $auditConn);
+        $sinks[] = new Audit\LogTablesSink(conn: $auditConn, siteDir: $site);
 
         $enableAtna = $bag->getBoolean('enable_atna_audit');
         if ($enableAtna) {
@@ -82,6 +100,7 @@ class EventAuditLogger implements AuditLoggerInterface
             queryEvents: $bag->getBoolean('audit_events_query'),
             httpRequestEvents: $bag->getBoolean('audit_events_http-request'),
             enabledEventTypes: array_values($enabledEventCategories),
+            queryDetail: AuditQueryDetail::fromGlobal($bag->getString('audit_events_query_mode', 'request')),
         );
 
         return new self(
@@ -93,6 +112,20 @@ class EventAuditLogger implements AuditLoggerInterface
         );
     }
 
+
+    /**
+     * A connection that is not the application's. Audit writes must not share
+     * that connection's insert ids.
+     */
+    private static function openAuditConnection(DatabaseConnectionOptions $options): \Doctrine\DBAL\Connection
+    {
+        return DatabaseConnectionFactory::createDbal($options, false);
+    }
+
+    private SelectRequestSummary $pendingSelects;
+
+    private bool $queryFlushArmed = false;
+
     public function __construct(
         private readonly Audit\SinkInterface $sink,
         private readonly SessionInterface $session,
@@ -100,6 +133,7 @@ class EventAuditLogger implements AuditLoggerInterface
         private readonly BreakglassCheckerInterface $breakglassChecker,
         private readonly ClockInterface $clock,
     ) {
+        $this->pendingSelects = new SelectRequestSummary();
     }
 
     /** @var ?positive-int */
@@ -118,6 +152,14 @@ class EventAuditLogger implements AuditLoggerInterface
     {
         if ($pid !== null && $pid < 1) {
             throw new \InvalidArgumentException('Patient id must be positive');
+        }
+        if ($pid === $this->requestPatientId) {
+            return;
+        }
+        // A later patient in the same request must not inherit the summary
+        // already collected for the previous one.
+        if (!$this->pendingSelects->isEmpty()) {
+            $this->flushPendingQuerySummary();
         }
         $this->requestPatientId = $pid;
     }
@@ -502,6 +544,16 @@ class EventAuditLogger implements AuditLoggerInterface
             return;
         }
 
+        // Reads of the chain tables would record the check itself. A statement
+        // that changes those tables still has to be recorded.
+        if (
+            (stripos($statement, "log_comment_encrypt") !== false
+                || stripos($statement, "log_chain_anchor") !== false)
+            && self::readsWithoutWriting($statement)
+        ) {
+            return;
+        }
+
         /* Determine the query type (select, update, insert, delete) */
         $querytype = "select";
         $querytypes = ["select", "update", "insert", "delete","replace"];
@@ -523,6 +575,7 @@ class EventAuditLogger implements AuditLoggerInterface
         /* Determine the audit event based on the database tables */
         $eventCategory = EventCategory::Other;
         $category = "other";
+        $matchedTable = '';
 
         /* When searching for table names, truncate the SQL statement,
          * removing any WHERE, SET, or VALUE clauses.
@@ -552,15 +605,42 @@ class EventAuditLogger implements AuditLoggerInterface
             }
         }
 
-        foreach (self::LOG_TABLES as $table => $eventCategoryMatch) {
-            if (str_contains($truncated_sql, $table)) {
-                $eventCategory = $eventCategoryMatch;
-                $category = $this->eventCategoryFinder($comments, $eventCategory->value, $table);
-                break;
-            } elseif (str_contains($truncated_sql, "form_")) {
+        $primaryTable = self::outerFromTable($truncated_sql);
+        // The table after FROM is the read. A joined users row must not
+        // replace an unknown form table, and a known table named there
+        // wins over a table that only appears later in the statement.
+        // A security table is the exception: a joined chart, order, or
+        // lab table is the read, so turning security auditing off does
+        // not drop that patient.
+        if ($primaryTable !== '' && array_key_exists($primaryTable, self::LOG_TABLES)) {
+            $matchedTable = $primaryTable;
+            $eventCategory = self::LOG_TABLES[$primaryTable];
+            if ($eventCategory === EventCategory::SecurityAdministration) {
+                $joined = $this->joinedClinicalTable($truncated_sql);
+                if ($joined !== null) {
+                    $matchedTable = $joined;
+                    $eventCategory = self::LOG_TABLES[$joined] ?? EventCategory::PatientRecord;
+                }
+            }
+            $category = $this->eventCategoryFinder($comments, $eventCategory->value, $matchedTable);
+        } elseif ($primaryTable !== '' && str_starts_with($primaryTable, 'form_')) {
+            $matchedTable = $primaryTable;
+            $eventCategory = EventCategory::PatientRecord;
+            $category = $this->eventCategoryFinder($comments, $eventCategory->value, $matchedTable);
+        } else {
+            foreach (self::LOG_TABLES as $table => $eventCategoryMatch) {
+                if (str_contains($truncated_sql, $table)) {
+                    $eventCategory = $eventCategoryMatch;
+                    $category = $this->eventCategoryFinder($comments, $eventCategory->value, $table);
+                    $matchedTable = $table;
+                    break;
+                }
+            }
+            // A form table counts only when the statement names no known table.
+            if ($matchedTable === '' && preg_match('/\b(form_[a-z0-9_]+)/i', $truncated_sql, $formMatch) === 1) {
+                $matchedTable = strtolower($formMatch[1]);
                 $eventCategory = EventCategory::PatientRecord;
-                $category = $this->eventCategoryFinder($comments, $eventCategory->value, $table);
-                break;
+                $category = $this->eventCategoryFinder($comments, $eventCategory->value, $matchedTable);
             }
         }
 
@@ -570,17 +650,221 @@ class EventAuditLogger implements AuditLoggerInterface
             return;
         }
 
-        /* If the event is a patient-record, then note the patient id */
+        /* A chart, order, lab, or schedule read belongs to the open patient. */
         $pid = 0;
-        if ($eventCategory === EventCategory::PatientRecord) {
+        if ($this->selectHasSessionPatient($eventCategory)) {
             $pid = $this->patientRecordPatientId();
         }
+
+        $breakglass = $this->config->forceBreakglass
+            && $this->breakglassChecker->isBreakglassUser($user);
+        if (
+            $querytype === 'select'
+            && $this->config->queryDetail === AuditQueryDetail::Request
+            && !$breakglass
+        ) {
+            $patientId = $pid > 0 ? $pid : null;
+            $groupForSelect = $this->session->get('authProvider');
+            $groupName = is_string($groupForSelect) ? $groupForSelect : '';
+            if (!$this->pendingSelects->isEmpty() && $this->pendingSelects->user() !== $user) {
+                $this->flushPendingQuerySummary();
+            }
+            $this->pendingSelects->add(
+                $matchedTable,
+                $eventCategory->value,
+                $outcome !== false,
+                $patientId,
+                $category,
+                $user,
+                $groupName,
+            );
+            foreach (self::outerReadTables($truncated_sql) as $readTable) {
+                if ($readTable !== $matchedTable) {
+                    $this->pendingSelects->addReadTable($readTable);
+                }
+            }
+            $this->armQueryFlush();
+            return;
+        }
+
+        $this->flushPendingQuerySummary();
 
         $event = $eventCategory->value . "-" . $querytype;
 
         $group = $this->session->get('authProvider') ?? "";
         $success = (int)($outcome !== false);
         $this->recordLogItem($success, $event, $user, $group, $comments, $pid, $category);
+    }
+
+
+    /**
+     * The first chart, order, lab, or form table joined to this statement.
+     *
+     * A JOIN and a comma both count. The search starts after FROM, so a
+     * name in the select list is not a join. Security tables are skipped.
+     * The caller uses this only when the table after FROM is itself a
+     * security table.
+     */
+    /**
+     * The table after the outer FROM, ignoring a FROM inside a subquery.
+     */
+    private static function outerFromTable(string $sql): string
+    {
+        $tables = self::outerReadTables($sql);
+        return $tables[0] ?? '';
+    }
+
+    /**
+     * Tables named by the outer FROM and its joins. A FROM inside parentheses is not one of them.
+     *
+     * @return list<string>
+     */
+    private static function outerReadTables(string $sql): array
+    {
+        $length = strlen($sql);
+        $i = 0;
+        $depth = 0;
+        $inFrom = false;
+        $expectTable = false;
+        $tables = [];
+        while ($i < $length) {
+            $ch = $sql[$i];
+            if ($ch === "'" || $ch === '"') {
+                $quote = $ch;
+                $i++;
+                while ($i < $length) {
+                    $inner = $sql[$i];
+                    if ($inner === '\\' && ($i + 1) < $length) {
+                        $i += 2;
+                        continue;
+                    }
+                    $i++;
+                    if ($inner === $quote) {
+                        break;
+                    }
+                }
+                continue;
+            }
+            if ($ch === '`') {
+                $end = strpos($sql, '`', $i + 1);
+                $ident = $end === false ? substr($sql, $i + 1) : substr($sql, $i + 1, $end - $i - 1);
+                $i = $end === false ? $length : $end + 1;
+                if ($depth === 0 && $expectTable && $ident !== '') {
+                    $tables[] = strtolower($ident);
+                    $expectTable = false;
+                }
+                continue;
+            }
+            if ($ch === '/' && ($i + 1) < $length && $sql[$i + 1] === '*') {
+                $end = strpos($sql, '*/', $i + 2);
+                $i = $end === false ? $length : $end + 2;
+                continue;
+            }
+            if (
+                $ch === '#'
+                || ($ch === '-' && ($i + 1) < $length && $sql[$i + 1] === '-'
+                    && (($i + 2) >= $length || ctype_space($sql[$i + 2])))
+            ) {
+                $end = strpos($sql, "\n", $i);
+                $i = $end === false ? $length : $end + 1;
+                continue;
+            }
+            if ($ch === '(') {
+                $depth++;
+                $i++;
+                if ($expectTable) {
+                    $expectTable = false;
+                }
+                continue;
+            }
+            if ($ch === ')') {
+                if ($depth > 0) {
+                    $depth--;
+                }
+                $i++;
+                continue;
+            }
+            if ($depth !== 0) {
+                $i++;
+                continue;
+            }
+            if ($ch === ',') {
+                if ($inFrom) {
+                    $expectTable = true;
+                }
+                $i++;
+                continue;
+            }
+            if (ctype_alpha($ch) || $ch === '_') {
+                $start = $i;
+                $i++;
+                while ($i < $length && (ctype_alnum($sql[$i]) || $sql[$i] === '_')) {
+                    $i++;
+                }
+                $word = strtolower(substr($sql, $start, $i - $start));
+                if ($word === 'from') {
+                    $inFrom = true;
+                    $expectTable = true;
+                    continue;
+                }
+                if ($word === 'join') {
+                    $expectTable = true;
+                    continue;
+                }
+                if (in_array($word, ['where', 'group', 'order', 'having', 'limit', 'union', 'window'], true)) {
+                    $inFrom = false;
+                    $expectTable = false;
+                    continue;
+                }
+                if ($expectTable) {
+                    $tables[] = $word;
+                    $expectTable = false;
+                }
+                continue;
+            }
+            $i++;
+        }
+
+        return $tables;
+    }
+
+    private function joinedClinicalTable(string $sql): ?string
+    {
+        $from = stripos($sql, " from ");
+        if ($from === false) {
+            return null;
+        }
+        $fromClause = substr($sql, $from);
+        if (preg_match_all('/(?:\bjoin\s+|,\s*)`?([a-z0-9_]+)`?/i', $fromClause, $matches) < 1) {
+            return null;
+        }
+        foreach ($matches[1] as $name) {
+            $table = strtolower($name);
+            if (array_key_exists($table, self::LOG_TABLES)) {
+                if (self::LOG_TABLES[$table] === EventCategory::SecurityAdministration) {
+                    continue;
+                }
+                return $table;
+            }
+            if (str_starts_with($table, 'form_')) {
+                return $table;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * A statement that only reads. Writes, including a WITH clause that
+     * updates, are not reads.
+     */
+    private static function readsWithoutWriting(string $statement): bool
+    {
+        if (preg_match('/^(?:select|show|explain|describe|desc|with)\b/i', $statement) !== 1) {
+            return false;
+        }
+
+        return preg_match('/\b(?:insert|update|delete|replace|alter|drop|truncate|rename)\b/i', $statement) !== 1;
     }
 
     /**
@@ -600,6 +884,72 @@ class EventAuditLogger implements AuditLoggerInterface
         }
         return 0;
     }
+
+    /**
+     * Write the SELECT summary for this user action, if one is waiting.
+     *
+     * Registered for request shutdown. A later change in the same action
+     * flushes the summary first so the read is recorded before the write.
+     */
+    public function flushPendingQuerySummary(): void
+    {
+        if ($this->pendingSelects->isEmpty()) {
+            return;
+        }
+
+        $summary = $this->pendingSelects->consume(AuditRequestLabel::fromServer()->label);
+        $this->recordLogItem(
+            $summary->success,
+            $summary->event,
+            $summary->user,
+            $summary->group,
+            $summary->comments,
+            $summary->patientId,
+            $summary->category,
+        );
+    }
+
+    private function armQueryFlush(): void
+    {
+        if ($this->queryFlushArmed) {
+            return;
+        }
+        $this->queryFlushArmed = true;
+        register_shutdown_function($this->flushAuditWrites(...));
+    }
+
+    /**
+     * Writes the SELECT summary, then the buffered audit rows, in one transaction.
+     */
+    public function flushAuditWrites(): void
+    {
+        $this->flushPendingQuerySummary();
+        try {
+            $this->sink->flush();
+        } catch (\RuntimeException $failure) {
+            // The audit tables are not ready. The page still finishes.
+            ServiceContainer::getLogger()->error('OpenEMR audit log was not written', [
+                'exception' => $failure,
+            ]);
+        }
+    }
+
+    /**
+     * Whether this read is about the patient already open in the session.
+     */
+    private function selectHasSessionPatient(EventCategory $category): bool
+    {
+        return match ($category) {
+            EventCategory::PatientRecord,
+            EventCategory::Order,
+            EventCategory::LabOrder,
+            EventCategory::LabResult,
+            EventCategory::Scheduling => true,
+            EventCategory::SecurityAdministration,
+            EventCategory::Other => false,
+        };
+    }
+
 
     /**
      * May-29-2014: Ensoftek: For Auditable events and tamper-resistance (MU2)
@@ -643,19 +993,7 @@ class EventAuditLogger implements AuditLoggerInterface
      */
     public function recordDisclosure($dates, $event, $pid, $recipient, $description, $user)
     {
-        $sql = <<<'SQL'
-        INSERT INTO extended_log (date, event, user, recipient, patient_id, description)
-        VALUES (?, ?, ?, ?, ?, ?)
-        SQL;
-        $values = [
-            $dates,
-            $event,
-            $user,
-            $recipient,
-            $pid,
-            $description,
-        ];
-        sqlInsertClean_audit($sql, $values);
+        (new PhiAccessDisclosureService())->record($dates, $event, $pid, $recipient, $description, $user);
     }
 
     /**
@@ -672,23 +1010,7 @@ class EventAuditLogger implements AuditLoggerInterface
      */
     public function updateRecordedDisclosure($dates, $event, $recipient, $description, $disclosure_id)
     {
-        $sql = <<<'SQL'
-        UPDATE extended_log
-        SET
-            event = ?,
-            date = ?,
-            recipient = ?,
-            description = ?
-        WHERE id = ?
-        SQL;
-        $values = [
-            $event,
-            $dates,
-            $recipient,
-            $description,
-            $disclosure_id,
-        ];
-        sqlInsertClean_audit($sql, $values);
+        (new PhiAccessDisclosureService())->update($dates, $event, $recipient, $description, $disclosure_id);
     }
 
     /**
@@ -698,8 +1020,7 @@ class EventAuditLogger implements AuditLoggerInterface
      */
     public function deleteDisclosure($deletelid)
     {
-        $sql = "delete from extended_log where id='" . add_escape_custom($deletelid) . "'";
-        sqlInsertClean_audit($sql);
+        (new PhiAccessDisclosureService())->delete($deletelid);
     }
 
     /**
@@ -730,6 +1051,9 @@ class EventAuditLogger implements AuditLoggerInterface
         $user_notes = '',
         $api = null
     ) {
+        // Reads buffered earlier in this request are written first.
+        // The summary consume empties that buffer before it records, so this does not loop.
+        $this->flushPendingQuerySummary();
         if ($patientId == "NULL") {
             $patientId = null;
         }
@@ -769,6 +1093,16 @@ class EventAuditLogger implements AuditLoggerInterface
         );
 
         $this->sink->record($auditEvent);
+        $this->armQueryFlush();
+        // The caller can read this entry back before the request ends.
+        // A SELECT summary stays buffered until it is flushed on purpose.
+        try {
+            $this->sink->flush();
+        } catch (\RuntimeException $failure) {
+            ServiceContainer::getLogger()->error('OpenEMR audit log was not written', [
+                'exception' => $failure,
+            ]);
+        }
     }
 
     /**

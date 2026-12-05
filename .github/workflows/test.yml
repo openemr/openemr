@@ -440,6 +440,14 @@ jobs:
     - name: Copy sqlconf.php for artifact
       run: cp sites/default/sqlconf.php sqlconf.php
 
+    - name: Copy the audit chain key for the test job
+      run: |
+        mkdir -p audit-chain
+        key=sites/default/documents/logs_and_misc/audit-chain.key
+        if [ -f "$key" ]; then
+          cp "$key" audit-chain/audit-chain.key
+        fi
+
     - name: Upload setup snapshot
       uses: actions/upload-artifact@v7
       with:
@@ -447,7 +455,9 @@ jobs:
         path: |
           db-dump.sql
           sqlconf.php
+          audit-chain/
         retention-days: 1
+        if-no-files-found: warn
 
   test:
     name: ${{ matrix.suite }}
@@ -527,6 +537,13 @@ jobs:
     # must be in place on the host filesystem before containers start.
     - name: Restore sqlconf.php
       run: cp sqlconf.php sites/default/sqlconf.php
+
+    - name: Restore the audit chain key
+      run: |
+        if [ -f audit-chain/audit-chain.key ]; then
+          mkdir -p sites/default/documents/logs_and_misc
+          cp audit-chain/audit-chain.key sites/default/documents/logs_and_misc/audit-chain.key
+        fi
 
     - name: Chmod
       run: |
