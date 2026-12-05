@@ -1,10 +1,18 @@
 <?php
 
 /**
- *  You can see the default application configuration options here
- *  as well as how the individual module.config.php files should operate.
- *  @see https://docs.laminas.dev/laminas-mvc/services/
+ * Application configuration for the Laminas (zend) modules: which modules
+ * load and where they are found. See the default options and how the
+ * individual module.config.php files operate at
+ * https://docs.laminas.dev/laminas-mvc/services/
  *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Ajil P M <ajilpm@zhservices.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2014 Z&H Consultancy Services Private Limited <sam@zhservices.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 // The required application modules we need to load all the time are listed here.
@@ -14,7 +22,6 @@ use OpenEMR\Core\OEGlobalsBag;
 $core_modules = [
     'Laminas\Router', // this was separated from the MVC module into it's own module.  Handles the routing layers.
     'Laminas\Validator',  // Handles validations....
-    'Laminas\Mvc\I18n', // TODO: since translations seem to be using the OPENEMR translations we may not need this anymore though we load it as a factory
     'Laminas\Form', // needed for the formHelper view plugin.
     'Application', // Main application module starting point.
     'Installer', // Handles the dynamic adding / removing of modules in the system.
