@@ -171,16 +171,35 @@ describe('encounterList', () => {
 });
 
 describe('closeVisitHistoryTabFor', () => {
-    test('closes the list\'s own tab when the list goes in the encounter tab', () => {
-        tabs = [fakeTab('enc', ENCOUNTER), fakeTab(visitHistoryTab, LIST)];
-        closeVisitHistoryTabFor('enc', 'patient_file/history/encounters.php?billing=1');
+    test('closes the list\'s own tab once the list is in the encounter tab', () => {
+        tabs = [fakeTab('enc', LIST), fakeTab(visitHistoryTab, LIST)];
+        closeVisitHistoryTabFor('enc');
         expect(tabs.map((tab) => tab.name())).toEqual(['enc']);
     });
 
-    test('leaves it when an encounter is loaded, or the list goes elsewhere', () => {
+    test('leaves it when the encounter tab kept its encounter (the navigation was cancelled)', () => {
         tabs = [fakeTab('enc', ENCOUNTER), fakeTab(visitHistoryTab, LIST)];
-        closeVisitHistoryTabFor('enc', 'patient_file/encounter/encounter_top.php?set_encounter=7');
-        closeVisitHistoryTabFor('pat', 'patient_file/history/encounters.php');
+        closeVisitHistoryTabFor('enc');
+        expect(tabs.map((tab) => tab.name())).toEqual(['enc', visitHistoryTab]);
+    });
+
+    test('leaves it when it has moved on to another page', () => {
+        tabs = [fakeTab('enc', LIST), fakeTab(visitHistoryTab, '/openemr/controller.php')];
+        closeVisitHistoryTabFor('enc');
+        expect(tabs.map((tab) => tab.name())).toEqual(['enc', visitHistoryTab]);
+    });
+
+    test('leaves it when another tab loaded', () => {
+        tabs = [fakeTab('enc', LIST), fakeTab(visitHistoryTab, LIST)];
+        closeVisitHistoryTabFor('pat');
+        expect(tabs.map((tab) => tab.name())).toEqual(['enc', visitHistoryTab]);
+    });
+
+    test('leaves it while the encounter tab has no frame to read yet', () => {
+        const opening = fakeTab('enc', LIST);
+        opening.window = null;
+        tabs = [opening, fakeTab(visitHistoryTab, LIST)];
+        closeVisitHistoryTabFor('enc');
         expect(tabs.map((tab) => tab.name())).toEqual(['enc', visitHistoryTab]);
     });
 });

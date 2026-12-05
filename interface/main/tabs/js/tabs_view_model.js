@@ -328,14 +328,20 @@ function isVisitHistoryPath(path)
 function visitHistoryTabName()
 {
     const encounterTab = app_view_model.application_data.tabs.tabsList().find((tab) => tab.name() === 'enc');
-    if (!encounterTab) {
-        return 'enc';
-    }
+    return !encounterTab || showsVisitHistory(encounterTab.window) ? 'enc' : visitHistoryTab;
+}
+
+/**
+ * Whether a frame shows the visit history list now. Its live location is read:
+ * pages navigate inside a tab without the tab's recorded URL changing. A frame
+ * that can't be read, or isn't there yet, does not show it.
+ */
+function showsVisitHistory(win)
+{
     try {
-        return isVisitHistoryPath(encounterTab.window.location.pathname) ? 'enc' : visitHistoryTab;
+        return isVisitHistoryPath(win.location.pathname);
     } catch {
-        // A frame that can't be read is not the list.
-        return visitHistoryTab;
+        return false;
     }
 }
 
@@ -352,13 +358,19 @@ function encounterTabFromList(listTab)
 /**
  * A page that puts the visit history list in the encounter tab (a new visit
  * cancelled, an encounter deleted, a billing screen's link) leaves one list:
- * the list's own tab is closed.
+ * the list's own tab is closed. Called once the tab has loaded, and it goes
+ * by what the two tabs show then: nothing is closed when the encounter tab's
+ * navigation was cancelled (the encounter there has unsaved changes), or when
+ * the list's own tab has moved on to another page, a document for one.
  */
-function closeVisitHistoryTabFor(name, url)
+function closeVisitHistoryTabFor(name)
 {
-    if (name === 'enc' && isVisitHistoryPath(url)) {
-        tabCloseByName(visitHistoryTab);
+    const tabs = app_view_model.application_data.tabs.tabsList();
+    if (name !== 'enc' || !tabs.some((tab) => tab.name() === 'enc' && showsVisitHistory(tab.window))) {
+        return;
     }
+    tabs.filter((tab) => tab.name() === visitHistoryTab && showsVisitHistory(tab.window))
+        .forEach((tab) => tabClose(tab));
 }
 
 /**

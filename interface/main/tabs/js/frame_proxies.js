@@ -105,9 +105,9 @@ left_nav.loadFrame=function(id,name,url)
     {
         name='enc';
     }
-    closeVisitHistoryTabFor(name, url);
     navigateTab(webroot_url+"/interface/"+url,name, function () {
         activateTabByName(name,true);
+        closeVisitHistoryTabFor(name);
     });
 };
 
@@ -118,9 +118,9 @@ function asyncLoadFrame(id, name, url) {
             if (name === "") {
                 name = 'enc';
             }
-            closeVisitHistoryTabFor(name, url);
             navigateTab(webroot_url + "/interface/" + url, name, function () {
                 activateTabByName(name, true);
+                closeVisitHistoryTabFor(name);
                 resolve(); // Resolve the Promise after successful tab activation
             });
         } catch (error) {
