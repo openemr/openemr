@@ -5423,6 +5423,15 @@ $("body").on("click","[name^='old_canvas']", function() {
                       syncORWearing(rx);
                       updateORFinal(rx);
                   });
+                  $(document).on('blur', "input[name^='ORODSPH_'],input[name^='OROSSPH_']", function () {
+                      var m = (this.name || '').match(/^(OROD|OROS)SPH_(\d+)$/);
+                      if (!m) return;
+                      if ((this.value || '').trim() === '') return;
+                      var $cyl = $("input[name='" + m[1] + "CYL_" + m[2] + "']");
+                      if (($cyl.val() || '').trim() === '') {
+                          $cyl.val('SPH');
+                      }
+                  });
                   $(document).on('blur', "input[name^='ORODCYL_'],input[name^='OROSCYL_']", function () {
                       var name = $(this).attr('name') || '';
                       var m = name.match(/^OR(OD|OS)CYL_(\d+)$/);
