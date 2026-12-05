@@ -26,7 +26,7 @@ use Webmozart\Assert\Assert;
 final readonly class Sqruff
 {
     /**
-     * @param string $binary the sqruff executable, by name or path
+     * @param string $binary the sqruff executable, by name or absolute path; it runs in a scratch directory
      * @param string $configFile the absolute path of the .sqruff file; sqruff ignores any other configuration
      */
     public function __construct(

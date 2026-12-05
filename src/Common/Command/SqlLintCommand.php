@@ -46,7 +46,7 @@ final class SqlLintCommand extends Command
             ->addOption('changed-since', null, InputOption::VALUE_REQUIRED, 'Check the files changed between the merge base of this ref and HEAD')
             ->addOption('fix', null, InputOption::VALUE_NONE, 'Rewrite the nowdocs as sqruff formats them, then report what is left')
             ->addOption('format', null, InputOption::VALUE_REQUIRED, 'Report as text, or as github workflow annotations', 'text')
-            ->addOption('sqruff', null, InputOption::VALUE_REQUIRED, 'The sqruff executable', 'sqruff')
+            ->addOption('sqruff', null, InputOption::VALUE_REQUIRED, 'The sqruff executable: a name to look up on PATH, or a path relative to the project root', 'sqruff')
             ->addOption('config', null, InputOption::VALUE_REQUIRED, 'sqruff configuration file, relative to the project root', '.sqruff')
             ->addOption('project-dir', null, InputOption::VALUE_REQUIRED, 'Project root', dirname(__DIR__, 3))
             ->setHelp(<<<'HELP'
@@ -71,8 +71,9 @@ final class SqlLintCommand extends Command
         $projectDir = $this->stringOption($input, 'project-dir');
         $format = $this->stringOption($input, 'format');
         Assert::oneOf($format, self::FORMATS, '--format must be one of: %2$s.');
+        $binary = $this->stringOption($input, 'sqruff');
         $sqruff = new Sqruff(
-            $this->stringOption($input, 'sqruff'),
+            str_contains($binary, '/') ? Path::makeAbsolute($binary, $projectDir) : $binary,
             Path::makeAbsolute($this->stringOption($input, 'config'), $projectDir),
         );
         $filesystem = new Filesystem();
@@ -159,9 +160,32 @@ final class SqlLintCommand extends Command
         $rule = $violation->code ?? 'parse';
         $message = $violation->isParseError() ? 'sqruff cannot parse this SQL: ' . $violation->message : $violation->message;
         if ($format === 'github') {
-            return sprintf('::error file=%s,line=%d,col=%d,title=sqruff %s::%s', $path, $line, $column, $rule, $message);
+            return sprintf(
+                '::error file=%s,line=%d,col=%d,title=%s::%s',
+                self::escapeProperty($path),
+                $line,
+                $column,
+                self::escapeProperty('sqruff ' . $rule),
+                self::escapeData($message),
+            );
         }
         return sprintf('%s:%d:%d: error - %s [%s]', $path, $line, $column, $message, $rule);
+    }
+
+    /**
+     * Encode the message of a workflow command, as the Actions toolkit does.
+     */
+    private static function escapeData(string $value): string
+    {
+        return str_replace(['%', "\r", "\n"], ['%25', '%0D', '%0A'], $value);
+    }
+
+    /**
+     * Encode a property of a workflow command, where `:` and `,` are separators.
+     */
+    private static function escapeProperty(string $value): string
+    {
+        return str_replace([':', ','], ['%3A', '%2C'], self::escapeData($value));
     }
 
     /**

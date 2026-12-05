@@ -94,6 +94,23 @@ final class SqlLintCommandTest extends TestCase
         self::assertStringNotContainsString('give the nowdoc another label', $tester->getDisplay());
     }
 
+    public function testEscapesGithubAnnotationProperties(): void
+    {
+        $this->write('a,b:c%.php', self::BAD);
+        $tester = new CommandTester(new SqlLintCommand());
+        $tester->execute($this->options(['paths' => ['a,b:c%.php'], '--format' => 'github']));
+
+        self::assertStringContainsString('::error file=a%2Cb%3Ac%25.php,line=4,col=7,title=sqruff LT01::Bad SQL', $tester->getDisplay());
+    }
+
+    public function testFindsSqruffRelativeToTheProjectRoot(): void
+    {
+        $tester = new CommandTester(new SqlLintCommand());
+        $tester->execute($this->options(['paths' => ['bad.php'], '--sqruff' => 'bin/sqruff']));
+
+        self::assertStringContainsString('bad.php:4:7: error - Bad SQL [LT01]', $tester->getDisplay());
+    }
+
     public function testFixRewritesTheNowdocsAndReportsWhatIsLeft(): void
     {
         $tester = new CommandTester(new SqlLintCommand());
