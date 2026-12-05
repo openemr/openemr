@@ -553,14 +553,14 @@ class AppointmentService extends BaseService
                 // mod original event recur specs to exclude this date
                 // get the original event's repeat specs
                 $origEvent = sqlQuery("SELECT pc_recurrspec FROM openemr_postcalendar_events WHERE pc_eid = ?", [$eid]);
-                $selected_date = date("Ymd", strtotime((string) $_POST['selected_date']));
+                $selected_date = date("Ymd", strtotime((string) $event_selected_date));
 
                 sqlStatement("UPDATE openemr_postcalendar_events SET " .
                     " pc_recurrspec = ? " .
                     " WHERE pc_eid = ?", [self::withExcludedDate($origEvent['pc_recurrspec'] ?? null, $selected_date), $eid]);
             } elseif ($recurr_affect == 'future') {
                 // mod original event to stop recurring on this date-1
-                $selected_date = date("Ymd", (strtotime((string) $_POST['selected_date']) - 24 * 60 * 60));
+                $selected_date = date("Ymd", (strtotime((string) $event_selected_date) - 24 * 60 * 60));
                 sqlStatement("UPDATE openemr_postcalendar_events SET " .
                     " pc_enddate = ? " .
                     " WHERE pc_eid = ?", [$selected_date,$eid]);
