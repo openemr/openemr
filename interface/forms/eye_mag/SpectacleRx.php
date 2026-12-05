@@ -807,7 +807,7 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
             border: 1px solid #cfcfcf;
             border-radius: 6px;
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-            padding: 10px 14px;
+            padding: 22px 26px;
         }
         .rx-options-block {
             display: inline-block;
@@ -824,6 +824,11 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
         .rx-print-only { display: none; }
         /* Screen-only controls stay visible on screen, hidden on print/PDF. */
         .rx-screen-only { display: table-row; }
+        /* Screen breathing room: the panel sat tight against its border,
+           especially at the top header row and the lens controls at the
+           bottom. Print rules override these with !important. */
+        #SpectacleRx tr:first-child td, #CTLRx tr:first-child td { padding-top: 12px; }
+        #SpectacleRx tr.rx-screen-only td, #CTLRx tr.rx-screen-only td { padding-top: 8px; padding-bottom: 8px; }
         @media print {
             html, body { background: #fff !important; color: #000 !important; font-size: 11px !important; }
             .rx-form-wrap, .rx-form-wrap > table { text-align: center !important; width: auto !important; margin: 14px auto 0 !important; }
@@ -1322,7 +1327,7 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
         .refraction td {
             text-align:center;
             font-size:12px;
-            padding:5;
+            padding: 7px 8px;
             width:0.35in;
             vertical-align: text-middle;
             text-decoration: unset;
@@ -1412,7 +1417,7 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
         .dispense-treatment-list {
             align-items: start;
             display: grid;
-            gap: 4px 32px;
+            gap: 10px 32px;
             grid-template-columns: repeat(2, minmax(180px, 1fr));
             justify-content: start;
             margin: 0;
@@ -1438,7 +1443,7 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
             border: 1px solid #cfcfcf;
             border-radius: 6px;
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-            padding: 10px 14px;
+            padding: 22px 26px;
         }
         .rx-options-block {
             display: inline-block;
@@ -1449,6 +1454,11 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
         .rx-print-only { display: none; }
         /* Screen-only controls stay visible on screen, hidden when printing. */
         .rx-screen-only { display: table-row; }
+        /* Screen breathing room: the panel sat tight against its border,
+           especially at the top header row and the lens controls at the
+           bottom. Print rules override these with !important. */
+        #SpectacleRx tr:first-child td, #CTLRx tr:first-child td { padding-top: 12px; }
+        #SpectacleRx tr.rx-screen-only td, #CTLRx tr.rx-screen-only td { padding-top: 8px; padding-bottom: 8px; }
         @page { margin: 0.35in; }
         @media print {
             html, body { background: #fff !important; color: #000 !important; font-size: 11px !important; }
