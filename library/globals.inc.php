@@ -81,6 +81,7 @@ use OpenEMR\Common\Forms\FormActionBarSettings;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Globals\GlobalsInitializedEvent;
 use OpenEMR\OeUI\RenderFormFieldHelper;
+use OpenEMR\Patient\Layout\PageLayoutRepository;
 use OpenEMR\Services\Globals\GlobalAppearanceEnum;
 use OpenEMR\Services\Globals\GlobalConnectorsEnum;
 use OpenEMR\Services\Globals\GlobalFeaturesEnum;
@@ -192,6 +193,12 @@ $GLOBALS_METADATA = [
             'm_dashboard_cards',
             '',
             xl('Multi (Shift or CTRL) Select the cards you want to hide on the patient dashboard.')
+        ],
+        PageLayoutRepository::GLOBAL_NAME => [
+            xl('Patient Page Layout'),
+            PageLayoutRepository::forSite(OEGlobalsBag::getInstance())->globalsOptions(),
+            PageLayoutRepository::CLASSIC,
+            xl('Which patient pages a chart has and where each card goes on them. Classic is the Dashboard with all its cards. A site can add its own layout files in sites/<site>/documents/custom_menus/patient_layouts/.')
         ],
         'window_title_add_patient_name' => [
             xl('Add Patient Name To Window Title'),

@@ -1,0 +1,30 @@
+{
+    "label": "Classic",
+    "pages": [
+        {
+            "id": "dashboard",
+            "label": "Dashboard",
+            "top": [],
+            "main": [
+                "section:primary",
+                "demographics",
+                "billing",
+                "insurance",
+                "messages",
+                "patient_reminders",
+                "disclosures",
+                "amendments",
+                "@fixed"
+            ],
+            "side": [
+                "section:secondary",
+                "patient_portal",
+                "erx",
+                "photos",
+                "@fixed",
+                "delete_patient"
+            ],
+            "bottom": []
+        }
+    ]
+}
