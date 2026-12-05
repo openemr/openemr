@@ -110,14 +110,14 @@ $provider  = trim($_POST['form_provider'] ?? '');
    ).fail(function () { box.prop('checked', mode !== 'add'); alert(xl('Unable to save the change.')); }).always(function () { box.prop('disabled', false); });
  }
 
- function provide_rec_pat(patient_id,date_created) {
-   if ( $('#provide_rec_pat_flag_' + patient_id ).prop('checked') ) {
+ function provide_rec_pat(box_el,patient_id,date_created) {
+   if ( $(box_el).prop('checked') ) {
      var mode = "complete_safe";
    }
    else {
      var mode = "incomplete_safe";
    }
-   var box = $('#provide_rec_pat_flag_' + patient_id).prop('disabled', true); top.restoreSession();
+   var box = $(box_el).prop('disabled', true); top.restoreSession();
    $.post( "../../library/ajax/amc_misc_data.php",
      { amc_id: "provide_rec_pat_amc",
        complete: true,
@@ -381,7 +381,7 @@ if (!empty($_POST['form_refresh'])) {
             echo "<td><input type='checkbox'" . $amcCheckboxState . " id='send_sum_flag_" . attr($result['pid']) . "_" . attr($result['id']) . "' onclick='send_sum(" . attr_js($result['pid']) . "," . attr_js($result['id']) . ")'>" . xlt('Yes') . "</td>";
             echo "<td><input type='checkbox'" . $amcCheckboxState . " id='send_sum_elec_flag_" . attr($result['pid']) . "_" . attr($result['id']) . "' onclick='send_sum_elec(" . attr_js($result['pid']) . "," . attr_js($result['id']) . ")'>" . xlt('Yes') . "</td>";
         } elseif ($rule == "provide_rec_pat_amc") {
-            echo "<td><input type='checkbox'" . $amcCheckboxState . " id='provide_rec_pat_flag_" . attr($result['pid']) . "' onclick='provide_rec_pat(" . attr_js($result['pid']) . "," . attr_js($result['date']) . ")'>" . xlt('Yes') . "</td>";
+            echo "<td><input type='checkbox'" . $amcCheckboxState . " id='provide_rec_pat_flag_" . attr($result['pid']) . "' onclick='provide_rec_pat(this," . attr_js($result['pid']) . "," . attr_js($result['date']) . ")'>" . xlt('Yes') . "</td>";
         } else { //$rule == "provide_sum_pat_amc"
             echo "<td><input type='checkbox'" . $amcCheckboxState . " id='provide_sum_pat_flag_" . attr($result['pid']) . "_" . attr($result['id']) . "' onclick='provide_sum_pat(" . attr_js($result['pid']) . "," . attr_js($result['id']) . ")'>" . xlt('Yes') . "</td>";
         }
