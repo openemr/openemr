@@ -80,8 +80,7 @@ class QuestionnaireAvailabilityService
     public const ERROR_DUPLICATE = 6;
 
     /**
-     * @param SessionWrapperFactory $sessions where the acting user is read from, only by the
-     *     writes, so a read never starts a session
+     * @param SessionWrapperFactory $sessions where the writes read the acting user from
      * @param EventAuditLogger $auditLogger records who turns observation recording on or off
      * @param LoggerInterface $logger for refused or unreadable availability rules
      */
@@ -469,8 +468,10 @@ class QuestionnaireAvailabilityService
     /**
      * Audits changes that are already committed. They cannot be undone now, so a failed audit
      * write goes to the error log with the event in full, and the events after it are still
-     * written. An exception stops there. An \Error is a defect, which the project never
-     * suppresses: it is rethrown once the rest are written.
+     * written. A database or I/O failure (a DBAL exception or a \RuntimeException) stops there.
+     * Anything else, such as an \Error or a \LogicException, is a defect, which the project
+     * never suppresses: it is rethrown once the rest are written. If a later event fails with a
+     * defect too, that one is only logged, and the first is the one rethrown.
      *
      * @param list<array{string, string, string}> $events user, provider and comment
      */
@@ -479,11 +480,16 @@ class QuestionnaireAvailabilityService
         foreach ($events as $i => $event) {
             try {
                 $this->audit($event);
-            } catch (DBALException | \RuntimeException | \LogicException $e) {
+            } catch (DBALException | \RuntimeException $e) {
                 $this->logUnaudited($event, $e);
             } catch (\Throwable $e) {
                 $this->logUnaudited($event, $e);
-                $this->auditCommitted(array_slice($events, $i + 1));
+                try {
+                    $this->auditCommitted(array_slice($events, $i + 1));
+                } catch (\Throwable) {
+                    // A later defect: already logged, and the events after it written.
+                    throw $e;
+                }
                 throw $e;
             }
         }

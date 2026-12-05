@@ -1138,13 +1138,15 @@ class QuestionnaireAvailabilityServiceTest extends TestCase
             'a database error' => [new DBALInvalidArgumentException('the audit insert failed'), false],
             'a failed query' => [new SqlQueryException('', 'the audit insert failed'), false],
             'a defect' => [new \TypeError('the audit logger is broken'), true],
+            'a logic error' => [new \InvalidArgumentException('the audit event is malformed'), true],
         ];
     }
 
     /**
      * After a grid save commits, an audit write that fails neither undoes the save nor stops
      * the events after it: the failure goes to the error log with the event, and the next event
-     * is still written. An \Error is rethrown after that, since the project never suppresses one.
+     * is still written. A defect (an \Error or a \LogicException) is rethrown after that, since
+     * the project never suppresses one.
      */
     #[DataProvider('auditFailures')]
     public function testAFailedAuditWriteAfterCommitIsLoggedAndTheRestAreWritten(\Throwable $failure, bool $rethrown): void
@@ -1181,6 +1183,50 @@ class QuestionnaireAvailabilityServiceTest extends TestCase
             $this->assertFalse($recording[$second] ?? null);
             $this->assertCount(2, $comments);
             $this->assertStringContainsString('"availability audit follows"', $comments[1], 'the next event is still written');
+        }
+    }
+
+    /**
+     * When two audit writes fail with a defect, both are logged and every event is still
+     * attempted, but the first defect is the one rethrown: a later one does not hide it.
+     */
+    public function testWhenTwoAuditWritesFailTheFirstDefectIsRethrown(): void
+    {
+        $ids = [
+            $this->addQuestionnaire('availability audit defect one'),
+            $this->addQuestionnaire('availability audit defect two'),
+            $this->addQuestionnaire('availability audit defect three'),
+        ];
+        $calls = 0;
+        $audit = $this->createMock(EventAuditLogger::class);
+        $audit->expects($this->exactly(3))->method('newEvent')->willReturnCallback(
+            function () use (&$calls): void {
+                $calls++;
+                if ($calls === 1) {
+                    throw new \TypeError('the first defect');
+                }
+                if ($calls === 2) {
+                    throw new \TypeError('the second defect');
+                }
+            }
+        );
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->exactly(2))->method('error');
+        $service = new QuestionnaireAvailabilityService(SessionWrapperFactory::getInstance(), $audit, $logger);
+
+        $this->expectException(\TypeError::class);
+        $this->expectExceptionMessage('the first defect');
+        try {
+            $service->inTransaction(function () use ($service, $ids): int {
+                $changed = 0;
+                foreach ($ids as $id) {
+                    $changed += (int) $service->setRecordObservations($id, false);
+                }
+
+                return $changed;
+            });
+        } finally {
+            $this->assertSame(3, $calls, 'every event is still attempted');
         }
     }
 
