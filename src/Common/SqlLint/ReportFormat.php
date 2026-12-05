@@ -19,11 +19,9 @@ enum ReportFormat: string
     case Text = 'text';
     case Github = 'github';
 
-    /**
-     * @param string $level error or warning
-     */
-    public function describe(string $path, int $line, int $column, Violation $violation, string $level = 'error'): string
+    public function describe(string $path, int $line, int $column, Violation $violation, Severity $severity = Severity::Error): string
     {
+        $level = $severity->value;
         $rule = $violation->code ?? 'parse';
         $message = $violation->isParseError() ? 'sqruff cannot parse this SQL: ' . $violation->message : $violation->message;
         return match ($this) {

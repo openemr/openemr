@@ -16,6 +16,7 @@ namespace OpenEMR\Common\Command;
 
 use OpenEMR\Common\SqlLint\ChangedLines;
 use OpenEMR\Common\SqlLint\ReportFormat;
+use OpenEMR\Common\SqlLint\Severity;
 use OpenEMR\Common\SqlLint\Sqruff;
 use OpenEMR\Common\System\EnvironmentVariable;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -101,7 +102,7 @@ final class SqlFileLintCommand extends Command
             $lines = $changed[$path] ?? null;
             foreach (array_shift($violations) ?? [] as $violation) {
                 if ($violation->isParseError()) {
-                    $output->writeln($format->describe($path, $violation->line, $violation->column, $violation, 'warning'), OutputInterface::OUTPUT_RAW);
+                    $output->writeln($format->describe($path, $violation->line, $violation->column, $violation, Severity::Warning), OutputInterface::OUTPUT_RAW);
                     $warnings++;
                     continue;
                 }
