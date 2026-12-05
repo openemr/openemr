@@ -40,6 +40,7 @@ require_once($srcdir . "/clinical_rules.php");
 require_once($srcdir . "/group.inc.php");
 require_once(__DIR__ . "/../../../library/appointments.inc.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\FormRegistry;
@@ -84,6 +85,15 @@ $pid ??= $session->get('pid') ?? $_GET['pid'] ?? null;
 SessionUtil::setSession('disablePreviousNameAdds', 0);
 
 $twig = new TwigContainer(null, OEGlobalsBag::getInstance()->getKernel());
+
+// Check the dashboard's permission, and let listeners decide on the patient,
+// before a requested patient is loaded into the session.
+$viewPid = $request->query->has('set_pid') ? $request->query->getInt('set_pid') : $pid;
+$viewEvent = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch(new ViewEvent($viewPid), ViewEvent::EVENT_HANDLE);
+$thisauth = AclMain::aclCheckCore('patients', 'demo');
+if (!$thisauth || !$viewEvent->authorized()) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/demo: Medical Dashboard", xl("Medical Dashboard"));
+}
 
 // Set session for pid (via setpid). Also set session for encounter (if applicable).
 // Switching to another patient or encounter needs a CSRF token in the link.
@@ -638,8 +648,10 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                 });
             });
             placeHtml("disc_fragment.php", "disclosures_ps_expand");
+            <?php if (AclMain::aclCheckCore('patients', 'lab')) { ?>
             placeHtml("labdata_fragment.php", "labdata_ps_expand");
-            <?php if ($track_is_registered) { ?>
+            <?php } ?>
+            <?php if ($track_is_registered && AclMain::aclCheckCore('patients', 'med')) { ?>
             placeHtml("track_anything_fragment.php", "track_anything_ps_expand");
             <?php } ?>
             <?php if ($vitals_is_registered && AclMain::aclCheckCore('patients', 'med')) { ?>
@@ -1066,18 +1078,6 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
 </head>
 
 <body class="mt-1 patient-demographic bg-light">
-    <?php
-    // Create and fire the patient demographics view event
-    $viewEvent = new ViewEvent($pid);
-    $viewEvent = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($viewEvent, ViewEvent::EVENT_HANDLE);
-    $thisauth = AclMain::aclCheckCore('patients', 'demo');
-
-    if (!$thisauth || !$viewEvent->authorized()) {
-        echo $twig->getTwig()->render('core/unauthorized-partial.html.twig', ['pageTitle' => xl("Medical Dashboard")]);
-        exit();
-    }
-    ?>
-
     <div id="container_div" class="<?php echo $oemr_ui->oeContainer(); ?> mb-2">
         <a href='../reminder/active_reminder_popup.php' id='reminder_popup_link' style='display: none' onclick='top.restoreSession()'></a>
         <a href='../birthday_alert/birthday_pop.php?pid=<?php echo attr_url($pid); ?>&user_id=<?php echo attr_url($session->get('authUserID')); ?>' id='birthday_popup' style='display: none;' onclick='top.restoreSession()'></a>
@@ -2066,7 +2066,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                     echo "<div id=\"stats_div\"></div>";
 
                     // TRACK ANYTHING
-                    if ($track_is_registered) {
+                    if ($track_is_registered && AclMain::aclCheckCore('patients', 'med')) {
                         $spruch = "SELECT id FROM forms WHERE pid = ? AND formdir = ?";
                         $existTracks = sqlQuery($spruch, [$pid, "track_anything"]);
                         $id = "track_anything_ps_expand";
