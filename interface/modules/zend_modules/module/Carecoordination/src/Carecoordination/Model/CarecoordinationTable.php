@@ -266,7 +266,7 @@ class CarecoordinationTable
                         $index = $i;
                     }
                 }
-                if ($iValue['given'][0]['qualifier'] ?? '' === 'BR') {
+                if (($iValue['given'][0]['qualifier'] ?? '') === 'BR') {
                     $this->documentData['field_name_value_array']['patient_data'][1]['birth_fname'] = $iValue['given'][0]['_'] ?? null;
                     $this->documentData['field_name_value_array']['patient_data'][1]['birth_lname'] = $iValue['family'] ?? null;
                 }

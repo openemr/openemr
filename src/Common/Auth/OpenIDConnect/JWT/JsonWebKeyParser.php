@@ -23,6 +23,7 @@ use Lcobucci\JWT\UnencryptedToken;
 use Lcobucci\JWT\Validation\Constraint\SignedWith;
 use Lcobucci\JWT\Validation\Validator;
 use League\OAuth2\Server\CryptTrait;
+use Psr\Clock\ClockInterface;
 use Webmozart\Assert\Assert;
 
 class JsonWebKeyParser
@@ -32,8 +33,11 @@ class JsonWebKeyParser
     /**
      * @param non-empty-string $publicKeyLocation
      */
-    public function __construct(string $oaEncryptionKey, private string $publicKeyLocation)
-    {
+    public function __construct(
+        string $oaEncryptionKey,
+        private string $publicKeyLocation,
+        private readonly ClockInterface $clock,
+    ) {
         $this->setEncryptionKey($oaEncryptionKey);
     }
 
@@ -54,7 +58,7 @@ class JsonWebKeyParser
             'jti' => $refreshTokenData['refresh_token_id'],
             'client_id' => $refreshTokenData['client_id'] ?? '' // should always be there since we use it in the renewal
         ];
-        if ($refreshTokenData['expire_time'] < \time()) {
+        if ($refreshTokenData['expire_time'] < $this->clock->now()->getTimestamp()) {
             $result['active'] = false;
             $result['status'] = 'expired';
         }
@@ -95,8 +99,7 @@ class JsonWebKeyParser
         }
 
         // Ensure access token hasn't expired
-        $now   = new \DateTimeImmutable();
-        if ($token->isExpired($now) === true) {
+        if ($token->isExpired($this->clock->now()) === true) {
             $result['active'] = false;
             $result['status'] = 'expired';
         }
