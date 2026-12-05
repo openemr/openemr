@@ -175,6 +175,9 @@ class VitalsService extends BaseService
                         ,npi AS user_npi
                         ,id AS uid
                         FROM users
+                        -- Address book entries have no username; vitals a patient entered have
+                        -- no user, and must not match one of them as their performer.
+                        WHERE username <> ''
                 ) users ON vitals.`user` = users.username
                 LEFT JOIN
                 (

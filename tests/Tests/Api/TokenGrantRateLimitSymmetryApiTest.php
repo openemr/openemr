@@ -741,6 +741,8 @@ class TokenGrantRateLimitSymmetryApiTest extends TestCase
      * whose `aud` is a wrong URL — the assertion fails audience validation
      * on this real client. A per-client counter, if one existed, would see
      * the same client repeatedly.
+     *
+     * @param non-empty-string $clientId
      */
     private function buildBadAudienceAssertion(string $clientId): string
     {
@@ -801,7 +803,7 @@ class TokenGrantRateLimitSymmetryApiTest extends TestCase
      * client id and the matching private/public key handles the caller
      * uses to forge jwt-bearer assertions.
      *
-     * @return array{string, InMemory, InMemory} [client_id, privateKey, publicKey]
+     * @return array{non-empty-string, InMemory, InMemory} [client_id, privateKey, publicKey]
      */
     private function registerClientCredentialsClient(Client $http): array
     {
@@ -832,6 +834,7 @@ class TokenGrantRateLimitSymmetryApiTest extends TestCase
         $data = json_decode((string) $reg->getBody(), true);
         $this->assertIsArray($data);
         $this->assertIsString($data['client_id']);
+        $this->assertNotSame('', $data['client_id']);
         QueryUtils::sqlStatementThrowException(
             'UPDATE `oauth_clients` SET `grant_types` = ?, `is_enabled` = 1 WHERE `client_id` = ?',
             ['client_credentials', $data['client_id']]
