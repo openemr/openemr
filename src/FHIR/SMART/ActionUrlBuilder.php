@@ -7,13 +7,53 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 class ActionUrlBuilder
 {
+    private const CLIENT_REFERENCES = 'smart_admin_client_references';
+    private const REFERENCE_PREFIX = '~';
+
     public function __construct(private readonly SessionInterface $session, private readonly string $actionURL, private readonly string $csrfTokenName = 'csrf_token')
     {
     }
 
+    public function clientReference(string $clientId): string
+    {
+        $references = $this->clientReferences();
+        $reference = $references[$clientId] ?? null;
+        if (!is_string($reference)) {
+            $reference = self::REFERENCE_PREFIX . bin2hex(random_bytes(16));
+            $references[$clientId] = $reference;
+            $this->session->set(self::CLIENT_REFERENCES, $references);
+        }
+        return $reference;
+    }
+
+    public function resolveClientReference(string $reference): ?string
+    {
+        // Existing bookmarks and chart links still use the original client identifier.
+        if (!str_starts_with($reference, self::REFERENCE_PREFIX)) {
+            return $reference;
+        }
+        $clientId = array_search($reference, $this->clientReferences(), true);
+        return $clientId === false ? null : (string) $clientId;
+    }
+
+    /**
+     * @return array<array-key, string>
+     */
+    private function clientReferences(): array
+    {
+        $references = $this->session->get(self::CLIENT_REFERENCES, []);
+        return is_array($references) ? array_filter($references, is_string(...)) : [];
+    }
+
+    /**
+     * @param string|array<int, mixed> $action
+     */
     public function buildUrl(string|array $action, array $options = []): string
     {
         if (\is_array($action)) {
+            if (($action[0] ?? '') === 'edit' && is_string($action[1] ?? null)) {
+                $action[1] = $this->clientReference($action[1]);
+            }
             $action = implode("/", $action);
         }
         $url = $this->actionURL . "?action=" . urlencode($action) . "&csrf_token=" . urlencode($this->getCSRFToken());

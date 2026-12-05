@@ -12,7 +12,9 @@
 namespace OpenEMR\Common\Auth\OpenIDConnect\Grant;
 
 use DateInterval;
+use League\OAuth2\Server\Entities\AccessTokenEntityInterface;
 use League\OAuth2\Server\Entities\ClientEntityInterface;
+use League\OAuth2\Server\Entities\ScopeEntityInterface;
 use League\OAuth2\Server\Exception\OAuthServerException;
 use League\OAuth2\Server\Grant\AuthCodeGrant;
 use League\OAuth2\Server\Repositories\AuthCodeRepositoryInterface;
@@ -245,6 +247,25 @@ class CustomAuthCodeGrant extends AuthCodeGrant
         return $client;
     }
 
+
+    /**
+     * @param string|null $userIdentifier
+     * @param ScopeEntityInterface[] $scopes
+     */
+    protected function issueAccessToken(
+        DateInterval $accessTokenTTL,
+        ClientEntityInterface $client,
+        $userIdentifier,
+        array $scopes = []
+    ): AccessTokenEntityInterface {
+        // League skips validateClient() for public clients. It has verified the
+        // authorization code and PKCE by the time it reaches token issuance.
+        if ($client instanceof ClientEntity && !$client->isConfidential()) {
+            $this->assertClientMayUseGrant($client, $this->getIdentifier(), $this->getSystemLogger());
+        }
+
+        return parent::issueAccessToken($accessTokenTTL, $client, $userIdentifier, $scopes);
+    }
 
     /**
      * SMART ON FHIR spec FORBIDS server support of 'plain' code_challenge_method.

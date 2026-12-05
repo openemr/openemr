@@ -13,6 +13,57 @@
 
 {% extends "interface/smart/admin-client/base.html.twig" %}
 {% block title %}{{ "Client Registrations"|xlt }}{% endblock %}
+{% block header %}
+    {{ parent() }}
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const status = document.getElementById('credential-status');
+            for (const button of document.querySelectorAll('[data-credential-url]')) {
+                button.addEventListener('click', async () => {
+                    status.textContent = '';
+                    button.disabled = true;
+                    try {
+                        if (!navigator.clipboard) {
+                            throw new Error();
+                        }
+                        top.restoreSession?.();
+                        const value = fetch(button.dataset.credentialUrl, {method: 'POST'}).then(async (response) => {
+                            if (!response.ok) {
+                                throw new Error();
+                            }
+                            const credential = await response.json();
+                            if (typeof credential.value !== 'string' || credential.value === '') {
+                                throw new Error();
+                            }
+                            return credential.value;
+                        });
+                        if (typeof ClipboardItem === 'function' && navigator.clipboard.write) {
+                            const content = value.then((text) => new Blob([text], {type: 'text/plain'}));
+                            const item = new ClipboardItem({'text/plain': content});
+                            await Promise.all([content, navigator.clipboard.write([item])]);
+                        } else {
+                            await navigator.clipboard.writeText(await value);
+                        }
+                        status.textContent = status.dataset.copied;
+                    } catch {
+                        status.textContent = status.dataset.copyError;
+                    } finally {
+                        button.disabled = false;
+                    }
+                });
+            }
+
+            const rotation = document.getElementById('rotate-client-secret');
+            rotation?.addEventListener('submit', (event) => {
+                if (!window.confirm(rotation.dataset.confirm)) {
+                    event.preventDefault();
+                    return;
+                }
+                top.restoreSession();
+            });
+        });
+    </script>
+{% endblock %}
 {% block contents %}
     <a href="{{ listAction|attr }}" class="btn btn-sm btn-secondary" onclick="top.restoreSession()">&lt; {{ "Back to Client List"|xlt  }}</a>
     <div class="card mt-3">
@@ -26,11 +77,6 @@
                         {% else %}
                             <a href="{{ enableSkipAuthorizationFlowLink|attr }}" class="btn btn-sm btn-danger" onclick="top.restoreSession()">{{ "Disable EHR Launch Authorization Flow"|xlt }}</a>
                         {% endif %}
-                    {% endif %}
-                    {% if passwordGrantAllowed %}
-                        <a href="{{ denyPasswordGrantLink|attr }}" class="btn btn-sm btn-danger" onclick="top.restoreSession()">{{ "Deny Password Grant"|xlt }}</a>
-                    {% else %}
-                        <a href="{{ allowPasswordGrantLink|attr }}" class="btn btn-sm btn-secondary" onclick="top.restoreSession()">{{ "Allow Password Grant"|xlt }}</a>
                     {% endif %}
                     {% if isEnabled %}
                         <a href="{{ disableClientLink|attr }}" class="btn btn-sm btn-danger" onclick="top.restoreSession()">{{ "Disable Client"|xlt }}</a>
@@ -48,6 +94,33 @@
         </div>
         <div class="card-body">
             {% set fhirWriteScopes = client.getFhirWriteScopes() %}
+            {% if requestMessage is not empty %}
+                <div class="alert alert-info">
+                    {{ requestMessage|text }}
+                </div>
+            {% endif %}
+            {% if not isEnabled %}
+                <div class="alert alert-danger">
+                    {{ "This client is currently disabled"|xlt }}
+                </div>
+            {% endif %}
+            <form method="post" action="{{ grantTypesLink|attr }}" class="mb-3" onsubmit="top.restoreSession()">
+                <input type="hidden" name="grantTypesVersion" value="{{ grantTypesVersion|attr }}">
+                <fieldset>
+                    <legend class="h6">{{ "Allowed Grant Types"|xlt }}</legend>
+                    {% for grantType in supportedGrantTypes %}
+                        <div class="form-check form-check-inline mb-1">
+                            <label class="form-check-label">
+                                <input type="checkbox" class="form-check-input" name="grantTypes[]"
+                                       value="{{ grantType|attr }}"{% if grantType in allowedGrantTypes %} checked{% endif %}>
+                                {{ grantType|text }}
+                            </label>
+                        </div>
+                    {% endfor %}
+                </fieldset>
+                <small class="form-text text-muted mb-2">{{ "Selected grants also require any applicable server settings. Existing access tokens remain valid until they expire or are revoked."|xlt }}</small>
+                <button type="submit" class="btn btn-sm btn-primary">{{ "Save Grant Types"|xlt }}</button>
+            </form>
             <form method="post" action="{{ addressBookLink|attr }}" class="mb-3" onsubmit="top.restoreSession()">
                 <div class="form-group">
                     <label for="address_book_uuid">{{ "Limit to Address Book Entry"|xlt }}</label>
@@ -66,16 +139,48 @@
             </form>
             <div class="row">
                 <div class="col-6">
-                    {% if requestMessage is not empty %}
-                        <div class="alert alert-info">
-                            {{ requestMessage|text }}
-                        </div>
+                    <div class="mb-2">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-credential-url="{{ clientIdLink|attr }}">
+                            {{ "Copy Client ID"|xlt }}
+                        </button>
+                        {% if secretVersion is defined and secretVersion is not null %}
+                            <button type="button" class="btn btn-outline-secondary btn-sm" data-credential-url="{{ clientSecretLink|attr }}">
+                                {{ "Copy Client Secret"|xlt }}
+                            </button>
+                        {% endif %}
+                    </div>
+                    {% if secretVersion is defined and secretVersion is not null %}
+                        <form method="post" action="{{ rotateSecretLink|attr }}" id="rotate-client-secret" class="mb-2"
+                              data-confirm="{{ 'Rotate this client secret? The old secret will stop working and existing access and refresh tokens will be revoked.'|xla }}">
+                            <input type="hidden" name="secretVersion" value="{{ secretVersion|attr }}">
+                            <button type="submit" class="btn btn-sm btn-danger">{{ "Rotate Client Secret"|xlt }}</button>
+                        </form>
                     {% endif %}
-                    {% if not isEnabled %}
-                        <div class="alert alert-danger">
-                            {{ "This client is currently disabled"|xlt }}
+                    <div id="credential-status" role="status" class="form-text mb-2"
+                         data-copied="{{ 'Copied to clipboard.'|xla }}"
+                         data-copy-error="{{ 'Could not copy the credential. Check your clipboard permissions and try again.'|xla }}"></div>
+                    <form method="post" action="{{ connectionSettingsLink|attr }}" class="mb-3" onsubmit="top.restoreSession()">
+                        <input type="hidden" name="connectionVersion" value="{{ connectionSettings.version()|attr }}">
+                        <div class="form-group">
+                            <label for="redirectUri">{{ "Redirect URI"|xlt }}</label>
+                            <input name="redirectUri" id="redirectUri" class="form-control" value="{{ connectionSettings.redirectUri|attr }}" aria-describedby="redirectUriHelp">
+                            <small id="redirectUriHelp" class="form-text text-muted">{{ "Separate multiple redirect URIs with a vertical bar (|)."|xlt }}</small>
                         </div>
-                    {% endif %}
+                        <div class="form-group">
+                            <label for="launchUri">{{ "Launch URI"|xlt }}</label>
+                            <input name="launchUri" id="launchUri" class="form-control" value="{{ connectionSettings.launchUri|attr }}">
+                        </div>
+                        <div class="form-group">
+                            <label for="jwksUri">{{ "JSON Web Key Set URI"|xlt }}</label>
+                            <input name="jwksUri" id="jwksUri" class="form-control" value="{{ connectionSettings.jwksUri|attr }}" aria-describedby="jwksUriHelp">
+                            <small id="jwksUriHelp" class="form-text text-muted">{{ "If both key sources are set, the URI takes precedence."|xlt }}</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="jwks">{{ "JSON Web Key Set"|xlt }}</label>
+                            <textarea name="jwks" id="jwks" class="form-control" rows="5">{{ connectionSettings.jwks|text }}</textarea>
+                        </div>
+                        <button type="submit" class="btn btn-sm btn-primary">{{ "Save Connection Settings"|xlt }}</button>
+                    </form>
                     <form>
                         {% for key,setting in formValues %}
                             {% if setting.type == 'text' %}
