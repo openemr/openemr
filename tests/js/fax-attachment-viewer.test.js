@@ -18,26 +18,19 @@ const viewer = require('../../library/js/fax_attachment_viewer.js');
 
 const request = {url: '/viewFax?type=fax', fields: {docid: '42', csrf_token_form: 'token'}};
 
+const pdfReply = JSON.stringify({base64: 'UERG', mime: 'application/pdf'});
+
 /**
- * A stand-in for jQuery's $.post that settles the way the viewer would.
+ * A stand-in for fetch() that answers with the given status and body.
  */
-const postThat = (outcome, reply) => jest.fn(() => {
-    const chain = {
-        done(callback) {
-            if (outcome === 'done') {
-                callback(reply);
-            }
-            return chain;
-        },
-        fail(callback) {
-            if (outcome === 'fail') {
-                callback();
-            }
-            return chain;
-        }
-    };
-    return chain;
-});
+const respondWith = (status, body = '') => jest.fn(() => Promise.resolve({
+    ok: status >= 200 && status < 300,
+    status: status,
+    text: () => Promise.resolve(body)
+}));
+
+// Let the fetch promise chain run to the end.
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe('parseReply', () => {
     test('decodes a parsed reply', () => {
@@ -79,57 +72,75 @@ describe('open', () => {
     });
 
     afterEach(() => {
-        delete global.$;
+        delete global.fetch;
     });
 
-    test('posts the module fields and shows the fax in a new window', () => {
-        global.$ = {post: postThat('done', {base64: 'UERG', mime: 'application/pdf'})};
+    test('posts the module fields and shows the fax in a new window', async () => {
+        global.fetch = respondWith(200, pdfReply);
         const event = {preventDefault: jest.fn()};
 
         expect(viewer.open(event, request)).toBe(false);
+        await settle();
 
         expect(event.preventDefault).toHaveBeenCalled();
-        expect(global.$.post).toHaveBeenCalledWith(request.url, request.fields);
+        const [url, init] = global.fetch.mock.calls[0];
+        expect(url).toBe(request.url);
+        expect(init.method).toBe('POST');
+        expect(Object.fromEntries(init.body)).toEqual(request.fields);
         expect(opened.querySelector('iframe').getAttribute('src')).toBe('blob:fax');
         expect(window.alert).not.toHaveBeenCalled();
     });
 
-    test('still posts when the session cannot be restored', () => {
-        global.$ = {post: postThat('done', {base64: 'UERG', mime: 'application/pdf'})};
+    test('still posts when the session cannot be restored', async () => {
+        global.fetch = respondWith(200, pdfReply);
         global.top.restoreSession = jest.fn(() => {
             throw new Error('no opener');
         });
         jest.spyOn(console, 'log').mockImplementation(() => {});
 
         viewer.open(null, request);
+        await settle();
 
-        expect(global.$.post).toHaveBeenCalled();
+        expect(global.fetch).toHaveBeenCalled();
         expect(console.log).toHaveBeenCalledWith('Session restore failed!');
         console.log.mockRestore();
     });
 
-    test('tells the user when the reply carries no fax', () => {
-        global.$ = {post: postThat('done', 'Error: vendor login failed')};
+    test('tells the user when the reply carries no fax', async () => {
+        global.fetch = respondWith(200, 'Error: vendor login failed');
 
         viewer.open(null, request);
+        await settle();
 
         expect(window.alert).toHaveBeenCalledWith('The fax could not be opened.');
         expect(window.open).not.toHaveBeenCalled();
     });
 
-    test('tells the user when the request fails', () => {
-        global.$ = {post: postThat('fail')};
+    test('tells the user when the viewer answers with an error status', async () => {
+        global.fetch = respondWith(403);
 
         viewer.open(null, request);
+        await settle();
+
+        expect(window.alert).toHaveBeenCalledWith('The fax could not be opened.');
+        expect(window.open).not.toHaveBeenCalled();
+    });
+
+    test('tells the user when the request fails', async () => {
+        global.fetch = jest.fn(() => Promise.reject(new TypeError('network down')));
+
+        viewer.open(null, request);
+        await settle();
 
         expect(window.alert).toHaveBeenCalledWith('The fax could not be opened.');
     });
 
-    test('tells the user when the browser blocks the window', () => {
-        global.$ = {post: postThat('done', {base64: 'UERG', mime: 'application/pdf'})};
+    test('tells the user when the browser blocks the window', async () => {
+        global.fetch = respondWith(200, pdfReply);
         window.open = jest.fn(() => null);
 
         viewer.open(null, request);
+        await settle();
 
         expect(window.alert).toHaveBeenCalledWith('The fax could not be opened.');
     });

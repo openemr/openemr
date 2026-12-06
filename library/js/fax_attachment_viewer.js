@@ -89,8 +89,14 @@ var faxAttachmentViewer = (function () {
         } catch {
             console.log('Session restore failed!');
         }
-        $.post(request.url, request.fields)
-            .done(function (reply) {
+        fetch(request.url, {method: 'POST', body: new URLSearchParams(request.fields), credentials: 'same-origin'})
+            .then(function (response) {
+                if (!response.ok) {
+                    throw new Error('Fax viewer returned HTTP ' + response.status);
+                }
+                return response.text();
+            })
+            .then(function (reply) {
                 const fax = parseReply(reply);
                 if (fax === null) {
                     showFailure();
@@ -98,7 +104,7 @@ var faxAttachmentViewer = (function () {
                 }
                 showInWindow(fax);
             })
-            .fail(showFailure);
+            .catch(showFailure);
         return false;
     };
 
