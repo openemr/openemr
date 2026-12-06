@@ -44,7 +44,7 @@
 <div class="container-fluid">
     <h2 class="h5 mt-3">{{ 'Patient Flags'|xlt }}</h2>
     <p class="text-muted mb-3">
-        {{ 'Flags tell staff what a patient needs, such as checking the PDMP for a patient on a controlled substance. Each flag has answers; an answer can show a badge near the patient name and on the Flow Board, with an instruction for staff.'|xlt }}
+        {{ 'Flags tell staff what a patient needs, such as checking the PDMP for a patient on a controlled substance. Each flag has answers; an answer can show a badge near the patient name, with an instruction for staff.'|xlt }}
     </p>
 
     {% if saved %}
@@ -88,8 +88,7 @@
                                 <td>{{ _self.badge(flag.abbreviation, flag.badgeStyle) }}</td>
                                 <td>{{ flag.title|text }}</td>
                                 <td>{{ flag.answers|join(' / ')|text }}</td>
-                                {% set places = (flag.showInHeader ? ['Header'|xl] : [])|merge(flag.showOnFlowBoard ? ['Flow Board'|xl] : []) %}
-                                <td>{{ places is empty ? 'Patient Flags card only'|xlt : places|join(', ')|text }}</td>
+                                <td>{{ flag.showInHeader ? 'Header'|xlt : 'Patient Flags card only'|xlt }}</td>
                                 <td class="text-right">{{ flag.patients|text }}</td>
                                 <td>
                                     {% if flag.active %}
@@ -167,17 +166,12 @@
                                   placeholder="{{ 'What the flag means and when to set it'|xla }}">{{ f.description|text }}</textarea>
                     </div>
 
-                    <div class="form-group" role="group" aria-labelledby="flag-placement-label">
-                        <div class="mb-2" id="flag-placement-label">{{ 'Show the badge'|xlt }}</div>
-                        <div class="form-check form-check-inline">
+                    <div class="form-group">
+                        <div class="form-check">
                             <input class="form-check-input" type="checkbox" id="flag-header" name="show_in_header" value="1" {% if f.showInHeader %}checked{% endif %} />
-                            <label class="form-check-label" for="flag-header">{{ 'Near the patient name on patient screens'|xlt }}</label>
+                            <label class="form-check-label" for="flag-header">{{ 'Show the badge near the patient name on patient screens'|xlt }}</label>
                         </div>
-                        <div class="form-check form-check-inline">
-                            <input class="form-check-input" type="checkbox" id="flag-flow-board" name="show_on_flow_board" value="1" {% if f.showOnFlowBoard %}checked{% endif %} />
-                            <label class="form-check-label" for="flag-flow-board">{{ 'On the Flow Board'|xlt }}</label>
-                        </div>
-                        <small class="form-text text-muted">{{ 'This screen only sets up flags. Setting them on patients and showing their badges come in a later release.'|xlt }}</small>
+                        <small class="form-text text-muted">{{ 'Staff set and clear flags in the Patient Flags card on the patient dashboard. A flag always shows there.'|xlt }}</small>
                     </div>
 
                     <div class="form-row">

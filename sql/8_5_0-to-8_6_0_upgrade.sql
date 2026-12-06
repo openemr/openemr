@@ -781,7 +781,6 @@ CREATE TABLE `patient_flag_definition` (
   `requires_reason` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 when a note must be entered whenever the flag is set',
   `valid_for_days` int(11) DEFAULT NULL COMMENT 'Days an answer lasts before it lapses to unanswered; NULL never lapses',
   `show_in_header` tinyint(1) NOT NULL DEFAULT 1 COMMENT '1 to show the badge near the patient name on patient screens',
-  `show_on_flow_board` tinyint(1) NOT NULL DEFAULT 1 COMMENT '1 to show the badge on the Flow Board',
   `seq` int(11) NOT NULL DEFAULT 0 COMMENT 'Display order and badge priority, lowest first',
   `active` tinyint(1) NOT NULL DEFAULT 1 COMMENT '0 retires the flag: kept for history, no longer offered or shown',
   PRIMARY KEY (`id`),

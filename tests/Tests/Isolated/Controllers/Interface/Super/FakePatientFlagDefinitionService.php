@@ -62,7 +62,6 @@ class FakePatientFlagDefinitionService extends PatientFlagDefinitionService
             requiresReason: false,
             validForDays: null,
             showInHeader: true,
-            showOnFlowBoard: false,
             seq: 0,
             active: true,
             options: [

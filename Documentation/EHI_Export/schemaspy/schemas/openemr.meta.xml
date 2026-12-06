@@ -1907,7 +1907,6 @@
             <column name="requires_reason" comments="1 when a note must be entered whenever the flag is set"/>
             <column name="valid_for_days" comments="Days an answer lasts before it lapses to unanswered; NULL never lapses"/>
             <column name="show_in_header" comments="1 to show the badge near the patient name on patient screens"/>
-            <column name="show_on_flow_board" comments="1 to show the badge on the Flow Board"/>
             <column name="seq" comments="Display order and badge priority, lowest first"/>
             <column name="active" comments="0 retires the flag: kept for history, no longer offered or shown"/>
         </table>

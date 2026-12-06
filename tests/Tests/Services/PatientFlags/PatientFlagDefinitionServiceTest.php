@@ -89,7 +89,6 @@ class PatientFlagDefinitionServiceTest extends TestCase
             requiresReason: true,
             validForDays: 365,
             showInHeader: false,
-            showOnFlowBoard: true,
             seq: 5,
         ));
 
@@ -101,7 +100,6 @@ class PatientFlagDefinitionServiceTest extends TestCase
         $this->assertTrue($flag->requiresReason);
         $this->assertSame(365, $flag->validForDays);
         $this->assertFalse($flag->showInHeader);
-        $this->assertTrue($flag->showOnFlowBoard);
         $this->assertSame(5, $flag->seq);
     }
 
@@ -335,7 +333,6 @@ class PatientFlagDefinitionServiceTest extends TestCase
             requiresReason: false,
             validForDays: null,
             showInHeader: true,
-            showOnFlowBoard: true,
             seq: $seq,
         );
     }

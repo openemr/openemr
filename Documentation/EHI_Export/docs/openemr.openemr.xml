@@ -6688,9 +6688,8 @@
          <column autoUpdated="false" defaultValue="0" digits="0" id="8" name="requires_reason" nullable="false" remarks="1 when a note must be entered whenever the flag is set" size="3" type="BOOLEAN" typeCode="16"/>
          <column autoUpdated="false" defaultValue="NULL" digits="0" id="9" name="valid_for_days" nullable="true" remarks="Days an answer lasts before it lapses to unanswered; NULL never lapses" size="10" type="INT" typeCode="4"/>
          <column autoUpdated="false" defaultValue="1" digits="0" id="10" name="show_in_header" nullable="false" remarks="1 to show the badge near the patient name on patient screens" size="3" type="BOOLEAN" typeCode="16"/>
-         <column autoUpdated="false" defaultValue="1" digits="0" id="11" name="show_on_flow_board" nullable="false" remarks="1 to show the badge on the Flow Board" size="3" type="BOOLEAN" typeCode="16"/>
-         <column autoUpdated="false" defaultValue="0" digits="0" id="12" name="seq" nullable="false" remarks="Display order and badge priority, lowest first" size="10" type="INT" typeCode="4"/>
-         <column autoUpdated="false" defaultValue="1" digits="0" id="13" name="active" nullable="false" remarks="0 retires the flag: kept for history, no longer offered or shown" size="3" type="BOOLEAN" typeCode="16"/>
+         <column autoUpdated="false" defaultValue="0" digits="0" id="11" name="seq" nullable="false" remarks="Display order and badge priority, lowest first" size="10" type="INT" typeCode="4"/>
+         <column autoUpdated="false" defaultValue="1" digits="0" id="12" name="active" nullable="false" remarks="0 retires the flag: kept for history, no longer offered or shown" size="3" type="BOOLEAN" typeCode="16"/>
          <primaryKey column="id" sequenceNumberInPK="1"/>
          <index name="PRIMARY" unique="true">
             <column ascending="true" name="id"/>

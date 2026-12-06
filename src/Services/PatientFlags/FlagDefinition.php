@@ -33,7 +33,6 @@ final readonly class FlagDefinition
         public bool $requiresReason,
         public ?int $validForDays,
         public bool $showInHeader,
-        public bool $showOnFlowBoard,
         public int $seq,
         public bool $active,
         public array $options,

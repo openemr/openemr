@@ -46,7 +46,6 @@ final readonly class FlagDefinitionDraft
         public bool $requiresReason,
         public ?int $validForDays,
         public bool $showInHeader,
-        public bool $showOnFlowBoard,
         public int $seq,
     ) {
         $this->title = trim($title);

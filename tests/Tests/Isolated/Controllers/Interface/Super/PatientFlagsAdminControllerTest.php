@@ -69,7 +69,6 @@ class PatientFlagsAdminControllerTest extends TestCase
         [$draft, $options] = $this->service->created[0];
         $this->assertSame('Flu Vaccine', $draft->title);
         $this->assertTrue($draft->showInHeader);
-        $this->assertFalse($draft->showOnFlowBoard, 'an unticked box posts nothing');
         $this->assertSame(365, $draft->validForDays);
         $this->assertSame(['Yes', 'No', 'Unknown'], array_map(static fn(FlagOptionDraft $o): string => $o->title, $options));
         $this->assertSame(['373066001', '373067005', '261665006'], array_map(static fn(FlagOptionDraft $o): ?string => $o->code, $options));
@@ -174,7 +173,6 @@ class PatientFlagsAdminControllerTest extends TestCase
             'badgeStyle' => 'danger',
             'answers' => ['Yes', 'No'],
             'showInHeader' => true,
-            'showOnFlowBoard' => false,
             'patients' => 4,
             'active' => true,
             'inUse' => true,

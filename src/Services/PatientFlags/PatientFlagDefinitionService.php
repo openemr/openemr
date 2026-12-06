@@ -85,8 +85,8 @@ class PatientFlagDefinitionService
             $id = new FlagDefinitionId(QueryUtils::sqlInsert(
                 'INSERT INTO `patient_flag_definition`
                     (`uuid`, `title`, `description`, `abbreviation`, `code_system`, `code`, `aco_spec`,
-                     `requires_reason`, `valid_for_days`, `show_in_header`, `show_on_flow_board`, `seq`, `active`)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)',
+                     `requires_reason`, `valid_for_days`, `show_in_header`, `seq`, `active`)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)',
                 [
                     $this->definitionUuids->createUuid(),
                     ...self::definitionBinds($draft),
@@ -112,7 +112,7 @@ class PatientFlagDefinitionService
             'UPDATE `patient_flag_definition`
                 SET `title` = ?, `description` = ?, `abbreviation` = ?, `code_system` = ?, `code` = ?,
                     `aco_spec` = ?, `requires_reason` = ?, `valid_for_days` = ?, `show_in_header` = ?,
-                    `show_on_flow_board` = ?, `seq` = ?
+                    `seq` = ?
               WHERE `id` = ?',
             [...self::definitionBinds($draft), $id->value]
         );
@@ -408,7 +408,6 @@ class PatientFlagDefinitionService
             $draft->requiresReason ? 1 : 0,
             $draft->validForDays,
             $draft->showInHeader ? 1 : 0,
-            $draft->showOnFlowBoard ? 1 : 0,
             $draft->seq,
         ];
     }
@@ -449,7 +448,6 @@ class PatientFlagDefinitionService
             requiresReason: self::intOf($row, 'requires_reason') === 1,
             validForDays: self::nullableIntOf($row, 'valid_for_days'),
             showInHeader: self::intOf($row, 'show_in_header') === 1,
-            showOnFlowBoard: self::intOf($row, 'show_on_flow_board') === 1,
             seq: self::intOf($row, 'seq'),
             active: self::intOf($row, 'active') === 1,
             options: $options,

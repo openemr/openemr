@@ -195,7 +195,6 @@ class PatientFlagsAdminController
                 'badgeStyle' => self::firstBadgeStyle($definition)?->value,
                 'answers' => array_map(static fn(FlagOption $option): string => $option->title, $definition->activeOptions()),
                 'showInHeader' => $definition->showInHeader,
-                'showOnFlowBoard' => $definition->showOnFlowBoard,
                 'patients' => $patientCounts[$definition->id->value] ?? 0,
                 'active' => $definition->active,
                 'inUse' => $this->service->isDefinitionInUse($definition->id),
@@ -267,7 +266,6 @@ class PatientFlagsAdminController
             requiresReason: $post->getBoolean('requires_reason'),
             validForDays: self::optionalInt($post, 'valid_for_days', FlagChangeRefusal::ValidForDaysInvalid),
             showInHeader: $post->getBoolean('show_in_header'),
-            showOnFlowBoard: $post->getBoolean('show_on_flow_board'),
             seq: self::optionalInt($post, 'seq', FlagChangeRefusal::SeqInvalid) ?? 0,
         );
 
@@ -478,7 +476,6 @@ class PatientFlagsAdminController
             'requiresReason' => $definition->requiresReason ?? false,
             'validForDays' => (string) ($definition->validForDays ?? ''),
             'showInHeader' => $definition->showInHeader ?? true,
-            'showOnFlowBoard' => $definition->showOnFlowBoard ?? true,
             'seq' => (string) ($definition->seq ?? 0),
             'preset' => self::PRESET_YES_NO,
         ];
@@ -501,7 +498,6 @@ class PatientFlagsAdminController
             'requiresReason' => $post->getBoolean('requires_reason'),
             'validForDays' => $post->getString('valid_for_days'),
             'showInHeader' => $post->getBoolean('show_in_header'),
-            'showOnFlowBoard' => $post->getBoolean('show_on_flow_board'),
             'seq' => $post->getString('seq'),
             'preset' => $post->getString('preset'),
         ];

@@ -171,7 +171,6 @@ class FlagDraftsTest extends TestCase
             requiresReason: false,
             validForDays: $validForDays,
             showInHeader: true,
-            showOnFlowBoard: true,
             seq: 0,
         );
     }
