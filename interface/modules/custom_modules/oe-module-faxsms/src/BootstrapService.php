@@ -10,6 +10,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Modules\FaxSMS;
 
 use OpenEMR\Common\Csrf\CsrfUtils;
@@ -32,7 +34,7 @@ class BootstrapService
     /**
      * Supply this module's pages to core's messaging events. Core names no
      * module paths, so the Services menu and the inbox's fax attachment
-     * links come from here, and only for the services this user has enabled.
+     * links come from here, and only for the services enabled for the current user.
      *
      * @param string $moduleUrl The module directory's absolute path, including the web root.
      */

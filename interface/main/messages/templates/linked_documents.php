@@ -94,7 +94,7 @@ foreach ($tmp as $record) {
             'isCda' => false,
             'hasPatient' => false,
             'requiresValidation' => false,
-            'serviceDocType' => $record['type1'],
+            'serviceDocType' => 9,
             'faxViewerRequest' => $faxViewerUrl === null ? null : [
                 'url' => $faxViewerUrl,
                 'fields' => [...$faxAttachmentView->getViewerFields(), 'docid' => $record['id1']],
@@ -116,7 +116,7 @@ try {
     <div class="row mt-2 mb-2 messages-document-row <?php echo $record['requiresValidation'] ? "messages-document-validate" : ""; ?>" data-doc="<?php echo attr($record['documentId']); ?>">
     <div class="col-12">
     <span class='font-weight-bold'><?php echo xlt('Linked document'); ?>:</span>
-        <?php if ($record['serviceDocType'] == 9) {
+        <?php if ($record['serviceDocType'] === 9) {
             echo ServiceContainer::getTwig()->render(
                 'interface/main/messages/fax_attachment_link.html.twig',
                 ['title' => $record['title'], 'viewerRequest' => $record['faxViewerRequest']]
