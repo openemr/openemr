@@ -250,15 +250,13 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
         EncounterIdArray = [];
         Count = 0;
         <?php
-        if (!empty($enc_list)) {
-            foreach ($enc_list as $row) {
-                ?>
+        foreach ($enc_list as $row) {
+            ?>
         EncounterIdArray[Count] = '<?php echo attr($row['encounter']); ?>';
         EncounterDateArray[Count] = '<?php echo attr($row['date']); ?>';
         CalendarCategoryArray[Count] = '<?php echo attr($row['pc_catname']); ?>';
         Count++;
-                <?php
-            }
+            <?php
         }
         ?>
         top.restoreSession();

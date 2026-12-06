@@ -187,10 +187,8 @@ class FHIRElement implements \JsonSerializable, \Stringable
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
         $sxe ??= new \SimpleXMLElement('<Element xmlns="http://hl7.org/fhir"></Element>');
-        if (0 < count($this->extension)) {
-            foreach ($this->extension as $extension) {
-                $extension->xmlSerialize(true, $sxe->addChild('extension'));
-            }
+        foreach ($this->extension as $extension) {
+            $extension->xmlSerialize(true, $sxe->addChild('extension'));
         }
         if (isset($this->id)) {
             $idElement = $sxe->addChild('id');

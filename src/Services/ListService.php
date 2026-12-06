@@ -112,10 +112,8 @@ class ListService
             $whereFragment = FhirSearchWhereClauseBuilder::build($search, $isAndCondition);
             $sql .= $whereFragment->getFragment() . " AND lo.list_id = 'lists' ORDER BY lo.seq, lo.list_id, lo.option_id ";
             $records = QueryUtils::fetchRecords($sql, $whereFragment->getBoundValues());
-            if (!empty($records)) {
-                foreach ($records as $row) {
-                    $processingResult->addData($row);
-                }
+            foreach ($records as $row) {
+                $processingResult->addData($row);
             }
         } catch (SearchFieldException $exception) {
             $processingResult->setValidationMessages([$exception->getField() => $exception->getMessage()]);

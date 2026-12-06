@@ -677,11 +677,8 @@ class CodeTypesService
         $codes = [];
         if (!empty($system)) {
             $codeTypeList = $this->getCodeTypeListForSystem($system);
-            if (!empty($codeTypeList)) {
-                foreach ($codeTypeList as $codeType) {
-                    $codes[] = $this->getCodeWithType($code, $codeType);
-                }
-
+            foreach ($codeTypeList as $codeType) {
+                $codes[] = $this->getCodeWithType($code, $codeType);
             }
         } else {
             $codes[] = $code;

@@ -1984,17 +1984,15 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
 
                         //Fetch patient's recurrences. Function returns array with recurrence appointments' category, recurrence pattern (interpreted), and end date.
                         $recurrences = fetchRecurrences($pid);
-                        if (!empty($recurrences)) {
-                            foreach ($recurrences as $row) {
-                                if (!recurrence_is_current($row['pc_endDate'])) {
-                                    continue;
-                                }
-
-                                if (ends_in_a_week($row['pc_endDate'])) {
-                                    $row['close_to_end'] = true;
-                                }
-                                $recurr[] = $row;
+                        foreach ($recurrences as $row) {
+                            if (!recurrence_is_current($row['pc_endDate'])) {
+                                continue;
                             }
+
+                            if (ends_in_a_week($row['pc_endDate'])) {
+                                $row['close_to_end'] = true;
+                            }
+                            $recurr[] = $row;
                         }
                     }
                     /* End of recurrence widget */

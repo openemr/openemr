@@ -1191,12 +1191,10 @@ class TeleconferenceRoomController
         $noStatus = '-';
         $statusSetting = ""; // if we can't fid the no status option because an installation removed it, we set status to nothing
 
-        if (!empty($options)) {
-            foreach ($options as $option) {
-                if ($option['option_id'] == $noStatus) {
-                    $statusSetting = $noStatus;
-                    break;
-                }
+        foreach ($options as $option) {
+            if ($option['option_id'] == $noStatus) {
+                $statusSetting = $noStatus;
+                break;
             }
         }
 

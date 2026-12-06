@@ -786,24 +786,22 @@ window.onload = function() {
                         // system.  Display them in red, as they should be unusual.
                         // Except copays aren't unusual but displaying them in red
                         // helps billers spot them quickly :)
-                        if (!empty($arinvoice)) {
-                            foreach ($arinvoice as $codekey => $val) {
-                                if ($binfo[0]) {
-                                    for ($i = 0; $i < 5; ++$i) {
-                                        $binfo[$i] .= '<br />';
-                                    }
-                                }
+                        foreach ($arinvoice as $codekey => $val) {
+                            if ($binfo[0]) {
                                 for ($i = 0; $i < 5; ++$i) {
-                                    $binfo[$i] .= "<p class='text-danger'>";
+                                    $binfo[$i] .= '<br />';
                                 }
-                                $binfo[0] .= text($codekey);
-                                $binfo[1] .= text(oeFormatMoney($val['chg'] + $val['adj']));
-                                $binfo[2] .= text(oeFormatMoney($val['chg'] - $val['bal']));
-                                $binfo[3] .= text(oeFormatMoney($val['adj']));
-                                $binfo[4] .= text(oeFormatMoney($val['bal']));
-                                for ($i = 0; $i < 5; ++$i) {
-                                    $binfo[$i] .= "</font>";
-                                }
+                            }
+                            for ($i = 0; $i < 5; ++$i) {
+                                $binfo[$i] .= "<p class='text-danger'>";
+                            }
+                            $binfo[0] .= text($codekey);
+                            $binfo[1] .= text(oeFormatMoney($val['chg'] + $val['adj']));
+                            $binfo[2] .= text(oeFormatMoney($val['chg'] - $val['bal']));
+                            $binfo[3] .= text(oeFormatMoney($val['adj']));
+                            $binfo[4] .= text(oeFormatMoney($val['bal']));
+                            for ($i = 0; $i < 5; ++$i) {
+                                $binfo[$i] .= "</font>";
                             }
                         }
 
