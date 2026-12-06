@@ -107,6 +107,8 @@ final class DiagnosisFullAccessTest extends TestCase
     public function aUserWhoCanWriteAllCodingCanDeleteABillingRow(): void
     {
         $token = $this->signInWith('write', 'encounters', 'coding_a');
+        // Open the row's encounter first, as the fee sheet does.
+        $this->http->get($this->baseUrl . '/interface/patient_file/encounter/encounter_top.php?' . http_build_query(['set_pid' => self::PATIENT, 'set_encounter' => self::ENCOUNTER]));
 
         self::assertSame(Response::HTTP_OK, $this->change('delete', $token));
         self::assertSame(0, $this->billingRow()['activity']);
