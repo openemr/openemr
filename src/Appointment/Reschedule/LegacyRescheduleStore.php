@@ -267,7 +267,13 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
             }
             // The lists it left, to close their gaps; not the start it had, which place()
             // would put back on the same date and provider, off the block it was dropped on.
-            $this->visitLists->place($eventId, $position, $stop > 0 ? $stop : null, new VisitListCopies($before->multiple, [], $before->lists));
+            // Last is null to place(): LAST_PLACE is no Order # to write.
+            $this->visitLists->place(
+                $eventId,
+                $position === self::LAST_PLACE ? null : $position,
+                $stop > 0 ? $stop : null,
+                new VisitListCopies($before->multiple, [], $before->lists)
+            );
             return true;
         });
     }

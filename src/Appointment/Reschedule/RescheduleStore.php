@@ -21,6 +21,12 @@ use DateTimeImmutable;
 
 interface RescheduleStore
 {
+    /**
+     * The place on a Visit List after its last patient, whoever is on it when the move is
+     * saved: a position past any list's end (placeOnList() puts it last).
+     */
+    public const LAST_PLACE = PHP_INT_MAX;
+
     public function find(int $eventId): ?RescheduleAppointment;
 
     // Each write takes the appointment as find() gave it and the caller checked it, and changes
@@ -82,7 +88,8 @@ interface RescheduleStore
     /**
      * Put a single, non-repeating appointment on the Visit List of $to's provider whose block
      * starts at $to (a patient on a list already may be put on another, or at another place on
-     * its own), at Order # $position, the others moved down to make room. A patient on a list
+     * its own), at Order # $position (last when past the end, as LAST_PLACE always is), the
+     * others moved down to make room. A patient on a list
      * keeps its Stop #; the list it left closes the gap. False as for moveTimed().
      */
     public function placeOnList(RescheduleAppointment $appointment, CalendarSlot $to, int $position): bool;

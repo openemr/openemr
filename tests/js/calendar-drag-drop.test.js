@@ -322,7 +322,7 @@ describe('pcDragRequests', () => {
         $('r2').setAttribute('data-hover', JSON.stringify(data));
         const source = dragDrop.pcDragSource($('r2'), 'day');
         const requests = dragDrop.pcDragRequests(source, { type: 'grid', date: '2026-12-11', time: '09:00', provider: '12' });
-        expect(requests.undo.move).toMatchObject({ time: '08:00', provider: '11', position: '3' });
+        expect(requests.undo.move).toMatchObject({ time: '08:00', provider: '11', position: 'last' });
     });
 
     test('a month drop moves the date only', () => {
@@ -575,6 +575,21 @@ describe('pcSetUpDragDrop', () => {
         doc.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
         expect(toast()).toBeNull();
         expect(calls.filter((c) => c[0] === 'move')).toHaveLength(1);
+    });
+
+    test('a new drop closes an open question before its check starts', async () => {
+        const $ = grid();
+        const { calls } = setUp([{ saved: false, allowed: true }], 'always');
+        drag($('appt'), [110, 145], [250, 200]);
+        await flush();
+        expect(toastButton('Move')).toBeDefined();
+        calls.length = 0;
+        // Its check hasn't answered yet, and the first question is gone already.
+        drag($('appt'), [110, 145], [250, 220]);
+        expect(toast()).toBeNull();
+        const checks = calls.filter((c) => c[0] === 'move');
+        expect(checks).toHaveLength(1);
+        expect(checks[0][1].check).toBe(true);
     });
 
     test('a check that is refused says why, without asking', async () => {

@@ -242,12 +242,11 @@ function pcDragRequests(source, target) {
     var home = {time: data.change.time, position: ''};
     if (source.kind === 'row') {
         var add = source.block ? source.block.querySelector('.visit-list-add') : null;
-        // A patient with no Order # yet goes back last: a place past the end of a list is its
-        // last. With no position at all, Undo would leave it on the grid at the block's start.
-        var entries = source.block ? source.block.querySelectorAll('.visit-list-entry').length : 0;
+        // A patient with no Order # yet goes back last, after whoever is on the list when Undo
+        // is saved. With no position at all, Undo would leave it on the grid at the block's start.
         home = {
             time: add ? pcDragPad(add.getAttribute('data-hour')) + ':' + pcDragPad(add.getAttribute('data-minute')) : '',
-            position: data.change.order || String(Math.max(1, entries))
+            position: data.change.order || 'last'
         };
     }
     var undo = {
@@ -554,6 +553,9 @@ function pcSetUpDragDrop(root, config) {
     // Asks question before saving: checks the request first, so a warning (or a refusal)
     // comes with the question rather than after it.
     var askFirst = function (request, question, fallback, messages, done) {
+        // An earlier question's buttons go before this check starts, so they can't start a
+        // save while it runs.
+        closeToast();
         busy = true;
         return post(request, false, true).then(function (answer) {
             if (answer && answer.allowed) {

@@ -18,7 +18,8 @@
  * A drag on the day or week grid posts `pc_move`, `eid`, where the calendar showed it (`from`,
  * `from_time`, '' for a Visit List patient, and `from_provider`) and where it was dropped
  * (`to`, `time` H:i, `provider`, and `position`, the Order # on the Visit List it was dropped
- * on, or '' for the grid), answered as a move is.
+ * on, `last` for after its last patient as the list is when it is saved, or '' for the grid),
+ * answered as a move is.
  *
  * A move or a drag with `check=1` is only checked, not saved: {"saved": false, "allowed": true}
  * when it would be saved, or the warning or refusal a save would get. A drag that asks before
@@ -139,7 +140,9 @@ final readonly class RescheduleEndpoint
             return self::failure('request', JsonResponse::HTTP_BAD_REQUEST);
         }
         $place = null;
-        if ($position !== '') {
+        if ($position === 'last') {
+            $place = RescheduleStore::LAST_PLACE;
+        } elseif ($position !== '') {
             $place = self::eventId($position);
             if ($place === null) {
                 return self::failure('request', JsonResponse::HTTP_BAD_REQUEST);

@@ -41,8 +41,9 @@ final readonly class AppointmentMove
      *                               provider
      * @param CalendarSlot $to       where it was dropped; for a place on a Visit List, the
      *                               time is the block's start
-     * @param ?int         $position the Order # it gets on the Visit List it was dropped on;
-     *                               null when dropped on the grid
+     * @param ?int         $position the Order # it gets on the Visit List it was dropped on
+     *                               (RescheduleStore::LAST_PLACE: last); null when dropped
+     *                               on the grid
      * @param bool         $anyway   move even on a holiday, or when the provider isn't available
      * @param bool         $save     false to only check: Allowed when it would be saved
      */

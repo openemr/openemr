@@ -302,6 +302,20 @@ final class RescheduleEndpointTest extends TestCase
         $this->assertSame([], $this->store->moves);
     }
 
+    public function testADropAfterTheLastPatientPostsLast(): void
+    {
+        $this->store->listStarts['7 2026-03-09 08:00'] = '08:00';
+
+        $response = $this->endpoint()->respond(self::post([
+            'csrf_token_form' => 'good-token', 'pc_move' => '1', 'eid' => '60',
+            'from' => '2026-03-09', 'from_time' => '09:30', 'from_provider' => '7',
+            'to' => '2026-03-09', 'time' => '08:00', 'provider' => '7', 'position' => 'last',
+        ]));
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(['list 60 2026-03-09 09:30 7>2026-03-09 08:00 7 #' . PHP_INT_MAX], $this->store->moves);
+    }
+
     public function testADropOnAVisitListPostsItsPlace(): void
     {
         $this->store->listStarts['7 2026-03-09 08:00'] = '08:00';
@@ -339,6 +353,7 @@ final class RescheduleEndpointTest extends TestCase
             'no shown time' => [['from_time' => null] + $good, 400, 'request'],
             'no place' => [['position' => null] + $good, 400, 'request'],
             'place 0' => [['position' => '0'] + $good, 400, 'request'],
+            'a place that is a word' => [['position' => 'first'] + $good, 400, 'request'],
             'a place that is no number' => [['position' => 'first'] + $good, 400, 'request'],
             'a date that is not real' => [['to' => '2026-02-30'] + $good, 400, 'request'],
             'moved since' => [['from_time' => '09:00'] + $good, 409, 'changed'],
