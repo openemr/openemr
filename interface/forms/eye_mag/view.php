@@ -1769,7 +1769,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                         </tr>
                         <tr class="WNEAR">
                           <td><b><?php echo xlt('OD{{right eye}}'); ?>:</b></td>
-                            <?php echo '<input type="hidden" name="RXStart_1" id="RXStart_1" value="' . ($wearValues[1]["RX_TYPE"] ?? '') . '">'; ?>
+                            <?php echo '<input type="hidden" name="RXStart_1" id="RXStart_1" value="' . attr(EyeFormData::text($wearValues[1]["RX_TYPE"] ?? '')) . '">'; ?>
                           <td class="WMid"><input type="text" class="presbyopia" id="ODMIDADD_1" name="ODMIDADD_1" value="<?php echo attr($wearValues[1]["ODMIDADD"] ?? ''); ?>"></td>
                           <td class="WAdd2"><input type="text" class="presbyopia" id="ODADD_1" name="ODADD_1" value="<?php echo attr($wearValues[1]["ODADD"] ?? ''); ?>" tabindex="106"></td>
                           <td></td>

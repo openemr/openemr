@@ -2239,12 +2239,12 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full', ?Mpdf $m
                 if ($PDF_OUTPUT) {
                     $sd_drawing = str_replace('width:78mm;', 'width:150mm;', $sd_drawing);
                     ob_start();
-                    ReportRenderer::zoneHeading(xlt('Retinal Drawing'), (bool) $PDF_OUTPUT);
+                    ReportRenderer::zoneHeading(xl('Retinal Drawing'), (bool) $PDF_OUTPUT);
                     $pdf_zones[] = ['section' => EyeFormData::text(ob_get_clean()), 'drawing' => $sd_drawing, 'fullwidth' => true];
                 } else {
                     $sd_drawing = str_replace('width:220px;height:auto', 'width:440px;height:auto', $sd_drawing);
                     echo '<div class="report_exam_group">';
-                    ReportRenderer::zoneHeading(xlt('Retinal Drawing'), (bool) $PDF_OUTPUT);
+                    ReportRenderer::zoneHeading(xl('Retinal Drawing'), (bool) $PDF_OUTPUT);
                     echo '<div style="text-align:center;">' . $sd_drawing . '</div></div>';
                 }
             }
