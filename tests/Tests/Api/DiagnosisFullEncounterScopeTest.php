@@ -121,6 +121,18 @@ final class DiagnosisFullEncounterScopeTest extends TestCase
         self::assertSame(0, $this->activity($row));
     }
 
+    #[Test]
+    public function aCodingAUserCanChangeAnEncounterSomeoneElseCreated(): void
+    {
+        $row = $this->insertBilling(self::PATIENT, self::ENCOUNTER);
+        $this->insertNewpatientForm('someone-else');
+        $token = $this->signInWith('coding_a');
+        $this->openEncounter($token);
+
+        self::assertSame(Response::HTTP_OK, $this->change('delete', $row, $token));
+        self::assertSame(0, $this->activity($row));
+    }
+
     /**
      * Signs in as a user whose only group grants one encounters ACO at the
      * write level, and returns the session's CSRF token.
