@@ -802,6 +802,11 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
         $this->replaceAnswers($responseId, ['weight' => 75, 'height' => 182]);
         $this->assertSame(2, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), 'both readings are still the response\'s');
         $this->assertEqualsWithDelta(22.64, $this->vitalsBmi($vitalsId), 0.01, 'the BMI follows them');
+        $this->assertSame(
+            'Normal',
+            self::text(QueryUtils::fetchSingleValue('SELECT `BMI_status` FROM `form_vitals` WHERE `id` = ?', 'BMI_status', [$vitalsId])),
+            'with its category, as the Vitals form sets it'
+        );
 
         $this->setStatus($responseId, 'in-progress');
         QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
@@ -844,6 +849,57 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
         $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), 'the pulse is still the response\'s');
         $pulse = QueryUtils::fetchSingleValue('SELECT `pulse` FROM `form_vitals` WHERE `id` = ?', 'pulse', [$vitalsId]);
         $this->assertEqualsWithDelta(80.0, (float) self::text($pulse), 0.000001);
+    }
+
+    /**
+     * A clinician who changes a pulse of 72.5, shown as 73, to 72 has changed it, though only by
+     * half a unit: it is theirs.
+     */
+    public function testAPulseAClinicianChangesByHalfAUnitIsTheirs(): void
+    {
+        $responseId = $this->response('completed', 0, ['pulse' => 72.5]);
+        QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
+        $vitalsId = self::id(QueryUtils::fetchSingleValue('SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', 'id', [$responseId]));
+        $this->saveVitalsFormUnchanged($vitalsId, ['pulse' => '72']);
+
+        $this->replaceAnswers($responseId, ['pulse' => 80]);
+        $this->assertSame(0, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), 'the pulse is the clinician\'s');
+        $pulse = QueryUtils::fetchSingleValue('SELECT `pulse` FROM `form_vitals` WHERE `id` = ?', 'pulse', [$vitalsId]);
+        $this->assertEqualsWithDelta(72.0, (float) self::text($pulse), 0.000001, 'the clinician\'s pulse is kept');
+    }
+
+    /**
+     * A weight correction small enough to move the recomputed BMI by less than a hundredth still
+     * makes the BMI the clinician's: it is kept, not cleared with the response's values.
+     */
+    public function testASmallWeightCorrectionKeepsTheBmiTheFormComputed(): void
+    {
+        $responseId = $this->response('completed', 0, ['weight' => 70, 'height' => 180]);
+        QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
+        $vitalsId = self::id(QueryUtils::fetchSingleValue('SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', 'id', [$responseId]));
+        $this->saveVitalsFormUnchanged($vitalsId, ['weight' => '154.35']);
+        $theirs = $this->vitalsBmi($vitalsId);
+
+        $this->replaceAnswers($responseId, ['weight' => 75, 'height' => 184]);
+        $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), 'only the height is the response\'s');
+        $this->assertGreaterThan(0.0, $theirs);
+        $this->assertEqualsWithDelta($theirs, $this->vitalsBmi($vitalsId), 0.000001, 'the BMI the form computed is kept');
+    }
+
+    /**
+     * Small readings, such as an infant's, still come back unchanged from a save that changes
+     * nothing: the BMI is computed from the weight and height as stored, as the form does.
+     */
+    public function testAnInfantsVitalsFormSavedUnchangedStaysTheResponses(): void
+    {
+        $responseId = $this->response('completed', 0, ['weight' => 3, 'height' => 50]);
+        QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
+        $vitalsId = self::id(QueryUtils::fetchSingleValue('SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', 'id', [$responseId]));
+        $this->saveVitalsFormUnchanged($vitalsId);
+
+        $this->replaceAnswers($responseId, ['weight' => 3.5, 'height' => 52]);
+        $this->assertSame(2, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), 'both readings are still the response\'s');
+        $this->assertEqualsWithDelta(12.94, $this->vitalsBmi($vitalsId), 0.01, 'the BMI follows them');
     }
 
     /**
@@ -1031,8 +1087,10 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
 
     /**
      * Saves the Vitals form as a clinician would from its edit page, changing only $changes.
-     * The page shows pulse and respiration as whole numbers, blood pressure as stored and the
-     * other numbers to two decimals, and posts back what it shows. On save,
+     * Weight, height, temperature and head circumference go back as stored, from hidden fields
+     * (textbox_conversion), and so does blood pressure, which has no display precision. Pulse
+     * and respiration go back as whole numbers and oxygen saturation to two decimals, as shown
+     * (vitals_textbox.html.twig), and BMI cut to five characters (vitals_bmi.html.twig). On save,
      * C_FormVitals::default_action_process() recomputes BMI from the posted weight and height
      * whenever both are above 0.
      *
@@ -1049,10 +1107,10 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
         foreach ($row as $column => $value) {
             $posted[$column] = match (true) {
                 !is_numeric($value) => '',
-                in_array($column, ['bps', 'bpd'], true) => (string) $value,
                 in_array($column, ['pulse', 'respiration'], true) => number_format((float) $value, 0, '.', ''),
+                $column === 'oxygen_saturation' => number_format((float) $value, 2, '.', ''),
                 $column === 'BMI' => (float) $value != 0 ? substr((string) $value, 0, 5) : '',
-                default => number_format((float) $value, 2, '.', ''),
+                default => (string) $value,
             };
         }
         $posted = $changes + $posted;

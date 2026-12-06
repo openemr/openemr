@@ -35,6 +35,7 @@ namespace OpenEMR\Services\Questionnaire\Observation;
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Forms\BmiCategory;
 use OpenEMR\Common\Uuid\UuidMapping;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Services\CodeTypesService;
@@ -411,7 +412,8 @@ final readonly class ObservationExtractionWriter
      *
      * While the response holds both weight and height, the form also holds the BMI the Vitals
      * form computes from them (see bmi()), as the response's, in place of any BMI answer: the
-     * Vitals form recomputes BMI on every save, so an answered BMI would read as an edit.
+     * Vitals form recomputes BMI on every save, so an answered BMI would read as an edit. A
+     * clinician's weight or height makes the BMI theirs as well.
      *
      * @param array<string, string> $vitals by column
      * @return int how many answered vital signs the form holds, not counting a computed BMI
@@ -419,9 +421,6 @@ final readonly class ObservationExtractionWriter
     private function writeVitals(RecordedResponse $response, array $vitals, bool $updateOnly = false): int
     {
         $bmi = self::bmi($vitals);
-        if ($bmi !== null) {
-            unset($vitals['BMI']);
-        }
         // A plain read, for the reason writeObservations() gives.
         $row = QueryUtils::querySingleRow(
             'SELECT `id`, `activity`, ' . self::vitalColumnList() . ' FROM `form_vitals` WHERE `questionnaire_response_id` = ? AND `pid` = ? ORDER BY `id` LIMIT 1',
@@ -488,19 +487,39 @@ final readonly class ObservationExtractionWriter
                 $held[] = $column;
             }
         }
-        // The BMI follows the weight and height while the response holds both, unless a
-        // clinician's BMI is in the form. It isn't a vital sign the response adds, so it is
-        // written even when $updateOnly.
-        $computed = 0;
+        $bmiHeld = in_array('BMI', $held, true);
         if (
+            array_key_exists('BMI', $recorded) && !in_array('BMI', $edited, true)
+            && (in_array('weight', $edited, true) || in_array('height', $edited, true))
+        ) {
+            // The Vitals form recomputed the BMI from the clinician's weight or height, so it is
+            // theirs too, even when the change moved it by less than sameReading() notices.
+            unset($set['BMI']);
+            $held = array_values(array_diff($held, ['BMI']));
+            $edited[] = 'BMI';
+            $theirs = $theirs || self::isReading($row['BMI'] ?? null);
+            if (isset($vitals['BMI']) && !self::sameReading('BMI', $row['BMI'] ?? null, $vitals['BMI'])) {
+                $notRecorded[] = 'BMI';
+            }
+        } elseif (
+            // The BMI follows the weight and height while the response holds both, in place of
+            // any BMI answer, unless a clinician's BMI is in the form. It isn't a vital sign the
+            // response adds, so it is written even when $updateOnly.
             $bmi !== null && in_array('weight', $held, true) && in_array('height', $held, true)
             && !in_array('BMI', $edited, true)
-            && (array_key_exists('BMI', $recorded) || !self::isReading($row['BMI'] ?? null))
+            && ($bmiHeld || array_key_exists('BMI', $recorded) || !self::isReading($row['BMI'] ?? null))
         ) {
             $set['BMI'] = $bmi;
-            $held[] = 'BMI';
-            $computed = 1;
+            if (!$bmiHeld) {
+                $held[] = 'BMI';
+            }
         }
+        if (array_key_exists('BMI', $set)) {
+            // As the Vitals form does whenever it sets the BMI.
+            $set['BMI_status'] = self::bmiStatus($set['BMI']);
+        }
+        // A BMI the response holds without having answered it was computed.
+        $computed = in_array('BMI', $held, true) && !isset($vitals['BMI']) ? 1 : 0;
         if ($notRecorded !== []) {
             ServiceContainer::getLogger()->warning(
                 'Questionnaire answers for vital signs a clinician edited in the Vitals form were not recorded there; the clinician\'s values are kept, and the answers stay in the questionnaire response.',
@@ -556,6 +575,7 @@ final readonly class ObservationExtractionWriter
         foreach (VitalSignColumns::all() as $column) {
             $columns[$column] = $vitals[$column] ?? self::noReading($column);
         }
+        $columns['BMI_status'] = self::bmiStatus($columns['BMI'] ?? null);
         $set = implode(', ', array_map(fn(string $column): string => '`' . $column . '` = ?', array_keys($columns)));
         $uuid = (new UuidRegistry(['table_name' => 'form_vitals']))->createUuid();
         $id = QueryUtils::sqlInsert(
@@ -663,17 +683,22 @@ final readonly class ObservationExtractionWriter
 
     /**
      * Whether a column still holds the value the response wrote, allowing for what saving the
-     * Vitals form without changing a reading does to it. The form shows pulse and respiration
-     * as whole numbers and posts them back that way, so they match to half a unit. It shows
-     * the other numbers to two decimals (BMI cut to five characters), so they match to a
-     * hundredth. Blood pressure is shown and posted back as stored.
+     * Vitals form without changing a reading does to it. Weight, height, temperature, head
+     * circumference and blood pressure go back as stored. Pulse and respiration are shown and
+     * posted back as whole numbers, so either value matches, as stored or rounded the way the
+     * form rounds it. Numbers otherwise match to a hundredth, which covers a BMI the form posts
+     * cut to five characters.
      */
     private static function sameReading(string $column, mixed $current, ?string $recorded): bool
     {
         if (is_numeric($current) && is_numeric($recorded)) {
-            $difference = abs((float) $current - (float) $recorded);
+            $current = (float) $current;
+            $recorded = (float) $recorded;
+            if (abs($current - $recorded) < 0.01) {
+                return true;
+            }
 
-            return in_array($column, ['pulse', 'respiration'], true) ? $difference <= 0.5 : $difference < 0.01;
+            return in_array($column, ['pulse', 'respiration'], true) && abs($current - round($recorded)) < 0.01;
         }
 
         return (is_scalar($current) ? trim((string) $current) : '') === trim($recorded ?? '');
@@ -681,9 +706,9 @@ final readonly class ObservationExtractionWriter
 
     /**
      * The BMI the Vitals form stores when it is saved: weight in pounds over height in inches
-     * squared, times 703, from the weight and height as the form shows them, to two decimals.
-     * The form recomputes it on every save, so a save that changes nothing stores this same
-     * value. Null unless both are answered.
+     * squared, times 703, from the weight and height as stored, which the form posts back from
+     * hidden fields. The form recomputes it on every save, so a save that changes nothing stores
+     * this same value. Null unless both are answered.
      *
      * @param array<string, string> $vitals by column
      */
@@ -694,14 +719,22 @@ final readonly class ObservationExtractionWriter
         if (!is_numeric($weight) || !is_numeric($height)) {
             return null;
         }
-        // As stored (six decimals), then as shown.
-        $weight = round(round((float) $weight, 6), 2);
-        $height = round(round((float) $height, 6), 2);
+        // As stored, to six decimals.
+        $weight = round((float) $weight, 6);
+        $height = round((float) $height, 6);
         if ($weight <= 0 || $height <= 0) {
             return null;
         }
 
         return number_format($weight / $height / $height * 703, 6, '.', '');
+    }
+
+    /**
+     * The BMI category the Vitals form stores next to a BMI it sets, or none for no reading.
+     */
+    private static function bmiStatus(int|string|null $bmi): string
+    {
+        return is_numeric($bmi) && (float) $bmi > 0 ? (BmiCategory::fromBmi((float) $bmi)->value ?? '') : '';
     }
 
     /**
