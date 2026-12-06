@@ -711,11 +711,13 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
         $this->assertEqualsWithDelta(88.0, (float) self::text($vitals['pulse']), 0.000001, 'the added pulse is kept');
         $this->assertEqualsWithDelta(71.653543, (float) self::text($vitals['height']), 0.0001, 'the height is updated to 182 cm, in inches');
         $this->assertSame('1', self::text($vitals['activity']));
-        $this->assertSame(
-            ['height'],
-            QueryUtils::fetchTableColumn('SELECT `vital_column` FROM `questionnaire_vitals_recorded` WHERE `form_vitals_id` = ?', 'vital_column', [$vitalsId]),
-            'the response no longer tracks the corrected weight'
-        );
+
+        // Cleared after the correction, the weight is still the clinician's.
+        QueryUtils::sqlStatementThrowException('UPDATE `form_vitals` SET `weight` = 0 WHERE `id` = ?', [$vitalsId]);
+        $this->replaceAnswers($responseId, ['weight' => 75, 'height' => 184]);
+        $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')));
+        $weight = QueryUtils::fetchSingleValue('SELECT `weight` FROM `form_vitals` WHERE `id` = ?', 'weight', [$vitalsId]);
+        $this->assertEqualsWithDelta(0.0, (float) self::text($weight), 0.000001, 'the weight corrected and then cleared stays cleared');
     }
 
     /**

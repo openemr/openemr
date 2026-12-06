@@ -435,23 +435,27 @@ final readonly class ObservationExtractionWriter
             return $vitals === [] ? 0 : $this->addVitals($response, $vitals);
         }
 
+        // The form exists: lock its row and compare against what is committed now, so a
+        // clinician's edit saved since the plain read isn't overwritten. A locking read of an
+        // existing row by its id takes no gap lock.
+        $row = QueryUtils::querySingleRow(
+            'SELECT ' . self::vitalColumnList() . ' FROM `form_vitals` WHERE `id` = ? FOR UPDATE',
+            [$id]
+        ) ?: [];
         $recorded = $this->recordedVitals($id);
         $set = [];
         $held = [];
-        $cleared = [];
+        $edited = [];
         $theirs = false;
         foreach (VitalSignColumns::all() as $column) {
             $current = $row[$column] ?? null;
             if (array_key_exists($column, $recorded)) {
                 if (!self::sameReading($current, $recorded[$column])) {
-                    // Changed since the response wrote it: the clinician's now. A cleared column
-                    // keeps its record, or a later recording would take it for an empty one and
-                    // fill it again.
-                    if (self::isReading($current)) {
-                        $theirs = true;
-                    } else {
-                        $cleared[$column] = $recorded[$column];
-                    }
+                    // Changed since the response wrote it: the clinician's now. It keeps its
+                    // record, so it stays an edit: one later cleared isn't taken for an empty
+                    // column and filled again.
+                    $theirs = $theirs || self::isReading($current);
+                    $edited[$column] = $recorded[$column];
                     continue;
                 }
                 $set[$column] = $vitals[$column] ?? self::noReading($column);
@@ -475,7 +479,7 @@ final readonly class ObservationExtractionWriter
             if ($theirs) {
                 // Clear what the response wrote, and leave the form to the clinician.
                 $this->updateVitals($id, $set);
-                $this->rememberVitals($id, [], $cleared);
+                $this->rememberVitals($id, [], $edited);
 
                 return 0;
             }
@@ -492,7 +496,7 @@ final readonly class ObservationExtractionWriter
         // response's time and author.
         $this->updateVitals($id, ($theirs ? ['activity' => 1] : self::measuredBy($response)) + $set);
         $this->updateForm($response, $id, self::VITALS_FORMDIR, true);
-        $this->rememberVitals($id, $held, $cleared);
+        $this->rememberVitals($id, $held, $edited);
 
         return count($held);
     }
@@ -574,13 +578,13 @@ final readonly class ObservationExtractionWriter
      * as the database stored it, so a later edit by hand shows up as a different value.
      *
      * @param list<string> $columns
-     * @param array<string, ?string> $cleared columns a clinician cleared, kept with the value the
-     *     response wrote so they still show up as edited
+     * @param array<string, ?string> $edited columns a clinician changed or cleared, kept with the
+     *     value the response wrote so they still show up as edited
      */
-    private function rememberVitals(int $id, array $columns, array $cleared = []): void
+    private function rememberVitals(int $id, array $columns, array $edited = []): void
     {
         QueryUtils::sqlStatementThrowException('DELETE FROM `questionnaire_vitals_recorded` WHERE `form_vitals_id` = ?', [$id]);
-        foreach ($cleared as $column => $value) {
+        foreach ($edited as $column => $value) {
             QueryUtils::sqlStatementThrowException(
                 'INSERT INTO `questionnaire_vitals_recorded` (`form_vitals_id`, `vital_column`, `recorded_value`) VALUES (?, ?, ?)',
                 [$id, $column, $value]
