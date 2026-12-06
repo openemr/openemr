@@ -458,22 +458,3 @@ function setpatient_recall(pid, lname, fname, dob) {
     });
 }
 
-// Retained for the MedEx library navigation (library/MedEx/API.php) until core MedEx removal.
-function doRecallclick_edit(goHere) {
-    top.restoreSession();
-    let zone;
-    if (window.location.pathname.match(/patient_tracker/)) {
-        zone = 'main/';
-    } else {
-        zone = '';
-    }
-    dlgopen('../' + zone + 'messages/messages.php?nomenu=1&go=' + goHere, '_blank', 900, 400);
-}
-
-function tabYourIt(tabNAME, url) {
-    if (!top.tab_mode) {
-        tabNAME = window.name;
-    }
-    top.restoreSession();
-    parent.left_nav.loadFrame('1', tabNAME, url);
-}
