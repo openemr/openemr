@@ -242,7 +242,7 @@
                     {% endif %}
 
                     <button type="submit" class="btn btn-primary">{{ isNew ? 'Add flag'|xlt : 'Save flag'|xlt }}</button>
-                    <a class="btn btn-link" href="{{ page|attr }}" onclick="top.restoreSession()">{{ 'Close'|xlt }}</a>
+                    <a class="btn btn-link" href="./{{ page|attr }}" onclick="top.restoreSession()">{{ 'Close'|xlt }}</a>
                 </form>
             </div>
         </div>
