@@ -1,7 +1,7 @@
 {#
   A fax attached to a message, linked to the viewer a fax module supplied through
   OpenEMR\Events\Messaging\FaxAttachmentViewEvent, or shown as a plain title when none did.
-  Rendered by interface/main/messages/templates/linked_documents.php.
+  Rendered by interface/main/messages/templates/linked_documents.php; library/js/fax_attachment_viewer.js opens the fax.
 
   @package   OpenEMR
   @link      https://www.open-emr.org
@@ -10,7 +10,7 @@
   @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
 #}
 {% if viewerRequest is not null %}
-<a class="messages-document-link" href="javascript:void(0);" onclick="viewFaxAttachment(event, {{ viewerRequest|attr_js }});">{{ title|text }}</a>
+<a class="messages-document-link" href="javascript:void(0);" onclick="faxAttachmentViewer.open(event, {{ viewerRequest|attr_js }});">{{ title|text }}</a>
 {% else %}
 <span>{{ title|text }}</span>
 {% endif %}

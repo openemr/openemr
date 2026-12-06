@@ -461,7 +461,7 @@ $twig = ServiceContainer::getTwig();
             let request = new FormData;
             request.append("skip_timeout_reset", "1");
             request.append("isPortal", isPortalEnabled);
-            request.append("isServicesOther", isServicesOther);
+            request.append("isServicesOther", isServicesOther ? "1" : "");
             request.append("csrf_token_form", csrf_token_js);
             fetch(webroot_url + "/library/ajax/dated_reminders_counter.php", {
                 method: 'POST',

@@ -19,6 +19,8 @@ use Symfony\Contracts\EventDispatcher\Event;
 /**
  * Core shows the Pending Faxes and Pending SMS entries only for the inboxes a
  * listener supplies, so a disabled or missing messaging module leaves no link.
+ * The menu also hides while its pending counts are zero, and only the Fax/SMS
+ * module reports counts so far (#15912), so another module's inbox stays hidden.
  */
 final class ServiceInboxEvent extends Event
 {
