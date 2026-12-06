@@ -42,7 +42,9 @@ class ChangelogGenerator
     /**
      * Category for PRs whose title marks a breaking change with `!`
      * (`feat(api)!: ...`). It replaces the type's usual category and
-     * renders first, so upgraders see it before anything else.
+     * renders before the other PR categories, so upgraders see it ahead
+     * of routine changes. Security Fixes, built from advisories, still
+     * comes first.
      */
     private const BREAKING_CATEGORY = 'Breaking Changes';
 
