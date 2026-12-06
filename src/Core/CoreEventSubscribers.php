@@ -19,6 +19,7 @@ namespace OpenEMR\Core;
 
 use OpenEMR\Appointment\VisitList\VisitListDeleteSubscriber;
 use OpenEMR\FHIR\SMART\Subscriber\PortalSmartLaunchSubscriber;
+use OpenEMR\Patient\Cards\TasksCardSubscriber;
 use OpenEMR\Services\CodeTypes\Subscriber\CodeTypeEventsSubscriber;
 use OpenEMR\Services\FHIR\Subscriber\CalculatedObservationEventsSubscriber;
 use OpenEMR\Services\FHIR\Subscriber\UuidMappingEventsSubscriber;
@@ -35,5 +36,6 @@ final class CoreEventSubscribers
         $dispatcher->addSubscriber(new PatientFlowBoardEventsSubscriber());
         $dispatcher->addSubscriber(new PortalSmartLaunchSubscriber());
         $dispatcher->addSubscriber(new VisitListDeleteSubscriber());
+        $dispatcher->addSubscriber(new TasksCardSubscriber());
     }
 }
