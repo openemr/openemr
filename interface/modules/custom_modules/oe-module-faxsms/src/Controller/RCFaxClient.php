@@ -151,7 +151,8 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
 
         $authResult = $this->authenticateRingCentral();
         if ($authResult !== 1) {
-            return Json::encode(['error' => is_string($authResult) ? $authResult : xlt('Authentication failed.')]);
+            $this->logger->error('RingCentral authentication failed', ['result' => $authResult]);
+            return Json::encode(['error' => xlt('Authentication failed.')]);
         }
 
         $platform = $this->platform;

@@ -88,18 +88,18 @@ final class RCFaxClientRequestInputTest extends TestCase
         $this->assertSame(['error' => 'Invalid messageId parameter.'], Json::decode($client->fetchTextMessage()));
     }
 
-    public function testFetchTextMessageReturnsAnAuthFailureAsJson(): void
+    public function testFetchTextMessageLogsAnAuthFailureAndHidesTheReason(): void
     {
         $platform = $this->createMock(Platform::class);
         $platform->method('loggedIn')->willThrowException(new \RuntimeException('Token expired'));
         $platform->expects($this->never())->method('get');
-        $client = $this->client(['id' => '5', 'messageId' => '7'], platform: $platform);
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())
+            ->method('error')
+            ->with('RingCentral authentication failed', ['result' => 'Token expired']);
+        $client = $this->client(['id' => '5', 'messageId' => '7'], platform: $platform, logger: $logger);
 
-        $result = Json::decode($client->fetchTextMessage());
-
-        $this->assertIsArray($result);
-        $this->assertArrayHasKey('error', $result);
-        $this->assertIsString($result['error']);
+        $this->assertSame(['error' => 'Authentication failed.'], Json::decode($client->fetchTextMessage()));
     }
 
     public function testFetchTextMessageFetchesTheUriRingCentralReturns(): void
