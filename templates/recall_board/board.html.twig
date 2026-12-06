@@ -133,7 +133,7 @@
                             id="recall_{{ row.pid|attr }}">
 
                             <div class="divTableCell">
-                                <a href="#" onclick="show_patient({{ row.pid|js_escape }});"> {{ row.fname|text }} {{ row.lname|text }}</a>
+                                <a href="#" onclick="show_patient({{ row.pid|js_escape }}); return false;"> {{ row.fname|text }} {{ row.lname|text }}</a>
                                 {% if ptkr_show_pid %}
                                 <br /><span data-toggle="tooltip" data-placement="auto" title="{{ 'Patient ID'|xla }}" class="small">{{ 'PID'|xlt }}: {{ row.pid|text }}</span>
                                 {% endif %}

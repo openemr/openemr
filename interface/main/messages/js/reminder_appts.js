@@ -145,11 +145,14 @@ function add_this_recall(e) {
  * This function is called when a preference is changed
  */
 function show_patient(newpid) {
-    if (newpid.length === 0) {
+    if (newpid === '' || newpid === null || newpid === undefined) {
         return;
     }
     top.restoreSession();
-    top.RTop.location = "../../patient_file/summary/demographics.php?set_pid=" + encodeURIComponent(newpid);
+    var csrfToken = top.csrf_token_js || (typeof csrfTokenForm !== 'undefined' ? csrfTokenForm : '');
+    var target = (top && top.RTop) ? top.RTop : top;
+    target.location = "../../patient_file/summary/demographics.php?set_pid=" + encodeURIComponent(newpid)
+        + "&csrf_token_form=" + encodeURIComponent(csrfToken);
 }
 
 /**
