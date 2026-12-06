@@ -397,6 +397,24 @@ class QuestionnaireAvailabilityControllerTest extends TestCase
     }
 
     #[Test]
+    public function gridSaveWritesABoxPostedUnderTwoSpellingsOnce(): void
+    {
+        // The page never sends this, but 056 and 56 name the same questionnaire.
+        $outcome = $this->post([
+            'action' => 'save_grid',
+            'rendered' => ['56|portal' => '1', '056|portal' => '1'],
+            'offer' => [],
+            'observations_rendered' => ['57' => '1', '057' => '1'],
+            'observations' => [],
+            'grid_complete' => '1',
+        ]);
+
+        $this->assertSame([[6, false]], $this->service->activeChanges);
+        $this->assertSame([[57, false]], $this->service->observationChanges);
+        $this->assertSame(['Saved 2 change(s)'], $outcome->notices);
+    }
+
+    #[Test]
     public function gridSaveFromAPageDrawnBeforeLoadedStatesSavesNothing(): void
     {
         // A page drawn by the previous version posts plain lists, with no loaded state.

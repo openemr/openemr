@@ -428,12 +428,20 @@ class QuestionnaireAvailabilityService
      * nothing records nothing, and one that already recorded keeps its recording up to date. On
      * again, a response records the next time it is saved. Who changed it goes to the audit log.
      *
+     * Inside a transaction, call it through inTransaction(), which writes the audit event once
+     * the change commits; it refuses to run inside any other transaction, where it would log a
+     * change that a rollback could still undo.
+     *
      * @return bool whether the setting changed: false, with nothing written or audited, for a
      *     questionnaire that does not exist or already has this setting
      * @throws SqlQueryException if the write cannot run
+     * @throws \LogicException if called inside a transaction inTransaction() didn't open
      */
     public function setRecordObservations(int $questionnaireId, bool $record): bool
     {
+        if ($this->pendingAudits === null && QueryUtils::isInTransaction()) {
+            throw new \LogicException('QuestionnaireAvailabilityService::setRecordObservations() inside a transaction must run through inTransaction()');
+        }
         $row = QueryUtils::querySingleRow(
             'SELECT `name`, `record_observations` FROM `questionnaire_repository` WHERE `id` = ? FOR UPDATE',
             [$questionnaireId]

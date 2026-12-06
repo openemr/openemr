@@ -358,11 +358,11 @@ class QuestionnaireAvailabilityController
 
     /**
      * The grid posts a checkbox per questionnaire per surface. An unchecked box sends
-     * nothing, so the authority is the full set of boxes rendered, not the keys that came
+     * nothing, so the boxes rendered decide which boxes can be written, not the keys that came
      * back. Only unscoped questionnaire rules are touched: a tick cannot express a limit.
      *
-     * Each rendered box also posts whether it was ticked when the page loaded, and only a box
-     * the administrator changed is written. A box left as it loaded keeps whatever the
+     * Each rendered box also posts whether it was ticked when the page loaded, and that decides
+     * which are written: only a box the administrator changed. A box left as it loaded keeps whatever the
      * database has now, so saving a page loaded before another administrator's save doesn't
      * undo their change.
      *
@@ -426,6 +426,7 @@ class QuestionnaireAvailabilityController
         }
 
         $changes = 0;
+        $handled = [];
         foreach ($post->all('rendered') as $key => $loaded) {
             if (!is_string($key) || !str_contains($key, '|')) {
                 continue;
@@ -438,6 +439,11 @@ class QuestionnaireAvailabilityController
             }
 
             $canonicalKey = $questionnaireId . '|' . $surface->value;
+            if (isset($handled[$canonicalKey])) {
+                // Another spelling of a box already handled, such as 050 for 50.
+                continue;
+            }
+            $handled[$canonicalKey] = true;
             $wanted = isset($checked[$canonicalKey]);
             if ($wanted === ($loaded === '1')) {
                 // Left as it loaded: not this administrator's change.
@@ -585,11 +591,13 @@ class QuestionnaireAvailabilityController
         $current = array_column($this->service->listManageableQuestionnaires(), 'recordObservations', 'id');
 
         $changes = 0;
+        $handled = [];
         foreach ($post->all('observations_rendered') as $rawId => $loaded) {
             $questionnaireId = is_int($rawId) || preg_match('/^\d+$/', $rawId) === 1 ? (int) $rawId : 0;
-            if (!isset($current[$questionnaireId])) {
+            if (!isset($current[$questionnaireId]) || isset($handled[$questionnaireId])) {
                 continue;
             }
+            $handled[$questionnaireId] = true;
             $record = isset($wanted[$questionnaireId]);
             if ($record === ($loaded === '1')) {
                 // Left as it loaded: not this administrator's change.

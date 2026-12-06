@@ -1149,6 +1149,23 @@ class QuestionnaireAvailabilityServiceTest extends TestCase
     }
 
     /**
+     * Called straight inside a caller's transaction, the change would be audited before that
+     * transaction commits, so it refuses.
+     */
+    public function testSetRecordObservationsRefusesToRunInsideATransactionItDoesNotManage(): void
+    {
+        $id = $this->addQuestionnaire('availability audited outside its transaction');
+
+        $this->expectException(\LogicException::class);
+        try {
+            QueryUtils::inTransaction(fn(): bool => $this->service->setRecordObservations($id, false));
+        } finally {
+            $recording = array_column($this->service->listManageableQuestionnaires(), 'recordObservations', 'id');
+            $this->assertTrue($recording[$id] ?? null, 'the change never ran');
+        }
+    }
+
+    /**
      * @return array<string, array{\Throwable, bool}> the failure, and whether it is rethrown
      *
      * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
