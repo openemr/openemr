@@ -34,7 +34,6 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
 class FhirObservationEmployerServiceTest extends TestCase
 {
     private PatientService $patientService;
-    private UserService $userService;
     private EmployerService $employerService;
 
     private FhirObservationEmployerService $fhirService;
@@ -48,7 +47,7 @@ class FhirObservationEmployerServiceTest extends TestCase
     {
         parent::setUp();
         $this->patientService = new PatientService();
-        $this->userService = new UserService();
+        $userService = new UserService();
         $this->employerService = new EmployerService();
         $this->fhirService = new FhirObservationEmployerService();
         $this->ensureRequiredListOptions();

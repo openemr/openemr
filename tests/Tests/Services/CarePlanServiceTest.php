@@ -33,9 +33,6 @@ class CarePlanServiceTest extends TestCase
      */
     private $service;
 
-    /** @var array<string, mixed> */
-    private $fixture;
-
     /**
      * @var CarePlanFixtureManager
      */
@@ -45,7 +42,7 @@ class CarePlanServiceTest extends TestCase
     {
         $this->service = new CarePlanService();
         $this->fixtureManager = new CarePlanFixtureManager();
-        $this->fixture = (array) $this->fixtureManager->getSingleFixture();
+        $fixture = (array) $this->fixtureManager->getSingleFixture();
     }
 
     protected function tearDown(): void

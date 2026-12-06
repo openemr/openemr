@@ -192,11 +192,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../tests/Tests/Api/SmartConfigurationTest.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property OpenEMR\\\\Tests\\\\Api\\\\SmartConfigurationTest\\:\\:\\$oauthBaseUrl is unused\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Api/SmartConfigurationTest.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Property OpenEMR\\\\Tests\\\\Services\\\\FHIR\\\\FhirAllergyIntoleranceServiceQueryTest\\:\\:\\$fhirPatientFixture is unused\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../tests/Tests/Services/FHIR/FhirAllergyIntoleranceServiceQueryTest.php',

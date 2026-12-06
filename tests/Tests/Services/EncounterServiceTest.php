@@ -31,14 +31,11 @@ class EncounterServiceTest extends TestCase
      */
     private $fixtureManager;
 
-    /** @var array<string, mixed> */
-    private $fixture;
-
     protected function setUp(): void
     {
         $this->service = new EncounterService();
         $this->fixtureManager = new EncounterFixtureManager();
-        $this->fixture = (array) $this->fixtureManager->getSingleFixture();
+        $fixture = (array) $this->fixtureManager->getSingleFixture();
     }
 
     protected function tearDown(): void

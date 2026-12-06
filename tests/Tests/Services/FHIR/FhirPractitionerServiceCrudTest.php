@@ -24,7 +24,6 @@ use Psr\Log\LoggerInterface;
 class FhirPractitionerServiceCrudTest extends TestCase
 {
     private $fixtureManager;
-    private $practitionerFixture;
     /**
      * @var FHIRPractitioner
      */
@@ -38,7 +37,7 @@ class FhirPractitionerServiceCrudTest extends TestCase
     protected function setUp(): void
     {
         $this->fixtureManager = new PractitionerFixtureManager();
-        $this->practitionerFixture = (array) $this->fixtureManager->getSinglePractitionerFixture();
+        $practitionerFixture = (array) $this->fixtureManager->getSinglePractitionerFixture();
         $fixture = (array) $this->fixtureManager->getSingleFhirPractitionerFixture();
         $this->fhirPractitionerFixture = FhirPractitionerSerializer::deserialize($fixture);
         $this->fhirPractitionerService = new FhirPractitionerService();

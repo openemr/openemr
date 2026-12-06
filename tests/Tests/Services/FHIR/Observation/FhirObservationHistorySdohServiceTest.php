@@ -40,7 +40,6 @@ class FhirObservationHistorySdohServiceTest extends TestCase
 {
     private FhirObservationHistorySdohService $fhirService;
     private PatientService $patientService;
-    private UserService $userService;
     private array $createdRecords = [];
     private array $testPatientData = [];
     private array $testUserData = [];
@@ -52,7 +51,7 @@ class FhirObservationHistorySdohServiceTest extends TestCase
         // AI GENERATED CODE - START: Service initialization
         $this->fhirService = new FhirObservationHistorySdohService();
         $this->patientService = new PatientService();
-        $this->userService = new UserService();
+        $userService = new UserService();
         // AI GENERATED CODE - END
 
         // Create test patient and user data for our tests

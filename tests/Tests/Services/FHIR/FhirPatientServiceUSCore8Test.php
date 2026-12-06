@@ -27,15 +27,13 @@ use PHPUnit\Framework\TestCase;
 
 class FhirPatientServiceUSCore8Test extends TestCase
 {
-    // AI Generated code
-    private FixtureManager $fixtureManager;
     private FhirPatientService $fhirPatientService;
     private array $compliantPatientData;
     private array $minimalPatientData;
 
     protected function setUp(): void
     {
-        $this->fixtureManager = new FixtureManager();
+        $fixtureManager = new FixtureManager();
         $this->fhirPatientService = new FhirPatientService();
 
         // US Core compliant patient data

@@ -33,8 +33,6 @@ use PHPUnit\Framework\TestCase;
 
 class FhirObservationAdvanceDirectiveServiceUSCore8Test extends TestCase
 {
-//     AI GENERATED CODE - Start
-    private FixtureManager $fixtureManager;
     private FhirObservationAdvanceDirectiveService $fhirAdiService;
     private array $compliantLivingWillData;
     private array $compliantPowerOfAttorneyData;
@@ -44,7 +42,7 @@ class FhirObservationAdvanceDirectiveServiceUSCore8Test extends TestCase
 
     protected function setUp(): void
     {
-        $this->fixtureManager = new FixtureManager();
+        $fixtureManager = new FixtureManager();
         $this->fhirAdiService = new FhirObservationAdvanceDirectiveService();
         $this->testPatientUuid = 'test-patient-uuid-12345';
 

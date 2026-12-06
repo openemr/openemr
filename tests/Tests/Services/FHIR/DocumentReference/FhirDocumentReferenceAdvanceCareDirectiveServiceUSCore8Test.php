@@ -52,18 +52,14 @@ use Ramsey\Uuid\Rfc4122\UuidV4;
 // AI GENERATED CODE - Start
 class FhirDocumentReferenceAdvanceCareDirectiveServiceUSCore8Test extends TestCase
 {
-    private FixtureManager $fixtureManager;
     private FhirDocumentReferenceAdvanceCareDirectiveService $fhirAdiDocService;
     private array $compliantLivingWillData;
     private array $compliantPowerOfAttorneyData;
-    private array $compliantDnrOrderData;
-    private array $compliantMentalHealthDirectiveData;
-    private array $compliantGenericAdiData;
     private string $testPatientUuid;
 
     protected function setUp(): void
     {
-        $this->fixtureManager = new FixtureManager();
+        $fixtureManager = new FixtureManager();
         $this->fhirAdiDocService = new FhirDocumentReferenceAdvanceCareDirectiveService();
         $this->testPatientUuid = 'test-patient-uuid-12345';
 
@@ -146,7 +142,7 @@ class FhirDocumentReferenceAdvanceCareDirectiveServiceUSCore8Test extends TestCa
         ];
 
         // Create compliant test data for DNR Order
-        $this->compliantDnrOrderData = [
+        $compliantDnrOrderData = [
             'id' => 102,
             'uuid' => 'dnr-order-doc-uuid-003',
             'puuid' => $this->testPatientUuid,
@@ -189,7 +185,7 @@ class FhirDocumentReferenceAdvanceCareDirectiveServiceUSCore8Test extends TestCa
         ];
 
         // Create compliant test data for Mental Health Advance Directive
-        $this->compliantMentalHealthDirectiveData = [
+        $compliantMentalHealthDirectiveData = [
             'id' => 103,
             'uuid' => 'mental-health-doc-uuid-004',
             'puuid' => $this->testPatientUuid,
@@ -221,7 +217,7 @@ class FhirDocumentReferenceAdvanceCareDirectiveServiceUSCore8Test extends TestCa
         ];
 
         // Create compliant test data for Generic Advance Directive
-        $this->compliantGenericAdiData = [
+        $compliantGenericAdiData = [
             'id' => 104,
             'uuid' => 'generic-adi-doc-uuid-005',
             'puuid' => $this->testPatientUuid,

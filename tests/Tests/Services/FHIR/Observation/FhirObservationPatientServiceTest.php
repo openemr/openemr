@@ -34,8 +34,6 @@ class FhirObservationPatientServiceTest extends TestCase
 {
     private FhirObservationPatientService $fhirService;
     private PatientService $patientService;
-    private UserService $userService;
-    private ListService $listService;
     private array $createdRecords = [];
     private array $testPatientData = [];
     private array $testUserData = [];
@@ -50,8 +48,8 @@ class FhirObservationPatientServiceTest extends TestCase
         $this->fhirService->setSystemLogger($mockLogger);
         $this->patientService = new PatientService();
         $this->patientService->setLogger($mockLogger);
-        $this->userService = new UserService();
-        $this->listService = new ListService();
+        $userService = new UserService();
+        $listService = new ListService();
         // AI GENERATED CODE - END
 
         // Create test patient and user data for our tests
