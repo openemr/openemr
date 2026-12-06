@@ -47,6 +47,8 @@ final class CcrApprovalAccessTest extends TestCase
 
     protected function setUp(): void
     {
+        // Set first: tearDown() runs after a skip and reads it.
+        $this->gacl = new GaclApi();
         if (getenv('OPENEMR_ALLOW_OAUTH_HTTPS_SKIP') === '1') {
             $this->markTestSkipped('Skipping per OPENEMR_ALLOW_OAUTH_HTTPS_SKIP=1');
         }
@@ -59,7 +61,6 @@ final class CcrApprovalAccessTest extends TestCase
             }
             $this->markTestSkipped($message);
         }
-        $this->gacl = new GaclApi();
         QueryUtils::sqlStatementThrowException('DELETE FROM `patient_data` WHERE `pid` = ?', [self::PATIENT]);
         QueryUtils::sqlStatementThrowException(
             'INSERT INTO `patient_data` (`pid`, `fname`, `lname`) VALUES (?, ?, ?)',
