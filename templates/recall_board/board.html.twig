@@ -1,0 +1,487 @@
+{#
+  Recall Board view template.
+  Presentation only - data prepared by RecallBoardPresenter.
+#}
+
+<div class="container mt-3">
+    <div class="row" id="rcb_selectors" style="display: {{ rcb_selectors|e('html_attr') }}">
+        <div class="col-12 text-center">
+            <h2>{{ 'Recall Board'|xlt }}</h2>
+            <p class="text-danger">{{ 'Persons needing a recall, no appt scheduled yet.'|xlt }}</p>
+        </div>
+        <div class="col-12 jumbotron p-4">
+            <div class="showRFlow text-center" id="show_recalls_params">
+                <form name="rcb" id="rcb" method="post">
+                    <input type="hidden" name="go" value="Recalls" />
+                    <div class="text-center row align-items-center">
+                        <div class="col-sm-4 text-center mt-3">
+                            <div class="form-group row justify-content-center mx-sm-1">
+                                <select class="form-control form-control-sm" id="form_facility" name="form_facility"
+                                    {% if facility_count < 1 %}disabled{% endif %} onchange="show_this();">
+                                    <option value="">{{ 'All Facilities'|xlt }}</option>
+                                    {% for fac in facilities %}
+                                        <option value="{{ fac.id|attr }}" {% if rcb_facility is not empty and fac.id == rcb_facility %}selected{% endif %}>{{ fac.name|text }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="form-group row mx-sm-1">
+                                <input placeholder="{{ 'Patient ID'|xla }}" class="form-control form-control-sm text-center" type="text" id="form_patient_id" name="form_patient_id" value="{{ form_patient_id|attr }}" onKeyUp="show_this();" />
+                            </div>
+                        </div>
+
+                        <div class="col-sm-4 text-center mt-3">
+                            <div class="form-group row mx-sm-1 justify-content-center">
+                                <select class="form-control form-control-sm" id="form_provider" name="form_provider" {% if provider_count < 2 %}disabled{% endif %} onchange="show_this();">
+                                    <option value="" {% if not selected_provider %}selected{% endif %}>{{ 'All Providers'|xlt }}</option>
+                                    {% for prov in providers %}
+                                        <option value="{{ prov.id|attr }}"
+                                            {% if form_provider_posted and rcb_provider is not empty and prov.id == rcb_provider %} selected
+                                            {% elseif form_provider_posted and rcb_provider is empty and selected_provider == '' %}{# explicit all providers #}
+                                            {% elseif not form_provider_posted and user_authorized and prov.id == auth_user_id %} selected
+                                            {% elseif not form_provider_posted and not user_authorized and rcb_provider is not empty and prov.id == rcb_provider %} selected
+                                            {% endif %}
+                                        >{{ prov.lname|text }}, {{ prov.fname|text }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="form-group row mx-sm-1">
+                                <input type="text" placeholder="{{ 'Patient Name'|xla }}" class="form-control form-control-sm text-center" id="form_patient_name" name="form_patient_name" value="{{ form_patient_name|attr }}" onKeyUp="show_this();" />
+                            </div>
+                        </div>
+
+                        <div class="col-sm-4">
+                            <div class="input-append">
+                                <div class="form-group row mt-md-5">
+                                    <label for="form_from_date" class="col">{{ 'From'|xlt }}:</label>
+                                    <div class="col">
+                                        <input id="form_from_date" name="form_from_date" class="datepicker form-control form-control-sm text-center" value="{{ from_date|shortDate|attr }}" style="max-width: 140px; min-width: 85px;" />
+                                    </div>
+                                </div>
+
+                                <div class="form-group row">
+                                    <label for="form_to_date" class="col">&nbsp;&nbsp;{{ 'To{{Range}}'|xlt }}:</label>
+                                    <div class="col">
+                                        <input id="form_to_date" name="form_to_date" class="datepicker form-control form-control-sm text-center" value="{{ to_date|shortDate|attr }}" style="max-width:140px;min-width:85px;">
+                                    </div>
+                                </div>
+                                <div class="form-group row" role="group">
+                                    <div class="col text-right">
+                                        <button class="btn btn-primary btn-filter" type="submit" id="filter_submit" value="{{ 'Filter'|xla }}">{{ 'Filter'|xlt }}</button>
+                                        <button class="btn btn-primary btn-add" onclick="goReminderRecall('addRecall');return false;">{{ 'New Recall'|xlt }}</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div name="message" id="rcb_message" class="warning"></div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container-fluid text-center" style="max-width:1400px;">
+    <div class="showRecalls mx-auto" id="show_recalls">
+        <div name="message" id="message" class="warning"></div>
+        <span class="text-right fa-stack fa-lg pull_right small" id="rcb_caret" onclick="toggleRcbSelectors();" data-toggle="tooltip" data-placement="auto" title="{{ 'Show/Hide the Filters'|xla }}" style="color: {% if setting_selectors == 'none' %}var(--danger){% else %}var(--black){% endif %}; position: relative; float: right; right: 0; top: 0;">
+            <i class="far fa-square fa-stack-2x"></i>
+            <i id="print_caret" class='fas fa-caret-{% if rcb_selectors == 'none' %}down{% else %}up{% endif %} fa-stack-1x'></i>
+        </span>
+
+        <div class="tab-content">
+            <div class="tab-pane active" id="tab-all">
+                {{ toolbar_html|raw }}
+
+                <div class="divTable" style="width: 100%;">
+                    <div class="divTableBody">
+                        <div class="divTableRow divTableHeading">
+                            <div class="divTableCell text-center">{{ 'Patient'|xlt }}</div>
+                            <div class="divTableCell text-center">{{ 'Recall Info'|xlt }}</div>
+                            <div class="divTableCell text-center">{{ 'Contact'|xlt }}</div>
+                            {% if show_postcards %}
+                            <div class="divTableCell text-center">
+                                {{ 'Postcards'|xlt }}
+                                <div class="postcard-icons-core" style="margin-top:6px;">
+                                    <i class="fa fa-envelope fa-fw" style="cursor:pointer; margin-right:8px;" onclick="openPostcardModal();" id="rcb_mail_icon" title="{{ 'Mail/Postcards Template'|xla }}"></i>
+                                    <i class="far fa-square fa-fw" style="cursor:pointer;" onclick="checkAll('postcards',true);" id="chk_postcards" title="{{ 'Select All'|xla }}"></i>
+                                    <i class="fa fa-print fa-fw" style="cursor:pointer; margin-left:8px;" onclick="process_this('postcards');" title="{{ 'Print Postcards'|xla }}"></i>
+                                </div>
+                            </div>
+                            {% endif %}
+                            {% if show_labels %}
+                            <div class="divTableCell text-center">
+                                {{ 'Labels'|xlt }}
+                                <div class="label-icons-core" style="margin-top:6px;">
+                                    <i class="far fa-square fa-fw" style="cursor:pointer;" onclick="checkAll('labels',true);" id="chk_labels" title="{{ 'Check All'|xla }}"></i>
+                                    <i class="fa fa-print fa-fw" style="cursor:pointer;" onclick="process_this('labels');" title="{{ 'Print Labels'|xla }}"></i>
+                                </div>
+                            </div>
+                            {% endif %}
+                            <div class="divTableCell text-center">{{ 'Office'|xlt }}: {{ 'Phone'|xlt }}</div>
+                            <div class="divTableCell text-center">{{ 'Notes'|xlt }}</div>
+                            <div class="divTableCell text-center">{{ 'Status'|xlt }}</div>
+                            <div class="divTableCell text-center">{{ 'Actions'|xlt }}</div>
+                        </div>
+
+                        {% for row in rows %}
+                        <div class="divTableRow ALL text-center"
+                            data-pid="{{ row.pid|attr }}"
+                            data-facility="{{ row.facility_id|attr }}"
+                            data-provider="{{ row.provider_id|attr }}"
+                            data-pname="{{ row.pname|attr }}"
+                            data-date="{{ row.event_date|attr }}"
+                            id="recall_{{ row.pid|attr }}">
+
+                            <div class="divTableCell">
+                                <a href="#" onclick="show_patient({{ row.pid|js_escape }});"> {{ row.fname|text }} {{ row.lname|text }}</a>
+                                {% if ptkr_show_pid %}
+                                <br /><span data-toggle="tooltip" data-placement="auto" title="{{ 'Patient ID'|xla }}" class="small">{{ 'PID'|xlt }}: {{ row.pid|text }}</span>
+                                {% endif %}
+                                <br /><span data-toggle="tooltip" data-placement="auto" title="{{ 'Most recent visit'|xla }}" class="small">{{ 'Last Visit'|xlt }}: {{ row.last_visit|shortDate|text }}</span>
+                                <br /><span class="small" data-toggle="tooltip" data-placement="auto" title="{{ 'Date of Birth and Age'|xla }}">{{ 'DOB'|xlt }}: {{ row.dob|shortDate|text }} ({{ row.age|text }})</span>
+                            </div>
+
+                            <div class="divTableCell appt_date">{{ row.event_date|shortDate|text }}
+                                {% if row.reason %}<br />{{ row.reason|text }}{% endif %}
+                                {% if row.show_provider %}<br /><span data-toggle='tooltip' data-placement='auto' title='{{ 'Provider'|xla }}'>{{ row.provider_name|text }}</span>{% endif %}
+                                {% if row.show_facility %}<br /><span data-toggle='tooltip' data-placement='auto' title='{{ 'Facility'|xla }}'>{{ row.facility_name|text }}</span><br />{% endif %}
+                            </div>
+
+                            <div class="divTableCell phones" id="contact_{{ row.pid|attr }}">
+                                {% if row.phone_cell %}{{ 'C'|xlt }}: {{ row.phone_cell|text }}<br />{% endif %}
+                                {% if row.phone_home %}{{ 'H'|xlt }}: {{ row.phone_home|text }}<br />{% endif %}
+                                {% if row.email %}
+                                    {{ 'E'|xlt }}: <a data-toggle="tooltip" data-placement="auto" title="{{ 'Send an email to '|xla }}{{ row.email|attr }}" href="mailto:{{ row.email|attr }}">{{ row.email|text }}</a><br />
+                                {% endif %}
+                                <div class="rcb-modalities" style="margin-top:6px;">
+                                    <span class="rcb-mod-icon rcb-mod-phone{% if not row.phone_allowed %} rcb-mod-not-allowed{% endif %}" title="{% if row.phone_allowed %}{{ 'Phone'|xla }}{% else %}{{ 'Phone not available'|xla }}{% endif %}"><i class="fa fa-phone"></i></span>
+                                    <span class="rcb-mod-icon rcb-mod-sms{% if not row.sms_allowed %} rcb-mod-not-allowed{% endif %}" title="{% if row.sms_allowed %}{{ 'SMS'|xla }}{% else %}{{ 'SMS not available'|xla }}{% endif %}"><i class="fa fa-comment"></i></span>
+                                    <span class="rcb-mod-icon rcb-mod-email{% if not row.email_allowed %} rcb-mod-not-allowed{% endif %}" title="{% if row.email_allowed %}{{ 'Email'|xla }}{% else %}{{ 'Email not available'|xla }}{% endif %}"><i class="fa fa-envelope"></i></span>
+                                </div>
+                            </div>
+
+                            {% if show_postcards %}
+                            <div class="divTableCell text-center postcards">
+                                <input type="checkbox" name="postcards" id="postcards_{{ row.pid|attr }}" value="{{ row.pid|attr }}" />
+                            </div>
+                            {% endif %}
+
+                            {% if show_labels %}
+                            <div class="divTableCell text-center labels">
+                                <input type="checkbox" name="labels" id="labels_{{ row.pid|attr }}" value="{{ row.pid|attr }}" />
+                            </div>
+                            {% endif %}
+
+                            <div class="divTableCell text-center msg_manual">
+                                <span class="fa fa-fw spaced_icon">
+                                    <input type="checkbox" name="msg_phone" id="msg_phone_{{ row.pid|attr }}" onclick="process_this('phone', {{ row.pid|js_escape }}, {{ row.rid|js_escape }});" />
+                                </span>
+                                <span data-toggle="tooltip" data-placement="auto" title="{{ 'Scheduling'|xla }}" class="far fa-calendar-check fa-fw" style="cursor:pointer;" onclick="newEvt({{ row.pid|js_escape }},'')"></span>
+                            </div>
+
+                            <div class="divTableCell text-left notes_column">
+                                <textarea onblur="process_this('notes', {{ row.pid|js_escape }}, {{ row.rid|js_escape }});" name="msg_notes" id="msg_notes_{{ row.pid|attr }}" placeholder="{{ 'Add note...'|xla }}" style="width:98%;height:60px;"></textarea>
+                            </div>
+
+                            <div class="divTableCell text-center status_column">
+                                <div class="status_content" id="status_{{ row.pid|attr }}">
+                                    {% if row.actions_html %}{{ row.actions_html|raw }}{% else %}&nbsp;{% endif %}
+                                </div>
+                            </div>
+
+                            <div class="divTableCell text-center actions_column" style="white-space:nowrap;">
+                                <i class="fas fa-pen-to-square" style="cursor:pointer; margin-right:8px;" onclick="goReminderRecall('addRecall', {{ row.pid|js_escape }});" title="{{ 'Edit Recall'|xla }}"></i>
+                                <i class="fas fa-xmark" style="cursor:pointer;" onclick="delete_Recall({{ row.pid|js_escape }}, {{ row.rid|js_escape }});" title="{{ 'Delete Recall'|xla }}"></i>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <style>
+                    .status_column .status_content {
+                        max-height: calc(2.0rem * 4);
+                        overflow-y: auto;
+                        overflow-x: hidden;
+                        display: flex;
+                        flex-direction: column;
+                        gap: 6px;
+                        align-items: flex-start;
+                        background-color: #f5f7f9;
+                        padding: 6px;
+                        border-radius: 4px;
+                        border: 1px solid rgba(0,0,0,0.04);
+                    }
+                    .status_column .status_content small { white-space: normal; text-align: left; }
+                    .divTable .phones a { white-space: nowrap; }
+                    .divTable .phones { white-space: nowrap; overflow-x: auto; }
+                    .postcard-icons-core { display:flex; gap:6px; align-items:center; justify-content:center; flex-wrap:nowrap; }
+                    .rcb-modalities { display:flex; gap:6px; align-items:center; justify-content:center; margin-top:6px; }
+                    .rcb-mod-icon { position:relative; display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; border-radius:6px; background:#f6f7f8; border:1px solid rgba(0,0,0,0.08); color:#222; }
+                    .rcb-mod-icon .fa { font-size:14px; }
+                    .rcb-mod-not-allowed::after {
+                        content: '\00d7';
+                        position:absolute;
+                        right:-6px;
+                        top:-6px;
+                        width:18px;
+                        height:18px;
+                        line-height:18px;
+                        text-align:center;
+                        font-size:12px;
+                        color:#fff;
+                        background:#d9534f;
+                        border-radius:50%;
+                        box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+                    }
+                    .divTableCell .small { white-space: nowrap; }
+                    .divTableRow .divTableCell { vertical-align: top; }
+                </style>
+                <script>
+                    (function($){
+                        $(function(){
+                            $('.status_content').each(function(){
+                                try { this.scrollTop = 0; } catch (e) {}
+                            });
+                            $('.divTableRow .divTableCell').css('vertical-align','top');
+                        });
+                    })(jQuery);
+                </script>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function toggleRcbSelectors() {
+        var newState = ($("#rcb_selectors").css('display') === 'none') ? 'block' : 'none';
+        $.post("{{ webroot|e('js') }}/interface/main/messages/messages.php", {
+            'rcb_selectors': newState,
+            'csrf_token_form': typeof csrfTokenForm !== 'undefined' ? csrfTokenForm : ''
+        }, function () {
+            $("#rcb_selectors").slideToggle();
+            $("#rcb_caret").css('color', newState === 'block' ? 'var(--black)' : 'var(--danger)');
+        });
+        $("#print_caret").toggleClass('fa-caret-up').toggleClass('fa-caret-down');
+    }
+
+    $(function () {
+        $('.datepicker').datetimepicker({
+            {{ datetimepicker_init_js|raw }}
+        });
+
+        show_this();
+
+        $('[data-toggle="tooltip"]').tooltip({
+            boundary: 'window',
+            trigger: 'hover focus'
+        });
+
+        $(document).on('click', '.note-tooltip', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            var $this = $(this);
+            if ($this.hasClass('tooltip-sticky')) {
+                $this.removeClass('tooltip-sticky tooltip-hovering');
+                $this.tooltip('hide');
+            } else {
+                $('.note-tooltip.tooltip-sticky').each(function() {
+                    $(this).removeClass('tooltip-sticky tooltip-hovering');
+                    $(this).tooltip('hide');
+                });
+                $this.tooltip('show');
+                $this.addClass('tooltip-sticky');
+                setTimeout(function() {
+                    var tooltipId = $this.attr('aria-describedby');
+                    if (tooltipId) {
+                        $('#' + tooltipId).on('mouseenter', function() {
+                            $this.addClass('tooltip-hovering');
+                        }).on('mouseleave', function() {
+                            $this.removeClass('tooltip-hovering');
+                        });
+                    }
+                }, 10);
+            }
+        });
+
+        $(document).on('hide.bs.tooltip', '.note-tooltip', function(e) {
+            if ($(this).hasClass('tooltip-sticky') || $(this).hasClass('tooltip-hovering')) {
+                return false;
+            }
+        });
+
+        $(document).on('click', function(e) {
+            if (!$(e.target).closest('.note-tooltip, .tooltip').length) {
+                $('.note-tooltip.tooltip-sticky').each(function() {
+                    $(this).tooltip('hide');
+                    $(this).removeClass('tooltip-sticky tooltip-hovering');
+                });
+            }
+        });
+    });
+
+    var translations = {
+        patient_required: {{ 'Please select a patient'|xlj }},
+        date_required: {{ 'Please select a recall date'|xlj }},
+        provider_required: {{ 'Please select a provider'|xlj }},
+        facility_required: {{ 'Please select a facility'|xlj }},
+        no_recalls_found: {{ 'No Recalls Found'|xlj }},
+        confirm_delete: {{ 'Are you sure you want to delete this Recall?'|xlj }}
+    };
+</script>
+
+<div class="modal" id="rcbPostcardModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">{{ 'Postcard Preview and Template'|xlt }}</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-8">
+                        <div class="form-group">
+                            <label for="postcardTemplateText">{{ 'Template'|xlt }}</label>
+                            <textarea id="postcardTemplateText" class="form-control" rows="4" style="min-height:120px;max-height:220px;resize:vertical;"></textarea>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <label>{{ 'Available Variables (click to insert)'|xlt }}</label>
+                        <div class="variable-list" style="display:flex;flex-direction:column;gap:6px;max-height:200px;overflow:auto;padding-left:6px;">
+                            <button type="button" class="btn btn-light text-left rcb-var" data-var="{{ '{{patient_name}}' }}">{% verbatim %}{{patient_name}}{% endverbatim %}</button>
+                            <button type="button" class="btn btn-light text-left rcb-var" data-var="{{ '{{patient_address}}' }}">{% verbatim %}{{patient_address}}{% endverbatim %}</button>
+                            <button type="button" class="btn btn-light text-left rcb-var" data-var="{{ '{{patient_dob}}' }}">{% verbatim %}{{patient_dob}}{% endverbatim %}</button>
+                            <button type="button" class="btn btn-light text-left rcb-var" data-var="{{ '{{patient_phone}}' }}">{% verbatim %}{{patient_phone}}{% endverbatim %}</button>
+                            <button type="button" class="btn btn-light text-left rcb-var" data-var="{{ '{{practice_name}}' }}">{% verbatim %}{{practice_name}}{% endverbatim %}</button>
+                            <button type="button" class="btn btn-light text-left rcb-var" data-var="{{ '{{practice_phone}}' }}">{% verbatim %}{{practice_phone}}{% endverbatim %}</button>
+                            <button type="button" class="btn btn-light text-left rcb-var" data-var="{{ '{{practice_address}}' }}">{% verbatim %}{{practice_address}}{% endverbatim %}</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>{{ 'Preview'|xlt }}</label>
+                    <div id="postcardPreview" class="postcard-wrapper" style="max-width:760px;margin:auto;">
+                        <div class="postcard-back" id="postcardBack" style="position:relative;width:100%;padding-top:62%;background-size:cover;background-repeat:no-repeat;background-position:center;border:1px solid #ddd;border-radius:4px;overflow:hidden;">
+                            <div id="postcardMessage" style="position:absolute;left:3%;top:5%;width:44%;height:90%;overflow:auto;padding:10px;box-sizing:border-box;color:#000;font-size:14px;line-height:1.35;"></div>
+                            <div id="postcardAddress" style="position:absolute;right:3%;top:30%;width:42%;height:50%;overflow:auto;padding:10px;box-sizing:border-box;color:#000;font-size:13px;line-height:1.25;text-align:left;"></div>
+                        </div>
+                    </div>
+                    <style>
+                        .postcard-back::-webkit-scrollbar { height:6px; width:6px }
+                        .postcard-back::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.2); border-radius:3px }
+                        #postcardAddress .recipient-name { font-weight:700; font-size:14px; margin-bottom:6px }
+                    </style>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">{{ 'Close'|xlt }}</button>
+                <button type="button" class="btn btn-primary" id="savePostcardTemplateBtn">{{ 'Save Template'|xlt }}</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    var rcb_postcard_template = {{ postcard_template|json_encode|raw }};
+    var rcb_practice_name = {{ practice_name|json_encode|raw }};
+    var rcb_practice_phone = {{ practice_phone|json_encode|raw }};
+    var rcb_practice_address = {{ practice_address|json_encode|raw }};
+    var postcardBackUrl = {{ postcard_back_url|json_encode|raw }};
+
+    function escapeHtml(unsafe) {
+        return String(unsafe)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    function renderPostcardPreview(template, patientName, patientAddress, patientPhone, patientDob) {
+        var out = template || '';
+        var exampleName = 'John Q. Public';
+        var exampleAddress = '123 Main St\nAnytown, ST 00000';
+        var examplePhone = '(555) 555-1212';
+        var exampleDob = '01/01/1970';
+        var pName = patientName || exampleName;
+        var pAddr = patientAddress || exampleAddress;
+        var pPhone = patientPhone || examplePhone;
+        var pDob = patientDob || exampleDob;
+
+        out = out.replace(/\{\{patient_name\}\}/g, pName);
+        out = out.replace(/\{\{patient_address\}\}/g, pAddr.replace(/\n/g, '\\n'));
+        out = out.replace(/\{\{patient_phone\}\}/g, pPhone);
+        out = out.replace(/\{\{patient_dob\}\}/g, pDob);
+        out = out.replace(/\{\{practice_name\}\}/g, rcb_practice_name || '{% verbatim %}{{practice_name}}{% endverbatim %}');
+        out = out.replace(/\{\{practice_phone\}\}/g, rcb_practice_phone || '{% verbatim %}{{practice_phone}}{% endverbatim %}');
+        out = out.replace(/\{\{practice_address\}\}/g, rcb_practice_address || '{% verbatim %}{{practice_address}}{% endverbatim %}');
+
+        var messageHtml = escapeHtml(out).replace(/\n/g, '<br/>');
+        var addrHtml = '<div class="recipient-name">' + escapeHtml(pName) + '</div>' + escapeHtml(pAddr).replace(/\n/g, '<br/>');
+
+        $('#postcardBack').css('background-image', 'url(' + postcardBackUrl + ')');
+        $('#postcardMessage').html(messageHtml);
+        $('#postcardAddress').html(addrHtml);
+    }
+
+    function openPostcardModal(patientName, patientAddr) {
+        $('#postcardTemplateText').val(rcb_postcard_template || "Hi, It is time to reschedule your annual exam with us! Please call us at {% verbatim %}{{practice_phone}}{% endverbatim %}.");
+        renderPostcardPreview($('#postcardTemplateText').val(), patientName || 'Patient Name', patientAddr || null);
+        $('#rcbPostcardModal').modal('show');
+    }
+
+    $(document).on('input', '#postcardTemplateText', function() {
+        renderPostcardPreview($(this).val(), 'Patient Name');
+    });
+
+    $(document).on('click', '.rcb-var', function(e) {
+        e.preventDefault();
+        var v = $(this).data('var');
+        var $ta = $('#postcardTemplateText');
+        var ta = $ta.get(0);
+        if (ta && typeof ta.selectionStart === 'number') {
+            var start = ta.selectionStart;
+            var end = ta.selectionEnd;
+            var text = $ta.val();
+            var newText = text.substring(0, start) + v + text.substring(end);
+            $ta.val(newText);
+            ta.selectionStart = ta.selectionEnd = start + v.length;
+            $ta.trigger('input');
+            $ta.focus();
+        } else {
+            $ta.val($ta.val() + v);
+            $ta.trigger('input');
+            $ta.focus();
+        }
+    });
+
+    function showToast(message, isError) {
+        var toastId = 'rcbToast_' + Date.now();
+        var bg = isError ? 'bg-danger' : 'bg-success';
+        var html = '<div id="' + toastId + '" class="toast align-items-center text-white ' + bg + ' border-0" role="alert" style="position:fixed;top:20px;right:20px;z-index:99999;min-width:250px;">' +
+            '<div class="d-flex"><div class="toast-body">' + message + '</div>' +
+            '<button type="button" class="ml-2 mb-1 close text-white" data-dismiss="toast"><span>&times;</span></button></div></div>';
+        $('body').append(html);
+        var $t = $('#' + toastId);
+        $t.toast({ delay: 3000 }).toast('show');
+        $t.on('hidden.bs.toast', function() { $(this).remove(); });
+    }
+
+    $('#savePostcardTemplateBtn').on('click', function() {
+        var val = $('#postcardTemplateText').val();
+        $.post('{{ webroot|e('js') }}/interface/main/messages/save.php', { action: 'save_postcard_template', postcard_top: val, csrf_token_form: csrfTokenForm }, function(resp) {
+            try {
+                var j = (typeof resp === 'string') ? JSON.parse(resp) : resp;
+                if (j.success) {
+                    rcb_postcard_template = val;
+                    showToast('{{ 'Template saved'|xla }}', false);
+                    $('#rcbPostcardModal').modal('hide');
+                } else {
+                    showToast('{{ 'Save failed'|xla }}', true);
+                }
+            } catch (e) { showToast('{{ 'Save failed'|xla }}', true); }
+        }).fail(function() { showToast('{{ 'Save failed'|xla }}', true); });
+    });
+</script>
