@@ -479,9 +479,10 @@ that fails a custom PHPStan rule costs the author a round.
 A public constructor or method signature change that existing callers can hit (a new
 required parameter, a reordered or removed one) is a breaking change. A new optional
 trailing parameter is not, unless existing classes override or implement the method:
-PHP rejects a method override whose signature lacks the new parameter. A constructor is
-exempt from that check (unless it's declared in an interface or as abstract), so a new
-optional trailing constructor parameter isn't breaking. Say so the first time
+PHP rejects a method override whose signature lacks the new parameter. The same holds
+for a constructor declared in an interface or as abstract. Only a concrete constructor
+is exempt from that check, so a new optional trailing parameter on a concrete
+constructor isn't breaking. Say so the first time
 you see it, and ask for the **Breaking changes** section (`AGENTS.md` → "Breaking
 Changes").
 
