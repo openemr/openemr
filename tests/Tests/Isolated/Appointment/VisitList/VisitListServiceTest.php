@@ -390,7 +390,7 @@ class VisitListServiceTest extends TestCase
         $service->place(42, 2, null, $before);
 
         $this->assertSame([42, 77], $this->queries[0][1], 'asks for the copies of the group noted before the save');
-        $this->assertSame([[2, null, '09:00:00', 43], [2, null, '09:00:00', 44]], array_column($statements, 1));
+        $this->assertSame([[2, null, '09:00:00', 43, '8', '2026-03-09'], [2, null, '09:00:00', 44, '9', '2026-03-09']], array_column($statements, 1));
     }
 
     public function testPlaceKeepsEachCopysOwnStartWhenItsProviderAndDateAreUnchanged(): void
@@ -413,7 +413,7 @@ class VisitListServiceTest extends TestCase
 
         $service->place(42, 1, null, $before);
 
-        $this->assertSame([[1, null, '09:00:00', 42], [1, null, '13:00:00', 43]], array_column($statements, 1));
+        $this->assertSame([[1, null, '09:00:00', 42, '7', '2026-03-09'], [1, null, '13:00:00', 43, '8', '2026-03-09']], array_column($statements, 1));
     }
 
     public function testPlaceUsesTheSavedStartForACopyMovedToAnotherDate(): void
@@ -428,7 +428,7 @@ class VisitListServiceTest extends TestCase
 
         $service->place(43, 1, null, $before);
 
-        $this->assertSame([1, null, '09:00:00', 43], $statements[0][1]);
+        $this->assertSame([1, null, '09:00:00', 43, '8', '2026-03-10'], $statements[0][1]);
     }
 
     public function testCopiesGroupMustBePositive(): void
@@ -451,7 +451,7 @@ class VisitListServiceTest extends TestCase
         $this->assertCount(1, $statements);
         $this->assertStringContainsString('`pc_visit_list` = 1', $statements[0][0]);
         $this->assertStringContainsString('`pc_duration` = 0', $statements[0][0], 'no time of its own');
-        $this->assertSame([3, null, '09:00:00', 42], $statements[0][1], 'a block claims its time, so it keeps it');
+        $this->assertSame([3, null, '09:00:00', 42, '7', '2026-03-09'], $statements[0][1], 'a block claims its time, so it keeps it');
     }
 
     public function testPlaceLocksTheListsItLandsOnAndLeavesBeforeAnythingElse(): void
@@ -473,6 +473,42 @@ class VisitListServiceTest extends TestCase
         $this->assertStringEndsWith('LOCK IN SHARE MODE', $this->queries[2][0]);
         $this->assertSame([['7', '2026-03-09'], ['8', '2026-03-10']], [$this->queries[4][1], $this->queries[5][1]], 'then both lists, locked');
         $this->assertStringEndsWith('FOR UPDATE', $this->queries[4][0]);
+        $this->assertStringContainsString('`pc_multiple`', $this->queries[6][0], 'then the copies again');
+        $this->assertStringEndsWith('ORDER BY `pc_eid` FOR UPDATE', $this->queries[6][0], 'held, as another save may have moved one');
+    }
+
+    public function testPlaceHoldsTheListOfACopyMovedBeforeItWasHeldAndWritesItOnlyWhereItIsNow(): void
+    {
+        // Read on provider 7's 3/9 list; by the time it is held, another save moved it to provider 8.
+        $statements = [];
+        $reads = 0;
+        $service = new VisitListService(
+            function (string $sql, array $binds) use (&$reads): array {
+                $this->queries[] = [$sql, $binds];
+                if (str_contains($sql, 'openemr_postcalendar_categories')) {
+                    return [['pc_catid' => (string) self::CATEGORY_ID]];
+                }
+                if (!str_contains($sql, '`pc_multiple`')) {
+                    return [];
+                }
+                return [$reads++ === 0 ? self::appointmentRow(42, 7, '2026-03-09', '09:00:00') : self::appointmentRow(42, 8, '2026-03-09', '09:00:00')];
+            },
+            static fn (string $from, string $to, string $where, array $binds): array => [],
+            execute: static function (string $sql, array $binds) use (&$statements): int {
+                $statements[] = [$sql, $binds];
+                return 1;
+            }
+        );
+
+        $service->place(42, 1, null);
+
+        $locked = array_values(array_filter(
+            $this->queries,
+            static fn (array $query): bool => str_contains($query[0], '`pc_visit_list` = 1 ORDER BY `pc_eid` FOR UPDATE')
+        ));
+        $this->assertSame([['7', '2026-03-09'], ['8', '2026-03-09']], array_column($locked, 1), 'the list it was read on, then the list it is on now');
+        $this->assertStringEndsWith(' AND `pc_aid` = ? AND `pc_eventDate` = ?', $statements[0][0]);
+        $this->assertSame([1, null, '09:00:00', 42, '8', '2026-03-09'], $statements[0][1]);
     }
 
     public function testPlaceMarksEveryProvidersCopy(): void
@@ -486,7 +522,7 @@ class VisitListServiceTest extends TestCase
 
         $service->place(42, null, 5);
 
-        $this->assertSame([[null, 5, '09:00:00', 42], [null, 5, '09:00:00', 43]], array_column($statements, 1));
+        $this->assertSame([[null, 5, '09:00:00', 42, '7', '2026-03-09'], [null, 5, '09:00:00', 43, '8', '2026-03-09']], array_column($statements, 1));
         $this->assertSame([42, 42], $this->queries[0][1], 'asks for the appointment and the copies sharing its pc_multiple');
     }
 
@@ -505,7 +541,7 @@ class VisitListServiceTest extends TestCase
 
         $service->place(42, 1, null);
 
-        $this->assertSame([1, null, '10:00:00', 42], $statements[0][1], "the day's first block");
+        $this->assertSame([1, null, '10:00:00', 42, '7', '2026-03-10'], $statements[0][1], "the day's first block");
     }
 
     public function testTheClaimingBlockStartIsTheStartOfTheBlockCoveringTheTime(): void
@@ -548,7 +584,7 @@ class VisitListServiceTest extends TestCase
 
         $service->place(42, 1, 2);
 
-        $this->assertSame([1, 2, '09:30:00', 42], $statements[0][1]);
+        $this->assertSame([1, 2, '09:30:00', 42, '7', '2026-03-10'], $statements[0][1]);
     }
 
     public function testNextOrderWithEqualStartsComesFromTheBlockThePatientGoesOn(): void

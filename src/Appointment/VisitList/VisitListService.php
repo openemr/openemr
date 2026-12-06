@@ -197,20 +197,19 @@ final readonly class VisitListService
             throw new DomainException('Visit List stop must be positive');
         }
 
-        $copyRows = $this->copyRows($eventId, $before?->multiple);
         // The lists the copies land on and the lists they left, held before anything is written.
-        $lists = [];
-        foreach ($copyRows as $row) {
-            $start = self::startOf($row);
-            $providerId = self::positiveInt($row['pc_aid'] ?? null);
-            if ($start !== null && $providerId !== null) {
-                $lists[] = [$providerId, $start->format('Y-m-d')];
-            }
-        }
+        $lists = self::copyLists($this->copyRows($eventId, $before?->multiple));
         foreach ($before->lists ?? [] as $left) {
             $lists[] = [$left->block->providerId, $left->block->start->format('Y-m-d')];
         }
         $this->lockLists($lists);
+        // The copies again, now held: the first read was not locked, so another save may have
+        // moved one since. A copy now on a list not yet held has that list held too.
+        $copyRows = $this->copyRows($eventId, $before?->multiple, true);
+        $moved = array_udiff(self::copyLists($copyRows), $lists, static fn (array $a, array $b): int => [$a[0], $a[1]] <=> [$b[0], $b[1]]);
+        if ($moved !== []) {
+            $this->lockLists(array_values($moved));
+        }
 
         $copyIds = [];
         foreach ($copyRows as $row) {
@@ -221,7 +220,12 @@ final readonly class VisitListService
             $start = self::startOf($row);
             $providerId = self::positiveInt($row['pc_aid'] ?? null);
             $startTime = null;
+            $where = '';
+            $whereBinds = [];
             if ($start !== null && $providerId !== null) {
+                // Only where it was read, held, from: its provider and date pick its list.
+                $where = ' AND `pc_aid` = ? AND `pc_eventDate` = ?';
+                $whereBinds = [(string) $providerId, $start->format('Y-m-d')];
                 $start = $before?->startOn($providerId, $start) ?? $start;
                 $startTime = $this->startOnABlock($providerId, $start)->format('H:i:s');
             }
@@ -229,8 +233,8 @@ final readonly class VisitListService
             ($this->execute)(
                 'UPDATE `openemr_postcalendar_events` SET `pc_visit_list` = 1, `pc_visit_seq` = ?, `pc_visit_stop` = ?,'
                 . ' `pc_startTime` = COALESCE(?, `pc_startTime`), `pc_endTime` = `pc_startTime`,'
-                . ' `pc_duration` = 0, `pc_alldayevent` = 0 WHERE `pc_eid` = ?',
-                [$sequence, $stop, $startTime, $copyId]
+                . ' `pc_duration` = 0, `pc_alldayevent` = 0 WHERE `pc_eid` = ?' . $where,
+                [$sequence, $stop, $startTime, $copyId, ...$whereBinds]
             );
             $copyIds[] = $copyId;
         }
@@ -956,17 +960,37 @@ final readonly class VisitListService
      *
      * @return list<array<mixed>>
      */
-    private function copyRows(int $eventId, ?int $multiple): array
+    private function copyRows(int $eventId, ?int $multiple, bool $locked = false): array
     {
         $columns = 'SELECT `pc_eid`, `pc_aid`, `pc_multiple`, `pc_eventDate`, `pc_startTime` FROM `openemr_postcalendar_events`';
+        $lock = $locked ? ' ORDER BY `pc_eid` FOR UPDATE' : '';
         if ($multiple !== null) {
-            return ($this->fetchRecords)($columns . ' WHERE `pc_eid` = ? OR `pc_multiple` = ?', [$eventId, $multiple]);
+            return ($this->fetchRecords)($columns . ' WHERE `pc_eid` = ? OR `pc_multiple` = ?' . $lock, [$eventId, $multiple]);
         }
         return ($this->fetchRecords)(
             $columns . ' WHERE `pc_eid` = ? OR (`pc_multiple` > 0 AND `pc_multiple` ='
-            . ' (SELECT `m`.`pc_multiple` FROM `openemr_postcalendar_events` AS `m` WHERE `m`.`pc_eid` = ?))',
+            . ' (SELECT `m`.`pc_multiple` FROM `openemr_postcalendar_events` AS `m` WHERE `m`.`pc_eid` = ?))' . $lock,
             [$eventId, $eventId]
         );
+    }
+
+    /**
+     * The provider and date (Y-m-d) of each copy, the list it is on or lands on.
+     *
+     * @param list<array<mixed>> $copyRows
+     * @return list<array{int, string}>
+     */
+    private static function copyLists(array $copyRows): array
+    {
+        $lists = [];
+        foreach ($copyRows as $row) {
+            $start = self::startOf($row);
+            $providerId = self::positiveInt($row['pc_aid'] ?? null);
+            if ($start !== null && $providerId !== null) {
+                $lists[] = [$providerId, $start->format('Y-m-d')];
+            }
+        }
+        return $lists;
     }
 
     /**

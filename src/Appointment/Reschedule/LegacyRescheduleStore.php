@@ -184,8 +184,9 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
                     return false;
                 }
                 $list = $this->visitLists->listOf($eventId);
-                if ($list !== null) {
-                    $this->visitLists->renumber($list, $eventId, (int) $value);
+                $place = filter_var($value, FILTER_VALIDATE_INT);
+                if ($list !== null && is_int($place)) {
+                    $this->visitLists->renumber($list, $eventId, $place);
                 }
                 return true;
             });
@@ -365,6 +366,19 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
     }
 
     /**
+     * An Order # or Stop # as the box last showed it, '' for none: the number, 0 for none
+     * (stored as NULL or 0). Anything else is -1, which no stored number matches.
+     */
+    private static function numberOrNone(string $shown): int
+    {
+        if ($shown === '') {
+            return 0;
+        }
+        $number = filter_var($shown, FILTER_VALIDATE_INT);
+        return is_int($number) ? $number : -1;
+    }
+
+    /**
      * Change one line only while it still has $expect, the appointment is as it was found
      * (CHECKED), and it is still single, non-repeating, with no other providers' copies, and on
      * (or off) a Visit List as it was found.
@@ -373,9 +387,9 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
     {
         [$set, $setBinds, $where, $whereBinds] = match ($field) {
             // An Order # the list never numbered is stored as none (NULL or 0).
-            ChangeField::Order => ['`e`.`pc_visit_seq` = ?', [$value], 'COALESCE(`e`.`pc_visit_seq`, 0) = ?', [$expect === '' ? 0 : (int) $expect]],
+            ChangeField::Order => ['`e`.`pc_visit_seq` = ?', [$value], 'COALESCE(`e`.`pc_visit_seq`, 0) = ?', [self::numberOrNone($expect)]],
             // No Stop # is stored as NULL; the other patients keep theirs.
-            ChangeField::Stop => ['`e`.`pc_visit_stop` = ?', [$value === '' ? null : $value], 'COALESCE(`e`.`pc_visit_stop`, 0) = ?', [$expect === '' ? 0 : (int) $expect]],
+            ChangeField::Stop => ['`e`.`pc_visit_stop` = ?', [$value === '' ? null : $value], 'COALESCE(`e`.`pc_visit_stop`, 0) = ?', [self::numberOrNone($expect)]],
             ChangeField::Time => [
                 '`e`.`pc_startTime` = ?, `e`.`pc_endTime` = ADDTIME(?, SEC_TO_TIME(`e`.`pc_duration`))',
                 [$value . ':00', $value . ':00'],

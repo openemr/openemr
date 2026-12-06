@@ -478,6 +478,48 @@ class VisitListServiceDatabaseTest extends TestCase
         );
     }
 
+    public function testABlockMoveThatMovesNoPatientStillNumbersOnlyThePatientsStillOnTheListItRead(): void
+    {
+        $thirdProvider = $this->insertProvider('c');
+        $third = $this->insertEvent($this->providerId, 5, '1', '2031-03-10', '09:00:00', 0, ['visitList' => 1, 'seq' => 3]);
+        // The first and third patients each have a copy with the provider the block goes to, so
+        // neither moves: no list the block lands on is numbered afterwards, only the list it left.
+        foreach ([[$this->eids['first'], 9101], [$third, 9102]] as [$eventId, $multiple]) {
+            QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_multiple = ? WHERE pc_eid = ?', [$multiple, $eventId]);
+            $this->insertEvent($thirdProvider, 5, '1', '2031-03-10', '11:00:00', 0, ['multiple' => $multiple]);
+        }
+        $save = $this->blockSave(VisitListRepeatScope::AllDates, '2031-03-10');
+        // Since it was read, another save moved the second patient to the other provider's list
+        // and closed the gap.
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE openemr_postcalendar_events SET pc_aid = ?, pc_visit_seq = 2 WHERE pc_eid = ?',
+            [(string) $this->otherProviderId, $this->eids['second']]
+        );
+        QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_visit_seq = 2 WHERE pc_eid = ?', [$third]);
+        QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_aid = ? WHERE pc_eid = ?', [(string) $thirdProvider, $this->eids['weekly']]);
+
+        $result = $this->service->moveWithBlock($save, $this->posted('2031-03-10', '09:00:00', $thirdProvider));
+
+        $this->assertSame(0, $result->moved);
+        $this->assertSame(2, $result->keptForOtherCopy);
+        $rows = QueryUtils::fetchRecords(
+            'SELECT pc_eid, pc_visit_seq FROM openemr_postcalendar_events WHERE pc_eid IN (?, ?, ?)',
+            [$this->eids['first'], $this->eids['second'], $third]
+        );
+        $sequences = [];
+        foreach ($rows as $row) {
+            $sequences[filter_var($row['pc_eid'], FILTER_VALIDATE_INT)] = filter_var($row['pc_visit_seq'], FILTER_VALIDATE_INT);
+        }
+        ksort($sequences);
+        $expected = [$this->eids['first'] => 1, $this->eids['second'] => 2, $third => 2];
+        ksort($expected);
+        $this->assertSame(
+            $expected,
+            $sequences,
+            'the patient that left keeps its new number, and the third closes its place'
+        );
+    }
+
     public function testPatientsSharingAnOrderNumberKeepTheirOrderWhenTheBlockMoves(): void
     {
         // Both #3 with no stop, so their start puts them in order: 9:15 before 9:30. At the
