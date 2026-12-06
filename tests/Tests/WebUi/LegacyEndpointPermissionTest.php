@@ -266,6 +266,9 @@ final class LegacyEndpointPermissionTest extends TestCase
             'document patient picker' => $http->get($this->baseUrl . '/library/ajax/document_helpers.php', ['query' => [
                 'csrf_token_form' => $token, 'term' => self::$lastName,
             ]]),
+            'patient finder search' => $http->get($this->baseUrl . '/interface/main/finder/dynamic_finder_ajax.php', ['query' => [
+                'sEcho' => '1', 'iDisplayStart' => '0', 'iDisplayLength' => '10', 'sSearch' => self::$lastName,
+            ]]),
         ];
     }
 
