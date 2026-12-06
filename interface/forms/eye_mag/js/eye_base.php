@@ -20,6 +20,16 @@
 
 ?>
 var prior_field;
+$(function () {
+    if (typeof $ !== 'function' || !$.fn || typeof $.fn.draggable !== 'function' || typeof $.fn.sortable !== 'function') {
+        var msg = <?php echo xlj('Frontend assets are missing (jQuery UI failed to load). Run "npm ci && npm run build" in the OpenEMR root folder, then reload this page.'); ?>;
+        var note = document.createElement('div');
+        note.setAttribute('style', 'background:#f8d7da;border:1px solid #d40000;color:#721c24;font-weight:700;margin:8px;padding:10px 14px;');
+        note.textContent = msg;
+        var host = document.getElementById('eye_mag') || document.body;
+        if (host) { host.insertBefore(note, host.firstChild); }
+    }
+});
 var prior_text;
 var response = [];
 var update_chart;
@@ -1522,10 +1532,12 @@ function build_DX_list(obj) {
         //add in inc_FIELDCODES culled from the datafields
     if (out !="") {
         rebuild_IMP($( "#build_DX_list" ));
-        $( "#build_DX_list" )
-        .html(out).sortable({ handle: ".handle",stop: function(event, ui){ rebuild_IMP($( "#build_DX_list" )) } })
-        .selectable({ filter: "li", cancel: ".handle",stop: function(event, ui){ rebuild_IMP($( "#build_DX_list" )) } })
-        .find( "li" )
+        var $dxList = $( "#build_DX_list" ).html(out);
+        if (typeof $.fn.sortable === 'function' && typeof $.fn.selectable === 'function') {
+            $dxList.sortable({ handle: ".handle",stop: function(event, ui){ rebuild_IMP($( "#build_DX_list" )) } })
+            .selectable({ filter: "li", cancel: ".handle",stop: function(event, ui){ rebuild_IMP($( "#build_DX_list" )) } });
+        }
+        $dxList.find( "li" )
         .addClass( "ui-corner-all  ui-selected" )
         .dblclick(function(){
                   rebuild_IMP($( "#build_DX_list" ));
@@ -5231,12 +5243,15 @@ $("body").on("click","[name^='old_canvas']", function() {
                   $('#left-panel').css("right","0px");
                   $('#EXAM_KB').css({position: 'fixed', top: '29px'});
                   $('#EXAM_KB').css('display', 'block');
-                  $('#EXAM_KB').draggable();
-                  $('#IMP').droppable({ drop: dragto_IMPPLAN } );
-                  $('#IMPPLAN_zone').droppable({ drop: dragto_IMPPLAN_zone } );
-                  $('#IMPPLAN_text').droppable({ drop: dragto_IMPPLAN_zone } );
-
-                  $('[id^="PLANS"]').draggable(  { cursor: 'move', revert: true });
+                  if (typeof $.fn.draggable === 'function') {
+                      $('#EXAM_KB').draggable();
+                      $('[id^="PLANS"]').draggable(  { cursor: 'move', revert: true });
+                  }
+                  if (typeof $.fn.droppable === 'function') {
+                      $('#IMP').droppable({ drop: dragto_IMPPLAN } );
+                      $('#IMPPLAN_zone').droppable({ drop: dragto_IMPPLAN_zone } );
+                      $('#IMPPLAN_text').droppable({ drop: dragto_IMPPLAN_zone } );
+                  }
                   $('[id^="PLAN_"]').height( $(this).scrollHeight );
 
                   /*  Sorting of diagnoses in IMP/PLAN right panel builds IMP_order[] array.
