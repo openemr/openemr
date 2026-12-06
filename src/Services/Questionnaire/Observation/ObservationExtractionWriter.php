@@ -404,15 +404,24 @@ final readonly class ObservationExtractionWriter
     /**
      * Writes the response's vital signs into its Vitals form. In an existing form, a vital sign
      * the response wrote is updated or cleared only while it still holds the value written; one
-     * a clinician changed or added is left as it is, and the response stops tracking it. An empty
-     * column is filled only when not $updateOnly. When the response no longer holds any vital
-     * sign, the form is taken back, unless a clinician's reading is in it: then only the
-     * response's values are cleared, and the form stays theirs.
+     * a clinician changed or added is left as it is, and stays theirs. An empty column is filled
+     * only when not $updateOnly. When the response no longer holds any vital sign, the form is
+     * taken back, unless a clinician's reading is in it: then only the response's values are
+     * cleared, and the form stays theirs.
+     *
+     * While the response holds both weight and height, the form also holds the BMI the Vitals
+     * form computes from them (see bmi()), as the response's, in place of any BMI answer: the
+     * Vitals form recomputes BMI on every save, so an answered BMI would read as an edit.
      *
      * @param array<string, string> $vitals by column
+     * @return int how many answered vital signs the form holds, not counting a computed BMI
      */
     private function writeVitals(RecordedResponse $response, array $vitals, bool $updateOnly = false): int
     {
+        $bmi = self::bmi($vitals);
+        if ($bmi !== null) {
+            unset($vitals['BMI']);
+        }
         // A plain read, for the reason writeObservations() gives.
         $row = QueryUtils::querySingleRow(
             'SELECT `id`, `activity`, ' . self::vitalColumnList() . ' FROM `form_vitals` WHERE `questionnaire_response_id` = ? AND `pid` = ? ORDER BY `id` LIMIT 1',
@@ -432,7 +441,7 @@ final readonly class ObservationExtractionWriter
             return 0;
         }
         if ($id === null) {
-            return $vitals === [] ? 0 : $this->addVitals($response, $vitals);
+            return $vitals === [] ? 0 : $this->addVitals($response, $vitals, $bmi);
         }
 
         // The form exists: lock its row and compare against what is committed now, so a
@@ -446,17 +455,21 @@ final readonly class ObservationExtractionWriter
         $set = [];
         $held = [];
         $edited = [];
+        $notRecorded = [];
         $theirs = false;
         foreach (VitalSignColumns::all() as $column) {
             $current = $row[$column] ?? null;
             if (array_key_exists($column, $recorded)) {
-                if ($recorded[$column] === null || !self::sameReading($current, $recorded[$column])) {
+                if ($recorded[$column] === null || !self::sameReading($column, $current, $recorded[$column])) {
                     // Edited since the response wrote it: the clinician's from now on. Its record
                     // stays, marked edited, so a later clear isn't taken for an empty column and
                     // filled again, and a value set back to the response's isn't taken for the
                     // response's.
                     $theirs = $theirs || self::isReading($current);
                     $edited[] = $column;
+                    if (isset($vitals[$column]) && !self::sameReading($column, $current, $vitals[$column])) {
+                        $notRecorded[] = $column;
+                    }
                     continue;
                 }
                 $set[$column] = $vitals[$column] ?? self::noReading($column);
@@ -474,6 +487,25 @@ final readonly class ObservationExtractionWriter
                 $set[$column] = $vitals[$column];
                 $held[] = $column;
             }
+        }
+        // The BMI follows the weight and height while the response holds both, unless a
+        // clinician's BMI is in the form. It isn't a vital sign the response adds, so it is
+        // written even when $updateOnly.
+        $computed = 0;
+        if (
+            $bmi !== null && in_array('weight', $held, true) && in_array('height', $held, true)
+            && !in_array('BMI', $edited, true)
+            && (array_key_exists('BMI', $recorded) || !self::isReading($row['BMI'] ?? null))
+        ) {
+            $set['BMI'] = $bmi;
+            $held[] = 'BMI';
+            $computed = 1;
+        }
+        if ($notRecorded !== []) {
+            ServiceContainer::getLogger()->warning(
+                'Questionnaire answers for vital signs a clinician edited in the Vitals form were not recorded there; the clinician\'s values are kept, and the answers stay in the questionnaire response.',
+                ['questionnaireResponseId' => $response->id, 'columns' => $notRecorded]
+            );
         }
 
         if ($held === []) {
@@ -505,16 +537,21 @@ final readonly class ObservationExtractionWriter
         $this->updateForm($response, $id, self::VITALS_FORMDIR, true);
         $this->rememberVitals($id, $held, $edited);
 
-        return count($held);
+        return count($held) - $computed;
     }
 
     /**
      * A new Vitals form for the response, with every column set: an unanswered one is empty.
      *
      * @param non-empty-array<string, string> $vitals by column
+     * @param ?string $bmi the BMI computed from the weight and height, if both are answered
      */
-    private function addVitals(RecordedResponse $response, array $vitals): int
+    private function addVitals(RecordedResponse $response, array $vitals, ?string $bmi): int
     {
+        $count = count($vitals);
+        if ($bmi !== null) {
+            $vitals['BMI'] = $bmi;
+        }
         $columns = self::measuredBy($response);
         foreach (VitalSignColumns::all() as $column) {
             $columns[$column] = $vitals[$column] ?? self::noReading($column);
@@ -529,7 +566,7 @@ final readonly class ObservationExtractionWriter
         $this->mapVitalsForFhir($uuid);
         $this->rememberVitals($id, array_keys($vitals));
 
-        return count($vitals);
+        return $count;
     }
 
     /**
@@ -625,17 +662,46 @@ final readonly class ObservationExtractionWriter
     }
 
     /**
-     * Whether a column still holds the value the response wrote. Numbers are compared to a
-     * hundredth, so a clinician saving the Vitals form without changing a reading, which can
-     * round it, still leaves it the response's.
+     * Whether a column still holds the value the response wrote, allowing for what saving the
+     * Vitals form without changing a reading does to it. The form shows pulse and respiration
+     * as whole numbers and posts them back that way, so they match to half a unit. It shows
+     * the other numbers to two decimals (BMI cut to five characters), so they match to a
+     * hundredth. Blood pressure is shown and posted back as stored.
      */
-    private static function sameReading(mixed $current, ?string $recorded): bool
+    private static function sameReading(string $column, mixed $current, ?string $recorded): bool
     {
         if (is_numeric($current) && is_numeric($recorded)) {
-            return abs((float) $current - (float) $recorded) < 0.01;
+            $difference = abs((float) $current - (float) $recorded);
+
+            return in_array($column, ['pulse', 'respiration'], true) ? $difference <= 0.5 : $difference < 0.01;
         }
 
         return (is_scalar($current) ? trim((string) $current) : '') === trim($recorded ?? '');
+    }
+
+    /**
+     * The BMI the Vitals form stores when it is saved: weight in pounds over height in inches
+     * squared, times 703, from the weight and height as the form shows them, to two decimals.
+     * The form recomputes it on every save, so a save that changes nothing stores this same
+     * value. Null unless both are answered.
+     *
+     * @param array<string, string> $vitals by column
+     */
+    private static function bmi(array $vitals): ?string
+    {
+        $weight = $vitals['weight'] ?? null;
+        $height = $vitals['height'] ?? null;
+        if (!is_numeric($weight) || !is_numeric($height)) {
+            return null;
+        }
+        // As stored (six decimals), then as shown.
+        $weight = round(round((float) $weight, 6), 2);
+        $height = round(round((float) $height, 6), 2);
+        if ($weight <= 0 || $height <= 0) {
+            return null;
+        }
+
+        return number_format($weight / $height / $height * 703, 6, '.', '');
     }
 
     /**
