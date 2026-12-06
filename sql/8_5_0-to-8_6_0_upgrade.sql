@@ -752,3 +752,14 @@ UNION ALL SELECT `id`, 'oxygen_saturation', CAST(`oxygen_saturation` AS char) FR
 #IfRow2D background_services name WenoExchange require_once /library/weno_log_sync.php
 DELETE FROM `background_services` WHERE `name` = 'WenoExchange' AND `require_once` = '/library/weno_log_sync.php';
 #EndIf
+
+-- MedEx moved out of core to the onboarding module; its background service row (which requires the
+-- deleted library/MedEx/MedEx_background.php) is removed. The module manages messaging once installed.
+DELETE FROM `background_services` WHERE `name` = 'MedEx';
+
+-- Recall board action history is OpenEMR's own: medex_outgoing becomes recall_board_actions (same columns,
+-- minus the vendor message id). medex_prefs/medex_icons are left in place on existing installs; the
+-- onboarding module reuses medex_prefs and its reset drops the leftover tables.
+#IfNotTable recall_board_actions
+RENAME TABLE `medex_outgoing` TO `recall_board_actions`;
+#EndIf

@@ -25,7 +25,6 @@
 require_once "../globals.php";
 require_once "$srcdir/options.inc.php";
 require_once "$srcdir/patient_tracker.inc.php";
-require_once "$srcdir/MedEx/API.php";
 require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/SignatureIF.php';
 
 use ESign\SignatureIF;
@@ -164,28 +163,12 @@ while ($lrow = sqlFetchArray($lres)) {
     $statuses_list[$lrow['option_id']] = $title;
 }
 
-if (OEGlobalsBag::getInstance()->getBoolean('medex_enable')) {
-    $query2 = "SELECT * FROM medex_icons";
-    $iconed = sqlStatement($query2);
-    while ($icon = sqlFetchArray($iconed)) {
-        $icons[$icon['msg_type']][$icon['msg_status']]['html'] = $icon['i_html'];
-    }
-    $MedEx = new MedExApi\MedEx('MedExBank.com');
-    $sql = "SELECT * FROM medex_prefs LIMIT 1";
-    $preferences = sqlStatement($sql);
-    $prefs = sqlFetchArray($preferences);
-    $results = json_decode((string) $prefs['status'], true);
-    $logged_in = $results;
-    $logged_in = $results;
-    $current_events = !empty($logged_in['token']) ? xlt("On-line") : xlt("Currently off-line");
-}
-
 if (!($_REQUEST['flb_table'] ?? null)) {
     ?>
 <!DOCTYPE html>
 <html>
 <head>
-    <meta name="author" content="OpenEMR: MedExBank" />
+    <meta name="author" content="OpenEMR" />
     <?php Header::setupHeader(['datetime-picker', 'opener']); ?>
     <title><?php echo xlt('Flow Board'); ?></title>
     <script>
@@ -203,17 +186,13 @@ if (!($_REQUEST['flb_table'] ?? null)) {
 
 <body>
     <?php
-    if ((OEGlobalsBag::getInstance()->getBoolean('medex_enable')) && (empty($_REQUEST['nomenu']))) {
-        $logged_in = $MedEx->login();
-        $MedEx->display->navigation($logged_in);
-    }
     ?>
     <div class="container-fluid mt-3">
         <div id="flb_selectors" style="display:<?php echo $selectorsHidden ? 'none' : 'block'; ?>;">
             <div class="jumbotron p-3 mb-3">
                 <div class="showRFlow text-center" id="show_flows" name="kiosk_hide">
                     <div name="div_response" id="div_response" class="nodisplay"></div>
-                    <?php echo ServiceContainer::getTwig()->render('patient_tracker/filters.html.twig', ['filters' => FlowBoardFilters::load(CurrentRequest::get()->request, OEGlobalsBag::getInstance()->getBoolean('enable_group_therapy'), $flowBoardOwnProvider), 'dateRange' => OEGlobalsBag::getInstance()->getBoolean('ptkr_date_range'), 'fromDate' => oeFormatShortDate($from_date), 'toDate' => oeFormatShortDate($to_date), 'patientName' => $form_patient_name ?? '', 'patientId' => $form_patient_id ?? '', 'kiosk' => CurrentRequest::get()->request->getString('kiosk'), 'medex' => OEGlobalsBag::getInstance()->getBoolean('medex_enable'), 'medexOnline' => is_array($logged_in ?? null) && is_string($logged_in['token'] ?? null) && $logged_in['token'] !== '']); ?>
+                    <?php echo ServiceContainer::getTwig()->render('patient_tracker/filters.html.twig', ['filters' => FlowBoardFilters::load(CurrentRequest::get()->request, OEGlobalsBag::getInstance()->getBoolean('enable_group_therapy'), $flowBoardOwnProvider), 'dateRange' => OEGlobalsBag::getInstance()->getBoolean('ptkr_date_range'), 'fromDate' => oeFormatShortDate($from_date), 'toDate' => oeFormatShortDate($to_date), 'patientName' => $form_patient_name ?? '', 'patientId' => $form_patient_id ?? '', 'kiosk' => CurrentRequest::get()->request->getString('kiosk')]); ?>
                 </div>
             </div>
         </div>
@@ -314,102 +293,6 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                         // Collect appt date and set up squashed date for use below
                         $date_appt = $appointment['pc_eventDate'];
                         $date_squash = str_replace("-", "", $date_appt);
-                        if (empty($appointment['room']) && ($logged_in ?? null) && ($setting_bootstrap_submenu != 'hide')) {
-                            //Patient has not arrived yet, display MedEx Reminder info
-                            //one icon per type of response.
-                            //If there was a SMS dialog, display it as a mouseover/title
-                            //Display date received also as mouseover title.
-                            $other_title = '';
-                            $title = '';
-                            $icon2_here = '';
-                            $icon_here = [];
-                            $icon_extra = '';
-                            $prog_text = '';
-                            $FINAL = '';
-                            $icon_4_CALL = '';
-
-                            $query = "SELECT * FROM medex_outgoing WHERE msg_pc_eid =? ORDER BY medex_uid asc";
-                            $myMedEx = sqlStatement($query, [$appointment['eid']]);
-                            /**
-                             * Each row for this pc_eid in the medex_outgoing table represents an event.
-                             * Every event is recorded in $prog_text.
-                             * A modality is represented by an icon (eg mail icon, phone icon, text icon).
-                             * The state of the Modality is represented by the color of the icon:
-                             *      CONFIRMED       =   green
-                             *      READ            =   blue
-                             *      FAILED          =   pink
-                             *      SENT/in process =   yellow
-                             *      SCHEDULED       =   white
-                             * Icons are displayed in their highest state.
-                             */
-                            while ($row = sqlFetchArray($myMedEx)) {
-                                // Need to convert $row['msg_date'] to localtime (stored as GMT) & then oeFormatShortDate it.
-                                // I believe there is a new GLOBAL for server timezone???  If so, it will be easy.
-                                // If not we need to import it from Medex through medex_preferences.  It should really be in openEMR though.
-                                // Delete when we figure this out.
-                                $other_title = '';
-                                $msg_type = text($row['msg_type']);
-                                /** @var array<string, array{html: string}> $msgTypeIcons */
-                                $msgTypeIcons = $icons[$msg_type] ?? []; // @phpstan-ignore offsetAccess.nonOffsetAccessible
-                                $apptMsgData = $appointment[$msg_type] ?? [];
-                                $apptStage = is_array($apptMsgData) && is_string($apptMsgData['stage'] ?? null) ? $apptMsgData['stage'] : '';
-                                if (!empty($row['msg_extra_text'])) {
-                                    $local = attr($row['msg_extra_text']) . " |";
-                                }
-                                $prog_text .= attr(oeFormatShortDate($row['msg_date'])) . " :: " . attr($row['msg_type']) . " : " . attr($row['msg_reply']) . " | " . $local . " |";
-
-                                if ($row['msg_reply'] == 'Other') {
-                                    $other_title .= $row['msg_extra_text'] . "\n";
-                                    $icon_extra .= str_replace(
-                                        "EXTRA",
-                                        attr(oeFormatShortDate($row['msg_date'])) . "\n" . xla('Patient Message') . ":\n" . attr($row['msg_extra_text']) . "\n",
-                                        $msgTypeIcons['EXTRA']['html']
-                                    );
-                                    continue;
-                                } elseif ($row['msg_reply'] == 'CANCELLED') {
-                                    $appointment[$msg_type]['stage'] = "CANCELLED"; // @phpstan-ignore offsetAccess.nonOffsetAccessible
-                                    $icon_here[$msg_type] = '';
-                                } elseif ($row['msg_reply'] == "FAILED") {
-                                    $appointment[$msg_type]['stage'] = "FAILED"; // @phpstan-ignore offsetAccess.nonOffsetAccessible
-                                    $icon_here[$msg_type] = $msgTypeIcons['FAILED']['html'];
-                                } elseif (($row['msg_reply'] == "CONFIRMED") || ($apptStage == "CONFIRMED")) {
-                                    $appointment[$msg_type]['stage'] = "CONFIRMED"; // @phpstan-ignore offsetAccess.nonOffsetAccessible
-                                    $icon_here[$msg_type]  = $msgTypeIcons['CONFIRMED']['html'];
-                                } elseif (($row['msg_reply'] == "READ") || ($apptStage == "READ")) {
-                                    $appointment[$msg_type]['stage'] = "READ"; // @phpstan-ignore offsetAccess.nonOffsetAccessible
-                                    $icon_here[$msg_type] = $msgTypeIcons['READ']['html'];
-                                } elseif (($row['msg_reply'] == "SENT") || ($apptStage == "SENT")) {
-                                    $appointment[$msg_type]['stage'] = "SENT"; // @phpstan-ignore offsetAccess.nonOffsetAccessible
-                                    $icon_here[$msg_type] = $msgTypeIcons['SENT']['html'];
-                                } elseif (($row['msg_reply'] == "To Send") || (empty($appointment['stage']))) {
-                                    if (
-                                        !in_array($apptStage, ["CONFIRMED", "READ", "SENT", "FAILED"])
-                                    ) {
-                                        $appointment[$msg_type]['stage'] = "QUEUED"; // @phpstan-ignore offsetAccess.nonOffsetAccessible
-                                        $icon_here[$msg_type] = $msgTypeIcons['SCHEDULED']['html'];
-                                    }
-                                }
-                                //these are additional icons if present
-                                if ($row['msg_reply'] == "CALL") {
-                                    $icon_here[$msg_type] = $msgTypeIcons['CALL']['html'];
-                                    if (($appointment['allow_sms'] != "NO") && ($appointment['phone_cell'] > '')) {
-                                        $icon_4_CALL = "<span class='input-group-addon'
-                                                              onclick='SMS_bot(" . attr_js($row['msg_pid']) . ");'>
-                                                              <i class='fas fa-sms'></i>
-                                                        </span>";
-                                    }
-                                } elseif ($row['msg_reply'] == "STOP") {
-                                    $icon2_here .= $msgTypeIcons['STOP']['html'];
-                                } elseif ($row['msg_reply'] == "Other") {
-                                    $icon2_here .= $msgTypeIcons['Other']['html'];
-                                }
-                            }
-                            //if pc_apptstatus == '-', update it now to=status
-                            if (!empty($other_title)) {
-                                $appointment['messages'] = $icon2_here . $icon_extra;
-                            }
-                        }
-
                         // Collect variables and do some processing
                         $docname = $chk_prov[$appointment['uprovider_id']];
                         if ($docname === '') {
@@ -511,12 +394,9 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                         }
                         if (($yestime == '1') && ($timecheck >= 1) && (strtotime((string) $newarrive) != '')) {
                             echo text($timecheck . ' ' . ($timecheck >= 2 ? xl('minutes') : xl('minute')));
-                        } elseif (($icon_here ?? null) || ($icon2_here ?? null)) {
-                            echo "<span style='font-size:0.7rem;' onclick='return calendarpopup(" . attr_js($appt_eid) . "," . attr_js($date_squash) . ")'>" . implode('', $icon_here) . $icon2_here . "</span> " . $icon_4_CALL;
-                        } elseif ($logged_in ?? null) {
-                            $pat = $MedEx->display->possibleModalities($appointment);
-                            echo "<span style='font-size:0.7rem;' onclick='return calendarpopup(" . attr_js($appt_eid) . "," . attr_js($date_squash) . ")'>" . $pat['SMS'] . $pat['AVM'] . $pat['EMAIL'] . "</span>";
                         }
+                        // Module hook point: messaging status icons (class .pt-comm-status)
+                        echo "<span class='pt-comm-status' data-eid='" . attr($appt_eid) . "' data-date='" . attr($date_squash) . "'></span>";
                         //end time in current status
                         echo "</td>";
                         ?>

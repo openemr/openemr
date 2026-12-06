@@ -332,7 +332,7 @@ class RecallBoardPresenter
     public function getRecallActionsHtml(int $pid): string
     {
         $sql = "SELECT msg_type, msg_date, msg_extra_text, msg_reply
-            FROM medex_outgoing
+            FROM recall_board_actions
             WHERE msg_pc_eid = ?
             ORDER BY msg_date DESC";
 
