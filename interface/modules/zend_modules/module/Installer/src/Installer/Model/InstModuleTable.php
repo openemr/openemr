@@ -693,21 +693,19 @@ class InstModuleTable
         //GET MODULE DIRECTORY OF DISABLING MODULE
         $modDirectory = $this->getModuleDirectory($mod_id);
         $usedModArr = [];
-        if (count($modArray) > 0) {
-            //LOOP THROUGH INSTALLED MODULES
-            foreach ($modArray as $module) {
-                if ($module->modId <> "") {
-                    //GET MODULE DEPENDED MODULES
-                    $InstalledmodDirectory = $this->getModuleDirectory($module->modId);
-                    $depModArr = $this->getDependencyModulesDir($module->modId);
-                    if (count($depModArr) > 0) {
-                        //LOOP THROUGH DEPENDENCY MODULES
-                        //CHECK IF THE DISABLING MODULE IS BEING DEPENDED BY OTHER INSTALLED MODULES
-                        foreach ($depModArr as $depModule) {
-                            if ($modDirectory == $depModule) {
-                                $depFlag = "1";
-                                $usedModArr[] = $InstalledmodDirectory;
-                            }
+        //LOOP THROUGH INSTALLED MODULES
+        foreach ($modArray as $module) {
+            if ($module->modId <> "") {
+                //GET MODULE DEPENDED MODULES
+                $InstalledmodDirectory = $this->getModuleDirectory($module->modId);
+                $depModArr = $this->getDependencyModulesDir($module->modId);
+                if (count($depModArr) > 0) {
+                    //LOOP THROUGH DEPENDENCY MODULES
+                    //CHECK IF THE DISABLING MODULE IS BEING DEPENDED BY OTHER INSTALLED MODULES
+                    foreach ($depModArr as $depModule) {
+                        if ($modDirectory == $depModule) {
+                            $depFlag = "1";
+                            $usedModArr[] = $InstalledmodDirectory;
                         }
                     }
                 }

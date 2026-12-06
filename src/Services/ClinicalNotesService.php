@@ -546,10 +546,6 @@ class ClinicalNotesService extends BaseService
         // First clear existing links
         $this->clearLinkedDocuments($clinicalNoteId);
 
-        if (empty($documentsData)) {
-            return;
-        }
-
         // Insert new links
         foreach ($documentsData as $documentData) {
             if (isset($documentData['uuid']) && !empty($documentData['uuid'])) {
@@ -585,10 +581,6 @@ class ClinicalNotesService extends BaseService
     {
         // First clear existing links
         $this->clearLinkedResults($clinicalNoteId);
-
-        if (empty($resultsData)) {
-            return;
-        }
 
         // Insert new links
         foreach ($resultsData as $resultData) {
