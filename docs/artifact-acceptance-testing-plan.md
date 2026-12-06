@@ -2817,6 +2817,15 @@ install); the rest remain worth periodic re-visit.
   coverage). Name the fix PR and the removal condition in the
   workaround's docblock. Example: `UiSeedingTrait::patchLegacyDialogIdOnPreFixRelease()`
   for the pre-8.6.0 `dialogID()` bug (openemr/openemr#15247).
+  The same gate applies to intentional behavior changes, not just
+  bugs: when a release changes a response the acceptance tests assert,
+  pin the old value below the first changed version and the new value
+  from it on, rather than accepting both everywhere (which leaves the
+  new behavior untested). Example: `OAuth2\DcrStatus` for DCR's 200 to
+  201 change (openemr/openemr#15449). Since `tests/Acceptance/**` is
+  synced to the rel branches, every assertion that checks a changed
+  response has to go through the gate. A missed one passes on released
+  artifacts and fails only in build-tarball mode.
 - **Compose file drift.** `docker/production/docker-compose.yml`
   evolves over time (new services, env vars). The acceptance override
   needs to track these; a `docker-compose config` sanity step in the

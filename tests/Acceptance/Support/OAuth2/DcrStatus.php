@@ -1,0 +1,67 @@
+<?php
+
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Tests\Acceptance\Support\OAuth2;
+
+use OpenEMR\Tests\Acceptance\Support\AcceptanceContext;
+
+/**
+ * The HTTP status a successful dynamic client registration (DCR)
+ * should return on the artifact under test.
+ *
+ * openemr/openemr#15449 switched DCR from 200 to 201 Created, per
+ * RFC 7591 §3.2.1, starting with 8.6.0. Acceptance cells boot both
+ * already-released artifacts (which return 200) and current branch
+ * code (which returns 201), and `tests/Acceptance/**` is synced to
+ * the rel branches, so the expectation follows the artifact's version.
+ * Runs with no expected version (docker floating tags) accept either.
+ */
+final class DcrStatus
+{
+    /**
+     * First release whose DCR endpoint returns 201 Created.
+     */
+    public const FIRST_201_VERSION = '8.6.0';
+
+    /**
+     * @return list<int> the statuses a successful DCR may return
+     */
+    public static function expected(): array
+    {
+        if (!AcceptanceContext::hasExpectedVersion()) {
+            return [200, 201];
+        }
+        if (version_compare(AcceptanceContext::expectedVersion(), self::FIRST_201_VERSION, '>=')) {
+            return [201];
+        }
+        return [200];
+    }
+
+    /**
+     * Failure-message fragment naming what was expected and why.
+     */
+    public static function describe(): string
+    {
+        $expected = self::expected();
+        if ($expected === [200, 201]) {
+            return 'DCR should return 200 or 201 (no expected version set, so either is accepted)';
+        }
+        $status = $expected[0];
+        return sprintf(
+            'DCR should return %d on %s (%s %s; see openemr/openemr#15449)',
+            $status,
+            AcceptanceContext::expectedVersion(),
+            $status === 201 ? 'RFC 7591 §3.2.1, from' : 'pre-RFC 7591 behavior, before',
+            self::FIRST_201_VERSION,
+        );
+    }
+}
