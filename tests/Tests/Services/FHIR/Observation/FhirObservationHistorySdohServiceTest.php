@@ -25,7 +25,6 @@ use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRObservation;
 use OpenEMR\Services\FHIR\Observation\FhirObservationHistorySdohService;
 use OpenEMR\Services\PatientService;
 use OpenEMR\Services\SDOH\HistorySdohService;
-use OpenEMR\Services\UserService;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -51,7 +50,6 @@ class FhirObservationHistorySdohServiceTest extends TestCase
         // AI GENERATED CODE - START: Service initialization
         $this->fhirService = new FhirObservationHistorySdohService();
         $this->patientService = new PatientService();
-        $userService = new UserService();
         // AI GENERATED CODE - END
 
         // Create test patient and user data for our tests

@@ -35,7 +35,6 @@ class EncounterServiceTest extends TestCase
     {
         $this->service = new EncounterService();
         $this->fixtureManager = new EncounterFixtureManager();
-        $fixture = (array) $this->fixtureManager->getSingleFixture();
     }
 
     protected function tearDown(): void

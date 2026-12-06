@@ -43,7 +43,6 @@ use OpenEMR\Services\FHIR\DocumentReference\Enum\DocumentReferenceCategoryEnum;
 use OpenEMR\Services\FHIR\DocumentReference\FhirDocumentReferenceAdvanceCareDirectiveService;
 use OpenEMR\Services\FHIR\FhirCodeSystemConstants;
 use OpenEMR\Services\FHIR\UtilsService;
-use OpenEMR\Tests\Fixtures\FixtureManager;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -59,7 +58,6 @@ class FhirDocumentReferenceAdvanceCareDirectiveServiceUSCore8Test extends TestCa
 
     protected function setUp(): void
     {
-        $fixtureManager = new FixtureManager();
         $this->fhirAdiDocService = new FhirDocumentReferenceAdvanceCareDirectiveService();
         $this->testPatientUuid = 'test-patient-uuid-12345';
 
@@ -138,113 +136,6 @@ class FhirDocumentReferenceAdvanceCareDirectiveServiceUSCore8Test extends TestCa
                 'author_id' => 5,
                 'uuid' => 'provider-uuid-123',
                 'time' => '2024-02-20 14:15:00'
-            ]
-        ];
-
-        // Create compliant test data for DNR Order
-        $compliantDnrOrderData = [
-            'id' => 102,
-            'uuid' => 'dnr-order-doc-uuid-003',
-            'puuid' => $this->testPatientUuid,
-            'name' => 'DNR_Order_2024.pdf',
-            'type' => 'Do Not Resuscitate Order',
-            'status' => 'current',
-            'effective_date' => '2024-03-10',
-            'created_date' => '2024-03-10 09:45:00',
-            'date' => '2024-03-10 09:45:00',
-            'last_modified' => '2024-03-10 09:45:00',
-            'location' => 'Electronic Health Record',
-            'mimetype' => 'application/pdf',
-            'hash' => 'ghi789hash',
-            'category_name' => 'Advance Directive',
-            'category_id' => 10,
-            'category_codes' => 'LOINC:84095-9',
-            'encounter_id' => 102,
-            'euuid' => 'encounter-uuid-002',
-            'encounter_date' => '2024-03-10',
-            'author' => [
-                'user_id' => 5,
-                'uuid' => 'provider-uuid-123',
-                'first_name' => 'John',
-                'last_name' => 'Smith',
-                'npi' => '1234567890'
-            ],
-            'authenticator' => [
-                'user_id' => 6,
-                'uuid' => 'provider-uuid-456',
-                'first_name' => 'Jane',
-                'last_name' => 'Doe',
-                'npi' => '0987654321',
-                'date_reviewed' => '2024-03-10 10:00:00'
-            ],
-            'provenance' => [
-                'author_id' => 5,
-                'uuid' => 'provider-uuid-123',
-                'time' => '2024-03-10 09:45:00'
-            ]
-        ];
-
-        // Create compliant test data for Mental Health Advance Directive
-        $compliantMentalHealthDirectiveData = [
-            'id' => 103,
-            'uuid' => 'mental-health-doc-uuid-004',
-            'puuid' => $this->testPatientUuid,
-            'name' => 'Mental_Health_Advance_Directive_2024.pdf',
-            'type' => 'Mental Health Advance Directive',
-            'status' => 'current',
-            'effective_date' => '2024-04-05',
-            'created_date' => '2024-04-05 11:20:00',
-            'date' => '2024-04-05 11:20:00',
-            'last_modified' => '2024-04-05 11:20:00',
-            'location' => 'Electronic Health Record',
-            'mimetype' => 'application/pdf',
-            'hash' => 'jkl012hash',
-            'category_name' => 'Advance Directive',
-            'category_id' => 10,
-            'category_codes' => 'LOINC:104144-1',
-            'author' => [
-                'user_id' => 5,
-                'uuid' => 'provider-uuid-123',
-                'first_name' => 'John',
-                'last_name' => 'Smith',
-                'npi' => '1234567890'
-            ],
-            'provenance' => [
-                'author_id' => 5,
-                'uuid' => 'provider-uuid-123',
-                'time' => '2024-04-05 11:20:00'
-            ]
-        ];
-
-        // Create compliant test data for Generic Advance Directive
-        $compliantGenericAdiData = [
-            'id' => 104,
-            'uuid' => 'generic-adi-doc-uuid-005',
-            'puuid' => $this->testPatientUuid,
-            'name' => 'Advance_Directive_Complete_2024.pdf',
-            'type' => 'Advance Directive',
-            'status' => 'current',
-            'effective_date' => '2024-05-12',
-            'created_date' => '2024-05-12 13:30:00',
-            'date' => '2024-05-12 13:30:00',
-            'last_modified' => '2024-05-12 13:30:00',
-            'location' => 'Electronic Health Record',
-            'mimetype' => 'application/pdf',
-            'hash' => 'mno345hash',
-            'category_name' => 'Advance Directive',
-            'category_id' => 10,
-            'category_codes' => 'LOINC:42348-3',
-            'author' => [
-                'user_id' => 5,
-                'uuid' => 'provider-uuid-123',
-                'first_name' => 'John',
-                'last_name' => 'Smith',
-                'npi' => '1234567890'
-            ],
-            'provenance' => [
-                'author_id' => 5,
-                'uuid' => 'provider-uuid-123',
-                'time' => '2024-05-12 13:30:00'
             ]
         ];
     }

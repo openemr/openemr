@@ -47,7 +47,6 @@ class FhirPatientServiceCrudTest extends TestCase
     {
         $this->fixtureManager = new FixtureManager();
         $this->practitionerFixtureManager = new PractitionerFixtureManager();
-        $patientFixture = $this->fixtureManager->getSinglePatientFixture();
         $fixture = (array) $this->fixtureManager->getSingleFhirPatientFixture();
         $this->fhirPatientFixture = FhirPatientSerializer::deserialize($fixture);
         $this->fhirPatientService = new FhirPatientService();

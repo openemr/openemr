@@ -42,7 +42,6 @@ class CarePlanServiceTest extends TestCase
     {
         $this->service = new CarePlanService();
         $this->fixtureManager = new CarePlanFixtureManager();
-        $fixture = (array) $this->fixtureManager->getSingleFixture();
     }
 
     protected function tearDown(): void

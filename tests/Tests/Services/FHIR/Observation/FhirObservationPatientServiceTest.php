@@ -16,9 +16,7 @@ use OpenEMR\Common\Uuid\UuidMapping;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRObservation;
 use OpenEMR\Services\FHIR\Observation\FhirObservationPatientService;
-use OpenEMR\Services\ListService;
 use OpenEMR\Services\PatientService;
-use OpenEMR\Services\UserService;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -48,8 +46,6 @@ class FhirObservationPatientServiceTest extends TestCase
         $this->fhirService->setSystemLogger($mockLogger);
         $this->patientService = new PatientService();
         $this->patientService->setLogger($mockLogger);
-        $userService = new UserService();
-        $listService = new ListService();
         // AI GENERATED CODE - END
 
         // Create test patient and user data for our tests

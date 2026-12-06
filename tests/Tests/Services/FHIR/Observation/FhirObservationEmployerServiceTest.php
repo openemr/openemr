@@ -18,7 +18,6 @@ use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRObservation;
 use OpenEMR\Services\EmployerService;
 use OpenEMR\Services\FHIR\Observation\FhirObservationEmployerService;
 use OpenEMR\Services\PatientService;
-use OpenEMR\Services\UserService;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
@@ -47,7 +46,6 @@ class FhirObservationEmployerServiceTest extends TestCase
     {
         parent::setUp();
         $this->patientService = new PatientService();
-        $userService = new UserService();
         $this->employerService = new EmployerService();
         $this->fhirService = new FhirObservationEmployerService();
         $this->ensureRequiredListOptions();

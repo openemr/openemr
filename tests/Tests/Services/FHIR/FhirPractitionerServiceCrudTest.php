@@ -37,7 +37,6 @@ class FhirPractitionerServiceCrudTest extends TestCase
     protected function setUp(): void
     {
         $this->fixtureManager = new PractitionerFixtureManager();
-        $practitionerFixture = (array) $this->fixtureManager->getSinglePractitionerFixture();
         $fixture = (array) $this->fixtureManager->getSingleFhirPractitionerFixture();
         $this->fhirPractitionerFixture = FhirPractitionerSerializer::deserialize($fixture);
         $this->fhirPractitionerService = new FhirPractitionerService();
