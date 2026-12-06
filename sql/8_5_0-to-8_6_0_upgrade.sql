@@ -746,7 +746,14 @@ UNION ALL SELECT `id`, 'head_circ', CAST(`head_circ` AS char) FROM `form_vitals`
 UNION ALL SELECT `id`, 'oxygen_saturation', CAST(`oxygen_saturation` AS char) FROM `form_vitals` WHERE `questionnaire_response_id` IS NOT NULL AND `oxygen_saturation` IS NOT NULL AND `oxygen_saturation` <> 0;
 #EndIf
 
--- v_database 592: patient flags. Practices define flags (patient_flag_definition) and their
+-- 6.0.0-to-6.1.0 seeded a WenoExchange background service pointing at /library/weno_log_sync.php
+-- and start_weno(), neither of which exists in core. The Weno module registers its own
+-- WenoExchange row (scripts/weno_log_sync.php, downloadWenoPrescriptionLog) when it is installed.
+#IfRow2D background_services name WenoExchange require_once /library/weno_log_sync.php
+DELETE FROM `background_services` WHERE `name` = 'WenoExchange' AND `require_once` = '/library/weno_log_sync.php';
+#EndIf
+
+-- v_database 593: patient flags. Practices define flags (patient_flag_definition) and their
 -- answers (patient_flag_option); each patient's current answer is in patient_flag, and every
 -- change in patient_flag_history.
 #IfNotTable patient_flag

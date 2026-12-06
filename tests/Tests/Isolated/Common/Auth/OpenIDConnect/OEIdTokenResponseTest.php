@@ -46,8 +46,6 @@ class OEIdTokenResponseTest extends TestCase
 {
     private OEIdTokenResponse $idTokenResponse;
     private MockObject $session;
-    private MockObject $identityProvider;
-    private MockObject $claimExtractor;
     private MockObject $logger;
 
     const KEY_PATH_PRIVATE = __DIR__ . '/../../../../data/Unit/Common/Auth/Grant/openemr-rsa384-private.key';
@@ -64,22 +62,22 @@ class OEIdTokenResponseTest extends TestCase
             ->willReturn('test-user-id');
         $mockUserEntity->method('getClaims')
             ->willReturn([]);
-        $this->identityProvider = $this->createMock(IdentityProviderInterface::class);
-        $this->identityProvider->method('getUserEntityByIdentifier')
+        $identityProvider = $this->createMock(IdentityProviderInterface::class);
+        $identityProvider->method('getUserEntityByIdentifier')
             ->willReturn($mockUserEntity);
         $this->session = $this->createMock(SessionInterface::class);
 
 
-        $this->claimExtractor = $this->createMock(ClaimExtractor::class);
-        $this->claimExtractor->method('extract')
+        $claimExtractor = $this->createMock(ClaimExtractor::class);
+        $claimExtractor->method('extract')
             ->willReturn([]);
         $this->logger = $this->createMock(SystemLogger::class);
 
         $this->idTokenResponse = new OEIdTokenResponse(
             self::ISSUER,
             $this->session,
-            $this->identityProvider,
-            $this->claimExtractor,
+            $identityProvider,
+            $claimExtractor,
             $this->createMock(SMARTSessionTokenContextBuilder::class),
             $this->logger,
             new FrozenClock(self::now()),

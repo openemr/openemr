@@ -26,15 +26,12 @@ use OpenEMR\Services\FHIR\FhirCodeSystemConstants;
 use OpenEMR\Services\FHIR\Observation\FhirObservationAdvanceDirectiveService;
 use OpenEMR\Services\FHIR\UtilsService;
 use OpenEMR\Services\ListService;
-use OpenEMR\Tests\Fixtures\FixtureManager;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 class FhirObservationAdvanceDirectiveServiceUSCore8Test extends TestCase
 {
-//     AI GENERATED CODE - Start
-    private FixtureManager $fixtureManager;
     private FhirObservationAdvanceDirectiveService $fhirAdiService;
     private array $compliantLivingWillData;
     private array $compliantPowerOfAttorneyData;
@@ -44,7 +41,6 @@ class FhirObservationAdvanceDirectiveServiceUSCore8Test extends TestCase
 
     protected function setUp(): void
     {
-        $this->fixtureManager = new FixtureManager();
         $this->fhirAdiService = new FhirObservationAdvanceDirectiveService();
         $this->testPatientUuid = 'test-patient-uuid-12345';
 
