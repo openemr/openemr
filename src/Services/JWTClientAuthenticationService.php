@@ -14,6 +14,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Services;
 
 use DateInterval;
@@ -234,24 +236,6 @@ class JWTClientAuthenticationService
 
         try {
             $token = (new Parser(new JoseEncoder()))->parse($jwt);
-
-            if (!$token instanceof UnencryptedToken) {
-                throw OAuthServerException::invalidClient($request);
-            }
-
-            $claims = $token->claims();
-
-            // Both 'sub' and 'iss' should contain the client_id per RFC 7523
-            $clientId = $claims->get('sub');
-
-            if (!is_string($clientId) || $clientId === '') {
-                $this->logger->error('JWT assertion missing required sub claim');
-                throw OAuthServerException::invalidClient($request);
-            }
-
-            $this->logger->debug('Extracted client ID from JWT', ['client_id' => $clientId]);
-            return $clientId;
-
         } catch (CannotDecodeContent | InvalidTokenStructure | UnsupportedHeaderFound $exception) {
             $this->logger->error(
                 'Failed to parse JWT assertion',
@@ -259,6 +243,28 @@ class JWTClientAuthenticationService
             );
             throw OAuthServerException::invalidClient($request);
         }
+
+        if (!$token instanceof UnencryptedToken) {
+            throw OAuthServerException::invalidClient($request);
+        }
+
+        // Both 'sub' and 'iss' should contain the client_id per RFC 7523
+        $clientId = $token->claims()->get('sub');
+
+        if (!is_string($clientId) || $clientId === '') {
+            $this->logger->error('JWT assertion missing required sub claim');
+            throw OAuthServerException::invalidClient($request);
+        }
+
+        // RFC 7521 section 4.2: a client_id sent alongside the assertion must name the same client.
+        $requestClientId = $params['client_id'] ?? null;
+        if ($requestClientId !== null && $requestClientId !== '' && $requestClientId !== $clientId) {
+            $this->logger->error('Request client_id does not match the JWT assertion subject', ['client_id' => $clientId]);
+            throw OAuthServerException::invalidClient($request);
+        }
+
+        $this->logger->debug('Extracted client ID from JWT', ['client_id' => $clientId]);
+        return $clientId;
     }
     // AI Generated - End
 
