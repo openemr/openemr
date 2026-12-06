@@ -1,0 +1,139 @@
+<?php
+
+/**
+ * Handles the Patient Flags dashboard card's form: sets or clears one of the current patient's
+ * flags, then sends the browser back to the dashboard with the result in the query string.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    David Eschelbacher <psoas@tampabay.rr.com>
+ * @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Controllers\Interface\PatientFile;
+
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\SqlQueryException;
+use OpenEMR\Patient\Cards\PatientFlagsViewCard;
+use OpenEMR\Services\PatientFlags\FlagDefinitionId;
+use OpenEMR\Services\PatientFlags\FlagOptionId;
+use OpenEMR\Services\PatientFlags\PatientFlagChange;
+use OpenEMR\Services\PatientFlags\PatientFlagRefusal;
+use OpenEMR\Services\PatientFlags\PatientFlagRefusedException;
+use OpenEMR\Services\PatientFlags\PatientFlagService;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\HttpFoundation\InputBag;
+use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\Session\SessionInterface;
+
+final readonly class PatientFlagsCardController
+{
+    /** The dashboard, beside this handler's entry point. */
+    public const DASHBOARD = 'demographics.php';
+
+    public function __construct(
+        private PatientFlagService $service,
+        private SessionInterface $session,
+        private LoggerInterface $logger,
+    ) {
+    }
+
+    /**
+     * Requires a POST with a valid CSRF token, patients/flags write, and the patient open in the
+     * session.
+     */
+    public function handle(Request $request): Response
+    {
+        if ($request->getMethod() !== 'POST') {
+            return new RedirectResponse(self::DASHBOARD, Response::HTTP_SEE_OTHER);
+        }
+        if (!CsrfUtils::verifyCsrfToken($request->request->getString('csrf_token_form'), $this->session)) {
+            CsrfUtils::csrfNotVerified();
+        }
+        if (!AclMain::aclCheckCore('patients', 'flags', '', 'write')) {
+            AccessDeniedHelper::deny('ACL check failed for patients/flags write: set a patient flag');
+        }
+
+        return new RedirectResponse(
+            self::DASHBOARD . '?' . http_build_query($this->apply($request->request)),
+            Response::HTTP_SEE_OTHER
+        );
+    }
+
+    /**
+     * Make the posted change and say how it went, as the dashboard's query parameters.
+     *
+     * @param InputBag<string> $post
+     * @return array<string, int|string>
+     */
+    public function apply(InputBag $post): array
+    {
+        $definitionId = $post->getInt('definition_id');
+        try {
+            $change = $this->parse($post);
+            $this->service->setFlag($change, $this->userId());
+        } catch (PatientFlagRefusedException $e) {
+            $this->logger->info('Patient flag change refused', ['refusal' => $e->refusal->name, 'definition_id' => $definitionId]);
+
+            return [PatientFlagsViewCard::QUERY_ERROR => $e->refusal->name, PatientFlagsViewCard::QUERY_FLAG => $definitionId];
+        } catch (SqlQueryException $e) {
+            $this->logger->error('Patient flag change failed', ['definition_id' => $definitionId, 'exception' => $e]);
+
+            return [
+                PatientFlagsViewCard::QUERY_ERROR => PatientFlagsViewCard::ERROR_SAVE_FAILED,
+                PatientFlagsViewCard::QUERY_FLAG => $definitionId,
+            ];
+        }
+
+        return [PatientFlagsViewCard::QUERY_SAVED => $change->definitionId->value];
+    }
+
+    /**
+     * @param InputBag<string> $post
+     * @throws PatientFlagRefusedException when the patient is not the one open, or an id is missing
+     */
+    private function parse(InputBag $post): PatientFlagChange
+    {
+        $pid = $post->getInt('pid');
+        if ($pid <= 0 || $pid !== $this->sessionPid()) {
+            // The card only changes the patient open in this session.
+            throw new PatientFlagRefusedException(PatientFlagRefusal::PatientNotFound);
+        }
+        $definitionId = $post->getInt('definition_id');
+        if ($definitionId <= 0) {
+            throw new PatientFlagRefusedException(PatientFlagRefusal::FlagNotFound);
+        }
+        $optionText = $post->getString('option_id');
+        $optionId = null;
+        if ($optionText !== '') {
+            $option = filter_var($optionText, FILTER_VALIDATE_INT);
+            if ($option === false || $option <= 0) {
+                throw new PatientFlagRefusedException(PatientFlagRefusal::AnswerNotOffered);
+            }
+            $optionId = new FlagOptionId($option);
+        }
+
+        return new PatientFlagChange($pid, new FlagDefinitionId($definitionId), $optionId, $post->getString('note'));
+    }
+
+    private function sessionPid(): int
+    {
+        $pid = filter_var($this->session->get('pid'), FILTER_VALIDATE_INT);
+
+        return $pid === false ? 0 : $pid;
+    }
+
+    private function userId(): int
+    {
+        $userId = filter_var($this->session->get('authUserID'), FILTER_VALIDATE_INT);
+
+        return $userId === false ? 0 : $userId;
+    }
+}

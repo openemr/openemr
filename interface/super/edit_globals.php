@@ -763,6 +763,7 @@ function checkBackgroundServices(): void
                                                         ['card_abrev' => 'card_care_experience', 'card_name' => 'Care Experience Preferences'],
                                                         ['card_abrev' => 'card_treatment_preferences', 'card_name' => 'Treatment Intervention Preferences'],
                                                         ['card_abrev' => 'card_care_plan', 'card_name' => 'Care Plan'],
+                                                        ['card_abrev' => 'card_patient_flags', 'card_name' => 'Patient Flags'],
                                                     ];
                                                     echo "  <select multiple class='form-control' name='form_{$i}[]' id='form_{$i}[]' size='14'>\n";
                                                     foreach ($res as $row) {

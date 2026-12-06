@@ -66,12 +66,15 @@ use OpenEMR\Patient\Cards\CarePlanViewCard;
 use OpenEMR\Patient\Cards\CareTeamViewCard;
 use OpenEMR\Patient\Cards\DemographicsViewCard;
 use OpenEMR\Patient\Cards\InsuranceViewCard;
+use OpenEMR\Patient\Cards\PatientFlagsViewCard;
 use OpenEMR\Patient\Cards\PortalCard;
 use OpenEMR\Patient\Cards\TreatmentPreferenceViewCard;
 use OpenEMR\Reminder\BirthdayReminder;
 use OpenEMR\Services\AllergyIntoleranceService;
 use OpenEMR\Services\Forms\CarePlanFormService;
 use OpenEMR\Services\FormService;
+use OpenEMR\Services\Globals\UserSettingsService;
+use OpenEMR\Services\PatientFlags\PatientFlagServiceFactory;
 use OpenEMR\Services\PatientIssuesService;
 use OpenEMR\Services\PatientService;
 use OpenEMR\Services\Questionnaire\QuestionnaireAvailabilityService;
@@ -1636,6 +1639,18 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                     }
 
                     $sectionRenderEvents = $ed->dispatch(new SectionEvent('secondary'), SectionEvent::EVENT_HANDLE);
+                    if (!in_array(PatientFlagsViewCard::CARD_ID, $hiddenCards)) {
+                        // Shown below only to users with patients/flags (the card's ACL).
+                        $sectionRenderEvents->addCard(new PatientFlagsViewCard(
+                            is_numeric($pid) ? (int) $pid : 0,
+                            PatientFlagServiceFactory::forCurrentUser(),
+                            AclMain::aclCheckCore('patients', 'flags', '', 'write'),
+                            CsrfUtils::collectCsrfToken(session: $session),
+                            $request->query,
+                            UserSettingsService::getUserSetting(PatientFlagsViewCard::CARD_ID) === '0',
+                            $ed,
+                        ));
+                    }
                     $sectionCards = $sectionRenderEvents->getCards();
 
                     $t = $twig->getTwig();
