@@ -1,0 +1,267 @@
+<?php
+
+/**
+ * The task list (#15721): the signed-in user's tasks and their queues' tasks, everyone's on
+ * request, with the form to create one and the actions that move one along.
+ *
+ * A patient's tasks need patients/med, as the FHIR Task API does; tasks for no patient need
+ * patients/notes, as Messages does. A change is posted, stored, and redirected back to the list
+ * it came from with a notice, so reloading the page does not post it again.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Controllers\Interface\Task;
+
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Task\NewTask;
+use OpenEMR\Task\TaskAccess;
+use OpenEMR\Task\TaskAction;
+use OpenEMR\Task\TaskActor;
+use OpenEMR\Task\TaskCommands;
+use OpenEMR\Task\TaskFilter;
+use OpenEMR\Task\TaskList;
+use OpenEMR\Task\TaskPriority;
+use OpenEMR\Task\TaskWriteOutcome;
+use Psr\Clock\ClockInterface;
+use Symfony\Component\HttpFoundation\InputBag;
+use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\Session\SessionInterface;
+use Twig\Environment;
+
+final readonly class TaskListController
+{
+    public const TEMPLATE = 'tasks/task_list.html.twig';
+    public const HISTORY_TEMPLATE = 'tasks/task_history.html.twig';
+
+    /** The most tasks a view lists; the page says so when more match. */
+    public const LIMIT = 500;
+
+    /** What a redirect tells the page about the change just posted. */
+    public const NOTICES = ['created', 'saved', 'conflict', 'not-allowed', 'not-found', 'invalid'];
+
+    public function __construct(
+        private TaskList $list,
+        private TaskCommands $commands,
+        private Environment $twig,
+        private SessionInterface $session,
+        private ClockInterface $clock,
+        private TaskAccess $access,
+    ) {
+    }
+
+    /**
+     * Shows the view asked for, or stores the change posted and goes back to the list.
+     */
+    public function dispatchAction(Request $request): Response
+    {
+        if (!$this->access->any()) {
+            return AccessDeniedHelper::createDeniedResponse('ACL check failed for patients/med and patients/notes: Tasks', xl('Tasks'));
+        }
+        $actor = $this->actor();
+        if ($actor === null) {
+            return AccessDeniedHelper::createDeniedResponse('Tasks: the signed-in user is not an active user', xl('Tasks'));
+        }
+
+        if ($request->isMethod(Request::METHOD_POST)) {
+            if (!CsrfUtils::verifyCsrfToken($request->request->getString('csrf_token_form'), $this->session)) {
+                CsrfUtils::csrfNotVerified();
+            }
+            $notice = $this->change($request->request, $actor);
+            $query = TaskFilter::fromQuery($request->query)->toQuery() + ['notice' => $notice];
+            return new RedirectResponse('tasks.php?' . http_build_query($query), Response::HTTP_SEE_OTHER);
+        }
+
+        if ($request->query->getString('view') === 'history') {
+            return $this->history($request->query->getString('uuid'));
+        }
+        return $this->show($request, $actor);
+    }
+
+    /**
+     * Stores the change the form names, and says how it went as one of NOTICES. Access and the
+     * CSRF token are already checked.
+     *
+     * @param InputBag<covariant bool|float|int|string|null> $post
+     */
+    public function change(InputBag $post, TaskActor $actor): string
+    {
+        $uuid = $post->getString('uuid');
+        $version = $post->getInt('version');
+        $reason = $post->getString('reason');
+        try {
+            $outcome = match ($post->getString('action')) {
+                'create' => $this->create($post, $actor),
+                'act' => ($action = TaskAction::tryFrom($post->getString('act'))) === null
+                    ? TaskWriteOutcome::NotAllowed
+                    : $this->commands->act($uuid, $action, $actor, $this->access, $version, $reason),
+                'assign' => $this->commands->assign(
+                    $uuid,
+                    self::positiveInt($post->getString('owner')),
+                    self::optional($post->getString('queue')),
+                    $actor,
+                    $this->access,
+                    $version,
+                    $reason
+                ),
+                'schedule' => $this->commands->schedule(
+                    $uuid,
+                    TaskPriority::tryFrom($post->getString('priority')) ?? TaskPriority::Routine,
+                    $this->dueDate($post->getString('due')),
+                    $actor,
+                    $this->access,
+                    $version
+                ),
+                'note' => $this->commands->note($uuid, $post->getString('text'), $actor, $this->access),
+                'queues' => $this->setQueues($post, $actor),
+                default => TaskWriteOutcome::NotAllowed,
+            };
+        } catch (\DomainException) {
+            return 'invalid';
+        }
+        if ($post->getString('action') === 'create' && $outcome === TaskWriteOutcome::Done) {
+            return 'created';
+        }
+        return match ($outcome) {
+            TaskWriteOutcome::Done => 'saved',
+            TaskWriteOutcome::Conflict => 'conflict',
+            TaskWriteOutcome::NotAllowed => 'not-allowed',
+            TaskWriteOutcome::NotFound => 'not-found',
+        };
+    }
+
+    /**
+     * The list the query string asks for. Access is already checked.
+     */
+    public function show(Request $request, TaskActor $actor): Response
+    {
+        $filter = TaskFilter::fromQuery($request->query);
+        $now = $this->clock->now();
+        $page = $this->list->tasks($filter, $actor, $this->access, $now, self::LIMIT);
+        $notice = $request->query->getString('notice');
+        $patientName = $filter->patientId === null ? null : $this->list->patientName($filter->patientId);
+
+        return new Response(
+            $this->twig->render(self::TEMPLATE, [
+                'filter' => $filter,
+                'selfQuery' => http_build_query($filter->toQuery()),
+                'rows' => $page->rows,
+                'total' => $page->total,
+                'limit' => self::LIMIT,
+                'counts' => $this->list->inboxCounts($actor, $this->access, $now),
+                'queues' => $this->list->queues(),
+                'myQueues' => $this->list->queuesOf($actor->userId),
+                'owners' => $this->list->owners(),
+                'actorUserId' => $actor->userId,
+                'patientName' => $patientName,
+                // The dashboard card's "New task" link opens the form ready to fill in.
+                'openNew' => $request->query->getString('new') === '1',
+                // A new task is for the patient the list is filtered to; without patient access, for none.
+                'canPatientTasks' => $this->access->patientTasks,
+                'canOfficeTasks' => $this->access->officeTasks,
+                'now' => $now,
+                'today' => $now->format('Y-m-d'),
+                'notice' => in_array($notice, self::NOTICES, true) ? $notice : '',
+                'csrfToken' => CsrfUtils::collectCsrfToken($this->session),
+            ]),
+            Response::HTTP_OK,
+            ['Content-Type' => 'text/html; charset=utf-8']
+        );
+    }
+
+    /**
+     * A task's notes and changes, as the fragment the list opens under the task.
+     */
+    public function history(string $uuid): Response
+    {
+        $task = $this->list->task($uuid);
+        if ($task === null || !$this->access->allows($task->patientId)) {
+            return new Response('', Response::HTTP_NOT_FOUND);
+        }
+        return new Response(
+            $this->twig->render(self::HISTORY_TEMPLATE, ['task' => $task, 'entries' => $this->list->history($uuid)]),
+            Response::HTTP_OK,
+            ['Content-Type' => 'text/html; charset=utf-8']
+        );
+    }
+
+    /**
+     * @param InputBag<covariant bool|float|int|string|null> $post
+     * @throws \DomainException when the form doesn't make a task
+     */
+    private function create(InputBag $post, TaskActor $actor): TaskWriteOutcome
+    {
+        $patientId = self::positiveInt($post->getString('pid'));
+        if (!$this->access->allows($patientId)) {
+            return TaskWriteOutcome::NotAllowed;
+        }
+        $owner = self::positiveInt($post->getString('owner'));
+        $queue = self::optional($post->getString('queue'));
+        $this->commands->create(new NewTask(
+            $post->getString('description'),
+            $patientId,
+            TaskPriority::tryFrom($post->getString('priority')) ?? TaskPriority::Routine,
+            $this->dueDate($post->getString('due')),
+            // Given to no one and no queue, a task is the creator's own.
+            $owner ?? ($queue === null ? $actor->userId : null),
+            $queue,
+        ), $actor);
+        return TaskWriteOutcome::Done;
+    }
+
+    /**
+     * @param InputBag<covariant bool|float|int|string|null> $post
+     */
+    private function setQueues(InputBag $post, TaskActor $actor): TaskWriteOutcome
+    {
+        $queues = array_values(array_filter($post->all('queues'), is_string(...)));
+        $this->list->setQueuesOf($actor->userId, $queues);
+        return TaskWriteOutcome::Done;
+    }
+
+    /**
+     * A due date from the form's date field: due by the end of that day, in the server's time zone.
+     *
+     * @throws \DomainException for a date that isn't one
+     */
+    private function dueDate(string $value): ?\DateTimeImmutable
+    {
+        if (trim($value) === '') {
+            return null;
+        }
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', trim($value), $this->clock->now()->getTimezone());
+        if ($date === false || $date->format('Y-m-d') !== trim($value)) {
+            throw new \DomainException('A due date is a date, as YYYY-MM-DD');
+        }
+        return $date->setTime(23, 59, 59);
+    }
+
+    /** The signed-in user, from the session. */
+    private function actor(): ?TaskActor
+    {
+        $userId = $this->session->get('authUserID');
+        $userId = is_int($userId) || (is_string($userId) && ctype_digit($userId)) ? (int)$userId : 0;
+        return $userId > 0 ? $this->list->actor($userId) : null;
+    }
+
+    /** A form value as a positive id, or null when it is not one. */
+    private static function positiveInt(string $value): ?int
+    {
+        return ctype_digit($value) && (int)$value > 0 ? (int)$value : null;
+    }
+
+    /** A form value trimmed, or null when it is blank. */
+    private static function optional(string $value): ?string
+    {
+        return trim($value) === '' ? null : trim($value);
+    }
+}

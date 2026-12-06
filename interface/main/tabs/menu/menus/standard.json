@@ -71,6 +71,24 @@
         ]
     },
     {
+        "label": "Tasks",
+        "menu_id": "tsk0",
+        "target": "tsk",
+        "url": "/interface/main/tasks/tasks.php",
+        "children": [],
+        "requirement": 0,
+        "acl_req": [
+            [
+                "patients",
+                "med"
+            ],
+            [
+                "patients",
+                "notes"
+            ]
+        ]
+    },
+    {
         "label": "Patient",
         "menu_id": "patimg",
         "children": [

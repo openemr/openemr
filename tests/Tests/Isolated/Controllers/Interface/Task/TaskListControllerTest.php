@@ -1,0 +1,218 @@
+<?php
+
+/**
+ * The task list page: which tasks it asks for, how a posted change is read and answered, and
+ * who may see a task's history.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Tests\Isolated\Controllers\Interface\Task;
+
+use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Controllers\Interface\Task\TaskListController;
+use OpenEMR\Task\NewTask;
+use OpenEMR\Task\TaskAccess;
+use OpenEMR\Task\TaskAction;
+use OpenEMR\Task\TaskActor;
+use OpenEMR\Task\TaskCommands;
+use OpenEMR\Task\TaskDueFilter;
+use OpenEMR\Task\TaskFilter;
+use OpenEMR\Task\TaskList;
+use OpenEMR\Task\TaskNoteEntry;
+use OpenEMR\Task\TaskPage;
+use OpenEMR\Task\TaskPriority;
+use OpenEMR\Task\TaskScope;
+use OpenEMR\Task\TaskStatus;
+use OpenEMR\Task\TaskStatusFilter;
+use OpenEMR\Task\TaskSummary;
+use OpenEMR\Task\TaskWriteOutcome;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\TestCase;
+use Psr\Clock\ClockInterface;
+use Symfony\Component\HttpFoundation\InputBag;
+use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
+use Twig\Environment;
+use Twig\Loader\ArrayLoader;
+
+#[Group('isolated')]
+final class TaskListControllerTest extends TestCase
+{
+    private const TASK = '9f1c2a5e-3b7d-4c8e-a1f0-2d6b8e4c7a19';
+    private const ME = '95e8d830-3068-48cf-930a-2fefb18c2bcf';
+
+    private TaskList&MockObject $list;
+
+    private TaskCommands&MockObject $commands;
+
+    private Session $session;
+
+    private TaskActor $me;
+
+    /** The signed-in user 7 with a queue, and a session holding a CSRF key. */
+    protected function setUp(): void
+    {
+        $this->me = new TaskActor(7, self::ME);
+        $this->list = $this->createMock(TaskList::class);
+        $this->list->method('actor')->willReturnCallback(fn(int $id): ?TaskActor => $id === 7 ? $this->me : null);
+        $this->list->method('inboxCounts')->willReturn(['open' => 3, 'overdue' => 1]);
+        $this->list->method('queues')->willReturn(['nursing' => 'Nursing']);
+        $this->list->method('queuesOf')->willReturn(['nursing']);
+        $this->list->method('owners')->willReturn([7 => 'Ada Admin']);
+        $this->commands = $this->createMock(TaskCommands::class);
+        $this->session = new Session(new MockArraySessionStorage());
+        $this->session->set('csrf_private_key', 'controller-test-key');
+        $this->session->set('authUserID', '7');
+    }
+
+    private function controller(TaskAccess $access = new TaskAccess(true, true)): TaskListController
+    {
+        $twig = new Environment(new ArrayLoader([
+            TaskListController::TEMPLATE => '{{ rows|length }}/{{ total }}/{{ limit }}|{{ selfQuery|raw }}|{{ counts.open }},{{ counts.overdue }}'
+                . '|{{ myQueues|join(",") }}|{{ patientName }}|{{ notice }}|{{ openNew ? "new" : "" }}|{{ today }}|{{ csrfToken is empty ? "" : "token" }}',
+            TaskListController::HISTORY_TEMPLATE => '{{ task.uuid }}:{% for e in entries %}{{ e.kind }}{% endfor %}',
+        ]));
+        $clock = new class implements ClockInterface {
+            public function now(): \DateTimeImmutable
+            {
+                return new \DateTimeImmutable('2026-12-06 09:30:00');
+            }
+        };
+        return new TaskListController($this->list, $this->commands, $twig, $this->session, $clock, $access);
+    }
+
+    private static function task(?int $patientId = 3): TaskSummary
+    {
+        return new TaskSummary(
+            self::TASK, 'Call the patient', null, TaskStatus::Requested, TaskPriority::Routine, null, $patientId, null, null,
+            null, null, null, null, null, null, null, null, null, null, 1,
+        );
+    }
+
+    #[Test]
+    public function theListShowsWhatItsQueryStringAsksFor(): void
+    {
+        $this->list->expects(self::once())->method('tasks')
+            ->with(new TaskFilter(TaskScope::All, TaskStatusFilter::Open, TaskDueFilter::Overdue, null, 3), $this->me, self::anything(), self::anything(), TaskListController::LIMIT)
+            ->willReturn(new TaskPage([self::task()], 1));
+        $this->list->method('patientName')->with(3)->willReturn('Lovelace, Ada');
+
+        $response = $this->controller()->dispatchAction(Request::create('/interface/main/tasks/tasks.php?scope=all&due=overdue&pid=3&notice=saved&new=1'));
+
+        self::assertSame('1/1/500|scope=all&due=overdue&pid=3|3,1|nursing|Lovelace, Ada|saved|new|2026-12-06|token', $response->getContent());
+        self::assertSame('text/html; charset=utf-8', $response->headers->get('Content-Type'));
+    }
+
+    #[Test]
+    public function aNoticeItDoesNotKnowIsNotShown(): void
+    {
+        $this->list->method('tasks')->willReturn(new TaskPage([], 0));
+        $response = $this->controller()->dispatchAction(Request::create('/interface/main/tasks/tasks.php?notice=<script>'));
+        self::assertStringContainsString('||||2026-12-06', (string)$response->getContent());
+    }
+
+    #[Test]
+    public function aPostedChangeGoesBackToTheSameListWithHowItWent(): void
+    {
+        $this->commands->expects(self::once())->method('act')
+            ->with(self::TASK, TaskAction::Complete, $this->me, self::anything(), 4, '')
+            ->willReturn(TaskWriteOutcome::Conflict);
+        $request = Request::create('/interface/main/tasks/tasks.php?scope=mine&queue=nursing', 'POST', [
+            'csrf_token_form' => CsrfUtils::collectCsrfToken($this->session),
+            'action' => 'act',
+            'act' => 'complete',
+            'uuid' => self::TASK,
+            'version' => '4',
+        ]);
+
+        $response = $this->controller()->dispatchAction($request);
+
+        self::assertInstanceOf(RedirectResponse::class, $response);
+        self::assertSame(303, $response->getStatusCode());
+        self::assertSame('tasks.php?scope=mine&queue=nursing&notice=conflict', $response->getTargetUrl());
+    }
+
+    #[Test]
+    public function aNewTaskGivenToNoOneAndNoQueueIsTheCreators(): void
+    {
+        $created = [];
+        $this->commands->expects(self::exactly(2))->method('create')
+            ->willReturnCallback(static function (NewTask $task) use (&$created): string {
+                $created[] = $task;
+                return self::TASK;
+            });
+        $controller = $this->controller();
+
+        self::assertSame('created', $controller->change(new InputBag(['action' => 'create', 'description' => 'Call', 'pid' => '3', 'due' => '2026-12-08', 'priority' => 'asap']), $this->me));
+        self::assertSame('created', $controller->change(new InputBag(['action' => 'create', 'description' => 'File it', 'queue' => 'nursing']), $this->me));
+
+        self::assertSame([7, null], [$created[0]->ownerUserId, $created[1]->ownerUserId]);
+        self::assertSame([3, null], [$created[0]->patientId, $created[1]->patientId]);
+        self::assertSame(TaskPriority::Asap, $created[0]->priority);
+        self::assertSame('2026-12-08 23:59:59', $created[0]->due?->format('Y-m-d H:i:s'), 'due by the end of the day');
+        self::assertSame('nursing', $created[1]->queue);
+    }
+
+    #[Test]
+    public function aNewTaskTheFormCannotMakeIsInvalid(): void
+    {
+        $this->commands->method('create')->willThrowException(new \DomainException('no such queue'));
+        $controller = $this->controller();
+        self::assertSame('invalid', $controller->change(new InputBag(['action' => 'create', 'description' => 'Call', 'due' => '2026-02-30']), $this->me));
+        self::assertSame('invalid', $controller->change(new InputBag(['action' => 'create', 'description' => '']), $this->me));
+        self::assertSame('invalid', $controller->change(new InputBag(['action' => 'create', 'description' => 'Call', 'queue' => 'gone']), $this->me));
+    }
+
+    #[Test]
+    public function aPatientsTaskNeedsPatientAccessAndOfficeWorkNeedsNotesAccess(): void
+    {
+        $this->commands->expects(self::never())->method('create');
+        self::assertSame('not-allowed', $this->controller(new TaskAccess(false, true))->change(new InputBag(['action' => 'create', 'description' => 'Call', 'pid' => '3']), $this->me));
+        self::assertSame('not-allowed', $this->controller(new TaskAccess(true, false))->change(new InputBag(['action' => 'create', 'description' => 'Restock']), $this->me));
+    }
+
+    #[Test]
+    public function eachKindOfChangeReachesItsCommand(): void
+    {
+        $this->commands->expects(self::once())->method('assign')->with(self::TASK, null, 'nursing', $this->me, self::anything(), 2, 'Out today')->willReturn(TaskWriteOutcome::Done);
+        $this->commands->expects(self::once())->method('schedule')->with(self::TASK, TaskPriority::Routine, null, $this->me, self::anything(), 2)->willReturn(TaskWriteOutcome::NotAllowed);
+        $this->commands->expects(self::once())->method('note')->with(self::TASK, 'Hi', $this->me, self::anything())->willReturn(TaskWriteOutcome::NotFound);
+        $this->list->expects(self::once())->method('setQueuesOf')->with(7, ['nursing', 'front_desk']);
+        $controller = $this->controller();
+
+        self::assertSame('saved', $controller->change(new InputBag(['action' => 'assign', 'uuid' => self::TASK, 'version' => '2', 'owner' => '', 'queue' => 'nursing', 'reason' => 'Out today']), $this->me));
+        self::assertSame('not-allowed', $controller->change(new InputBag(['action' => 'schedule', 'uuid' => self::TASK, 'version' => '2', 'priority' => 'whenever', 'due' => '']), $this->me));
+        self::assertSame('not-found', $controller->change(new InputBag(['action' => 'note', 'uuid' => self::TASK, 'text' => 'Hi']), $this->me));
+        self::assertSame('saved', $controller->change(new InputBag(['action' => 'queues', 'queues' => ['nursing', 'front_desk']]), $this->me));
+        self::assertSame('not-allowed', $controller->change(new InputBag(['action' => 'act', 'act' => 'shred']), $this->me));
+        self::assertSame('not-allowed', $controller->change(new InputBag(['action' => 'drop-table']), $this->me));
+    }
+
+    #[Test]
+    public function aTasksHistoryIsShownOnlyToWhoMaySeeTheTask(): void
+    {
+        $this->list->method('task')->willReturn(self::task(3));
+        $this->list->method('history')->willReturn([
+            new TaskNoteEntry(new \DateTimeImmutable('2026-12-06 09:00:00'), 'created', null, 'requested', null, 'Ada Admin'),
+            new TaskNoteEntry(new \DateTimeImmutable('2026-12-06 09:10:00'), 'note', null, null, 'Hi', 'Ada Admin'),
+        ]);
+
+        $shown = $this->controller()->dispatchAction(Request::create('/interface/main/tasks/tasks.php?view=history&uuid=' . self::TASK));
+        self::assertSame(self::TASK . ':creatednote', $shown->getContent());
+
+        $hidden = $this->controller(new TaskAccess(false, true))->history(self::TASK);
+        self::assertSame(404, $hidden->getStatusCode());
+        self::assertSame('', $hidden->getContent());
+    }
+}

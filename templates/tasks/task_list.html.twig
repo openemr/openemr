@@ -1,0 +1,255 @@
+{#
+ # Tasks: the clinical task list (#15721). Rendered by
+ # OpenEMR\Controllers\Interface\Task\TaskListController.
+ #
+ # Descriptions, notes and names are typed by people. Autoescape is off in OpenEMR, so every
+ # value goes through |text, |attr or a translation filter. Behaviour is in
+ # public/js/tasks/task-list.js, which reads its settings from data- attributes.
+ #
+ # @package   OpenEMR
+ # @link      https://www.open-emr.org
+ # @author    Jerry Padgett <sjpadgett@gmail.com>
+ # @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
+{% extends "core/base.html.twig" %}
+{% import "tasks/task_macros.html.twig" as task %}
+
+{% block pagetitle %}{{ 'Tasks'|xlt }}{% endblock %}
+
+{% block head %}
+    {{ setupHeader() }}
+{% endblock %}
+
+{% block content %}
+<div id="task-list" data-webroot="{{ webroot|attr }}" data-csrf="{{ csrfToken|attr }}">
+
+<div class="d-flex align-items-center flex-wrap mt-3 mb-2">
+    <h2 class="mb-0 mr-3">{{ 'Tasks'|xlt }}</h2>
+    <span class="mr-2">{{ 'In your inbox'|xlt }}: <span class="badge badge-primary">{{ counts.open|text }}</span></span>
+    {% if counts.overdue > 0 %}
+        <span class="mr-3">{{ 'Overdue'|xlt }}: <span class="badge badge-danger">{{ counts.overdue|text }}</span></span>
+    {% endif %}
+    <button type="button" class="btn btn-primary btn-sm ml-auto" data-toggle="collapse" data-target="#task-new" aria-expanded="false" aria-controls="task-new">
+        <i class="fa fa-plus" aria-hidden="true"></i> {{ 'New task'|xlt }}
+    </button>
+</div>
+
+{% if notice == 'created' %}
+    <div class="alert alert-success" role="status">{{ 'Task created.'|xlt }}</div>
+{% elseif notice == 'saved' %}
+    <div class="alert alert-success" role="status">{{ 'Saved.'|xlt }}</div>
+{% elseif notice == 'conflict' %}
+    <div class="alert alert-warning" role="alert">{{ 'Someone changed that task while you had it open. It is shown below as it is now; make your change again if it is still needed.'|xlt }}</div>
+{% elseif notice == 'not-allowed' %}
+    <div class="alert alert-warning" role="alert">{{ 'That change is not one this task can take. A hold or a cancellation needs a reason, and only open tasks your practice works can be changed here.'|xlt }}</div>
+{% elseif notice == 'not-found' %}
+    <div class="alert alert-warning" role="alert">{{ 'That task could not be found.'|xlt }}</div>
+{% elseif notice == 'invalid' %}
+    <div class="alert alert-danger" role="alert">{{ 'The task could not be saved: check the description, patient, due date and who it is for.'|xlt }}</div>
+{% endif %}
+
+{# The new task form. A patient's task needs patients/med; a task for no patient, patients/notes. #}
+<div class="collapse{% if openNew or (rows is empty and filter.patientId is not null) %} show{% endif %}" id="task-new">
+    <form method="post" action="tasks.php?{{ selfQuery|attr }}" class="card card-body mb-3" data-task-form="create">
+        <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
+        <input type="hidden" name="action" value="create" />
+        <div class="form-group">
+            <label for="task-description">{{ 'What needs to be done'|xlt }}</label>
+            <textarea class="form-control" id="task-description" name="description" rows="2" maxlength="10000" required></textarea>
+        </div>
+        <div class="form-row">
+            <div class="form-group col-md-4">
+                <label for="task-patient-name">{{ 'Patient'|xlt }}</label>
+                <input type="hidden" name="pid" id="task-pid" value="{{ canPatientTasks and filter.patientId is not null ? filter.patientId|attr : '' }}" />
+                <div class="input-group">
+                    <input type="text" class="form-control" id="task-patient-name" readonly
+                        value="{{ canPatientTasks and patientName is not null ? patientName|attr : '' }}"
+                        placeholder="{{ canOfficeTasks ? 'None: office work'|xla : 'Choose a patient'|xla }}" />
+                    {% if canPatientTasks %}
+                        <div class="input-group-append">
+                            <button type="button" class="btn btn-outline-secondary" data-task-choose-patient>{{ 'Choose'|xlt }}</button>
+                            {% if canOfficeTasks %}
+                                <button type="button" class="btn btn-outline-secondary" data-task-clear-patient title="{{ 'No patient'|xla }}">&times;</button>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="form-group col-md-2">
+                <label for="task-priority">{{ 'Priority'|xlt }}</label>
+                <select class="form-control" id="task-priority" name="priority">
+                    {{ task.priorityOptions('routine') }}
+                </select>
+            </div>
+            <div class="form-group col-md-2">
+                <label for="task-due">{{ 'Due'|xlt }}</label>
+                <input type="date" class="form-control" id="task-due" name="due" min="{{ today|attr }}" />
+            </div>
+            <div class="form-group col-md-2">
+                <label for="task-owner">{{ 'Assign to'|xlt }}</label>
+                <select class="form-control" id="task-owner" name="owner">
+                    <option value="">{{ 'No one: the queue'|xlt }}</option>
+                    {% for id, name in owners %}
+                        <option value="{{ id|attr }}"{% if id == actorUserId %} selected{% endif %}>{{ name|text }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group col-md-2">
+                <label for="task-queue">{{ 'Queue'|xlt }}</label>
+                <select class="form-control" id="task-queue" name="queue">
+                    <option value="">{{ 'None'|xlt }}</option>
+                    {% for id, title in queues %}
+                        <option value="{{ id|attr }}">{{ title|text }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        <div>
+            <button type="submit" class="btn btn-primary">{{ 'Create task'|xlt }}</button>
+            <small class="form-text text-muted d-inline ml-2">{{ 'Given to no one and no queue, a task is yours.'|xlt }}</small>
+        </div>
+    </form>
+</div>
+
+{# Whose tasks, then which. #}
+<ul class="nav nav-tabs mb-2">
+    {% for scope, label in {'inbox': 'My inbox'|xlt, 'mine': 'Mine'|xlt, 'requested': 'I asked for'|xlt, 'all': 'Everyone'|xlt} %}
+        <li class="nav-item">
+            <a class="nav-link{% if filter.scope.value == scope %} active{% endif %}" data-task-nav
+                href="tasks.php?{{ (filter.toQuery|merge({'scope': scope}))|url_encode|attr }}">{{ label }}</a>
+        </li>
+    {% endfor %}
+</ul>
+
+<form method="get" action="tasks.php" class="form-inline mb-2" data-task-filters>
+    <input type="hidden" name="scope" value="{{ filter.scope.value|attr }}" />
+    {% if filter.patientId is not null %}
+        <input type="hidden" name="pid" value="{{ filter.patientId|attr }}" />
+    {% endif %}
+    <label class="mr-1" for="filter-status">{{ 'Show'|xlt }}</label>
+    <select class="form-control form-control-sm mr-2" id="filter-status" name="status">
+        <option value="open"{% if filter.status.value == 'open' %} selected{% endif %}>{{ 'Open'|xlt }}</option>
+        <option value="closed"{% if filter.status.value == 'closed' %} selected{% endif %}>{{ 'Done or cancelled'|xlt }}</option>
+        <option value="all"{% if filter.status.value == 'all' %} selected{% endif %}>{{ 'All'|xlt }}</option>
+    </select>
+    <label class="mr-1" for="filter-due">{{ 'Due'|xlt }}</label>
+    <select class="form-control form-control-sm mr-2" id="filter-due" name="due">
+        <option value="any"{% if filter.due.value == 'any' %} selected{% endif %}>{{ 'Any time'|xlt }}</option>
+        <option value="today"{% if filter.due.value == 'today' %} selected{% endif %}>{{ 'By today'|xlt }}</option>
+        <option value="overdue"{% if filter.due.value == 'overdue' %} selected{% endif %}>{{ 'Overdue'|xlt }}</option>
+    </select>
+    <label class="mr-1" for="filter-queue">{{ 'Queue'|xlt }}</label>
+    <select class="form-control form-control-sm mr-2" id="filter-queue" name="queue">
+        <option value="">{{ 'Any'|xlt }}</option>
+        {% for id, title in queues %}
+            <option value="{{ id|attr }}"{% if filter.queue == id %} selected{% endif %}>{{ title|text }}</option>
+        {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-secondary btn-sm mr-3">{{ 'Filter'|xlt }}</button>
+    {% if filter.patientId is not null %}
+        <span class="mr-2">{{ 'Patient'|xlt }}: <strong>{{ (patientName ?? ('#' ~ filter.patientId))|text }}</strong></span>
+        <a class="btn btn-link btn-sm" data-task-nav href="tasks.php?{{ (filter.toQuery|filter((v, k) => k != 'pid'))|url_encode|attr }}">{{ 'All patients'|xlt }}</a>
+    {% endif %}
+    <button type="button" class="btn btn-link btn-sm ml-auto" data-toggle="collapse" data-target="#task-my-queues" aria-expanded="false" aria-controls="task-my-queues">
+        {{ 'Queues I work'|xlt }} ({{ myQueues|length|text }})
+    </button>
+</form>
+
+<div class="collapse" id="task-my-queues">
+    <form method="post" action="tasks.php?{{ selfQuery|attr }}" class="card card-body mb-3">
+        <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
+        <input type="hidden" name="action" value="queues" />
+        <p class="mb-2 text-muted">{{ 'Tasks no one has taken yet in the queues you work show in your inbox. Administrators edit the queues in the Task Queues list.'|xlt }}</p>
+        <div class="mb-2">
+            {% for id, title in queues %}
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="checkbox" name="queues[]" id="my-queue-{{ id|attr }}" value="{{ id|attr }}"{% if id in myQueues %} checked{% endif %} />
+                    <label class="form-check-label" for="my-queue-{{ id|attr }}">{{ title|text }}</label>
+                </div>
+            {% endfor %}
+        </div>
+        <div><button type="submit" class="btn btn-primary btn-sm">{{ 'Save'|xlt }}</button></div>
+    </form>
+</div>
+
+{% if total > rows|length %}
+    <div class="alert alert-info">{{ 'Showing the first %s of %s tasks. Narrow the list to see the rest.'|xlt|format(rows|length, total) }}</div>
+{% endif %}
+
+{% if rows is empty %}
+    <p class="text-muted mt-3">{{ 'No tasks here.'|xlt }}</p>
+{% else %}
+<div class="table-responsive">
+<table class="table table-sm table-hover">
+    <thead>
+        <tr>
+            <th scope="col">{{ 'Priority'|xlt }}</th>
+            <th scope="col">{{ 'Task'|xlt }}</th>
+            <th scope="col">{{ 'Patient'|xlt }}</th>
+            <th scope="col">{{ 'Assigned to'|xlt }}</th>
+            <th scope="col">{{ 'Due'|xlt }}</th>
+            <th scope="col">{{ 'Status'|xlt }}</th>
+            <th scope="col"><span class="sr-only">{{ 'Actions'|xlt }}</span></th>
+        </tr>
+    </thead>
+    <tbody>
+    {% for row in rows %}
+        {% set overdue = row.isOverdue(now) %}
+        <tr{% if overdue %} class="table-danger"{% endif %}>
+            <td>{{ task.priority(row.priority.value) }}</td>
+            <td>
+                {{ task.title(row) }}
+                {% if row.createdBy is not null %}<br /><small class="text-muted">{{ 'from'|xlt }} {{ row.createdBy|text }}</small>{% endif %}
+            </td>
+            <td>
+                {% if row.patientId is not null %}
+                    <a href="#" data-task-patient="{{ row.patientId|attr }}">{{ (row.patientName ?? ('#' ~ row.patientId))|text }}</a>
+                    {% if row.patientPubpid is not null %}<br /><small class="text-muted">{{ row.patientPubpid|text }}</small>{% endif %}
+                {% else %}
+                    <span class="text-muted">{{ 'Office'|xlt }}</span>
+                {% endif %}
+            </td>
+            <td>{{ task.assignee(row) }}</td>
+            <td>
+                {% if row.due is not null %}
+                    {{ row.due|date('Y-m-d')|shortDate|text }}
+                    {% if overdue %}<br /><span class="badge badge-danger">{{ 'Overdue'|xlt }}</span>{% endif %}
+                {% endif %}
+            </td>
+            <td>
+                {{ task.status(row.status.value) }}
+                {% if row.statusReason is not null %}<br /><small class="text-muted">{{ row.statusReason|text }}</small>{% endif %}
+            </td>
+            <td class="text-nowrap">
+                {% for action in row.actions %}
+                    {% if not action.needsReason %}
+                        <form method="post" action="tasks.php?{{ selfQuery|attr }}" class="d-inline">
+                            <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
+                            <input type="hidden" name="action" value="act" />
+                            <input type="hidden" name="uuid" value="{{ row.uuid|attr }}" />
+                            <input type="hidden" name="version" value="{{ row.version|attr }}" />
+                            <button type="submit" name="act" value="{{ action.value|attr }}" class="btn btn-sm {{ action.value == 'complete' ? 'btn-success' : 'btn-outline-primary' }}">{{ task.actionLabel(action.value) }}</button>
+                        </form>
+                    {% endif %}
+                {% endfor %}
+                <button type="button" class="btn btn-sm btn-link" data-toggle="collapse" data-target="#task-detail-{{ loop.index|attr }}"
+                    aria-expanded="false" aria-controls="task-detail-{{ loop.index|attr }}" data-task-history="{{ row.uuid|attr }}">{{ 'More'|xlt }}</button>
+            </td>
+        </tr>
+        <tr class="collapse" id="task-detail-{{ loop.index|attr }}">
+            <td colspan="7" class="bg-light">
+                {{ task.detail(row, selfQuery, csrfToken, owners, queues, today) }}
+            </td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script type="module" src="{{ webroot|attr }}/public/js/tasks/task-list.js?v={{ assetVersion|attr_url }}"></script>
+{% endblock %}
