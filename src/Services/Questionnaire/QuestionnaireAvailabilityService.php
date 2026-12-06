@@ -428,12 +428,20 @@ class QuestionnaireAvailabilityService
      * nothing records nothing, and one that already recorded keeps its recording up to date. On
      * again, a response records the next time it is saved. Who changed it goes to the audit log.
      *
+     * Inside a transaction, call it through inTransaction(), which writes the audit event once
+     * the change commits; it refuses to run inside any other transaction, where it would log a
+     * change that a rollback could still undo.
+     *
      * @return bool whether the setting changed: false, with nothing written or audited, for a
      *     questionnaire that does not exist or already has this setting
      * @throws SqlQueryException if the write cannot run
+     * @throws \LogicException if called inside a transaction inTransaction() didn't open
      */
     public function setRecordObservations(int $questionnaireId, bool $record): bool
     {
+        if ($this->pendingAudits === null && QueryUtils::isInTransaction()) {
+            throw new \LogicException('QuestionnaireAvailabilityService::setRecordObservations() inside a transaction must run through inTransaction()');
+        }
         $row = QueryUtils::querySingleRow(
             'SELECT `name`, `record_observations` FROM `questionnaire_repository` WHERE `id` = ? FOR UPDATE',
             [$questionnaireId]
@@ -531,19 +539,24 @@ class QuestionnaireAvailabilityService
      * not at all. Transactions the writes start themselves join it. Audit events for the
      * changes are written once it commits, and not at all if it rolls back.
      *
-     * It must be the outermost transaction. Inside one a caller already opened, its commit only
-     * joins that one, and the audit events would be written before the real commit.
+     * It must be the outermost transaction, and refuses to start inside one a caller already
+     * opened: its commit would only join that one, and the audit events would be written before
+     * the real commit, so an outer rollback would leave them logging changes that never happened.
      *
      * @template T
      * @param callable(): T $action
      * @return T
      * @throws SqlQueryException if a write fails, or the transaction fails to commit
+     * @throws \LogicException if called inside a transaction it didn't open
      */
     public function inTransaction(callable $action): mixed
     {
         if ($this->pendingAudits !== null) {
             // Already inside one: this joins it, and its events wait for the same commit.
             return QueryUtils::inOuterTransaction($action);
+        }
+        if (QueryUtils::isInTransaction()) {
+            throw new \LogicException('QuestionnaireAvailabilityService::inTransaction() must open the outermost transaction');
         }
         $this->pendingAudits = [];
         $finished = false;

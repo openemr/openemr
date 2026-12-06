@@ -22,7 +22,7 @@
 </div>
             <div id="questionnaire_availability_grid_expand" class="collapse show" data-persist-collapse>
                 <div class="card-body">
-                    <form method="post" action="manage_questionnaire_availability.php?q=50" onsubmit="return top.restoreSession()">
+                                        <form method="post" autocomplete="off" action="manage_questionnaire_availability.php?q=50" onsubmit="return top.restoreSession()">
                         <input type="hidden" name="csrf_token_form" value="5325b047540feea93a709f97faccdf346f8547ef" />
                         <input type="hidden" name="action" value="save_grid" />
                         <div class="d-flex flex-wrap align-items-center mb-2">
@@ -69,14 +69,14 @@
                                                                                             <div class="small text-muted">Assessment</div>
                                                                                     </td>
                                                                                     <td class="text-center">
-                                                <input type="hidden" name="rendered[]" value="50|dashboard" />
+                                                <input type="hidden" name="rendered[50|dashboard]" value="1" />
                                                 <input type="checkbox" class="js-grid-box" name="offer[50][dashboard]" value="1"
                                                        title="Offered everywhere on this surface"
                                                        aria-label="PHQ-9: Patient dashboard"
                                                        checked />
                                                                                                                                                                                             </td>
                                                                                     <td class="text-center">
-                                                <input type="hidden" name="rendered[]" value="50|encounter" />
+                                                <input type="hidden" name="rendered[50|encounter]" value="0" />
                                                 <input type="checkbox" class="js-grid-box" name="offer[50][encounter]" value="1"
                                                        title="Offered everywhere on this surface"
                                                        aria-label="PHQ-9: Encounter forms"
@@ -84,14 +84,14 @@
                                                                                                     <div><span class="badge badge-info" title="Also offered where its limits apply, even with this box unticked. Open Limits to see them.">limited</span></div>
                                                                                                                                                                                             </td>
                                                                                     <td class="text-center">
-                                                <input type="hidden" name="rendered[]" value="50|portal" />
+                                                <input type="hidden" name="rendered[50|portal]" value="0" />
                                                 <input type="checkbox" class="js-grid-box" name="offer[50][portal]" value="1"
                                                        title="Offered everywhere on this surface"
                                                        aria-label="PHQ-9: Patient portal"
                                                         />
                                                                                                                                                                                             </td>
                                                                                     <td class="text-center">
-                                                <input type="hidden" name="rendered[]" value="50|smart" />
+                                                <input type="hidden" name="rendered[50|smart]" value="0" />
                                                 <input type="checkbox" class="js-grid-box" name="offer[50][smart]" value="1"
                                                        title="Offered everywhere on this surface"
                                                        aria-label="PHQ-9: SMART launch"
@@ -99,7 +99,7 @@
                                                                                                     <div><span class="badge badge-info" title="Also offered where its limits apply, even with this box unticked. Open Limits to see them.">limited</span></div>
                                                                                                                                                                                             </td>
                                                                                 <td class="text-center">
-                                            <input type="hidden" name="observations_rendered[]" value="50" />
+                                            <input type="hidden" name="observations_rendered[50]" value="1" />
                                             <input type="checkbox" class="js-grid-box" name="observations[50]" value="1"
                                                    title="Accepted answers record observations"
                                                    aria-label="PHQ-9: Observations"
@@ -119,7 +119,7 @@
                                                                                             <div class="small text-muted">SDOH</div>
                                                                                     </td>
                                                                                     <td class="text-center">
-                                                <input type="hidden" name="rendered[]" value="56|dashboard" />
+                                                <input type="hidden" name="rendered[56|dashboard]" value="0" />
                                                 <input type="checkbox" class="js-grid-box" name="offer[56][dashboard]" value="1"
                                                        title="Offered everywhere on this surface"
                                                        aria-label="AUDIT-C: Patient dashboard"
@@ -127,7 +127,7 @@
                                                                                                                                                     <div><span class="badge badge-info" title="A category rule also offers it here, even with this box unticked.">category</span></div>
                                                                                                                                             </td>
                                                                                     <td class="text-center">
-                                                <input type="hidden" name="rendered[]" value="56|encounter" />
+                                                <input type="hidden" name="rendered[56|encounter]" value="0" />
                                                 <input type="checkbox" class="js-grid-box" name="offer[56][encounter]" value="1"
                                                        title="Offered everywhere on this surface"
                                                        aria-label="AUDIT-C: Encounter forms"
@@ -135,14 +135,14 @@
                                                                                                                                                                                                     <div><span class="badge badge-warning" title="Not registered as an encounter form, so it cannot appear in encounters yet. Register it from the Questionnaire form in an encounter; this setting then applies.">not registered</span></div>
                                                                                             </td>
                                                                                     <td class="text-center">
-                                                <input type="hidden" name="rendered[]" value="56|portal" />
+                                                <input type="hidden" name="rendered[56|portal]" value="1" />
                                                 <input type="checkbox" class="js-grid-box" name="offer[56][portal]" value="1"
                                                        title="Offered everywhere on this surface"
                                                        aria-label="AUDIT-C: Patient portal"
                                                        checked />
                                                                                                                                                                                             </td>
                                                                                     <td class="text-center">
-                                                <input type="hidden" name="rendered[]" value="56|smart" />
+                                                <input type="hidden" name="rendered[56|smart]" value="0" />
                                                 <input type="checkbox" class="js-grid-box" name="offer[56][smart]" value="1"
                                                        title="Offered everywhere on this surface"
                                                        aria-label="AUDIT-C: SMART launch"
@@ -150,7 +150,7 @@
                                                                                                     <div><span class="badge badge-info" title="Also offered where its limits apply, even with this box unticked. Open Limits to see them.">limited</span></div>
                                                                                                                                                                                             </td>
                                                                                 <td class="text-center">
-                                            <input type="hidden" name="observations_rendered[]" value="56" />
+                                            <input type="hidden" name="observations_rendered[56]" value="0" />
                                             <input type="checkbox" class="js-grid-box" name="observations[56]" value="1"
                                                    title="Accepted answers record observations"
                                                    aria-label="AUDIT-C: Observations"
@@ -170,14 +170,14 @@
                                                                                             <div class="small text-muted">legacy_cat</div>
                                                                                     </td>
                                                                                     <td class="text-center">
-                                                <input type="hidden" name="rendered[]" value="57|dashboard" />
+                                                <input type="hidden" name="rendered[57|dashboard]" value="0" />
                                                 <input type="checkbox" class="js-grid-box" name="offer[57][dashboard]" value="1"
                                                        title="Offered everywhere on this surface"
                                                        aria-label="Back Pain: Patient dashboard"
                                                         />
                                                                                                                                                                                             </td>
                                                                                     <td class="text-center">
-                                                <input type="hidden" name="rendered[]" value="57|encounter" />
+                                                <input type="hidden" name="rendered[57|encounter]" value="0" />
                                                 <input type="checkbox" class="js-grid-box" name="offer[57][encounter]" value="1"
                                                        title="Offered everywhere on this surface"
                                                        aria-label="Back Pain: Encounter forms"
@@ -185,21 +185,21 @@
                                                                                                                                                                                                     <div><span class="badge badge-warning" title="Not registered as an encounter form, so it cannot appear in encounters yet. Register it from the Questionnaire form in an encounter; this setting then applies.">not registered</span></div>
                                                                                             </td>
                                                                                     <td class="text-center">
-                                                <input type="hidden" name="rendered[]" value="57|portal" />
+                                                <input type="hidden" name="rendered[57|portal]" value="0" />
                                                 <input type="checkbox" class="js-grid-box" name="offer[57][portal]" value="1"
                                                        title="Offered everywhere on this surface"
                                                        aria-label="Back Pain: Patient portal"
                                                         />
                                                                                                                                                                                             </td>
                                                                                     <td class="text-center">
-                                                <input type="hidden" name="rendered[]" value="57|smart" />
+                                                <input type="hidden" name="rendered[57|smart]" value="0" />
                                                 <input type="checkbox" class="js-grid-box" name="offer[57][smart]" value="1"
                                                        title="Offered everywhere on this surface"
                                                        aria-label="Back Pain: SMART launch"
                                                         />
                                                                                                                                                                                             </td>
                                                                                 <td class="text-center">
-                                            <input type="hidden" name="observations_rendered[]" value="57" />
+                                            <input type="hidden" name="observations_rendered[57]" value="1" />
                                             <input type="checkbox" class="js-grid-box" name="observations[57]" value="1"
                                                    title="Accepted answers record observations"
                                                    aria-label="Back Pain: Observations"

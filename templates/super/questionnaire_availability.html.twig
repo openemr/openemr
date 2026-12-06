@@ -176,7 +176,8 @@
             <div class="card-header">{{ collapse.toggle('questionnaire_availability_grid_expand', 'Questionnaires'|xl, sections.isCollapsed('questionnaire_availability_grid_expand')) }}</div>
             <div id="questionnaire_availability_grid_expand" class="collapse{{ sections.isCollapsed('questionnaire_availability_grid_expand') ? '' : ' show' }}" data-persist-collapse>
                 <div class="card-body">
-                    <form method="post" action="manage_questionnaire_availability.php{% if selectedId is not null %}?q={{ selectedId|attr_url }}{% endif %}" onsubmit="return top.restoreSession()">
+                    {# autocomplete off: a browser that restores ticks the administrator left (Back, reload) would pair them with the fresh loaded states below, and save boxes nobody changed. #}
+                    <form method="post" autocomplete="off" action="manage_questionnaire_availability.php{% if selectedId is not null %}?q={{ selectedId|attr_url }}{% endif %}" onsubmit="return top.restoreSession()">
                         <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
                         <input type="hidden" name="action" value="save_grid" />
                         <div class="d-flex flex-wrap align-items-center mb-2">
@@ -222,7 +223,7 @@
                                         </td>
                                         {% for cell in row.cells %}
                                             <td class="text-center">
-                                                <input type="hidden" name="rendered[]" value="{{ cell.key|attr }}" />
+                                                <input type="hidden" name="rendered[{{ cell.key|attr }}]" value="{{ cell.checked ? 1 : 0 }}" />
                                                 <input type="checkbox" class="js-grid-box" name="{{ cell.fieldName|attr }}" value="1"
                                                        title="{{ 'Offered everywhere on this surface'|xla }}"
                                                        aria-label="{{ cell.ariaLabel|attr }}"
@@ -239,7 +240,7 @@
                                             </td>
                                         {% endfor %}
                                         <td class="text-center">
-                                            <input type="hidden" name="observations_rendered[]" value="{{ row.id|attr }}" />
+                                            <input type="hidden" name="observations_rendered[{{ row.id|attr }}]" value="{{ row.recordObservations ? 1 : 0 }}" />
                                             <input type="checkbox" class="js-grid-box" name="observations[{{ row.id|attr }}]" value="1"
                                                    title="{{ 'Accepted answers record observations'|xla }}"
                                                    aria-label="{{ row.name|attr }}: {{ 'Observations'|xla }}"
