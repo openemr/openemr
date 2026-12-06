@@ -597,9 +597,7 @@ function getPatientNameSplit($term)
         }
     } elseif (str_contains($term, ' ')) {
         $names = explode(' ', $term);
-        if (count($names) == 1) {
-            $n['last'] = $names[0];
-        } elseif (count($names) == 3) {
+        if (count($names) == 3) {
             $n['first'] = $names[0];
             $n['middle'] = $names[1];
             $n['last'] = $names[2];
