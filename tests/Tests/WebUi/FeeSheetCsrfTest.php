@@ -45,7 +45,10 @@ final class FeeSheetCsrfTest extends TestCase
     protected function setUp(): void
     {
         if (self::env('OPENEMR_ALLOW_OAUTH_HTTPS_SKIP') === '1') {
+            // @codeCoverageIgnoreStart
+            // Defensive — no webui job sets this variable.
             $this->markTestSkipped('Skipping per OPENEMR_ALLOW_OAUTH_HTTPS_SKIP=1');
+            // @codeCoverageIgnoreEnd
         }
         $this->baseUrl = self::env('OPENEMR_BASE_URL_API') ?: 'https://localhost';
         $http = new Client([
