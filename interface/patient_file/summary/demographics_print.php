@@ -33,7 +33,6 @@ if (
 }
 
 require_once($srcdir . "/options.inc.php");
-require_once($srcdir . "/patient.inc.php");
 
 use Mpdf\Mpdf;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
@@ -73,9 +72,6 @@ if ($patientid) {
     $thisauth = AclMain::aclCheckCore('patients', 'demo');
     if (!$thisauth) {
         AccessDeniedHelper::deny('Demographics access not authorized');
-    }
-    if ($prow['squad'] && ! AclMain::aclCheckCore('squads', $prow['squad'])) {
-        AccessDeniedHelper::deny('Unauthorized access to patient squad');
     }
   // $irow = getInsuranceProviders(); // needed?
 }

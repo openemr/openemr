@@ -31,7 +31,7 @@ class Encounter_Log implements LogIF
      * the constructor because they aren't necessarily available
      * through the SignableIF interface when render() function is called.
      *
-     * @param unknown $encounterId
+     * @param int|string $encounterId
      */
     public function __construct($encounterId)
     {
@@ -54,7 +54,7 @@ class Encounter_Log implements LogIF
         return $this->_viewer->getHtml($this);
     }
 
-    public function getViewScript()
+    public function getViewScript(): string
     {
         return OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/views/default/esign_signature_log.php';
     }

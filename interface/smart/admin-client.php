@@ -7,7 +7,9 @@
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2020 Stephen Nielson <stephen@nielson.org>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -22,22 +24,21 @@ use OpenEMR\Common\Acl\AccessDeniedException;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
 use OpenEMR\Common\Csrf\CsrfInvalidException;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Http\HttpRestRequest;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\HttpSessionFactory;
 use OpenEMR\FHIR\SMART\ClientAdminController;
-use Symfony\Component\HttpFoundation\Request;
 
 try {
     // TODO: @adunsulag at some point we'd like to have a CoreApplication like the ApiApplication that will dispatch controllers, refactor this once we have that
-    $request = HttpRestRequest::createFromGlobals();
+    $request = CurrentRequest::get();
     $sessionFactory = new HttpSessionFactory($request, $oeGlobals->getString('web_root'), HttpSessionFactory::SESSION_TYPE_CORE);
     $session = $sessionFactory->createSession();
-    $request = Request::createFromGlobals();
     $router = new ClientAdminController(
         $oeGlobals,
         $session,
         new ClientRepository(),
-        'admin-client.php'
+        'admin-client.php',
+        ServiceContainer::getClock(),
     );
     $response = $router->dispatch($request);
     $response->send();

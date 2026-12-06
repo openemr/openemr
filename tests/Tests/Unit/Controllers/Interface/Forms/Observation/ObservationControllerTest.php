@@ -46,6 +46,9 @@ class ObservationControllerTest extends TestCase
     private MockObject $mockTwig;
     private MockObject $mockPatientService;
 
+    /** The encounter of the patient's form the mocked service finds; null when it finds none */
+    private ?int $formEncounter = 456;
+
     private ?string $globalWebrootBackup;
     private ?int $globalDateFormat;
     private ?Kernel $globalKernelBackup = null;
@@ -91,6 +94,8 @@ class ObservationControllerTest extends TestCase
         $this->mockFormService = $this->createMock(FormService::class);
         $this->mockTwig = $this->createMock(Environment::class);
         $this->mockPatientService = $this->createMock(PatientService::class);
+        $this->mockObservationService->method('observationFormEncounter')
+            ->willReturnCallback(fn(int $formId, int $pid): ?int => $pid === 123 ? $this->formEncounter : null);
 
         // Initialize controller with mocked dependencies
         $this->controller = new ObservationController(
@@ -196,7 +201,8 @@ class ObservationControllerTest extends TestCase
     {
         $request = new Request([
             'id' => 1,
-            'form_id' => 123
+            'form_id' => 123,
+            'csrf_token' => CsrfUtils::collectCsrfToken($this->session),
         ]);
 
         $this->mockFormService
@@ -236,7 +242,8 @@ class ObservationControllerTest extends TestCase
     {
         $request = new Request([
             'id' => 0,
-            'form_id' => 123
+            'form_id' => 123,
+            'csrf_token' => CsrfUtils::collectCsrfToken($this->session),
         ]);
 
         $this->mockFormService
@@ -259,7 +266,8 @@ class ObservationControllerTest extends TestCase
     {
         $request = new Request([
             'id' => 1,
-            'form_id' => 123
+            'form_id' => 123,
+            'csrf_token' => CsrfUtils::collectCsrfToken($this->session),
         ]);
 
         $this->mockFormService
@@ -286,6 +294,61 @@ class ObservationControllerTest extends TestCase
 
         $this->assertEquals(Response::HTTP_SEE_OTHER, $response->getStatusCode());
         $this->assertStringContainsString('delete_failed', $response->headers->get('Location'));
+    }
+
+    /**
+     * A recorded observation is read-only, and retrying can't change that, so the list says why
+     * rather than asking to try again.
+     */
+    public function testDeleteActionRefusesARecordedObservation(): void
+    {
+        $request = new Request(['id' => 1, 'form_id' => 123, 'csrf_token' => CsrfUtils::collectCsrfToken($this->session)]);
+        $this->mockFormService->method('hasFormPermission')->with('observation')->willReturn(true);
+        $this->mockObservationService->method('getObservationById')->with(1, 123)
+            ->willReturn(['id' => 1, 'form_id' => 123, 'pid' => 123, 'encounter' => 456]);
+        $this->mockObservationService->method('isRecordedObservation')->with(1, 123)->willReturn(true);
+        $this->mockObservationService->expects($this->never())->method('deleteObservationById');
+
+        $response = $this->controller->deleteAction($request);
+
+        $this->assertEquals(Response::HTTP_SEE_OTHER, $response->getStatusCode());
+        $this->assertStringContainsString('delete_refused', (string) $response->headers->get('Location'));
+    }
+
+    /**
+     * A form opened from another encounter deletes its observation in the form's encounter.
+     */
+    public function testDeleteActionUsesTheFormsOwnEncounter(): void
+    {
+        $this->formEncounter = 789;
+        $request = new Request(['id' => 1, 'form_id' => 123, 'csrf_token' => CsrfUtils::collectCsrfToken($this->session)]);
+        $this->mockFormService->method('hasFormPermission')->with('observation')->willReturn(true);
+        $this->mockObservationService->method('getObservationById')->with(1, 123)
+            ->willReturn(['id' => 1, 'form_id' => 123, 'pid' => 123, 'encounter' => 789]);
+        $this->mockObservationService->expects($this->once())->method('deleteObservationById')->with(1, 123, 123, 789);
+
+        $response = $this->controller->deleteAction($request);
+
+        $this->assertStringContainsString('delete_success', (string) $response->headers->get('Location'));
+    }
+
+    /**
+     * A form lists in its own encounter, so a save into a form from another encounter shows on
+     * the page it returns to.
+     */
+    public function testListActionListsAFormInItsOwnEncounter(): void
+    {
+        $this->formEncounter = 789;
+        $this->mockFormService->method('hasFormPermission')->with('observation')->willReturn(true);
+        $this->mockObservationService->expects($this->once())
+            ->method('searchAndPopulateChildObservations')
+            ->with($this->callback(fn(array $search): bool => $search['encounter'] === 789 && $search['pid'] === 123))
+            ->willReturn(new ProcessingResult());
+        $this->mockTwig->method('render')->willReturn('');
+
+        $response = $this->controller->listAction(new Request(['id' => '77', 'status' => 'saved']));
+
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
     }
 
     /**
@@ -434,6 +497,305 @@ class ObservationControllerTest extends TestCase
 
         $this->assertEquals($observationId, $result['id']);
         $this->assertEquals($formId, $result['form_id']);
+    }
+
+    /**
+     * Only the enhanced observation form's clinical fields may be merged from
+     * request input. Server-controlled identity + provenance fields (id, pid,
+     * encounter, form_id, user, groupname, authorized) must retain the values
+     * set from the session/controller regardless of what the request carries.
+     */
+    public function testProcessEnhancedFormSaveDropsUnallowedPostFields(): void
+    {
+        $formId = 1;
+        $postData = [
+            'observation_id' => 0,
+            'code' => 'TEST001',
+            'ob_value' => '120',
+            'date' => '2024-01-01 10:00',
+            // These are all server-controlled and must NOT be overridden by POST:
+            'id' => 999,
+            'authorized' => 1,
+            'pid' => 999,
+            'encounter' => 999,
+            'form_id' => 999,
+            'user' => 'evil',
+            'groupname' => 'evil',
+        ];
+
+        $mockTemplate = [
+            'id' => 0,
+            'form_id' => 0,
+            'pid' => 0,
+            'encounter' => 0,
+            'sub_observations' => []
+        ];
+
+        $this->mockObservationService
+            ->expects($this->once())
+            ->method('getNewObservationTemplate')
+            ->willReturn($mockTemplate);
+
+        $this->mockObservationService
+            ->expects($this->once())
+            ->method('saveObservation')
+            ->with($this->callback(function (array $observation) use ($formId): bool {
+                // Server-controlled fields keep the values set by the controller
+                // (form_id from parameter; pid/encounter/user/groupname/authorized
+                // from session; id from either the template or the loaded record).
+                $this->assertSame($formId, $observation['form_id']);
+                $this->assertSame(123, $observation['pid']);
+                $this->assertSame(456, $observation['encounter']);
+                $this->assertSame('testuser', $observation['user']);
+                $this->assertSame('testprovider', $observation['groupname']);
+                $this->assertSame(1, $observation['authorized']);
+                $this->assertSame(0, $observation['id']);
+                // Clinical fields from POST are merged.
+                $this->assertSame('TEST001', $observation['code']);
+                $this->assertSame('120', $observation['ob_value']);
+                return true;
+            }))
+            ->willReturn($mockTemplate);
+
+        $this->controller->processEnhancedFormSave($formId, $postData);
+    }
+
+    /**
+     * A form id from the request that is not one of the patient's Observation forms is refused,
+     * so an observation can't join another form or take an id the allocator never issued.
+     */
+    public function testProcessEnhancedFormSaveRefusesAFormThatIsNotThePatients(): void
+    {
+        $this->formEncounter = null;
+        $this->mockObservationService->expects($this->never())->method('saveObservation');
+
+        $this->expectExceptionMessage("Observation form 77 is not one of this patient's forms.");
+        $this->controller->processEnhancedFormSave(77, ['observation_id' => 0, 'code' => 'TEST001']);
+    }
+
+    /**
+     * A form opened from another encounter (the patient's history, a report) saves in its own
+     * encounter, not the one open in the session.
+     */
+    public function testProcessEnhancedFormSaveKeepsAFormInItsOwnEncounter(): void
+    {
+        $this->formEncounter = 789;
+        $this->mockObservationService->method('getNewObservationTemplate')->willReturn(['id' => 0, 'form_id' => 0, 'sub_observations' => []]);
+        $this->mockObservationService->expects($this->once())
+            ->method('saveObservation')
+            ->with($this->callback(fn(array $observation): bool => $observation['form_id'] === 77 && $observation['encounter'] === 789))
+            ->willReturn(['id' => 1, 'form_id' => 77, 'sub_observations' => []]);
+
+        $this->controller->processEnhancedFormSave(77, ['observation_id' => 0, 'code' => 'TEST001', 'ob_type' => 'survey', 'date' => '2024-01-01 10:00']);
+    }
+
+    /**
+     * A negative form id starts a new form, as no form id does, so the allocator issues it.
+     */
+    public function testProcessEnhancedFormSaveTreatsANegativeFormIdAsANewForm(): void
+    {
+        $this->mockObservationService->method('getNewObservationTemplate')->willReturn(['id' => 0, 'form_id' => 0, 'sub_observations' => []]);
+        $this->mockObservationService->expects($this->once())
+            ->method('saveObservation')
+            ->with($this->callback(fn(array $observation): bool => $observation['form_id'] === 0))
+            ->willReturn(['id' => 1, 'form_id' => 9]);
+
+        $this->controller->processEnhancedFormSave(-1, ['observation_id' => 0, 'code' => 'TEST001', 'date' => '2024-01-01 10:00']);
+    }
+
+    /**
+     * A form recorded from questionnaire answers holds only those, and they are read-only here:
+     * recording again rewrites them from the answers. No observation is added to it, edited in
+     * it or moved into it, and a recorded observation is not moved out of it.
+     */
+    public function testProcessEnhancedFormSaveRefusesANewObservationOnARecordedForm(): void
+    {
+        $this->mockObservationService->method('holdsRecordedObservations')->with(5, 123)->willReturn(true);
+        $this->expectRecordedReadOnly();
+        $this->controller->processEnhancedFormSave(5, ['observation_id' => 0, 'code' => 'TEST001']);
+    }
+
+    public function testProcessEnhancedFormSaveRefusesANegativeObservationIdOnARecordedForm(): void
+    {
+        $this->mockObservationService->method('holdsRecordedObservations')->with(5, 123)->willReturn(true);
+        $this->expectRecordedReadOnly();
+        $this->controller->processEnhancedFormSave(5, ['observation_id' => -1, 'code' => 'TEST001']);
+    }
+
+    public function testProcessEnhancedFormSaveRefusesMovingAnObservationIntoARecordedForm(): void
+    {
+        $this->mockObservationService->method('holdsRecordedObservations')->with(5, 123)->willReturn(true);
+        $this->mockObservationService->method('isRecordedObservation')->with(40, 123)->willReturn(false);
+        $this->expectRecordedReadOnly();
+        $this->controller->processEnhancedFormSave(5, ['observation_id' => 40, 'code' => 'TEST001', 'date' => '2024-01-01 10:00']);
+    }
+
+    public function testProcessEnhancedFormSaveRefusesEditingARecordedObservation(): void
+    {
+        $this->mockObservationService->method('holdsRecordedObservations')->with(5, 123)->willReturn(true);
+        $this->mockObservationService->method('isRecordedObservation')->with(40, 123)->willReturn(true);
+        $this->mockObservationService->expects($this->never())->method('deleteObservationById');
+        $this->expectRecordedReadOnly();
+        $this->controller->processEnhancedFormSave(5, [
+            'observation_id' => 40,
+            'code' => 'TEST001',
+            'date' => '2024-01-01 10:00',
+            'ob_type' => 'survey',
+            'sub_ob_value' => ['7'],
+            'sub_observation_id' => [41],
+        ]);
+    }
+
+    public function testProcessEnhancedFormSaveRefusesMovingARecordedObservationToAnotherForm(): void
+    {
+        $this->mockObservationService->method('holdsRecordedObservations')->with(6, 123)->willReturn(false);
+        $this->mockObservationService->method('isRecordedObservation')->with(40, 123)->willReturn(true);
+        $this->expectRecordedReadOnly();
+        $this->controller->processEnhancedFormSave(6, ['observation_id' => 40, 'code' => 'TEST001', 'date' => '2024-01-01 10:00']);
+    }
+
+    private function expectRecordedReadOnly(): void
+    {
+        $this->mockObservationService->expects($this->never())->method('saveObservation');
+        $this->expectException(\DomainException::class);
+        $this->expectExceptionMessage("This observation was recorded from a questionnaire's answers and can't be changed here; change the questionnaire's answers instead.");
+    }
+
+    /**
+     * An ordinary observation can't pull in another observation's sub-observation by naming
+     * its id, such as one recorded from a questionnaire in another form.
+     */
+    public function testProcessEnhancedFormSaveRefusesAnotherObservationsSubObservationOnAnOrdinaryForm(): void
+    {
+        $this->mockObservationService->method('holdsRecordedObservations')->with(6, 123)->willReturn(false);
+        $this->mockObservationService->method('isRecordedObservation')->with(50, 123)->willReturn(false);
+        $this->mockObservationService->method('getObservationById')->with(50, 123)
+            ->willReturn(['id' => 50, 'form_id' => '6', 'pid' => 123, 'encounter' => 456, 'sub_observations' => []]);
+        $this->mockObservationService->method('getSubObservations')->with(50)->willReturn([['id' => '51', 'form_id' => '6']]);
+        $this->mockObservationService->expects($this->never())->method('saveObservation');
+
+        $this->expectExceptionMessage('A submitted sub-observation is not part of this observation.');
+        $this->controller->processEnhancedFormSave(6, [
+            'observation_id' => 50,
+            'code' => 'TEST001',
+            'date' => '2024-01-01 10:00',
+            'ob_type' => 'survey',
+            'sub_ob_value' => ['7'],
+            'sub_observation_id' => [41],
+        ]);
+    }
+
+    /**
+     * A malformed id is refused, not cast to 0 and taken as new: the database would match
+     * '41junk' to row 41.
+     */
+    public function testProcessEnhancedFormSaveRefusesAMalformedSubObservationId(): void
+    {
+        $this->mockObservationService->method('holdsRecordedObservations')->with(6, 123)->willReturn(false);
+        $this->mockObservationService->method('isRecordedObservation')->with(50, 123)->willReturn(false);
+        $this->mockObservationService->method('getObservationById')->with(50, 123)
+            ->willReturn(['id' => 50, 'form_id' => '6', 'pid' => 123, 'encounter' => 456, 'sub_observations' => []]);
+        $this->mockObservationService->method('getSubObservations')->with(50)->willReturn([['id' => '51', 'form_id' => '6']]);
+        $this->mockObservationService->expects($this->never())->method('saveObservation');
+
+        $this->expectExceptionMessage('A submitted sub-observation is not part of this observation.');
+        $this->controller->processEnhancedFormSave(6, [
+            'observation_id' => 50,
+            'code' => 'TEST001',
+            'date' => '2024-01-01 10:00',
+            'ob_type' => 'survey',
+            'sub_ob_value' => ['7'],
+            'sub_observation_id' => ['41junk'],
+        ]);
+    }
+
+    /**
+     * A negative id is refused when it arrives as an integer.
+     */
+    public function testProcessEnhancedFormSaveRefusesANegativeIntegerSubObservationId(): void
+    {
+        $this->expectNegativeSubObservationIdRefused(-1);
+    }
+
+    /**
+     * A negative id is refused when it arrives as text.
+     */
+    public function testProcessEnhancedFormSaveRefusesANegativeTextSubObservationId(): void
+    {
+        $this->expectNegativeSubObservationIdRefused('-1');
+    }
+
+    private function expectNegativeSubObservationIdRefused(int|string $negative): void
+    {
+        $this->mockObservationService->method('holdsRecordedObservations')->with(6, 123)->willReturn(false);
+        $this->mockObservationService->method('isRecordedObservation')->with(50, 123)->willReturn(false);
+        $this->mockObservationService->method('getObservationById')->with(50, 123)
+            ->willReturn(['id' => 50, 'form_id' => '6', 'pid' => 123, 'encounter' => 456, 'sub_observations' => []]);
+        $this->mockObservationService->method('getSubObservations')->with(50)->willReturn([['id' => '51', 'form_id' => '6']]);
+        $this->mockObservationService->expects($this->never())->method('saveObservation');
+
+        $this->expectExceptionMessage('A submitted sub-observation is not part of this observation.');
+        $this->controller->processEnhancedFormSave(6, [
+            'observation_id' => 50,
+            'code' => 'TEST001',
+            'date' => '2024-01-01 10:00',
+            'ob_type' => 'survey',
+            'sub_ob_value' => ['7'],
+            'sub_observation_id' => [$negative],
+        ]);
+    }
+
+    /**
+     * An observation's own sub-observation, and a new one with an empty id, reach the save as
+     * whole numbers.
+     */
+    public function testProcessEnhancedFormSaveNormalizesSubObservationIds(): void
+    {
+        $this->mockObservationService->method('holdsRecordedObservations')->with(6, 123)->willReturn(false);
+        $this->mockObservationService->method('isRecordedObservation')->with(50, 123)->willReturn(false);
+        $existing = ['id' => 50, 'form_id' => '6', 'pid' => 123, 'encounter' => 456, 'sub_observations' => []];
+        $this->mockObservationService->method('getObservationById')->with(50, 123)->willReturn($existing);
+        $this->mockObservationService->method('getSubObservations')->with(50)->willReturn([['id' => '51', 'form_id' => '6']]);
+        $this->mockObservationService->expects($this->once())
+            ->method('saveObservation')
+            ->with($this->callback(function (array $observation): bool {
+                $subObservations = $observation['sub_observations'] ?? null;
+                if (!is_array($subObservations)) {
+                    return false;
+                }
+                $ids = array_map(fn(mixed $sub): mixed => is_array($sub) ? ($sub['id'] ?? null) : null, $subObservations);
+                return $ids === [51, 0];
+            }))
+            ->willReturn($existing);
+
+        $this->controller->processEnhancedFormSave(6, [
+            'observation_id' => 50,
+            'code' => 'TEST001',
+            'date' => '2024-01-01 10:00',
+            'ob_type' => 'survey',
+            'sub_ob_value' => ['7', '8'],
+            'sub_observation_id' => ['51', ''],
+        ]);
+    }
+
+    /**
+     * A new observation's sub-observations are new too: none can name an existing row.
+     */
+    public function testProcessEnhancedFormSaveRefusesAnExistingSubObservationOnANewObservation(): void
+    {
+        $this->mockObservationService->method('getNewObservationTemplate')->willReturn(['id' => 0, 'form_id' => 0, 'sub_observations' => []]);
+        $this->mockObservationService->expects($this->never())->method('getSubObservations');
+        $this->mockObservationService->expects($this->never())->method('saveObservation');
+
+        $this->expectExceptionMessage('A submitted sub-observation is not part of this observation.');
+        $this->controller->processEnhancedFormSave(0, [
+            'observation_id' => 0,
+            'code' => 'TEST001',
+            'date' => '2024-01-01 10:00',
+            'ob_type' => 'survey',
+            'sub_ob_value' => ['7'],
+            'sub_observation_id' => [41],
+        ]);
     }
 
     /**

@@ -13,31 +13,13 @@
 
 
 /**
- * increment loop values ($lpval is a reference)
- *
- * @param $lptest   the prospective loop value
- * @param &$lpval    the present loop value -- reassigned here
- * @return int value from strcmp()
- */
-function edih_change_loop($lptest, &$lpval)
-{
-    // strcmp($str1,$str2) Returns < 0 if str1 is less than str2; > 0 if str1 is greater than str2, and 0 if they are equal.
-    if (strcmp((string) $lptest, (string) $lpval) > 0) {
-        //echo "$lptest greater than $lpval" .PHP_EOL;
-        $lpval = $lptest;
-    }
-
-    return strcmp((string) $lptest, (string) $lpval);
-}
-
-/**
  * format segments for display of x12 edi files
  *
  * @param array  $segments
  * @param string  $delimiter
  * return string
  */
-function edih_segments_text($segments, $delimiter)
+function edih_segments_text($segments, $delimiter): string
 {
     //
     $str_html = '';
@@ -72,11 +54,10 @@ function edih_segments_text($segments, $delimiter)
  * @param string  $delimiter
  * return string
  */
-function edih_837_text($segments, $delimiter, $err_seg = '')
+function edih_837_text($segments, $delimiter, $err_seg = ''): string
 {
     //
     $str_html = '';
-    $err_ar = [];
     //
     if (!is_array($segments) || !count($segments) || strlen($delimiter) != 1) {
         // debug
@@ -341,7 +322,7 @@ function edih_837_text($segments, $delimiter, $err_seg = '')
  * @param string  $delimiter
  * return string
  */
-function edih_271_text($segments, $delimiter, $err_seg = '')
+function edih_271_text($segments, $delimiter, $err_seg = ''): string
 {
     //
     $str_html = '';
@@ -373,14 +354,6 @@ function edih_271_text($segments, $delimiter, $err_seg = '')
     } else {
         $erstn = '';
         $erseg = [];
-    }
-
-    //
-    if ($err_seg) {
-        $er = edih_errseg_parse($err_seg);
-        if (is_array($er) && count($er)) {
-            $err_ar = $er;
-        }
     }
 
     //
@@ -534,7 +507,7 @@ function edih_271_text($segments, $delimiter, $err_seg = '')
 }
 
 
-function edih_835_text($segments, $delimiter, $err_seg = '')
+function edih_835_text($segments, $delimiter, $err_seg = ''): string
 {
     //
     $str_html = '';
@@ -648,7 +621,7 @@ function edih_835_text($segments, $delimiter, $err_seg = '')
  * @param string  $delimiter
  * return string
  */
-function edih_277_text($segments, $delimiter, $stpos = '')
+function edih_277_text($segments, $delimiter, $stpos = ''): string
 {
     //
     $str_html = '';
@@ -735,7 +708,7 @@ function edih_277_text($segments, $delimiter, $stpos = '')
             switch ((string)$loopid) {
                 case '2000A':
                     $loopid = '2100A';
-                    break;     // edih_change_loop($lptest, &$lpval)
+                    break;
                 case '2000B':
                     $loopid = '2100B';
                     break;
@@ -832,7 +805,7 @@ function edih_277_text($segments, $delimiter, $stpos = '')
  * @param string  $delimiter
  * return string
  */
-function edih_278_text($segments, $delimiter, $err_seg = '')
+function edih_278_text($segments, $delimiter, $err_seg = ''): string
 {
     //
     $str_html = '';
@@ -850,7 +823,6 @@ function edih_278_text($segments, $delimiter, $err_seg = '')
     $loopid = "0";
     $lx_ct = 0;
     $hasst = false;
-    $err_ar = [];
     $idx = 0;
     $stsegct = 0;
     $stn = '';
@@ -986,7 +958,7 @@ function edih_278_text($segments, $delimiter, $err_seg = '')
  * @param string  $delimiter
  * return string
  */
-function edih_997_text($segments, $delimiter)
+function edih_997_text($segments, $delimiter): string
 {
     //
     $str_html = '';
@@ -1087,7 +1059,7 @@ function edih_997_text($segments, $delimiter)
  * @param string $err_info the prepared error info from a 997/999 response
  * @return string  html for display of file segments
  */
-function edih_display_text($filepath, $filetype = '', $claimid = '', $trace = false, $err_info = '')
+function edih_display_text($filepath, $filetype = '', $claimid = '', $trace = false, $err_info = ''): string
 {
     //
     $str_html = '';

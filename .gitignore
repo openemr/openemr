@@ -23,9 +23,6 @@ node_modules
 !/public/assets/modified
 /.docs/.out/*
 
-# ccda service build
-ccdaservice/node_modules
-
 # dev editor configs
 /.idea/*
 /.vscode/*
@@ -38,6 +35,8 @@ ccdaservice/node_modules
 
 # testing
 .phpunit.result.cache
+e2e-timeline.jsonl
+selenium-videos/
 
 # dev tool local overrides
 phpcs.xml
@@ -49,8 +48,14 @@ tmp-phpstan/*
 
 # easy dev worktree support
 .worktrees.json
+.worktrees.json.lock
 docker/development-easy/docker-compose.override.yml
 docker/development-easy-light/docker-compose.override.yml
 docker/development-easy-redis/docker-compose.override.yml
 compose.override.yml
 tmp/
+.webpack-cache/
+
+# ci/api-explorer/run.sh clones openemr/oe-module-api-explorer here on every
+# run; it's a transient CI/dev-time artifact, never a committed module.
+/devtools/oe-module-api-explorer/

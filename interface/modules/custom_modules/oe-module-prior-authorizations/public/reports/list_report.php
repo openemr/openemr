@@ -12,8 +12,14 @@ require_once dirname(__FILE__, 6) . "/globals.php";
 
 use Juggernaut\OpenEMR\Modules\PriorAuthModule\Controller\AuthorizationService;
 use OpenEMR\BC\Utilities;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+
+if (!AclMain::aclCheckCore('patients', 'docs')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/docs: Prior Auths Report", xl("Prior Auths Report"));
+}
 
 $data = new AuthorizationService();
 $patients = $data->listPatientAuths();
@@ -32,7 +38,8 @@ $patients = $data->listPatientAuths();
         // opens the demographic and encounter screens in a new window
         function openNewTopWindow(newpid) {
             top.restoreSession();
-            top.RTop.location = "<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/patient_file/summary/demographics.php?set_pid=" + encodeURIComponent(newpid);
+            const params = new URLSearchParams({set_pid: newpid, csrf_token_form: top.csrf_token_js});
+            top.RTop.location = <?php echo js_escape(OEGlobalsBag::getInstance()->getWebRoot() . '/interface/patient_file/summary/demographics.php?'); ?> + params;
         }
     </script>
 </head>

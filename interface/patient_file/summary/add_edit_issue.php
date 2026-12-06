@@ -16,30 +16,29 @@
 
 require_once '../../globals.php';
 $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
-require_once $srcdir . '/lists.inc.php';
-require_once $srcdir . '/patient.inc.php';
 require_once $srcdir . '/options.inc.php';
 require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->getProjectDir() . '/custom/code_types.inc.php';
-require_once $srcdir . '/csv_like_join.php';
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\MedicalDevice\MedicalDevice;
+use OpenEMR\Services\CodeTypesService;
 use OpenEMR\Services\PatientIssuesService;
 use OpenEMR\Services\Utils\DateFormatterUtils;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
+$codeTypesService = new CodeTypesService();
 $pid = $session->get('pid', 0);
 $webroot = OEGlobalsBag::getInstance()->getWebRoot();
 $v_js_includes = OEGlobalsBag::getInstance()->getString('v_js_includes');
-/** @var array<string, array<int, mixed>> $ISSUE_TYPES */
-$ISSUE_TYPES = OEGlobalsBag::getInstance()->get('ISSUE_TYPES', []);
-/** @var array<string, array<int, mixed>> $ISSUE_CLASSIFICATIONS */
-$ISSUE_CLASSIFICATIONS = OEGlobalsBag::getInstance()->get('ISSUE_CLASSIFICATIONS', []);
+$ISSUE_TYPES = IssueTypeRegistry::issueTypes();
+$ISSUE_CLASSIFICATIONS = IssueTypeRegistry::issueClassifications();
 
 // TBD - Resolve functional issues if opener is included in Header
 ?>
@@ -63,7 +62,6 @@ if (!empty($_POST['form_save'])) {
     // A nonempty thisenc means we are to link the issue to the encounter.
     $thisenc = 0 + (empty($_REQUEST['thisenc']) ? 0 : $_REQUEST['thisenc']);
 }
-// NOTE: $ISSUE_TYPES is defined in lists.inc.php
 if (isset($ISSUE_TYPES['ippf_gcac'])) {
     if ($ISSUE_TYPES['ippf_gcac']) {
         // Similarly for IPPF issues.
@@ -78,11 +76,6 @@ $thistype = empty($_REQUEST['thistype']) ? '' : $_REQUEST['thistype'];
 
 if ($thistype && !$issue && !AclMain::aclCheckIssue($thistype, '', ['write', 'addonly'])) {
     AccessDeniedHelper::deny('Not authorized to add issue of this type');
-}
-
-$tmp = getPatientData($thispid, "squad");
-if ($tmp['squad'] && !AclMain::aclCheckCore('squads', $tmp['squad'])) {
-    AccessDeniedHelper::deny('Not authorized for squad: ' . $tmp['squad']);
 }
 
 function ActiveIssueCodeRecycleFn($thispid2, $ISSUE_TYPES2): void
@@ -433,6 +426,8 @@ function getCodeText($code)
             theopts[i] = aopts[index][i];
         }
         document.getElementById('row_titles').style.display = i ? '' : 'none';
+        issueMedicationSearch.showFor(index);
+
         //
         ///////////////////////
         var listBoxOpts2 = f.form_active_codes.options;
@@ -508,6 +503,10 @@ function getCodeText($code)
         }
     }
 
+    // Medication issues search the configured drug and clinical terminology code systems:
+    // library/js/issue_medication_search.js wires the widget that medication_search.html.twig renders.
+    let issueMedicationSearchPage = null;
+
     function closeme() {
         dlgclose();
     }
@@ -540,13 +539,7 @@ function getCodeText($code)
     // This is for callback by the select codes popup.
     // Appends to or erases the current list of diagnoses.
     function OnCodeSelected(codetype, code, selector, codedesc) {
-        var codeKey = codetype + ':' + code
-        addSelectedCode(codeKey, codeKey + ' (' + codedesc + ')')
-
-        var f = document.forms[0]
-        if (f.form_title.value == '') {
-            f.form_title.value = codedesc;
-        }
+        issueMedicationSearchPage.onCodeSelected(codetype, code, codedesc);
     }
 
     function addSelectedCode(codeKey, codeText) {
@@ -607,7 +600,8 @@ function getCodeText($code)
                         $pos = strpos($url, $item);
                         if ($pos === false) {
                             $item = urlencode($item);
-                            $url .= ",$item&default=$item";
+                            // Keep every medication code type inside the codetype query parameter.
+                            $url .= ",$item";
                         }
                     }
                 }
@@ -812,15 +806,33 @@ function getCodeText($code)
                         </div>
                         <div class="row">
                             <div class="form-group col" id='row_titles'>
-                                <label for="form_titles" class=""><?php echo xlt('Select from list or type your own in Title'); ?></label>
-                                <select name='form_titles' id='form_titles' class="form-control select2" multiple onchange='set_text()'><option></option></select>
+                                <div id="standard_issue_titles">
+                                    <label for="form_titles" class=""><?php echo xlt('Select from list or type your own in Title'); ?></label>
+                                    <select name='form_titles' id='form_titles' class="form-control select2" multiple onchange='set_text()'><option></option></select>
+                                </div>
+
+                                <?php
+                                echo ServiceContainer::getTwig()->render('patient/issues/medication_search.html.twig', [
+                                    'medicationIssueTypeIndex' => issueTypeIndex('medication'),
+                                    'medicationCodeTypes' => $codeTypesService->getMedicationSearchCodeTypes(),
+                                    'allMedicationCodeTypes' => $codeTypesService->getAllMedicationCodeTypes(),
+                                    'allSelectableCodeTypes' => $codeTypesService->getIssueSelectableCodeTypes(),
+                                    'csrfToken' => CsrfUtils::collectCsrfToken(session: $session),
+                                    'ajaxUrl' => '../encounter/find_code_dynamic_ajax.php',
+                                    'selectCodesUrl' => '../encounter/select_codes.php?codetype=',
+                                    'messages' => [
+                                        'noResults' => xl('No matching medications found'),
+                                        'selectCodes' => xl('Select Codes'),
+                                    ],
+                                ]);
+                                ?>
                             </div>
                             <div class="form-group col">
                                 <label for="title_diagnosis"><?php echo xlt('Title'); ?>:</label>
                                 <div class="input-group">
                                     <input type='text' class="form-control" name='form_title' id='form_title' value='<?php echo attr($irow['title'] ?? '') ?>' />
                                     <div class="input-group-append">
-                                        <button type="button" id="btnCodeSearch" class="btn btn-outline-secondary" onclick="onAddCode()" title="<?php echo xla("Select a Code"); ?>"><i class="fa fa-sm fa-magnifying-glass"></i></button>
+                                        <button type="button" id="btnCodeSearch" class="btn btn-outline-secondary" onclick="issueMedicationSearchPage.openCodeSelector()" title="<?php echo xla("Select a Code"); ?>"><i class="fa fa-sm fa-magnifying-glass"></i></button>
                                     </div>
                                 </div>
                                 <input type='hidden' name='form_title_id' value='<?php echo attr($irow['list_option_id'] ?? '') ?>'>
@@ -1055,6 +1067,13 @@ function getCodeText($code)
         // Include bs3 / bs4 classes here.  Keep html tags functional.
         $('table').addClass('table table-sm');
         $('.select2').select2({theme: 'bootstrap4'});
+        issueMedicationSearchPage = issueMedicationSearch.init({
+            form: document.forms[0],
+            addSelectedCode: addSelectedCode,
+            updateDiagnosisFromSelectedCodes: updateDiagnosisFromSelectedCodes,
+            onAddCode: onAddCode,
+            dlgopen: dlgopen
+        });
         $('#expanded_options').on('shown.bs.collapse hidden.bs.collapse', toggleBtnExpOpts);
 
         onCodeSelectionChange()

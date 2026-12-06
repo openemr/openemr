@@ -58,7 +58,11 @@ class ORDataObject
         $this->_isObjectModified = $isModified;
     }
 
-    public function persist()
+    /**
+     * While locally this is truly a boolean return type, several subclasses
+     * have overloaded persist() to return other types.
+     */
+    public function persist(): mixed
     {
         if (!$this->isObjectModified()) {
             return true;
@@ -216,7 +220,7 @@ class ORDataObject
         return array_flip($enum);
     }
 
-    public function _utility_array($obj_ar, $reverse = false, $blank = true, $name_func = "get_name", $value_func = "get_id")
+    public function _utility_array($obj_ar, $reverse = false, $blank = true, $name_func = "get_name", $value_func = "get_id"): array
     {
         $ar = [];
         if ($blank) {

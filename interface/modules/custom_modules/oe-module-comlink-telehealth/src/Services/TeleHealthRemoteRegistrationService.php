@@ -80,11 +80,13 @@ class TeleHealthRemoteRegistrationService
         $this->institutionId = $config->getInstitutionId();
         $this->institutionName = $config->getInstitutionName();
         $this->userRepository = new TeleHealthUserRepository();
-        $this->httpClient = new Client();
+        // Every call is a JSON POST carrying the API credentials in headers. A redirect would turn it
+        // into a GET without the body anyway, so none is followed.
+        $this->httpClient = new Client(['allow_redirects' => false]);
         $this->logger = $logger ?? ServiceContainer::getLogger();
     }
 
-    public function createPatientRegistration($patient)
+    public function createPatientRegistration($patient): bool
     {
         $registrationRequest = new UserVideoRegistrationRequest();
         $registrationRequest->setDbRecordId($patient['id']);
@@ -101,7 +103,7 @@ class TeleHealthRemoteRegistrationService
         return !empty($userId);
     }
 
-    public function createUserRegistration($user)
+    public function createUserRegistration($user): bool
     {
         $registrationRequest = new UserVideoRegistrationRequest();
         $registrationRequest->setDbRecordId($user['id']);
@@ -194,7 +196,7 @@ class TeleHealthRemoteRegistrationService
         }
     }
 
-    private function getEndpointUrl($endpoint)
+    private function getEndpointUrl($endpoint): string
     {
         return $this->apiURL . $endpoint;
     }
@@ -300,7 +302,7 @@ class TeleHealthRemoteRegistrationService
         return true;
     }
 
-    public function deactivateUser(string $username, string $password)
+    public function deactivateUser(string $username, string $password): bool
     {
         // first make sure we can do the api request
         $dbUserRecord = $this->userRepository->getUser($username);
@@ -323,7 +325,7 @@ class TeleHealthRemoteRegistrationService
         return true;
     }
 
-    public function verifyProvisioningServiceIsValid()
+    public function verifyProvisioningServiceIsValid(): array
     {
         $randomUuid = UuidV4::uuid4()->toString();
         $randomPassword = UuidV4::uuid4()->toString();
@@ -333,7 +335,7 @@ class TeleHealthRemoteRegistrationService
         return ['status' => $response['internalStatus'], 'message' => $response['internalError']];
     }
 
-    private function sendAPIRequest($endpointUrl, array $body)
+    private function sendAPIRequest($endpointUrl, array $body): array
     {
         // because this could be an already existing event we've tried saving before we decode the json, even though
         // on the first event notification we may be doubling the work
@@ -350,12 +352,19 @@ class TeleHealthRemoteRegistrationService
                     ,"SvcmgrTk2" => $this->apiPassword
                     ,"SvcmgrTk3" => $this->apiCMSID
                 ],
-                "body" => json_encode($body)
+                "body" => json_encode($body),
+                // Set per request too, so a client given through setHttpClient() also stops at a redirect.
+                "allow_redirects" => false,
             ];
             $response = $client->post($endpointUrl, $httpRequestOptions);
             $statusCode = $response->getStatusCode();
             $response->getBody()->rewind();
             $bodyResponse = $response->getBody()->getContents();
+            if ($statusCode >= 300 && $statusCode < 400) {
+                // Redirects aren't followed, so the endpoint was never reached.
+                $internalStatusCode = $statusCode;
+                $internalErrorResponse = 'The registration endpoint answered with a redirect, which is not followed';
+            }
         } catch (GuzzleException $exception) {
             $this->logger->error(
                 "TeleHealthRemoteRegistrationService: Failed to send registration request to {endUrl}: " . $exception->getMessage(),

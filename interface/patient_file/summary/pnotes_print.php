@@ -14,24 +14,18 @@ require_once("../../globals.php");
 $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
 $session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
 $pid = $session->get('pid', 0);
-require_once($srcdir . "/patient.inc.php");
 require_once($srcdir . "/options.inc.php");
-require_once($srcdir . "/pnotes.inc.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Core\Header;
 
-$prow = getPatientData($pid, "squad, title, fname, mname, lname");
+$prow = getPatientData($pid, "title, fname, mname, lname");
 
 // Check authorization.
 $thisauth = AclMain::aclCheckCore('patients', 'notes');
 if (!$thisauth) {
     AccessDeniedHelper::deny('Unauthorized access to patient notes print');
-}
-
-if ($prow['squad'] && ! AclMain::aclCheckCore('squads', $prow['squad'])) {
-    AccessDeniedHelper::deny('Not authorized for squad: ' . $prow['squad']);
 }
 
 $noteid = $_REQUEST['noteid'];

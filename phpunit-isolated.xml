@@ -43,7 +43,6 @@ This file configures the kind that does not require initialization.
     </include>
     <exclude>
       <directory>bin</directory>
-      <directory>ccdaservice</directory>
       <directory>ccr</directory>
       <directory>ci</directory>
       <directory>config</directory>
@@ -64,6 +63,11 @@ This file configures the kind that does not require initialization.
   <testsuites>
     <testsuite name="isolated">
       <directory>tests/Tests/Isolated</directory>
+    </testsuite>
+
+    <!-- Custom Rector rules: pure AST transformations, no database needed -->
+    <testsuite name="rector-rules">
+      <directory>tests/Rector</directory>
     </testsuite>
 
     <!-- Include existing unit tests that don't require database but haven't been moved yet -->

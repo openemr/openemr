@@ -93,7 +93,7 @@ class Person extends ORDataObject implements \JsonSerializable, \Stringable
      *
      * @return array
      */
-    protected function get_date_fields()
+    protected function get_date_fields(): array
     {
         return ['birth_date', 'death_date', 'inactive_date', 'created_date', 'updated_date'];
     }
@@ -127,10 +127,8 @@ class Person extends ORDataObject implements \JsonSerializable, \Stringable
 
     /**
      * Persist object to database
-     *
-     * @return bool|int
      */
-    public function persist()
+    public function persist(): mixed
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         // Generate UUID if creating new record
@@ -559,6 +557,7 @@ class Person extends ORDataObject implements \JsonSerializable, \Stringable
         $this->active = 0;
         $this->inactive_reason = $reason;
         $this->inactive_date = new DateTime();
+        // @phpstan-ignore return.type (persist here _is_ truly bool but needss)
         return $this->persist();
     }
 
@@ -572,6 +571,7 @@ class Person extends ORDataObject implements \JsonSerializable, \Stringable
         $this->active = 1;
         $this->inactive_reason = null;
         $this->inactive_date = null;
+        // @phpstan-ignore return.type (persist here _is_ truly bool but needss)
         return $this->persist();
     }
 
@@ -628,6 +628,7 @@ class Person extends ORDataObject implements \JsonSerializable, \Stringable
     }
 
     /**
+    * @return bool true if no problem
      * String representation
      *
      * @return string

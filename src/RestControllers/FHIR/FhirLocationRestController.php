@@ -108,7 +108,7 @@ class FhirLocationRestController
 
     /**
      * Queries for FHIR location resources using various search parameters.
-     * @return FHIR bundle with query results, if found
+     * @return \Symfony\Component\HttpFoundation\Response FHIR bundle with query results, if found
      */
     #[OA\Get(
         path: '/fhir/Location',
@@ -169,6 +169,10 @@ class FhirLocationRestController
     public function getAll($searchParams, $patientUuid)
     {
         $processingResult = $this->fhirLocationService->getAll($searchParams, $patientUuid);
+        $searchError = RestControllerHelper::getFhirSearchErrorResponse($processingResult);
+        if ($searchError !== null) {
+            return $searchError;
+        }
         $bundleEntries = [];
         foreach ($processingResult->getData() as $searchResult) {
             $bundleEntry = [

@@ -14,7 +14,10 @@
  *      will directly import the new patient data from the ccda. This will also turn off the audit log during
  *      the import.
  *   3, NOTE THAT THIS SCRIPT IS NOT WORKING AT THIS TIME IF THE DEVELOPMENT MODE IS TURNED OFF
- *   4. Note that a log.txt file is created with log/stats of the run.
+ *   4. Note that a log file with run stats is written to /tmp/ccda_import.log.
+ *      An absolute path is used so the script works under su-exec apache
+ *      (which has no writable cwd when invoked via run_php_as_apache from
+ *      docker/<image>/utilities/devtoolsLibrary.source's importRandomPatients).
  *
  * Description of what this script automates (for unlimited number of ccda documents):
  *  1. import ccda document (bypassed in development-mode)
@@ -92,8 +95,36 @@ function outputMessage($message): void
 {
     echo("\n");
     echo $message;
-    file_put_contents("log.txt", $message, FILE_APPEND);
+    // Absolute path so the write works regardless of cwd. The previous
+    // relative 'log.txt' produced "Permission denied" warnings on every
+    // call when this script ran via su-exec apache (apache has no
+    // writable cwd in the openemr container).
+    file_put_contents('/tmp/ccda_import.log', $message, FILE_APPEND);
 }
+
+/**
+ * Run a bin/console import command with every argument shell-escaped and
+ * capture its exit status and output (stdout and stderr) so a failed import
+ * is reported instead of being silently counted as imported.
+ *
+ * A closure rather than a global function (openemr.noGlobalNsFunctions).
+ *
+ * @param list<string> $arguments
+ * @return array{0: int, 1: string} exit code and combined command output
+ */
+$runConsoleCommand = function (string $consolePath, array $arguments): array {
+    // Use the running PHP binary rather than relying on 'php' being in PATH.
+    $command = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($consolePath);
+    foreach ($arguments as $argument) {
+        $command .= ' ' . escapeshellarg(is_string($argument) ? $argument : '');
+    }
+    // Merge stderr so console error messages are captured as well.
+    $command .= ' 2>&1';
+    $output = [];
+    $resultCode = 0;
+    exec($command, $output, $resultCode);
+    return [$resultCode, implode("\n", $output)];
+};
 
 // collect parameters (need to do before globals)
 $args = parseArgs($argv ?? []);
@@ -132,6 +163,14 @@ use OpenEMR\Services\Cda\CdaComponentParseHelpers;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
+// Narrowed string copies for building console arguments. phpstan forbids
+// casting mixed to string directly, and the legacy values above must stay
+// untouched so their baseline entries remain valid.
+$openemrPathArg = is_scalar($openemrPath) ? (string) $openemrPath : '';
+$authNameArg = is_scalar($authName) ? (string) $authName : '';
+$siteId = $session->get('site_id');
+$siteIdArg = is_scalar($siteId) ? (string) $siteId : '';
+
 // show parameters (need to do after globals)
 outputMessage("OpenEMR path: " . $openemrPath);
 outputMessage("CCDA Imports Location: " . $args['sourcePath']);
@@ -151,6 +190,7 @@ if ($seriousOptimize) {
 outputMessage("Starting patients import.\n");
 
 $counter = 0;
+$failed = 0;
 $millisecondsStart = round(microtime(true) * 1000);
 // iterate through all the files in the directory
 foreach (glob($dir) as $file) {
@@ -181,10 +221,16 @@ foreach (glob($dir) as $file) {
         echo "Error: " . $e->getMessage();
     }
     //  1. import ccda document (bypassed in development-mode)
+    $exitCode = 0;
+    $commandOutput = '';
     if ($seriousOptimize) {
         // development-mode is on (note step 1 and step 2 are bypassed)
         // 3. import as new patient
-        exec("php " . $openemrPath . "/bin/console openemr:ccda-newpatient-import --site=" . $session->get('site_id') . " --document=" . $file);
+        [$exitCode, $commandOutput] = $runConsoleCommand($openemrPathArg . "/bin/console", [
+            'openemr:ccda-newpatient-import',
+            '--site=' . $siteIdArg,
+            '--document=' . $file,
+        ]);
     } else {
         // development mode is off
         //  1. import ccda document
@@ -193,11 +239,34 @@ foreach (glob($dir) as $file) {
         // TODO: collect CCDA category id instead of hardcoding 13
         $document->createDocument('00', 13, basename($file), 'text/xml', $fileContents);
         $documentId = $document->get_id();
+        $documentIdArg = is_scalar($documentId) ? (string) $documentId : '';
         //  2. import to ccda table
-        exec("php " . $openemrPath . "/bin/console openemr:ccda-import --site=" . $session->get('site_id') . " --document_id=" . $documentId . " --auth_name=" . $authName);
-        $auditId = sqlQueryNoLog("SELECT max(`id`) as `maxid` FROM `audit_master`")['maxid'];
-        //  3. import as new patient
-        exec("php " . $openemrPath . "/bin/console openemr:ccda-newpatient --site=" . $session->get('site_id') . " --am_id=" . $auditId . " --document_id=" . $documentId . " --auth_name=" . $authName);
+        [$exitCode, $commandOutput] = $runConsoleCommand($openemrPathArg . "/bin/console", [
+            'openemr:ccda-import',
+            '--site=' . $siteIdArg,
+            '--document_id=' . $documentIdArg,
+            '--auth_name=' . $authNameArg,
+        ]);
+        //  3. import as new patient (only when step 2 succeeded, otherwise the
+        //  max(audit_master.id) lookup would pick up a stale audit id)
+        if ($exitCode === 0) {
+            $auditId = sqlQueryNoLog("SELECT max(`id`) as `maxid` FROM `audit_master`")['maxid'];
+            $auditIdArg = is_scalar($auditId) ? (string) $auditId : '';
+            [$exitCode, $commandOutput] = $runConsoleCommand($openemrPathArg . "/bin/console", [
+                'openemr:ccda-newpatient',
+                '--site=' . $siteIdArg,
+                '--am_id=' . $auditIdArg,
+                '--document_id=' . $documentIdArg,
+                '--auth_name=' . $authNameArg,
+            ]);
+        }
+    }
+    if ($exitCode !== 0) {
+        // The console command failed: report it, count it as failed, and do
+        // not move the file to the processed directory or report success.
+        $failed++;
+        outputMessage("CCDA import failed (exit code " . $exitCode . "): " . text($file) . "\n" . $commandOutput . "\n");
+        continue;
     }
     try {
         if ($enableMoves) {
@@ -221,7 +290,7 @@ foreach (glob($dir) as $file) {
 }
 $timeSec = round(((round(microtime(true) * 1000)) - $millisecondsStart) / 1000);
 if ($counter > 0) {
-    outputMessage("Completed patients import (" . $counter . " patients) (" . $timeSec . " total seconds) (" . (($timeSec) / $counter) . " average seconds per patient)");
+    outputMessage("Completed patients import (" . $counter . " patients imported, " . $failed . " failed) (" . $timeSec . " total seconds) (" . (($timeSec) / $counter) . " average seconds per patient)");
     //  4. run function to populate all the uuids via the universal service function that already exists
     outputMessage("Started uuid creation");
     UuidRegistry::populateAllMissingUuids(false);
@@ -229,10 +298,16 @@ if ($counter > 0) {
     outputMessage("Completed uuid creation (" . $timeSec . " total seconds; " . $timeSec / 3600 . " total hours)\n");
 }
 
-outputMessage("Finished patients import" . " $counter\n");
+outputMessage("Finished patients import: " . $counter . " imported, " . $failed . " failed\n");
 
 if ($seriousOptimize) {
     // reset the audit log to the original value
     sqlStatementNoLog("UPDATE `globals` SET `gl_value` = ? WHERE `gl_name` = 'enable_auditlog'", [$auditLogSetting]);
     sqlStatementNoLog("UPDATE `globals` SET `gl_value` = ? WHERE `gl_name` = 'gbl_force_log_breakglass'", [$auditLogBreakglassSetting]);
+}
+
+// Signal failure to calling scripts/wrappers when any file failed to import.
+// Runs after the audit log settings have been restored above.
+if ($failed > 0) {
+    exit(1);
 }

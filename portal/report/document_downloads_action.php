@@ -102,7 +102,7 @@ readfile($tmp . "/" . $pid . '.zip');
 recursive_remove_directory($tmp . "/" . $pid);
 unlink($tmp . "/" . $pid . '.zip');
 
-function recursive_remove_directory($directory, $empty = false)
+function recursive_remove_directory($directory, $empty = false): bool
 {
     if (str_ends_with((string) $directory, '/')) {
         $directory = substr((string) $directory, 0, -1);
@@ -134,7 +134,7 @@ function recursive_remove_directory($directory, $empty = false)
     return true;
 }
 
-function Zip($source, $destination)
+function Zip($source, $destination): bool
 {
     if (!extension_loaded('zip') || !file_exists($source)) {
         return false;

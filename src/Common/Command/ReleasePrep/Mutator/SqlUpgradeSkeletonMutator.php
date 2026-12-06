@@ -24,6 +24,7 @@ use PhpParser\Node\Expr;
 use PhpParser\Node\Scalar;
 use PhpParser\Node\Stmt;
 use PhpParser\ParserFactory;
+use Webmozart\Assert\Assert;
 
 final readonly class SqlUpgradeSkeletonMutator implements MutatorInterface
 {
@@ -35,7 +36,13 @@ final readonly class SqlUpgradeSkeletonMutator implements MutatorInterface
     public function apply(MutatorContext $context): MutatorResult
     {
         $sqlDir = $context->projectDir . '/sql';
-        $fromVersion = $this->readVersionPhp($context->projectDir);
+        // Patch-prep paths supply an explicit from-version via context
+        // because version.php has either been bumped past the anchor we
+        // want (rel side, $v_patch already at the new value) or doesn't
+        // describe the right line at all (master side, where the patch
+        // sits on a rel branch master never reads). Branch-cut keeps the
+        // historical read-from-version.php behavior.
+        $fromVersion = $context->fromVersion ?? $this->readVersionPhp($context->projectDir);
         $toVersion = $context->versionString();
         if ($fromVersion === $toVersion) {
             // Master is already at the target version; nothing to scaffold.
@@ -53,9 +60,7 @@ final readonly class SqlUpgradeSkeletonMutator implements MutatorInterface
         }
 
         $sourcePath = $this->latestUpgradeFile($sqlDir);
-        if ($sourcePath === null) {
-            throw new \RuntimeException('No existing sql/*-to-*_upgrade.sql to copy header from');
-        }
+        Assert::notNull($sourcePath, 'No existing sql/*-to-*_upgrade.sql to copy header from');
         $sourceContents = file_get_contents($sourcePath);
         if ($sourceContents === false) {
             throw new \RuntimeException('Cannot read ' . $sourcePath);
@@ -94,9 +99,7 @@ final readonly class SqlUpgradeSkeletonMutator implements MutatorInterface
             $found[$assign->var->name] = $assign->expr->value;
         }
         foreach ($found as $name => $value) {
-            if ($value === null) {
-                throw new \RuntimeException('version.php missing $' . $name);
-            }
+            Assert::notNull($value, 'version.php missing $' . $name);
         }
         return $found['v_major'] . '.' . $found['v_minor'] . '.' . $found['v_patch'];
     }
@@ -135,6 +138,16 @@ final readonly class SqlUpgradeSkeletonMutator implements MutatorInterface
      * blank lines. The first non-comment, non-blank line ends the
      * header; everything after it is real upgrade SQL from the source
      * release that we don't want to copy.
+     *
+     * The output ends with exactly one trailing newline. A double
+     * trailing newline breaks the `end-of-file-fixer` pre-commit hook
+     * on the generated file. That can happen when either
+     *   (a) the source file is 100% comment/blank lines and ends `\n`,
+     *       so split leaves a trailing empty element, or
+     *   (b) the header run itself ends with one or more blank lines
+     *       before the first SQL statement.
+     * Trim any trailing blanks from the kept run and append a single
+     * `\n` so the emitted file is always canonical.
      */
     private function extractCommentHeader(string $contents): string
     {
@@ -149,6 +162,9 @@ final readonly class SqlUpgradeSkeletonMutator implements MutatorInterface
                 continue;
             }
             break;
+        }
+        while ($kept !== [] && end($kept) === '') {
+            array_pop($kept);
         }
         return implode("\n", $kept) . "\n";
     }

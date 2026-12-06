@@ -24,7 +24,7 @@ jobs:
         php-version: ['8.5']
     steps:
     - name: Checkout code
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
 
     - name: Setup PHP and Composer
       uses: ./.github/actions/setup-php-composer
@@ -46,17 +46,14 @@ jobs:
         printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
 
     - name: Rector Cache
-      uses: actions/cache@v5
+      uses: actions/cache@v6
       with:
         path: /tmp/rector
-        key: ${{ runner.os }}-rector-${{ steps.rector-version.outputs.version }}-${{ hashFiles('rector.php') }}-${{ github.run_id }}
-        restore-keys: ${{ runner.os }}-rector-${{ steps.rector-version.outputs.version }}-${{ hashFiles('rector.php') }}-
+        key: ${{ runner.os }}-rector-${{ steps.rector-version.outputs.version }}-${{ hashFiles('rector.php', 'rector-bootstrap.php', '.phpstan/rector-scan.neon', 'tests/Rector/Rules/**') }}-${{ github.run_id }}
+        restore-keys: ${{ runner.os }}-rector-${{ steps.rector-version.outputs.version }}-${{ hashFiles('rector.php', 'rector-bootstrap.php', '.phpstan/rector-scan.neon', 'tests/Rector/Rules/**') }}-
 
     - name: Create Rector cache directory
       run: mkdir -p /tmp/rector
-
-    - name: Rector List Rules
-      run: vendor/bin/rector list-rules
 
     - name: Rector Dry Run
       run: vendor/bin/rector process --dry-run

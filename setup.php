@@ -71,7 +71,7 @@ if (!$allow_cloning_setup && !empty($_REQUEST['clone_database'])) {
     die("To turn on support for cloning setup, need to edit this script and change \$allow_cloning_setup to true. After you are done setting up the cloning, ensure you change \$allow_cloning_setup back to false or remove this script altogether");
 }
 
-function recursive_writable_directory_test($dir)
+function recursive_writable_directory_test($dir): int
 {
     // first, collect the directory and subdirectories
     $ri = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir));
@@ -269,7 +269,6 @@ if (is_dir($OE_SITE_DIR)) {
 }
 
 // Include the sqlconf file if it exists yet.
-$config = 0;
 if (file_exists($installer->conffile)) {
     require_once($installer->conffile);
 } elseif ($state > 3) {
@@ -279,9 +278,8 @@ if (file_exists($installer->conffile)) {
     die("Internal error, site directory is missing.");
 }
 
-// Should never have $config set when state less than 4
-//  (this means already installed)
-if (!empty($config) && (($state ?? 0) < 4)) {
+// Should never be installed when state less than 4
+if (ServiceContainer::getSiteInstallState()->isInstalled && (($state ?? 0) < 4)) {
     SessionUtil::setupScriptSessionStart();
     SessionUtil::setupScriptSessionCookieDestroy();
     error_log("OpenEMR has already been installed. If you wish to force re-installation, then edit " . errorLogEscape($installer->conffile) . " (change the 'config' variable to 0), and re-run the setup.php script.");
@@ -295,7 +293,7 @@ if (!empty($config) && (($state ?? 0) < 4)) {
 //   - only the next state csrf is handed out in the form
 if (empty($state)) {
     // ensure not already installed
-    if (!empty($config)) {
+    if (ServiceContainer::getSiteInstallState()->isInstalled) {
         SessionUtil::setupScriptSessionStart();
         SessionUtil::setupScriptSessionCookieDestroy();
         error_log("OpenEMR has already been installed. If you wish to force re-installation, then edit " . errorLogEscape($installer->conffile) . " (change the 'config' variable to 0), and re-run the setup.php script.");

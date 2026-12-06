@@ -18,12 +18,13 @@ use MyMailer;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Crypto\CryptoInterface;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Modules\FaxSMS\Contracts\EmailChannelInterface;
 use OpenEMR\Modules\FaxSMS\Exception\EmailSendFailedException;
 use OpenEMR\Modules\FaxSMS\Exception\InvalidEmailAddressException;
 use OpenEMR\Modules\FaxSMS\Exception\SmtpNotConfiguredException;
 use PHPMailer\PHPMailer\Exception;
 
-class EmailClient extends AppDispatch
+class EmailClient extends AppDispatch implements EmailChannelInterface
 {
     public static $timeZone;
     public $baseDir;
@@ -57,24 +58,6 @@ class EmailClient extends AppDispatch
         $this->uriDir = $this->serverUrl . $this->uriDir;
 
         return $credentials;
-    }
-
-    /**
-     * @return string
-     */
-    public function sendSMS(): string
-    {
-        // dummy function
-        return text("Not implemented");
-    }
-
-    /**
-     * @return mixed|string
-     */
-    public function sendFax(): string|bool
-    {
-        // dummy function
-        return text("Not implemented");
     }
 
     /**
@@ -160,6 +143,7 @@ class EmailClient extends AppDispatch
             throw new EmailSendFailedException($mail->ErrorInfo);
         }
     }
+
     /**
      * @return false|string
      */
@@ -181,14 +165,9 @@ class EmailClient extends AppDispatch
     /**
      * @return null
      */
-    protected function index()
+    protected function index(): null
     {
-        if (!$this->getSession('pid', '')) {
-            $pid = $this->getRequest('patient_id');
-            $this->setSession('pid', $pid);
-        } else {
-            $pid = $this->getSession('pid', '');
-        }
+        $this->openRequestedPatient();
 
         return null;
     }
@@ -196,7 +175,7 @@ class EmailClient extends AppDispatch
     /**
      * @return string|bool
      */
-    function fetchReminderCount(): string|bool
+    public function fetchReminderCount(): string|bool
     {
         return "0"; // Caller expects a string result, not HTML;
         // TODO: Implement fetchReminderCount() method.
@@ -209,5 +188,13 @@ class EmailClient extends AppDispatch
     public function fetchEmailList($uiDateRangeFlag = true): false|string|null
     {
         return "[]"; // Caller expects JSON result, not HTML;
+    }
+
+    /**
+     * @return string
+     */
+    public function getCallLogs(): string
+    {
+        return xlt('Not Implemented');
     }
 }

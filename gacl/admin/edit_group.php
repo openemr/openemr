@@ -14,8 +14,8 @@ if (!empty($_POST)) {
 }
 
 //ensure user has proper access
-if (!AclMain::aclCheckCore('admin', 'acl')) {
-    AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/acl: ACL Administration", xl("ACL Administration"));
+if (!AclMain::aclCheckCore('admin', 'acl', '', 'write')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/acl write: ACL Administration", xl("ACL Administration"));
 }
 
 require_once('gacl_admin.inc.php');
@@ -29,7 +29,7 @@ $group_type = empty($_GET['group_type']) ? $_POST['group_type'] : $_GET['group_t
 
 $return_page = empty($_GET['return_page']) ? $_POST['return_page'] : $_GET['return_page'];
 
-switch(strtolower(trim((string) $group_type))) {
+switch (strtolower(trim((string) $group_type))) {
     case 'axo':
         $group_type = 'axo';
         $group_table = $gacl_api->_db_table_prefix . 'axo_groups';
@@ -58,7 +58,7 @@ switch ($postAction) {
             }
 
             if (count($retry) > 0) {
-                foreach($retry as $group_id) {
+                foreach ($retry as $group_id) {
                     $gacl_api->del_group($group_id, TRUE, $group_type);
                 }
             }

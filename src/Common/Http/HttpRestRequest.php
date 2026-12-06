@@ -92,6 +92,9 @@ class HttpRestRequest extends Request implements Stringable
      */
     private ?string $clientId = null;
 
+    /** The address book entry the request's client is limited to (ClientEntity::getAddressBookUuid()), or null. */
+    private ?string $clientAddressBookUuid = null;
+
     /**
      * @var string
      */
@@ -196,6 +199,9 @@ class HttpRestRequest extends Request implements Stringable
         $this->query = new InputBag($queryParams);
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function getQueryParams(): array
     {
         return $this->query->all();
@@ -379,6 +385,21 @@ class HttpRestRequest extends Request implements Stringable
         return false;
     }
 
+    /**
+     * Like requestHasScopeEntity(), but only an access token scope with no constraints counts.
+     * For endpoints that cannot filter their output by constraint (bulk export), a scope such
+     * as system/Observation.rs?category=laboratory must not authorize every Observation.
+     */
+    public function requestHasUnconstrainedScopeEntity(ScopeEntity $scopeEntity): bool
+    {
+        foreach ($this->getAllContainedScopesForScopeEntity($scopeEntity) as $tokenScope) {
+            if ($tokenScope instanceof ScopeEntity && !$tokenScope->hasConstraints()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public function getAllContainedScopesForScopeEntity(ScopeEntity $scopeEntity): array
     {
         // returns all scopes that are contained within the access token scopes for the given scope entity
@@ -415,7 +436,7 @@ class HttpRestRequest extends Request implements Stringable
                 if (empty($context) || empty($resource)) {
                     continue; // nothing to do here
                     // skip over any launch parameters, fhiruser, etc.
-                } else if (!in_array($context, $validContext)) {
+                } elseif (!in_array($context, $validContext)) {
                     continue;
                 }
                 $currentContext = $this->resourceScopeContexts[$resource] ?? $scopeContext;
@@ -423,9 +444,9 @@ class HttpRestRequest extends Request implements Stringable
                 if ($context == "user" && $currentContext != 'system') {
                     $scopeContext = "user";
                     // system scope for the resource overwrites everything
-                } else if ($context == "system") {
+                } elseif ($context == "system") {
                     $scopeContext = "system";
-                } else if ($currentContext != "patient") {
+                } elseif ($currentContext != "patient") {
                     // if what we have currently is not a patient context we want to use that value and not overwrite
                     // it with a patient context
                     $scopeContext = $currentContext;
@@ -467,6 +488,19 @@ class HttpRestRequest extends Request implements Stringable
     /**
      * @return string|null
      */
+    public function getClientAddressBookUuid(): ?string
+    {
+        return $this->clientAddressBookUuid;
+    }
+
+    /**
+     * Records the address book entry the calling client is limited to, or null for no limit.
+     */
+    public function setClientAddressBookUuid(?string $uuid): void
+    {
+        $this->clientAddressBookUuid = $uuid;
+    }
+
     public function getClientId(): ?string
     {
         return $this->clientId;
@@ -862,6 +896,16 @@ class HttpRestRequest extends Request implements Stringable
      * to do additional access checks based on the scope required for the request.
      * @return ScopeEntity The required endpoint scope necessary for the current request to be authorized
      */
+    /**
+     * Whether the scope check recorded the scope this request needed. It is recorded for every
+     * request authorized by an access token; requests the scope check skips (the in-EHR local
+     * API, and routes marked skipAuthorization) have none.
+     */
+    public function hasRequestRequiredScope(): bool
+    {
+        return isset($this->requiredEndpointScope);
+    }
+
     public function getRequestRequiredScope(): ScopeEntity {
         return $this->requiredEndpointScope;
     }

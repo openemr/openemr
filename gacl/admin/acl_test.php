@@ -15,8 +15,8 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 
 //ensure user has proper access
-if (!AclMain::aclCheckCore('admin', 'acl')) {
-    AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/acl: ACL Administration", xl("ACL Administration"));
+if (!AclMain::aclCheckCore('admin', 'acl', '', 'write')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/acl write: ACL Administration", xl("ACL Administration"));
 }
 
 @set_time_limit(600);
@@ -30,7 +30,7 @@ require_once("gacl_admin.inc.php");
 /** @var \ADOConnection $db */
 /** @var \Smarty $smarty */
 
-$smarty->assign("return_page", $_SERVER['PHP_SELF'] );
+$smarty->assign("return_page", filter_input(INPUT_SERVER, 'PHP_SELF'));
 
 $smarty->assign('current','acl_test');
 $smarty->assign('page_title', 'ACL Test');

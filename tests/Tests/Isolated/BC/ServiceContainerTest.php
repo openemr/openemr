@@ -7,6 +7,8 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -14,11 +16,14 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\BC;
 
+use GuzzleHttp\ClientInterface as GuzzleClientInterface;
 use InvalidArgumentException;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Crypto\CryptoInterface;
+use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\TestCase;
 use Psr\Clock\ClockInterface;
+use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\{
     RequestFactoryInterface,
     ResponseFactoryInterface,
@@ -29,6 +34,10 @@ use Psr\Http\Message\{
 };
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
+use Psr\SimpleCache\CacheInterface;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\Cache\Psr16Cache;
+use Twig\Environment as TwigEnvironment;
 
 /**
  * Smoke tests intentionally verify runtime types match declared types.
@@ -96,6 +105,122 @@ class ServiceContainerTest extends TestCase
         $factory = ServiceContainer::getUriFactory();
         // @phpstan-ignore method.alreadyNarrowedType
         $this->assertInstanceOf(UriFactoryInterface::class, $factory);
+    }
+
+    public function testGetTwigHonorsOverride(): void
+    {
+        ServiceContainer::reset();
+        $stub = self::createStub(TwigEnvironment::class);
+
+        ServiceContainer::override(TwigEnvironment::class, $stub);
+
+        self::assertSame($stub, ServiceContainer::getTwig());
+        ServiceContainer::reset();
+    }
+
+    public function testGetCacheBuildsSiteCacheByDefault(): void
+    {
+        ServiceContainer::reset();
+        $globals = OEGlobalsBag::getInstance();
+        $hadSiteDir = $globals->has('OE_SITE_DIR');
+        $siteDir = $globals->get('OE_SITE_DIR');
+        $globals->set('OE_SITE_DIR', '/var/www/openemr/sites/default');
+
+        try {
+            self::assertInstanceOf(Psr16Cache::class, ServiceContainer::getCache());
+        } finally {
+            if ($hadSiteDir) {
+                $globals->set('OE_SITE_DIR', $siteDir);
+            } else {
+                $globals->remove('OE_SITE_DIR');
+            }
+            ServiceContainer::reset();
+        }
+    }
+
+    public function testGetCacheHonorsOverride(): void
+    {
+        ServiceContainer::reset();
+        $cache = new Psr16Cache(new ArrayAdapter());
+
+        ServiceContainer::override(CacheInterface::class, $cache);
+
+        self::assertSame($cache, ServiceContainer::getCache());
+        ServiceContainer::reset();
+    }
+
+    public function testGetGuzzle(): void
+    {
+        $client = ServiceContainer::getGuzzle();
+        // @phpstan-ignore method.alreadyNarrowedType
+        $this->assertInstanceOf(GuzzleClientInterface::class, $client);
+    }
+
+    public function testGetHttpClient(): void
+    {
+        $client = ServiceContainer::getHttpClient();
+        // @phpstan-ignore method.alreadyNarrowedType
+        $this->assertInstanceOf(ClientInterface::class, $client);
+    }
+
+    public function testGetHttpClientFallsThroughToGuzzleByDefault(): void
+    {
+        ServiceContainer::reset();
+
+        self::assertSame(
+            ServiceContainer::getGuzzle(),
+            ServiceContainer::getHttpClient(),
+            'Without an override, the PSR-18 client should be the shared Guzzle instance',
+        );
+        ServiceContainer::reset();
+    }
+
+    public function testGetHttpClientHonorsPsr18Override(): void
+    {
+        ServiceContainer::reset();
+        $mock = self::createStub(ClientInterface::class);
+
+        ServiceContainer::override(ClientInterface::class, $mock);
+
+        self::assertSame(
+            $mock,
+            ServiceContainer::getHttpClient(),
+            'getHttpClient() must resolve under the PSR-18 key so it can be overridden independently of getGuzzle()',
+        );
+        ServiceContainer::reset();
+    }
+
+    public function testPsr18OverrideDoesNotLeakIntoGuzzle(): void
+    {
+        ServiceContainer::reset();
+        $mock = self::createStub(ClientInterface::class);
+
+        ServiceContainer::override(ClientInterface::class, $mock);
+
+        self::assertNotSame(
+            $mock,
+            ServiceContainer::getGuzzle(),
+            'Overriding the PSR-18 client must not affect the Guzzle seam',
+        );
+        ServiceContainer::reset();
+    }
+
+    public function testGetGuzzleHonorsOverride(): void
+    {
+        ServiceContainer::reset();
+        $mock = self::createStubForIntersectionOfInterfaces([
+            GuzzleClientInterface::class,
+            ClientInterface::class,
+        ]);
+
+        ServiceContainer::override(GuzzleClientInterface::class, $mock);
+
+        self::assertSame(
+            $mock,
+            ServiceContainer::getGuzzle(),
+            'getGuzzle() should return the overridden Guzzle client',
+        );
+        ServiceContainer::reset();
     }
 
     public function testOverrideReturnsCustomInstance(): void

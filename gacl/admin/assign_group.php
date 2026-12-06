@@ -14,8 +14,8 @@ if (!empty($_POST)) {
 }
 
 //ensure user has proper access
-if (!AclMain::aclCheckCore('admin', 'acl')) {
-    AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/acl: ACL Administration", xl("ACL Administration"));
+if (!AclMain::aclCheckCore('admin', 'acl', '', 'write')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/acl write: ACL Administration", xl("ACL Administration"));
 }
 
 require_once('gacl_admin.inc.php');
@@ -27,7 +27,7 @@ require_once('gacl_admin.inc.php');
 //GET takes precedence.
 $group_type = $_GET['group_type'] != '' ? $_GET['group_type'] : $_POST['group_type'];
 
-switch(strtolower(trim((string) $group_type))) {
+switch (strtolower(trim((string) $group_type))) {
     case 'axo':
         $group_type = 'axo';
         $table = $gacl_api->_db_table_prefix . 'axo';

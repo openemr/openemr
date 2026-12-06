@@ -2,10 +2,7 @@
 
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Session\SessionWrapperFactory;
-use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FormService;
-
-OEGlobalsBag::getInstance()->set('form_exit_url', "javascript:parent.closeTab(window.name, false)");
 
 /**
  * @deprecated Use FormService::getFormByEncounter() instead
@@ -62,7 +59,7 @@ function authorizeForm($id, $authorized = "1"): void
     sqlQuery("UPDATE forms SET authorized = ? WHERE id = ? AND deleted = 0", [$authorized, $id]);
 }
 
-function getEncounters($pid, $dateStart = '', $dateEnd = '', $encounterRuleType = '')
+function getEncounters($pid, $dateStart = '', $dateEnd = '', $encounterRuleType = ''): array
 {
     $arraySqlBind = [];
 

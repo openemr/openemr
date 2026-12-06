@@ -65,7 +65,7 @@ class ExportState
         $this->keyFilterer = new ExportKeyDefinitionFilterer();
     }
 
-    public function getTempSysDir()
+    public function getTempSysDir(): string
     {
         if (!isset($this->tempDir)) {
             $this->tempDir = tempnam(sys_get_temp_dir(), 'ehi-export-');
@@ -127,17 +127,14 @@ class ExportState
         throw new \RuntimeException("Invalid item in queue");
     }
 
-    public function hasTableDefinitions()
+    public function hasTableDefinitions(): bool
     {
         return !$this->queue->isEmpty();
     }
 
     public function addTableDefinition(\OpenEMR\Modules\EhiExporter\TableDefinitions\ExportTableDefinition $tableDefinition)
     {
-        // should exist already, but double check
-        if (!isset($this->tableDefinitionsMap[$tableDefinition->table])) {
-            $this->tableDefinitionsMap[$tableDefinition->table] = $tableDefinition;
-        }
+        $this->tableDefinitionsMap[$tableDefinition->table] ??= $tableDefinition;
         if (!isset($this->inQueueList[$tableDefinition->table])) {
             $this->queue->enqueue($tableDefinition);
             $this->inQueueList[$tableDefinition->table] = $tableDefinition;
@@ -147,7 +144,7 @@ class ExportState
         }
     }
 
-    public function getKeyDataForTable(ExportTableDefinition $tableDefinition)
+    public function getKeyDataForTable(ExportTableDefinition $tableDefinition): array
     {
         $keyData = [
             'tables' => []
@@ -217,7 +214,7 @@ class ExportState
         }
     }
 
-    private function getDenormalizedKeys(\OpenEMR\Modules\EhiExporter\TableDefinitions\ExportTableDefinition $tableDefinition)
+    private function getDenormalizedKeys(\OpenEMR\Modules\EhiExporter\TableDefinitions\ExportTableDefinition $tableDefinition): array
     {
         // these columns are denormalized data and have the ids separated by a pipe (|)
         if ($tableDefinition->table === 'patient_data' || $tableDefinition->table == 'patient_history') {
@@ -243,11 +240,13 @@ class ExportState
 
     public function createTableDefinition(string $tableName)
     {
-        // need to make sure we sanitize this
-        $safeTableName = QueryUtils::escapeTableName($tableName);
-        // we are going to do our safe escaping here so we don't have to do it in the rest of the code.
-        $tableDef = $this->exportTableDefininitionFactory($safeTableName);
-        $primaryKeys = $this->xmlXPath("//table[@name='" . $safeTableName . "']/primaryKey");
+        // need to make sure we sanitize this. Since core PR #11297, escapeTableName()
+        // returns a backtick-quoted SQL fragment and throws if the input contains a
+        // backtick, so we call it purely to validate against the schema whitelist and
+        // keep using the bare name for lookups, map keys, and the XPath query below.
+        QueryUtils::escapeTableName($tableName);
+        $tableDef = $this->exportTableDefininitionFactory($tableName);
+        $primaryKeys = $this->xmlXPath("//table[@name='" . $tableName . "']/primaryKey");
         $pkBySequence = [];
         foreach ($primaryKeys as $primaryKey) {
             $columnName = (string)($primaryKey->attributes()['column']) ?? "";
@@ -259,10 +258,12 @@ class ExportState
             $tableDef->addPrimaryKey($columnName);
         }
         // this will be used to make sure we don't have any sql injection attacks
-        $safeColumnNames = QueryUtils::listTableFields($safeTableName);
+        // (listTableFields runs the name through escapeTableName internally, so it must
+        // receive the bare, un-backticked name)
+        $safeColumnNames = QueryUtils::listTableFields($tableName);
         $tableDef->setColumnNames($safeColumnNames);
         $this->dataFilterer->generateSelectQueryForTableFromMetadata($tableDef, $this->metaNode);
-        $this->tableDefinitionsMap[$safeTableName] = $tableDef;
+        $this->tableDefinitionsMap[$tableName] = $tableDef;
         return $tableDef;
     }
 

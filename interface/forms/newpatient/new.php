@@ -20,18 +20,17 @@ use OpenEMR\Core\OEGlobalsBag;
 $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
 $pid = PatientSessionUtil::getPid();
 
-require_once("$srcdir/lists.inc.php");
-require_once("$srcdir/patient.inc.php");
 
 // Check permission to create encounters.
-$tmp = getPatientData($pid, "squad");
-if (($tmp['squad'] && ! AclMain::aclCheckCore('squads', $tmp['squad'])) || !AclMain::aclCheckForm('newpatient', '', ['write', 'addonly'])) {
-    // TODO: why is this reversed?
-    echo "<body>\n<html>\n";
-    echo "<p>(" . xlt('New encounters not authorized') . ")</p>\n";
-    echo "</body>\n</html>\n";
-    exit();
+if (AclMain::aclCheckForm('newpatient', '', ['write', 'addonly'])) {
+    $viewmode = false;
+    require_once("common.php");
+    return;
 }
-
-$viewmode = false;
-require_once("common.php");
+http_response_code(403);
+$notAuthorizedText = xlt('New encounters not authorized');
+?>
+<html>
+    <head><title><?php echo $notAuthorizedText; ?></title></head>
+    <body><p><?php echo $notAuthorizedText; ?></p></body>
+</html>

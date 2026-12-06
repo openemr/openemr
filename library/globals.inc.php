@@ -84,24 +84,11 @@ use OpenEMR\OeUI\RenderFormFieldHelper;
 use OpenEMR\Services\Globals\GlobalAppearanceEnum;
 use OpenEMR\Services\Globals\GlobalConnectorsEnum;
 use OpenEMR\Services\Globals\GlobalFeaturesEnum;
+use OpenEMR\Services\Globals\GlobalSetting;
 use OpenEMR\Services\Globals\GlobalsService;
+use OpenEMR\Services\PatientReview\FhirWrite\PatientWriteMode;
 
-// OS-dependent stuff.
-if (stristr(PHP_OS, 'WIN')) {
-    // MS Windows
-    $mysql_bin_dir = 'C:/xampp/mysql/bin';
-    $perl_bin_dir = 'C:/xampp/perl/bin';
-    $temporary_files_dir = 'C:/windows/temp';
-    $backup_log_dir = 'C:/windows/temp';
-} else {
-    // Everything else
-    $mysql_bin_dir = '/usr/bin';
-    $perl_bin_dir = '/usr/bin';
-    $temporary_files_dir = '/tmp';
-    $backup_log_dir = '/tmp';
-}
-
-function getDefaultRenderListOptions()
+function getDefaultRenderListOptions(): array
 {
     return [
         RenderFormFieldHelper::SHOW_ON_NEW_ONLY => xl('Show on New Form Only'),
@@ -169,7 +156,7 @@ $USER_SPECIFIC_GLOBALS = ['default_top_pane',
 
 // Gets array of time zones supported by PHP.
 //
-function gblTimeZones()
+function gblTimeZones(): array
 {
     $zones = timezone_identifiers_list();
     $arr = ['' => xl('Unassigned')];
@@ -364,6 +351,13 @@ $GLOBALS_METADATA = [
             'bool',                           // data type
             '0',                              // default = false
             xl('Default state of New Window checkbox in the patient list.')
+        ],
+
+        'gbl_pt_list_recent_same_columns' => [
+            xl('Recent Patients Use Patient List Columns'),
+            'bool',                           // data type
+            '1',                              // default = true
+            xl('Show the Patient Finder\'s Recent Patients tab with the columns of Patient Finder – Patient List Columns. Turn off to choose its columns in Patient Finder – Recent Patients Columns.')
         ],
 
         'right_justify_labels_demographics' => [
@@ -677,9 +671,13 @@ $GLOBALS_METADATA = [
 
         'translation_preload_cache' => [
             xl('Preload Translation Cache'),
-            'bool',                           // data type
-            '0',                              // default = false
-            xl('Load all translations into memory at the start of each request. This uses more memory but eliminates database queries for translations, improving performance for sites with many translated strings.')
+            [
+                '0' => xl('Off'),
+                'auto' => xl('Auto'),
+                '1' => xl('Always'),
+            ],
+            'auto',                           // default
+            xl('Load all of a language\'s translations with one query at the start of each request instead of one query per translated string. Auto does this only for languages with few translations, such as English; Always does it for every language, which speeds up heavy pages but slows light pages for fully translated languages.')
         ],
 
         'translate_layout' => [
@@ -947,13 +945,6 @@ $GLOBALS_METADATA = [
             xl('Display advance directives in the demographics page.')
         ],
 
-        'configuration_import_export' => [
-            xl('Configuration Export/Import'),
-            'bool',                           // data type
-            '0',                              // default = false
-            xl('Support export/import of configuration data via the Backup page.')
-        ],
-
         'restrict_user_facility' => [
             xl('Restrict Users to Facilities'),
             'bool',                           // data type
@@ -1183,6 +1174,13 @@ $GLOBALS_METADATA = [
             xl('Display Invoice Number or Patient Name in the Cash Receipt Report')
         ],
 
+        'referral_overdue_days' => [
+            xl('Referrals Overdue After (Days)'),
+            'num',
+            '14',
+            xl('A referral still open (not completed, and its Task not cancelled, rejected, failed or entered in error) shows as overdue this many days after its Referral Date, on the Transactions screen and in the Referrals report. 0 turns this off.')
+        ],
+
     ],
 
     // Billing Tab
@@ -1311,8 +1309,8 @@ $GLOBALS_METADATA = [
         'void_checkout_reopen' => [
             xl('Void Checkout and Reopen in Fee Sheet'),
             'bool',                           // data type
-            '1',                              // default = true
-            xl('Void Checkout and Reopen in Fee Sheet')
+            '0',                              // default = false
+            xl('When on, re-opening a billed visit from the fee sheet also voids its checkout: every payment and adjustment posted to the visit is removed and has to be entered again. When off, re-opening only marks the charges as not billed.')
         ],
 
         'support_fee_sheet_line_item_provider' => [
@@ -1341,6 +1339,13 @@ $GLOBALS_METADATA = [
             'bool',                           // data type
             '0',                              // default = false
             xl('Automatically replicate justification codes in Fee Sheet (basically fills in the blanks with the justification code above it).')
+        ],
+
+        'fee_sheet_save_appt_status' => [
+            xl('Fee Sheet Save: Ask to Set Appointment Status'),
+            'text',                           // data type
+            '',                               // default = off
+            xl('Code of an appointment status, for example $ for Coding done. When set, Save on the fee sheet asks whether to set the patient\'s appointment on the visit date to this status, and on Yes opens the calendar on that date. Not asked for an appointment that already has the status or is canceled or a no show. Blank: off.')
         ],
 
         'display_units_in_billing' => [
@@ -2227,39 +2232,25 @@ $GLOBALS_METADATA = [
             xl('Time (seconds) to Reset Maximum Failed Login Attempts Counter From IP Address (0 for no reset).')
         ],
 
+        'clear_ip_counter_on_auth_success' => [
+            xl('Clear IP Failed-Login Counter on Successful Authentication'),
+            'bool',                           // data type
+            '1',                              // default ON — preserves pre-8.5.0 behaviour
+            xl('When enabled (default), a successful login (staff, portal, or MFA) zeros the per-IP failed-login counter for that IP. This matches the pre-8.5.0 behaviour and is convenient in shared-NAT environments where legitimate users would otherwise accumulate strikes across a day. When disabled, the per-IP counter decays only via its own time-based reset window, so a valid login on one account cannot clear an in-progress lockout being accumulated against another account from the same IP — recommended for higher-security deployments. If disabled AND the reset window is also 0 (never auto-reset), an administrator can clear both per-IP counters via the IP Tracker report (Reports → Administrative → IP Tracker).')
+        ],
+
+        'portal_onetime_max_pin_attempts' => [
+            xl('Portal One-Time Token Maximum PIN Attempts'),
+            'num',                            // data type
+            '5',                              // default
+            xl('Maximum PIN attempts allowed for a patient portal one-time (e.g. invoice) token before it is refused. 0 or blank uses the built-in default.')
+        ],
+
         'gbl_fac_warehouse_restrictions' => [
             xl('Enable Facility/Warehouse Permissions'),
             'bool',                           // data type
             '0',                              // default
             xl('Enable facility/warehouse restrictions in the user administration form.')
-        ],
-
-        'is_client_ssl_enabled' => [
-            xl('Enable Client SSL'),
-            'bool',                           // data type
-            '0',                              // default
-            xl('Enable client SSL certificate authentication.')
-        ],
-
-        'certificate_authority_crt' => [
-            xl('Path to CA Certificate File'),
-            'text',                           // data type
-            '',                               // default
-            xl('Set this to the full absolute path. For creating client SSL certificates for HTTPS.')
-        ],
-
-        'certificate_authority_key' => [
-            xl('Path to CA Key File'),
-            'text',                           // data type
-            '',                               // default
-            xl('Set this to the full absolute path. For creating client SSL certificates for HTTPS.')
-        ],
-
-        'client_certificate_valid_in_days' => [
-            xl('Client Certificate Expiration Days'),
-            'num',                            // data type
-            '365',                            // default
-            xl('Number of days that the client certificate is valid.')
         ],
 
         'Emergency_Login_email_id' => [
@@ -2547,6 +2538,37 @@ $GLOBALS_METADATA = [
             ],
             '',
             xl('SMTP security protocol to connect with. Required by some servers such as gmail.')
+        ],
+
+        'SMTP_AUTH_METHOD' => [
+            xl('SMTP Authentication Method'),
+            [
+                'password' => xl('Password'),
+                'microsoft_oauth' => xl('Microsoft 365 OAuth 2.0'),
+            ],
+            'password',
+            xl('How to sign in to the SMTP server. Microsoft 365 OAuth 2.0 signs in as an app registered in Microsoft Entra (client credentials flow) and sends as the mailbox given in SMTP User for Authentication; the SMTP password is not used, and the connection always uses TLS (STARTTLS unless the SMTP Security Protocol is SSL).')
+        ],
+
+        'SMTP_OAUTH_TENANT_ID' => [
+            xl('SMTP OAuth Tenant ID'),
+            'text',                           // data type
+            '',                               // default
+            xl('Directory (tenant) ID of the Microsoft Entra app registration. Only used with Microsoft 365 OAuth 2.0.')
+        ],
+
+        'SMTP_OAUTH_CLIENT_ID' => [
+            xl('SMTP OAuth Client ID'),
+            'text',                           // data type
+            '',                               // default
+            xl('Application (client) ID of the Microsoft Entra app registration. Only used with Microsoft 365 OAuth 2.0.')
+        ],
+
+        'SMTP_OAUTH_CLIENT_SECRET' => [
+            xl('SMTP OAuth Client Secret'),
+            'encrypted',                      // data type
+            '',                               // default
+            xl('Client secret value (not the secret ID) of the Microsoft Entra app registration. Only used with Microsoft 365 OAuth 2.0. Microsoft client secrets expire; email stops when this one does until a new secret is entered here.')
         ],
 
         'EMAIL_NOTIFICATION_HOUR' => [
@@ -2843,13 +2865,6 @@ $GLOBALS_METADATA = [
             xl('Enable logging of security and administration activities.') . ' (' . xl('Note that Audit Logging needs to be enabled above') . ')'
         ],
 
-        'audit_events_backup' => [
-            xl('Audit Logging Backups'),
-            'bool',                           // data type
-            '1',                              // default
-            xl('Enable logging of backup related activities.') . ' (' . xl('Note that Audit Logging needs to be enabled above') . ')'
-        ],
-
         'audit_events_other' => [
             xl('Audit Logging Miscellaneous'),
             'bool',                           // data type
@@ -2860,8 +2875,10 @@ $GLOBALS_METADATA = [
         'audit_events_query' => [
             xl('Audit Logging SELECT Query'),
             'bool',                           // data type
-            '1',                              // default
+            '0',                              // default off; enable for ONC certified deployments
             xl('Enable logging of all SQL SELECT queries.') . ' (' . xl('Note that Audit Logging needs to be enabled above') . ')'
+                . ' ' . xl('Required for ONC certified deployments.')
+                . ' ' . xl('Warning: this logs every SELECT, so the audit log grows with query volume and can become far larger than the clinical data it describes.')
         ],
 
         'audit_events_cdr' => [
@@ -2966,39 +2983,18 @@ $GLOBALS_METADATA = [
     //
     'Miscellaneous' => [
 
+        'duplicate_patient_rescore_on_load' => [
+            xl('Recompute Duplicate Scores On Every Report Load'),
+            'bool',                           // data type
+            '1',                              // default = true, matching long-standing behavior
+            xl('The Duplicate Patient Management report rescores every patient each time it loads. That keeps it accurate after a bulk import, but is slow on large installs. Turn this off where scores are already kept current when demographics change; the Recalculate Scores button still runs a full pass on demand.')
+        ],
+
         'enable_database_connection_pooling' => [
             xl('Enable Database Connection Pooling'),
             'bool',                           // data type
             '1',                              // default
             xl('Enable Database Connection Pooling')
-        ],
-
-        'mysql_bin_dir' => [
-            xl('Path to MySQL Binaries'),
-            'text',                           // data type
-            $mysql_bin_dir,                   // default
-            xl('Full path to directory containing MySQL executables.')
-        ],
-
-        'perl_bin_dir' => [
-            xl('Path to Perl Binaries'),
-            'text',                           // data type
-            $perl_bin_dir,                    // default
-            xl('Full path to directory containing Perl executables.')
-        ],
-
-        'temporary_files_dir' => [
-            xl('Path to Temporary Files'),
-            'text',                           // data type
-            $temporary_files_dir,             // default
-            xl('Full path to directory used for temporary files.')
-        ],
-
-        'backup_log_dir' => [
-            xl('Path for Event Log Backup'),
-            'text',                           // data type
-            $backup_log_dir,                  // default
-            xl('Full path to directory for event log backup.')
         ],
 
         'state_data_type' => [
@@ -3112,6 +3108,13 @@ $GLOBALS_METADATA = [
             xl('Website link for the Patient Portal.')
         ],
 
+        'pdf_allowed_host' => [
+            xl('Patient Portal PDF Renderer Allowed Host'),
+            'text',                           // data type
+            '',                               // default — blank blocks all remote http(s) fetches
+            xl('Origin the patient-portal PDF renderer accepts http(s) resource references for (barcodes, letterhead images, inline CSS url() values). Formats accepted: `host` (either scheme, default port), `host:port`, `http://host`, `https://host:port`. When left blank the renderer rejects all remote http(s) resources, which disables same-host barcodes and letterhead images.')
+        ],
+
         'portal_css_header' => [
             xl('Portal Default Theme'),
             [
@@ -3195,6 +3198,13 @@ $GLOBALS_METADATA = [
             'bool',                           // data type
             '1',
             xl('Allow Patient to make and view appointments online.')
+        ],
+
+        'view_only_portal_appointments' => [
+            xl('Allow Online Appointments View Only.'),
+            'bool',                           // data type
+            '0',
+            xl('Allow Patient only to view appointments online. Overrides the above setting to allow only view of appointments.')
         ],
 
         'allow_custom_report' => [
@@ -3282,6 +3292,27 @@ $GLOBALS_METADATA = [
             xl('Enable OpenEMR Standard FHIR RESTful API.')
         ],
 
+        GlobalConnectorsEnum::FHIR_REFERRAL_TASKS->value => [
+            xl('Track Referrals with FHIR Tasks'),
+            'bool',
+            '0',
+            xl('When a referral is saved, on the Transactions screen or through the REST API, create a FHIR Task for the one it is sent to (Refer To) if FHIR serves them as a Practitioner or Organization. The receiving system can then accept, reject, complete or cancel it through the FHIR API, or mark it failed, and each of those sends the one who made the referral (Refer By) an inbox message. When the referral records a Reply Date, the reply is filed in the patient\'s documents and completes the recipient\'s Task; clearing the Reply Date on the Transactions screen marks that Task entered in error and, when FHIR serves the recipient, gives them a new one.')
+        ],
+
+        GlobalConnectorsEnum::FHIR_REFERRAL_NOTIFY_RECIPIENT->value => [
+            xl('Notify Referral Recipients'),
+            'bool',
+            '0',
+            xl('With referrals tracked by FHIR Tasks, tell the one a referral is sent to (Refer To) when a Task is created for them, and again on a re-send. An address book entry with a Direct address is sent the Referral C-CDA by Direct (allergies, medications, problems, plan of care and the reason for referral, not the whole chart); one with only an email address gets a plain email with no patient details, saying the practice sent a referral and how to reach it. The referral shows staff how the recipient was told, or that they could not be. Off by default because a referral saved with the wrong Refer To sends that C-CDA to the wrong recipient.')
+        ],
+
+        GlobalConnectorsEnum::SMART_TEST_LAUNCHES_ENABLE->value => [
+            xl('Enable OpenEMR SMART ON FHIR Context Test Launches (Turn on only if you know what you are doing)'),
+            'bool',
+            '0',
+            xl('Enable OpenEMR SMART ON FHIR Current Context Test Launches.')
+        ],
+
         GlobalConnectorsEnum::REST_SYSTEM_SCOPES_API->value => [
             xl('Enable OpenEMR FHIR System Scopes (Turn on only if you know what you are doing)'),
             'bool',
@@ -3329,6 +3360,40 @@ $GLOBALS_METADATA = [
             'bool',
             '1',
             xl('Enable an OAuth2 Client application to be configured to skip the login screen and the scope authorization screen if the user is already logged into the EHR.')
+        ],
+        GlobalConnectorsEnum::FHIR_PATIENT_WRITE_MODE->value => [
+            xl('Patient App FHIR Writes'),
+            [
+                PatientWriteMode::Off->value => xl('Off'),
+                PatientWriteMode::Confidential->value => xl('Confidential apps'),
+                PatientWriteMode::ConfidentialAndPublic->value => xl('Confidential and public apps'),
+            ],
+            PatientWriteMode::Off->value,
+            xl('Which patient apps may submit data through the FHIR API. Every submission is held for staff review and stays out of the chart until it is approved. Only QuestionnaireResponse is accepted in this version; the other types are refused whatever their setting.')
+        ],
+        GlobalConnectorsEnum::FHIR_PATIENT_WRITE_QUESTIONNAIRE_RESPONSE->value => [
+            xl('Patient App FHIR Writes: QuestionnaireResponse'),
+            'bool',
+            '0',
+            xl('Accept questionnaire responses from patient apps, held for staff review.')
+        ],
+        GlobalConnectorsEnum::FHIR_PATIENT_WRITE_VITAL_SIGNS->value => [
+            xl('Patient App FHIR Writes: Vital Signs'),
+            'bool',
+            '0',
+            xl('Accept vital sign Observations from patient apps, held for staff review. Not accepted yet in this version.')
+        ],
+        GlobalConnectorsEnum::FHIR_PATIENT_WRITE_ALLERGY_INTOLERANCE->value => [
+            xl('Patient App FHIR Writes: AllergyIntolerance'),
+            'bool',
+            '0',
+            xl('Accept allergies from patient apps, held for staff review. Not accepted yet in this version.')
+        ],
+        GlobalConnectorsEnum::FHIR_PATIENT_WRITE_CONDITION->value => [
+            xl('Patient App FHIR Writes: Condition'),
+            'bool',
+            '0',
+            xl('Accept conditions from patient apps, held for staff review. Not accepted yet in this version.')
         ],
         GlobalConnectorsEnum::FHIR_US_CORE_MAX_SUPPORTED_PROFILE_VERSION->value => [
             xl('Maximum supported version for US Core FHIR Implementation Guide -- note if a resource/profile is forwards compatible it will still be supported'),
@@ -3498,6 +3563,14 @@ $GLOBALS_METADATA = [
             xl('Enable MedEx Communication Service')
         ],
 
+        'medex_cancelled_apptstatus' => [
+            xl('MedEx Cancelled Appointment Statuses'),
+            GlobalSetting::DATA_TYPE_MULTI_SORTED_LIST_SELECTOR,
+            '%;x',
+            xl('Appointment statuses that mean the appointment is cancelled or rescheduled. MedEx sends no reminders for these appointments and withdraws messages already queued. Add any custom statuses your practice uses for this.'),
+            [GlobalSetting::DATA_TYPE_OPTION_LIST_ID => 'apptstat'],
+        ],
+
         'erx_enable' => [
             xl('Enable Ensora eRx Service'),
             'bool',
@@ -3614,7 +3687,7 @@ $GLOBALS_METADATA = [
         ],
 
         'ccda_alt_service_enable' => [
-            xl('Enable C-CDA Service'),
+            xl('Enable C-CDA Documents'),
             [
                 0 => xl('Off'),
                 1 => xl('Care Coordination Only'),
@@ -3622,7 +3695,7 @@ $GLOBALS_METADATA = [
                 3 => xl('Both'),
             ],
             '0',
-            xl('Enable C-CDA Service')
+            xl('Where C-CDA documents can be generated: the Care Coordination module, the patient portal, or both.')
         ],
 
         'phimail_enable' => [
@@ -4442,20 +4515,19 @@ $GLOBALS_METADATA = [
                 '2' => xl('At the top of the page and at the foot of the page'),
                 '3' => xl('Do not display the note')
             ],
-            '0' ,                          // default = display at top of form
+            '3' ,                          // default = off
             xl('Configure where LOINC statement should be displayed')
         ],
 
         'questionnaire_display_style' => [
             xl('Questionnaire Form Display Style'),
             [
-                '0' => xl('OpenEMR Auto Select Dark/Light Themed Version'),
-                '1' => xl('LForms Project Maintained Light Version(Original)'),
-                '3' => xl('OpenEMR Light Theme Version Always'),
-                '4' => xl('OpenEMR Dark Theme Version Always'),
+                '0' => xl('OpenEMR Auto Select Dark/Light Theme'),
+                '3' => xl('OpenEMR Light Theme Always'),
+                '4' => xl('OpenEMR Dark Theme Always'),
             ],
-            '0' ,                          // default = display at top of form
-            xl('Choose OpenEMR auto select based on core theme styles(OpenEMR dark theme turns on Questionnaire dark, LForms project maintained light styles(Original) or default to always dark or light regardless of core themes.')
+            '0',
+            xl('Choose automatic theme selection or always use the light or dark Questionnaire theme.')
         ],
 
         'questionnaire_display_fullscreen' => [

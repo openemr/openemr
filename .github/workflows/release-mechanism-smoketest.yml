@@ -1,0 +1,198 @@
+name: Release Mechanism Smoke Test
+
+# CI-side smoke test for the release-mechanism auth + env plumbing.
+# Runs `openemr:release-prep --scope=rel` end-to-end -- including
+# ChangelogMutator's `gh api` shellout -- against a known shipped
+# rel-branch, and asserts the process completes successfully. Discards
+# the resulting diff.
+#
+# Why this exists: the mutator unit tests (ChangelogMutatorTest,
+# CompatibilityMutatorTest) and fixture regression test
+# (ChangelogGeneratorFixtureTest) exercise the mutator LOGIC in
+# isolation with injected fakes (StubChangelogGenerator, FakeGitHubApi)
+# so they never actually shell out to `gh`. actionlint catches YAML
+# syntax + shellcheck warnings but has no knowledge of runtime env
+# semantics like "`gh` needs GH_TOKEN".
+#
+# The specific failure mode this guards against surfaced in
+# openemr/openemr#12999: release-amendment.yml set `persist-credentials:
+# false` on its checkouts (hardening) but didn't add `GH_TOKEN` to the
+# mutator step's env block. `gh` had no ambient token to fall back on,
+# so it errored immediately when the mutator's PHP tried to walk the
+# release range. Nothing in CI caught it -- only a manual dry-run
+# dispatch surfaced the bug.
+#
+# This job would have caught it: it mirrors release-amendment.yml's
+# hardened checkout shape (persist-credentials: false), so any future
+# hardening of release-prep.yml (or new release-mechanism workflow)
+# that drops or misconfigures GH_TOKEN breaks this smoke test in CI
+# before the change lands.
+
+on:
+  pull_request:
+    paths:
+    # Release-mechanism workflows: any change to their auth / env
+    # plumbing needs to be smoke-tested.
+    - '.github/workflows/release-prep.yml'
+    - '.github/workflows/release-amendment.yml'
+    - '.github/workflows/branch-cut-automation.yml'
+    - '.github/workflows/patch-prep-automation.yml'
+    - '.github/workflows/release-mechanism-smoketest.yml'
+    # Release-mechanism PHP code: mutators + generator + supporting
+    # tooling. Behavioural regressions in these classes would surface
+    # here even before the workflow YAMLs change.
+    - 'src/Common/Command/ReleasePrepCommand.php'
+    - 'src/Common/Command/ReleasePrep/**'
+    - 'tools/release/**'
+    # Shared PHP setup action: a break there would silently affect
+    # every release-mechanism workflow's mutator step.
+    - '.github/actions/setup-php-composer/**'
+  # Re-run on master pushes as a belt-and-suspenders guard: if a PR
+  # lands green but master somehow diverges (out-of-band merge,
+  # branch-protection admin-override), we still notice on the next
+  # push.
+  push:
+    branches:
+    - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoketest:
+    name: openemr:release-prep smoketest against latest-shipped rel-branch
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        # Match release-prep.yml + release-amendment.yml: latest stable
+        # PHP, no matrix.
+        php-version:
+        - '8.5'
+    steps:
+    # Deliberately set persist-credentials: false to mirror the most-
+    # hardened workflow shape (release-amendment.yml). If the mutator
+    # step's env block is missing GH_TOKEN, `gh api` will fail here
+    # because there's no ambient token in .git/config to fall back on.
+    # If the hardened variant works, the softer variant (release-prep.yml
+    # with default persist-credentials) will too -- so no matrix job for
+    # the soft variant is needed.
+    - name: Checkout PR head (hardened auth mode)
+      uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+        # Full history so ChangelogMutator can resolve prev/target tags
+        # (v8_1_0 / v8_2_0) via `git tag --sort=-v:refname` and walk
+        # commits locally when needed.
+        fetch-depth: 0
+
+    - name: Setup PHP and Composer
+      uses: ./.github/actions/setup-php-composer
+      with:
+        php-version: ${{ matrix.php-version }}
+
+    - name: Install Composer dependencies
+      run: composer install --prefer-dist --no-progress --no-interaction
+
+    - name: Pick smoketest target (latest-shipped from release-targets.yml)
+      id: pick
+      run: |
+        # Any shipped (version, rel-branch) pair works for this
+        # smoketest -- the mutator pipeline doesn't care which pair
+        # it's exercised against, only that `gh api` has auth and
+        # all mutators + supporting classes are wired correctly for
+        # the shipped-state env shape. Picking the CURRENTLY-latest
+        # shipped pair keeps the smoketest exercising code paths
+        # that interact with the newest GHSA / ChangelogMutator /
+        # release-targets state. Prior to this change the pair was
+        # hardcoded to 8.2.0 / rel-820 at the time the workflow
+        # landed; stale targets still "worked" but exercised older
+        # patterns and missed newer-release-specific mutator paths
+        # (e.g., the Security block regen for 8.5.0's bundle).
+        #
+        # Shared predicate: pick-smoketest-target.sh reads
+        # .github/release-targets.yml and returns the row whose
+        # docker_tags contains "latest" (the slot that identifies
+        # the current-shipped GA per the docker Hub tag model).
+        # Same script used by recovery-path-smoketest.yml to pick
+        # its own target -- single source of truth for "which
+        # rel-branch is current latest" across the smoketest surface.
+        LATEST_ROW=$(.github/scripts/pick-smoketest-target.sh)
+        PICKED_REL_BRANCH=$(echo "${LATEST_ROW}" | awk '{print $1}')
+        PICKED_TAG=$(echo "${LATEST_ROW}" | awk '{print $2}')
+        # Derive human X.Y.Z from the tag (v8_5_0 -> 8.5.0). Shape
+        # already validated by pick-smoketest-target.sh.
+        PICKED_VERSION=$(echo "${PICKED_TAG}" | sed -E 's/^v([0-9]+)_([0-9]+)_([0-9]+)$/\1.\2.\3/')
+        echo "==> Picker chose: rel-branch=${PICKED_REL_BRANCH}, tag=${PICKED_TAG}, version=${PICKED_VERSION}"
+        {
+          echo "rel_branch=${PICKED_REL_BRANCH}"
+          echo "version=${PICKED_VERSION}"
+        } >> "${GITHUB_OUTPUT}"
+        {
+          echo "### Smoketest target"
+          echo ""
+          echo "- rel-branch: \`${PICKED_REL_BRANCH}\`"
+          echo "- target version: \`${PICKED_VERSION}\`"
+          echo "- shipped tag: \`${PICKED_TAG}\`"
+        } >> "${GITHUB_STEP_SUMMARY}"
+
+    - name: Run openemr:release-prep against latest-shipped pair (smoketest)
+      env:
+        # Explicit GH_TOKEN mirrors release-amendment.yml's env-block
+        # pattern. The runner-provided github.token is fine here -- the
+        # smoketest only reads gh api (compare, pulls, security-advisories),
+        # never writes.
+        #
+        # Any future release-mechanism workflow that drops this env line
+        # (or switches to persist-credentials: false without keeping it)
+        # will fail this step because ChangelogMutator shells out to
+        # `gh api` and needs a token.
+        GH_TOKEN: ${{ github.token }}
+        TARGET_VERSION: ${{ steps.pick.outputs.version }}
+        TARGET_REL_BRANCH: ${{ steps.pick.outputs.rel_branch }}
+      run: |
+        # The picked target is a SHIPPED version + rel branch, so
+        # every mutator except ChangelogMutator + CompatibilityMutator
+        # is idempotent no-op. ChangelogMutator will produce a real diff
+        # (regenerates the section from live gh api state); we discard
+        # the diff since we only care that the process completed
+        # successfully. If it did, `gh api` had auth, ChangelogMutator
+        # + CompatibilityMutator + all supporting classes are wired
+        # correctly for the intended env shape.
+        php bin/console openemr:release-prep \
+          --skip-globals \
+          --target-version="${TARGET_VERSION}" \
+          --rel-branch="${TARGET_REL_BRANCH}" \
+          --scope=rel
+
+    - name: Show diff (informational, does not fail the job)
+      run: |
+        {
+          echo '## release-prep mutator diff (informational)'
+          echo ''
+          echo 'This job only verifies the mutator process completes cleanly.'
+          echo 'Diff below is expected (Security section regen from live'
+          echo 'advisories against the picked target) -- shown here for'
+          echo 'eyeball verification but not gated. If diff is empty, that'
+          echo 'is also fine.'
+          echo ''
+          echo '```diff'
+          git diff --stat || true
+          echo ''
+          git diff || true
+          echo '```'
+        } >> "$GITHUB_STEP_SUMMARY"
+
+    - name: Discard smoketest mutations
+      run: |
+        # No commit, no push -- smoke test has zero side effects on the
+        # repo. Restoring here is defensive since the next step doesn't
+        # depend on the working tree, but keeps the run's final state
+        # clean if a future step is added.
+        git checkout -- .

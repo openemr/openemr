@@ -84,7 +84,8 @@ if ($session->has('pid') && $session->has('patient_portal_onsite_two')) {
     $staffSenderId = is_string($authUser) ? $authUser : '';
     $staffDisplayName = QueryUtils::fetchSingleValue(
         <<<'SQL'
-        SELECT CONCAT(fname, ' ', lname) AS display_name FROM users WHERE username = ?
+        SELECT CONCAT(fname, ' ', lname) AS display_name FROM users
+        WHERE username = ?
         SQL,
         'display_name',
         [$staffSenderId]
@@ -95,7 +96,6 @@ if ($session->has('pid') && $session->has('patient_portal_onsite_two')) {
 }
 
 require_once(__DIR__ . "/../lib/portal_mail.inc.php");
-require_once("{$globalsBag->getString('srcdir')}/pnotes.inc.php");
 
 
 if (!$globalsBag->getBoolean('portal_onsite_two_enable')) {

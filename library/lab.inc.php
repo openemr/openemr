@@ -82,7 +82,7 @@ function getSelfPay($pid)
  * @param $prov_id
  * @return array
  */
-function getNPI($prov_id)
+function getNPI($prov_id): array
 {
     $sql = "SELECT `npi`, `upin` FROM `users` WHERE `id` = ?";
     $res = sqlQuery($sql, [$prov_id]);
@@ -107,12 +107,12 @@ function getProcedureProvider($prov_id): array|bool
  */
 function getLabProviders($prov_id): ?array
 {
-
     $sql = "select fname, lname from users where authorized = 1 and active = 1 and username != '' and id = ?";
     $rez = sqlQuery($sql, [$prov_id]);
 
-
-    return $rez;
+    // sqlQuery returns false when no row matches; the declared return type is
+    // ?array, so coerce to null.
+    return is_array($rez) ? $rez : null;
 }
 
 /*

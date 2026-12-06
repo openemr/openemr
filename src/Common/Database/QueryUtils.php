@@ -22,6 +22,55 @@ use Throwable;
 class QueryUtils
 {
     /**
+     * @var list<string>|null
+     */
+    private static ?array $tableListCache = null;
+
+    /** @var array<string, string[]> */
+    private static array $tableFieldsCache = [];
+
+    /** @var array<string, list<array<mixed>>> */
+    private static array $autoIncrementCache = [];
+
+    /**
+     * Drop memoized schema reads. Required after any DDL executed within the
+     * same request (which really shouldn't happen), otherwise subsequent reads
+     * report the pre-DDL shape.
+     */
+    public static function clearSchemaCache(): void
+    {
+        self::$tableListCache = null;
+        self::$tableFieldsCache = [];
+        self::$autoIncrementCache = [];
+    }
+
+    /**
+     * Every table name in the current database, used as the allow-list for
+     * identifier escaping.
+     *
+     * @return list<string>
+     */
+    public static function listTables(): array
+    {
+        if (self::$tableListCache === null) {
+            $res = self::sqlStatementThrowException("SHOW TABLES", [], noLog: true);
+            $tables_array = [];
+            while ($row = self::fetchArrayFromResultSet($res)) {
+                $keys_return = array_keys($row);
+                $tableName = $row[$keys_return[0]];
+                // SHOW TABLES only ever yields strings; the guard is what proves
+                // that to static analysis without casting away the row type.
+                if (is_string($tableName)) {
+                    $tables_array[] = $tableName;
+                }
+            }
+            self::$tableListCache = $tables_array;
+        }
+
+        return self::$tableListCache;
+    }
+
+    /**
      * Function that will return an array listing
      * of columns that exist in a table.
      *
@@ -30,14 +79,38 @@ class QueryUtils
      */
     public static function listTableFields($table)
     {
-        $sql = "SHOW COLUMNS FROM " . self::escapeTableName($table);
-        $field_list = [];
-        $records = self::fetchRecords($sql, [], false);
-        foreach ($records as $record) {
-            $field_list[] = $record["Field"];
+        if (!array_key_exists($table, self::$tableFieldsCache)) {
+            $sql = "SHOW COLUMNS FROM " . self::escapeTableName($table);
+            $field_list = [];
+            $records = self::fetchRecords($sql, [], false);
+            foreach ($records as $record) {
+                $field = $record["Field"] ?? null;
+                if (is_string($field)) {
+                    $field_list[] = $field;
+                }
+            }
+
+            self::$tableFieldsCache[$table] = $field_list;
         }
 
-        return $field_list;
+        return self::$tableFieldsCache[$table];
+    }
+
+    /**
+     * Rows from SHOW COLUMNS describing a table's auto-increment columns.
+     *
+     * @return list<array<mixed>>
+     */
+    public static function listAutoIncrementColumns(string $table): array
+    {
+        if (!array_key_exists($table, self::$autoIncrementCache)) {
+            self::$autoIncrementCache[$table] = self::fetchRecordsNoLog(
+                "SHOW COLUMNS FROM " . self::escapeTableName($table) . " WHERE extra LIKE ?",
+                ['%auto_increment%'],
+            );
+        }
+
+        return self::$autoIncrementCache[$table];
     }
 
     public static function escapeTableName(string $table): string
@@ -47,15 +120,8 @@ class QueryUtils
             throw new SqlQueryException("", "ERROR: OpenEMR SQL Escaping ERROR of the following string: " . \errorLogEscape($table));
         }
 
-        $res = self::sqlStatementThrowException("SHOW TABLES", [], noLog: true);
-        $tables_array = [];
-        while ($row = self::fetchArrayFromResultSet($res)) {
-            $keys_return = array_keys($row);
-            $tables_array[] = $row[$keys_return[0]];
-        }
-
         // Whitelist against actual tables, then backtick-quote to keep in identifier context
-        $tableName = \escape_identifier($table, $tables_array, true, false);
+        $tableName = \escape_identifier($table, self::listTables(), true, false);
         return sprintf('`%s`', $tableName);
     }
 
@@ -69,11 +135,29 @@ class QueryUtils
     }
 
     /**
+     * Escape the LIKE wildcard characters (% and _) and the escape character itself in a
+     * user-supplied value so that a parameterised LIKE matches the value literally.
+     *
+     * Binding a parameter quotes the value but does NOT neutralise LIKE wildcards: a bound
+     * "50%" still matches "50" followed by anything. Doctrine DBAL behaves the same way - it
+     * has no automatic LIKE-wildcard escaping - so these metacharacters must be escaped by
+     * hand regardless of the driver. The caller still supplies the surrounding "%"/"_" that
+     * define the match shape (prefix, suffix, contains); this escapes only the literal part.
+     *
+     * Uses the backslash escape character that MySQL/MariaDB apply to LIKE by default, so no
+     * explicit ESCAPE clause is required.
+     */
+    public static function escapeForLike(string $value): string
+    {
+        return addcslashes($value, '%_\\');
+    }
+
+    /**
      * @param string $sqlStatement
      * @param mixed[] $binds
      * @return list<array<mixed>>
      */
-    public static function fetchRecordsNoLog($sqlStatement, $binds = [])
+    public static function fetchRecordsNoLog($sqlStatement, $binds = []): array
     {
         // Below line is to avoid a nasty bug in windows.
         if (empty($binds)) {
@@ -104,7 +188,7 @@ class QueryUtils
      * @throws SqlQueryException Thrown if there is an error in the database executing the statement
      * @return list<mixed>
      */
-    public static function fetchTableColumn($sqlStatement, $column, $binds = [])
+    public static function fetchTableColumn($sqlStatement, $column, $binds = []): array
     {
         $recordSet = self::sqlStatementThrowException($sqlStatement, $binds);
         $list = [];
@@ -131,7 +215,7 @@ class QueryUtils
      * @param bool $noLog
      * @return list<array<mixed>>
      */
-    public static function fetchRecords($sqlStatement, $binds = [], $noLog = false)
+    public static function fetchRecords($sqlStatement, $binds = [], $noLog = false): array
     {
         $result = self::sqlStatementThrowException($sqlStatement, $binds, $noLog);
         $list = [];
@@ -149,7 +233,7 @@ class QueryUtils
      * @throws SqlQueryException Thrown if there is an error in the database executing the statement
      * @return array<mixed>
      */
-    public static function fetchTableColumnAssoc($sqlStatement, $column, $binds = [])
+    public static function fetchTableColumnAssoc($sqlStatement, $column, $binds = []): array
     {
         $recordSet = self::sqlStatementThrowException($sqlStatement, $binds);
         $list = [];
@@ -236,7 +320,7 @@ class QueryUtils
      * @param string $tableName Table name to check if it exists must conform to the following regex ^[a-zA-Z_]{1}[a-zA-Z0-9_]{1,63}$
      * @return bool
      */
-    public static function existsTable($tableName)
+    public static function existsTable($tableName): bool
     {
 
         try {
@@ -314,9 +398,9 @@ class QueryUtils
      *   limit?: int,
      * } $map - Query information (where clause(s), join clause(s), order, data, etc).
      * @throws SqlQueryException If the query is invalid
-     * @return array of associative arrays | one associative array.
+     * @return ?array list of associative arrays, or for a limit of 1 the single row (null if none matched)
      */
-    public static function selectHelper($sqlUpToFromStatement, $map)
+    public static function selectHelper($sqlUpToFromStatement, $map): ?array
     {
         $where = $map["where"] ?? null;
         $data  = isset($map["data"]) && is_array($map['data']) ? $map["data"]  : [];
@@ -340,7 +424,7 @@ class QueryUtils
         }
 
         if ($limit === 1) {
-            return $results[0];
+            return $results[0] ?? null;
         }
 
         return $results;
@@ -401,6 +485,42 @@ class QueryUtils
     }
 
     /**
+     * Like inTransaction(), but transactions that $action's own callees
+     * start (inTransaction(), startTransaction() and so on, as many services
+     * do) join this one instead of committing it.
+     *
+     * Plain transactions don't nest: each one sends BEGIN, which commits
+     * whatever came before it. This uses ADODB's smart transactions, which
+     * turn the inner begin, commit and rollback calls into no-ops, so
+     * everything $action writes is committed or rolled back together.
+     *
+     * An inner rollback is one of those no-ops: it undoes nothing until this
+     * block ends, and then only if the exception reaches it. A callee that
+     * catches its own failure and carries on has its writes committed with
+     * the rest.
+     *
+     * @phpstan-template T
+     * @param callable(): T $action
+     * @return T
+     */
+    public static function inOuterTransaction(callable $action): mixed
+    {
+        $database = self::getADODB();
+        $database->StartTrans();
+        try {
+            $return = $action();
+        } catch (Throwable $e) {
+            $database->FailTrans();
+            $database->CompleteTrans();
+            throw $e;
+        }
+        if ($database->CompleteTrans() !== true) {
+            throw new \RuntimeException('The transaction was rolled back after a database error');
+        }
+        return $return;
+    }
+
+    /**
      * @return int
      */
     public static function getLastInsertId()
@@ -433,22 +553,6 @@ class QueryUtils
     }
 
     /**
-     * Escape a sql limit variable to prepare for a sql query.
-     *
-     * This will escape integers within the LIMIT ?, ? part of a sql query.
-     * Note that there is a maximum value to these numbers, which is why
-     * should only use for the LIMIT ? , ? part of the sql query and why
-     * this is centralized to a function (in case need to upgrade this
-     * function to support larger numbers in the future).
-     *
-     * @return  int     Escaped limit variable.
-     */
-    public static function escapeLimit(string|int $limit)
-    {
-        return \escape_limit($limit);
-    }
-
-    /**
      * Returns the number of rows affected by the last INSERT, UPDATE, or DELETE query.
      *
      * @return int|false
@@ -469,6 +573,18 @@ class QueryUtils
         return !empty(OEGlobalsBag::getInstance()->get('last_mysql_error'))
             ? (string) OEGlobalsBag::getInstance()->get('last_mysql_error')
             : (string) OEGlobalsBag::getInstance()->get('adodb')['db']->ErrorMsg();
+    }
+
+    /**
+     * Whether a transaction is open on the application connection, from startTransaction(),
+     * inTransaction() or inOuterTransaction().
+     */
+    public static function isInTransaction(): bool
+    {
+        $database = self::getADODB();
+
+        return (is_int($database->transOff) && $database->transOff > 0)
+            || (is_int($database->transCnt) && $database->transCnt > 0);
     }
 
     /**

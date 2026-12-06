@@ -55,7 +55,7 @@ abstract class BaseValidator
     /**
      * @return true if the requested context is supported by the validator instance.
      */
-    private function isValidContext($context)
+    private function isValidContext($context): bool
     {
         return in_array($context, $this->supportedContexts);
     }
@@ -137,6 +137,6 @@ abstract class BaseValidator
             $sql,
             [$valueset, $code]
         );
-        return $result['option_id'] ? true : false;
+        return (bool) $result['option_id'];
     }
 }

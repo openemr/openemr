@@ -11,17 +11,27 @@
  */
 
 require_once(__DIR__ . "/../../interface/globals.php");
-require_once(__DIR__ . "/../report_database.inc.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
+// Used by the clinical quality report (patients/med) and the patient reminder
+// batch (admin/batchcom).
+if (!AclMain::aclCheckCore('patients', 'med') && !AclMain::aclCheckCore('admin', 'batchcom')) {
+    AccessDeniedHelper::deny('status_report.php: patients/med or admin/batchcom required');
+}
+
+$statusReportId = CurrentRequest::get()->request->getInt('status_report_id');
+
 //  Collect/bookmark a new report id in report_results sql table and send it back.
-if (!empty($_POST['status_report_id'])) {
-    echo getStatusReportDatabase($_POST['status_report_id']);
+if ($statusReportId > 0) {
+    echo getStatusReportDatabase($statusReportId);
 } else {
     echo "ERROR";
 }

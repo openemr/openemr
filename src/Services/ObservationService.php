@@ -62,9 +62,7 @@ class ObservationService extends BaseService
 
     public function getFormService(): FormService
     {
-        if (!isset($this->formService)) {
-            $this->formService = new FormService();
-        }
+        $this->formService ??= new FormService();
         return $this->formService;
     }
 
@@ -75,9 +73,7 @@ class ObservationService extends BaseService
 
     public function getListService(): ListService
     {
-        if (!isset($this->listService)) {
-            $this->listService = new ListService();
-        }
+        $this->listService ??= new ListService();
         return $this->listService;
     }
 
@@ -88,9 +84,7 @@ class ObservationService extends BaseService
 
     public function getCodeTypesService(): CodeTypesService
     {
-        if (!isset($this->codeTypesService)) {
-            $this->codeTypesService = new CodeTypesService();
-        }
+        $this->codeTypesService ??= new CodeTypesService();
         return $this->codeTypesService;
     }
     public function setCodeTypesService(CodeTypesService $codeTypesService): void
@@ -100,9 +94,7 @@ class ObservationService extends BaseService
 
     public function getUuidRegistry(): UuidRegistry
     {
-        if (!isset($this->uuidRegistry)) {
-            $this->uuidRegistry = new UuidRegistry(['table_name' => self::TABLE_NAME]);
-        }
+        $this->uuidRegistry ??= new UuidRegistry(['table_name' => self::TABLE_NAME]);
         return $this->uuidRegistry;
     }
 
@@ -120,16 +112,12 @@ class ObservationService extends BaseService
 
     public function getObservationTypeDisplayName($obType): string
     {
-        if (!isset($this->typesById)) {
-            $this->typesById = $this->getOptionsByListName('Observation_Types');
-        }
+        $this->typesById ??= $this->getOptionsByListName('Observation_Types');
         return $this->typesById[$obType] ?? $obType;
     }
     public function getStatusDisplayName($status): string
     {
-        if (!isset($this->statiiById)) {
-            $this->statiiById = $this->getOptionsByListName('observation-status');
-        }
+        $this->statiiById ??= $this->getOptionsByListName('observation-status');
         return $this->statiiById[$status] ?? $status;
     }
 
@@ -256,15 +244,18 @@ class ObservationService extends BaseService
         if (!empty($record['sub_observations']) && is_array($record['sub_observations'])) {
             $record['sub_observations'] = array_map($this->createResultRecordFromDatabaseResult(...), $record['sub_observations']);
         }
-        $record['ob_reason_status_display'] = $this->getReasonStatusDisplay($record['ob_reason_status']);
+        // The column is text, or NULL on rows recorded from questionnaire answers.
+        $reasonStatus = $record['ob_reason_status'] ?? null;
+        $record['ob_reason_status_display'] = $this->getReasonStatusDisplay(is_string($reasonStatus) ? $reasonStatus : null);
         return $record;
     }
 
-    private function getReasonStatusDisplay($status): string
+    private function getReasonStatusDisplay(?string $status): string
     {
-        if (!isset($this->reasonCodes)) {
-            $this->reasonCodes = ReasonStatusCodes::getCodesWithDescriptions();
+        if ($status === null) {
+            return '';
         }
+        $this->reasonCodes ??= ReasonStatusCodes::getCodesWithDescriptions();
         return $this->reasonCodes[$status]['description'] ?? $status;
     }
 
@@ -316,9 +307,7 @@ class ObservationService extends BaseService
         foreach ($childRecordResult->getData() as $childRecord) {
             if (isset($recordIndex[$childRecord['parent_observation_id']])) {
                 $parentIndex = $recordIndex[$childRecord['parent_observation_id']];
-                if (!isset($records[$parentIndex]['sub_observations'])) {
-                    $records[$parentIndex]['sub_observations'] = [];
-                }
+                $records[$parentIndex]['sub_observations'] ??= [];
                 $records[$parentIndex]['sub_observations'][] = $childRecord;
             }
         }
@@ -347,8 +336,12 @@ class ObservationService extends BaseService
                 ,fo.result_status, fo.ob_reason_status, fo.ob_reason_code, fo.ob_documentationof_table, fo.ob_documentationof_table_id
                 ,fo.date_end, fo.parent_observation_id, fo.category, fo.questionnaire_response_id
                 ,fo.ob_value_code_description
-                ,performer.performer_uuid
-                ,performer.performer_type
+                -- A row recorded from a patient's own answers names no user: the patient
+                -- performed it, as US Core's screening and assessment profile expects.
+                ,CASE WHEN performer.performer_uuid IS NULL AND fo.user = '' AND fo.questionnaire_item_link_id IS NOT NULL
+                    THEN patient.puuid ELSE performer.performer_uuid END AS performer_uuid
+                ,CASE WHEN performer.performer_uuid IS NULL AND fo.user = '' AND fo.questionnaire_item_link_id IS NOT NULL
+                    THEN 'Patient' ELSE performer.performer_type END AS performer_type
                 ,patient.puuid
                 ,encounter.euuid
                 ,observation_parent.parent_observation_uuid
@@ -356,17 +349,29 @@ class ObservationService extends BaseService
                 ,r.questionnaire_name
                 ,r.questionnaire_status
                 ,r.questionnaire_date
-                ,r.screening_category_code
-                ,r.screening_category_display
+                ,COALESCE(lo_category.option_id, r.screening_category_code) AS screening_category_code
+                ,COALESCE(lo_category.title, r.screening_category_display) AS screening_category_display
                 ,lo_type.ob_type_display
                 ,lo_status.ob_status_display
                 FROM form_observation fo
+                -- The row's own category (a US Core category such as sdoh, recorded from a
+                -- questionnaire) comes before the one its questionnaire is filed under.
+                LEFT JOIN (
+                    SELECT
+                        option_id
+                        ,title
+                    FROM list_options
+                    WHERE list_id = 'Observation_Types'
+                ) lo_category ON lo_category.option_id = fo.category
                 LEFT JOIN (
                     SELECT
                         users.uuid AS performer_uuid
                         ,users.username AS performer_username
                         ,'Practitioner' AS performer_type
                     FROM users
+                    -- An observation from a patient's answers names no user, and address book
+                    -- entries have no username: matching them would repeat the observation.
+                    WHERE users.username <> ''
                 ) performer ON performer.performer_username = fo.user
                 LEFT JOIN (
                     SELECT
@@ -431,18 +436,56 @@ class ObservationService extends BaseService
     }
 
     /**
+     * The encounter of the patient's Observation form with this form id, when it is not deleted;
+     * null for any other id. Only such a form may take a saved observation, which goes in the
+     * form's encounter, whichever encounter is open. A new form's id comes from getNextFormId(),
+     * never from the caller.
+     */
+    public function observationFormEncounter(int $formId, int $pid): ?int
+    {
+        $encounter = QueryUtils::fetchSingleValue(
+            'SELECT `encounter` FROM `forms` WHERE `form_id` = ? AND `formdir` = ? AND `pid` = ? AND `deleted` = 0 ORDER BY `id` LIMIT 1',
+            'encounter',
+            [$formId, self::FORM_DIR, $pid]
+        );
+
+        return is_numeric($encounter) ? (int) $encounter : null;
+    }
+
+    /**
+     * Whether the Observation form holds rows recorded from questionnaire answers (they carry the
+     * item's linkId). Such a form holds only those rows.
+     */
+    public function holdsRecordedObservations(int $formId, int $pid): bool
+    {
+        return QueryUtils::fetchSingleValue(
+            'SELECT `id` FROM `form_observation` WHERE `form_id` = ? AND `pid` = ? AND `questionnaire_item_link_id` IS NOT NULL LIMIT 1',
+            'id',
+            [$formId, $pid]
+        ) !== null;
+    }
+
+    /**
+     * Whether the observation was recorded from questionnaire answers (it carries the item's
+     * linkId).
+     */
+    public function isRecordedObservation(int $observationId, int $pid): bool
+    {
+        return QueryUtils::fetchSingleValue(
+            'SELECT `id` FROM `form_observation` WHERE `id` = ? AND `pid` = ? AND `questionnaire_item_link_id` IS NOT NULL',
+            'id',
+            [$observationId, $pid]
+        ) !== null;
+    }
+
+    /**
      * Get the next available form ID
      *
      * @return int
      */
     public function getNextFormId(): int
     {
-        $getMaxid = QueryUtils::fetchSingleValue("SELECT MAX(id) as largestId FROM `form_observation`", 'largestId');
-        if ($getMaxid != null) {
-            return intval($getMaxid) + 1;
-        }
-
-        return 1;
+        return (new ObservationFormIds())->next();
     }
 
     /**

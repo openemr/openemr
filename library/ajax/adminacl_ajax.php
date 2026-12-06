@@ -17,11 +17,11 @@
  */
 
 require_once("../../interface/globals.php");
-require_once("$srcdir/user.inc.php");
 
 use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Services\UserService;
@@ -40,8 +40,10 @@ if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"], session: $session)) {
     CsrfUtils::csrfNotVerified(false);
 }
 
-//ensure user has proper access
-if (!AclMain::aclCheckCore('admin', 'acl')) {
+//ensure user has proper access: listing takes any admin/acl return value, while adding and
+//removing memberships, groups and permissions takes the write return value
+$requiredReturnValue = in_array(CurrentRequest::get()->request->getString('action'), ['add', 'remove'], true) ? 'write' : '';
+if (!AclMain::aclCheckCore('admin', 'acl', '', $requiredReturnValue)) {
     echo error_xml(xl('ACL Administration Not Authorized'));
     CsrfUtils::csrfNotVerified(false);
 }
@@ -49,7 +51,7 @@ if (!AclMain::aclCheckCore('admin', 'acl')) {
 //Display red alert if Emergency Login ACL is activated for a user.
 if ($_POST["action"] === "add") {
     if (!empty($_POST["selection"]) && is_array($_POST["selection"]) && in_array("Emergency Login", $_POST["selection"])) {
-        $error[] = (xl('Emergency Login ACL is chosen. The user is still in active state, please de-activate the user and activate the same when required during emergency situations. Visit Administration->Users for activation or de-activation.'));
+        $error[] = xl('Emergency Login ACL is chosen. The user is still in active state, please de-activate the user and activate the same when required during emergency situations. Visit Administration->Users for activation or de-activation.');
     }
 }
 
@@ -93,7 +95,7 @@ if ($_POST["control"] === "membership") {
 
         // check if user is protected. If so, then state message unable to remove from admin group.
         $userNametoID = (new UserService())->getIdByUsername($_POST["name"]);
-        $gacl_protect = checkUserSetting("gacl_protect", "1", $userNametoID) || $_POST["name"] === "admin" ? true : false;
+        $gacl_protect = checkUserSetting("gacl_protect", "1", $userNametoID) || $_POST["name"] === "admin";
 
         if ($gacl_protect && in_array("Administrators", $_POST["selection"])) {
             //unable to remove admin user from administrators group, process remove,
@@ -249,7 +251,7 @@ if ($_POST["control"] === "aco") {
 // to a group yet
 //   $err = error strings (array)
 //
-function username_listings_xml($err)
+function username_listings_xml($err): string
 {
     $message = "<?xml version=\"1.0\"?>\n" .
     "<response>\n";
@@ -292,7 +294,7 @@ function username_listings_xml($err)
 //   $username = username
 //   $err = error strings (array)
 //
-function user_group_listings_xml($username, $err)
+function user_group_listings_xml($username, $err): string
 {
     $list_acl_groups = AclExtended::aclGetGroupTitleList();
     $username_acl_groups = AclExtended::aclGetGroupTitles($username);
@@ -342,7 +344,7 @@ function user_group_listings_xml($username, $err)
 // Returns error string(s) via xml
 //   $err = error (string or array)
 //
-function error_xml($err)
+function error_xml($err): string
 {
     $message = "<?xml version=\"1.0\"?>\n" .
     "<response>\n";

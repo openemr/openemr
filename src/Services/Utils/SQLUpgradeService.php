@@ -24,6 +24,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Core\SQLUpgradeEvent;
+use OpenEMR\Services\PatientReview\ReviewQueueFactory;
 use OpenEMR\Services\Utils\Interfaces\ISQLUpgradeService;
 use OpenEMR\Services\VersionService;
 
@@ -215,12 +216,16 @@ class SQLUpgradeService implements ISQLUpgradeService
      *  desc: Migrate care teams v1 data to care teams v2 structure.
      *  arguments: none
      *
+     * #IfPatientReviewMigrationNeeded
+     *  desc: Copy onsite_portal_activity rows not yet copied into the patient review queue tables.
+     *  arguments: none
+     *
      * #EndIf
      *   all blocks are terminated with a #EndIf statement.
      *
      * @param string $filename Sql upgrade/patch filename
      */
-    function upgradeFromSqlFile($filename, $path = '')
+    public function upgradeFromSqlFile($filename, $path = '')
     {
         global $webserver_root;
 
@@ -321,7 +326,7 @@ class SQLUpgradeService implements ISQLUpgradeService
             } elseif (preg_match('/^#IfNotColumnTypeDefault\s+(\S+)\s+(\S+)\s+(\S+)/', $line, $matches)) {
                 // This allows capturing a default setting that is blank
                 if ($this->tableExists($matches[1])) {
-                    $skipping = $this->columnHasTypeDefault($matches[1], $matches[2], $matches[3], $matches[4]);
+                    $skipping = $this->columnHasTypeDefault($matches[1], $matches[2], $matches[3], '');
                 } else {
                     // If no such table then the column type is deemed not "missing".
                     $skipping = true;
@@ -413,7 +418,7 @@ class SQLUpgradeService implements ISQLUpgradeService
                     // If either check exist, then will skip
                     $firstCheck = $this->tableHasRow2D($matches[1], $matches[2], $matches[3], $matches[4], $matches[5]);
                     $secondCheck = $this->tableHasRow2D($matches[1], $matches[2], $matches[3], $matches[6], $matches[7]);
-                    $skipping = $firstCheck || $secondCheck ? true : false;
+                    $skipping = $firstCheck || $secondCheck;
                 } else {
                     // If no such table then the row is deemed not "missing".
                     $skipping = true;
@@ -768,6 +773,20 @@ class SQLUpgradeService implements ISQLUpgradeService
                     $skipping = true;
                     $this->echo("<p class='text-success'>$skip_msg $line</p>\n");
                 }
+            } elseif (str_starts_with($line, '#IfPatientReviewMigrationNeeded')) {
+                $migrator = ReviewQueueFactory::portalActivityMigrator();
+                if ($migrator->isNeeded()) {
+                    $skipping = false;
+                    $report = $migrator->migrate();
+                    $this->echo("<p class='text-success'>" . xlt('Copied portal review activity to the review queue') . ': ' . text((string) $report->migrated) . "</p>\n");
+                    if ($report->skipped !== [] || $report->failed !== [] || $report->unrecognised !== []) {
+                        $this->echo("<p class='text-warning'>" . xlt('Some portal activity rows need attention; see the system log') . "</p>\n");
+                    }
+                    $this->flush_echo();
+                } else {
+                    $skipping = true;
+                    $this->echo("<p class='text-success'>$skip_msg $line</p>\n");
+                }
             } elseif (str_starts_with($line, '#EndIf')) {
                 $skipping = false;
             }
@@ -838,6 +857,11 @@ class SQLUpgradeService implements ISQLUpgradeService
 
         $this->flush();
 
+        // This file just ran DDL, so any schema memoized before now describes
+        // the old shape. Cleared before the POST event so listeners -- which may
+        // construct services -- read the post-upgrade schema.
+        QueryUtils::clearSchemaCache();
+
         // let's fire off an event so people can listen if needed and handle any module upgrading, version checks,
         // or any manual processing that needs to occur.
         if ($globalsBag->hasKernel()) {
@@ -877,198 +901,144 @@ class SQLUpgradeService implements ISQLUpgradeService
 
 
     /**
-     * Check if a Sql table exists.
-     *
-     * @param string $tblname Sql Table Name
-     * @return bool returns true if the sql table exists
+     * Backtick-quote a table or column name taken from a directive, so a
+     * reserved word (MySQL 8 reserves `function`, for one) still parses.
+     * A name the directive already wrapped in backticks is used as written.
      */
-    private function tableExists($tblname)
+    private function quoteIdentifier(string $name): string
     {
-        $row = sqlQuery("SHOW TABLES LIKE '$tblname'");
-        if (empty($row)) {
-            return false;
+        if (strlen($name) > 2 && str_starts_with($name, '`') && str_ends_with($name, '`')) {
+            return $name;
         }
 
-        return true;
+        return '`' . str_replace('`', '``', $name) . '`';
+    }
+
+
+    // SHOW ... LIKE takes only a literal pattern, so these checks bind through
+    // information_schema or a SHOW ... WHERE clause instead.
+    private function tableExists(string $tblname): bool
+    {
+        // information_schema compares names case-insensitively on MariaDB, so
+        // also match the bytes where the server keeps table names case-sensitive.
+        $sql = <<<'SQL'
+            SELECT 1 FROM information_schema.tables
+            WHERE
+                table_schema = DATABASE() AND table_name LIKE ?
+                AND (@@lower_case_table_names <> 0 OR CAST(table_name AS BINARY) LIKE ?)
+            LIMIT 1
+            SQL;
+        return QueryUtils::fetchRecords($sql, [$tblname, $tblname]) !== [];
+    }
+
+
+    private function columnExists(string $tblname, string $colname): bool
+    {
+        return QueryUtils::fetchRecords('SHOW COLUMNS FROM ' . $this->quoteIdentifier($tblname) . ' WHERE `Field` LIKE ?', [$colname]) !== [];
     }
 
 
     /**
-     * Check if a Sql column exists in a selected table.
-     *
-     * @param string $tblname Sql Table Name
-     * @param string $colname Sql Column Name
-     * @return bool returns true if the sql column exists
+     * Check if a Sql column has a certain type. A missing column counts as a match.
      */
-    private function columnExists($tblname, $colname)
+    private function columnHasType(string $tblname, string $colname, string $coltype): bool
     {
-        $row = sqlQuery("SHOW COLUMNS FROM $tblname LIKE '$colname'");
-        if (empty($row)) {
-            return false;
-        }
-
-        return true;
-    }
-
-
-    /**
-     * Check if a Sql column has a certain type.
-     *
-     * @param string $tblname Sql Table Name
-     * @param string $colname Sql Column Name
-     * @param string $coltype Sql Column Type
-     * @return bool returns true if the sql column is of the specified type
-     */
-    private function columnHasType($tblname, $colname, $coltype)
-    {
-        $row = sqlQuery("SHOW COLUMNS FROM $tblname LIKE '$colname'");
-        if (empty($row)) {
+        $rows = QueryUtils::fetchRecords('SHOW COLUMNS FROM ' . $this->quoteIdentifier($tblname) . ' WHERE `Field` LIKE ?', [$colname]);
+        if ($rows === []) {
             return true;
         }
 
-        return (strcasecmp((string)$row['Type'], $coltype) == 0);
+        $type = $rows[0]['Type'] ?? null;
+        return is_string($type) && strcasecmp($type, $coltype) === 0;
     }
 
 
     /**
-     * Check if a Sql column has a certain type and a certain default value.
+     * Check if a Sql column has a certain type and default. A missing column counts as a match.
      *
-     * @param string $tblname    Sql Table Name
-     * @param string $colname    Sql Column Name
-     * @param string $coltype    Sql Column Type
-     * @param string $coldefault Sql Column Default
-     * @return bool returns true if the sql column is of the specified type and default
+     * @param string $coldefault `NULL` for a NULL default, '' for a blank one
      */
-    private function columnHasTypeDefault($tblname, $colname, $coltype, $coldefault)
+    private function columnHasTypeDefault(string $tblname, string $colname, string $coltype, string $coldefault): bool
     {
-        $row = sqlQuery("SHOW COLUMNS FROM $tblname WHERE `Field` = ?", [$colname]);
-        if (empty($row)) {
+        $showColumn = 'SHOW COLUMNS FROM ' . $this->quoteIdentifier($tblname) . ' WHERE `Field` = ?';
+        $rows = QueryUtils::fetchRecords($showColumn, [$colname]);
+        if ($rows === []) {
             return true;
         }
 
-        // Check if the type matches
-        if (strcasecmp((string)$row['Type'], $coltype) != 0) {
+        $type = $rows[0]['Type'] ?? null;
+        if (!is_string($type) || strcasecmp($type, $coltype) !== 0) {
             return false;
         }
 
-        // Now for the more difficult check for if the default matches
-        if ($coldefault == "NULL") {
-            // Special case when checking if default is NULL
-            $row = sqlQuery("SHOW COLUMNS FROM $tblname WHERE `Field` = ? AND `Default` IS NULL", [$colname]);
-            return (!empty($row));
-        } elseif ($coldefault == "") {
-            // Special case when checking if default is ""(blank)
-            $row = sqlQuery("SHOW COLUMNS FROM $tblname WHERE `Field` = ? AND `Default` IS NOT NULL AND `Default` = ''", [$colname]);
-            return (!empty($row));
-        } else {
-            // Standard case when checking if default is neither NULL or ""(blank)
-            return (strcasecmp((string)$row['Default'], $coldefault) == 0);
+        if ($coldefault === 'NULL') {
+            return QueryUtils::fetchRecords($showColumn . ' AND `Default` IS NULL', [$colname]) !== [];
         }
+
+        if ($coldefault === '') {
+            return QueryUtils::fetchRecords($showColumn . ' AND `Default` = ?', [$colname, '']) !== [];
+        }
+
+        $default = $rows[0]['Default'] ?? null;
+        return is_string($default) && strcasecmp($default, $coldefault) === 0;
+    }
+
+
+    private function tableHasRowNull(string $tblname, string $colname): bool
+    {
+        $sql = 'SELECT 1 FROM ' . $this->quoteIdentifier($tblname)
+            . ' WHERE ' . $this->quoteIdentifier($colname) . ' IS NULL LIMIT 1';
+        return QueryUtils::fetchRecords($sql) !== [];
+    }
+
+
+    private function tableHasRow(string $tblname, string $colname, string $value): bool
+    {
+        return $this->tableHasRowLike($tblname, [[$colname, $value]]);
+    }
+
+
+    private function tableHasRow2D(string $tblname, string $colname, string $value, string $colname2, string $value2): bool
+    {
+        return $this->tableHasRowLike($tblname, [[$colname, $value], [$colname2, $value2]]);
+    }
+
+
+    private function tableHasRow3D(string $tblname, string $colname, string $value, string $colname2, string $value2, string $colname3, string $value3): bool
+    {
+        return $this->tableHasRowLike($tblname, [[$colname, $value], [$colname2, $value2], [$colname3, $value3]]);
+    }
+
+
+    private function tableHasRow4D(string $tblname, string $colname, string $value, string $colname2, string $value2, string $colname3, string $value3, string $colname4, string $value4): bool
+    {
+        return $this->tableHasRowLike($tblname, [[$colname, $value], [$colname2, $value2], [$colname3, $value3], [$colname4, $value4]]);
     }
 
 
     /**
-     * Check if a Sql row exists (with one null value)
+     * Check for a row in which every column matches its LIKE pattern.
      *
-     * @param string $tblname Sql Table Name
-     * @param string $colname Sql Column Name
-     * @return bool returns true if the sql row does exist
+     * @param non-empty-list<array{string, string}> $conditions column name and LIKE pattern pairs
      */
-    private function tableHasRowNull($tblname, $colname)
+    private function tableHasRowLike(string $tblname, array $conditions): bool
     {
-        $row = sqlQuery("SELECT COUNT(*) AS count FROM $tblname WHERE " .
-            "$colname IS NULL");
-        return $row['count'] ? true : false;
+        $where = [];
+        $binds = [];
+        foreach ($conditions as [$colname, $pattern]) {
+            $where[] = $this->quoteIdentifier($colname) . ' LIKE ?';
+            $binds[] = $pattern;
+        }
+
+        $sql = 'SELECT 1 FROM ' . $this->quoteIdentifier($tblname)
+            . ' WHERE ' . implode(' AND ', $where) . ' LIMIT 1';
+        return QueryUtils::fetchRecords($sql, $binds) !== [];
     }
 
 
-    /**
-     * Check if a Sql row exists. (with one value)
-     *
-     * @param string $tblname Sql Table Name
-     * @param string $colname Sql Column Name
-     * @param string $value   Sql value
-     * @return bool returns true if the sql row does exist
-     */
-    private function tableHasRow($tblname, $colname, $value)
+    private function tableHasIndex(string $tblname, string $indexName): bool
     {
-        $row = sqlQuery("SELECT COUNT(*) AS count FROM $tblname WHERE " .
-            "$colname LIKE '$value'");
-        return $row['count'] ? true : false;
-    }
-
-
-    /**
-     * Check if a Sql row exists. (with two values)
-     *
-     * @param string $tblname  Sql Table Name
-     * @param string $colname  Sql Column Name 1
-     * @param string $value    Sql value 1
-     * @param string $colname2 Sql Column Name 2
-     * @param string $value2   Sql value 2
-     * @return bool returns true if the sql row does exist
-     */
-    private function tableHasRow2D($tblname, $colname, $value, $colname2, $value2)
-    {
-        $row = sqlQuery("SELECT COUNT(*) AS count FROM $tblname WHERE " .
-            "$colname LIKE '$value' AND $colname2 LIKE '$value2'");
-        return $row['count'] ? true : false;
-    }
-
-
-    /**
-     * Check if a Sql row exists. (with three values)
-     *
-     * @param string $tblname  Sql Table Name
-     * @param string $colname  Sql Column Name 1
-     * @param string $value    Sql value 1
-     * @param string $colname2 Sql Column Name 2
-     * @param string $value2   Sql value 2
-     * @param string $colname3 Sql Column Name 3
-     * @param string $value3   Sql value 3
-     * @return bool returns true if the sql row does exist
-     */
-    private function tableHasRow3D($tblname, $colname, $value, $colname2, $value2, $colname3, $value3)
-    {
-        $row = sqlQuery("SELECT COUNT(*) AS count FROM $tblname WHERE " .
-            "$colname LIKE '$value' AND $colname2 LIKE '$value2' AND $colname3 LIKE '$value3'");
-        return $row['count'] ? true : false;
-    }
-
-
-    /**
-     * Check if a Sql row exists. (with four values)
-     *
-     * @param string $tblname  Sql Table Name
-     * @param string $colname  Sql Column Name 1
-     * @param string $value    Sql value 1
-     * @param string $colname2 Sql Column Name 2
-     * @param string $value2   Sql value 2
-     * @param string $colname3 Sql Column Name 3
-     * @param string $value3   Sql value 3
-     * @param string $colname4 Sql Column Name 4
-     * @param string $value4   Sql value 4
-     * @return bool returns true if the sql row does exist
-     */
-    private function tableHasRow4D($tblname, $colname, $value, $colname2, $value2, $colname3, $value3, $colname4, $value4)
-    {
-        $row = sqlQuery("SELECT COUNT(*) AS count FROM $tblname WHERE " .
-            "$colname LIKE '$value' AND $colname2 LIKE '$value2' AND $colname3 LIKE '$value3' AND $colname4 LIKE '$value4'");
-        return $row['count'] ? true : false;
-    }
-
-
-    /**
-     * Check if a Sql table has a certain index/key.
-     *
-     * @param string $tblname Sql Table Name
-     * @param string $colname Sql Index/Key
-     * @return bool returns true if the sql tables has the specified index/key
-     */
-    private function tableHasIndex($tblname, $colname)
-    {
-        $row = sqlQuery("SHOW INDEX FROM `$tblname` WHERE `Key_name` = '$colname'");
-        return (empty($row)) ? false : true;
+        return QueryUtils::fetchRecords('SHOW INDEX FROM ' . $this->quoteIdentifier($tblname) . ' WHERE `Key_name` = ?', [$indexName]) !== [];
     }
 
     /**
@@ -1078,10 +1048,10 @@ class SQLUpgradeService implements ISQLUpgradeService
      * @param string $engine  engine name ( myisam, memory, innodb )...
      * @return bool true if the table has been created using specified engine
      */
-    private function tableHasEngine($tblname, $engine)
+    private function tableHasEngine($tblname, $engine): bool
     {
         $row = sqlQuery('SELECT 1 FROM information_schema.tables WHERE table_name=? AND engine=? AND table_type="BASE TABLE"', [$tblname, $engine]);
-        return (empty($row)) ? false : true;
+        return !empty($row);
     }
 
     /**
@@ -1090,7 +1060,7 @@ class SQLUpgradeService implements ISQLUpgradeService
      * @param string $option_id Sql List Option ID
      * @return bool returns true if the list exists
      */
-    private function listExists($option_id)
+    private function listExists($option_id): bool
     {
         $row = sqlQuery("SELECT * FROM list_options WHERE list_id = 'lists' AND option_id = ?", [$option_id]);
         if (empty($row)) {
@@ -1223,20 +1193,15 @@ class SQLUpgradeService implements ISQLUpgradeService
             $drugs = file_get_contents('contrib/weno/erx_weno_drugs.sql');
             $drugsArray = preg_split('/;\R/', $drugs);
 
-            // Settings to drastically speed up import with InnoDB
-            sqlStatementNoLog("SET autocommit=0");
-            sqlStatementNoLog("START TRANSACTION");
-
-            foreach ($drugsArray as $drug) {
-                if (empty($drug)) {
-                    continue;
+            // Batching the inserts into one transaction drastically speeds up import with InnoDB
+            QueryUtils::inTransaction(function () use ($drugsArray): void {
+                foreach ($drugsArray as $drug) {
+                    if (empty($drug)) {
+                        continue;
+                    }
+                    sqlStatementNoLog($drug);
                 }
-                sqlStatementNoLog($drug);
-            }
-
-            // Settings to drastically speed up import with InnoDB
-            sqlStatementNoLog("COMMIT");
-            sqlStatementNoLog("SET autocommit=1");
+            });
         }
     }
 
@@ -1245,9 +1210,9 @@ class SQLUpgradeService implements ISQLUpgradeService
      * Request to information_schema
      *
      * @param array $arg possible arguments: engine, table_name
-     * @return SQLStatement
+     * @return array<string, string> table names, keyed by table name
      */
-    private function getTablesList($arg = [])
+    private function getTablesList($arg = []): array
     {
         $binds = [$this->databaseName()];
         $sql = 'SELECT TABLE_NAME AS table_name FROM information_schema.tables WHERE table_schema = ? AND table_type = "BASE TABLE"';
@@ -1280,7 +1245,7 @@ class SQLUpgradeService implements ISQLUpgradeService
      * @param string $engine has to be set to InnoDB 8-7-24
      *                       ADODB will fail if there was an error during conversion
      */
-    private function MigrateTableEngine($table, $engine)
+    private function MigrateTableEngine($table, $engine): bool
     {
         if ($engine != "InnoDB") {
             return false;
@@ -1442,42 +1407,43 @@ class SQLUpgradeService implements ISQLUpgradeService
             return true;
         }
 
-        sqlStatementNoLog('SET autocommit=0');
-        sqlStatementNoLog('START TRANSACTION');
-        try {
-            while ($row = sqlFetchArray($result)) {
-                if (in_array($row['field_id'], $subject)) {
-                    $options = (json_decode((string)$row['edit_options'], true)) ?? [];
-                    if (!in_array($add_option, $options) && stripos($mode, 'add') !== false) {
-                        $options[] = $add_option;
-                    } elseif (in_array($add_option, $options) && stripos($mode, 'remove') !== false) {
-                        $key = array_search($add_option, $options);
-                        unset($options[$key]);
-                    } else {
-                        continue;
+        $flag = QueryUtils::inTransaction(function () use ($result, $subject, $mode, $add_option, $form_id, $flag): bool {
+            try {
+                while ($row = sqlFetchArray($result)) {
+                    if (in_array($row['field_id'], $subject)) {
+                        $options = (json_decode((string)$row['edit_options'], true)) ?? [];
+                        if (!in_array($add_option, $options) && stripos($mode, 'add') !== false) {
+                            $options[] = $add_option;
+                        } elseif (in_array($add_option, $options) && stripos($mode, 'remove') !== false) {
+                            $key = array_search($add_option, $options);
+                            unset($options[$key]);
+                        } else {
+                            continue;
+                        }
+                        if ($flag) {
+                            // just show this prior first change (so will be not shown if this is "skipped")
+                            $this->echo("<p class='text-success'>Start Layouts Edit Options " . text($mode) . " " . text($add_option) . " update.</p>");
+                        }
+                        $new_options = json_encode($options);
+                        $update_sql = "UPDATE `layout_options` SET `edit_options` = ? WHERE `form_id` = ? AND `field_id` = ? AND `seq` = ? ";
+                        $this->echo('Setting new edit options ' . text($row['field_id']) . ' to ' . text($new_options) . "<br />");
+                        sqlStatementNoLog($update_sql, [$new_options, $form_id, $row['field_id'], $row['seq']]);
+                        $flag = false;
                     }
-                    if ($flag) {
-                        // just show this prior first change (so will be not shown if this is "skipped")
-                        $this->echo("<p class='text-success'>Start Layouts Edit Options " . text($mode) . " " . text($add_option) . " update.</p>");
-                    }
-                    $new_options = json_encode($options);
-                    $update_sql = "UPDATE `layout_options` SET `edit_options` = ? WHERE `form_id` = ? AND `field_id` = ? AND `seq` = ? ";
-                    $this->echo('Setting new edit options ' . text($row['field_id']) . ' to ' . text($new_options) . "<br />");
-                    sqlStatementNoLog($update_sql, [$new_options, $form_id, $row['field_id'], $row['seq']]);
-                    $flag = false;
+                }
+            } catch (SqlQueryException $e) {
+                $this->failureCount++;
+                $this->echo("<p class='text-danger'>The above statement failed: " .
+                    text($e->sqlError) . "<br />Upgrading will continue.<br /></p>\n");
+                $this->flush_echo();
+                if ($this->isThrowExceptionOnError()) {
+                    throw $e;
                 }
             }
-        } catch (SqlQueryException $e) {
-            $this->failureCount++;
-            $this->echo("<p class='text-danger'>The above statement failed: " .
-                text($e->sqlError) . "<br />Upgrading will continue.<br /></p>\n");
-            $this->flush_echo();
-            if ($this->isThrowExceptionOnError()) {
-                throw $e;
-            }
-        }
-        sqlStatementNoLog('COMMIT');
-        sqlStatementNoLog('SET autocommit=1');
+
+            return $flag;
+        });
+
         if (!$flag) {
             // so will be not shown if this is "skipped"
             $this->echo("<p class='text-success'>Layout Edit Options " . text($mode) . " " . text($add_option) . " done.</p><br />");
@@ -1541,8 +1507,8 @@ class SQLUpgradeService implements ISQLUpgradeService
             if ($this->isThrowExceptionOnError()) {
                 throw $exception;
             }
-        } // we let errors percolate up
-        finally {
+        } finally {
+            // we let errors percolate up
             if (!$committed) {
                 QueryUtils::rollbackTransaction();
             }
