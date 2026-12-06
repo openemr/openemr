@@ -34,7 +34,7 @@ use Psr\Clock\ClockInterface;
 class ChangelogGenerator
 {
     /** @var string */
-    private const CC_PATTERN = '/^(feat|fix|deps|chore|refactor|docs|perf|test|ci|build|style)(\(.+?\))?(!?):\s*(.+)$/i';
+    private const CC_PATTERN = '/^(feat|fix|deps|chore|refactor|docs|perf|test|ci|build|style|revert)(\(.+?\))?(!?):\s*(.+)$/i';
 
     /**
      * Labels that are process/meta labels rather than functional areas.

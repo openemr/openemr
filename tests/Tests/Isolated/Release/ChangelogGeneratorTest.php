@@ -262,6 +262,23 @@ final class ChangelogGeneratorTest extends TestCase
         self::assertStringNotContainsString('OpenEMR Developer Changes', $out);
     }
 
+    public function testRevertTitlesParseAsConventionalCommits(): void
+    {
+        $out = $this->generate([
+            $this->pr(1, 'revert!: restore the legacy endpoint'),
+            $this->pr(2, 'revert: undo the calendar cache'),
+        ]);
+
+        $breakingPos = strpos($out, '### Breaking Changes');
+        $changedPos = strpos($out, '### Changed');
+        self::assertIsInt($breakingPos);
+        self::assertIsInt($changedPos);
+        self::assertLessThan($changedPos, $breakingPos);
+        self::assertStringContainsString('  - restore the legacy endpoint ([#1]', $out);
+        self::assertStringContainsString('  - undo the calendar cache ([#2]', $out);
+        self::assertStringNotContainsString('revert', $out);
+    }
+
     public function testDevelopersLabeledPrsSeparateIntoDeveloperChangesBucket(): void
     {
         $out = $this->generate([
