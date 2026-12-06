@@ -17,6 +17,7 @@ use Exception;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Crypto\CryptoInterface;
 use OpenEMR\Common\Utils\FileUtils;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\ValueObjects\PhoneNumber;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Modules\FaxSMS\Contracts\FaxChannelInterface;
@@ -169,6 +170,9 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
         }
 
         $jobId = $this->request->request->getString('docid');
+        if (!self::isMessageId($jobId)) {
+            return js_escape(xlt('Error: Invalid fax ID.'));
+        }
         $email = $this->request->request->getString('email');
         $faxNumber = $this->formatPhone($this->request->request->getString('phone'));
         $hasEmail = $this->validEmail($email);
@@ -571,6 +575,9 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
         }
 
         $jobId = $this->request->request->getString('docid');
+        if (!self::isMessageId($jobId)) {
+            return Json::encode(['error' => xlt('Error: Invalid fax ID.')]);
+        }
         $isDownload = $this->request->request->getString('download') === 'true';
         $isDelete = $this->request->request->getString('delete') === 'true';
 
@@ -648,6 +655,15 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
             'image/tiff', 'image/tif' => 'data:image/tiff;base64,' . base64_encode($data),
             default => 'data:text/plain;base64,' . base64_encode($data),
         };
+    }
+
+    /**
+     * RingCentral message ids are numeric. Anything else must not reach the
+     * message-store path or the saved file name built from it.
+     */
+    private static function isMessageId(string $id): bool
+    {
+        return ctype_digit($id);
     }
 
     /**
