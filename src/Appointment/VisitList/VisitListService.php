@@ -770,7 +770,7 @@ final readonly class VisitListService
     /**
      * Today's date (Y-m-d) in the site's time zone, which the calendar's dates are in.
      */
-    private function today(): string
+    public function today(): string
     {
         return $this->clock->now()->setTimezone(new DateTimeZone(date_default_timezone_get()))->format('Y-m-d');
     }

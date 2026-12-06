@@ -33,6 +33,8 @@ final class RescheduleEndpointTest extends TestCase
 
     private bool $mayOverride = true;
 
+    private string $today = FakeScheduleCheck::TODAY;
+
     protected function setUp(): void
     {
         $this->store = FakeRescheduleStore::single();
@@ -41,7 +43,8 @@ final class RescheduleEndpointTest extends TestCase
 
     private function endpoint(): RescheduleEndpoint
     {
-        [$reschedule, $change] = $this->schedule->services($this->store);
+        $announced = [];
+        [$reschedule, $change] = $this->schedule->services($this->store, $announced, $this->today);
         return new RescheduleEndpoint($reschedule, $change, static fn(string $token): bool => $token === 'good-token', $this->mayOverride);
     }
 
@@ -162,6 +165,26 @@ final class RescheduleEndpointTest extends TestCase
 
         $this->assertSame(409, $response->getStatusCode());
         $this->assertSame(['saved' => false, 'reason' => 'seen'], self::json((string) $response->getContent()));
+    }
+
+    public function testAPastVisitListBlockAsksAnyUserBeforeItMoves(): void
+    {
+        $this->store = FakeRescheduleStore::single(patientId: 0, isBlock: true);
+        $this->today = '2026-03-10';
+        $this->mayOverride = false;
+        $move = ['csrf_token_form' => 'good-token', 'eid' => '60', 'from' => '2026-03-09', 'to' => '2026-03-16'];
+
+        $asked = $this->endpoint()->respond(self::post($move));
+
+        $this->assertSame(409, $asked->getStatusCode());
+        $this->assertSame(['saved' => false, 'reason' => 'past_block', 'confirm' => true], self::json((string) $asked->getContent()));
+        $this->assertSame([], $this->store->moves);
+
+        // Even a user who may not save over the calendar's warnings may answer yes.
+        $saved = $this->endpoint()->respond(self::post($move + ['anyway' => '1']));
+
+        $this->assertSame(['saved' => true], self::json((string) $saved->getContent()));
+        $this->assertSame(['block 60 2026-03-09>2026-03-16'], $this->store->moves);
     }
 
     /**

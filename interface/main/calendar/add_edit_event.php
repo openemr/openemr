@@ -1110,6 +1110,7 @@ $addEditEventConfig = [
     'userId' => $userid,
     'visitList' => $visitListMode,
     'visitListBlock' => $visitListForm->blockWarning,
+    'visitListPastBlock' => $visitListForm->pastBlock,
     'translations' => [
         'patientSearch' => xl('Patient Search'),
         'groupSearch' => xl('Group Search'),
@@ -1883,7 +1884,7 @@ function deleteEvent() {
 
 function SubmitForm() {
     var f = document.forms[0];
-    if (!pcVisitListBlockConfirm(addEditEventConfig.visitListBlock, f)) return false;
+    if (!pcVisitListPastBlockConfirm(addEditEventConfig.visitListPastBlock, f, DateToYYYYMMDD_js(f.form_date.value)) || !pcVisitListBlockConfirm(addEditEventConfig.visitListBlock, f)) return false;
     <?php if (!(OEGlobalsBag::getInstance()->getBoolean('select_multi_providers')) && empty($_GET['prov'])) { // multi providers appt is not supported by check slot avail window, so skip. && is not provider tab. ?>
     if (f.form_action.value != 'delete' && !addEditEventConfig.visitList) {
         // Check slot availability (a Visit List patient has no slot of its own).

@@ -470,4 +470,34 @@ class VisitListEditorTest extends TestCase
 
         $this->assertSame([], $this->blockEditor('2026-03-10 08:00')->form(1, 42, $event, new ParameterBag(), '2026-03-09')->blockWarning);
     }
+
+    public function testAVisitListBlockOnAPastDateAsksBeforeItIsSavedOnAnother(): void
+    {
+        $translation = OEGlobalsBag::getInstance()->getBoolean('disable_translation');
+        OEGlobalsBag::getInstance()->set('disable_translation', true);
+        try {
+            $event = self::appointmentRow(42, 7) + ['pc_catid' => '21', 'pc_recurrtype' => '0'];
+            $past = $this->blockEditor('2026-03-10 08:00')->form(1, 42, $event, new ParameterBag(), '2026-03-09')->pastBlock;
+        } finally {
+            OEGlobalsBag::getInstance()->set('disable_translation', $translation);
+        }
+
+        $this->assertNotSame([], $past);
+        $this->assertSame('2026-03-09', $past['date']);
+        $this->assertStringStartsWith('This Visit List is on ', $past['message']);
+        $this->assertStringContainsString("\n- The Visit List block moves to the new date.\n", $past['message']);
+        $this->assertStringContainsString('- Its 2 patients stay on ', $past['message'], 'the patients on that date, counted');
+        $this->assertStringContainsString('no longer be on a Visit List', $past['message']);
+        $this->assertStringEndsWith("\n\nClick Cancel to leave the block where it is.", $past['message']);
+    }
+
+    public function testTodaysVisitListBlockAndOneOfAnotherCategoryDoNotAsk(): void
+    {
+        $block = self::appointmentRow(42, 7) + ['pc_catid' => '21', 'pc_recurrtype' => '0'];
+        $other = self::appointmentRow(42, 7) + ['pc_catid' => '9', 'pc_recurrtype' => '0'];
+
+        $this->assertSame([], $this->blockEditor('2026-03-09 08:00')->form(1, 42, $block, new ParameterBag(), '2026-03-09')->pastBlock);
+        $this->assertSame([], $this->blockEditor('2026-03-10 08:00')->form(1, 42, $other, new ParameterBag(), '2026-03-09')->pastBlock);
+    }
+
 }

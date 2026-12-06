@@ -17,6 +17,8 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Appointment\Reschedule;
 
 use DateTimeImmutable;
+use DateTimeZone;
+use Lcobucci\Clock\FrozenClock;
 use OpenEMR\Appointment\Reschedule\AppointmentChange;
 use OpenEMR\Appointment\Reschedule\AppointmentReschedule;
 use OpenEMR\Appointment\Reschedule\AppointmentSetNotice;
@@ -28,6 +30,9 @@ use Symfony\Component\EventDispatcher\EventDispatcher;
 
 final class FakeScheduleCheck implements ScheduleCheck
 {
+    /** Today for the services (Y-m-d): before the dates the tests move from, unless one says. */
+    public const TODAY = '2026-01-01';
+
     /** @var list<string> each question as "date time provider" */
     public array $asked = [];
 
@@ -43,12 +48,12 @@ final class FakeScheduleCheck implements ScheduleCheck
 
     /**
      * The services as the endpoint builds them, with this check and a dispatcher whose
-     * appointment.set events are collected in $announced.
+     * appointment.set events are collected in $announced, on the given day.
      *
      * @param list<AppointmentSetEvent> $announced
      * @return array{AppointmentReschedule, AppointmentChange}
      */
-    public function services(FakeRescheduleStore $store, array &$announced = []): array
+    public function services(FakeRescheduleStore $store, array &$announced = [], string $today = self::TODAY): array
     {
         $events = new EventDispatcher();
         $events->addListener(AppointmentSetEvent::EVENT_HANDLE, static function (AppointmentSetEvent $event) use (&$announced): void {
@@ -56,7 +61,7 @@ final class FakeScheduleCheck implements ScheduleCheck
         });
         $notice = new AppointmentSetNotice($store, $events);
         return [
-            new AppointmentReschedule($store, $this, $notice),
+            new AppointmentReschedule($store, $this, $notice, new FrozenClock(new DateTimeImmutable($today . ' 12:00', new DateTimeZone('UTC')))),
             new AppointmentChange($store, new FakeChangeChoices(), $this, $notice),
         ];
     }

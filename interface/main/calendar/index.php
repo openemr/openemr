@@ -75,7 +75,7 @@ if (CurrentRequest::get()->request->has('pc_reschedule') || CurrentRequest::get(
     // The user's own facilities when the calendar limits them, as it does below.
     $limitFacilities = $session->get('userauthorized') != 1 && $globals->getBoolean('restrict_user_facility');
     (new RescheduleEndpoint(
-        new AppointmentReschedule($rescheduleStore, $scheduleCheck, $appointmentSet),
+        new AppointmentReschedule($rescheduleStore, $scheduleCheck, $appointmentSet, ServiceContainer::getClock()),
         new AppointmentChange($rescheduleStore, new LegacyChangeChoices(
             $globals->getInt('time_display_format') === 1,
             $globals->getInt('schedule_start'),

@@ -73,7 +73,7 @@ final readonly class RescheduleEndpoint
         if ($from === null || $to === null) {
             return self::failure('request', JsonResponse::HTTP_BAD_REQUEST);
         }
-        return $this->result($this->reschedule->move($eventId, $from, $to, $this->anyway($body)));
+        return $this->result($this->reschedule->move($eventId, $from, $to, $this->anyway($body), self::sure($body)));
     }
 
     /**
@@ -134,6 +134,8 @@ final readonly class RescheduleEndpoint
             RescheduleResult::ProviderUnavailable => $this->warning('provider_unavailable'),
             RescheduleResult::SlotTaken => $this->warning('slot_taken'),
             RescheduleResult::Seen => self::failure('seen', JsonResponse::HTTP_CONFLICT),
+            // Any user who may move the block may answer this one.
+            RescheduleResult::PastBlockDate => self::failure('past_block', JsonResponse::HTTP_CONFLICT, true),
         };
     }
 
@@ -145,6 +147,17 @@ final readonly class RescheduleEndpoint
     private function anyway(array $body): bool
     {
         return $this->mayOverride && ($body['anyway'] ?? null) === '1';
+    }
+
+    /**
+     * Whether the user answered a question of the box (anyway=1), which a past Visit List
+     * block's move needs whether or not the user may override the calendar's warnings.
+     *
+     * @param array<mixed> $body
+     */
+    private static function sure(array $body): bool
+    {
+        return ($body['anyway'] ?? null) === '1';
     }
 
     /**
