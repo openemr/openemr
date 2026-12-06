@@ -49,6 +49,8 @@ require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/encounte
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/patient_tracker.inc.php');
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/group.inc.php');
 
+use OpenEMR\Appointment\VisitList\VisitListBlockRelease;
+use OpenEMR\Appointment\VisitList\VisitListBlockSave;
 use OpenEMR\Appointment\VisitList\VisitListEditor;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\BC\Utilities;
@@ -466,6 +468,12 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "duplicate")) {
 
 $visitListEditor = new VisitListEditor(calendarInterval: max(1, OEGlobalsBag::getInstance()->getInt('calendar_interval', 15)));
 $visitListBefore = $visitListEditor->beforeSave(CurrentRequest::get()->request, VisitListEditor::eventId($eid));
+// A Visit List block's own save or delete and the moves of its patients below commit together,
+// so a failure in either leaves the block and its patients as they were. The block's row is
+// written first, then the lists are locked, as every other Visit List save locks them.
+$visitListBlockTransaction = $visitListBefore instanceof VisitListBlockSave || $visitListBefore instanceof VisitListBlockRelease
+    ? QueryUtils::beginOuterTransaction()
+    : null;
 
 // If we are saving, then save and close the window.
 //
@@ -835,9 +843,11 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
 
 // One transaction, so the Visit Lists it locks and renumbers stay locked until all of it is
 // written; another save on those lists waits for it rather than leaving duplicate numbers.
+// For a Visit List block it joins the block's transaction, which commits here.
 $info_msg .= QueryUtils::inOuterTransaction(
     static fn(): string => $visitListEditor->afterSave(CurrentRequest::get()->request, VisitListEditor::eventId($eid), $visitListBefore)
 );
+$visitListBlockTransaction?->complete();
 
 if (!empty($_POST['form_action'])) {
     $closeEvent = new AppointmentDialogCloseEvent();

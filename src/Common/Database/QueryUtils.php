@@ -521,6 +521,16 @@ class QueryUtils
     }
 
     /**
+     * Begins an outer transaction like inOuterTransaction()'s, for code that can't be passed
+     * as one callback. Call complete() on what it returns; if the request ends first, the
+     * transaction is rolled back.
+     */
+    public static function beginOuterTransaction(): OuterTransaction
+    {
+        return new OuterTransaction(self::getADODB());
+    }
+
+    /**
      * @return int
      */
     public static function getLastInsertId()
@@ -577,7 +587,7 @@ class QueryUtils
 
     /**
      * Whether a transaction is open on the application connection, from startTransaction(),
-     * inTransaction() or inOuterTransaction().
+     * inTransaction(), inOuterTransaction() or beginOuterTransaction().
      */
     public static function isInTransaction(): bool
     {
