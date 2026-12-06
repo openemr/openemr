@@ -1,5 +1,18 @@
 <?php
 
+/**
+ * Useful globals class for Rest
+ *
+ * @package   OpenEMR
+ * @link      http://www.open-emr.org
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2018-2020 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2024 Care Management Solutions, Inc. <stephen.waite@cmsvt.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\RestControllers\Config;
 
 use OpenEMR\BC\ServiceContainer;
@@ -41,8 +54,6 @@ class RestConfig
     public static $publicKey;
     private static $INSTANCE;
     private static $IS_INITIALIZED = false;
-    /**  @var set to true if local api call */
-    private static $localCall = false;
     /**  @var set to true if not rest call */
     private static $notRestCall = false;
 
@@ -217,11 +228,6 @@ class RestConfig
             ServiceContainer::getLogger()->error("RestConfig::scope_check global scope array is empty");
             throw new HttpException(Response::HTTP_UNAUTHORIZED, 'Unauthorized Access');
         }
-    }
-
-    public static function setLocalCall(): void
-    {
-        self::$localCall = true;
     }
 
     public static function setNotRestCall(): void
