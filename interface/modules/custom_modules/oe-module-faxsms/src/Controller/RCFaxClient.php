@@ -27,7 +27,9 @@ use OpenEMR\Modules\FaxSMS\Exception\FaxDocumentAccessException;
 use OpenEMR\Modules\FaxSMS\Service\FaxMailer;
 use OpenEMR\Modules\FaxSMS\Service\FaxUploadStaging;
 use OpenEMR\Services\ImageUtilities\HandleImageService;
+use Psr\Log\LoggerInterface;
 use RingCentral\SDK\Http\ApiException;
+use RingCentral\SDK\Platform\Platform;
 use Symfony\Component\HttpFoundation\Request;
 
 class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannelInterface, FaxDocumentDisposalInterface
@@ -51,8 +53,10 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
 
     private const AUTH_RATE_LIMIT = 5; // Max attempts per minute
 
-    public function __construct(private readonly Request $request)
-    {
+    public function __construct(
+        private readonly Request $request,
+        private readonly LoggerInterface $logger,
+    ) {
         $this->crypto = ServiceContainer::getCrypto();
         $this->uploadStaging = FaxUploadStaging::create();
         $this->baseDir = OEGlobalsBag::getInstance()->getString('temporary_files_dir');
@@ -129,29 +133,80 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
     }
 
     /**
-     * @return string
+     * Fetch one SMS body. The content URI comes from RingCentral's own record
+     * of the message, never from the request, so the bearer token only goes
+     * where RingCentral points it.
      */
     public function fetchTextMessage(): string
     {
-        $id = $this->request->request->getString('id');
-        $uri = $this->request->request->getString('uri');
+        $attachmentId = $this->request->request->getString('id');
+        $messageId = $this->request->request->getString('messageId');
 
-        if ($id === '' || $uri === '') {
-            return "Missing id or uri parameters.";
+        if ($attachmentId === '' || $messageId === '') {
+            return 'Missing id or messageId parameters.';
+        }
+        if (!ctype_digit($messageId)) {
+            return 'Invalid messageId parameter.';
         }
 
         $authResult = $this->authenticateRingCentral();
         if ($authResult !== 1) {
-            return $authResult;
+            return is_string($authResult) ? $authResult : xlt('Authentication failed.');
+        }
+
+        $platform = $this->platform;
+        if (!$platform instanceof Platform) {
+            return Json::encode(['error' => xlt('Text retrieval error.')]);
         }
 
         try {
-            $response = $this->platform->get($uri);
-            return js_escape((string)$response->text());
-        } catch (\Throwable $e) {
-            $responseMsg = "<tr><td>" . text($e->getMessage()) . "</td></tr>";
-            return json_encode(['error' => $responseMsg]);
+            $message = $platform->get('/account/~/extension/~/message-store/' . $messageId)->json();
+        } catch (ApiException $e) {
+            return $this->smsFetchError($e);
         }
+        $contentUri = self::attachmentUri($message, $attachmentId);
+        if ($contentUri === null) {
+            return Json::encode(['error' => xlt('Message not found. It may have been deleted or does not exist.')]);
+        }
+        try {
+            $body = $platform->get($contentUri)->text();
+        } catch (ApiException $e) {
+            return $this->smsFetchError($e);
+        }
+        return Json::encode($body);
+    }
+
+    private function smsFetchError(ApiException $e): string
+    {
+        $this->logger->error('RingCentral SMS fetch failed', ['exception' => $e]);
+        return Json::encode(['error' => xlt('Text retrieval error.')]);
+    }
+
+    /**
+     * Find an attachment's content URI in a message-store record from RingCentral.
+     */
+    private static function attachmentUri(\stdClass $message, string $attachmentId): ?string
+    {
+        $attachments = $message->attachments ?? null;
+        if (!is_array($attachments)) {
+            return null;
+        }
+        foreach ($attachments as $attachment) {
+            if (!is_object($attachment)) {
+                continue;
+            }
+            $id = $attachment->id ?? null;
+            $uri = $attachment->uri ?? null;
+            if ((is_string($id) || is_int($id)) && (string)$id === $attachmentId && is_string($uri) && $uri !== '') {
+                return $uri;
+            }
+        }
+        return null;
+    }
+
+    private static function stringOrEmpty(mixed $value): string
+    {
+        return is_string($value) ? $value : '';
     }
 
     /**
@@ -499,35 +554,6 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
             }
         }
         return "API Error: " . text($e->getMessage()) . " - " . text($e->getCode()) . "\n" . text(json_encode($e->apiResponse ? $e->apiResponse->json() : [], JSON_PRETTY_PRINT));
-    }
-
-    /**
-     * @return string
-     */
-    public function getStoredDoc(): string
-    {
-        $docuri = $this->request->request->getString('docuri');
-        $authErrorMsg = $this->authenticate();
-        if ($authErrorMsg !== 1) {
-            return text(js_escape($authErrorMsg));
-            // goes to alert
-        }
-
-        try {
-            $apiResponse = $this->platform->get($docuri);
-        } catch (ApiException $e) {
-            return "Error: Retrieving Fax: " . text($e->getMessage() . $e->apiResponse()->request()->getUri()->__toString());
-        }
-
-        $contentType = $apiResponse->response()->getHeader('Content-Type')[0];
-        $rawData = (string)$apiResponse->raw();
-        if ($contentType == 'application/pdf') {
-            return 'data:application/pdf;base64,' . rawurlencode(base64_encode($rawData));
-        } elseif ($contentType == 'image/tiff') {
-            return 'data:image/tiff;base64,' . rawurlencode(base64_encode($rawData));
-        } else {
-            return $rawData;
-        }
     }
 
     /**
@@ -1026,6 +1052,8 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
                 foreach ($messageStore->attachments as $attachment) {
                     $id = attr($attachment->id);
                     $uri = $attachment->uri;
+                    $messageId = is_object($messageStore) ? ($messageStore->id ?? null) : null;
+                    $messageId = is_int($messageId) || is_string($messageId) ? (string)$messageId : '';
                     // Inbound messages carry no ->to, faxErrorCode only
                     // appears on failures, and a fax "from"/"to" entry may
                     // omit name; coalesce every read so polling a mixed
@@ -1046,7 +1074,7 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
                     $pname = '';
                     if ($type === "sms" && $type === $serviceType) {
                         if ($direction === "inbound") {
-                            $links = $this->generateSmsActionLinks($id, $uri, $messageStore->from->phoneNumber ?? '');
+                            $links = $this->generateSmsActionLinks($id, $messageId, self::stringOrEmpty($messageStore->from->phoneNumber ?? null));
                             $pname = $this->findPatientByPhone($messageStore->from->phoneNumber ?? '');
                             try {
                                 if (!$useLink) {
@@ -1075,7 +1103,7 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
                             }
                             $responseMsg[0] .= "<tr><td>" . text($faxFormattedDate) . "</td><td>" . text($messageStore->readStatus) . "</td><td>" . text($pname . $from) . "</td><td>" . text($to) . "</td><td>" . text($status) . "</td><td><div class='$id'>" . ($messageText) . "</div></td><td class='btn-group'>" . $links['sms'] . "</td></tr>";
                         } elseif ($direction === "outbound") {
-                            $links = $this->generateSmsActionLinks($id, $uri, $messageStore->to[0]->phoneNumber ?? '');
+                            $links = $this->generateSmsActionLinks($id, $messageId, self::stringOrEmpty($messageStore->to[0]->phoneNumber ?? null));
                             $pname = $this->findPatientByPhone($messageStore->to->phoneNumber ?? '');
                             $responseMsg[1] .= "<tr><td>" . text($faxFormattedDate) . "</td><td>" . text($messageStore->readStatus) . "</td><td>" . text($from) . "</td><td>" . text($pname . $to) . "</td><td>" . text($status) . "</td><td><div class='$id'>" . text($messageText) . "</div></td><td class='btn-group'>" . $links['sms'] . "</td></tr>";
                         }
@@ -1115,9 +1143,9 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
         ];
     }
 
-    private function generateSmsActionLinks($id, $uri, $phone): array
+    private function generateSmsActionLinks(string $id, string $messageId, string $phone): array
     {
-        $vtoggle = "<a role='button' href='#' onclick=messageShow(" . attr_js($id) . "," . attr_js($uri) . ")><span class='mx-1 fas fa-comment fa-1x'></span></a>";
+        $vtoggle = "<a role='button' href='#' onclick=messageShow(" . attr_js($id) . "," . attr_js($messageId) . ")><span class='mx-1 fas fa-comment fa-1x'></span></a>";
         $vreply = "<a role='button' href='#' onclick=messageReply(" . attr_js($phone) . ")><span class='mx-1 fa fa-reply'></span></a>";
 
         return [

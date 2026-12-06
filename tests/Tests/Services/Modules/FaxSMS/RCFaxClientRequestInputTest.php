@@ -21,7 +21,8 @@ use OpenEMR\Common\Utils\Json;
 use OpenEMR\Modules\FaxSMS\Controller\RCFaxClient;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
-use Psr\Http\Message\ResponseInterface;
+use Psr\Log\LoggerInterface;
+use RingCentral\SDK\Http\ApiException;
 use RingCentral\SDK\Http\ApiResponse;
 use RingCentral\SDK\Platform\Platform;
 use Symfony\Component\HttpFoundation\Request;
@@ -36,6 +37,9 @@ final class RCFaxClientRequestInputTest extends TestCase
     /** A valid US number, so formatPhone() accepts it. */
     private const TO_PHONE = '+12024561111';
     private const FROM_PHONE = '+12024561414';
+
+    /** A destination outside RingCentral that must never receive a request. */
+    private const FOREIGN_URI = 'http://127.0.0.1:18081/internal';
 
     public static function setUpBeforeClass(): void
     {
@@ -61,18 +65,82 @@ final class RCFaxClientRequestInputTest extends TestCase
         parent::tearDown();
     }
 
-    public function testFetchTextMessageNeedsBothIdAndUri(): void
+    public function testFetchTextMessageNeedsBothIdAndMessageId(): void
     {
-        $client = $this->client(['id' => '5']);
+        $client = $this->client(['id' => '5', 'uri' => self::FOREIGN_URI]);
 
-        $this->assertSame('Missing id or uri parameters.', $client->fetchTextMessage());
+        $this->assertSame('Missing id or messageId parameters.', $client->fetchTextMessage());
     }
 
     public function testFetchTextMessageIgnoresTheQueryString(): void
     {
-        $client = $this->client([], '/?id=5&uri=%2Frestapi%2Fv1.0%2Fmessage');
+        $client = $this->client([], '/?id=5&messageId=7');
 
-        $this->assertSame('Missing id or uri parameters.', $client->fetchTextMessage());
+        $this->assertSame('Missing id or messageId parameters.', $client->fetchTextMessage());
+    }
+
+    public function testFetchTextMessageRejectsAMessageIdThatIsNotNumeric(): void
+    {
+        $platform = $this->createMock(Platform::class);
+        $platform->expects($this->never())->method('get');
+        $client = $this->client(['id' => '5', 'messageId' => self::FOREIGN_URI], platform: $platform);
+
+        $this->assertSame('Invalid messageId parameter.', $client->fetchTextMessage());
+    }
+
+    public function testFetchTextMessageFetchesTheUriRingCentralReturns(): void
+    {
+        $contentUri = 'https://media.ringcentral.com/restapi/v1.0/account/1/extension/2/message-store/7/content/5';
+        $platform = $this->loggedInPlatform();
+        $platform->expects($this->exactly(2))
+            ->method('get')
+            ->willReturnCallback(fn (string $url): ApiResponse => match ($url) {
+                '/account/~/extension/~/message-store/7' => $this->jsonResponse((object) [
+                    'attachments' => [
+                        (object) ['id' => 4, 'uri' => 'https://media.ringcentral.com/other'],
+                        (object) ['id' => 5, 'uri' => $contentUri],
+                    ],
+                ]),
+                $contentUri => $this->textResponse('See you at 3.'),
+                default => self::fail("Unexpected request to {$url}"),
+            });
+        $client = $this->client(['id' => '5', 'messageId' => '7', 'uri' => self::FOREIGN_URI], platform: $platform);
+
+        $this->assertSame('See you at 3.', Json::decode($client->fetchTextMessage()));
+    }
+
+    public function testFetchTextMessageLogsAFailedFetchAndHidesTheReason(): void
+    {
+        $failure = new ApiException(null, new \RuntimeException('upstream detail'));
+        $platform = $this->loggedInPlatform();
+        $platform->method('get')->willThrowException($failure);
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())
+            ->method('error')
+            ->with('RingCentral SMS fetch failed', ['exception' => $failure]);
+        $client = $this->client(['id' => '5', 'messageId' => '7'], platform: $platform, logger: $logger);
+
+        $result = Json::decode($client->fetchTextMessage());
+
+        $this->assertIsArray($result);
+        $this->assertArrayHasKey('error', $result);
+        $this->assertIsString($result['error']);
+        $this->assertStringNotContainsString('upstream detail', $result['error']);
+    }
+
+    public function testFetchTextMessageReportsAnAttachmentTheMessageDoesNotHave(): void
+    {
+        $platform = $this->loggedInPlatform();
+        $platform->expects($this->once())
+            ->method('get')
+            ->with('/account/~/extension/~/message-store/7')
+            ->willReturn($this->jsonResponse((object) ['attachments' => [(object) ['id' => 4, 'uri' => self::FOREIGN_URI]]]));
+        $client = $this->client(['id' => '5', 'messageId' => '7'], platform: $platform);
+
+        $result = Json::decode($client->fetchTextMessage());
+
+        $this->assertIsArray($result);
+        $this->assertArrayHasKey('error', $result);
     }
 
     public function testGetUserLooksUpThePostedUid(): void
@@ -138,24 +206,6 @@ final class RCFaxClientRequestInputTest extends TestCase
 
         $this->assertStringContainsString(self::LOG_MESSAGE, $inRange->getNotificationLog());
         $this->assertStringNotContainsString(self::LOG_MESSAGE, $outOfRange->getNotificationLog());
-    }
-
-    public function testGetStoredDocFetchesThePostedUri(): void
-    {
-        $docUri = '/restapi/v1.0/account/~/extension/~/message-store/1/content/2';
-        $httpResponse = $this->createMock(ResponseInterface::class);
-        $httpResponse->method('getHeader')->with('Content-Type')->willReturn(['application/pdf']);
-        $apiResponse = $this->createMock(ApiResponse::class);
-        $apiResponse->method('response')->willReturn($httpResponse);
-        $apiResponse->method('raw')->willReturn('%PDF-1.4');
-        $platform = $this->createMock(Platform::class);
-        $platform->expects($this->once())->method('get')->with($docUri)->willReturn($apiResponse);
-        $client = $this->client(['docuri' => $docUri], platform: $platform);
-
-        $this->assertSame(
-            'data:application/pdf;base64,' . rawurlencode(base64_encode('%PDF-1.4')),
-            $client->getStoredDoc()
-        );
     }
 
     public function testGetCallLogsQueriesThePostedDates(): void
@@ -289,8 +339,12 @@ final class RCFaxClientRequestInputTest extends TestCase
      *
      * @param array<string, string> $post
      */
-    private function client(array $post, string $uri = '/', ?Platform $platform = null): RCFaxClient&MockObject
-    {
+    private function client(
+        array $post,
+        string $uri = '/',
+        ?Platform $platform = null,
+        ?LoggerInterface $logger = null,
+    ): RCFaxClient&MockObject {
         $client = $this->getMockBuilder(RCFaxClient::class)
             ->disableOriginalConstructor()
             ->onlyMethods(['authenticate'])
@@ -299,6 +353,7 @@ final class RCFaxClientRequestInputTest extends TestCase
         $client->credentials = [];
         $this->initialize($client, 'request', Request::create($uri, 'POST', $post));
         $this->initialize($client, 'platform', $platform ?? $this->createMock(Platform::class));
+        $this->initialize($client, 'logger', $logger ?? $this->createStub(LoggerInterface::class));
         return $client;
     }
 
@@ -307,6 +362,20 @@ final class RCFaxClientRequestInputTest extends TestCase
         $json = $client->getPending();
         $this->assertIsString($json);
         return $json;
+    }
+
+    private function loggedInPlatform(): Platform&MockObject
+    {
+        $platform = $this->createMock(Platform::class);
+        $platform->method('loggedIn')->willReturn(true);
+        return $platform;
+    }
+
+    private function textResponse(string $text): ApiResponse&MockObject
+    {
+        $response = $this->createMock(ApiResponse::class);
+        $response->method('text')->willReturn($text);
+        return $response;
     }
 
     private function jsonResponse(object $json): ApiResponse&MockObject
