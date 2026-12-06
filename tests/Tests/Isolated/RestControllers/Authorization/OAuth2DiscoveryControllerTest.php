@@ -1,5 +1,19 @@
 <?php
 
+/**
+ * Checks the OpenID Connect discovery document.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2025 Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
 namespace OpenEMR\Tests\Isolated\RestControllers\Authorization;
 
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClaimRepository;
@@ -50,6 +64,7 @@ class OAuth2DiscoveryControllerTest extends TestCase
         $content = $response->getContent();
         $this->assertNotEmpty($content);
         $json = json_decode($content, true);
+        $this->assertIsArray($json);
         $this->assertEquals($json['issuer'], $baseUrl, 'Issuer should match the base URL');
         $this->assertStringContainsString('"password",', $content, 'Password grant should be included in the response');
         $this->assertEquals($json['authorization_endpoint'], $baseUrl . '/authorize', 'Authorization endpoint should match base URL');
@@ -63,6 +78,14 @@ class OAuth2DiscoveryControllerTest extends TestCase
         $this->assertContains('email', $json['claims_supported'], 'Email claim should be supported');
         $this->assertContains('profile', $json['claims_supported'], 'Profile claim should be supported');
         $this->assertContains('openid', $json['claims_supported'], 'OpenID claim should be supported');
+
+        // The token endpoint verifies client assertions with RS384 only, and accepts secrets in
+        // the Authorization header or the body as well as private_key_jwt.
+        $this->assertSame(['RS384'], $json['token_endpoint_auth_signing_alg_values_supported']);
+        $this->assertSame(
+            ['client_secret_basic', 'client_secret_post', 'private_key_jwt'],
+            $json['token_endpoint_auth_methods_supported']
+        );
 
         // now verify the session was invalidated
         $this->assertFalse($session->has('randomvalue'), 'Session variable should be removed after discovery response');
