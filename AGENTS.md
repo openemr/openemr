@@ -441,10 +441,11 @@ messages), [PSR-15](https://www.php-fig.org/psr/psr-15/) (middleware),
   - Don't use `AFTER` in upgrade SQL. Column order is cosmetic, and the
     statement fails if the named column is ever missing.
   - Right before merge, rebase on master and check `v_database` in
-    `version.php`. If master already has your number, bump again. If another
-    open PR also bumps it, agree with its author which one merges first. Two PRs
-    that merge with the same number both go in cleanly, but sites already on
-    that number never run the second one's schema change.
+    `version.php`: your number must be above master's. If master has reached
+    or passed it, bump to the next number above master's. If another open PR
+    also bumps it, agree with its author which one merges first. A site
+    upgrades from the number it's on, so a schema change that merges with a
+    number the site already has, the same or lower, never runs there.
 - **Audit events for writes in a transaction:** `EventAuditLogger` writes on its
   own connection, so rolling back a transaction doesn't remove an audit row
   written inside it. An event that says a write happened ("turned off X") should
@@ -735,8 +736,11 @@ override or implement.
   regenerates the version's `CHANGELOG.md` section, and every release-amendment
   run regenerates it and the GitHub Release body. Until the generator handles
   breaking changes, ask the release manager in the PR to carry the section into
-  the release notes, restore it after each of those runs, and check that the
-  published Release body still has it.
+  every copy of the release notes the tooling regenerates: the `CHANGELOG.md`
+  section on the release branch and on master (the release-prep and
+  release-finalize PRs), the GitHub Release body, and a patch's `changelog.md`
+  attachment. Restore it after each run that rewrites one, and check every copy
+  after the last run.
 
 ### AI Assistance Trailer
 
