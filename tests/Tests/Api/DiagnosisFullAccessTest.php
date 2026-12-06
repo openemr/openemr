@@ -47,6 +47,8 @@ final class DiagnosisFullAccessTest extends TestCase
 
     protected function setUp(): void
     {
+        // Set first: tearDown() runs after a skip and reads it.
+        $this->gacl = new GaclApi();
         if (getenv('OPENEMR_ALLOW_OAUTH_HTTPS_SKIP') === '1') {
             $this->markTestSkipped('Skipping per OPENEMR_ALLOW_OAUTH_HTTPS_SKIP=1');
         }
@@ -59,7 +61,6 @@ final class DiagnosisFullAccessTest extends TestCase
             }
             $this->markTestSkipped($message);
         }
-        $this->gacl = new GaclApi();
         $this->billingId = QueryUtils::sqlInsert(
             <<<'SQL'
             INSERT INTO `billing` (
@@ -111,7 +112,8 @@ final class DiagnosisFullAccessTest extends TestCase
     {
         $token = $this->signInWith('write', 'encounters', 'coding_a');
         // Open the row's encounter first, as the fee sheet does.
-        $this->http->get($this->baseUrl . '/interface/patient_file/encounter/encounter_top.php?' . http_build_query(['set_pid' => self::PATIENT, 'set_encounter' => self::ENCOUNTER]));
+        $opened = $this->http->get($this->baseUrl . '/interface/patient_file/encounter/encounter_top.php?' . http_build_query(['set_pid' => self::PATIENT, 'set_encounter' => self::ENCOUNTER, 'csrf_token_form' => $token]));
+        self::assertSame(Response::HTTP_OK, $opened->getStatusCode(), 'the encounter opens');
 
         self::assertSame(Response::HTTP_OK, $this->change('delete', $token));
         self::assertSame(0, $this->billingRow()['activity']);
