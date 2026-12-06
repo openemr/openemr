@@ -178,7 +178,8 @@ function generate_qoe_html($ptid = 0, $orderid = 0, $dbseq = 0, $formseq = 0): s
                 }
 
                 $s .= "<label class='radio-inline'><input class='input-sm' type='checkbox' name='" . attr($qfieldid . '[]') . "' value='" . attr($code) . "'";
-                if (in_array($code, $answers)) {
+                // Strict: loosely, codes such as "01" and "1" match each other and both boxes would come back checked.
+                if (in_array($code, $answers, true)) {
                     $s .= " checked";
                 }
 
