@@ -70,10 +70,12 @@ class OAuth2DiscoveryControllerTest extends TestCase
         $this->assertEquals($json['authorization_endpoint'], $baseUrl . '/authorize', 'Authorization endpoint should match base URL');
 
 
+        $this->assertIsArray($json['scopes_supported']);
         $this->assertNotEmpty($json['scopes_supported'], 'Scopes should not be empty');
         $this->assertContains('patient/Patient.read', $json['scopes_supported'], 'Patient read scope should be supported');
         $this->assertContains('user/Practitioner.read', $json['scopes_supported'], 'Practitioner read scope should be supported');
 
+        $this->assertIsArray($json['claims_supported']);
         $this->assertNotEmpty($json['claims_supported'], 'Claims should not be empty');
         $this->assertContains('email', $json['claims_supported'], 'Email claim should be supported');
         $this->assertContains('profile', $json['claims_supported'], 'Profile claim should be supported');
