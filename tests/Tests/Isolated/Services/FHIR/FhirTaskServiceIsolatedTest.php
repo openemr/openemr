@@ -115,6 +115,7 @@ class FhirTaskServiceIsolatedTest extends TestCase
         $this->assertArrayNotHasKey('code', $json);
     }
 
+    /** A record with only its status and intent renders no optional element, a due date or notes included. */
     public function testASparseRecordLeavesTheOptionalElementsOut(): void
     {
         $json = $this->toArray((new FhirTaskService())->parseOpenEMRRecord([
@@ -130,10 +131,38 @@ class FhirTaskServiceIsolatedTest extends TestCase
 
         $this->assertSame('requested', $json['status']);
         $this->assertSame('order', $json['intent']);
-        foreach (['statusReason', 'businessStatus', 'priority', 'code', 'description', 'for', 'focus', 'owner', 'requester', 'partOf', 'authoredOn'] as $element) {
+        foreach (['statusReason', 'businessStatus', 'priority', 'code', 'description', 'for', 'focus', 'owner', 'requester', 'partOf', 'authoredOn', 'restriction', 'note'] as $element) {
             $this->assertArrayNotHasKey($element, $json, "$element should be left out");
         }
         $this->assertArrayHasKey('lastModified', $json);
+    }
+
+    /**
+     * The due date is Task.restriction.period.end, and the task's notes are Task.note with their
+     * author and time; the history of its changes stays OpenEMR's own (#15721).
+     */
+    public function testTheDueDateAndNotesBecomeRestrictionAndNote(): void
+    {
+        $json = $this->toArray((new FhirTaskService())->parseOpenEMRRecord([
+            'uuid' => self::TASK,
+            'status' => 'on-hold',
+            'intent' => 'order',
+            'puuid' => self::PATIENT,
+            'due_date' => '2026-12-10 23:59:59',
+            'notes' => [
+                ['kind' => 'created', 'text' => null, 'created' => '2026-12-01 09:00:00', 'author_uuid' => self::ORGANIZATION],
+                ['kind' => 'note', 'text' => 'Left a voicemail', 'created' => '2026-12-02 10:15:00', 'author_uuid' => self::ORGANIZATION],
+                ['kind' => 'status', 'text' => 'Waiting for a call back', 'created' => '2026-12-02 10:16:00', 'author_uuid' => null],
+                ['kind' => 'note', 'text' => 'From the API', 'created' => '2026-12-03 08:00:00', 'author_uuid' => null],
+            ],
+        ]));
+
+        $this->assertIsString(self::at($json, 'restriction', 'period', 'end'));
+        $this->assertStringStartsWith('2026-12-1', self::at($json, 'restriction', 'period', 'end'));
+        $this->assertSame(['Left a voicemail', 'From the API'], array_column(is_array($json['note'] ?? null) ? $json['note'] : [], 'text'));
+        $this->assertSame('Practitioner/' . self::ORGANIZATION, self::at($json, 'note', 0, 'authorReference', 'reference'));
+        $this->assertNull(self::at($json, 'note', 1, 'authorReference'), 'a note from the API has no user as its author');
+        $this->assertIsString(self::at($json, 'note', 0, 'time'));
     }
 
     /**
