@@ -1105,8 +1105,8 @@ if (!empty($_REQUEST['go'])) { ?>
                 document.getElementById('note').after(el);
             }
         });
-        function viewFaxAttachment(e, docid) {
-            let actionUrl = top.webroot_url + '/interface/modules/custom_modules/oe-module-faxsms/viewFax?type=fax';
+        // request is {url, fields} from the fax module's FaxAttachmentViewEvent listener.
+        function viewFaxAttachment(e, request) {
             if (e) {
                 e.preventDefault();
             }
@@ -1115,13 +1115,7 @@ if (!empty($_REQUEST['go'])) { ?>
             } catch (error) {
                 console.log('Session restore failed!');
             }
-            $.post(actionUrl, {
-                'type': 'fax',
-                'docuri': '',
-                'docid': docid,
-                'pid': '',
-                'download': ''
-            }).done(function (json) {
+            $.post(request.url, request.fields).done(function (json) {
                 try {
                     data = JSON.parse(json);
                 } catch {

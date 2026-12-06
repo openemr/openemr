@@ -20,6 +20,7 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Events\Messaging\FaxAttachmentViewEvent;
 use OpenEMR\Services\Cda\CdaValidateDocumentObject;
 use OpenEMR\Services\Utils\DateFormatterUtils;
 
@@ -58,6 +59,10 @@ if (!empty($prow)) {
 $records = [];
 $prow ??= null;
 $cdaDocumentValidator = new CdaValidateDocumentObject();
+// A fax module supplies the fax viewer; without one, fax attachments show as plain titles.
+$faxAttachmentView = new FaxAttachmentViewEvent();
+OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($faxAttachmentView, FaxAttachmentViewEvent::EVENT_NAME);
+$faxViewerUrl = $faxAttachmentView->getViewerUrl();
 foreach ($tmp as $record) {
     if ($record['type1'] == 1) {
         $d = new Document($record['id1']);
@@ -89,7 +94,11 @@ foreach ($tmp as $record) {
             'isCda' => false,
             'hasPatient' => false,
             'requiresValidation' => false,
-            'serviceDocType' => $record['type1']
+            'serviceDocType' => $record['type1'],
+            'faxViewerRequest' => $faxViewerUrl === null ? null : [
+                'url' => $faxViewerUrl,
+                'fields' => [...$faxAttachmentView->getViewerFields(), 'docid' => $record['id1']],
+            ],
         ];
         if (!empty($prow)) {
             $docInformation['hasPatient'] = true;
@@ -107,12 +116,12 @@ try {
     <div class="row mt-2 mb-2 messages-document-row <?php echo $record['requiresValidation'] ? "messages-document-validate" : ""; ?>" data-doc="<?php echo attr($record['documentId']); ?>">
     <div class="col-12">
     <span class='font-weight-bold'><?php echo xlt('Linked document'); ?>:</span>
-        <?php if ($record['serviceDocType'] == 9) { ?>
-        <a class='messages-document-link'
-            href='javascript:void(0);' onClick='viewFaxAttachment(event, <?php echo attr_js($record['documentId']); ?>);'>
-            <?php echo text($record['title']); ?>
-        </a>
-        <?php } else {
+        <?php if ($record['serviceDocType'] == 9) {
+            echo ServiceContainer::getTwig()->render(
+                'interface/main/messages/fax_attachment_link.html.twig',
+                ['title' => $record['title'], 'viewerRequest' => $record['faxViewerRequest']]
+            );
+        } else {
             if (!$record['hasPatient']) { ?>
         <a class='messages-document-link<?php echo $record['requiresValidation'] ? " d-none" : ""; ?>'
            href='javascript:void(0);' onClick='previewDocument(<?php echo attr_js($record['documentId']); ?>);'>
