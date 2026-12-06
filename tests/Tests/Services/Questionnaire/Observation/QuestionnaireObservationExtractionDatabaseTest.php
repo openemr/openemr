@@ -744,6 +744,25 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
     }
 
     /**
+     * A reading a clinician cleared stays cleared, through as many recordings as follow, even
+     * while the response still owns another reading in the form.
+     */
+    public function testAVitalSignAClinicianClearedIsNotFilledAgain(): void
+    {
+        $responseId = $this->response('completed', 0, ['weight' => 70, 'height' => 180]);
+        QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
+        $vitalsId = self::id(QueryUtils::fetchSingleValue('SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', 'id', [$responseId]));
+        QueryUtils::sqlStatementThrowException('UPDATE `form_vitals` SET `weight` = 0 WHERE `id` = ?', [$vitalsId]);
+
+        foreach ([182, 184] as $height) {
+            $this->replaceAnswers($responseId, ['weight' => 75, 'height' => $height]);
+            $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), "only the height is the response's");
+            $weight = QueryUtils::fetchSingleValue('SELECT `weight` FROM `form_vitals` WHERE `id` = ?', 'weight', [$vitalsId]);
+            $this->assertEqualsWithDelta(0.0, (float) self::text($weight), 0.000001, "the cleared weight stays cleared after recording a height of $height cm");
+        }
+    }
+
+    /**
      * With no record of what the response wrote, every reading in the form counts as someone
      * else's: recording again fills only the empty columns.
      */
