@@ -135,6 +135,24 @@ class QueryUtils
     }
 
     /**
+     * Escape the LIKE wildcard characters (% and _) and the escape character itself in a
+     * user-supplied value so that a parameterised LIKE matches the value literally.
+     *
+     * Binding a parameter quotes the value but does NOT neutralise LIKE wildcards: a bound
+     * "50%" still matches "50" followed by anything. Doctrine DBAL behaves the same way - it
+     * has no automatic LIKE-wildcard escaping - so these metacharacters must be escaped by
+     * hand regardless of the driver. The caller still supplies the surrounding "%"/"_" that
+     * define the match shape (prefix, suffix, contains); this escapes only the literal part.
+     *
+     * Uses the backslash escape character that MySQL/MariaDB apply to LIKE by default, so no
+     * explicit ESCAPE clause is required.
+     */
+    public static function escapeForLike(string $value): string
+    {
+        return addcslashes($value, '%_\\');
+    }
+
+    /**
      * @param string $sqlStatement
      * @param mixed[] $binds
      * @return list<array<mixed>>
@@ -467,6 +485,42 @@ class QueryUtils
     }
 
     /**
+     * Like inTransaction(), but transactions that $action's own callees
+     * start (inTransaction(), startTransaction() and so on, as many services
+     * do) join this one instead of committing it.
+     *
+     * Plain transactions don't nest: each one sends BEGIN, which commits
+     * whatever came before it. This uses ADODB's smart transactions, which
+     * turn the inner begin, commit and rollback calls into no-ops, so
+     * everything $action writes is committed or rolled back together.
+     *
+     * An inner rollback is one of those no-ops: it undoes nothing until this
+     * block ends, and then only if the exception reaches it. A callee that
+     * catches its own failure and carries on has its writes committed with
+     * the rest.
+     *
+     * @phpstan-template T
+     * @param callable(): T $action
+     * @return T
+     */
+    public static function inOuterTransaction(callable $action): mixed
+    {
+        $database = self::getADODB();
+        $database->StartTrans();
+        try {
+            $return = $action();
+        } catch (Throwable $e) {
+            $database->FailTrans();
+            $database->CompleteTrans();
+            throw $e;
+        }
+        if ($database->CompleteTrans() !== true) {
+            throw new \RuntimeException('The transaction was rolled back after a database error');
+        }
+        return $return;
+    }
+
+    /**
      * @return int
      */
     public static function getLastInsertId()
@@ -519,6 +573,18 @@ class QueryUtils
         return !empty(OEGlobalsBag::getInstance()->get('last_mysql_error'))
             ? (string) OEGlobalsBag::getInstance()->get('last_mysql_error')
             : (string) OEGlobalsBag::getInstance()->get('adodb')['db']->ErrorMsg();
+    }
+
+    /**
+     * Whether a transaction is open on the application connection, from startTransaction(),
+     * inTransaction() or inOuterTransaction().
+     */
+    public static function isInTransaction(): bool
+    {
+        $database = self::getADODB();
+
+        return (is_int($database->transOff) && $database->transOff > 0)
+            || (is_int($database->transCnt) && $database->transCnt > 0);
     }
 
     /**

@@ -58,14 +58,22 @@ class BackgroundServiceRegistry
     {
         $sql = <<<'SQL'
             INSERT INTO `background_services`
-                (`name`, `title`, `function`, `require_once`, `execute_interval`, `sort_order`, `active`)
+            (
+                `name`,
+                `title`,
+                `function`,
+                `require_once`,
+                `execute_interval`,
+                `sort_order`,
+                `active`
+            )
             VALUES (?, ?, ?, ?, ?, ?, ?)
             ON DUPLICATE KEY UPDATE
-                `title` = VALUES(`title`),
-                `function` = VALUES(`function`),
-                `require_once` = VALUES(`require_once`),
-                `execute_interval` = VALUES(`execute_interval`),
-                `sort_order` = VALUES(`sort_order`)
+            `title` = VALUES (`title`),
+            `function` = VALUES (`function`),
+            `require_once` = VALUES (`require_once`),
+            `execute_interval` = VALUES (`execute_interval`),
+            `sort_order` = VALUES (`sort_order`)
             SQL;
 
         QueryUtils::sqlStatementThrowException($sql, [
@@ -99,9 +107,11 @@ class BackgroundServiceRegistry
      * projection without duplicating the expression.
      */
     public const SELECT_WITH_LEASE_LIVE = <<<'SQL'
-        SELECT `background_services`.*,
-               (`lock_expires_at` IS NOT NULL AND `lock_expires_at` > NOW()) AS `lease_is_live`
-          FROM `background_services`
+        SELECT
+            `background_services`.*,
+            (`lock_expires_at` IS NOT NULL AND `lock_expires_at` > NOW())
+                AS `lease_is_live`
+        FROM `background_services`
         SQL;
 
     /**

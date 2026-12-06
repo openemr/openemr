@@ -9,7 +9,7 @@
  * @author     Jerry Padgett <sjpadgett@gmail.com>
  * @copyright  Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
  * @copyright  Copyright (c) 2025 Jerry Padgett <sjpadgett@gmail.com>
- * @license    https://github.com/openemr/openemr/blob/master/LICENSE GNU GeneralPublic License 3
+ * @license    https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Services\Qrda;
@@ -518,7 +518,7 @@ XML;
     private function request_for($patients, Measure $measure): array
     {
 
-        $results = $this->calculator->calculateMeasure($patients, $measure, $this->effectiveDate, $this->effectiveDateEnd);
+        $results = $this->calculator->calculateMeasure($patients, $measure, $this->effectiveDate);
         $final_results = [];
         foreach ($results as $patient_id => $result) {
             // we will deviate here as we don't need the patient as we aren't saving any data for cypress with the patient
@@ -570,6 +570,13 @@ XML;
     {
         $results = [];
         foreach ($individual_results as $population_set_key => $individual_result) {
+            if (!is_array($individual_result)) {
+                ServiceContainer::getLogger()->warning('Skipping a malformed calculation result', [
+                    'measure' => $measure->cms_id,
+                    'population_set_key' => $population_set_key,
+                ]);
+                continue;
+            }
             $individual_result['population_set_key'] = $population_set_key;
             $individual_result['patient_id'] = $patient_id;
             $results[] = new IndividualResult($individual_result, $measure);

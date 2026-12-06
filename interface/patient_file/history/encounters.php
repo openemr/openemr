@@ -10,9 +10,11 @@
  * @author    Roberto Vasquez <robertogagliotta@gmail.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2015 Roberto Vasquez <robertogagliotta@gmail.com>
  * @copyright Copyright (c) 2018 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2018-2021 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -24,12 +26,14 @@ if (\OpenEMR\Core\OEGlobalsBag::getInstance()->getBoolean('enable_group_therapy'
 }
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Billing\BillingManagerLink;
 use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Billing\InvoiceSummary;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\FormLocator;
 use OpenEMR\Common\Forms\FormReportRenderer;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -46,8 +50,12 @@ $therapy_group ??= 0;
 
 $is_group = $attendant_type == 'gid';
 
-if (isset($_GET['pid']) && $_GET['pid'] != $session->get('pid')) {
-    PatientSessionUtil::setPid($_GET['pid']);
+// Switching to another patient needs a CSRF token in the link.
+$request = CurrentRequest::get();
+$requestPid = $request->query->getInt('pid');
+if ($requestPid > 0 && $requestPid !== PatientSessionUtil::getPid()) {
+    PatientSessionUtil::requireCsrfForLinkSwitch($request, $requestPid);
+    PatientSessionUtil::setPid($requestPid);
 }
 // "issue" parameter exists if we are being invoked by clicking an issue title
 // in the left_nav menu.  Currently that is just for athletic teams.  In this
@@ -69,11 +77,8 @@ $auth_relaxed = AclMain::aclCheckCore('encounters', 'relaxed');
 $auth_med = AclMain::aclCheckCore('patients', 'med');
 $auth_demo = AclMain::aclCheckCore('patients', 'demo');
 $glog_view_write = AclMain::aclCheckCore("groups", "glog", false, ['view', 'write']);
-
-$tmp = getPatientData($pid, "squad");
-if (($tmp['squad'] ?? null) && ! AclMain::aclCheckCore('squads', $tmp['squad'])) {
-    $auth_notes_a = $auth_notes = $auth_coding_a = $auth_coding = $auth_med = $auth_demo = $auth_relaxed = 0;
-}
+// Whoever may open the Billing Manager from the menu gets a link to it on each billed encounter.
+$auth_billing_manager = AclMain::aclCheckCore('acct', 'eob', '', 'write') || AclMain::aclCheckCore('acct', 'bill', '', 'write');
 
 // Perhaps the view choice should be saved as a session variable.
 //
@@ -229,7 +234,8 @@ function toencounter(rawdata) {
 
     top.restoreSession();
     parent.left_nav.setEncounter(datestr, enc, window.name);
-    parent.left_nav.loadFrame('enc2', window.name, 'patient_file/encounter/encounter_top.php?set_encounter=' + encodeURIComponent(enc));
+    const params = new URLSearchParams({set_encounter: enc, csrf_token_form: top.csrf_token_js});
+    parent.left_nav.loadFrame('enc2', window.name, 'patient_file/encounter/encounter_top.php?' + params);
 }
 
 function todocument(docid) {
@@ -787,6 +793,19 @@ window.onload = function() {
                                     $binfo[$i] .= "</font>";
                                 }
                             }
+                        }
+
+                        // A way to this encounter in the Billing Manager without clearing
+                        // its opening criteria and searching for the encounter by hand.
+                        // The click opens the Billing Manager tab and stops there, so the
+                        // row does not also open the encounter.
+                        if ($auth_billing_manager && is_numeric($result4['encounter'])) {
+                            $billingManagerTab = attr_js(BillingManagerLink::TAB);
+                            $binfo[0] .= "<br /><a href='#' class='billing-manager-link small' data-url='" .
+                                attr(BillingManagerLink::forEncounter((int) $result4['encounter'], xl('Encounter'))) .
+                                "' onclick='event.preventDefault(); event.stopPropagation(); top.restoreSession(); " .
+                                "parent.left_nav.loadFrame(" . $billingManagerTab . ", " . $billingManagerTab . ", this.dataset.url);'>" .
+                                xlt('Billing Manager') . "</a>";
                         }
                     } // end if there is billing
 

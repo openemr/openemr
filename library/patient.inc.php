@@ -18,7 +18,9 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\BC\Utilities;
+use OpenEMR\Billing\PatientBalance\PatientBalanceLoader;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -26,7 +28,12 @@ use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\EmployerService;
 use OpenEMR\Services\FacilityService;
+use OpenEMR\Services\Insurance\CoverageDay;
+use OpenEMR\Services\Insurance\EffectiveInsuranceRule;
+use OpenEMR\Services\Insurance\InsuranceLevel;
 use OpenEMR\Services\InsuranceCompanyService;
+use OpenEMR\Services\InsuranceService;
+use OpenEMR\Services\Patient\DuplicatePatientService;
 use OpenEMR\Services\PatientService;
 use OpenEMR\Services\SocialHistoryService;
 use OpenEMR\Services\Utils\DateFormatterUtils;
@@ -265,13 +272,6 @@ function getProviderInfo($providerID = "%", $providers_only = true, $facility = 
     $rez = QueryUtils::sqlStatementThrowException($query, $sqlBindArray);
     for ($iter = 0; $row = sqlFetchArray($rez); $iter++) {
         $returnval[$iter] = $row;
-    }
-
-    //if only one result returned take the key/value pairs in array [0] and merge them down into
-    // the base array so that $resultval[0]['key'] is also accessible from $resultval['key']
-
-    if ($iter == 1) {
-        $akeys = array_keys($returnval[0]);
     }
 
     return ($returnval ?? null);
@@ -1043,7 +1043,7 @@ function newPatientData(
     $phone_cell = "",
     $hipaa_mail = "",
     $hipaa_voice = "",
-    $squad = 0,
+    string $squad = "",
     $pharmacy_id = 0,
     $drivers_license = "",
     $hipaa_notice = "",
@@ -1054,16 +1054,17 @@ function newPatientData(
     $fitness = 0;
     $referral_source = '';
     if ($pid) {
-        $rez = sqlQuery("select id, fitness, referral_source from patient_data where pid = ?", [$pid]);
+        // No row yet when this creates the patient; keep the defaults then.
+        $rez = sqlQuery("select id, fitness, referral_source from patient_data where pid = ?", [$pid]) ?: [];
         // Check for brain damage:
-        if ($db_id != $rez['id']) {
+        if ($db_id != ($rez['id'] ?? null)) {
             $errmsg = "Internal error: Attempt to change patient_data.id from '" .
-              text($rez['id']) . "' to '" . text($db_id) . "' for pid '" . text($pid) . "'";
+              text($rez['id'] ?? '') . "' to '" . text($db_id) . "' for pid '" . text($pid) . "'";
             die($errmsg);
         }
 
-        $fitness = $rez['fitness'];
-        $referral_source = $rez['referral_source'];
+        $fitness = $rez['fitness'] ?? $fitness;
+        $referral_source = $rez['referral_source'] ?? $referral_source;
     }
 
     // Get the default price level.
@@ -1160,8 +1161,12 @@ function updatePatientData($pid, $new, $create = false)
             updateDupScore($result['pid']);
         }
     } else {
+        if (!is_array($new)) {
+            throw new \InvalidArgumentException('updatePatientData() needs an array of patient fields');
+        }
         $new['pid'] = $pid;
         $result = $patientService->databaseUpdate($new);
+        return $result['pid'];
     }
 
     // From the returned patient data array
@@ -1469,31 +1474,60 @@ function dateToDB($date): string
 }
 
 /**
- * Get up to 3 insurances (primary, secondary, tertiary) that are effective
- * for the given patient on the given date.
+ * The policies in force for a patient on a day, primary first, as rows: a
+ * wrapper over the coverage service, as getEmployerData() is over
+ * EmployerService. Each row is every insurance_data column of a policy
+ * InsuranceService::getEffectiveInsuranceRows() returns.
  *
- * @param int $patient_id The PID of the patient.
- * @param string $encdate Date in yyyy-mm-dd format.
- * @return array  Array of 0-3 insurance_data rows.
+ * It chooses by the service's rule (EffectiveInsuranceRule), so the
+ * procedural screens and the service agree.
+ *
+ * Like the query it replaced, the list stops at the first level with nothing
+ * in force, so a row's position is its level: a current secondary behind an
+ * ended primary gives no policies.
+ *
+ * Where it differs from the query it replaced:
+ * - a 0000-00-00 end is open, where the query read it as ended;
+ * - between two undated policies at a level the later entry wins, where the
+ *   query took whichever row the database returned first;
+ * - a company that, trimmed, isn't a whole number above 0 ('Acme', '12abc',
+ *   '1e3', '00', ' ') empties its level, where the query counted any company
+ *   but '', '0' and NULL;
+ * - a DATETIME counts as its day, and a date that can't be read (blank, zero,
+ *   or not Y-m-d) gives no policies;
+ * - a patient id that isn't a whole number above 0 gives no policies: for
+ *   NULL the query matched none either, but for 0 or '' it read pid 0's rows,
+ *   and for '12abc' patient 12's (MySQL compares it as 12).
+ *
+ * @param mixed  $patient_id The PID of the patient: an int or a digit string.
+ * @param string $encdate    The day asked about: Y-m-d, or a DATETIME.
+ * @return list<array<mixed>> 0 to 3 insurance_data rows.
  */
 function getEffectiveInsurances($patient_id, $encdate): array
 {
-    $insarr = [];
-    foreach (['primary','secondary','tertiary'] as $instype) {
-        $tmp = sqlQuery(
-            "SELECT * FROM insurance_data " .
-            "WHERE pid = ? AND type = ? " .
-            "AND (date <= ? OR date IS NULL) AND (date_end >= ? OR date_end IS NULL) ORDER BY date DESC LIMIT 1",
-            [$patient_id, $instype, $encdate, $encdate]
-        );
-        if (empty($tmp['provider'])) {
+    $pid = EffectiveInsuranceRule::storedId($patient_id);
+    $day = CoverageDay::fromStored($encdate);
+    if ($pid === null || $day === null) {
+        return [];
+    }
+    // One service per request: its constructor backfills missing uuids in three tables, which these
+    // rows' callers don't read, and the Billing Manager, balances and ledgers call this once per visit.
+    static $service = null;
+    if (!$service instanceof InsuranceService) {
+        $service = new InsuranceService();
+    }
+    $byLevel = [];
+    foreach ($service->getEffectiveInsuranceRows($pid, $day) as $row) {
+        $byLevel[$row->policy->level->value] = $row->columns;
+    }
+    $rows = [];
+    foreach (InsuranceLevel::cases() as $level) {
+        if (!isset($byLevel[$level->value])) {
             break;
         }
-
-        $insarr[] = $tmp;
+        $rows[] = $byLevel[$level->value];
     }
-
-    return $insarr;
+    return $rows;
 }
 
 /**
@@ -1524,80 +1558,36 @@ function getAllinsurances($pid): array
  * to insurance.  If you want to include what insurance owes, set the second
  * parameter to true.
  *
- * @param int $pid The PID of the patient.
+ * To read more than one of these balances for a patient, load a
+ * PatientBalanceLedger once with PatientBalanceLoader and ask it for each:
+ * every call here loads the patient's billing again.
+ *
+ * An encounter id of false, null, 0, '0' or '' means every encounter, as it always
+ * has. Any other patient or encounter id that isn't a whole number above 0
+ * gives 0.00.
+ *
+ * @param mixed $pid The PID of the patient: an int or a digit string.
  * @param bool $with_insurance Indicates if amounts owed by insurance are to be included.
- * @param int $eid Optional encounter id. If value is passed, will fetch only bills from specified encounter.
+ * @param mixed $eid Optional encounter id. If value is passed, will fetch only bills from specified encounter.
+ * @param bool $in_collection Only count encounters marked in collection.
  * @return numeric-string The balance.
  */
 function get_patient_balance($pid, $with_insurance = false, $eid = false, $in_collection = false): string
 {
-    $balance = 0;
-    $bindarray = [$pid];
-    $sqlstatement = "SELECT date, encounter, last_level_billed, " .
-      "last_level_closed " .
-      "FROM form_encounter WHERE pid = ?";
-    if ($eid) {
-        $sqlstatement .= " AND encounter = ?";
-        array_push($bindarray, $eid);
-    }
-
-    if ($in_collection) {
-        $sqlstatement .= " AND in_collection = ?";
-        array_push($bindarray, 1);
-    }
-    $feres = sqlStatement($sqlstatement, $bindarray);
-    while ($ferow = sqlFetchArray($feres)) {
-        $encounter = $ferow['encounter'];
-        $dos = substr((string) $ferow['date'], 0, 10);
-        $insarr = getEffectiveInsurances($pid, $dos);
-        $inscount = count($insarr);
-        if (!$with_insurance && $ferow['last_level_closed'] < $inscount) {
-            // It's out to insurance so only the co-pay might be due.
-            $brow = sqlQuery(
-                "SELECT SUM(fee) AS amount FROM billing WHERE " .
-                "pid = ? AND encounter = ? AND " .
-                "code_type = 'copay' AND activity = 1",
-                [$pid, $encounter]
-            );
-            $drow = sqlQuery(
-                "SELECT SUM(pay_amount) AS payments " .
-                "FROM ar_activity WHERE " .
-                "deleted IS NULL AND pid = ? AND encounter = ? AND payer_type = 0",
-                [$pid, $encounter]
-            );
-            // going to comment this out for now since computing future copays doesn't
-            // equate to cash in hand, which shows in the Billing widget in dashboard 4-23-21
-            // $copay = !empty($insarr[0]['copay']) ? $insarr[0]['copay'] * 1 : 0;
-            $copay = 0;
-
-            $amt = !empty($brow['amount']) ? $brow['amount'] * 1 : 0;
-            $pay = !empty($drow['payments']) ? $drow['payments'] * 1 : 0;
-            $ptbal = $copay + $amt - $pay;
-            if ($ptbal) { // @TODO check if we want to show patient payment credits.
-                $balance += $ptbal;
-            }
-        } else {
-            if (!$with_insurance && $ferow['last_level_closed'] >= $inscount && $in_collection) {
-                $brow = sqlQuery("SELECT SUM(fee) AS amount FROM billing WHERE " .
-                    "pid = ? AND encounter = ? AND " .
-                    "activity = 1", [$pid, $encounter]);
-            } else {
-                // Including insurance or not out to insurance, everything is due.
-                $brow = sqlQuery("SELECT SUM(fee) AS amount FROM billing WHERE " .
-                    "pid = ? AND encounter = ? AND " .
-                    "activity = 1", [$pid, $encounter]);
-            }
-            $drow = sqlQuery("SELECT SUM(pay_amount) AS payments, " .
-              "SUM(adj_amount) AS adjustments FROM ar_activity WHERE " .
-              "deleted IS NULL AND pid = ? AND encounter = ?", [$pid, $encounter]);
-            $srow = sqlQuery("SELECT SUM(fee) AS amount FROM drug_sales WHERE " .
-              "pid = ? AND encounter = ?", [$pid, $encounter]);
-            $balance += $brow['amount'] + $srow['amount']
-              - $drow['payments'] - $drow['adjustments'];
+    $patientId = EffectiveInsuranceRule::storedId($pid);
+    $encounterId = null;
+    if (!in_array($eid, [false, null, 0, '0', ''], true)) {
+        $encounterId = EffectiveInsuranceRule::storedId($eid);
+        if ($encounterId === null) {
+            return '0.00';
         }
     }
-
-    return sprintf('%01.2f', $balance);
+    if ($patientId === null) {
+        return '0.00';
+    }
+    return (new PatientBalanceLoader())
+        ->load($patientId, $encounterId)
+        ->balance((bool) $with_insurance, (bool) $in_collection);
 }
 
 function get_patient_balance_excluding($pid, $excluded = -1): string
@@ -1676,8 +1666,8 @@ function is_patient_deceased($pid, $date = '')
  */
 function updateDupScore(int|string $pid): int
 {
-    return (new \OpenEMR\Services\Patient\DuplicatePatientService(
-        \OpenEMR\BC\ServiceContainer::getClock()
+    return (new DuplicatePatientService(
+        ServiceContainer::getClock()
     ))->recalculateScore((int) $pid);
 }
 

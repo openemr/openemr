@@ -61,9 +61,6 @@
  *   relaxed     Less-private information (write,addonly optional)
  *               (e.g. the Sports Fitness encounter form)
  *
- * Section "squads" applies to sports team use only:
- *   acos in this section define the user-specified list of squads
- *
  * Section "sensitivities" (Sensitivities):
  *   normal     Normal
  *   high       High
@@ -388,7 +385,7 @@ class AclMain
     // Permissions check for a specified issue type.
     // Note $return_value may be an array of return values.
     //
-    public static function aclCheckIssue($type, $user = '', $return_value = '')
+    public static function aclCheckIssue($type, $user = '', $return_value = ''): bool
     {
         $issueTypes = IssueTypeRegistry::issueTypes();
         if (empty($issueTypes[$type][5])) {

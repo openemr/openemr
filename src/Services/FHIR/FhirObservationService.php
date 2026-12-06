@@ -25,7 +25,6 @@ use OpenEMR\Services\FHIR\Traits\FhirServiceBaseEmptyTrait;
 use OpenEMR\Services\FHIR\Traits\MappedServiceCodeTrait;
 use OpenEMR\Services\FHIR\Traits\PatientSearchTrait;
 use OpenEMR\Services\FHIR\Traits\VersionedProfileTrait;
-use OpenEMR\Services\ObservationLabService;
 use OpenEMR\Services\Search\FhirSearchParameterDefinition;
 use OpenEMR\Services\Search\SearchFieldException;
 use OpenEMR\Services\Search\SearchFieldType;
@@ -49,11 +48,6 @@ class FhirObservationService extends FhirServiceBase implements IResourceSearcha
     use BulkExportSupportAllOperationsTrait;
     use FhirBulkExportDomainResourceTrait;
     use VersionedProfileTrait;
-
-    /**
-     * @var ObservationLabService
-     */
-    private $observationService;
 
     /**
      * @var BaseService[]
@@ -124,7 +118,7 @@ class FhirObservationService extends FhirServiceBase implements IResourceSearcha
                 $category = $fhirSearchParameters['category'];
 
                 $catServices = $this->getServiceListForCategory(
-                    new TokenSearchField('category', explode(",",$category))
+                    TokenSearchField::fromEscapedFHIRString('category', $category)
                 );
                 foreach ($catServices as $service) {
                     $servicesMap[$service::class] = $service;
@@ -215,7 +209,7 @@ class FhirObservationService extends FhirServiceBase implements IResourceSearcha
         // if the search params already have code or category we need to check and make sure they match
         $category = new TokenSearchField('category', explode(",", $query_vars['category']));
         if (isset($search['category'])) {
-            $searchCategory = new TokenSearchField('category', explode(",", $search['category']));
+            $searchCategory = TokenSearchField::fromEscapedFHIRString('category', $search['category']);
             if (!$searchCategory->containsSearchToken($category)) {
                 // category does not match so return an empty result set
                 $this->getSystemLogger()->error("Search categories did not not match the mapping, this could be a scope restriction, or a bad query"

@@ -5,7 +5,9 @@
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2020 Stephen Nielson <stephen@nielson.org>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -19,14 +21,19 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Auth\OAuth2KeyConfig;
 use OpenEMR\Common\Auth\OAuth2KeyException;
 use OpenEMR\Common\Auth\OpenIDConnect\ClientGrantTypePolicy;
+use OpenEMR\Common\Auth\OpenIDConnect\ClientScopeEditPolicy;
+use OpenEMR\Common\Auth\OpenIDConnect\ClientScopeRejectedException;
+use OpenEMR\Common\Auth\OpenIDConnect\ClientScopeRejection;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\JsonWebKeyParser;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\AccessTokenRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\RefreshTokenRepository;
+use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ScopeRepository;
 use OpenEMR\Common\Csrf\CsrfInvalidException;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\SqlQueryException;
+use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\Kernel;
@@ -36,8 +43,10 @@ use OpenEMR\FHIR\Config\ServerConfig;
 use OpenEMR\FHIR\SMART\ExternalClinicalDecisionSupport\RouteController;
 use OpenEMR\Services\DecisionSupportInterventionService;
 use OpenEMR\Services\PatientService;
+use OpenEMR\Services\ReferralService;
 use OpenEMR\Services\TrustedUserService;
 use OpenEMR\Services\UserService;
+use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
@@ -67,6 +76,10 @@ class ClientAdminController
 
     private AccessTokenRepository $accessTokenRepository;
 
+    private EventAuditLogger $eventAuditLogger;
+
+    private ScopeRepository $scopeRepository;
+
     private string $webroot;
 
     /**
@@ -74,8 +87,13 @@ class ClientAdminController
      * @param ClientRepository $clientRepo The repository object that let's us retrieve OAUTH2 EntityClient objects
      * @param string $actionURL The URL that we will send requests back to
      */
-    public function __construct(private OEGlobalsBag $globalsBag, private SessionInterface $session, private ClientRepository $clientRepo, private string $actionURL)
-    {
+    public function __construct(
+        private OEGlobalsBag $globalsBag,
+        private SessionInterface $session,
+        private ClientRepository $clientRepo,
+        private string $actionURL,
+        private readonly ClockInterface $clock,
+    ) {
         $this->kernel = $this->globalsBag->getKernel();
         $this->actionUrlBuilder = new ActionUrlBuilder($this->session, $this->actionURL, self::CSRF_TOKEN_NAME);
         $this->twig = ServiceContainer::getTwig();
@@ -85,6 +103,22 @@ class ClientAdminController
     public function setTwig(Environment $twig): void
     {
         $this->twig = $twig;
+    }
+
+    public function setEventAuditLogger(EventAuditLogger $eventAuditLogger): void
+    {
+        $this->eventAuditLogger = $eventAuditLogger;
+    }
+
+    public function setScopeRepository(ScopeRepository $scopeRepository): void
+    {
+        $this->scopeRepository = $scopeRepository;
+    }
+
+    private function getScopeRepository(): ScopeRepository
+    {
+        $this->scopeRepository ??= new ScopeRepository($this->session);
+        return $this->scopeRepository;
     }
 
     public function setExternalCDRController(RouteController $controller): void
@@ -107,17 +141,15 @@ class ClientAdminController
 
     /**
      * Validates the given request for CSRF attacks as well as ACL permissions.
+     * @param Request $request The request, which carries the token to check
      * @param string $action The action that is being requested
      * @throws CsrfInvalidException If the CSRF token is required but invalid for the given action request
      * @throws AccessDeniedException If the user does not have permission to make the requested action
      */
-    public function checkSecurity(string $action): void
+    public function checkSecurity(Request $request, string $action): void
     {
-        if ($this->shouldCheckCSRFTokenForRequest($action)) {
-            $CSRFToken = $this->getCSRFToken();
-            if (!CsrfUtils::verifyCsrfToken($CSRFToken, $this->session, self::CSRF_TOKEN_NAME)) {
-                throw new CsrfInvalidException(xlt('Authentication Error'));
-            }
+        if ($this->shouldCheckCSRFTokenForRequest($action) && !$this->hasValidCSRFToken($request, $action)) {
+            throw new CsrfInvalidException(xlt('Authentication Error'));
         }
 
         if (!AclMain::aclCheckCore('admin', 'super')) {
@@ -135,7 +167,7 @@ class ClientAdminController
     public function dispatch(Request $request): Response
     {
         $action = $this->normalizeAction($request);
-        $this->checkSecurity($action);
+        $this->checkSecurity($request, $action);
 
         if ($action === '' || $action === 'list/') {
             return $this->listAction();
@@ -168,6 +200,8 @@ class ClientAdminController
                 ,self::REVOKE_TRUSTED_USER => $this->revokeTrustedUserAction($mainActionChild, $request)
                 ,self::REVOKE_ACCESS_TOKEN => $this->revokeAccessToken($mainActionChild, $request)
                 ,self::REVOKE_REFRESH_TOKEN => $this->revokeRefreshToken($mainActionChild, $request)
+                ,'address-book' => $this->addressBookAction($mainActionChild, $request)
+                ,'scopes' => $this->scopesAction($mainActionChild, $request)
                 ,'allow-password-grant' => $this->passwordGrantAction($mainActionChild, true)
                 ,'deny-password-grant' => $this->passwordGrantAction($mainActionChild, false)
                 ,'enable-authorization-flow-skip' => $this->enableAuthorizationFlowSkipAction($mainActionChild)
@@ -408,9 +442,29 @@ class ClientAdminController
      */
     private function handleEnabledAction(ClientEntity $client, bool $isEnabled, string $successMessage): Response
     {
+        $wasEnabled = $client->isEnabled();
         $client->setIsEnabled($isEnabled);
         try {
             $this->clientRepo->saveIsEnabled($client, $isEnabled);
+            $writeScopes = $client->getFhirWriteScopes();
+            if ($writeScopes !== []) {
+                $this->eventAuditLogger ??= EventAuditLogger::getInstance();
+                $this->eventAuditLogger->newEvent(
+                    'oauth2',
+                    $this->session->get('authUser', ''),
+                    $this->session->get('authProvider', ''),
+                    1,
+                    json_encode([
+                        'action' => $isEnabled ? 'enable_fhir_write_client' : 'disable_fhir_write_client',
+                        'client_id' => $client->getIdentifier(),
+                        'client_name' => $client->getName(),
+                        'admin_user_id' => $this->session->get('authUserID', 0),
+                        'previously_enabled' => $wasEnabled,
+                        'enabled' => $isEnabled,
+                        'fhir_write_scopes' => $writeScopes,
+                    ], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE)
+                );
+            }
             $url = $this->getActionUrl(['edit', $client->getIdentifier()], ["queryParams" => ['message' => $successMessage]]);
             return new Response(null, Response::HTTP_TEMPORARY_REDIRECT, ['Location' => $url]);
         } catch (\Throwable $ex) {
@@ -566,6 +620,10 @@ class ClientAdminController
                 ,'link' => $this->getActionUrl([RouteController::EXTERNAL_CDR_ACTION, 'edit', $client->getIdentifier()])
             ];
         }
+        // The entry a client is limited to can drop off the list (made inactive, or given a login) while
+        // the limit still holds, so the page has to go on showing the client as limited.
+        $addressBookUuid = $client->getAddressBookUuid();
+        $addressBookRecipients = $this->addressBookRecipients();
         $data = [
             'listAction' => $listAction
             ,'client' => $client
@@ -582,6 +640,13 @@ class ClientAdminController
             ,'isEnabled' => $isEnabled
             ,'formValues' => $formValues
             ,'scopes' => $client->getScopes()
+            ,'scopesLink' => $this->getActionUrl(['edit', $client->getIdentifier(), 'scopes'])
+            ,'addableScopes' => (new ClientScopeEditPolicy($this->getScopeRepository()))
+                ->addableScopes($client, $this->getScopeRepository()->getCurrentSmartScopes())
+            ,'addressBookLink' => $this->getActionUrl(['edit', $client->getIdentifier(), 'address-book'])
+            ,'addressBookUuid' => $addressBookUuid
+            ,'addressBookRecipients' => $addressBookRecipients
+            ,'addressBookLimitUnlisted' => $addressBookUuid !== null && !in_array($addressBookUuid, array_column($addressBookRecipients, 'uuid'), true)
             ,'trustedUsers' => $trustedUsersList
             ,'services' => $servicesList
             ,'nav' => $this->getDefaultNavData()
@@ -620,6 +685,19 @@ class ClientAdminController
             return false;
         }
         return true;
+    }
+
+    /**
+     * Whether the request carries this screen's token. The external CDR screens also accept the general
+     * token, because the patient chart's SMART launch card opens them holding only that one.
+     */
+    private function hasValidCSRFToken(Request $request, string $action): bool
+    {
+        $token = $request->query->getString('csrf_token');
+        if (CsrfUtils::verifyCsrfToken($token, $this->session, self::CSRF_TOKEN_NAME)) {
+            return true;
+        }
+        return str_starts_with($action, RouteController::EXTERNAL_CDR_ACTION . '/') && CsrfUtils::verifyCsrfToken($token, $this->session);
     }
 
     /**
@@ -895,7 +973,11 @@ class ClientAdminController
     {
         $keyConfig = new OAuth2KeyConfig();
         $keyConfig->configKeyPairs();
-        $webKeyParser = new JsonWebKeyParser($keyConfig->getEncryptionKey(), $keyConfig->getPublicKeyLocation());
+        $webKeyParser = new JsonWebKeyParser(
+            $keyConfig->getEncryptionKey(),
+            $keyConfig->getPublicKeyLocation(),
+            $this->clock,
+        );
 
         $tokenType = $webKeyParser->getTokenHintFromToken($rawToken);
         if ($tokenType === 'refresh_token') {
@@ -931,6 +1013,157 @@ class ClientAdminController
         } catch (SqlQueryException $ex) {
             return $this->returnFailedToSaveClientResponse($ex, $client);
         }
+    }
+
+    /**
+     * The address book entries a client can be limited to. Only `users` gets missing uuids filled in,
+     * since an entry without one can't be listed. A plain ReferralService would also backfill
+     * transactions and patient_data, which this screen has no use for.
+     *
+     * @return list<array{uuid: string, name: string, type: string}>
+     */
+    private function addressBookRecipients(): array
+    {
+        UuidRegistry::createMissingUuidsForTables(['users']);
+        return (new ReferralService(createMissingUuids: false))->addressBookRecipients();
+    }
+
+    /**
+     * Limits a client to an address book entry's Tasks and referrals, or lifts that when the empty
+     * choice is posted. It only ever changes on a POST, and anything else posted leaves it as it was:
+     * it decides what patient data an outside party's client can reach.
+     */
+    private function addressBookAction(string $clientId, Request $request): Response
+    {
+        $client = $this->clientRepo->getClientEntity($clientId);
+        if ($client === false) {
+            return $this->notFoundAction();
+        }
+        if (!$request->isMethod('POST')) {
+            return new Response('', Response::HTTP_METHOD_NOT_ALLOWED, ['Allow' => 'POST']);
+        }
+        $posted = $request->request->all()['address_book_uuid'] ?? null;
+        $before = $client->getAddressBookUuid();
+        $known = array_column($this->addressBookRecipients(), 'uuid');
+        if (is_string($posted) && $posted !== '' && $posted === $before) {
+            // The page offers the current limit even after its entry drops off the list.
+            $message = xl('The address book limit is unchanged for') . ' ' . $client->getName();
+        } elseif (!is_string($posted) || ($posted !== '' && !in_array($posted, $known, true))) {
+            $message = xl('That address book entry cannot be used for a client.');
+        } else {
+            $uuid = $posted === '' ? null : $posted;
+            try {
+                $this->clientRepo->saveAddressBookUuid($client, $uuid);
+            } catch (SqlQueryException $ex) {
+                return $this->returnFailedToSaveClientResponse($ex, $client);
+            }
+            $this->eventAuditLogger ??= EventAuditLogger::getInstance();
+            $this->eventAuditLogger->newEvent(
+                'oauth2',
+                $this->session->get('authUser', ''),
+                $this->session->get('authProvider', ''),
+                1,
+                json_encode([
+                    'action' => 'limit_client_to_address_book_entry',
+                    'client_id' => $client->getIdentifier(),
+                    'client_name' => $client->getName(),
+                    'admin_user_id' => $this->session->get('authUserID', 0),
+                    'previous_address_book_uuid' => $before,
+                    'address_book_uuid' => $uuid,
+                ], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE)
+            );
+            $message = ($uuid === null ? xl('Removed the address book limit from') : xl('Limited to an address book entry:')) . ' ' . $client->getName();
+        }
+        $url = $this->getActionUrl(['edit', $client->getIdentifier()], ['queryParams' => ['message' => $message]]);
+        return new Response(null, Response::HTTP_SEE_OTHER, ['Location' => $url]);
+    }
+
+    /**
+     * Replaces a client's scopes with the ones posted. Removing any scope revokes the client's
+     * tokens, because a refresh would otherwise keep issuing it. Only ever changes on a POST, and
+     * only when the scopes the page showed (expected_scopes) are still the stored ones.
+     */
+    private function scopesAction(string $clientId, Request $request): Response
+    {
+        $client = $this->clientRepo->getClientEntity($clientId);
+        if ($client === false) {
+            return $this->notFoundAction();
+        }
+        if (!$request->isMethod('POST')) {
+            return new Response('', Response::HTTP_METHOD_NOT_ALLOWED, ['Allow' => 'POST']);
+        }
+        $posted = $request->request->all();
+        try {
+            $change = (new ClientScopeEditPolicy($this->getScopeRepository()))
+                ->change($client, self::postedList($posted, 'scopes'), self::postedList($posted, 'expected_scopes'));
+        } catch (ClientScopeRejectedException $ex) {
+            return $this->redirectToEdit($client, self::scopeRejectionMessage($ex, $client));
+        }
+        if (!$change->hasChanges()) {
+            return $this->redirectToEdit($client, xl('The scopes are unchanged for') . ' ' . $client->getName());
+        }
+        try {
+            $saved = $this->clientRepo->saveScopes($client, $change->previous, $change->scopes, $change->requiresTokenRevocation());
+        } catch (SqlQueryException $ex) {
+            return $this->returnFailedToSaveClientResponse($ex, $client);
+        }
+        if (!$saved) {
+            return $this->redirectToEdit($client, self::scopesChangedMessage($client));
+        }
+        $this->eventAuditLogger ??= EventAuditLogger::getInstance();
+        $this->eventAuditLogger->newEvent(
+            'oauth2',
+            $this->session->get('authUser', ''),
+            $this->session->get('authProvider', ''),
+            1,
+            json_encode([
+                'action' => 'update_client_scopes',
+                'client_id' => $client->getIdentifier(),
+                'client_name' => $client->getName(),
+                'admin_user_id' => $this->session->get('authUserID', 0),
+                'previous_scopes' => $change->previous,
+                'scopes' => $change->scopes,
+                'added_scopes' => $change->added,
+                'removed_scopes' => $change->removed,
+                'tokens_revoked' => $change->requiresTokenRevocation(),
+            ], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE)
+        );
+        $message = $change->requiresTokenRevocation()
+            ? xl('Saved the scopes and revoked the tokens of') . ' ' . $client->getName() . '. ' . xl('Its users must authorize it again.')
+            : xl('Saved the scopes of') . ' ' . $client->getName() . '. ' . xl('Added scopes take effect when a user next authorizes it.');
+        return $this->redirectToEdit($client, $message);
+    }
+
+    /**
+     * @param array<array-key, mixed> $posted
+     * @return list<string>
+     */
+    private static function postedList(array $posted, string $field): array
+    {
+        $values = $posted[$field] ?? [];
+        return is_array($values) ? array_values(array_filter($values, is_string(...))) : [];
+    }
+
+    private static function scopesChangedMessage(ClientEntity $client): string
+    {
+        return xl('Someone changed the scopes of') . ' ' . $client->getName() . ' ' . xl('after this page loaded. Review them and save again.');
+    }
+
+    private static function scopeRejectionMessage(ClientScopeRejectedException $ex, ClientEntity $client): string
+    {
+        return match ($ex->rejection) {
+            ClientScopeRejection::ChangedSinceLoaded => self::scopesChangedMessage($client),
+            ClientScopeRejection::NoScopes => xl('A client needs at least one scope.'),
+            ClientScopeRejection::UnknownScope => xl('This server does not offer the scope') . ' ' . $ex->scope,
+            ClientScopeRejection::ConfidentialClientOnly => xl('Only a confidential client can hold the scope') . ' ' . $ex->scope,
+            ClientScopeRejection::SystemScopeNeedsJwks => xl('A system scope needs the client to have a JSON Web Key Set:') . ' ' . $ex->scope,
+        };
+    }
+
+    private function redirectToEdit(ClientEntity $client, string $message): Response
+    {
+        $url = $this->getActionUrl(['edit', $client->getIdentifier()], ['queryParams' => ['message' => $message]]);
+        return new Response(null, Response::HTTP_SEE_OTHER, ['Location' => $url]);
     }
 
     private function enableAuthorizationFlowSkipAction(string $clientId): Response

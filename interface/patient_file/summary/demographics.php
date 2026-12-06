@@ -40,9 +40,14 @@ require_once($srcdir . "/clinical_rules.php");
 require_once($srcdir . "/group.inc.php");
 require_once(__DIR__ . "/../../../library/appointments.inc.php");
 
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Forms\FormRegistry;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Logging\EventAuditLogger;
+use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Twig\TwigContainer;
@@ -69,6 +74,7 @@ use OpenEMR\Services\Forms\CarePlanFormService;
 use OpenEMR\Services\FormService;
 use OpenEMR\Services\PatientIssuesService;
 use OpenEMR\Services\PatientService;
+use OpenEMR\Services\Questionnaire\QuestionnaireAvailabilityService;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 // Pass the request to the cards that need it rather than having each card reach
@@ -83,14 +89,27 @@ SessionUtil::setSession('disablePreviousNameAdds', 0);
 
 $twig = new TwigContainer(null, OEGlobalsBag::getInstance()->getKernel());
 
-// Set session for pid (via setpid). Also set session for encounter (if applicable)
-if (isset($_GET['set_pid'])) {
-    setpid($_GET['set_pid']);
+// Check the dashboard's permission, and let listeners decide on the patient,
+// before a requested patient is loaded into the session.
+$viewPid = $request->query->has('set_pid') ? $request->query->getInt('set_pid') : $pid;
+$viewEvent = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch(new ViewEvent($viewPid), ViewEvent::EVENT_HANDLE);
+$thisauth = AclMain::aclCheckCore('patients', 'demo');
+if (!$thisauth || !$viewEvent->authorized()) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/demo: Medical Dashboard", xl("Medical Dashboard"));
+}
+
+// Set session for pid (via setpid). Also set session for encounter (if applicable).
+// Switching to another patient or encounter needs a CSRF token in the link.
+if ($request->query->has('set_pid')) {
+    $setPid = $request->query->getInt('set_pid');
+    $setEncounterId = $request->query->getInt('set_encounterid');
+    PatientSessionUtil::requireCsrfForLinkSwitch($request, $setPid, $setEncounterId > 0 ? $setEncounterId : null);
+    setpid($setPid);
     $ptService = new PatientService();
     $newPatient = $ptService->findByPid($pid);
     $ptService->touchRecentPatientList($newPatient);
-    if (isset($_GET['set_encounterid']) && ((int)$_GET['set_encounterid'] > 0)) {
-        $encounter = (int)$_GET['set_encounterid'];
+    if ($setEncounterId > 0) {
+        $encounter = $setEncounterId;
         SessionUtil::setSession('encounter', $encounter);
     }
 }
@@ -98,7 +117,10 @@ if (isset($_GET['set_pid'])) {
 // Note: it would eventually be a good idea to move this into
 // it's own module that people can remove / add if they don't
 // want smart support in their system.
-$smartLaunchController = new SMARTLaunchController(OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher());
+$smartLaunchController = new SmartLaunchController(
+    new QuestionnaireAvailabilityService(SessionWrapperFactory::getInstance(), EventAuditLogger::getInstance(), ServiceContainer::getLogger()),
+    OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()
+);
 $smartLaunchController->registerContextEvents();
 $hiddenCards = getHiddenDashboardCards();
 
@@ -346,8 +368,11 @@ function image_widget($doc_id, $doc_catg): void
 }
 
 // Determine if the Vitals form is in use for this site.
-$tmp = sqlQuery("SELECT count(*) AS count FROM registry WHERE directory = 'vitals' AND state = 1");
-$vitals_is_registered = $tmp['count'];
+$vitals_is_registered = (new FormRegistry())->isEnabled('vitals');
+
+// Determine if the Track Anything form is in use for this site. Read here
+// because the card and the fragment that fills it are emitted far apart.
+$track_is_registered = (new FormRegistry())->isEnabled('track_anything');
 
 // Get patient/employer/insurance information.
 //
@@ -629,8 +654,12 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                 });
             });
             placeHtml("disc_fragment.php", "disclosures_ps_expand");
+            <?php if (AclMain::aclCheckCore('patients', 'lab')) { ?>
             placeHtml("labdata_fragment.php", "labdata_ps_expand");
+            <?php } ?>
+            <?php if ($track_is_registered && AclMain::aclCheckCore('patients', 'med')) { ?>
             placeHtml("track_anything_fragment.php", "track_anything_ps_expand");
+            <?php } ?>
             <?php if ($vitals_is_registered && AclMain::aclCheckCore('patients', 'med')) { ?>
             // Initialize the Vitals form if it is registered and user is authorized.
             placeHtml("vitals_fragment.php", "vitals_ps_expand");
@@ -1055,37 +1084,17 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
 </head>
 
 <body class="mt-1 patient-demographic bg-light">
-    <?php
-    // Create and fire the patient demographics view event
-    $viewEvent = new ViewEvent($pid);
-    $viewEvent = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($viewEvent, ViewEvent::EVENT_HANDLE);
-    $thisauth = AclMain::aclCheckCore('patients', 'demo');
-
-    if (!$thisauth || !$viewEvent->authorized()) {
-        echo $twig->getTwig()->render('core/unauthorized-partial.html.twig', ['pageTitle' => xl("Medical Dashboard")]);
-        exit();
-    }
-    ?>
-
     <div id="container_div" class="<?php echo $oemr_ui->oeContainer(); ?> mb-2">
         <a href='../reminder/active_reminder_popup.php' id='reminder_popup_link' style='display: none' onclick='top.restoreSession()'></a>
         <a href='../birthday_alert/birthday_pop.php?pid=<?php echo attr_url($pid); ?>&user_id=<?php echo attr_url($session->get('authUserID')); ?>' id='birthday_popup' style='display: none;' onclick='top.restoreSession()'></a>
         <?php
-        if ($thisauth) {
-            if ($result['squad'] && !AclMain::aclCheckCore('squads', $result['squad'])) {
-                $thisauth = 0;
-            }
-        }
-
         if ($thisauth) :
             OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch(new RenderEvent($pid), RenderEvent::EVENT_SECTION_LIST_RENDER_TOP);
-            require_once($webserver_root . "/interface/patient_file/summary/dashboard_header.php");
         endif;
 
-        $list_id = "dashboard"; // to indicate nav item is active, count and give correct id
         // Collect the patient menu then build it
-        $menuPatient = new PatientMenuRole($twig);
-        $menuPatient->displayHorizNavBarMenu();
+        $menuPatient = new PatientMenuRole();
+        $menuPatient->displayHorizNavBarMenu($oemr_ui->tabRowControls(), 'dashboard', $oemr_ui->screenReaderHeading());
         // Get the document ID of the patient ID card if access to it is wanted here.
         $idcard_doc_id = false;
         if (OEGlobalsBag::getInstance()->getString('patient_id_category_name')) {
@@ -1145,7 +1154,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
 
                 // MEDICAL PROBLEMS CARD
                 if ($pl === 1) {
-                    $_rawPL = $patIssueService->search(['lists.pid' => $pid, 'lists.type' => 'medical_problem'])->getData();
+                    $_rawPL = $patIssueService->search(['lists.pid' => is_int($pid) ? (string) $pid : $pid, 'lists.type' => 'medical_problem'])->getData();
                     $id = 'medical_problem_ps_expand';
                     $viewArgs = [
                         'title' => xl('Medical Problems'),
@@ -1167,7 +1176,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
 
                 // MEDICATION CARD
                 if ($meds === 1) {
-                    $_rawMedList = $patIssueService->search(['lists.pid' => $pid, 'lists.type' => 'medication'])->getData();
+                    $_rawMedList = $patIssueService->search(['lists.pid' => is_int($pid) ? (string) $pid : $pid, 'lists.type' => 'medication'])->getData();
                     $id = 'medication_ps_expand';
                     $viewArgs = [
                         'title' => xl('Medications'),
@@ -2063,10 +2072,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                     echo "<div id=\"stats_div\"></div>";
 
                     // TRACK ANYTHING
-                    // Determine if track_anything form is in use for this site.
-                    $tmp = sqlQuery("SELECT count(*) AS count FROM registry WHERE directory = 'track_anything' AND state = 1");
-                    $track_is_registered = $tmp['count'];
-                    if ($track_is_registered) {
+                    if ($track_is_registered && AclMain::aclCheckCore('patients', 'med')) {
                         $spruch = "SELECT id FROM forms WHERE pid = ? AND formdir = ?";
                         $existTracks = sqlQuery($spruch, [$pid, "track_anything"]);
                         $id = "track_anything_ps_expand";
@@ -2105,9 +2111,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
 
 
         var isPost = <?php echo js_escape($showEligibility ?? false); ?>;
-        var listId = '#' + <?php echo js_escape($list_id); ?>;
         $(function () {
-            $(listId).addClass("active");
             if (isPost === true) {
                 $("#eligibility").click();
                 $("#eligibility").get(0).scrollIntoView();

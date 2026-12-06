@@ -29,11 +29,25 @@ require_once "$srcdir/MedEx/API.php";
 require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/SignatureIF.php';
 
 use ESign\SignatureIF;
+use OpenEMR\Appointment\FlowBoard\FlowBoardChange;
+use OpenEMR\Appointment\FlowBoard\FlowBoardChangeEndpoint;
+use OpenEMR\Appointment\FlowBoard\FlowBoardDetailChange;
+use OpenEMR\Appointment\FlowBoard\FlowBoardFilters;
+use OpenEMR\Appointment\FlowBoard\LegacyFlowBoardStore;
+use OpenEMR\Appointment\VisitList\VisitListFlowBoard;
+use OpenEMR\Appointment\VisitList\VisitListService;
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Globals\UserSettingsService;
+use OpenEMR\Services\PatientTrackerService;
+use OpenEMR\Services\Utils\DateFormatterUtils;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -41,20 +55,40 @@ if (!empty($_POST)) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
+// A status, room, visit type or provider change from the board's menus (library/js/flowBoard.js).
+if (CurrentRequest::get()->request->has('flb_change')) {
+    if (!AclMain::aclCheckCore('patients', 'appt')) {
+        AccessDeniedHelper::deny('Flow Board change: patients/appt required');
+    }
+    require_once OEGlobalsBag::getInstance()->getSrcDir() . '/encounter_events.inc.php';
+    $flowBoardUser = $session->get('authUser');
+    $flowBoardStore = new LegacyFlowBoardStore(new PatientTrackerService(), todaysEncounterCheck(...));
+    (new FlowBoardChangeEndpoint(
+        new FlowBoardChange($flowBoardStore, OEGlobalsBag::getInstance()->getInt('auto_create_new_encounters') !== 0, ServiceContainer::getClock()),
+        new FlowBoardDetailChange($flowBoardStore, OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()),
+        AclMain::aclCheckCore('patients', 'appt', '', ['write', 'wsome'])
+    ))->respond(CurrentRequest::get(), is_string($flowBoardUser) ? $flowBoardUser : '')->send();
+    exit();
+}
+// View-only appointment access changes status and room, but not visit type or provider.
+$flowBoardCanChangeDetails = AclMain::aclCheckCore('patients', 'appt', '', ['write', 'wsome']);
+// A provider opening the board sees their own patients first, as before.
+$flowBoardAuthUserId = $session->get('authUserID');
+$flowBoardOwnProvider = $session->get('userauthorized') && is_numeric($flowBoardAuthUserId) ? (string) $flowBoardAuthUserId : '';
+
 // These settings are sticky user preferences linked to a given page.
 // mdsupport - user_settings prefix
 $uspfx = substr(__FILE__, strlen((string) $webserver_root)) . '.';
-$setting_new_window = prevSetting($uspfx, 'setting_new_window', 'setting_new_window', ' ');
 // flow board and recall board share bootstrap settings:
 $setting_bootstrap_submenu = prevSetting('', 'setting_bootstrap_submenu', 'setting_bootstrap_submenu', ' ');
 $setting_selectors = prevSetting($uspfx, 'setting_selectors', 'setting_selectors', 'block');
+$selectorsHidden = UserSettingsService::getUserSetting($uspfx . 'setting_selectors') === 'none';
 $form_apptcat = prevSetting($uspfx, 'form_apptcat', 'form_apptcat', '');
 $form_apptstatus = prevSetting($uspfx, 'form_apptstatus', 'form_apptstatus', '');
 $facility = prevSetting($uspfx, 'form_facility', 'form_facility', '');
 $provider = prevSetting($uspfx, 'form_provider', 'form_provider', $session->get('authUserID'));
 
 if (
-    ($_POST['setting_new_window'] ?? '') ||
     ($_POST['setting_bootstrap_submenu'] ?? '') ||
     ($_POST['setting_selectors'] ?? '')
 ) {
@@ -83,6 +117,8 @@ if (!OEGlobalsBag::getInstance()->getBoolean('ptkr_date_range')) {
     } elseif (OEGlobalsBag::getInstance()->get('first_day_week') == 6) {
         //Saturday
         $from_date = date('Y-m-d', strtotime('previous saturday'));
+    } else {
+        $from_date = date('Y-m-d');
     }
 } else {
     //shouldn't be able to get here...
@@ -173,158 +209,21 @@ if (!($_REQUEST['flb_table'] ?? null)) {
     }
     ?>
     <div class="container-fluid mt-3">
-        <div id="flb_selectors" style="display:<?php echo attr($setting_selectors); ?>;">
-            <h2 class="text-center"><?php echo xlt('Flow Board'); ?></h2>
-            <div class="jumbotron p-4">
+        <div id="flb_selectors" style="display:<?php echo $selectorsHidden ? 'none' : 'block'; ?>;">
+            <div class="jumbotron p-3 mb-3">
                 <div class="showRFlow text-center" id="show_flows" name="kiosk_hide">
                     <div name="div_response" id="div_response" class="nodisplay"></div>
-                        <form name="flb" id="flb" method="post">
-                        <div class="row">
-                          <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
-                            <div class="text-center col-4 align-items-center">
-                              <!-- Visit Categories Section -->
-                              <div class="col-sm">
-                                <select id="form_apptcat" name="form_apptcat" class="form-control form-control-sm" onchange="refineMe('apptcat');">
-                                  <?php
-                                    $categories = fetchAppointmentCategories();
-                                    echo "<option value=''>" . xlt("Visit Categories") . "</option>";
-                                    while ($cat = sqlFetchArray($categories)) {
-                                        echo "<option value='" . attr($cat['id']) . "'";
-                                        if ($cat['id'] == ($_POST['form_apptcat'] ?? null)) {
-                                            echo " selected='true' ";
-                                        }
-                                        echo ">" . xlt($cat['category']) . "</option>";
-                                    }
-                                    ?>
-                                </select>
-                              </div>
-                              <!-- Visit Status Section -->
-                              <div class="col-sm">
-                                <select id="form_apptstatus" name="form_apptstatus" class="form-control form-control-sm" onchange="refineMe();">
-                                  <option value=""><?php echo xlt("Visit Status"); ?></option>
-                                  <?php
-                                    $apptstats = sqlStatement("SELECT * FROM list_options WHERE list_id = 'apptstat' AND activity = 1 ORDER BY seq");
-                                    while ($apptstat = sqlFetchArray($apptstats)) {
-                                        echo "<option value='" . attr($apptstat['option_id']) . "'";
-                                        if ($apptstat['option_id'] == ($_POST['form_apptstatus'] ?? null)) {
-                                            echo " selected='true' ";
-                                        }
-                                        echo ">" . xlt($apptstat['title']) . "</option>";
-                                    }
-                                    ?>
-                                </select>
-                              </div>
-                              <!-- Facility Section -->
-                              <div class="col-sm">
-                                  <select class="form-control form-control-sm" id="form_facility" name="form_facility"
-                                      <?php
-                                        $fac_sql = sqlStatement("SELECT * FROM facility ORDER BY id");
-                                        while ($fac = sqlFetchArray($fac_sql)) {
-                                            $true = ($fac['id'] == ($_POST['form_facility'] ?? null)) ? "selected=true" : '';
-                                            ($select_facs ?? null) ? $select_facs : $select_facs = '';
-                                            $select_facs .= "<option value=" . attr($fac['id']) . " " . $true . ">" . text($fac['name']) . "</option>\n";
-                                            ($count ?? null) ? $count_facs : $count_facs = 0;
-                                            $count_facs++;
-                                        }
-                                        if ($count_facs < '1') {
-                                            echo "disabled";
-                                        }
-                                        ?> onchange="refineMe('facility');">
-                                      <option value=""><?php echo xlt('All Facilities'); ?></option>
-                                      <?php echo $select_facs; ?>
-                                  </select>
-                              </div>
-
-                              <?php
-                              // Build a drop-down list of ACTIVE providers.
-                                $query = "SELECT id, lname, fname FROM users WHERE " .
-                                  "authorized = 1  AND active = 1 AND username > '' ORDER BY lname, fname"; #(CHEMED) facility filter
-                                $ures = sqlStatement($query);
-                                $sessionUserauthorized = $session->get('userauthorized');
-                                $sessionAuthUserID = $session->get('authUserID');
-                                while ($urow = sqlFetchArray($ures)) {
-                                    $provid = $urow['id'];
-                                    ($select_provs ?? null) ? $select_provs : $select_provs = '';
-                                    $select_provs .= "    <option value='" . attr($provid) . "'";
-                                    if (isset($_POST['form_provider']) && $provid == $_POST['form_provider']) {
-                                        $select_provs .= " selected";
-                                    } elseif (!isset($_POST['form_provider']) && $sessionUserauthorized && $provid == $sessionAuthUserID) {
-                                        $select_provs .= " selected";
-                                    }
-                                    $select_provs .= ">" . text($urow['lname']) . ", " . text($urow['fname']) . "\n";
-                                    ($count_provs ?? null) ? $count_provs : $count_provs = 0;
-                                    $count_provs++;
-                                }
-                                ?>
-                              <!-- Provider Section -->
-                              <div class="col-sm">
-                                  <select class="form-control form-control-sm" id="form_provider" name="form_provider" <?php
-                                    if ($count_provs < '2') {
-                                        echo "disabled";
-                                    }
-                                    ?> onchange="refineMe('provider');">
-                                      <option value="" selected><?php echo xlt('All Providers'); ?></option>
-
-                                      <?php
-                                        echo $select_provs;
-                                        ?>
-                                  </select>
-                              </div>
-                            </div>
-                              <?php
-                                if (OEGlobalsBag::getInstance()->getBoolean('ptkr_date_range')) {
-                                    $type = 'date';
-                                    $style = '';
-                                } else {
-                                    $type = 'hidden';
-                                    $style = 'display:none;';
-                                } ?>
-                            <div class="col-4 mt-3 nowrap row" style="<?php echo $style; ?>">
-
-                              <label class="col-form-label col-sm-3 text-right" for="flow_from"><?php echo xlt('From'); ?>:</label>
-                              <div class="col-sm-9">
-                                <input type="text" id="form_from_date" name="form_from_date" class="datepicker form-control form-control-sm text-center" value="<?php echo attr(oeFormatShortDate($from_date)); ?>"/>
-                              </div>
-                              <label class="col-form-label col-sm-3 text-right" for="flow_to"><?php echo xlt('To{{Range}}'); ?>:</label>
-                              <div class="col-sm-9">
-                                  <input type="text" id="form_to_date" name="form_to_date" class="datepicker form-control form-control-sm text-center" value="<?php echo attr(oeFormatShortDate($to_date)); ?>"/>
-                              </div>
-
-                              <div class="col-sm-12 mt-3 mx-auto">
-                                  <button id="filter_submit" class="btn btn-primary btn-sm btn-filter"><?php echo xlt('Filter'); ?></button>
-                                  <input type="hidden" id="kiosk" name="kiosk" value="<?php echo attr($_REQUEST['kiosk'] ?? ''); ?>" />
-                              </div>
-                            </div>
-                            <div class="col-4 mt-3 row">
-                                <div class="col-sm-12 text-center">
-                                    <!-- Patient Name Section -->
-                                      <input type="text" placeholder="<?php echo xla('Patient Name'); ?>" class="form-control form-control-sm" id="form_patient_name" name="form_patient_name" value="<?php echo ($form_patient_name) ? attr($form_patient_name) : ""; ?>" onKeyUp="refineMe();" />
-                                </div>
-                                <div class="col-sm-12 text-center">
-                                        <!-- Patient ID Section -->
-                                            <input placeholder="<?php echo xla('Patient ID'); ?>" class="form-control form-control-sm" type="text" id="form_patient_id" name="form_patient_id" value="<?php echo ($form_patient_id) ? attr($form_patient_id) : ""; ?>" onKeyUp="refineMe();" />
-                                </div>
-                                <div class="col-sm-12 mx-auto">
-                                    <div class="text-center pt-3 mx-auto">
-
-                                        <?php if (OEGlobalsBag::getInstance()->getBoolean('medex_enable')) { ?>
-                                          <b>MedEx:</b>
-                                                <a href="https://medexbank.com/cart/upload/index.php?route=information/campaigns&amp;g=rem"
-                                                   target="_medex">
-                                                    <?php echo $current_events; ?>
-                                                </a>
-                                          <?php } ?>
-                                    </div>
-                                </div>
-                            </div>
-                            <div id="message" class="warning"></div>
-                        </div>
-                    </form>
+                    <?php echo ServiceContainer::getTwig()->render('patient_tracker/filters.html.twig', ['filters' => FlowBoardFilters::load(CurrentRequest::get()->request, OEGlobalsBag::getInstance()->getBoolean('enable_group_therapy'), $flowBoardOwnProvider), 'dateRange' => OEGlobalsBag::getInstance()->getBoolean('ptkr_date_range'), 'fromDate' => oeFormatShortDate($from_date), 'toDate' => oeFormatShortDate($to_date), 'patientName' => $form_patient_name ?? '', 'patientId' => $form_patient_id ?? '', 'kiosk' => CurrentRequest::get()->request->getString('kiosk'), 'medex' => OEGlobalsBag::getInstance()->getBoolean('medex_enable'), 'medexOnline' => is_array($logged_in ?? null) && is_string($logged_in['token'] ?? null) && $logged_in['token'] !== '']); ?>
                 </div>
             </div>
         </div>
+        <?php echo ServiceContainer::getTwig()->render('patient_tracker/toolbar.html.twig', ['selectorsHidden' => $selectorsHidden, 'dateRange' => OEGlobalsBag::getInstance()->getBoolean('ptkr_date_range'), 'openPatientIn' => match ('checked') {
+            UserSettingsService::getUserSetting($uspfx . 'setting_new_tab') => 'newTab',
+            UserSettingsService::getUserSetting($uspfx . 'setting_new_window') => 'newWindow',
+            default => 'thisTab',
+        }]); ?>
     <div class="row-fluid">
-        <div class="col-md-12">
+        <div class="col-md-12 px-0">
             <div class="text-center row mx-auto divTable">
                 <div class="col-sm-12" id="loader">
                     <div class="spinner-border" role="status">
@@ -341,6 +240,16 @@ if (!($_REQUEST['flb_table'] ?? null)) {
     $datetime = date("Y-m-d H:i:s");
     $appointments = fetch_Patient_Tracker_Events($from_date, $to_date, $provider, $facility, $form_apptstatus, $form_apptcat, $form_patient_name, $form_patient_id);
     $appointments = sortAppointments($appointments, 'date');
+    $appointments = (new VisitListFlowBoard(new VisitListService()))->arrange(is_array($appointments) ? $appointments : [], OEGlobalsBag::getInstance()->getInt('time_display_format') === 1);
+    // Status and room titles for the rows, looked up once each.
+    $listTitles = [];
+    $listTitle = static function (string $list, mixed $option) use (&$listTitles) {
+        if (!is_string($option)) {
+            return getListItemTitle($list, $option);
+        }
+        return $listTitles[$list][$option] ??= getListItemTitle($list, $option);
+    };
+    $when = ['showOrder' => array_any($appointments, static fn(array $row): bool => isset($row['visit_list']))];
     //grouping of the count of every status
     $appointments_status = getApptStatus($appointments);
 
@@ -352,8 +261,8 @@ if (!($_REQUEST['flb_table'] ?? null)) {
     $encounterIds = [];
     // Scan appointments for additional info
     foreach ($appointments as $apt) {
-        $chk_prov[$apt['uprovider_id']] = $apt['ulname'] . ', ' . $apt['ufname'] . ' ' . $apt['umname'];
-        if ($collectLockedEncounters && is_array($apt)) {
+        $chk_prov[$apt['uprovider_id']] = FlowBoardFilters::providerName($apt);
+        if ($collectLockedEncounters) {
             $encValue = $apt['encounter'] ?? null;
             if (is_numeric($encValue) && (int)$encValue !== 0) {
                 $encounterIds[(int)$encValue] = true;
@@ -378,8 +287,7 @@ if (!($_REQUEST['flb_table'] ?? null)) {
         }
     }
     ?>
-                <div class="col-sm-12 text-center m-1">
-                <div class=" d-sm-block">
+                <div class="flb-summary">
                     <span id="status_summary">
                         <?php
                         $statuses_output = "<span class='text badge badge-light'><em>" . xlt('Total patients') . ':</em> ' . text($appointments_status['count_all']) . "</span>";
@@ -390,109 +298,12 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                         echo $statuses_output;
                         ?>
                     </span>
+                    <span class="flb-updated small text-muted"><?php echo xlt('Updated') . ' ' . text(DateFormatterUtils::oeFormatTime(date('H:i'))); ?></span>
                 </div>
-                <div id="pull_kiosk_right" class="text-right">
-                    <span class="fa-stack fa-lg" id="flb_caret" onclick="toggleSelectors();" title="<?php echo xla('Show/Hide the Selection Area'); ?>" style="color:<?php echo $color = ($setting_selectors == 'none') ? 'var(--danger)' : 'var(--black)'; ?>;">
-                        <i class="far fa-square fa-stack-2x"></i>
-                        <i id="print_caret" class='fa fa-caret-<?php echo $caret = ($setting_selectors == 'none') ? 'down' : 'up'; ?> fa-stack-1x'></i>
-                    </span>
 
-                    <a class="btn btn-primary btn-setting" data-toggle="collapse" href="#collapseSetting">
-                        <?php echo xlt('Setting'); ?>
-                    </a>
-                    <a class='btn btn-primary btn-refresh' id='refreshme'><?php echo xlt('Refresh'); ?></a>
-                    <a class='btn btn-primary btn-print' onclick="print_FLB();"> <?php echo xlt('Print'); ?></a>
-                    <a class='btn btn-primary' onclick="kiosk_FLB();"> <?php echo xlt('Kiosk'); ?></a>
-                    <div class="collapse mt-2 mb-2" id="collapseSetting">
-                        <input type='checkbox' name='setting_new_window' id='setting_new_window' value='<?php echo attr($setting_new_window); ?>' <?php echo attr($setting_new_window); ?> />
-                        <?php echo xlt('Open Patient in New Window'); ?>
-                    </div>
-                </div>
-            </div>
-
-                    <div class="table-responsive mt-3">
-                    <table class="table table-bordered">
-                    <thead class="table-primary">
-                    <tr class="small font-weight-bold text-center">
-                        <?php if (OEGlobalsBag::getInstance()->getBoolean('ptkr_show_pid')) { ?>
-                            <td class="dehead text-center text-ovr-dark" name="kiosk_hide">
-                                <?php echo xlt('PID'); ?>
-                            </td>
-                        <?php } ?>
-                        <td class="dehead text-center text-ovr-dark" style="max-width: 150px;">
-                            <?php echo xlt('Patient'); ?>
-                        </td>
-                        <?php if (OEGlobalsBag::getInstance()->getBoolean('ptkr_visit_reason')) { ?>
-                            <td class="dehead text-center text-ovr-dark" name="kiosk_hide">
-                                <?php echo xlt('Appt Comment'); ?>
-                            </td>
-                        <?php } ?>
-                        <?php if (OEGlobalsBag::getInstance()->getBoolean('ptkr_show_encounter')) { ?>
-                            <td class="dehead text-center text-ovr-dark" name="kiosk_hide">
-                                <?php echo xlt('Encounter'); ?>
-                            </td>
-                        <?php } ?>
-
-                        <?php if (OEGlobalsBag::getInstance()->getBoolean('ptkr_date_range')) { ?>
-                            <td class="dehead text-center text-ovr-dark" name="kiosk_hide">
-                                <?php echo xlt('Appt Date'); ?>
-                            </td>
-                        <?php } ?>
-                        <td class="dehead text-center text-ovr-dark">
-                            <?php echo xlt('Appt Time'); ?>
-                        </td>
-                        <td class="dehead text-center text-ovr-dark">
-                            <?php echo xlt('Arrive Time'); ?>
-                        </td>
-                        <td class="dehead text-center d-block d-sm-none text-ovr-dark">
-                            <?php echo xlt('Arrival'); ?>
-                        </td>
-                        <td class="dehead text-center  d-sm-table-cell text-ovr-dark">
-                            <?php echo xlt('Appt Status'); ?>
-                        </td>
-                        <td class="dehead text-center  d-sm-table-cell text-ovr-dark">
-                            <?php echo xlt('Current Status'); ?>
-                        </td>
-                        <td class="dehead text-center d-block d-table-cell d-sm-none text-ovr-dark">
-                            <?php echo xlt('Current'); ?>
-                        </td>
-                        <td class="dehead text-center text-ovr-dark" name="kiosk_hide">
-                            <?php echo xlt('Visit Type'); ?>
-                        </td>
-                        <?php if (count($chk_prov) > 1) { ?>
-                            <td class="dehead text-center d-sm-table-cell text-ovr-dark">
-                                <?php echo xlt('Provider'); ?>
-                            </td>
-                        <?php } ?>
-                        <td class="dehead text-center text-ovr-dark">
-                            <?php echo xlt('Total Time'); ?>
-                        </td>
-                        <td class="dehead text-center  d-sm-table-cell text-ovr-dark">
-                            <?php echo xlt('Check Out Time'); ?>
-                        </td>
-                        <td class="dehead text-center d-block d-table-cell d-sm-none text-ovr-dark">
-                            <?php echo xlt('Out Time'); ?>
-                        </td>
-                        <?php
-                        if (OEGlobalsBag::getInstance()->getBoolean('ptkr_show_staff')) { ?>
-                            <td class="dehead text-center text-ovr-dark" name="kiosk_hide">
-                                <?php echo xlt('Updated By'); ?>
-                            </td>
-                            <?php
-                        }
-                        if ($_REQUEST['kiosk'] != '1') {
-                            if (OEGlobalsBag::getInstance()->getBoolean('drug_screen')) { ?>
-                                <td class="dehead center text-ovr-dark" name="kiosk_hide">
-                                    <?php echo xlt('Random Drug Screen'); ?>
-                                </td>
-                                <td class="dehead center text-ovr-dark" name="kiosk_hide">
-                                    <?php echo xlt('Drug Screen Completed'); ?>
-                                </td>
-                                <?php
-                            }
-                        } ?>
-                    </tr>
-                    </thead>
+                    <div class="table-responsive">
+                    <table class="table table-sm table-bordered">
+                    <?php echo ServiceContainer::getTwig()->render('patient_tracker/table_head.html.twig', $when + ['showPid' => OEGlobalsBag::getInstance()->getBoolean('ptkr_show_pid'), 'showReason' => OEGlobalsBag::getInstance()->getBoolean('ptkr_visit_reason'), 'showEncounter' => OEGlobalsBag::getInstance()->getBoolean('ptkr_show_encounter'), 'showProvider' => count($chk_prov) > 1, 'showStaff' => OEGlobalsBag::getInstance()->getBoolean('ptkr_show_staff'), 'drugScreen' => OEGlobalsBag::getInstance()->getBoolean('drug_screen') && CurrentRequest::get()->request->getString('kiosk') !== '1', 'fromDate' => oeFormatShortDate($from_date), 'toDate' => oeFormatShortDate($to_date), 'today' => date('Y-m-d')]); ?>
                     <tbody>
                     <?php
                     $prev_appt_date_time = "";
@@ -508,7 +319,6 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                             $other_title = '';
                             $title = '';
                             $icon2_here = '';
-                            $appt['stage'] = '';
                             $icon_here = [];
                             $icon_extra = '';
                             $prog_text = '';
@@ -538,7 +348,8 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                                 $msg_type = text($row['msg_type']);
                                 /** @var array<string, array{html: string}> $msgTypeIcons */
                                 $msgTypeIcons = $icons[$msg_type] ?? []; // @phpstan-ignore offsetAccess.nonOffsetAccessible
-                                $apptMsgData = $appointment[$msg_type] ?? []; // @phpstan-ignore offsetAccess.nonOffsetAccessible
+                                $apptMsgData = $appointment[$msg_type] ?? [];
+                                $apptStage = is_array($apptMsgData) && is_string($apptMsgData['stage'] ?? null) ? $apptMsgData['stage'] : '';
                                 if (!empty($row['msg_extra_text'])) {
                                     $local = attr($row['msg_extra_text']) . " |";
                                 }
@@ -558,18 +369,18 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                                 } elseif ($row['msg_reply'] == "FAILED") {
                                     $appointment[$msg_type]['stage'] = "FAILED"; // @phpstan-ignore offsetAccess.nonOffsetAccessible
                                     $icon_here[$msg_type] = $msgTypeIcons['FAILED']['html'];
-                                } elseif (($row['msg_reply'] == "CONFIRMED") || ($apptMsgData['stage'] == "CONFIRMED")) {
+                                } elseif (($row['msg_reply'] == "CONFIRMED") || ($apptStage == "CONFIRMED")) {
                                     $appointment[$msg_type]['stage'] = "CONFIRMED"; // @phpstan-ignore offsetAccess.nonOffsetAccessible
                                     $icon_here[$msg_type]  = $msgTypeIcons['CONFIRMED']['html'];
-                                } elseif (($row['msg_reply'] == "READ") || ($apptMsgData['stage'] == "READ")) {
+                                } elseif (($row['msg_reply'] == "READ") || ($apptStage == "READ")) {
                                     $appointment[$msg_type]['stage'] = "READ"; // @phpstan-ignore offsetAccess.nonOffsetAccessible
                                     $icon_here[$msg_type] = $msgTypeIcons['READ']['html'];
-                                } elseif (($row['msg_reply'] == "SENT") || ($apptMsgData['stage'] == "SENT")) {
+                                } elseif (($row['msg_reply'] == "SENT") || ($apptStage == "SENT")) {
                                     $appointment[$msg_type]['stage'] = "SENT"; // @phpstan-ignore offsetAccess.nonOffsetAccessible
                                     $icon_here[$msg_type] = $msgTypeIcons['SENT']['html'];
                                 } elseif (($row['msg_reply'] == "To Send") || (empty($appointment['stage']))) {
                                     if (
-                                        !in_array($apptMsgData['stage'], ["CONFIRMED", "READ", "SENT", "FAILED"])
+                                        !in_array($apptStage, ["CONFIRMED", "READ", "SENT", "FAILED"])
                                     ) {
                                         $appointment[$msg_type]['stage'] = "QUEUED"; // @phpstan-ignore offsetAccess.nonOffsetAccessible
                                         $icon_here[$msg_type] = $msgTypeIcons['SCHEDULED']['html'];
@@ -598,7 +409,7 @@ if (!($_REQUEST['flb_table'] ?? null)) {
 
                         // Collect variables and do some processing
                         $docname = $chk_prov[$appointment['uprovider_id']];
-                        if (strlen($docname) <= 3) {
+                        if ($docname === '') {
                             continue;
                         }
                         $ptname = $appointment['lname'] . ', ' . $appointment['fname'] . ' ' . $appointment['mname'];
@@ -640,29 +451,17 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                             data-pname="' . attr($ptname) . '"
                             class="text-small"
                             style="background-color:#' . attr($bgcolor) . ';" >';
+                        echo ServiceContainer::getTwig()->render('patient_tracker/appointment_when.html.twig', ['eventId' => $appt_eid, 'dateSquash' => $date_squash, 'date' => oeFormatShortDate($date_appt), 'dateKey' => $date_appt, 'time' => oeFormatTime($appt_time), 'visitList' => $appointment['visit_list'] ?? null] + $when);
 
-                        if (OEGlobalsBag::getInstance()->getBoolean('ptkr_show_pid')) {
-                            ?>
-                            <td class="detail text-center" name="kiosk_hide">
-                                <?php echo text($appt_pid); ?>
-                            </td>
-                            <?php
-                        }
-
+                        $appt_repeating = !empty($appointment['pc_recurrtype']);
+                        echo ServiceContainer::getTwig()->render('patient_tracker/patient_cells.html.twig', ['showPid' => OEGlobalsBag::getInstance()->getBoolean('ptkr_show_pid'), 'pid' => $appt_pid, 'encounter' => $appt_enc, 'name' => $ptname, 'initials' => $ptname_short]);
                         ?>
-                        <td class="detail text-center" name="kiosk_hide">
-                            <a href="#" onclick="return topatient(<?php echo attr_js($appt_pid); ?>,<?php echo attr_js($appt_enc); ?>)">
-                                <?php echo text($ptname); ?></a>
-                        </td>
-
-                        <td class="detail text-center" style="white-space: normal;" name="kiosk_show">
-                            <a href="#" onclick="return topatient(<?php echo attr_js($appt_pid); ?>,<?php echo attr_js($appt_enc); ?>)">
-                                <?php echo text($ptname_short); ?></a>
-                        </td>
+                        <?php echo ServiceContainer::getTwig()->render('patient_tracker/type_provider.html.twig', ['canChange' => $flowBoardCanChangeDetails, 'eventId' => $appt_eid, 'dateSquash' => $date_squash, 'repeating' => $appt_repeating, 'visitList' => is_numeric($appointment['pc_visit_list'] ?? null) && (int) $appointment['pc_visit_list'] === 1, 'providerGroup' => is_numeric($appointment['pc_multiple'] ?? null) && (int) $appointment['pc_multiple'] > 0, 'showProvider' => count($chk_prov) > 1, 'provider' => ['value' => $appointment['uprovider_id'], 'label' => $docname], 'category' => ['value' => $appointment['pc_catid'], 'label' => $appointment['pc_title']]]); ?>
+                        <?php echo ServiceContainer::getTwig()->render('patient_tracker/status_room.html.twig', ['eventId' => $appt_eid, 'dateSquash' => $date_squash, 'repeating' => $appt_repeating, 'status' => ['value' => $status, 'label' => $listTitle('apptstat', $status)], 'room' => ['value' => $appt_room, 'label' => $listTitle('patient_flow_board_rooms', $appt_room)]]); ?>
 
                         <!-- reason -->
                         <?php if (OEGlobalsBag::getInstance()->getBoolean('ptkr_visit_reason')) { ?>
-                            <td class="detail text-center" name="kiosk_hide">
+                            <td class="detail text-center flb-comment" name="kiosk_hide">
                                 <?php echo text($reason_visit) ?>
                             </td>
                         <?php } ?>
@@ -680,36 +479,12 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                                 ?>
                             </td>
                         <?php } ?>
-                        <?php if (OEGlobalsBag::getInstance()->getBoolean('ptkr_date_range')) { ?>
-                            <td class="detail text-center" name="kiosk_hide">
-                                <?php echo text(oeFormatShortDate($appointment['pc_eventDate']));
-                                ?>
-                            </td>
-                        <?php } ?>
-                        <td class="detail text-center">
-                            <?php echo text(oeFormatTime($appt_time)); ?>
-                        </td>
                         <td class="detail text-center">
                             <?php
                             if ($newarrive) {
                                 echo text(oeFormatTime($newarrive));
                             }
                             ?>
-                        </td>
-                        <td class="detail text-center ">
-                            <?php if (empty($tracker_id)) { //for appt not yet with tracker id and for recurring appt ?>
-                            <a class="btn btn-primary btn-sm" onclick="return calendarpopup(<?php echo attr_js($appt_eid) . "," . attr_js($date_squash); // calls popup for add edit calendar event?>)">
-                            <?php } else { ?>
-                                <a class="btn btn-primary btn-s" onclick="return bpopup(<?php echo attr_js($tracker_id); // calls popup for patient tracker status?>)">
-                            <?php } ?>
-                            <?php
-                            if ($appointment['room'] > '') {
-                                echo text(getListItemTitle('patient_flow_board_rooms', $appt_room));
-                            } else {
-                                echo text(getListItemTitle("apptstat", $status)); // drop down list for appointment status
-                            }
-                            ?>
-                            </a>
                         </td>
 
                         <?php
@@ -742,16 +517,13 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                         //end time in current status
                         echo "</td>";
                         ?>
-                        <td class="detail text-center" name="kiosk_hide">
-                            <?php echo xlt($appointment['pc_title']); ?>
-                        </td>
-                        <?php
-                        if (count($chk_prov) > 1) { ?>
-                            <td class="detail text-center  d-sm-table-cell">
-                                <?php echo text($docname); ?>
-                            </td>
+                        <td class="detail text-center">
                             <?php
-                        } ?>
+                            if (strtotime((string) $newend) != '') {
+                                echo text(oeFormatTime(substr((string) $newend, 11))) ;
+                            }
+                            ?>
+                        </td>
                         <td class="detail text-center">
                             <?php
                             // total time in practice
@@ -769,17 +541,10 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                             // end total time in practice
                             echo text($appointment['pc_time'] ?? ''); ?>
                         </td>
-                        <td class="detail text-center">
-                            <?php
-                            if (strtotime((string) $newend) != '') {
-                                echo text(oeFormatTime(substr((string) $newend, 11))) ;
-                            }
-                            ?>
-                        </td>
                         <?php
                         if (OEGlobalsBag::getInstance()->getBoolean('ptkr_show_staff')) {
                             ?>
-                                <td class="detail text-center" name="kiosk_hide">
+                                <td class="detail text-left" name="kiosk_hide">
                                     <?php $userVal = $appointment['user'] ?? '';
                                     echo text(is_string($userVal) ? $userVal : '') ?>
                                 </td>
@@ -841,6 +606,7 @@ if (!($_REQUEST['flb_table'] ?? null)) { ?>
     </form>
 
     <?php myLocalJS($session); ?>
+    <?php echo ServiceContainer::getTwig()->render('patient_tracker/flow_board_script.html.twig', ['openPatientSettings' => ['newTab' => $uspfx . 'setting_new_tab', 'newWindow' => $uspfx . 'setting_new_window'], 'statuses' => ($flowBoardStore = new LegacyFlowBoardStore(new PatientTrackerService()))->activeOptions(FlowBoardChange::STATUS_LIST), 'rooms' => $flowBoardStore->activeOptions(FlowBoardChange::ROOM_LIST), 'categories' => $flowBoardStore->categories(), 'providers' => $flowBoardStore->providers(), 'dateFormat' => OEGlobalsBag::getInstance()->getInt('date_display_format'), 'today' => date('Y-m-d'), 'firstDayOfWeek' => OEGlobalsBag::getInstance()->getInt('first_day_week')]); ?>
 </body>
 </html>
     <?php
@@ -895,10 +661,17 @@ function myLocalJS(SessionInterface $session): void
 
         /**
          * This function refreshes the whole flb_table according to our to/from dates.
+         * inPlace: a change by the user; the table stays, dimmed, until the new one replaces it.
+         * Only the newest refresh draws, so a slow earlier one can't replace it.
          */
-        function refreshMe(fromTimer) {
+        var refreshGeneration = 0;
+        function refreshMe(fromTimer, inPlace) {
+            var generation = ++refreshGeneration;
 
-            if (typeof fromTimer === 'undefined' || !fromTimer) {
+            if (inPlace) {
+                $("#flb_table").addClass('flb-loading');
+                skip_timeout_reset = 0;
+            } else if (typeof fromTimer === 'undefined' || !fromTimer) {
                 //Show loader in the first loading or manual loading not by timer
                 $("#flb_table").html('');
                 $('#loader').show();
@@ -916,27 +689,41 @@ function myLocalJS(SessionInterface $session): void
                 form_facility: $("#form_facility").val(),
                 form_provider: $("#form_provider").val(),
                 form_apptstatus: $("#form_apptstatus").val(),
-                form_patient_name: $("#form_patient_name").val(),
-                form_patient_id: $("#form_patient_id").val(),
+                // The patient boxes filter only in the browser (refineMe()): the server matches
+                // names and IDs differently, so rows it left out could not come back.
                 form_apptcat: $("#form_apptcat").val(),
                 kiosk: $("#kiosk").val(),
                 skip_timeout_reset: skip_timeout_reset,
                 csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken($session)); ?>
             }).done(
                 function (data) {
+                    if (generation !== refreshGeneration) {
+                        return;
+                    }
                     //minimum 400 ms of loader (In the first loading or manual loading not by timer)
-                    if((typeof fromTimer === 'undefined' || !fromTimer) && Date.now() - startRequestTime < 400 ){
-                        setTimeout(drawTable, 500, data);
+                    if(!inPlace && (typeof fromTimer === 'undefined' || !fromTimer) && Date.now() - startRequestTime < 400 ){
+                        setTimeout(function () {
+                            if (generation === refreshGeneration) {
+                                drawTable(data);
+                            }
+                        }, 500);
                     } else {
                         drawTable(data)
                     }
+                }).fail(function () {
+                    if (generation === refreshGeneration) {
+                        $('#loader').hide();
+                        $("#flb_table").removeClass('flb-loading');
+                        window.flowBoardLoadFailed?.();
+                    }
                 });
+            return posting;
         }
 
         function drawTable(data) {
 
             $('#loader').hide();
-            $("#flb_table").html(data);
+            $("#flb_table").html(data).removeClass('flb-loading');
             if ($("#kiosk").val() === '') {
             $("[name='kiosk_hide']").show();
             $("[name='kiosk_show']").hide();
@@ -946,8 +733,6 @@ function myLocalJS(SessionInterface $session): void
             }
 
             refineMe();
-
-            initTableButtons();
 
         }
 
@@ -965,10 +750,9 @@ function myLocalJS(SessionInterface $session): void
             var apptstatV = $("#form_apptstatus").val();
             var facV = $("#form_facility").val();
             var provV = $("#form_provider").val();
-            var pidV = String($("#form_patient_id").val());
-            var pidRE = new RegExp(pidV, 'g');
-            var pnameV = $("#form_patient_name").val();
-            var pnameRE = new RegExp(pnameV, 'ig');
+            // Patient ID and Patient Name match the text as typed, not as a pattern.
+            var pidV = String($("#form_patient_id").val() ?? '');
+            var pnameV = String($("#form_patient_name").val() ?? '').toLowerCase();
 
             //and hide what we don't want to show
             $('#flb_table tbody tr').hide().filter(function () {
@@ -977,23 +761,11 @@ function myLocalJS(SessionInterface $session): void
                 meets_stat = (apptstatV === '') || (apptstatV == d.apptstatus);
                 meets_fac = (facV === '') || (facV == d.facility);
                 meets_prov = (provV === '') || (provV == d.provider);
-                meets_pid = (pidV === '');
-                if ((pidV > '') && pidRE.test(d.pid)) {
-                    meets_pid = true;
-                }
-                meets_pname = (pnameV === '');
-                if ((pnameV > '') && pnameRE.test(d.pname)) {
-                    meets_pname = true;
-                }
+                meets_pid = (pidV === '') || String(d.pid ?? '').includes(pidV);
+                meets_pname = (pnameV === '') || String(d.pname ?? '').toLowerCase().includes(pnameV);
                 return meets_pname && meets_pid && meets_cat && meets_stat && meets_fac && meets_prov;
             }).show();
-        }
-
-        // popup for patient tracker status
-        function bpopup(tkid) {
-            top.restoreSession();
-            dlgopen('../patient_tracker/patient_tracker_status.php?tracker_id=' + encodeURIComponent(tkid) + '&csrf_token_form=' + <?php echo js_url(CsrfUtils::collectCsrfToken($session)); ?>, '_blank', 500, 250);
-            return false;
+            window.flowBoardRedrawn?.(document.getElementById('flb_table'));
         }
 
         // popup for calendar add edit
@@ -1004,18 +776,27 @@ function myLocalJS(SessionInterface $session): void
         }
 
         // used to display the patient demographic and encounter screens
+        // where it opens is the Settings choice in the toolbar (toolbar.html.twig)
         function topatient(newpid, enc) {
-            if ($('#setting_new_window').val() === 'checked') {
+            const openMode = $('input[name="flb_open_patient"]:checked').val();
+            if (openMode === 'newWindow') {
                 openNewTopWindow(newpid, enc);
+                return;
             }
-            else {
-                top.restoreSession();
-                if (enc > 0) {
-                    top.RTop.location = "<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/patient_file/summary/demographics.php?set_pid=" + encodeURIComponent(newpid) + "&set_encounterid=" + encodeURIComponent(enc);
-                }
-                else {
-                    top.RTop.location = "<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/patient_file/summary/demographics.php?set_pid=" + encodeURIComponent(newpid);
-                }
+            top.restoreSession();
+            const params = new URLSearchParams({set_pid: newpid});
+            if (enc > 0) {
+                params.set('set_encounterid', enc);
+            }
+            params.set('csrf_token_form', top.csrf_token_js);
+            const url = <?php echo js_escape(OEGlobalsBag::getInstance()->getWebRoot() . '/interface/patient_file/summary/demographics.php?'); ?> + params;
+            if (openMode === 'newTab' && typeof top.navigateTab === 'function') {
+                const name = 'flb_pat_' + newpid;
+                top.navigateTab(url, name, function () {
+                    top.activateTabByName(name, true);
+                });
+            } else {
+                top.RTop.location = url;
             }
         }
 
@@ -1071,16 +852,15 @@ function myLocalJS(SessionInterface $session): void
             // refreshMe();
         }
 
+        // Kiosk mode lasts as long as the board is full screen, however that ends (Esc, Exit kiosk).
+        // Leaving it redraws the board, so no row stays drawn for the kiosk.
         function KioskUp() {
-            var kv = $("#kiosk").val();
-            if (kv == '0') {
-                $("#kiosk").val('1');
-                $("[name='kiosk_hide']").show();
-                $("[name='kiosk_show']").hide();
-            } else {
-                $("#kiosk").val('0');
-                $("[name='kiosk_hide']").hide();
-                $("[name='kiosk_show']").show();
+            var inKiosk = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+            $("#kiosk").val(inKiosk ? '1' : '');
+            $("[name='kiosk_hide']").toggle(!inKiosk);
+            $("[name='kiosk_show']").toggle(inKiosk);
+            if (!inKiosk) {
+                refreshMe(true);
             }
         }
 
@@ -1139,22 +919,6 @@ function myLocalJS(SessionInterface $session): void
                 });
             });
 
-            // mdsupport - Immediately post changes to setting_new_window
-            $('body').on('click', '#setting_new_window', function () {
-                $('#setting_new_window').val(this.checked ? 'checked' : ' ');
-                top.restoreSession();
-                $.post("<?php echo OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_tracker/patient_tracker.php"; ?>", {
-                    setting_new_window: $('#setting_new_window').val(),
-                    csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken($session)); ?>
-                }).done(
-                    function (data) {
-                });
-            });
-
-            $('#filter_submit').click(function (e) {
-                e.preventDefault;
-                refreshMe();
-            });
 
             $('[data-toggle="tooltip"]').tooltip();
 
@@ -1167,15 +931,6 @@ function myLocalJS(SessionInterface $session): void
             });
 
         });
-
-        function initTableButtons() {
-            $('#refreshme').click(function () {
-                refreshMe();
-                refineMe();
-            });
-        }
-
-        initTableButtons();
 
     </script>
 <?php }
