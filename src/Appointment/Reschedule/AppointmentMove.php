@@ -44,8 +44,9 @@ final readonly class AppointmentMove
      * @param ?int         $position the Order # it gets on the Visit List it was dropped on;
      *                               null when dropped on the grid
      * @param bool         $anyway   move even on a holiday, or when the provider isn't available
+     * @param bool         $save     false to only check: Allowed when it would be saved
      */
-    public function move(int $eventId, CalendarSlot $from, CalendarSlot $to, ?int $position, bool $anyway = false): RescheduleResult
+    public function move(int $eventId, CalendarSlot $from, CalendarSlot $to, ?int $position, bool $anyway = false, bool $save = true): RescheduleResult
     {
         $appointment = $this->store->find($eventId);
         $refusal = $this->refusal($appointment, $from, $to, $position);
@@ -77,6 +78,9 @@ final readonly class AppointmentMove
             if ($warning !== null) {
                 return $warning->result();
             }
+        }
+        if (!$save) {
+            return RescheduleResult::Allowed;
         }
 
         $moved = match (true) {

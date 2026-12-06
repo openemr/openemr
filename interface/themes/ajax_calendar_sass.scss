@@ -1366,6 +1366,12 @@ td.pc-drop-day {
   transform: translateX(-50%);
 }
 
+// The question's answers stay on one line each; the question wraps instead.
+.pc-drag-toast .btn {
+  flex: none;
+  white-space: nowrap;
+}
+
 .pc-drag-toast-close {
   padding: 0 0.25rem;
   font-size: 1.25rem;

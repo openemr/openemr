@@ -431,20 +431,25 @@
 
     $(function () {
         // Dragging an appointment, a Visit List patient or a block moves it (index.php answers
-        // {saved, reason}); the hover box is the keyboard's way to do the same.
+        // {saved, reason}); the hover box is the keyboard's way to do the same. Whether a drop
+        // asks first is the user's calendar_drag_confirm setting.
         pcSetUpDragDrop(document, {
             view: pcViewtype,
             slotHeight: tsHeightNum,
+            confirm: {{ dragConfirm|default('date_or_provider')|js_escape }},
             move: function (move) {
                 return pcHoverPost({
                     pc_move: '1', eid: String(move.eid),
                     from: move.from, from_time: move.fromTime, from_provider: String(move.fromProvider),
                     to: move.to, time: move.time, provider: String(move.provider), position: move.position,
-                    anyway: move.anyway ? '1' : ''
+                    anyway: move.anyway ? '1' : '', check: move.check ? '1' : ''
                 });
             },
             reschedule: function (move) {
-                return pcHoverPost({pc_reschedule: '1', eid: String(move.eid), from: move.from, to: move.to, anyway: move.anyway ? '1' : ''});
+                return pcHoverPost({
+                    pc_reschedule: '1', eid: String(move.eid), from: move.from, to: move.to,
+                    anyway: move.anyway ? '1' : '', check: move.check ? '1' : ''
+                });
             },
             moved: pcRedrawCalendar,
             hideHover: function () {
@@ -454,6 +459,8 @@
             },
             text: {
                 toList: {{ '%1$s, #%2$s'|xlj }},
+                ask: {{ 'Move %1$s to %2$s?'|xlj }},
+                move: {{ 'Move'|xlj }},
                 moving: {{ 'Moving...'|xlj }},
                 moved: {{ 'Moved to %s.'|xlj }},
                 undo: {{ 'Undo'|xlj }},

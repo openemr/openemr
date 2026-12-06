@@ -273,6 +273,35 @@ final class RescheduleEndpointTest extends TestCase
         $this->assertSame(['timed 60 2026-03-09 09:30 7>2026-03-10 11:15 8'], $this->store->moves);
     }
 
+    public function testADragOrAMoveWithCheckIsOnlyChecked(): void
+    {
+        $drag = $this->endpoint()->respond(self::post([
+            'csrf_token_form' => 'good-token', 'pc_move' => '1', 'eid' => '60', 'check' => '1',
+            'from' => '2026-03-09', 'from_time' => '09:30', 'from_provider' => '7',
+            'to' => '2026-03-10', 'time' => '11:15', 'provider' => '8', 'position' => '',
+        ]));
+        $move = $this->endpoint()->respond(self::post([
+            'csrf_token_form' => 'good-token', 'eid' => '60', 'from' => '2026-03-09', 'to' => '2026-03-16', 'check' => '1',
+        ]));
+
+        $this->assertSame(200, $drag->getStatusCode());
+        $this->assertSame(['saved' => false, 'allowed' => true], self::json((string) $drag->getContent()));
+        $this->assertSame(['saved' => false, 'allowed' => true], self::json((string) $move->getContent()));
+        $this->assertSame([], $this->store->moves);
+    }
+
+    public function testACheckGetsTheWarningASaveWould(): void
+    {
+        $this->schedule = new FakeScheduleCheck(ScheduleWarning::Holiday);
+
+        $response = $this->endpoint()->respond(self::post([
+            'csrf_token_form' => 'good-token', 'eid' => '60', 'from' => '2026-03-09', 'to' => '2026-03-16', 'check' => '1',
+        ]));
+
+        $this->assertSame(['saved' => false, 'reason' => 'holiday', 'confirm' => true], self::json((string) $response->getContent()));
+        $this->assertSame([], $this->store->moves);
+    }
+
     public function testADropOnAVisitListPostsItsPlace(): void
     {
         $this->store->listStarts['7 2026-03-09 08:00'] = '08:00';

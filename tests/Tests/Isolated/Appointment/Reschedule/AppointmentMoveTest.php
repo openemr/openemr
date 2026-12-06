@@ -175,6 +175,22 @@ final class AppointmentMoveTest extends TestCase
         $this->assertSame([], $store->moves);
     }
 
+    public function testACheckOnlyAnswersAsASaveWouldAndMovesNothing(): void
+    {
+        $store = FakeRescheduleStore::single();
+        $announced = [];
+
+        $allowed = self::move($store, null, $announced)->move(60, self::shown(), self::slot('2026-03-10', '11:15', 8), null, save: false);
+        $warned = self::move($store, new FakeScheduleCheck(ScheduleWarning::SlotTaken))->move(60, self::shown(), self::slot('2026-03-10', '11:15', 8), null, save: false);
+        $refused = self::move($store)->move(60, self::shown(), self::slot('2026-03-10', '11:15', 9), null, save: false);
+
+        $this->assertSame(RescheduleResult::Allowed, $allowed);
+        $this->assertSame(RescheduleResult::SlotTaken, $warned);
+        $this->assertSame(RescheduleResult::UnknownChoice, $refused);
+        $this->assertSame([], $store->moves);
+        $this->assertSame([], $announced);
+    }
+
     public function testAStoreThatChangesNothingIsAConflict(): void
     {
         $store = FakeRescheduleStore::single(moveSucceeds: false);

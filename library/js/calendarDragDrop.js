@@ -11,12 +11,16 @@
  * What can be dragged is what the hover box can move (its card has a reschedule offer): a
  * single, non-repeating appointment of one patient, or a single block. The server checks again.
  *
- * A drag starts when the mouse moves a few pixels with its button held, or after a finger or
- * pen rests on the appointment for a moment (so a swipe still scrolls). While dragging, the
- * place it would go is marked and a label by the pointer says where; the hover box is closed.
- * Escape, or a drop where it was, cancels. A drop saves at once; a message then says where it
- * went, with Undo for a few seconds. A drop the calendar would ask about (a holiday, the
- * provider not in) asks first, as the hover box does. The keyboard way to move an appointment
+ * A drag starts when the mouse moves a few pixels with its button held a moment (so a click
+ * that wobbles stays a click), or after a finger or pen rests on the appointment for a moment
+ * (so a swipe still scrolls). While dragging, the place it would go is marked and a label by
+ * the pointer says where; the hover box is closed. Escape, or a drop where it was, cancels.
+ *
+ * A drop saves at once, or first asks "Move ... to ...?" when the user's setting
+ * (calendar_drag_confirm) says to: always, or when the date or provider changes. A message
+ * then says where it went, with Undo, until the next move. A drop the calendar would warn
+ * about (a holiday, the provider not in) asks too, as the hover box does; when the drop asks
+ * anyway, the warning is part of that one question. The keyboard way to move an appointment
  * is the hover box (date, time, provider and Order # lines).
  *
  * @package   OpenEMR
@@ -26,13 +30,16 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-// How far (px) a mouse moves with its button held before a drag starts.
-var PC_DRAG_THRESHOLD = 5;
+// How far (px) a mouse moves with its button held, and for how long (ms) at least, before a
+// drag starts: a click whose hand wobbles is still a click.
+var PC_DRAG_THRESHOLD = 8;
+var PC_DRAG_MOUSE_DELAY = 150;
 // How long (ms) a finger or pen rests before a drag starts, and how far (px) it may move meanwhile.
 var PC_DRAG_TOUCH_DELAY = 400;
 var PC_DRAG_TOUCH_SLOP = 10;
-// How long (ms) the message after a move offers Undo.
-var PC_DRAG_UNDO_MS = 10000;
+// How long (ms) the message after an Undo stays. The message after a move, with its Undo,
+// stays until the next move or until it is closed.
+var PC_DRAG_UNDONE_MS = 10000;
 
 // The card data of an element (its data-hover JSON), or null.
 function pcDragData(element) {
@@ -250,6 +257,25 @@ function pcDragRequests(source, target) {
     return {request: {move: request}, undo: {move: undo}, changesDate: target.date !== from};
 }
 
+/**
+ * Whether a drop asks before it saves. confirm is the user's setting: 'never', 'always', or
+ * 'date_or_provider' (the default, also for anything else): when the drop changes the date or
+ * the provider. A new place on the same day's list, or a new time, saves at once.
+ */
+function pcDragAsks(confirm, source, target) {
+    if (confirm === 'always') {
+        return true;
+    }
+    if (confirm === 'never') {
+        return false;
+    }
+    var data = source.data;
+    if (target.date !== data.reschedule.from) {
+        return true;
+    }
+    return target.type !== 'day' && String(target.provider) !== String(data.change.provider);
+}
+
 // Whether a drop would leave the source where it is.
 function pcDragIsHome(source, target) {
     var data = source.data;
@@ -268,11 +294,13 @@ function pcDragIsHome(source, target) {
  * Sets up dragging in root (the document, or a redrawn grid: listeners are on the document,
  * so a redrawn grid needs nothing). config:
  *   view: 'day', 'week' or 'month'; slotHeight: px of one time slot;
- *   move(request), reschedule(request): post it, resolving to {saved, reason, confirm};
+ *   confirm: 'never', 'date_or_provider' or 'always' (see pcDragAsks);
+ *   move(request), reschedule(request): post it (request.check: only check it), resolving to
+ *     {saved, reason, confirm} ({allowed: true} for a check that would save);
  *   moved(): redraw the calendar after a save (may return a promise);
  *   hideHover(): close the hover box;
- *   text: {toList, moving, moved, undo, undoMove, undone, anyway, cancel, close, failed: {reason: text},
- *          failedOther, failedUndo}
+ *   text: {toList, ask, move, moving, moved, undo, undoMove, undone, anyway, cancel, close,
+ *          failed: {reason: text}, failedOther, failedUndo}
  * Returns {cancel, closeMessage}: cancel a drag under way, and close the message after a move.
  */
 function pcSetUpDragDrop(root, config) {
@@ -286,6 +314,7 @@ function pcSetUpDragDrop(root, config) {
     var drag = null;    // {source, pointerId, grab, target, ghost, marker}
     var toast = null;
     var toastTimer = null;
+    var asking = false;  // the message is a question (Escape answers Cancel)
     var busy = false;
 
     var clearMarks = function () {
@@ -410,9 +439,10 @@ function pcSetUpDragDrop(root, config) {
             toast.remove();
             toast = null;
         }
+        asking = false;
     };
 
-    // A message at the foot of the page, with buttons: [{label, action}].
+    // A message at the foot of the page, with buttons: [{label, action, primary}].
     var say = function (message, buttons, lasts) {
         closeToast();
         toast = doc.createElement('div');
@@ -445,49 +475,96 @@ function pcSetUpDragDrop(root, config) {
         return toast;
     };
 
+    // A question at the foot of the page. Its first button has the focus, so Enter answers
+    // it; Escape answers Cancel.
+    var ask = function (message, buttons) {
+        var question = say(message, buttons);
+        question.setAttribute('role', 'alertdialog');
+        question.setAttribute('aria-label', message);
+        asking = true;
+        var first = question.querySelector('button');
+        if (first) {
+            // The question is fixed at the foot of the page: the calendar stays where it is.
+            first.focus({preventScroll: true});
+        }
+        return question;
+    };
+
     var reasonText = function (answer, fallback, messages) {
         var reason = answer && typeof answer.reason === 'string' ? answer.reason : '';
         return messages[reason] || fallback;
     };
 
-    var post = function (request, anyway) {
-        if (request.move) {
-            return config.move(Object.assign({}, request.move, {anyway: !!anyway}));
-        }
-        return config.reschedule(Object.assign({}, request.reschedule, {anyway: !!anyway}));
+    // Posts a request; a promise of the answer. A post that throws is a failed request, so it
+    // can't leave dragging held back.
+    var post = function (request, anyway, check) {
+        var flags = {anyway: !!anyway, check: !!check};
+        return new Promise(function (resolve) {
+            resolve(request.move
+                ? config.move(Object.assign({}, request.move, flags))
+                : config.reschedule(Object.assign({}, request.reschedule, flags)));
+        });
     };
 
     var redraw = function () {
         return Promise.resolve(config.moved ? config.moved() : null);
     };
 
-    // Saves a request; a warning asks whether to save anyway. done() follows a save. messages
-    // are the texts of the reasons a save is refused. No other drag starts until the save and
-    // the redraw after it are over; a question about a warning doesn't hold one back.
+    var release = function () {
+        busy = false;
+    };
+
+    // What a save or a check answered, when it didn't save: a warning asks whether to save
+    // anyway (after question, when the drop was asking already), a refusal says why.
+    var refused = function (answer, request, fallback, messages, done, question) {
+        if (answer && answer.confirm) {
+            release();
+            var warning = reasonText(answer, fallback, messages);
+            ask(question ? question + ' ' + warning : warning, [
+                {label: text.anyway || 'Use it anyway', primary: true, action: function () { save(request, fallback, messages, done, true); }},
+                {label: text.cancel || 'Cancel', action: closeToast}
+            ]);
+            return null;
+        }
+        say(reasonText(answer, fallback, messages));
+        // Someone else changed it: show it as it is now.
+        return answer && answer.reason === 'changed' ? redraw().then(release, release) : release();
+    };
+
+    // Saves a request. done() follows a save. messages are the texts of the reasons a save is
+    // refused. No other drag starts until the save and the redraw after it are over; a
+    // question doesn't hold one back.
     var save = function (request, fallback, messages, done, anyway) {
-        var release = function () {
-            busy = false;
-        };
         busy = true;
         say(text.moving || 'Moving...');
-        return Promise.resolve(post(request, anyway)).then(function (answer) {
+        return post(request, anyway, false).then(function (answer) {
             if (answer && answer.saved) {
                 return redraw().then(function () {
                     release();
                     done();
                 }, release);
             }
-            if (answer && answer.confirm) {
+            return refused(answer, request, fallback, messages, done);
+        }, function () {
+            release();
+            say(fallback);
+        });
+    };
+
+    // Asks question before saving: checks the request first, so a warning (or a refusal)
+    // comes with the question rather than after it.
+    var askFirst = function (request, question, fallback, messages, done) {
+        busy = true;
+        return post(request, false, true).then(function (answer) {
+            if (answer && answer.allowed) {
                 release();
-                say(reasonText(answer, fallback, messages), [
-                    {label: text.anyway || 'Use it anyway', primary: true, action: function () { save(request, fallback, messages, done, true); }},
+                ask(question, [
+                    {label: text.move || 'Move', primary: true, action: function () { save(request, fallback, messages, done, false); }},
                     {label: text.cancel || 'Cancel', action: closeToast}
                 ]);
                 return null;
             }
-            say(reasonText(answer, fallback, messages));
-            // Someone else changed it: show it as it is now.
-            return answer && answer.reason === 'changed' ? redraw().then(release, release) : release();
+            return refused(answer, request, fallback, messages, done, question);
         }, function () {
             release();
             say(fallback);
@@ -500,18 +577,25 @@ function pcSetUpDragDrop(root, config) {
         var clearsStatus = requests.changesDate && !!source.data.change.status && source.data.change.status !== '-';
         // A block is held back by a patient on it who has been seen.
         var messages = source.kind === 'block' && failed.seen_block ? Object.assign({}, failed, {seen: failed.seen_block}) : failed;
-        save(requests.request, text.failedOther || 'The appointment was not moved.', messages, function () {
+        var fallback = text.failedOther || 'The appointment was not moved.';
+        var done = function () {
             say((text.moved || 'Moved to %s.').replace('%s', label), [{
                 label: clearsStatus ? (text.undoMove || 'Undo (the status is not put back)') : (text.undo || 'Undo'),
                 action: function () {
                     // Back where it was, which needs no asking (the server lets only users who
                     // may save despite a warning do so).
                     save(requests.undo, text.failedUndo || 'The move was not undone.', messages, function () {
-                        say(text.undone || 'Move undone.', [], PC_DRAG_UNDO_MS);
+                        say(text.undone || 'Move undone.', [], PC_DRAG_UNDONE_MS);
                     }, true);
                 }
-            }], PC_DRAG_UNDO_MS);
-        });
+            }]);
+        };
+        if (!pcDragAsks(config.confirm, source, target)) {
+            save(requests.request, fallback, messages, done, false);
+            return;
+        }
+        var question = (text.ask || 'Move %1$s to %2$s?').replace('%1$s', source.data.heading || '').replace('%2$s', label);
+        askFirst(requests.request, question, fallback, messages, done);
     };
 
     doc.addEventListener('pointerdown', function (e) {
@@ -526,7 +610,7 @@ function pcSetUpDragDrop(root, config) {
             return;
         }
         var touch = e.pointerType === 'touch' || e.pointerType === 'pen';
-        press = {source: source, pointerId: e.pointerId, x: e.clientX, y: e.clientY, touch: touch, timer: null};
+        press = {source: source, pointerId: e.pointerId, x: e.clientX, y: e.clientY, at: Date.now(), touch: touch, timer: null};
         if (touch) {
             var at = {x: e.clientX, y: e.clientY};
             press.timer = setTimeout(function () {
@@ -554,7 +638,7 @@ function pcSetUpDragDrop(root, config) {
             }
             return;
         }
-        if (distance >= PC_DRAG_THRESHOLD) {
+        if (distance >= PC_DRAG_THRESHOLD && Date.now() - press.at >= PC_DRAG_MOUSE_DELAY) {
             start(e.clientX, e.clientY);
         }
     });
@@ -601,9 +685,15 @@ function pcSetUpDragDrop(root, config) {
     });
 
     doc.addEventListener('keydown', function (e) {
-        if (drag && e.key === 'Escape') {
+        if (e.key !== 'Escape') {
+            return;
+        }
+        if (drag) {
             e.preventDefault();
             cancel();
+        } else if (asking) {
+            e.preventDefault();
+            closeToast();
         }
     });
 

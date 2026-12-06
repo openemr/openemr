@@ -20,6 +20,10 @@
  * (`to`, `time` H:i, `provider`, and `position`, the Order # on the Visit List it was dropped
  * on, or '' for the grid), answered as a move is.
  *
+ * A move or a drag with `check=1` is only checked, not saved: {"saved": false, "allowed": true}
+ * when it would be saved, or the warning or refusal a save would get. A drag that asks before
+ * saving checks first, so its question can carry the warning.
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    David Eschelbacher <psoas@tampabay.rr.com>
@@ -82,7 +86,7 @@ final readonly class RescheduleEndpoint
         if ($from === null || $to === null) {
             return self::failure('request', JsonResponse::HTTP_BAD_REQUEST);
         }
-        return $this->result($this->reschedule->move($eventId, $from, $to, $this->anyway($body)));
+        return $this->result($this->reschedule->move($eventId, $from, $to, $this->anyway($body), !self::checkOnly($body)));
     }
 
     /**
@@ -141,7 +145,7 @@ final readonly class RescheduleEndpoint
                 return self::failure('request', JsonResponse::HTTP_BAD_REQUEST);
             }
         }
-        return $this->result($this->drag->move($eventId, $from, $to, $place, $this->anyway($body)));
+        return $this->result($this->drag->move($eventId, $from, $to, $place, $this->anyway($body), !self::checkOnly($body)));
     }
 
     private function result(RescheduleResult $result): JsonResponse
@@ -162,7 +166,18 @@ final readonly class RescheduleEndpoint
             RescheduleResult::SlotTaken => $this->warning('slot_taken'),
             RescheduleResult::Seen => self::failure('seen', JsonResponse::HTTP_CONFLICT),
             RescheduleResult::NoList => self::failure('no_list', JsonResponse::HTTP_CONFLICT),
+            RescheduleResult::Allowed => new JsonResponse(['saved' => false, 'allowed' => true]),
         };
+    }
+
+    /**
+     * Whether a move is only to be checked (check=1), not saved: a drag asks before it saves.
+     *
+     * @param array<mixed> $body
+     */
+    private static function checkOnly(array $body): bool
+    {
+        return ($body['check'] ?? null) === '1';
     }
 
     /**

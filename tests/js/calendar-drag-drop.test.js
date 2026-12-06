@@ -24,7 +24,7 @@ const path = require('path');
 
 const dragDrop = new Function(
     fs.readFileSync(path.resolve(__dirname, '../../library/js/calendarDragDrop.js'), 'utf8') +
-    '\nreturn { pcDragYmd, pcDragSource, pcDragTarget, pcDragRequests, pcDragIsHome, pcSetUpDragDrop };'
+    '\nreturn { pcDragYmd, pcDragSource, pcDragTarget, pcDragRequests, pcDragAsks, pcDragIsHome, pcSetUpDragDrop };'
 )();
 
 const APPOINTMENT = {
@@ -125,6 +125,8 @@ function pointer(type, target, x, y, pointerType) {
 // A mouse drag from an element's point to another point, let go there.
 function drag(element, from, to, setUp) {
     pointer('pointerdown', element, from[0], from[1]);
+    // The button is held a moment before the mouse moves.
+    jest.advanceTimersByTime(150);
     pointer('pointermove', doc, from[0] + 6, from[1] + 6);
     pointer('pointermove', doc, to[0], to[1]);
     if (setUp && setUp.before) {
@@ -141,13 +143,14 @@ async function flush() {
     }
 }
 
-function setUp(answers) {
+function setUp(answers, confirm) {
     const calls = [];
     const queue = (answers || []).slice();
     const answer = () => Promise.resolve(queue.length ? queue.shift() : { saved: true });
     const api = dragDrop.pcSetUpDragDrop(doc, {
         view: 'day',
         slotHeight: 20,
+        confirm: confirm || 'never',
         move: (request) => { calls.push(['move', request]); return answer(); },
         reschedule: (request) => { calls.push(['reschedule', request]); return answer(); },
         moved: () => { calls.push(['moved']); },
@@ -171,6 +174,21 @@ beforeEach(() => {
 
 afterEach(() => {
     jest.useRealTimers();
+});
+
+describe('pcDragAsks', () => {
+    test('never, always, or when the date or provider changes', () => {
+        const source = { data: APPOINTMENT };
+        const sameDay = { type: 'grid', date: '2026-12-11', provider: '10' };
+        const otherProvider = { type: 'grid', date: '2026-12-11', provider: '12' };
+        const otherDay = { type: 'day', date: '2026-12-12' };
+        expect(dragDrop.pcDragAsks('never', source, otherDay)).toBe(false);
+        expect(dragDrop.pcDragAsks('always', source, sameDay)).toBe(true);
+        expect(dragDrop.pcDragAsks('date_or_provider', source, sameDay)).toBe(false);
+        expect(dragDrop.pcDragAsks('date_or_provider', source, otherProvider)).toBe(true);
+        expect(dragDrop.pcDragAsks('date_or_provider', source, otherDay)).toBe(true);
+        expect(dragDrop.pcDragAsks(undefined, source, otherProvider)).toBe(true);
+    });
 });
 
 describe('pcDragYmd', () => {
@@ -329,6 +347,7 @@ describe('pcSetUpDragDrop', () => {
         const $ = grid();
         const { calls } = setUp();
         pointer('pointerdown', $('appt'), 110, 145);
+        jest.advanceTimersByTime(150);
         pointer('pointermove', doc, 116, 151);
         expect(calls).toContainEqual(['hideHover']);
         expect($('appt').classList.contains('pc-dragging')).toBe(true);
@@ -342,7 +361,7 @@ describe('pcSetUpDragDrop', () => {
         expect(doc.querySelector('.pc-drop-slot')).toBeNull();
         expect(calls.filter((c) => c[0] === 'move')).toEqual([['move', {
             eid: 60, from: '2026-12-11', fromTime: '08:30', fromProvider: '10',
-            to: '2026-12-11', time: '09:15', provider: '12', position: '', anyway: false
+            to: '2026-12-11', time: '09:15', provider: '12', position: '', anyway: false, check: false
         }]]);
         await flush();
         expect(calls).toContainEqual(['moved']);
@@ -352,7 +371,7 @@ describe('pcSetUpDragDrop', () => {
         await flush();
         expect(calls.filter((c) => c[0] === 'move')[1][1]).toEqual({
             eid: 60, from: '2026-12-11', fromTime: '09:15', fromProvider: '12',
-            to: '2026-12-11', time: '08:30', provider: '10', position: '', anyway: true
+            to: '2026-12-11', time: '08:30', provider: '10', position: '', anyway: true, check: false
         });
         expect(toast().textContent).toContain('Move undone.');
         jest.advanceTimersByTime(10000);
@@ -363,6 +382,7 @@ describe('pcSetUpDragDrop', () => {
         const $ = grid();
         const { calls } = setUp();
         pointer('pointerdown', $('appt'), 110, 145);
+        jest.advanceTimersByTime(150);
         pointer('pointermove', doc, 116, 151);
         pointer('pointerup', doc, 250, 200);
         expect(calls.find((c) => c[0] === 'move')[1]).toMatchObject({ time: '09:15', provider: '12' });
@@ -372,6 +392,7 @@ describe('pcSetUpDragDrop', () => {
         const $ = grid();
         const { calls } = setUp();
         pointer('pointerdown', $('appt'), 110, 145);
+        jest.advanceTimersByTime(150);
         pointer('pointermove', doc, 112, 147);
         pointer('pointerup', doc, 112, 147);
         const click = new MouseEvent('click', { bubbles: true, cancelable: true });
@@ -384,6 +405,7 @@ describe('pcSetUpDragDrop', () => {
         const $ = grid();
         setUp();
         pointer('pointerdown', $('appt'), 110, 145);
+        jest.advanceTimersByTime(150);
         pointer('pointermove', doc, 250, 200);
         pointer('pointerup', doc, 250, 200);
         const click = new MouseEvent('click', { bubbles: true, cancelable: true });
@@ -399,6 +421,7 @@ describe('pcSetUpDragDrop', () => {
         const $ = grid();
         const { calls } = setUp();
         pointer('pointerdown', $('appt'), 110, 145);
+        jest.advanceTimersByTime(150);
         pointer('pointermove', doc, 250, 200);
         doc.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
         expect(doc.querySelector('.pc-drag-ghost')).toBeNull();
@@ -454,6 +477,7 @@ describe('pcSetUpDragDrop', () => {
         dragDrop.pcSetUpDragDrop(doc, {
             view: 'day',
             slotHeight: 20,
+            confirm: 'never',
             move: (request) => { moves.push(request); return Promise.resolve({ saved: true }); },
             moved: () => new Promise((resolve) => { redrawn = resolve; }),
             text: {}
@@ -478,6 +502,114 @@ describe('pcSetUpDragDrop', () => {
         drag($('appt'), [110, 145], [250, 200]);
         await flush();
         expect(toastButton('Undo (the status is not put back)')).toBeDefined();
+    });
+
+    test('a click whose mouse moves at once is still a click', () => {
+        const $ = grid();
+        const { calls } = setUp();
+        pointer('pointerdown', $('appt'), 110, 145);
+        pointer('pointermove', doc, 120, 155);
+        expect(doc.querySelector('.pc-drag-ghost')).toBeNull();
+        pointer('pointerup', doc, 120, 155);
+        expect(calls).toEqual([]);
+    });
+
+    test('the message after a move keeps its Undo until the next move', async () => {
+        const $ = grid();
+        setUp();
+        drag($('appt'), [110, 145], [250, 200]);
+        await flush();
+        jest.advanceTimersByTime(600000);
+        expect(toastButton('Undo')).toBeDefined();
+    });
+
+    test('with the default setting, a drop to another provider asks first, checking before it asks', async () => {
+        const $ = grid();
+        const { calls } = setUp([{ saved: false, allowed: true }, { saved: true }], 'date_or_provider');
+        // A document made for a test has no window to take the focus, so watch focus() instead.
+        const focus = jest.spyOn(HTMLElement.prototype, 'focus');
+        drag($('appt'), [110, 145], [250, 200]);
+        await flush();
+        const moves = calls.filter((c) => c[0] === 'move');
+        expect(moves).toHaveLength(1);
+        expect(moves[0][1]).toMatchObject({ time: '09:15', provider: '12', check: true, anyway: false });
+        expect(toast().getAttribute('role')).toBe('alertdialog');
+        expect(toast().textContent).toContain('Move Park, Sam to 9:15, Dana Lee?');
+        expect(focus.mock.contexts).toContain(toastButton('Move'));
+        focus.mockRestore();
+        expect(calls).not.toContainEqual(['moved']);
+
+        toastButton('Move').click();
+        await flush();
+        expect(calls.filter((c) => c[0] === 'move')[1][1]).toMatchObject({ check: false, anyway: false });
+        expect(toast().textContent).toContain('Moved to 9:15, Dana Lee.');
+    });
+
+    test('with the default setting, a new time with the same provider saves at once', async () => {
+        const $ = grid();
+        const { calls } = setUp([], 'date_or_provider');
+        drag($('appt'), [110, 145], [150, 205]);
+        await flush();
+        const moves = calls.filter((c) => c[0] === 'move');
+        expect(moves).toHaveLength(1);
+        expect(moves[0][1]).toMatchObject({ provider: '10', check: false });
+        expect(toast().textContent).toContain('Moved to');
+    });
+
+    test('a question carries the warning, and Use it anyway saves', async () => {
+        const $ = grid();
+        const { calls } = setUp([{ saved: false, reason: 'slot_taken', confirm: true }, { saved: true }], 'always');
+        drag($('appt'), [110, 145], [250, 200]);
+        await flush();
+        expect(toast().textContent).toContain('Move Park, Sam to 9:15, Dana Lee? The slot is taken, use it anyway?');
+        toastButton('Use it anyway').click();
+        await flush();
+        expect(calls.filter((c) => c[0] === 'move')[1][1]).toMatchObject({ check: false, anyway: true });
+    });
+
+    test('Escape answers a question with Cancel, and nothing is saved', async () => {
+        const $ = grid();
+        const { calls } = setUp([{ saved: false, allowed: true }], 'always');
+        drag($('appt'), [110, 145], [250, 200]);
+        await flush();
+        doc.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+        expect(toast()).toBeNull();
+        expect(calls.filter((c) => c[0] === 'move')).toHaveLength(1);
+    });
+
+    test('a check that is refused says why, without asking', async () => {
+        const $ = grid();
+        setUp([{ saved: false, reason: 'changed' }], 'always');
+        drag($('appt'), [110, 145], [250, 200]);
+        await flush();
+        expect(toast().textContent).toContain('Someone else changed it.');
+        expect(toastButton('Move')).toBeUndefined();
+    });
+
+    test('a post that throws says the move failed, and the next drag still works', async () => {
+        const $ = grid();
+        let fail = true;
+        const moves = [];
+        dragDrop.pcSetUpDragDrop(doc, {
+            view: 'day',
+            slotHeight: 20,
+            confirm: 'never',
+            move: (request) => {
+                if (fail) {
+                    throw new Error('no session');
+                }
+                moves.push(request);
+                return Promise.resolve({ saved: true });
+            },
+            text: {}
+        });
+        drag($('appt'), [110, 145], [250, 200]);
+        await flush();
+        expect(toast().textContent).toContain('The appointment was not moved.');
+        fail = false;
+        drag($('appt'), [110, 145], [250, 200]);
+        await flush();
+        expect(moves).toHaveLength(1);
     });
 
     test('a finger drags only after resting; a swipe scrolls', () => {
