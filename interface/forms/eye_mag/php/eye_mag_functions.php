@@ -119,6 +119,7 @@ function priors_select($zone, $orig_id, $id_to_show, $pid, $type = 'text')
             }
 
             $selected = '';
+            $priors[$i]['visit_date_iso'] = $dated;
             $priors[$i]['visit_date'] = $oeexam_date;
             $priors[$i]['exam_date'] = $oeexam_date;
             if ($id_to_show == $prior['form_id']) {
@@ -596,7 +597,7 @@ function display_PRIOR_section($zone, $orig_id, $id_to_show, $pid, $report = '0'
         <div id="PRIORS_RETINA_left_1" class="text_clinical">
             <table>
                 <?php
-                [$imaging, $episode] = display($pid, $encounter ?? '', "POSTSEG");
+                [$imaging, $episode] = display($pid, $encounter ?? '', ["POSTSEG", "RETINA"]);
                 echo $episode;
                 ?>
             </table>
@@ -2742,7 +2743,7 @@ function document_engine($pid): array
  *
  *  @param string $pid value = patient id
  *  @param string $encounter is the encounter_id
- *  @param string $category_value options EXT,ANTSEG,RETINA,NEURO,OTHER
+ *  @param string|array<string> $category_value options EXT,ANTSEG,RETINA,NEURO,OTHER
  *                These values are taken from the "value" field in the Documents' table "categories".
  *                They allow us to regroup the categories how we like them.
  *  @return array
@@ -2773,6 +2774,17 @@ function display($pid, $encounter, $category_value): array
         */
     if (!$documents) {
         [$documents] = document_engine($pid);
+    }
+    if (is_array($category_value)) {
+        $combinedEpisode = '';
+        foreach ($category_value as $zoneValue) {
+            [, $zoneEpisode] = display(EyeFormData::text($pid), EyeFormData::text($encounter), $zoneValue);
+            $combinedEpisode .= EyeFormData::text($zoneEpisode);
+        }
+        return [$documents, $combinedEpisode];
+    }
+    if (!isset($documents['zones'][$category_value])) {
+        return [$documents, ''];
     }
 
     for ($j = 0; $j < count($documents['zones'][$category_value]); $j++) {

@@ -665,7 +665,22 @@ UPDATE `categories` SET `value` = 'RETINA' WHERE `name` IN ('Fundus - Eye', 'Opt
 SET @glasses_rx_parent_id = (SELECT `id` FROM `categories` WHERE `name` = 'Encounters - Eye');
 SET @glasses_rx_imaging_id = (SELECT `id` FROM `categories` WHERE `name` = 'Imaging - Eye');
 -- Move from Imaging - Eye to Encounters - Eye if it was previously created there.
-UPDATE `categories` SET `parent` = @glasses_rx_parent_id, `value` = 'RX'
+-- Keep the row id (existing document links point at it) and move the whole
+-- subtree in the nested set: close the gap at the old location, open one at
+-- the new parent's right edge, then shift the subtree by the difference.
+-- Every comparison against the NULL bounds is a no-op when the category is
+-- not currently under Imaging - Eye.
+SET @glasses_rx_lft = (SELECT `lft` FROM `categories` WHERE `name` = 'Glasses Rx - Eye' AND `parent` = @glasses_rx_imaging_id ORDER BY `id` LIMIT 1);
+SET @glasses_rx_rght = (SELECT `rght` FROM `categories` WHERE `name` = 'Glasses Rx - Eye' AND `parent` = @glasses_rx_imaging_id ORDER BY `id` LIMIT 1);
+SET @glasses_rx_width = @glasses_rx_rght - @glasses_rx_lft + 1;
+UPDATE `categories` SET `lft` = `lft` - @glasses_rx_width WHERE `lft` > @glasses_rx_rght;
+UPDATE `categories` SET `rght` = `rght` - @glasses_rx_width WHERE `rght` > @glasses_rx_rght;
+SET @glasses_rx_new_rght = (SELECT `rght` FROM `categories` WHERE `id` = @glasses_rx_parent_id);
+UPDATE `categories` SET `lft` = `lft` + @glasses_rx_width WHERE `lft` >= @glasses_rx_new_rght;
+UPDATE `categories` SET `rght` = `rght` + @glasses_rx_width WHERE `rght` >= @glasses_rx_new_rght;
+SET @glasses_rx_shift = @glasses_rx_new_rght - (SELECT `lft` FROM `categories` WHERE `name` = 'Glasses Rx - Eye' ORDER BY `id` LIMIT 1);
+UPDATE `categories` SET `parent` = @glasses_rx_parent_id, `value` = 'RX',
+  `lft` = `lft` + @glasses_rx_shift, `rght` = `rght` + @glasses_rx_shift
   WHERE `name` = 'Glasses Rx - Eye' AND `parent` = @glasses_rx_imaging_id;
 -- If it doesn't exist yet, insert it as the last child of Encounters - Eye,
 -- shifting the nested set open at the parent's right edge.

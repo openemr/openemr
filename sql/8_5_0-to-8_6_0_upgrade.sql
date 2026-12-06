@@ -541,6 +541,32 @@ ALTER TABLE `form_eye_refraction` ADD `CTLBRANDOS` varchar(50) DEFAULT NULL;
 ALTER TABLE `form_eye_biometrics` ADD `BPDD` varchar(20) NOT NULL DEFAULT '';
 #EndIf
 
+#IfMissingColumn form_eye_postseg NEO10
+ALTER TABLE `form_eye_postseg` ADD COLUMN `NEO10` varchar(25) NOT NULL DEFAULT '';
+#EndIf
+
+-- Eye Form: Over Refraction (OR) columns attached to each wearing Rx row.
+#IfMissingColumn form_eye_mag_wearing ORODSPH
+ALTER TABLE `form_eye_mag_wearing`
+  ADD COLUMN `ORODSPH` varchar(10) DEFAULT NULL,
+  ADD COLUMN `ORODCYL` varchar(10) DEFAULT NULL,
+  ADD COLUMN `ORODAXIS` varchar(10) DEFAULT NULL,
+  ADD COLUMN `ORODADD` varchar(10) DEFAULT NULL,
+  ADD COLUMN `ORODMIDADD` varchar(10) DEFAULT NULL,
+  ADD COLUMN `ORODPRISM` varchar(255) NOT NULL DEFAULT '',
+  ADD COLUMN `ORODVA` varchar(10) DEFAULT NULL,
+  ADD COLUMN `ORODNEARVA` varchar(10) DEFAULT NULL,
+  ADD COLUMN `OROSSPH` varchar(10) DEFAULT NULL,
+  ADD COLUMN `OROSCYL` varchar(10) DEFAULT NULL,
+  ADD COLUMN `OROSAXIS` varchar(10) DEFAULT NULL,
+  ADD COLUMN `OROSADD` varchar(10) DEFAULT NULL,
+  ADD COLUMN `OROSMIDADD` varchar(10) DEFAULT NULL,
+  ADD COLUMN `OROSPRISM` varchar(255) NOT NULL DEFAULT '',
+  ADD COLUMN `OROSVA` varchar(10) DEFAULT NULL,
+  ADD COLUMN `OROSNEARVA` varchar(10) DEFAULT NULL,
+  ADD COLUMN `ORCOMMENTS` text;
+#EndIf
+
 -- Dilation medication list. One guard per row so a partially seeded list is repaired
 -- without overwriting a practice's customized display names.
 #IfNotRow2D list_options list_id lists option_id Eye_Dilation_Meds

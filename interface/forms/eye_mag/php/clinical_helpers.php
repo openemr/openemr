@@ -219,7 +219,7 @@ function display_VisualAcuitiesModern(mixed $pid = 0, array $priors = [], string
         'CR' => ['label' => xlt('CR{{Cycloplegic Refraction acuity}}'), 'od' => 'CRODVA', 'os' => 'CROSVA'],
         'CTL' => ['label' => xlt('CTL{{Contact Lens acuity}}'), 'od' => 'CTLODVA', 'os' => 'CTLOSVA'],
     ];
-    $correctedTypes = ['SC', 'CC', 'AR', 'MR', 'CR', 'CTL'];
+    $correctedTypes = ['CC', 'AR', 'MR', 'CR', 'CTL'];
 
     /** Convert documented acuity to a logMAR estimate, retaining unknown values as gaps. */
     $toLogMar = static function (mixed $raw): ?float {
@@ -277,11 +277,11 @@ function display_VisualAcuitiesModern(mixed $pid = 0, array $priors = [], string
     $hasType = array_fill_keys(array_keys($typeDefinitions), false);
     $history = $priors;
     /** Order prior acuity records chronologically for the history table and chart. */
-    usort($history, static fn(array $a, array $b): int => strtotime(EyeFormData::text($a['visit_date'] ?? '')) <=> strtotime(EyeFormData::text($b['visit_date'] ?? '')));
+    usort($history, static fn(array $a, array $b): int => strtotime(EyeFormData::text($a['visit_date_iso'] ?? $a['visit_date'] ?? '')) <=> strtotime(EyeFormData::text($b['visit_date_iso'] ?? $b['visit_date'] ?? '')));
     $currentVisitTimestamp = strtotime(EyeFormData::text($dated));
 
     foreach ($history as $prior) {
-        $visitTimestamp = strtotime(EyeFormData::text($prior['visit_date'] ?? ''));
+        $visitTimestamp = strtotime(EyeFormData::text($prior['visit_date_iso'] ?? $prior['visit_date'] ?? ''));
         if (!$visitTimestamp || ($currentVisitTimestamp && $visitTimestamp > $currentVisitTimestamp)) {
             continue;
         }
@@ -715,7 +715,7 @@ function eye_mag_report_documents(int $pid, int $encounter): array
  */
 function eye_mag_material_handout(int $documentId, int $pid): array
 {
-    return EyeFormData::row(QueryUtils::querySingleRow(
+    $handout = EyeFormData::row(QueryUtils::querySingleRow(
         "SELECT d.id, d.name, d.url, d.foreign_id
            FROM documents d
            JOIN categories_to_documents ctd ON ctd.document_id = d.id
@@ -729,6 +729,26 @@ function eye_mag_material_handout(int $documentId, int $pid): array
           LIMIT 1",
         [$documentId, $pid]
     ));
+    if ($handout === []) {
+        return [];
+    }
+    // Mirror eye_mag_report_documents(): a document filed under any
+    // ACL-restricted category is denied, even when another of its
+    // categories is a handout category.
+    $specs = QueryUtils::fetchRecords(
+        "SELECT c.aco_spec
+           FROM categories_to_documents ctd
+           JOIN categories c ON c.id = ctd.category_id
+          WHERE ctd.document_id = ? AND c.aco_spec IS NOT NULL AND c.aco_spec <> ''",
+        [$documentId]
+    );
+    foreach ($specs as $specRow) {
+        $aco = EyeFormData::text($specRow['aco_spec'] ?? '');
+        if ($aco !== '' && !AclMain::aclCheckAcoSpec($aco)) {
+            return [];
+        }
+    }
+    return $handout;
 }
 
 /**
@@ -758,20 +778,25 @@ function eye_mag_save_materials(int $formId, int $pid, array $posted): void
         /** Retain existing handout selections or newly selected documents the patient may access. */
         static fn(int $id): bool => in_array($id, $oldIds, true) || eye_mag_material_handout($id, $pid) !== []));
     $oldReportIds = eye_mag_document_ids($previous['report_document_ids'] ?? []);
-    $reportIds = $oldReportIds;
+    // NULL report_document_ids is the distinct automatic state (reports
+    // include every encounter-tagged document); only an explicit []
+    // selection from the form means "none". Preserve whichever state was
+    // saved when the form sends no selection at all.
+    $reportIdsJson = $previous['report_document_ids'] ?? null;
     if (($posted['MATERIALS_REPORT_DOCUMENTS_PRESENT'] ?? '') === '1') {
         $allowed = array_column(eye_mag_report_documents($pid, eye_mag_material_encounter($formId, $pid)), 'id');
         $reportIds = array_values(array_filter(
             eye_mag_document_ids($posted['MATERIALS_REPORT_DOCUMENT_IDS'] ?? []),
             static fn(int $id): bool => in_array($id, $oldReportIds, true) || in_array($id, $allowed, true)
         ));
+        $reportIdsJson = json_encode($reportIds);
     }
     QueryUtils::sqlStatementThrowException(
         "REPLACE INTO form_eye_mag_materials (form_id,pid,content,include_text,handout_document_id,handout_document_ids,report_document_ids,updated_at)
          VALUES (?,?,?,?,?,?,?,NOW())",
         [$formId, $pid, EyeFormData::text($posted['MATERIALS_TO_PRINT'] ?? ''),
             EyeFormData::integer($posted['MATERIALS_TEXT_INCLUDED'] ?? 0) === 1 ? 1 : 0,
-            $ids[0] ?? null, json_encode($ids), json_encode($reportIds)]
+            $ids[0] ?? null, json_encode($ids), $reportIdsJson]
     );
 }
 
@@ -822,11 +847,12 @@ function eye_mag_materials_for_report(int $formId, int $pid): PatientMaterials
         static fn(array $row): bool => EyeFormData::integer($row['encounter_id'] ?? 0) === $encounter
             && !preg_match('/^fax_/i', EyeFormData::text($row['name'] ?? ''))
     ), null, 'id');
-    // Honor the clinician's saved selection; only a form with no saved
-    // materials row at all defaults to every encounter-tagged document.
-    $reportIds = array_key_exists('report_document_ids', $materials)
-        ? array_values(array_intersect(eye_mag_document_ids($materials['report_document_ids']), array_keys($available)))
-        : array_keys($available);
+    // Honor the clinician's saved selection; a NULL report_document_ids
+    // (no materials row yet, or the automatic state preserved by
+    // eye_mag_save_materials) defaults to every encounter-tagged document.
+    $reportIds = ($materials['report_document_ids'] ?? null) === null
+        ? array_keys($available)
+        : array_values(array_intersect(eye_mag_document_ids($materials['report_document_ids']), array_keys($available)));
     $documents = [];
     foreach ($reportIds as $documentId) {
         $metadata = $available[$documentId] ?? null;
@@ -1258,6 +1284,7 @@ function eye_mag_prior_refractions(mixed $pid, mixed $beforeId, int $limit = 3):
     $sql = "SELECT r.id
               FROM form_eye_refraction r
               JOIN form_eye_acuity a ON a.id=r.id AND a.pid=r.pid
+              JOIN forms f ON f.form_id=r.id AND f.pid=r.pid AND f.formdir='eye_mag' AND f.deleted=0
              WHERE r.pid=? AND r.id < ?
                AND (
                     TRIM(CONCAT_WS('',

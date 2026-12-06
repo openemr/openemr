@@ -284,6 +284,8 @@ final class ReportRendererTest extends TestCase
         $layoutHtml = (string) ob_get_clean();
 
         $this->assertStringContainsString('retina.jpg', $layoutHtml);
+        $this->assertStringContainsString('<td class="rpt-h">Retina</td>', $pdfZones[0]['heading'] ?? '');
+        $this->assertStringContainsString('colspan="2" style="padding:0;"><table style="width:100%;border-collapse:collapse;margin-bottom:3pt;"><tr style="page-break-after:avoid;"><td class="rpt-h">Retina</td></tr></table>', $layoutHtml);
         $this->assertStringContainsString('Ext', $layoutHtml);
         $this->assertStringContainsString('Neuro', $layoutHtml);
         $this->assertStringContainsString('colspan="2" style="text-align:center;padding:0;"><div>Scleral Depression</div><img src="sd.jpg">', $layoutHtml);

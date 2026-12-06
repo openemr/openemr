@@ -5496,7 +5496,7 @@ $("body").on("click","[name^='old_canvas']", function() {
                           var v1=toVec(sph,cyl,axis), v2=toVec(dSph,dCyl,dAxis);
                           var M=v1[0]+v2[0], J0=v1[1]+v2[1], J45=v1[2]+v2[2];
                           var Craw=-2*Math.sqrt(J0*J0+J45*J45), Sraw=M-Craw/2;
-                          var Araw=(Math.abs(Craw)<0.00001)?axis:(Math.atan2(-J45,-J0)/2*180/Math.PI);
+                          var Araw=(Math.abs(Craw)<0.00001)?axis:(Math.atan2(J45,J0)/2*180/Math.PI);
                           if (Araw<0) Araw+=180; if (Araw>=180) Araw-=180;
                           C=eyeMagOrRound025(Craw); S=eyeMagOrRound025(Sraw); A=Math.round(Araw);
                           if (Math.abs(C-eyeMagOrRound025(cyl))<0.00001 && Math.abs(eyeMagOrRound025(dCyl))>0.00001) {

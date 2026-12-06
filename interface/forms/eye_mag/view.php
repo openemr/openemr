@@ -2894,7 +2894,7 @@ if ($adjustedLabel !== '') {
                         <div id="RETINA_left_1" class="text_clinical">
                             <table>
                                 <?php
-                                    [$imaging, $episode] = display($pid, $encounter, "POSTSEG");
+                                    [$imaging, $episode] = display($pid, $encounter, ["POSTSEG", "RETINA"]);
                                     echo $episode;
                                 ?>
                             </table>

@@ -132,7 +132,10 @@ if ($data['BPDD'] === '' && is_numeric($data['ODMPDD']) && is_numeric($data['OSM
     $data['BPDD'] = rtrim(rtrim(number_format(EyeFormData::number($data['ODMPDD']) + EyeFormData::number($data['OSMPDD']), 2, '.', ''), '0'), '.');
 }
 $pdCandidates = [];
-foreach (['BPDD','BPDN','ODPDMeasured','OSPDMeasured','ODMPDD','OSMPDD','ODMPDN','OSMPDN','ARBPDD','MRBPDD','CRBPDD','CTLBPDD'] as $pdKey) {
+// Binocular PD candidates only: recorded binocular values and matching
+// right/left monocular pairs (summed below). A single monocular PD is
+// never a binocular distance.
+foreach (['BPDD','BPDN','ARBPDD','MRBPDD','CRBPDD','CTLBPDD'] as $pdKey) {
     $v = trim(EyeFormData::text($data[$pdKey] ?? ''));
     if ($v !== '' && is_numeric($v)) { $pdCandidates[] = (float)$v; }
 }
@@ -231,7 +234,7 @@ $wearPdRows = QueryUtils::fetchRecords(
     [$pid, $form_id ?? null, $encounter ?? null]
 );
 foreach ($wearPdRows as $wearPdRow) {
-    foreach (['BPDD','BPDN','ODMPDD','OSMPDD','ODMPDN','OSMPDN'] as $pdKey) {
+    foreach (['BPDD','BPDN'] as $pdKey) {
         $v = trim(EyeFormData::text($wearPdRow[$pdKey] ?? ''));
         if ($v !== '' && is_numeric($v)) { $pdCandidates[] = (float)$v; }
     }
@@ -588,7 +591,7 @@ if ($refType !== null) {
                     $M=$M1+$M2; $J0=$J01+$J02; $J45=$J451+$J452;
                     $Craw = -2 * sqrt($J0*$J0 + $J45*$J45);
                     $Sraw = $M - $Craw/2;
-                    $Araw = (abs($Craw) < 0.00001) ? $axis : rad2deg(atan2(-$J45, -$J0) / 2);
+                    $Araw = (abs($Craw) < 0.00001) ? $axis : rad2deg(atan2($J45, $J0) / 2);
                     if ($Araw < 0) { $Araw += 180; }
                     if ($Araw >= 180) { $Araw -= 180; }
                     $C = $round025($Craw);
@@ -673,9 +676,18 @@ if ($refType !== null) {
             $orOsPrism = trim((string)($wearing['OROSPRISM'] ?? ''));
             if ($orOdHas && $orOdPrism !== '') {
                 $ODPRISM = $orAddPrism($ODPRISM, $orOdPrism);
+                if ($ODPRISM === '') {
+                    // Explicit zero after the delta: clear the legacy
+                    // components so the display fallback cannot resurrect
+                    // the pre-delta prism.
+                    $ODHPD = $ODHBASE = $ODVPD = $ODVBASE = '';
+                }
             }
             if ($orOsHas && $orOsPrism !== '') {
                 $OSPRISM = $orAddPrism($OSPRISM, $orOsPrism);
+                if ($OSPRISM === '') {
+                    $OSHPD = $OSHBASE = $OSVPD = $OSVBASE = '';
+                }
             }
         }
         $ODMPDD = $wearing['ODMPDD'] ?? '';
@@ -685,7 +697,7 @@ if ($refType !== null) {
         $BPDD   = $wearing['BPDD'] ?? '';
         $BPDN   = $wearing['BPDN'] ?? '';
         // Include selected Wear Rx PD values in candidate/highest logic.
-        foreach (['BPDD','BPDN','ODMPDD','OSMPDD','ODMPDN','OSMPDN'] as $pdKey) {
+        foreach (['BPDD','BPDN'] as $pdKey) {
             $v = trim((string)($wearing[$pdKey] ?? ''));
             if ($v !== '' && is_numeric($v)) { $pdCandidates[] = (float)$v; }
         }
@@ -760,7 +772,12 @@ if ($refType !== null) {
 
     //Since we selected the Print Icon, we must be dispensing this - add to dispensed table now.
     // Skip for save_pdf: that only renders/saves the PDF and doesn't dispense.
-    if (!$isPdfRequest) {
+    // Skip for render_only refreshes (asset editor reloads): keep the
+    // original dispense row instead of inserting a duplicate per refresh.
+    $isRenderOnlyRefresh = (string) (CurrentRequest::get()->request->get('render_only', CurrentRequest::get()->query->get('render_only')) ?? '') === '1';
+    if ($isRenderOnlyRefresh) {
+        $insert_this_id = EyeFormData::integer($id ?? 0) ?: null;
+    } elseif (!$isPdfRequest) {
         $table_name      = "form_eye_mag_dispense";
         $dispense_fields = QueryUtils::listTableFields($table_name);
         $fields          = [];
@@ -1321,6 +1338,21 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
         exit;
 }
 
+    if ($isPdfRequest) {
+        // The saved reprint must show the prescription exactly as the modal
+        // sends it (the clinician may have edited fields since the dialog
+        // opened). The browser print uses the live DOM; mirror that here by
+        // letting the posted snapshot win over the stored exam/Wear values.
+        foreach (['ODSPH','ODCYL','ODAXIS','OSSPH','OSCYL','OSAXIS','ODADD','OSADD','ODADD2','OSADD2','ODMIDADD','OSMIDADD','ODPRISM','OSPRISM','ODHPD','ODHBASE','ODVPD','ODVBASE','OSHPD','OSHBASE','OSVPD','OSVBASE','ODVA','OSVA','BPDD','BPDN','COMMENTS'] as $rxSnapshotField) {
+            if (CurrentRequest::get()->request->has($rxSnapshotField)) {
+                $rxPostedValue = CurrentRequest::get()->request->get($rxSnapshotField);
+                if (is_string($rxPostedValue) || is_numeric($rxPostedValue)) {
+                    ${$rxSnapshotField} = EyeFormData::text($rxPostedValue);
+                }
+            }
+        }
+    }
+
     ob_start();
 ?>
 <html>
@@ -1751,6 +1783,7 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
                     }
                 });
             } catch (e) {}
+            var rxPdfSaveFailed = false;
             var restoreRxPrintTitle = function () {
                 document.title = originalTitle;
                 try { if (topTitle !== null) top.document.title = topTitle; } catch (e) {}
@@ -1770,6 +1803,10 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
                     var cancelled = printMediaDownFirst;
                     printMediaDownFirst = false;
                     rxPrintLog(cancelled ? 'decision=cancel' : 'decision=printed');
+                    if (rxPdfSaveFailed) {
+                        rxPdfSaveFailed = false;
+                        alert(<?php echo xlj('The prescription PDF could not be saved to Documents. Your printed copy is unaffected.'); ?>);
+                    }
                     if (cancelled) { return; }
                     notifyPrintedToEyeForm();
                     try {
@@ -1877,7 +1914,11 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
                 formData.append('encounter', <?php echo js_escape(EyeFormData::text($encounter)); ?>);
                 fetch(window.location.href, {method: 'POST', body: formData, credentials: 'same-origin'})
                     .then(function (response) { return response.json(); })
+                    .then(function (result) {
+                        if (!result || result.success !== true) { rxPdfSaveFailed = true; }
+                    })
                     .catch(function (error) {
+                        rxPdfSaveFailed = true;
                         console.warn('PDF save to Documents failed:', error.message || error);
                     });
                 // Print this same modal page so the print dialogue opens
@@ -1938,7 +1979,13 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
                 asset === 'signature' ? <?php echo xlj('My Signature'); ?> : <?php echo xlj('Practice Logo'); ?>
             );
             if (editor && typeof editor.then === 'function') {
-                editor.then(function () { window.location.reload(); });
+                editor.then(function () {
+                    var refreshUrl = new URL(window.location.href);
+                    refreshUrl.searchParams.set('render_only', '1');
+                    var existingId = document.getElementById('id');
+                    if (existingId && existingId.value) refreshUrl.searchParams.set('id', existingId.value);
+                    window.location.replace(refreshUrl.toString());
+                });
             }
         }
     </script>
@@ -1997,7 +2044,7 @@ if ($refType?->isContactLens()) {
                                     <td><?php echo xlt('Cyl{{Cylinder}}'); ?></td>
                                     <td><?php echo xlt('Axis{{Axis of a glasses prescription}}'); ?></td>
                                     <td class="rx-print-hide-col"><?php echo xlt('Acuity'); ?></td>
-                                    <td class="rx-print-hide-col"><?php echo xlt('Prism'); ?></td>
+                                    <td<?php echo $hasPrism ? '' : ' class="rx-print-hide-col"'; ?>><?php echo xlt('Prism'); ?></td>
                                     <td rowspan="5" class="text-right align-middle font-weight-bold rx-type-cell" colspan="1" >
                                         <span class="rx-type-title"><?php echo xlt('Rx Type'); ?></span>
                                         <br/><br/>
@@ -2047,7 +2094,7 @@ if ($refType?->isContactLens()) {
                                     <td><input type="text" id="ODCYL" name="ODCYL" value="<?php echo attr($ODCYL); ?>"></td>
                                     <td><input type="text" id="ODAXIS" name="ODAXIS" value="<?php echo attr($ODAXIS); ?>"></td>
                                     <td class="rx-print-hide-col"><input type="text" id="ODVA" name="ODVA" value="<?php echo attr(EyeFormData::text($ODVA)); ?>"></td>
-                                    <td class="rx-print-hide-col">
+                                    <td<?php echo $hasPrism ? '' : ' class="rx-print-hide-col"'; ?>
                                         <input type="text" class="prism dispense-prism-input" id="ODPRISM" name="ODPRISM"
                                                value="<?php echo attr($odPrismTxt); ?>">
                                         <input type="hidden" id="ODHPD" name="ODHPD" value="<?php echo attr($ODHPD); ?>">
@@ -2062,7 +2109,7 @@ if ($refType?->isContactLens()) {
                                     <td><input type="text" id="OSCYL" name="OSCYL" value="<?php echo attr($OSCYL); ?>"></td>
                                     <td><input type="text" id="OSAXIS" name="OSAXIS" value="<?php echo attr($OSAXIS); ?>"></td>
                                     <td class="rx-print-hide-col"><input type="text" id="OSVA" name="OSVA" value="<?php echo attr(EyeFormData::text($OSVA)); ?>"></td>
-                                    <td class="rx-print-hide-col">
+                                    <td<?php echo $hasPrism ? '' : ' class="rx-print-hide-col"'; ?>
                                         <input type="text" class="prism dispense-prism-input" id="OSPRISM" name="OSPRISM"
                                                value="<?php echo attr($osPrismTxt); ?>">
                                         <input type="hidden" id="OSHPD" name="OSHPD" value="<?php echo attr($OSHPD); ?>">
@@ -2443,6 +2490,10 @@ if ($refType?->isContactLens()) {
             if (!mid.match(/\./) && /^(00|25|50|75|\d{1,2}(00|25|50|75))$/.test(mid) && Number(mid) >= 25) {
                 mid = String(Number(mid) / 100);
             }
+            // Quarter-diopter shorthand: a single .2/.7 decimal means .25/.75.
+            if (/^\d*\.\d$/.test(mid) && /\.[27]$/.test(mid)) {
+                mid += '5';
+            }
             var num = Number(mid);
             if (!isNaN(num) && isFinite(num)) {
                 if (sign === '') { sign = '+'; }
@@ -2796,6 +2847,27 @@ if ($refType?->isContactLens()) {
     if ($savePdf === '1' || $savePdf === 1 || $savePdf === true) {
         header('Content-Type: application/json');
         try {
+            // Filing a document is a write: require the same CSRF-validated
+            // POST the prescription form itself sends, plus document
+            // add/write permission and patient scoping, before any rendering.
+            if (CurrentRequest::get()->getMethod() !== 'POST') {
+                throw new \RuntimeException('Glasses Rx PDF save requires POST');
+            }
+            $csrfToken = CurrentRequest::get()->request->get('csrf_token_form');
+            if (!is_string($csrfToken) || $csrfToken === '' || !CsrfUtils::verifyCsrfToken($csrfToken, $session)) {
+                throw new \RuntimeException('Glasses Rx PDF save CSRF validation failed');
+            }
+            if (!AclMain::aclCheckCore('patients', 'docs', '', ['write', 'addonly'])) {
+                throw new \RuntimeException('Glasses Rx PDF save document permission denied');
+            }
+            $requestedPid = CurrentRequest::get()->request->get('pid', CurrentRequest::get()->query->get('pid'));
+            if ($requestedPid !== null && EyeFormData::integer($requestedPid) !== EyeFormData::integer($pid)) {
+                throw new \RuntimeException('Glasses Rx PDF save patient mismatch');
+            }
+            $requestedEncounter = CurrentRequest::get()->request->get('encounter', CurrentRequest::get()->query->get('encounter'));
+            if ($requestedEncounter !== null && trim(EyeFormData::text($requestedEncounter)) !== '' && EyeFormData::integer($requestedEncounter) !== EyeFormData::integer($encounter)) {
+                throw new \RuntimeException('Glasses Rx PDF save encounter mismatch');
+            }
             try {
                 $config_mpdf = Config_Mpdf::getConfigMpdf();
                 $pdf = new Mpdf($config_mpdf);
@@ -2810,8 +2882,17 @@ if ($refType?->isContactLens()) {
                 throw new \RuntimeException('Eye Form Rx PDF render failed', 0, $e);
             }
 
-            $pid = EyeFormData::integer(CurrentRequest::get()->request->get('pid', CurrentRequest::get()->query->get('pid')) ?? $pid);
-            $encounter = EyeFormData::integer(CurrentRequest::get()->request->get('encounter', CurrentRequest::get()->query->get('encounter')) ?? $encounter);
+            // $pid/$encounter stay as validated when the form was resolved
+            // above; mismatches were rejected before rendering. Never
+            // re-read them from the request here, or the PDF of one patient
+            // could be filed in another patient's chart.
+            if (QueryUtils::fetchSingleValue(
+                "SELECT form_id FROM forms WHERE pid = ? AND encounter = ? AND formdir = 'eye_mag' AND deleted = 0",
+                'form_id',
+                [$pid, $encounter]
+            ) === null) {
+                throw new \RuntimeException('Glasses Rx PDF save source form not found');
+            }
             // Resolve the Glasses Rx category by name; never assume a fixed id
             // (fresh installs, upgraded installs, and restored backups allocate
             // category ids differently). Create it under 'Encounters - Eye' on
@@ -2854,6 +2935,13 @@ if ($refType?->isContactLens()) {
             if ($categoryId <= 0) {
                 throw new \RuntimeException('Glasses Rx category unavailable');
             }
+            $rxCategorySpec = QueryUtils::querySingleRow(
+                "SELECT aco_spec FROM categories WHERE id = ?",
+                [$categoryId]
+            );
+            if (!AclMain::aclCheckAcoSpec(EyeFormData::text($rxCategorySpec['aco_spec'] ?? ''))) {
+                throw new \RuntimeException('Glasses Rx PDF save category permission denied');
+            }
             $ptName = trim(EyeFormData::text($pat_data['fname'] ?? '') . '_' . EyeFormData::text($pat_data['lname'] ?? ''));
             $ptName = (string) preg_replace('/[^A-Za-z0-9_-]+/', '_', $ptName);
             $ptName = trim($ptName, '_');
@@ -2865,7 +2953,7 @@ if ($refType?->isContactLens()) {
             $document = new Document();
             $result = $document->createDocument(
                 (string) $pid, $categoryId, $name, 'application/pdf', $pdfBytes,
-                '', 1, 0, null, null, null, null, (string) $encounter
+                '', 1, 0, null, null, null, null, EyeFormData::text($encounter)
             );
             if ($result !== '') {
                 echo json_encode(['success' => false, 'error' => xlt('The PDF could not be saved.') . ' ' . text($result)]);

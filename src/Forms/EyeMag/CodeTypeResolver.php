@@ -59,14 +59,21 @@ final class CodeTypeResolver
 
         $wanted = trim(EyeFormData::text($codedesc));
         if ($wanted !== '') {
+            $matches = [];
             foreach ($candidates as $candidate) {
                 if (strcasecmp($candidate['description'], $wanted) === 0) {
-                    return $candidate['type'];
+                    $matches[] = $candidate['type'];
                 }
             }
+            // Only a unique description match resolves the code; an
+            // ambiguous description leaves the stored type untouched.
+            return count($matches) === 1 ? $matches[0] : $codetype;
         }
 
-        return $candidates[0]['type'] ?? $codetype;
+        // With no description to disambiguate, only a sole candidate owns
+        // the code. Guessing the first configured system would silently
+        // prefix a legacy diagnosis with the wrong procedure code type.
+        return count($candidates) === 1 ? $candidates[0]['type'] : $codetype;
     }
 
     /**

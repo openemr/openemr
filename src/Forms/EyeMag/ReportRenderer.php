@@ -413,7 +413,7 @@ class ReportRenderer
         $heading = '';
         if ($drawing !== '') {
             $pattern = $pdfOutput
-                ? '~\A\s*(<table[^>]*><tr><td class="rpt-h">.*?</td></tr></table>)(.*)\z~s'
+                ? '~\A\s*(<table[^>]*><tr[^>]*><td class="rpt-h">.*?</td></tr></table>)(.*)\z~s'
                 : '~\A\s*(<div class="eye-report-heading">.*?</div>)(.*)\z~s';
             if (preg_match($pattern, $section, $parts)) {
                 $heading = $parts[1];
@@ -449,7 +449,10 @@ class ReportRenderer
             }
             if ($z['drawing'] !== '') {
                 $rows[] = [$z['section'], $z['drawing'], true, $z['heading'] ?? ''];
-            } elseif ($rows && end($rows)[1] === null) {
+            } elseif ($rows && end($rows)[1] === null && ($rows[array_key_last($rows)][2] ?? '') !== 'full') {
+                // A fullwidth row is already complete across both columns;
+                // a text-only zone after it starts its own row instead of
+                // being dropped into the fullwidth row's unused cell.
                 $rows[array_key_last($rows)][1] = $z['section'];
             } else {
                 $rows[] = [$z['section'], null, false];
