@@ -29,6 +29,9 @@ final class SmsClientRequestFallbackTest extends TestCase
 
     private const NO_RECIPIENT = 'Error: no recipient phone number.';
 
+    /**
+     * @codeCoverageIgnore PHPUnit runs setUpBeforeClass before coverage instrumentation starts.
+     */
     public static function setUpBeforeClass(): void
     {
         parent::setUpBeforeClass();
