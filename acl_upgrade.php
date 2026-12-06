@@ -896,9 +896,51 @@ if ($acl_version < $upgrade_acl) {
     $acl_version = $upgrade_acl;
 }
 
-/* This is a template for a new revision, when needed
 // Upgrade for acl_version 16
 $upgrade_acl = 16;
+if ($acl_version < $upgrade_acl) {
+    echo "<B>UPGRADING ACCESS CONTROLS TO VERSION " . $upgrade_acl . ":</B></BR>";
+
+    //Collect the ACL ID numbers.
+    echo "<B>Checking to ensure all the proper ACL(access control list) are present:</B></BR>";
+    $admin_write = AclExtended::getAclIdNumber('Administrators', 'write');
+    $doc_write = AclExtended::getAclIdNumber('Physicians', 'write');
+    $clin_write = AclExtended::getAclIdNumber('Clinicians', 'write');
+    $front_write = AclExtended::getAclIdNumber('Front Office', 'write');
+    $back_view = AclExtended::getAclIdNumber('Accounting', 'view');
+    $emergency_write = AclExtended::getAclIdNumber('Emergency Login', 'write');
+
+    //Add new object Sections
+    echo "<BR/><B>Adding new object sections</B><BR/>";
+
+    //Add new Objects
+    echo "<BR/><B>Adding new objects</B><BR/>";
+    AclExtended::addObjectAcl('patients', 'Patients', 'flags', 'Patient Flags (write optional)');
+
+    //Update already existing Objects
+    echo "<BR/><B>Upgrading objects</B><BR/>";
+
+    //Add new ACLs here (will return the ACL ID of newly created or already existing ACL)
+    // (will also place in the appropriate group and CREATE a new group if needed)
+    echo "<BR/><B>Adding ACLs(Access Control Lists) and groups</B><BR/>";
+
+    //Update the ACLs
+    echo "<BR/><B>Updating the ACLs(Access Control Lists)</B><BR/>";
+    // Staff who see patients set flags; Accounting sees them (added in 8.6.0)
+    AclExtended::updateAcl($admin_write, 'Administrators', 'patients', 'Patients', 'flags', 'Patient Flags (write optional)', 'write');
+    AclExtended::updateAcl($doc_write, 'Physicians', 'patients', 'Patients', 'flags', 'Patient Flags (write optional)', 'write');
+    AclExtended::updateAcl($clin_write, 'Clinicians', 'patients', 'Patients', 'flags', 'Patient Flags (write optional)', 'write');
+    AclExtended::updateAcl($front_write, 'Front Office', 'patients', 'Patients', 'flags', 'Patient Flags (write optional)', 'write');
+    AclExtended::updateAcl($back_view, 'Accounting', 'patients', 'Patients', 'flags', 'Patient Flags (write optional)', 'view');
+    AclExtended::updateAcl($emergency_write, 'Emergency Login', 'patients', 'Patients', 'flags', 'Patient Flags (write optional)', 'write');
+
+    //DONE with upgrading to this version
+    $acl_version = $upgrade_acl;
+}
+
+/* This is a template for a new revision, when needed
+// Upgrade for acl_version 17
+$upgrade_acl = 17;
 if ($acl_version < $upgrade_acl) {
     echo "<B>UPGRADING ACCESS CONTROLS TO VERSION " . $upgrade_acl . ":</B></BR>";
 
