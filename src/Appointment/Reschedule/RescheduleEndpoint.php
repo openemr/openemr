@@ -150,14 +150,15 @@ final readonly class RescheduleEndpoint
     }
 
     /**
-     * Whether the user answered a question of the box (anyway=1), which a past Visit List
-     * block's move needs whether or not the user may override the calendar's warnings.
+     * Whether the user answered yes to moving a past Visit List block (sure=1), which any user
+     * who may move the block may answer. It is its own answer, not anyway=1: a yes to it does
+     * not pass the calendar's other warnings.
      *
      * @param array<mixed> $body
      */
     private static function sure(array $body): bool
     {
-        return ($body['anyway'] ?? null) === '1';
+        return ($body['sure'] ?? null) === '1';
     }
 
     /**

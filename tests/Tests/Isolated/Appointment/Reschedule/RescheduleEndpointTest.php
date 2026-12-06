@@ -181,8 +181,28 @@ final class RescheduleEndpointTest extends TestCase
         $this->assertSame([], $this->store->moves);
 
         // Even a user who may not save over the calendar's warnings may answer yes.
-        $saved = $this->endpoint()->respond(self::post($move + ['anyway' => '1']));
+        $saved = $this->endpoint()->respond(self::post($move + ['sure' => '1']));
 
+        $this->assertSame(['saved' => true], self::json((string) $saved->getContent()));
+        $this->assertSame(['block 60 2026-03-09>2026-03-16'], $this->store->moves);
+    }
+
+    public function testAYesToMovingAPastBlockStillAsksAboutAHoliday(): void
+    {
+        $this->store = FakeRescheduleStore::single(patientId: 0, isBlock: true);
+        $this->schedule = new FakeScheduleCheck(ScheduleWarning::Holiday);
+        $this->today = '2026-03-10';
+        $move = ['csrf_token_form' => 'good-token', 'eid' => '60', 'from' => '2026-03-09', 'to' => '2026-03-16'];
+
+        // anyway=1 answers the calendar's warnings, not the past block's question.
+        $asked = $this->endpoint()->respond(self::post($move + ['anyway' => '1']));
+        $this->assertSame(['saved' => false, 'reason' => 'past_block', 'confirm' => true], self::json((string) $asked->getContent()));
+
+        $warned = $this->endpoint()->respond(self::post($move + ['sure' => '1']));
+        $this->assertSame(['saved' => false, 'reason' => 'holiday', 'confirm' => true], self::json((string) $warned->getContent()));
+        $this->assertSame([], $this->store->moves);
+
+        $saved = $this->endpoint()->respond(self::post($move + ['sure' => '1', 'anyway' => '1']));
         $this->assertSame(['saved' => true], self::json((string) $saved->getContent()));
         $this->assertSame(['block 60 2026-03-09>2026-03-16'], $this->store->moves);
     }

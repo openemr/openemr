@@ -61,7 +61,7 @@ final class FakeScheduleCheck implements ScheduleCheck
         });
         $notice = new AppointmentSetNotice($store, $events);
         return [
-            new AppointmentReschedule($store, $this, $notice, new FrozenClock(new DateTimeImmutable($today . ' 12:00', new DateTimeZone('UTC')))),
+            new AppointmentReschedule($store, $this, $notice, new FrozenClock(new DateTimeImmutable($today . ' 12:00', new DateTimeZone(date_default_timezone_get())))),
             new AppointmentChange($store, new FakeChangeChoices(), $this, $notice),
         ];
     }

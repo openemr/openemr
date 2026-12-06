@@ -542,7 +542,7 @@ describe('Reschedule', () => {
         expect(button(card, 'rs-move').disabled).toBe(true);
         await settle();
 
-        expect(calls.moves).toEqual([{ eid: 60, from: '2026-03-09', to: '2026-03-16', anyway: false }]);
+        expect(calls.moves).toEqual([{ eid: 60, from: '2026-03-09', to: '2026-03-16', anyway: false, sure: false }]);
         expect(calls.redraws).toBe(1);
         expect(card.hidden).toBe(false);
         expect(line(card, 'date').textContent).toBe('Mon 03/16/2026');
@@ -593,7 +593,7 @@ describe('Reschedule', () => {
         expect(card.querySelector('.pc-hover-question').textContent).toBe('Move to Tue 04/14/2026?');
         button(card, 'rs-move').click();
         await settle();
-        expect(calls.moves).toEqual([{ eid: 60, from: '2026-03-09', to: '2026-04-14', anyway: false }]);
+        expect(calls.moves).toEqual([{ eid: 60, from: '2026-03-09', to: '2026-04-14', anyway: false, sure: false }]);
     });
 
     test('without a date picker, Other date uses the browser\'s date field', () => {
@@ -1184,11 +1184,35 @@ describe('Changing a line', () => {
         pick('2026-03-12', 'Thu 03/12/2026');
         await settle();
 
-        expect(calls.moves).toEqual([{ eid: 60, from: '2026-03-09', to: '2026-03-12', anyway: false }]);
+        expect(calls.moves).toEqual([{ eid: 60, from: '2026-03-09', to: '2026-03-12', anyway: false, sure: false }]);
         expect(line(card, 'date').textContent).toBe('Thu 03/12/2026');
         // The intervals were counted from the old date; only Other date is left until the calendar redraws.
         button(card, 'reschedule').click();
         expect(Array.from(card.querySelectorAll('.pc-hover-choice')).map((choice) => choice.textContent)).toEqual(['Other date']);
+    });
+
+    test("a yes to a past block's question is sure, and a later warning still asks before anyway", async () => {
+        let pick = null;
+        const answers = [
+            { saved: false, reason: 'past_block', confirm: true },
+            { saved: false, reason: 'holiday', confirm: true },
+            { saved: true }
+        ];
+        const { card, calls } = setUpEditing({ move: () => answers.shift() }, {
+            datePicker: (container, onPick) => {
+                pick = onPick;
+            }
+        });
+        line(card, 'date').click();
+        pick('2026-03-12', 'Thu 03/12/2026');
+        await settle();
+        button(card, 'anyway').click();
+        await settle();
+        button(card, 'anyway').click();
+        await settle();
+
+        expect(calls.moves.map((move) => [move.anyway, move.sure])).toEqual([[false, false], [false, true], [true, true]]);
+        expect(line(card, 'date').textContent).toBe('Thu 03/12/2026');
     });
 });
 
@@ -1219,7 +1243,7 @@ describe('Undo', () => {
         expect(button(card, 'undo').title).toBe('Undo the move (the status is not put back)');
         button(card, 'undo').click();
         await settle();
-        expect(calls.moves[1]).toEqual({ eid: 60, from: '2026-03-16', to: '2026-03-09', anyway: true });
+        expect(calls.moves[1]).toEqual({ eid: 60, from: '2026-03-16', to: '2026-03-09', anyway: true, sure: true });
         expect(button(card, 'undo')).toBeNull();
     });
 

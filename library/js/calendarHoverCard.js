@@ -516,8 +516,9 @@ function pcPlaceHoverCard(card, rect, pointer) {
  *          pickDate, moveTo, move, moving, back, undo, changeLine, changeTitle, loading, saving,
  *          search, noMatch, anyway, failed: {reason: message, ...}, failedOther},
  *   edit(element), openPatient(pid), openGroup(gid): what the buttons do,
- *   reschedule({eid, from, to, anyway}): saves a move; returns a promise of {saved, reason,
- *     confirm}; confirm true offers to save anyway, which calls it again with anyway true. Without it
+ *   reschedule({eid, from, to, anyway, sure}): saves a move; returns a promise of {saved, reason,
+ *     confirm}; confirm true offers to save anyway, which calls it again with anyway true, or
+ *     with sure true when the reason is past_block. Without it
  *     there is no Reschedule button and the date can't be changed,
  *   options({eid, field}): a promise of a line's choices, {current, options: [{value, label,
  *     text}]}, or {saved: false, reason},
@@ -1082,13 +1083,16 @@ function pcSetUpHoverCards(root, config) {
     };
 
     /**
-     * Saves a change made in the box: request(anyway) returns a promise of {saved, reason,
+     * Saves a change made in the box: request(answers) returns a promise of {saved, reason,
      * confirm}. While it runs the panel shows step 'saving'. A refusal with confirm (a holiday,
-     * the provider not available) offers to save anyway, which asks again with anyway true. On success the box comes back with the new value, undo
+     * the provider not available) offers to save anyway, which asks again with answers.anyway
+     * true; a past Visit List block's question (past_block) sets answers.sure instead, so a yes
+     * to it does not also pass the calendar's other warnings. On success the box comes back with the new value, undo
      * remembers it (or forgets it, for an undo), and the calendar is redrawn; a box that has
      * moved on to another appointment is left alone.
      */
-    var commit = function (request, record, isUndo, moving, focusSelector) {
+    var commit = function (request, record, isUndo, moving, focusSelector, answers) {
+        var given = answers || {anyway: false, sure: false};
         var owner = generation;
         var waiting = panel;
         var ours = function () {
@@ -1096,14 +1100,16 @@ function pcSetUpHoverCards(root, config) {
         };
         // An error thrown by the save, not only a rejected promise, ends in the message.
         new Promise(function (resolve) {
-            resolve(request(false));
+            resolve(request(given));
         })
             .then(function (result) {
                 if (!(result && result.saved)) {
                     if (ours()) {
                         var anyway = result && result.confirm === true ? function () {
+                            var next = {anyway: given.anyway, sure: given.sure};
+                            next[result.reason === 'past_block' ? 'sure' : 'anyway'] = true;
                             showPanel(waiting);
-                            commit(function () { return request(true); }, record, isUndo, moving, focusSelector);
+                            commit(request, record, isUndo, moving, focusSelector, next);
                         } : null;
                         failed(waiting, record, failureMessage(result && result.reason, moving), anyway);
                     }
@@ -1155,8 +1161,8 @@ function pcSetUpHoverCards(root, config) {
     };
 
     var moveTo = function (record) {
-        return function (anyway) {
-            return config.reschedule({eid: record.eid, from: record.before.value, to: record.after.value, anyway: !!anyway});
+        return function (answers) {
+            return config.reschedule({eid: record.eid, from: record.before.value, to: record.after.value, anyway: answers.anyway, sure: answers.sure});
         };
     };
 
@@ -1184,8 +1190,8 @@ function pcSetUpHoverCards(root, config) {
             after: {value: option.value, text: option.text}
         };
         showPanel({kind: 'change', field: field, step: {view: 'saving'}});
-        commit(function (anyway) {
-            return config.change({eid: record.eid, field: field, expect: record.before.value, value: record.after.value, anyway: !!anyway});
+        commit(function (answers) {
+            return config.change({eid: record.eid, field: field, expect: record.before.value, value: record.after.value, anyway: answers.anyway});
         }, record, false, false, '[data-field="' + field + '"]');
     };
 
@@ -1267,7 +1273,7 @@ function pcSetUpHoverCards(root, config) {
         // Undo puts back what was there, so it doesn't ask again whether the provider is free.
         var request = record.field === 'date'
             ? function () {
-                return config.reschedule({eid: record.eid, from: record.after.value, to: record.before.value, anyway: true});
+                return config.reschedule({eid: record.eid, from: record.after.value, to: record.before.value, anyway: true, sure: true});
             }
             : function () {
                 return config.change({eid: record.eid, field: record.field, expect: record.after.value, value: record.before.value, anyway: true});

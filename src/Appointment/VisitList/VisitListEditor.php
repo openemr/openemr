@@ -259,7 +259,7 @@ final readonly class VisitListEditor
         $lines[] = '- ' . xl('The Visit List block moves to the new date.');
         if ($count > 0) {
             $lines[] = '- ' . sprintf(xl('Its %1$s patients stay on %2$s at their current time. Past appointments are not changed.'), $count, $date);
-            $lines[] = '- ' . xl('They will no longer be on a Visit List, so the calendar shows them as separate appointments, all at the same time.');
+            $lines[] = '- ' . xl('They will no longer be on a Visit List, so the calendar shows them as separate appointments at those times, often several at the same time.');
         } else {
             $lines[] = '- ' . sprintf(xl('It has no patients on %s.'), $date);
         }
