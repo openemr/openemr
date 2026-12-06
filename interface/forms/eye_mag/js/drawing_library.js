@@ -1,3 +1,9 @@
+/**
+ * @package OpenEMR
+ * @link https://www.openemr.org
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 /** Provider-owned, zone-specific reusable drawing images. */
 (function ($, window, document) {
     'use strict';
@@ -43,8 +49,10 @@
         Object.keys(fields || {}).forEach(function (key) { body.append(key, fields[key]); });
         if (typeof top !== 'undefined' && typeof top.restoreSession === 'function') top.restoreSession();
         return fetch(node.getAttribute('data-url'), {method: 'POST', credentials: 'same-origin', body: body}).then(function (response) {
-            return response.json().then(function (result) {
-                if (!response.ok || !result.success) throw new Error(result.error || drawT('imageSaveFailed', 'The image could not be saved.'));
+            return response.text().then(function (text) {
+                var result = null;
+                try { result = JSON.parse(text); } catch (e) { result = null; }
+                if (!response.ok || !result || !result.success) throw new Error((result && result.error) || drawT('imageSaveFailed', 'The image could not be saved.'));
                 return result;
             });
         });

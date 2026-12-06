@@ -14127,6 +14127,8 @@ CREATE TABLE `form_eye_postseg` (
   `TROPICAMIDE`     varchar(25) NOT NULL,
   `CYCLOGYL`        varchar(25) NOT NULL,
   `NEO25`           varchar(25) NOT NULL,
+  `NEO10`           varchar(25) NOT NULL,
+  `NEO10`           varchar(25) NOT NULL,
   PRIMARY KEY `postseg_link` (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
  )

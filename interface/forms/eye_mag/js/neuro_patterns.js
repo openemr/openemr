@@ -1,4 +1,10 @@
 /**
+ * @package OpenEMR
+ * @link https://www.openemr.org
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+/**
  * Measurement-pattern guidance, not a diagnosis or billing decision.
  * Pure analysis is exported for regression tests; bind() connects the current exam.
  */

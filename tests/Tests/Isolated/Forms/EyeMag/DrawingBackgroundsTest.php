@@ -85,6 +85,7 @@ final class DrawingBackgroundsTest extends TestCase
                 $bag->set($key, $state['value']);
             } else {
                 $bag->remove($key);
+                unset($GLOBALS[$key]);
             }
         }
         $this->removeDirectory($this->tempRoot);

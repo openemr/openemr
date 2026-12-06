@@ -1,4 +1,10 @@
 /**
+ * @package OpenEMR
+ * @link https://www.openemr.org
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+/**
  * Editable drawing annotations backed by OpenEMR's shared Konva asset.
  * The object JSON remains editable; save.php separately stores a flattened JPEG.
  */

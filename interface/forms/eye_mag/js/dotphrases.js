@@ -397,6 +397,19 @@
     }
 
     /** Fill captured fields, expand visit variables, and consume the typed trigger. */
+    /** True only for visible controls inside a clinical zone container (or mapped in FIELD_ZONE). */
+    function isClinicalZoneControl(el) {
+        if (!el || (el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA' && el.tagName !== 'SELECT')) return false;
+        var type = (el.getAttribute('type') || '').toLowerCase();
+        if (type === 'hidden' || type === 'button' || type === 'submit') return false;
+        if (phraseFieldZone(el.id)) return true;
+        for (var i = 0; i < ZONE_CONTAINERS.length; i++) {
+            var cont = document.getElementById(ZONE_CONTAINERS[i]);
+            if (cont && cont.contains(el)) return true;
+        }
+        return false;
+    }
+
     function applyObjectPhrase(keyLower, triggerEl, token){
         var map = ACTIVE_OBJECT_PHRASES[keyLower];
         if (!map) return;
@@ -404,7 +417,7 @@
         Object.keys(map).forEach(function(fid){
             if (handled[fid]) return;
             var target = document.getElementById(fid);
-            if (!target) return;
+            if (!target || !isClinicalZoneControl(target)) return;
             var val = map[fid];
             if (window.eyeMagSubst) {
                 val = val.replace(/\{\{([A-Z_]+)\}\}/g, function(x,k){ return (k in window.eyeMagSubst)? window.eyeMagSubst[k] : ''; });

@@ -528,7 +528,15 @@ function eye_mag_drawing_background_library_store(string $destination, string $b
             throw new RuntimeException('The image library could not be stored.');
         }
         if (!@link($temporary, $destination)) {
-            if (!eye_mag_drawing_background_library_matches($destination, $bytes)) {
+            $stored = eye_mag_drawing_background_library_matches($destination, $bytes);
+            if (!$stored) {
+                // Hard links unavailable (e.g. SMB/FUSE): fall back to atomic
+                // rename. Callers hold the per-library flock and already
+                // verified the destination does not exist, so this is safe.
+                $stored = @rename($temporary, $destination)
+                    && eye_mag_drawing_background_library_matches($destination, $bytes);
+            }
+            if (!$stored) {
                 throw new RuntimeException('The image library could not be stored.');
             }
         }

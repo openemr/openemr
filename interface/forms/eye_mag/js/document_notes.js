@@ -1,3 +1,9 @@
+/**
+ * @package OpenEMR
+ * @link https://www.openemr.org
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 /* Eye Form document-note dialog. Replaces the sparse read-only pnotes summary. */
 (function () {
     var strings = window.eyeMagDocumentNotesStrings || {};
@@ -70,7 +76,7 @@
             if (request && typeof request.always === 'function') {
                 request.fail(function () { window.alert(docT('materialsSaveFailed', 'The report selection could not be saved. Please try again.')); });
                 request.always(finished);
-            } else finished();
+            } else { window.alert(docT('materialsSaveFailed', 'The report selection could not be saved. Please try again.')); finished(); }
         }
 
         /** Collapse whitespace and shorten material text for the included-material summary. */

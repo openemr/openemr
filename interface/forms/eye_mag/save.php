@@ -308,7 +308,12 @@ if (($input['action'] ?? '') === 'dotphrase') {
                 // Share-back: if this is an improved copy, retire the shared row it improved.
                 $sourceId = EyeFormData::integer($row['improvement_of'] ?? 0);
                 if ($sourceId) {
-                    QueryUtils::sqlStatementThrowException("UPDATE form_eye_dotphrases SET active=0 WHERE id=? AND visibility='shared'", [$sourceId]);
+                    $sourceRow = QueryUtils::querySingleRow("SELECT owner_uid FROM form_eye_dotphrases WHERE id=?", [$sourceId]);
+                    if ($sourceRow
+                        && (EyeFormData::integer($sourceRow['owner_uid'] ?? 0) === $authUserID
+                            || AclMain::aclCheckCore('admin', 'super'))) {
+                        QueryUtils::sqlStatementThrowException("UPDATE form_eye_dotphrases SET active=0 WHERE id=? AND visibility='shared'", [$sourceId]);
+                    }
                 }
                 QueryUtils::sqlStatementThrowException("UPDATE form_eye_dotphrases SET visibility='shared', active=1, updated_at=? WHERE id=?",
                     [date('Y-m-d H:i:s'), $id]);
@@ -1783,6 +1788,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
  */
 
 if ($_REQUEST['canvas'] ?? '') {
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
     if (!$pid || !$encounter || !$zone || !($posted['imgBase64'] ?? '')) {
         http_response_code(400);
         exit;

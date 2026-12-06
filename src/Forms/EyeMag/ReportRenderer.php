@@ -557,6 +557,18 @@ class ReportRenderer
                 . $overaction('upperRight', 99, 18)
                 . $overaction('lowerLeft', 21, 112)
                 . $overaction('lowerRight', 99, 112);
+            if ($grade('up') > 0) {
+                $svg .= sprintf('<text x="60" y="16" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="bold" fill="#111">%d</text>', $grade('up'));
+            }
+            if ($grade('down') > 0) {
+                $svg .= sprintf('<text x="60" y="116" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="bold" fill="#111">%d</text>', $grade('down'));
+            }
+            if ($grade('up') > 0) {
+                $svg .= sprintf('<text x="60" y="16" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="bold" fill="#111">%d</text>', $grade('up'));
+            }
+            if ($grade('down') > 0) {
+                $svg .= sprintf('<text x="60" y="116" text-anchor="middle" font-family="Arial,sans-serif" font-size="14" font-weight="bold" fill="#111">%d</text>', $grade('down'));
+            }
         }
         $svg .= '</svg>';
         $size = $pdfOutput ? '15mm' : '58px';

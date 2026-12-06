@@ -820,8 +820,13 @@ function eye_mag_materials_for_report(int $formId, int $pid): PatientMaterials
     $available = array_column(array_filter(
         eye_mag_report_documents($pid, $encounter),
         static fn(array $row): bool => EyeFormData::integer($row['encounter_id'] ?? 0) === $encounter
+            && !preg_match('/^fax_/i', EyeFormData::text($row['name'] ?? ''))
     ), null, 'id');
-    $reportIds = array_keys($available);
+    // Honor the clinician's saved selection; only a form with no saved
+    // materials row at all defaults to every encounter-tagged document.
+    $reportIds = array_key_exists('report_document_ids', $materials)
+        ? array_values(array_intersect(eye_mag_document_ids($materials['report_document_ids']), array_keys($available)))
+        : array_keys($available);
     $documents = [];
     foreach ($reportIds as $documentId) {
         $metadata = $available[$documentId] ?? null;

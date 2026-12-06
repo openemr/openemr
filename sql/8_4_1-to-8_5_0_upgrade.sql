@@ -616,6 +616,11 @@ INSERT INTO list_options (list_id, option_id, title, seq, notes, activity) VALUE
 #IfNotRow2D list_options list_id Eye_Dilation_Meds option_id NEO10
 INSERT INTO list_options (list_id, option_id, title, seq, notes, activity) VALUES ('Eye_Dilation_Meds', 'NEO10', 'Neo 10%', 40, 'Neosynephrine 10%', 1);
 #EndIf
+
+-- The Neo 10% selection posts with the form but had no storage column.
+#IfMissingColumn form_eye_postseg NEO10
+ALTER TABLE `form_eye_postseg` ADD COLUMN `NEO10` varchar(25) NOT NULL DEFAULT '';
+#EndIf
 #IfNotRow2D list_options list_id Eye_Dilation_Meds option_id CYCLOGYL
 INSERT INTO list_options (list_id, option_id, title, seq, notes, activity) VALUES ('Eye_Dilation_Meds', 'CYCLOGYL', 'Cyclo 1%', 50, 'Cyclopentolate 1%', 1);
 #EndIf

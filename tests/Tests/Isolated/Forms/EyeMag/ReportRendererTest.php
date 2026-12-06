@@ -53,6 +53,7 @@ final class ReportRendererTest extends TestCase
             $bag->set('disable_translation', $this->previousDisableTranslation);
         } else {
             $bag->remove('disable_translation');
+            unset($GLOBALS['disable_translation']);
         }
         $this->removeDirectory($this->tempDir);
     }

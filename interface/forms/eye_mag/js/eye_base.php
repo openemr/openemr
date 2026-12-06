@@ -394,7 +394,8 @@ function persist_canvas(zone, dataURL, overlayJson, savedState) {
            'visit_date'  : $("#visit_date").val(),
            'encounter'   : $("#encounter").val(),
             'pid'         : $("#pid").val(),
-            'overlayJson' : overlayJson,
+            'csrf_token_form' : ($('input[name="csrf_token_form"]').first().val() || ''),
+           'overlayJson' : overlayJson,
             'backgroundKey': savedState.backgroundKey,
             'rasterMode'  : savedState.rasterMode || '',
             'rasterBase'  : savedState.rasterBase || ''
