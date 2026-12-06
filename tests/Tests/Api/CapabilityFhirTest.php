@@ -31,18 +31,11 @@ class CapabilityFhirTest extends TestCase
      */
     private $baseUrl;
 
-    /**
-     * Base url endpoint for oauth2 capability uris
-     * @var string
-     */
-    private $oauthBaseUrl;
-
     protected function setUp(): void
     {
         $baseUrl = getenv("OPENEMR_BASE_URL_API", true) ?: "https://localhost";
         $this->testClient = new ApiTestClient($baseUrl, false);
         $this->baseUrl = $baseUrl;
-        $this->oauthBaseUrl = $baseUrl . self::CAPABILITY_OAUTH_PREFIX;
     }
 
     public function tearDown(): void
