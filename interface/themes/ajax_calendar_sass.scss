@@ -1287,6 +1287,13 @@ $side-calendar-date-padding: 0.3rem !default;
   opacity: 0.5;
 }
 
+// The new-appointment marker that follows the mouse over an empty slot
+// (calendarDirectSelect.js) isn't a drop place. That script shows it again on every mouse
+// move (an inline display), so hide it without display.
+.pc-drag-active .apptMarker {
+  visibility: hidden;
+}
+
 .visit-list-entry[data-hover],
 .event[data-hover],
 .month_event[data-hover] {

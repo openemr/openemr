@@ -297,6 +297,16 @@ describe('pcDragRequests', () => {
         expect(requests.undo.move).toMatchObject({ fromTime: '09:00', fromProvider: '12', time: '08:00', provider: '11', position: '2' });
     });
 
+    test('a Visit List patient with no Order # comes back last on its list', () => {
+        const $ = grid();
+        const data = row(82, 2);
+        data.change.order = '';
+        $('r2').setAttribute('data-hover', JSON.stringify(data));
+        const source = dragDrop.pcDragSource($('r2'), 'day');
+        const requests = dragDrop.pcDragRequests(source, { type: 'grid', date: '2026-12-11', time: '09:00', provider: '12' });
+        expect(requests.undo.move).toMatchObject({ time: '08:00', provider: '11', position: '3' });
+    });
+
     test('a month drop moves the date only', () => {
         const requests = dragDrop.pcDragRequests({ kind: 'appointment', data: APPOINTMENT }, { type: 'day', date: '2026-12-14' });
         expect(requests.request).toEqual({ reschedule: { eid: 60, from: '2026-12-11', to: '2026-12-14' } });

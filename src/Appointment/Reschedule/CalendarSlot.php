@@ -51,11 +51,6 @@ final readonly class CalendarSlot
         return $this->date->setTime((int) $hour, (int) $minute);
     }
 
-    public function withTime(string $time): self
-    {
-        return new self($this->date, $time, $this->providerId);
-    }
-
     public function sameDate(DateTimeImmutable $date): bool
     {
         return $this->date->format('Y-m-d') === $date->format('Y-m-d');

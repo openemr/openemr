@@ -235,9 +235,12 @@ function pcDragRequests(source, target) {
     var home = {time: data.change.time, position: ''};
     if (source.kind === 'row') {
         var add = source.block ? source.block.querySelector('.visit-list-add') : null;
+        // A patient with no Order # yet goes back last: a place past the end of a list is its
+        // last. With no position at all, Undo would leave it on the grid at the block's start.
+        var entries = source.block ? source.block.querySelectorAll('.visit-list-entry').length : 0;
         home = {
             time: add ? pcDragPad(add.getAttribute('data-hour')) + ':' + pcDragPad(add.getAttribute('data-minute')) : '',
-            position: data.change.order || ''
+            position: data.change.order || String(Math.max(1, entries))
         };
     }
     var undo = {
@@ -270,7 +273,7 @@ function pcDragIsHome(source, target) {
  *   hideHover(): close the hover box;
  *   text: {toList, moving, moved, undo, undoMove, undone, anyway, cancel, close, failed: {reason: text},
  *          failedOther, failedUndo}
- * Returns {cancel} (cancel a drag under way).
+ * Returns {cancel, closeMessage}: cancel a drag under way, and close the message after a move.
  */
 function pcSetUpDragDrop(root, config) {
     var doc = root.ownerDocument || root;
@@ -362,9 +365,6 @@ function pcSetUpDragDrop(root, config) {
         if (selection) {
             selection.removeAllRanges();
         }
-        doc.querySelectorAll('.apptMarker').forEach(function (marker) {
-            marker.style.display = 'none';
-        });
         var ghost = doc.createElement('div');
         ghost.className = 'pc-drag-ghost';
         ghost.setAttribute('aria-hidden', 'true');
