@@ -21,8 +21,9 @@ use RuntimeException;
 /**
  * Pins the version gate the acceptance DCR assertions use: released
  * artifacts before 8.6.0 return 200, 8.6.0 and later return 201
- * (openemr/openemr#15449), and runs with no expected version accept
- * either.
+ * (openemr/openemr#15449; 200 is still accepted there until the
+ * published next image is rebuilt), and runs with no expected version
+ * accept either.
  */
 #[Group('isolated')]
 class DcrStatusTest extends TestCase
@@ -82,15 +83,15 @@ class DcrStatusTest extends TestCase
                 [200],
                 'DCR should return 200 on 8.4.1 (pre-RFC 7591 behavior, before 8.6.0; see openemr/openemr#15449)',
             ],
-            'first fixed release 8.6.0 returns 201' => [
+            'first fixed release 8.6.0 accepts 201 (and 200 for now)' => [
                 '8.6.0',
-                [201],
-                'DCR should return 201 on 8.6.0 (RFC 7591 §3.2.1, from 8.6.0; see openemr/openemr#15449)',
+                [200, 201],
+                'DCR should return 201 on 8.6.0 (RFC 7591 §3.2.1, from 8.6.0; see openemr/openemr#15449), or 200 until the published next image is rebuilt',
             ],
-            'later release 9.0.0 returns 201' => [
+            'later release 9.0.0 accepts 201 (and 200 for now)' => [
                 '9.0.0',
-                [201],
-                'DCR should return 201 on 9.0.0 (RFC 7591 §3.2.1, from 8.6.0; see openemr/openemr#15449)',
+                [200, 201],
+                'DCR should return 201 on 9.0.0 (RFC 7591 §3.2.1, from 8.6.0; see openemr/openemr#15449), or 200 until the published next image is rebuilt',
             ],
         ];
     }
