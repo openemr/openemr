@@ -45,6 +45,9 @@ final class FaxViewDocIdTest extends TestCase
 
     private string $store = '';
 
+    /**
+     * @codeCoverageIgnore PHPUnit runs setUpBeforeClass before coverage instrumentation starts.
+     */
     public static function setUpBeforeClass(): void
     {
         parent::setUpBeforeClass();
@@ -158,7 +161,12 @@ final class FaxViewDocIdTest extends TestCase
     {
         $image = base64_encode('fax body');
         QueryUtils::sqlInsert(
-            'INSERT INTO `oe_faxsms_queue` (`account`, `job_id`, `receive_date`, `deleted`, `details_json`) VALUES (?, ?, NOW(), 0, ?)',
+            <<<'SQL'
+            INSERT INTO `oe_faxsms_queue` (
+                `account`, `job_id`, `receive_date`, `deleted`, `details_json`
+            )
+            VALUES (?, ?, NOW(), 0, ?)
+            SQL,
             [
                 self::ACCOUNT,
                 self::JOB_ID,
@@ -221,6 +229,9 @@ final class FaxViewDocIdTest extends TestCase
         QueryUtils::sqlStatementThrowException('DELETE FROM `oe_faxsms_queue` WHERE `account` = ?', [self::ACCOUNT]);
     }
 
+    /**
+     * @codeCoverageIgnore Only reached from setUpBeforeClass, which runs before coverage instrumentation starts.
+     */
     private static function repoRoot(): string
     {
         return dirname(__DIR__, 5);
