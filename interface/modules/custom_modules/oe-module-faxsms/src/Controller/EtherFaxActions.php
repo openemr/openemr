@@ -19,6 +19,7 @@ use Exception;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Crypto\CryptoInterface;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Modules\FaxSMS\Contracts\FaxChannelInterface;
 use OpenEMR\Modules\FaxSMS\Contracts\FaxDocumentDisposalInterface;
@@ -601,6 +602,11 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
         }
 
         $docId = $this->getRequest('docid');
+        // A queue row id or an etherFax job id; either way it becomes part of
+        // the saved file name, so it may hold nothing that changes the path.
+        if (!is_string($docId) || !ctype_alnum(str_replace('-', '', $docId))) {
+            return Json::encode(['error' => xlt('Fax not found')]);
+        }
         $isDownload = $this->getRequest('download') == 'true';
         $isDelete = $this->getRequest('delete');
 
@@ -609,6 +615,9 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
         } catch (\Throwable $e) {
             error_log('EtherFaxActions: ' . $e->getMessage());
             return 'Error: ' . xlt('Could not retrieve fax');
+        }
+        if (!$apiResponse instanceof \stdClass) {
+            return Json::encode(['error' => xlt('Fax not found')]);
         }
 
         if ($isDelete && !empty($apiResponse->JobId)) {
