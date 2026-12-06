@@ -28,6 +28,8 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Symfony\Component\HttpFoundation\Response;
 
+use function Symfony\Component\String\u;
+
 final class CcrApprovalAccessTest extends TestCase
 {
     private const MODULE = '/interface/modules/zend_modules/public/ccr';
@@ -55,11 +57,15 @@ final class CcrApprovalAccessTest extends TestCase
         $this->baseUrl = getenv('OPENEMR_BASE_URL_API', true) ?: 'https://localhost';
         $this->http = new Client(['verify' => false, 'http_errors' => false, 'cookies' => new CookieJar(), 'allow_redirects' => true, 'timeout' => 30]);
         if ($this->http->get($this->baseUrl . '/')->getHeaderLine('Server') === '') {
+            // @codeCoverageIgnoreStart
+            // Defensive — CI runs this suite behind Apache or nginx, and the built-in
+            // webserver lane skips above, so no CI run reaches this branch.
             $message = 'The CCR approval test needs a real webserver (Apache/nginx)';
             if (getenv('CI') !== false) {
                 self::fail($message . ' — hard failure in CI');
             }
             $this->markTestSkipped($message);
+            // @codeCoverageIgnoreEnd
         }
         QueryUtils::sqlStatementThrowException('DELETE FROM `patient_data` WHERE `pid` = ?', [self::PATIENT]);
         QueryUtils::sqlStatementThrowException(
@@ -125,7 +131,10 @@ final class CcrApprovalAccessTest extends TestCase
     {
         $this->userUuid = (new UuidRegistry(['table_name' => 'users']))->createUuid();
         $this->userId = QueryUtils::sqlInsert(
-            "INSERT INTO users (uuid, username, fname, lname, active, authorized) VALUES (?, ?, 'Fixture', 'Ccr', 1, 1)",
+            <<<'SQL'
+            INSERT INTO users (uuid, username, fname, lname, active, authorized)
+            VALUES (?, ?, 'Fixture', 'Ccr', 1, 1)
+            SQL,
             [$this->userUuid, self::USERNAME],
         );
         $password = self::PASSWORD;
@@ -133,7 +142,12 @@ final class CcrApprovalAccessTest extends TestCase
             'INSERT INTO users_secure (id, username, password, last_update_password) VALUES (?, ?, ?, NOW())',
             [$this->userId, self::USERNAME, (new AuthHash())->passwordHash($password)],
         );
-        QueryUtils::sqlStatementThrowException("INSERT INTO `groups` (name, user) VALUES ('Default', ?)", [self::USERNAME]);
+        QueryUtils::sqlStatementThrowException(
+            <<<'SQL'
+            INSERT INTO `groups` (name, user) VALUES ('Default', ?)
+            SQL,
+            [self::USERNAME],
+        );
 
         // The same calls the ACL administration screen makes to add a group and give it ACOs.
         AclExtended::aclAdd(self::GROUP_NAME, self::GROUP_VALUE, 'write', 'fixture CCR group');
@@ -155,9 +169,10 @@ final class CcrApprovalAccessTest extends TestCase
         $login = $this->http->post($this->baseUrl . '/interface/main/main_screen.php?auth=login&site=default', [
             'form_params' => ['authUser' => $username, 'clearPass' => $password, 'languageChoice' => '1', 'new_login_session_management' => '1'],
         ]);
-        $main = (string) $login->getBody();
-        self::assertSame(1, preg_match('/var csrf_token_js = "([0-9a-f]+)"/', $main, $match), 'the signed-in main page carries a CSRF token');
-        return $match[1];
+        $match = u((string) $login->getBody())->match('/var csrf_token_js = "([0-9a-f]+)"/');
+        $token = $match[1] ?? null;
+        self::assertIsString($token, 'the signed-in main page carries a CSRF token');
+        return $token;
     }
 
     /**
@@ -201,7 +216,13 @@ final class CcrApprovalAccessTest extends TestCase
             QueryUtils::sqlStatementThrowException('DELETE FROM users WHERE id = ?', [$this->userId]);
         }
         if ($this->userUuid !== null) {
-            QueryUtils::sqlStatementThrowException("DELETE FROM uuid_registry WHERE table_name = 'users' AND uuid = ?", [$this->userUuid]);
+            QueryUtils::sqlStatementThrowException(
+                <<<'SQL'
+                DELETE FROM uuid_registry
+                WHERE table_name = 'users' AND uuid = ?
+                SQL,
+                [$this->userUuid],
+            );
         }
     }
 }
