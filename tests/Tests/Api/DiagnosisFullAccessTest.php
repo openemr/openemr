@@ -47,6 +47,9 @@ final class DiagnosisFullAccessTest extends TestCase
 
     protected function setUp(): void
     {
+        if (getenv('OPENEMR_ALLOW_OAUTH_HTTPS_SKIP') === '1') {
+            $this->markTestSkipped('Skipping per OPENEMR_ALLOW_OAUTH_HTTPS_SKIP=1');
+        }
         $this->baseUrl = getenv('OPENEMR_BASE_URL_API', true) ?: 'https://localhost';
         $this->http = new Client(['verify' => false, 'http_errors' => false, 'cookies' => new CookieJar(), 'allow_redirects' => true, 'timeout' => 30]);
         if ($this->http->get($this->baseUrl . '/')->getHeaderLine('Server') === '') {
