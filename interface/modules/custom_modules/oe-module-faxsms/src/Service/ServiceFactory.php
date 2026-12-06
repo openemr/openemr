@@ -54,14 +54,14 @@ class ServiceFactory
             ],
             'fax' => [
                 ServiceType::RINGCENTRAL->value => fn(): RCFaxClient => new RCFaxClient(CurrentRequest::get(), ServiceContainer::getLogger()),
-                ServiceType::ETHERFAX->value => fn(): EtherFaxActions => new EtherFaxActions(),
-                ServiceType::SIGNALWIRE->value => fn(): SignalWireClient => new SignalWireClient(),
+                ServiceType::ETHERFAX->value => fn(): EtherFaxActions => new EtherFaxActions(CurrentRequest::get()),
+                ServiceType::SIGNALWIRE->value => fn(): SignalWireClient => new SignalWireClient(CurrentRequest::get()),
             ],
             'email' => [
-                ServiceType::EMAIL->value => fn(): EmailClient => new EmailClient(),
+                ServiceType::EMAIL->value => fn(): EmailClient => new EmailClient(CurrentRequest::get()),
             ],
             'voice' => [
-                ServiceType::VOICE->value => fn(): VoiceClient => new VoiceClient(),
+                ServiceType::VOICE->value => fn(): VoiceClient => new VoiceClient(CurrentRequest::get()),
             ],
         ];
 

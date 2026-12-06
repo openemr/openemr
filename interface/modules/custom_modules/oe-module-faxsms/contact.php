@@ -6,7 +6,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2018-2024 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -15,6 +17,7 @@ require_once(__DIR__ . "/../../../globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Modules\FaxSMS\Controller\AppDispatch;
@@ -30,15 +33,15 @@ $logged_in = $clientApp->authenticate();
 if ($logged_in != 1) {
     die("<h3>" . text($logged_in) . "</h3>");
 }
-$isSMS = (int)$clientApp->getRequest('isSMS', false);
-$isEmail = (int)$clientApp->getRequest('isEmail', false);
+$isSMS = $clientApp->getRequest('isSMS') === '1' ? 1 : 0;
+$isEmail = $clientApp->getRequest('isEmail') === '1' ? 1 : 0;
 $isForward = $isFax = 0;
-$isForward = ($clientApp->getRequest('mode', false) == 'forward') ? 1 : 0;
+$isForward = ($clientApp->getRequest('mode') === 'forward') ? 1 : 0;
 $isFax = ($serviceType == 'fax') ? 1 : 0;
-$isUniversal = (int)$clientApp->getRequest('isUniversal', false);
+$isUniversal = $clientApp->getRequest('isUniversal') === '1' ? 1 : 0;
 
 $isSMTP = !empty(OEGlobalsBag::getInstance()->getString('SMTP_HOST') ?? null);
-$isOnetime = (int)$clientApp->getRequest('isOnetime', false);
+$isOnetime = $clientApp->getRequest('isOnetime') === '1' ? 1 : 0;
 
 if ($isUniversal) {
     $isSMS = !empty(OEGlobalsBag::getInstance()->get('oefax_enable_sms') ?? 0);
@@ -53,6 +56,8 @@ $file_mime = '';
 $recipient_phone = '';
 $file_name = '';
 $pid = '';
+$detailsJson = $clientApp->getRequest('details', '');
+$details = $detailsJson === '' ? null : Json::decode($detailsJson);
 if (empty($isSMS)) {
 // fax contact form
     $interface_pid = $clientApp->getRequest('pid', '');
@@ -63,14 +68,13 @@ if (empty($isSMS)) {
     $isDoc = (int)$clientApp->getRequest('isDocuments');
     $isQueue = $clientApp->getRequest('isQueue');
     $file_name = pathinfo((string) $the_file, PATHINFO_BASENAME);
-    $details = json_decode((string) $clientApp->getRequest('details', ''), true);
     $template_name = $clientApp->getRequest('title');
 } else {
 // SMS contact dialog. Passed in phone or select patient from popup.
     $interface_pid = $clientApp->getRequest('pid', '');
     $portal_url = OEGlobalsBag::getInstance()->getString('portal_onsite_two_address');
-    $details = json_decode((string) $clientApp->getRequest('details', ''), true);
-    $recipient_phone = $clientApp->getRequest('recipient', $details['phone'] ?? '');
+    $detailsPhone = is_array($details) && is_string($details['phone'] ?? null) ? $details['phone'] : '';
+    $recipient_phone = $clientApp->getRequest('recipient', $detailsPhone);
     $pid = $interface_pid;
 }
 $interface_pid = $interface_pid == 0 ? '' : $interface_pid;

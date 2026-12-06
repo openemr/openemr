@@ -29,6 +29,7 @@ use OpenEMR\Modules\FaxSMS\Exception\FaxDocumentAccessException;
 use OpenEMR\Modules\FaxSMS\Service\FaxMailer;
 use OpenEMR\Modules\FaxSMS\Service\FaxUploadStaging;
 use OpenEMR\Services\ImageUtilities\HandleImageService;
+use Symfony\Component\HttpFoundation\Request;
 
 class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDocumentDisposalInterface
 {
@@ -44,7 +45,7 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
     private readonly EtherFaxClient $client;
     private readonly FaxUploadStaging $uploadStaging;
 
-    public function __construct()
+    public function __construct(Request $request)
     {
         if (empty(OEGlobalsBag::getInstance()->get('oefax_enable_fax') ?? null)) {
             throw new \Exception(xlt("Access denied! Module not enabled"));
@@ -63,7 +64,7 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
             $this->credentials['appKey'] ?? ''
         );
         $this->portalUrl = "https://clients.connect.etherfax.net/Account/Login";
-        parent::__construct();
+        parent::__construct($request);
     }
 
     public function getCredentials(): mixed
@@ -149,7 +150,7 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
         $isContent = $this->getRequest('isContent');
         $file = $this->getRequest('file');
         $docId = $this->getRequest('docid');
-        $phone = $this->formatPhone($this->getRequest('phone'));
+        $phone = $this->formatPhone($this->getRequest('phone', ''));
         $isDocuments = (bool)$this->getRequest('isDocuments');
         $email = $this->getRequest('email');
         $hasEmail = $this->validEmail($email);
@@ -363,7 +364,7 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
     {
         $jobId = $this->getRequest('docid');
         $email = $this->getRequest('email');
-        $faxNumber = $this->formatPhone($this->getRequest('phone'));
+        $faxNumber = $this->formatPhone($this->getRequest('phone', ''));
         $hasEmail = $this->validEmail($email);
         $smtpEnabled = !empty(OEGlobalsBag::getInstance()->getString('SMTP_HOST') ?? null);
         $user = $this::getLoggedInUser();

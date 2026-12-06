@@ -6,7 +6,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    SignalWire Integration
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2024
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -24,6 +26,7 @@ use OpenEMR\Modules\FaxSMS\RestClient\SignalWire\Rest\Client;
 use OpenEMR\Modules\FaxSMS\RestClient\SignalWire\Rest\FaxInstance;
 use OpenEMR\Modules\FaxSMS\Service\FaxMailer;
 use OpenEMR\Modules\FaxSMS\Service\FaxUploadStaging;
+use Symfony\Component\HttpFoundation\Request;
 
 class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDocumentDisposalInterface
 {
@@ -55,7 +58,7 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
     /**
      * @throws Exception
      */
-    public function __construct()
+    public function __construct(Request $request)
     {
         // Initialize properties before calling parent (like other controllers)
         $globals = OEGlobalsBag::getInstance();
@@ -85,7 +88,7 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
         }
 
         // Call parent constructor last - it handles routing/dispatch and may exit
-        parent::__construct();
+        parent::__construct($request);
     }
 
     /**
@@ -176,10 +179,10 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
         // need not resolve locally (CouchDB storage); it is read by document
         // id below, so the value isn't used.
         if (!$isDocuments && !empty($file)) {
-            if (str_starts_with((string)$file, 'file://')) {
-                $file = substr((string)$file, 7);
+            if (str_starts_with($file, 'file://')) {
+                $file = substr($file, 7);
             }
-            if (is_string($file) && is_file($file)) {
+            if (is_file($file)) {
                 $realPath = realpath($file);
                 if ($realPath === false) {
                     return xlt('Error: Invalid file location');
@@ -197,7 +200,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
         // below and are exempt.
         if (
             !$isDocuments
-            && is_string($file)
             && is_file($file)
             && !$this->uploadStaging->isStagedUploadPath($file)
         ) {
@@ -214,7 +216,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
         if (
             empty($isContent)
             && !$isDocuments
-            && is_string($file)
             && is_file($file)
             && $this->uploadStaging->isStagedUploadPath($file)
         ) {

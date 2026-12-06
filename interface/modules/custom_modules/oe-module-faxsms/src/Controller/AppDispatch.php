@@ -38,6 +38,8 @@ use OpenEMR\Modules\FaxSMS\Service\CredentialsRepository;
 use OpenEMR\Modules\FaxSMS\Service\ServiceFactory;
 use OpenEMR\Services\PatientPortalService;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\Exception\BadRequestException;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Throwable;
 
@@ -57,7 +59,7 @@ abstract class AppDispatch
     protected CryptoInterface $crypto;
     protected $_currentAction;
     protected $credentials;
-    private $_request, $_response, $_query, $_post, $_server;
+    private mixed $_response = null;
     private ?SessionInterface $_session = null;
     private ?CredentialsRepository $_credentialsRepository = null;
     protected $authUser;
@@ -65,17 +67,13 @@ abstract class AppDispatch
     /**
      * @throws Exception
      */
-    public function __construct()
+    public function __construct(protected readonly Request $request)
     {
-        $this->_request = &$_REQUEST;
-        $this->_query = &$_GET;
-        $this->_post = &$_POST;
-        $this->_server = &$_SERVER;
         $this->_session ??= SessionWrapperFactory::getInstance()->getActiveSession();
         $this->authErrorDefault = xlt('Error: Authentication Service Denies Access or Not Authorised. Lacking valid credentials or User permissions.');
         $this->authUser = (int)$this->getSession('authUserID');
         if (empty(self::$_apiModule)) {
-            self::$_apiModule = $_REQUEST['type'] ?? $this->session()->get('oefax_current_module_type') ?? null;
+            self::$_apiModule = $this->getRequest('type') ?? $this->session()->get('oefax_current_module_type') ?? null;
         }
         $this->crypto = ServiceContainer::getCrypto();
         // Background-service workers (bin/console background:services run,
@@ -177,21 +175,19 @@ abstract class AppDispatch
      */
     private function resolveRoute(): array
     {
-        $action = $this->getQuery('_ACTION_COMMAND');
-        $route = explode('/', ($action ?? ''));
-        $serviceType = $this->getQuery('type');
+        $action = $this->request->query->getString('_ACTION_COMMAND');
+        $serviceType = $this->request->query->getString('type');
+        $route = explode('/', $action);
         if (count($route) === 2) {
             $serviceType = $route[0];
             $action = $route[1] ?: $action;
         }
-        if (empty($serviceType)) {
-            $serviceType = $_REQUEST['type'] ?? $this->session()->get('oefax_current_module_type') ?? null;
+        if ($serviceType === '') {
+            $fallback = $this->getRequest('type') ?? $this->session()->get('oefax_current_module_type');
+            $serviceType = is_string($fallback) ? $fallback : '';
         }
 
-        $serviceType = is_scalar($serviceType) ? (string)$serviceType : null;
-        $action = is_scalar($action) ? (string)$action : null;
-
-        return [$serviceType, $action];
+        return [$serviceType === '' ? null : $serviceType, $action === '' ? null : $action];
     }
 
     /**
@@ -229,8 +225,7 @@ abstract class AppDispatch
      */
     private function assertCsrf(): void
     {
-        $tokenRaw = $this->getRequest('csrf_token_form', '');
-        $token = is_string($tokenRaw) ? $tokenRaw : '';
+        $token = $this->getRequest('csrf_token_form', '');
         if (!CsrfUtils::verifyCsrfToken($token, $this->session(), 'contact-form')) {
             CsrfUtils::csrfNotVerified();
         }
@@ -291,18 +286,6 @@ abstract class AppDispatch
     }
 
     /**
-     * @return mixed|null
-     */
-    public function getQuery($param = null, $default = null): mixed
-    {
-        if ($param) {
-            return $this->_query[$param] ?? $default;
-        }
-
-        return $this->_query;
-    }
-
-    /**
      * @return void
      */
     public function setResponse($content): void
@@ -353,7 +336,7 @@ abstract class AppDispatch
     {
         if ($type === '') {
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
-            $type = $_REQUEST['type'] ?? $session->get('oefax_current_module_type') ?? null;
+            $type = self::requestedType() ?? $session->get('oefax_current_module_type') ?? null;
         }
         self::setModuleType($type);
         self::$_apiService = self::getServiceInstance($type);
@@ -369,7 +352,7 @@ abstract class AppDispatch
     {
         if ($type === '') {
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
-            $type = $_REQUEST['type'] ?? $session->get('oefax_current_module_type') ?? null;
+            $type = self::requestedType() ?? $session->get('oefax_current_module_type') ?? null;
         }
         self::setModuleType($type);
         self::$_apiService = self::getServiceInstance($type);
@@ -399,7 +382,7 @@ abstract class AppDispatch
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
             self::$_apiModule = $session->get('oefax_current_module_type') ?? null;
             if (empty(self::$_apiModule)) {
-                self::$_apiModule = $_REQUEST['type'];
+                self::$_apiModule = self::requestedType();
             }
         }
         if (self::$_apiModule === 'sms') {
@@ -427,7 +410,7 @@ abstract class AppDispatch
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
             self::$_apiModule = $session->get('oefax_current_module_type') ?? null;
             if (empty(self::$_apiModule)) {
-                self::$_apiModule = $_REQUEST['type'];
+                self::$_apiModule = self::requestedType();
             }
         }
 
@@ -435,27 +418,30 @@ abstract class AppDispatch
     }
 
     /**
-     * @return mixed|null
+     * The `type` request parameter, for the static helpers that have no
+     * injected request to read.
      */
-    public function getPost($param = null, $default = null): mixed
+    private static function requestedType(): ?string
     {
-        if ($param) {
-            return $this->_post[$param] ?? $default;
-        }
-
-        return $this->_post;
+        return self::readInput(CurrentRequest::get(), 'type');
     }
 
     /**
-     * @return mixed|null
+     * Read a parameter from the POST body, falling back to the query string:
+     * the precedence $_REQUEST had under request_order "GP".
+     *
+     * @return ($default is string ? string : ?string)
+     * @throws BadRequestException when the value is an array
      */
-    public function getServer($param = null, $default = null): mixed
+    private static function readInput(Request $request, string $param, ?string $default = null): ?string
     {
-        if ($param) {
-            return $this->_server[$param] ?? $default;
+        foreach ([$request->request, $request->query] as $bag) {
+            if ($bag->has($param)) {
+                return $bag->getString($param);
+            }
         }
 
-        return $this->_server;
+        return $default;
     }
 
     /**
@@ -602,15 +588,16 @@ abstract class AppDispatch
     }
 
     /**
-     * @return mixed|null
+     * Read a parameter from the POST body, falling back to the query string,
+     * as $_REQUEST did. Transitional: new code reads the bag the value arrives
+     * in, `$this->request->request` or `$this->request->query`.
+     *
+     * @return ($default is string ? string : ?string)
+     * @throws BadRequestException when the value is an array
      */
-    public function getRequest($param = null, $default = null): mixed
+    public function getRequest(string $param, ?string $default = null): ?string
     {
-        if ($param) {
-            return $this->_request[$param] ?? $default;
-        }
-
-        return $this->_request;
+        return self::readInput($this->request, $param, $default);
     }
 
     /**
