@@ -577,8 +577,12 @@ while (count($catStack) > 0) {
 // Get the users list.
 $userRows = QueryUtils::fetchRecords(
     <<<'SQL'
-    SELECT username, fname, lname FROM users
-    WHERE active = 1 AND ( info IS NULL OR info NOT LIKE '%Inactive%' )
+    SELECT
+        username,
+        fname,
+        lname
+    FROM users
+    WHERE active = 1 AND (info IS NULL OR info NOT LIKE '%Inactive%')
     ORDER BY lname, fname
     SQL
 );

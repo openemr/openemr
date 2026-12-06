@@ -1,14 +1,29 @@
 <?php
 
+/**
+ * Builds signed JWT client assertions for OAuth2 client authentication.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2025-2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Tools\OAuth2;
 
 use Lcobucci\JWT\Configuration;
 use Lcobucci\JWT\Signer\Key;
 use Lcobucci\JWT\Signer\Rsa\Sha384;
-use Ramsey\Uuid\Uuid;
+use OpenEMR\BC\ServiceContainer;
 
 class ClientCredentialsAssertionGenerator
 {
+    /**
+     * @param non-empty-string $oauthTokenUrl
+     * @param non-empty-string $clientId
+     * @return non-empty-string
+     */
     public static function generateAssertion(Key $privateKey, Key $publicKey, string $oauthTokenUrl, string $clientId): string
     {
         $configuration = Configuration::forAsymmetricSigner(
@@ -19,7 +34,7 @@ class ClientCredentialsAssertionGenerator
             // You may also override the JOSE encoder/decoder if needed by providing extra arguments here
         );
 
-        $jti = Uuid::uuid4();
+        $jti = ServiceContainer::getUuidFactory()->uuid4()->toString();
 
         $now   = new \DateTimeImmutable();
         $token = $configuration->builder()

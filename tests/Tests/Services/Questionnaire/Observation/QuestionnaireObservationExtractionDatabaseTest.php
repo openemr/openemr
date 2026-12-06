@@ -504,6 +504,213 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
     }
 
     /**
+     * A questionnaire turned off in Questionnaire Availability starts no new recordings, and a
+     * response that already recorded keeps its recording up to date, so no value goes stale and
+     * none is withdrawn; turned on again, a response records when next saved. A response not
+     * linked by id is matched by its questionnaire id.
+     */
+    public function testAQuestionnaireTurnedOffStartsNoRecordingAndKeepsExistingOnesUpToDate(): void
+    {
+        $repositoryId = QueryUtils::sqlInsert(
+            "INSERT INTO `questionnaire_repository` (`name`, `questionnaire_id`, `type`, `active`, `record_observations`) VALUES ('PHPUnit observations off', 'phpunit-observations-off', 'Questionnaire', 1, 1)"
+        );
+        try {
+            $visit = $this->encounter();
+            $responseId = $this->response('completed', $visit, ['phq9-total' => 14]);
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_response` SET `questionnaire_foreign_id` = ? WHERE `id` = ?', [$repositoryId, $responseId]);
+            $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')));
+            $off = $this->response('completed', $visit, ['phq9-total' => 5]);
+            QueryUtils::sqlStatementThrowException("UPDATE `questionnaire_response` SET `questionnaire_id` = 'phpunit-observations-off' WHERE `id` = ?", [$off]);
+
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_repository` SET `record_observations` = 0 WHERE `id` = ?', [$repositoryId]);
+            $this->replaceAnswers($responseId, ['phq9-total' => 9]);
+
+            $this->assertSame(0, QueryUtils::inTransaction(fn(): int => $this->extraction->record($off, $this->pid, 'admin')));
+            $this->assertSame([], $this->observations($off), 'nothing recorded while it is off');
+            $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')));
+            $kept = $this->observations($responseId);
+            $this->assertSame([['9', 'final', '1']], array_map(fn(array $row): array => [self::text($row['ob_value']), self::text($row['ob_status']), self::text($row['activity'])], $kept), 'saved again while off, what it recorded is updated, not withdrawn');
+
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_repository` SET `record_observations` = 1 WHERE `id` = ?', [$repositoryId]);
+            $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($off, $this->pid, 'admin')));
+            $this->assertSame(['5'], array_map(fn(array $row): string => self::text($row['ob_value']), $this->observations($off)), 'on again, it records when next saved');
+        } finally {
+            QueryUtils::sqlStatementThrowException('DELETE FROM `questionnaire_repository` WHERE `id` = ?', [$repositoryId]);
+        }
+    }
+
+    /**
+     * A response whose recording a reopen took back has nothing left in the chart, so once its
+     * questionnaire is turned off, completing it again records nothing: the rows the reopen
+     * marked entered in error do not count as a recording to keep up to date.
+     */
+    public function testAReopenedResponseOfATurnedOffQuestionnaireDoesNotRecordAgain(): void
+    {
+        $repositoryId = QueryUtils::sqlInsert(
+            "INSERT INTO `questionnaire_repository` (`name`, `questionnaire_id`, `type`, `active`, `record_observations`) VALUES ('PHPUnit observations reopened', 'phpunit-observations-reopened', 'Questionnaire', 1, 1)"
+        );
+        try {
+            $responseId = $this->response('completed', 0, ['phq9-total' => 14, 'weight' => 70]);
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_response` SET `questionnaire_foreign_id` = ? WHERE `id` = ?', [$repositoryId, $responseId]);
+            $this->assertSame(2, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')));
+            $this->setStatus($responseId, 'in-progress');
+            QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
+
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_repository` SET `record_observations` = 0 WHERE `id` = ?', [$repositoryId]);
+            $this->setStatus($responseId, 'completed');
+            $this->replaceAnswers($responseId, ['phq9-total' => 9, 'weight' => 72]);
+
+            $this->assertSame(0, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')));
+            $this->assertSame(
+                [['14', 'entered-in-error', '0']],
+                array_map(fn(array $row): array => [self::text($row['ob_value']), self::text($row['ob_status']), self::text($row['activity'])], $this->observations($responseId)),
+                'what the reopen took back stays taken back, and nothing new is recorded'
+            );
+            $this->assertSame('0', self::text(QueryUtils::fetchSingleValue('SELECT `activity` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', 'activity', [$responseId])));
+        } finally {
+            QueryUtils::sqlStatementThrowException('DELETE FROM `questionnaire_repository` WHERE `id` = ?', [$repositoryId]);
+        }
+    }
+
+    /**
+     * A response matched by questionnaire id reads the active repository rows with it, the
+     * ones the availability grid shows, not an older inactive import. A response linked to
+     * a repository row since deleted falls back to the same match instead of recording. One
+     * matching only inactive rows records.
+     */
+    public function testTheQuestionnaireIdMatchReadsTheActiveRowsAndAStaleLinkFallsBackToThem(): void
+    {
+        $old = QueryUtils::sqlInsert(
+            "INSERT INTO `questionnaire_repository` (`name`, `questionnaire_id`, `type`, `active`, `record_observations`) VALUES ('PHPUnit observations old import', 'phpunit-observations-twice', 'Questionnaire', 0, 1)"
+        );
+        $current = QueryUtils::sqlInsert(
+            "INSERT INTO `questionnaire_repository` (`name`, `questionnaire_id`, `type`, `active`, `record_observations`) VALUES ('PHPUnit observations current import', 'phpunit-observations-twice', 'Questionnaire', 1, 0)"
+        );
+        try {
+            $unlinked = $this->response('completed', 0, ['phq9-total' => 14]);
+            $stale = $this->response('completed', 0, ['phq9-total' => 5]);
+            QueryUtils::sqlStatementThrowException(
+                "UPDATE `questionnaire_response` SET `questionnaire_id` = 'phpunit-observations-twice' WHERE `id` IN (?, ?)",
+                [$unlinked, $stale]
+            );
+            $gone = (self::id(QueryUtils::fetchSingleValue('SELECT MAX(`id`) AS `id` FROM `questionnaire_repository`', 'id')) ?? 0) + 1000;
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_response` SET `questionnaire_foreign_id` = ? WHERE `id` = ?', [$gone, $stale]);
+
+            $this->assertSame(0, QueryUtils::inTransaction(fn(): int => $this->extraction->record($unlinked, $this->pid, 'admin')), 'the current import is off');
+            $this->assertSame(0, QueryUtils::inTransaction(fn(): int => $this->extraction->record($stale, $this->pid, 'admin')), 'a stale link reads the current import too');
+            $this->assertSame([], $this->observations($unlinked));
+            $this->assertSame([], $this->observations($stale));
+
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_repository` SET `record_observations` = 1 WHERE `id` = ?', [$current]);
+            $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($stale, $this->pid, 'admin')), 'turned on, it records');
+
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_repository` SET `record_observations` = 0, `active` = 0 WHERE `id` = ?', [$current]);
+            $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($unlinked, $this->pid, 'admin')), 'matching only inactive rows, it records');
+        } finally {
+            QueryUtils::sqlStatementThrowException('DELETE FROM `questionnaire_repository` WHERE `id` IN (?, ?)', [$old, $current]);
+        }
+    }
+
+    /**
+     * Matched by questionnaire id, a response records only if every active copy allows it:
+     * the grid shows a box for each, and unticking any one turns recording off.
+     */
+    public function testAQuestionnaireIdMatchRecordsOnlyIfEveryActiveCopyAllowsIt(): void
+    {
+        $older = QueryUtils::sqlInsert(
+            "INSERT INTO `questionnaire_repository` (`name`, `questionnaire_id`, `type`, `active`, `record_observations`) VALUES ('PHPUnit observations copy one', 'phpunit-observations-copies', 'Questionnaire', 1, 0)"
+        );
+        $newer = QueryUtils::sqlInsert(
+            "INSERT INTO `questionnaire_repository` (`name`, `questionnaire_id`, `type`, `active`, `record_observations`) VALUES ('PHPUnit observations copy two', 'phpunit-observations-copies', 'Questionnaire', 1, 1)"
+        );
+        try {
+            $responseId = $this->response('completed', 0, ['phq9-total' => 14]);
+            QueryUtils::sqlStatementThrowException(
+                "UPDATE `questionnaire_response` SET `questionnaire_id` = 'phpunit-observations-copies' WHERE `id` = ?",
+                [$responseId]
+            );
+
+            $this->assertSame(0, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), 'the older copy is off');
+            $this->assertSame([], $this->observations($responseId));
+
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_repository` SET `record_observations` = 1 WHERE `id` = ?', [$older]);
+            $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), 'every copy is on');
+        } finally {
+            QueryUtils::sqlStatementThrowException('DELETE FROM `questionnaire_repository` WHERE `id` IN (?, ?)', [$older, $newer]);
+        }
+    }
+
+    /**
+     * Turned off, a response with a live recording keeps that recording up to date but adds
+     * nothing to the chart: an item answered for the first time records no observation, and
+     * vitals answered for the first time get no Vitals form.
+     */
+    public function testATurnedOffQuestionnaireUpdatesWhatIsLiveButAddsNothing(): void
+    {
+        $repositoryId = QueryUtils::sqlInsert(
+            "INSERT INTO `questionnaire_repository` (`name`, `questionnaire_id`, `type`, `active`, `record_observations`) VALUES ('PHPUnit observations update only', 'phpunit-observations-update-only', 'Questionnaire', 1, 1)"
+        );
+        try {
+            $weighed = $this->response('completed', 0, ['weight' => 70]);
+            $scored = $this->response('completed', 0, ['phq9-total' => 14]);
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_response` SET `questionnaire_foreign_id` = ? WHERE `id` IN (?, ?)', [$repositoryId, $weighed, $scored]);
+            $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($weighed, $this->pid, 'admin')));
+            $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($scored, $this->pid, 'admin')));
+            $vitals = fn(int $responseId): array => QueryUtils::fetchRecords('SELECT `weight`, `height`, `activity` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', [$responseId]);
+            $weightBefore = self::text($vitals($weighed)[0]['weight'] ?? null);
+
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_repository` SET `record_observations` = 0 WHERE `id` = ?', [$repositoryId]);
+            $this->replaceAnswers($weighed, ['weight' => 80, 'height' => 180, 'phq9-total' => 9]);
+            $this->replaceAnswers($scored, ['phq9-total' => 5, 'weight' => 72]);
+            QueryUtils::inTransaction(fn(): int => $this->extraction->record($weighed, $this->pid, 'admin'));
+            QueryUtils::inTransaction(fn(): int => $this->extraction->record($scored, $this->pid, 'admin'));
+
+            $this->assertSame([], $this->observations($weighed), 'a PHQ-9 total answered for the first time is not recorded');
+            $weighedVitals = $vitals($weighed);
+            $this->assertCount(1, $weighedVitals);
+            $this->assertSame('1', self::text($weighedVitals[0]['activity']));
+            $this->assertNotSame($weightBefore, self::text($weighedVitals[0]['weight']), 'the live weight is kept up to date');
+            $this->assertSame(0.0, (float) self::text($weighedVitals[0]['height']), 'a height answered for the first time is not added to the live Vitals row');
+            $this->assertSame(
+                [['5', 'final', '1']],
+                array_map(fn(array $row): array => [self::text($row['ob_value']), self::text($row['ob_status']), self::text($row['activity'])], $this->observations($scored)),
+                'the live PHQ-9 total is kept up to date'
+            );
+            $this->assertSame([], $vitals($scored), 'a weight answered for the first time gets no Vitals form');
+        } finally {
+            QueryUtils::sqlStatementThrowException('DELETE FROM `questionnaire_repository` WHERE `id` = ?', [$repositoryId]);
+        }
+    }
+
+    /**
+     * A response linked to an inactive repository row follows the active row with the same
+     * questionnaire id, the one the grid shows; with no active row, it keeps the inactive
+     * row's own setting.
+     */
+    public function testAResponseLinkedToAnInactiveRowFollowsTheActiveOne(): void
+    {
+        $old = QueryUtils::sqlInsert(
+            "INSERT INTO `questionnaire_repository` (`name`, `questionnaire_id`, `type`, `active`, `record_observations`) VALUES ('PHPUnit observations deactivated', 'phpunit-observations-deactivated', 'Questionnaire', 0, 1)"
+        );
+        $current = QueryUtils::sqlInsert(
+            "INSERT INTO `questionnaire_repository` (`name`, `questionnaire_id`, `type`, `active`, `record_observations`) VALUES ('PHPUnit observations reimported', 'phpunit-observations-deactivated', 'Questionnaire', 1, 0)"
+        );
+        try {
+            $responseId = $this->response('completed', 0, ['phq9-total' => 14]);
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_response` SET `questionnaire_foreign_id` = ? WHERE `id` = ?', [$old, $responseId]);
+            $this->assertSame(0, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), 'the active row is off');
+
+            QueryUtils::sqlStatementThrowException('DELETE FROM `questionnaire_repository` WHERE `id` = ?', [$current]);
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_repository` SET `record_observations` = 0 WHERE `id` = ?', [$old]);
+            $this->assertSame(0, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), 'with no active row, the inactive row keeps its setting');
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_repository` SET `record_observations` = 1 WHERE `id` = ?', [$old]);
+            $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')));
+        } finally {
+            QueryUtils::sqlStatementThrowException('DELETE FROM `questionnaire_repository` WHERE `id` IN (?, ?)', [$old, $current]);
+        }
+    }
+
+    /**
      * A US Core category (sdoh here) is served beside the survey category, with the Screening
      * Assessment profile, and a patient's own answers name the patient as performer.
      */
@@ -627,6 +834,7 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
             $items[] = ['linkId' => $linkId, 'answer' => [match ($linkId) {
                 'mood' => ['valueCoding' => ['system' => 'http://loinc.org', 'code' => $answer, 'display' => 'Several days']],
                 'weight' => ['valueQuantity' => ['value' => $answer, 'code' => 'kg']],
+                'height' => ['valueQuantity' => ['value' => $answer, 'code' => 'cm']],
                 default => ['valueInteger' => $answer],
             }]];
         }
@@ -654,6 +862,7 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
                 ['linkId' => 'phq9-total', 'type' => 'integer', 'code' => [['system' => 'http://loinc.org', 'code' => '44261-6', 'display' => 'PHQ-9 total']]],
                 ['linkId' => 'mood', 'type' => 'choice', 'code' => [['system' => 'http://loinc.org', 'code' => '44255-8']]],
                 ['linkId' => 'weight', 'type' => 'quantity', 'code' => [['system' => 'http://loinc.org', 'code' => '29463-7']], 'extension' => [$vitalSigns]],
+                ['linkId' => 'height', 'type' => 'quantity', 'code' => [['system' => 'http://loinc.org', 'code' => '8302-2']], 'extension' => [$vitalSigns]],
             ],
         ];
     }

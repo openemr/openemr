@@ -437,6 +437,19 @@ messages), [PSR-15](https://www.php-fig.org/psr/psr-15/) (middleware),
 ### Database and Global Settings
 
 - **Database:** Use `QueryUtils` for queries.
+- **SQL formatting:** Write multi-line SQL as a nowdoc labeled `SQL`
+  (`<<<'SQL'`). The `SQL Lint` check and its pre-commit hook format those
+  nowdocs with sqruff, configured in `.sqruff`; to run it by hand, use
+  `php bin/console --skip-globals openemr:sql-lint --fix <files>`. Give text
+  that sqruff cannot parse another label: `MYSQL` for valid MySQL that sqruff
+  does not support, `SQLITE` for SQLite, `SQL_UPGRADE` for upgrade scripts with
+  `#If` directives.
+- **SQL files:** In `sql/*.sql`, write keywords, functions, and literals in
+  uppercase, column types in lowercase (`int(11)`, `varchar(255)`), and commas
+  at line ends. The `SQL Lint` check and the `sql-file-lint` hook check the
+  lines a change touches against `sql/.sqruff`; to run it by hand, use
+  `php bin/console --skip-globals openemr:sql-file-lint <files>`. Fix findings
+  by hand: `sqruff fix` would rewrite every line of the file.
 - **Schema changes:** Use the sql_upgrade.php system. DO NOT use Doctrine Migrations yet, it is experimental and not fully adopted.
 - **Global settings:** Use `OEGlobalsBag` (extends Symfony `ParameterBag`) instead
   of `$GLOBALS`. Prefer typed getters over `get()` + cast:

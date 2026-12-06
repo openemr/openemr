@@ -20,6 +20,7 @@
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\AuthUtils;
+use OpenEMR\Common\Auth\FirstFactor;
 use OpenEMR\Common\Auth\PendingMfaLogin;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Logging\EventAuditLogger;
@@ -30,6 +31,7 @@ use OpenEMR\Core\OEGlobalsBag;
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 $incoming_site_id = '';
+$firstFactor = FirstFactor::ofLoginPost(CurrentRequest::get()->request, OEGlobalsBag::getInstance());
 // Only the page that checks the second factor (main_screen.php) may resume a
 // login held for it; every other page treats a held login as signed out.
 $pendingMfaLogin = ($resumesPendingMfaLogin ?? false) === true
@@ -37,9 +39,9 @@ $pendingMfaLogin = ($resumesPendingMfaLogin ?? false) === true
     : null;
 if (
     $pendingMfaLogin instanceof PendingMfaLogin
-    && (new AuthUtils('login'))->isLoginIpBlocked($pendingMfaLogin->username)
+    && !(new AuthUtils('login'))->mayResumeHeldLogin($pendingMfaLogin)
 ) {
-    // The password check refuses a blocked IP address, so resuming must too.
+    // The first factor's checks would now refuse this login, so resuming must too.
     PendingMfaLogin::discard($session);
     $session->set('loginfailure', 1);
     authLoginScreen();
@@ -54,11 +56,8 @@ if ($pendingMfaLogin instanceof PendingMfaLogin) {
     isset($_GET['auth'])
     && ($_GET['auth'] == "login")
     && isset($_POST['new_login_session_management'])
-    && (
-        // Either normal login or google sign-in
-        (isset($_POST['authUser']) && isset($_POST['clearPass']))
-        || (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(OEGlobalsBag::getInstance()->getString('google_signin_client_id')) && !empty($_POST['used_google_signin']) && !empty($_POST['google_signin_token']))
-    )
+    // Either normal login or google sign-in
+    && $firstFactor instanceof FirstFactor
 ) {
     // Attempt login. A new first factor replaces any login still waiting on its second.
     PendingMfaLogin::discard($session);
@@ -72,12 +71,7 @@ if ($pendingMfaLogin instanceof PendingMfaLogin) {
     $passTemp = $_POST['clearPass'];
 
     $login_success = false;
-    if (
-        OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') &&
-        !empty(OEGlobalsBag::getInstance()->getString('google_signin_client_id')) &&
-        !empty($_POST['used_google_signin']) &&
-        !empty($_POST['google_signin_token'])
-    ) {
+    if ($firstFactor === FirstFactor::GoogleSignIn) {
         // google sign-in
         $login_success = AuthUtils::verifyGoogleSignIn($_POST['google_signin_token']);
     } else {
@@ -118,6 +112,12 @@ if ($pendingMfaLogin instanceof PendingMfaLogin) {
 } else {
     // Check if session is valid (already logged in user)
     if (!AuthUtils::authCheckSession()) {
+        if (PendingMfaLogin::resume($session, ServiceContainer::getClock()) instanceof PendingMfaLogin) {
+            // A login is waiting on its second factor. Refuse this request, which
+            // could come from a stale tab or a polling frame, but keep the session
+            // so the open challenge can still be answered.
+            authLoginScreen(true);
+        }
         // Session is not valid (this should only happen if a user's password is changed via another session while the user is logged in)
         EventAuditLogger::getInstance()->newEvent("logout", $session->get('authUser') ?? '', $session->get('authProvider') ?? '', 0, "authCheckSession() check failed, so force logout");
         authCloseSession();

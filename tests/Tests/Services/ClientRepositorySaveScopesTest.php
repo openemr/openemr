@@ -33,7 +33,15 @@ final class ClientRepositorySaveScopesTest extends TestCase
         foreach ([$this->clientId, $this->otherClientId] as $clientId) {
             QueryUtils::sqlStatementThrowException(
                 <<<'SQL'
-                INSERT INTO oauth_clients (client_id, client_name, redirect_uri, scope, is_confidential, is_enabled, client_role)
+                INSERT INTO oauth_clients (
+                    client_id,
+                    client_name,
+                    redirect_uri,
+                    scope,
+                    is_confidential,
+                    is_enabled,
+                    client_role
+                )
                 VALUES (?, ?, ?, ?, 1, 1, 'user')
                 SQL,
                 [$clientId, 'ClientRepository saveScopes test', 'https://app.example/callback', implode(' ', self::REGISTERED)]

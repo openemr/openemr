@@ -714,3 +714,9 @@ CREATE TABLE `form_observation_sequence` (
 #IfTable form_observation_sequence
 INSERT INTO `form_observation_sequence` (`id`) SELECT `seed`.`id` FROM (SELECT GREATEST(COALESCE(MAX(`id`), 0), COALESCE(MAX(`form_id`), 0)) AS `id` FROM `form_observation`) AS `seed` WHERE NOT EXISTS (SELECT 1 FROM `form_observation_sequence`);
 #EndIf
+
+-- v_database 590: a questionnaire can be kept from starting new recordings of observations and
+-- vitals from its answers, from Questionnaire Availability. Existing questionnaires keep recording.
+#IfMissingColumn questionnaire_repository record_observations
+ALTER TABLE `questionnaire_repository` ADD `record_observations` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'whether accepted answers may start recording observations and vitals; 0 starts no new recording, and one already made is kept up to date';
+#EndIf

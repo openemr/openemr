@@ -26,6 +26,12 @@
 /* TODO: Fully redesign the navbar to be better supported with BS4 */
 
 @import "directional";
+// Cancels this layout's dropdown padding-top and border, as for nested submenus
+$oe-menu-dropdown-top: -4px;
+// Collapsed-menu sidebar items: the same padding as this layout's dropdown items
+$oe-collapsed-menu-item-padding-block: 0.3125rem;
+$oe-collapsed-menu-item-padding-inline: 0.625rem;
+@import "oe-common/tabs-collapsed-menu";
 
 html {
   border: 0;
