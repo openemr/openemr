@@ -6,8 +6,10 @@
  * @package OpenEMR
  * @author Rod Roark <rod@sunsetsystems.com>
  * @author Stephen Waite <stephen.waite@cmsvt.com>
+ * @author Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2011-2021 Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2019-2022 Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @link https://www.open-emr.org
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
@@ -1487,6 +1489,53 @@ class BillingUtilities
     public static function clearBilling($id)
     {
         sqlStatement("update billing set justify = '' where id = ?", [$id]);
+    }
+
+    /**
+     * Deactivate a billing row only when it belongs to the given patient and
+     * encounter, so a caller-supplied id cannot reach another chart.
+     */
+    public static function deleteBillingInEncounter(int $id, int $pid, int $encounter): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE billing SET activity = 0 WHERE id = ? AND pid = ? AND encounter = ?',
+            [$id, $pid, $encounter],
+        );
+    }
+
+    /**
+     * Clear a billing row's justification only when it belongs to the given
+     * patient and encounter.
+     */
+    public static function clearBillingInEncounter(int $id, int $pid, int $encounter): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            <<<'SQL'
+            UPDATE billing SET justify = ''
+            WHERE id = ? AND pid = ? AND encounter = ?
+            SQL,
+            [$id, $pid, $encounter],
+        );
+    }
+
+    /**
+     * The user who created the encounter (its newpatient form), or null when
+     * the encounter has none. The encounters/coding ACL grants billing edits
+     * only on encounters the user created.
+     */
+    public static function getEncounterCreator(int $pid, int $encounter): ?string
+    {
+        $user = QueryUtils::fetchSingleValue(
+            <<<'SQL'
+            SELECT user FROM forms
+            WHERE pid = ? AND encounter = ? AND formdir = 'newpatient' AND deleted = 0
+            ORDER BY id
+            LIMIT 1
+            SQL,
+            'user',
+            [$pid, $encounter],
+        );
+        return is_string($user) ? $user : null;
     }
 
     // This function supports the Billing page (billing_process.php),

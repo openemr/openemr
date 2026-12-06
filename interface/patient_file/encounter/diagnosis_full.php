@@ -6,7 +6,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2018 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -20,7 +22,9 @@ use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\RequestTerminator;
 use OpenEMR\Core\Header;
+use Symfony\Component\HttpFoundation\Response;
 
 if (
     !AclMain::aclCheckCore('encounters', 'coding_a')
@@ -45,12 +49,34 @@ if (isset($mode)) {
         AccessDeniedHelper::denyWithTemplate("ACL check failed for encounters/coding write: Billing", xl("Billing"));
     }
 
+    // Every write is confined to the session's patient and encounter.
+    // Accept only whole-number ids; anything else becomes 0 and is rejected below.
+    $toId = static fn (mixed $value): int => match (true) {
+        is_int($value) => $value,
+        is_string($value) && ctype_digit($value) => (int) $value,
+        default => 0,
+    };
+    $activePid = $toId($session->get('pid'));
+    $activeEncounter = $toId($session->get('encounter'));
+    if ($activePid <= 0 || $activeEncounter <= 0) {
+        (new RequestTerminator())->error(Response::HTTP_BAD_REQUEST, xlt('No active encounter'));
+    }
+
+    // encounters/coding without coding_a allows edits only on the user's own encounters.
+    if (
+        !AclMain::aclCheckCore('encounters', 'coding_a', '', 'write')
+        && BillingUtilities::getEncounterCreator($activePid, $activeEncounter) !== $session->get('authUser')
+    ) {
+        AccessDeniedHelper::denyWithTemplate('ACL check failed for encounters/coding on an encounter the user did not create: Billing', xl('Billing'));
+    }
+
+    $billingId = $toId($id);
     if ($mode == "add") {
         BillingUtilities::addBilling($encounter, $type, $code, $text, $pid, $userauthorized, $session->get('authUserID'));
     } elseif ($mode == "delete") {
-        BillingUtilities::deleteBilling($id);
+        BillingUtilities::deleteBillingInEncounter($billingId, $activePid, $activeEncounter);
     } elseif ($mode == "clear") {
-        BillingUtilities::clearBilling($id);
+        BillingUtilities::clearBillingInEncounter($billingId, $activePid, $activeEncounter);
     }
 }
 ?>
