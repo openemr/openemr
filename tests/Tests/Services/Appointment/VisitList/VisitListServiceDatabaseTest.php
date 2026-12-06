@@ -633,10 +633,10 @@ class VisitListServiceDatabaseTest extends TestCase
         $this->assertNull($this->service->blockSave($this->eids['first'], VisitListRepeatScope::AllDates, '2031-03-10'));
     }
 
-    public function testSavingEveryDateLeavesPatientsOnDatesBeforeToday(): void
+    public function testSavingEveryDateAtANewTimeMovesPatientsOnDatesBeforeTodayToo(): void
     {
         $march24 = $this->insertEvent($this->providerId, 5, '1', '2031-03-24', '09:00:00', 0, ['visitList' => 1, 'seq' => 1]);
-        // Today is March 20: March 10 is history, March 24 is not.
+        // Today is March 20: March 10 is history, but only the block's time changed on it.
         $this->service = new VisitListService(clock: new FrozenClock(new DateTimeImmutable('2031-03-20 12:00', new DateTimeZone('UTC'))));
         $save = $this->blockSave(VisitListRepeatScope::AllDates, '2031-03-24');
         QueryUtils::sqlStatementThrowException(
@@ -646,15 +646,35 @@ class VisitListServiceDatabaseTest extends TestCase
 
         $result = $this->service->moveWithBlock($save, $this->posted('2031-03-24', '13:00:00'));
 
-        $this->assertSame(1, $result->moved);
-        $this->assertSame(2, $result->leftOnPastDates);
+        $this->assertSame(3, $result->moved);
+        $this->assertSame(0, $result->leftOnPastDates);
         $this->assertSame(
             [
-                $this->eids['first'] => '2031-03-10 09:00:00 a',
-                $this->eids['second'] => '2031-03-10 09:00:00 a',
+                $this->eids['first'] => '2031-03-10 13:00:00 a',
+                $this->eids['second'] => '2031-03-10 13:00:00 a',
                 $march24 => '2031-03-24 13:00:00 a',
             ],
             $this->whereAre([$this->eids['first'], $this->eids['second'], $march24])
+        );
+        $this->assertSame([$this->eids['first'] => 1, $this->eids['second'] => 2], $this->sequencesOn('2031-03-10'), 'still on its list');
+    }
+
+    public function testSavingEveryDateForAnotherProviderLeavesPatientsOnDatesBeforeToday(): void
+    {
+        $march24 = $this->insertEvent($this->providerId, 5, '1', '2031-03-24', '09:00:00', 0, ['visitList' => 1, 'seq' => 1]);
+        $third = $this->insertProvider('c');
+        // Today is March 20: March 10 is history.
+        $this->service = new VisitListService(clock: new FrozenClock(new DateTimeImmutable('2031-03-20 12:00', new DateTimeZone('UTC'))));
+        $save = $this->blockSave(VisitListRepeatScope::AllDates, '2031-03-24');
+        QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_aid = ? WHERE pc_eid = ?', [(string) $third, $this->eids['weekly']]);
+
+        $result = $this->service->moveWithBlock($save, $this->posted('2031-03-24', '09:00:00', $third));
+
+        $this->assertSame(1, $result->moved);
+        $this->assertSame(2, $result->leftOnPastDates);
+        $this->assertSame(
+            [$this->eids['first'] => '2031-03-10 09:00:00 a', $this->eids['second'] => '2031-03-10 09:00:00 a'],
+            $this->whereAre([$this->eids['first'], $this->eids['second']])
         );
     }
 
