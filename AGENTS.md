@@ -730,17 +730,9 @@ override or implement.
 - Add `!` after the type or scope: `feat(questionnaire)!: ...`.
 - Open the PR description with a **Breaking changes** section: the old and new
   signatures, who is affected, and the fix for their code.
-- The release notes don't pick the section up. `ChangelogGenerator` drops the
-  `!` and files the PR under its type's usual heading (**Added** for `feat`,
-  **Fixed** for `fix`, **Changed** for the rest). Every release-prep run
-  regenerates the version's `CHANGELOG.md` section, and every release-amendment
-  run regenerates it and the GitHub Release body. Until the generator handles
-  breaking changes, ask the release manager in the PR to carry the section into
-  every copy of the release notes the tooling regenerates: the `CHANGELOG.md`
-  section on the release branch and on master (the release-prep and
-  release-finalize PRs), the GitHub Release body, and a patch's `changelog.md`
-  attachment. Restore it after each run that rewrites one, and check every copy
-  after the last run.
+- The release notes pick this up. `ChangelogGenerator` lists a `!` PR under
+  **Breaking Changes**, linked to the PR, so readers find the details in the
+  PR's Breaking changes section.
 
 ### AI Assistance Trailer
 
