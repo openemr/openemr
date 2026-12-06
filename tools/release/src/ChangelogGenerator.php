@@ -39,13 +39,20 @@ class ChangelogGenerator
         'deps' => 'Dependencies',
     ];
 
+    /**
+     * Category for PRs whose title marks a breaking change with `!`
+     * (`feat(api)!: ...`). It replaces the type's usual category and
+     * renders first, so upgraders see it before anything else.
+     */
+    private const BREAKING_CATEGORY = 'Breaking Changes';
+
     /** @var list<string> */
-    private const SECTION_ORDER = ['Fixed', 'Added', 'Changed', 'Dependencies'];
+    private const SECTION_ORDER = [self::BREAKING_CATEGORY, 'Fixed', 'Added', 'Changed', 'Dependencies'];
 
     private const DEFAULT_CATEGORY = 'Changed';
 
     /** @var string */
-    private const CC_PATTERN = '/^(feat|fix|deps|chore|refactor|docs|perf|test|ci|build|style)(\(.+?\))?!?:\s*(.+)$/i';
+    private const CC_PATTERN = '/^(feat|fix|deps|chore|refactor|docs|perf|test|ci|build|style)(\(.+?\))?(!?):\s*(.+)$/i';
 
     /**
      * Labels that are process/meta labels rather than functional areas.
@@ -346,11 +353,15 @@ class ChangelogGenerator
     {
         $title = $pr['title'];
         $category = self::DEFAULT_CATEGORY;
+        $isBreaking = false;
 
         if (preg_match(self::CC_PATTERN, $title, $matches) === 1) {
             $type = strtolower($matches[1]);
-            $category = self::CATEGORY_MAP[$type] ?? self::DEFAULT_CATEGORY;
-            $title = trim($matches[3]);
+            $isBreaking = $matches[3] === '!';
+            $category = $isBreaking
+                ? self::BREAKING_CATEGORY
+                : (self::CATEGORY_MAP[$type] ?? self::DEFAULT_CATEGORY);
+            $title = trim($matches[4]);
         }
 
         $isDev = false;
@@ -373,7 +384,10 @@ class ChangelogGenerator
             'area' => $area,
             'title' => $title,
             'url' => $pr['url'],
-            'is_dev' => $isDev,
+            // Keep a breaking change in the main list even when it is
+            // labeled `developers`: module and site code is what breaks,
+            // and the developer bucket renders last.
+            'is_dev' => $isDev && !$isBreaking,
         ];
     }
 

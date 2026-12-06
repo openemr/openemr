@@ -16,7 +16,9 @@
  * @package   OpenEMR
  * @link      http://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc.
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -232,6 +234,32 @@ final class ChangelogGeneratorTest extends TestCase
         self::assertLessThan($addedPos, $fixedPos);
         self::assertLessThan($changedPos, $addedPos);
         self::assertLessThan($depsPos, $changedPos);
+    }
+
+    public function testBreakingChangeRendersFirstUnderItsOwnHeading(): void
+    {
+        $out = $this->generate([
+            $this->pr(1, 'fix: date parsing bug'),
+            $this->pr(2, 'feat(questionnaire)!: require a clock in the importer'),
+        ]);
+
+        $breakingPos = strpos($out, '### Breaking Changes');
+        $fixedPos = strpos($out, '### Fixed');
+        self::assertIsInt($breakingPos);
+        self::assertIsInt($fixedPos);
+        self::assertLessThan($fixedPos, $breakingPos);
+        self::assertStringContainsString('  - require a clock in the importer ([#2]', $out);
+        self::assertStringNotContainsString('### Added', $out);
+    }
+
+    public function testDevelopersLabeledBreakingChangeStaysInMainList(): void
+    {
+        $out = $this->generate([
+            $this->pr(1, 'refactor!: drop the legacy session parameter', labels: ['developers']),
+        ]);
+
+        self::assertStringContainsString('### Breaking Changes', $out);
+        self::assertStringNotContainsString('OpenEMR Developer Changes', $out);
     }
 
     public function testDevelopersLabeledPrsSeparateIntoDeveloperChangesBucket(): void
