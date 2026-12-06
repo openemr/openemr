@@ -1022,7 +1022,10 @@ final readonly class VisitListService
      */
     private function startOnABlock(int $providerId, DateTimeImmutable $start): DateTimeImmutable
     {
-        $schedule = $this->forDates($start, $start, [$providerId]);
+        // The blocks as they are now, read locked (place() has locked them): a plain read sees
+        // them as they were at the transaction's first read, maybe before a block move.
+        $date = $start->format('Y-m-d');
+        $schedule = $this->matcher->match($this->blocks($date, $date, [$providerId], true), []);
         if (self::claimingList($schedule, $providerId, $start) !== null) {
             return $start;
         }

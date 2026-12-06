@@ -1270,10 +1270,12 @@ function pcSetUpHoverCards(root, config) {
         if (!record || record.eid !== pcHoverCardEventId(shown)) {
             return;
         }
-        // Undo puts back what was there, so it doesn't ask again whether the provider is free.
+        // Undo puts back what was there, so it doesn't ask again whether the provider is free;
+        // it still asks before moving a block off a date that has passed, which leaves its
+        // patients there.
         var request = record.field === 'date'
-            ? function () {
-                return config.reschedule({eid: record.eid, from: record.after.value, to: record.before.value, anyway: true, sure: true});
+            ? function (answers) {
+                return config.reschedule({eid: record.eid, from: record.after.value, to: record.before.value, anyway: true, sure: answers.sure});
             }
             : function () {
                 return config.change({eid: record.eid, field: record.field, expect: record.after.value, value: record.before.value, anyway: true});

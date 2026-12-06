@@ -511,6 +511,34 @@ class VisitListServiceTest extends TestCase
         $this->assertSame([1, null, '09:00:00', 42, '8', '2026-03-09'], $statements[0][1]);
     }
 
+    public function testPlaceReadsTheBlockItStartsAtLocked(): void
+    {
+        $locks = [];
+        $statements = [];
+        $service = new VisitListService(
+            function (string $sql, array $binds): array {
+                $this->queries[] = [$sql, $binds];
+                if (str_contains($sql, 'openemr_postcalendar_categories')) {
+                    return [['pc_catid' => (string) self::CATEGORY_ID]];
+                }
+                return str_contains($sql, '`pc_multiple`') ? [self::appointmentRow(42, 7, '2026-03-10', '09:00:00')] : [];
+            },
+            static function (string $from, string $to, string $where, array $binds, bool $locked = false) use (&$locks): array {
+                $locks[] = $locked;
+                return [self::blockRow(1, 7, '2026-03-10', '10:00:00', 7200)];
+            },
+            execute: static function (string $sql, array $binds) use (&$statements): int {
+                $statements[] = [$sql, $binds];
+                return 1;
+            }
+        );
+
+        $service->place(42, 1, null);
+
+        $this->assertTrue($locks[0] ?? false, 'the block it moves to the start of is read as it is now');
+        $this->assertSame([1, null, '10:00:00', 42, '7', '2026-03-10'], $statements[0][1]);
+    }
+
     public function testPlaceMarksEveryProvidersCopy(): void
     {
         $statements = [];

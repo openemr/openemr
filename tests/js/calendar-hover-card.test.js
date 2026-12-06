@@ -1243,7 +1243,24 @@ describe('Undo', () => {
         expect(button(card, 'undo').title).toBe('Undo the move (the status is not put back)');
         button(card, 'undo').click();
         await settle();
-        expect(calls.moves[1]).toEqual({ eid: 60, from: '2026-03-16', to: '2026-03-09', anyway: true, sure: true });
+        expect(calls.moves[1]).toEqual({ eid: 60, from: '2026-03-16', to: '2026-03-09', anyway: true, sure: false });
+        expect(button(card, 'undo')).toBeNull();
+    });
+
+    test('asks before a move back off a date that has passed, and then is sure', async () => {
+        const answers = [{ saved: true }, { saved: false, reason: 'past_block', confirm: true }, { saved: true }];
+        const { card, calls } = setUpEditing({ move: () => answers.shift() });
+        button(card, 'reschedule').click();
+        card.querySelector('[data-date="2026-03-16"]').click();
+        button(card, 'rs-move').click();
+        await settle();
+
+        button(card, 'undo').click();
+        await settle();
+        button(card, 'anyway').click();
+        await settle();
+
+        expect(calls.moves.slice(1).map((move) => [move.anyway, move.sure])).toEqual([[true, false], [true, true]]);
         expect(button(card, 'undo')).toBeNull();
     });
 
