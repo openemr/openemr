@@ -52,6 +52,7 @@ describe('parseReply', () => {
         ['null', null],
         ['no base64', {mime: 'application/pdf'}],
         ['empty base64', {base64: '', mime: 'application/pdf'}],
+        ['whitespace-only base64', {base64: ' \n\t', mime: 'application/pdf'}],
         ['no mime', {base64: 'UERG'}],
         ['base64 that does not decode', {base64: '@@@', mime: 'application/pdf'}],
     ])('%s gives null', (name, reply) => {

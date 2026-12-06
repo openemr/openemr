@@ -29,14 +29,18 @@ var faxAttachmentViewer = (function () {
             }
         }
         if (data === null || typeof data !== 'object'
-            || typeof data.base64 !== 'string' || data.base64 === ''
+            || typeof data.base64 !== 'string'
             || typeof data.mime !== 'string' || data.mime === '') {
+            return null;
+        }
+        const base64 = data.base64.replace(/\s/g, '');
+        if (base64 === '') {
             return null;
         }
 
         let binary;
         try {
-            binary = atob(data.base64.replace(/\s/g, ''));
+            binary = atob(base64);
         } catch {
             return null;
         }
