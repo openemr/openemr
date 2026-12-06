@@ -246,6 +246,9 @@ assets:
   erx:
     basePath: '%webroot%/library/js/'
     script: erx_javascript.js
+  fax-attachment-viewer:
+    basePath: '%webroot%/library/js/'
+    script: fax_attachment_viewer.js
   checkpwd_validation:
     basePath: '%webroot%/interface/usergroup/'
     script: checkpwd_validation.js
