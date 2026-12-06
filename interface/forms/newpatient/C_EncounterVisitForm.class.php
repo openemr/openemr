@@ -62,16 +62,12 @@ class C_EncounterVisitForm
      * @param $templatePath
      * @param Kernel $kernel
      * @param array $issueTypes
-     * @param string $rootdir
-     * @param string $pageName The name to use when firing off any events for this page
      * @throws \Exception
      */
     public function __construct(
         $templatePath,
         Kernel $kernel,
         private array $issueTypes,
-        private readonly string $rootdir,
-        private readonly string $pageName = 'newpatient/common.php'
     ) {
         // Initialize Twig
         $twig = new TwigContainer($templatePath . '/templates/', OEGlobalsBag::getInstance()->getKernel());

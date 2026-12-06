@@ -268,7 +268,6 @@ class Bootstrap
         return new TeleconferenceRoomController(
             $this->getTwig(),
             $this->logger,
-            $this->getRegistrationController(),
             $this->getMailerService(),
             $this->getFrontendSettingsController(),
             $this->globalsConfig,

@@ -77,7 +77,6 @@ class SMARTAuthorizationController
      * @param OEHttpKernel $kernel The OpenEMR kernel to use for getting the system logger and event dispatcher.
      * @param string $authBaseFullURL The base URL of the oauth2 url
      * @param string $smartFinalRedirectURL The URL that should be redirected to once all SMART authorizations are complete.
-     * @param string $oauthTemplateDir The directory that the oauth template files can be included from.
      * @param Environment $twig The twig template engine to use for rendering pages.
      */
     public function __construct(
@@ -85,7 +84,6 @@ class SMARTAuthorizationController
         OEHttpKernel $kernel,
         private readonly string $authBaseFullURL,
         private readonly string $smartFinalRedirectURL,
-        private readonly string $oauthTemplateDir,
         private readonly Environment $twig
     ) {
         $this->logger = $kernel->getSystemLogger();
@@ -100,7 +98,7 @@ class SMARTAuthorizationController
 
     public function getPatientContextSearchController(): PatientContextSearchController
     {
-        $this->patientContextSearchController ??= new PatientContextSearchController(new PatientService(), $this->logger);
+        $this->patientContextSearchController ??= new PatientContextSearchController(new PatientService());
         return $this->patientContextSearchController;
     }
 

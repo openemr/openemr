@@ -425,8 +425,8 @@ class Bootstrap
             $sqlUpgradeService->upgradeFromSqlFile($fileName, $dir);
             return true;
         } catch (SqlQueryException $exception) {
-            ServiceContainer::getLogger()->error(
-                "Error: " . $exception->getMessage(),
+            $this->logger->error(
+                'Weno module SQL upgrade failed',
                 ['exception' => $exception, 'statement' => $exception->getSqlStatement()]
             );
             return false;

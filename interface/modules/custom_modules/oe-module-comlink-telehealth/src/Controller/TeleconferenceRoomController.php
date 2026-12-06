@@ -98,7 +98,6 @@ class TeleconferenceRoomController
     /**
      * @param Environment $twig
      * @param LoggerInterface $logger
-     * @param TeleHealthVideoRegistrationController $telehealthRegistrationController
      * @param TeleHealthParticipantInvitationMailerService $mailerService
      * @param TeleHealthFrontendSettingsController $settingsController
      * @param TelehealthGlobalConfig $config
@@ -110,7 +109,6 @@ class TeleconferenceRoomController
     public function __construct(
         private readonly Environment $twig,
         private readonly LoggerInterface $logger,
-        private readonly TeleHealthVideoRegistrationController $telehealthRegistrationController,
         private readonly TeleHealthParticipantInvitationMailerService $mailerService,
         private readonly TeleHealthFrontendSettingsController $settingsController,
         private readonly TelehealthGlobalConfig $config,

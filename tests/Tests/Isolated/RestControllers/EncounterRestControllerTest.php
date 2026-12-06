@@ -37,8 +37,7 @@ class EncounterRestControllerTest extends TestCase
         }
 
         $this->encounterService = $this->createMock(EncounterService::class);
-        $session = $this->createMock(SessionInterface::class);
-        $this->controller = new EncounterRestController($session, $this->encounterService);
+        $this->controller = new EncounterRestController($this->encounterService);
     }
 
     // ---------------------------------------------------------------

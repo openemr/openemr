@@ -31,7 +31,6 @@ use OpenEMR\Common\Http\Psr17Factory;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Common\Uuid\UuidRegistry;
-use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\Config\ServerConfig;
 use OpenEMR\FHIR\SMART\SmartLaunchController;
 use OpenEMR\Services\PatientService;
@@ -72,7 +71,7 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
 
     private PatientService $patientService;
 
-    public function __construct(private OEGlobalsBag $globalsBag, private EventAuditLogger $auditLogger, ?LoggerInterface $logger = null)
+    public function __construct(private EventAuditLogger $auditLogger, ?LoggerInterface $logger = null)
     {
         if ($logger) {
             $this->setSystemLogger($logger);
