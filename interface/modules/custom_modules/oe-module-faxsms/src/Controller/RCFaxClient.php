@@ -143,15 +143,15 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
         $messageId = $this->request->request->getString('messageId');
 
         if ($attachmentId === '' || $messageId === '') {
-            return 'Missing id or messageId parameters.';
+            return Json::encode(['error' => xlt('Missing id or messageId parameters.')]);
         }
         if (!ctype_digit($messageId)) {
-            return 'Invalid messageId parameter.';
+            return Json::encode(['error' => xlt('Invalid messageId parameter.')]);
         }
 
         $authResult = $this->authenticateRingCentral();
         if ($authResult !== 1) {
-            return is_string($authResult) ? $authResult : xlt('Authentication failed.');
+            return Json::encode(['error' => is_string($authResult) ? $authResult : xlt('Authentication failed.')]);
         }
 
         $platform = $this->platform;

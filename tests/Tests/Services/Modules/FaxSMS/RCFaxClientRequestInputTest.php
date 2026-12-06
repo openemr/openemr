@@ -69,14 +69,14 @@ final class RCFaxClientRequestInputTest extends TestCase
     {
         $client = $this->client(['id' => '5', 'uri' => self::FOREIGN_URI]);
 
-        $this->assertSame('Missing id or messageId parameters.', $client->fetchTextMessage());
+        $this->assertSame(['error' => 'Missing id or messageId parameters.'], Json::decode($client->fetchTextMessage()));
     }
 
     public function testFetchTextMessageIgnoresTheQueryString(): void
     {
         $client = $this->client([], '/?id=5&messageId=7');
 
-        $this->assertSame('Missing id or messageId parameters.', $client->fetchTextMessage());
+        $this->assertSame(['error' => 'Missing id or messageId parameters.'], Json::decode($client->fetchTextMessage()));
     }
 
     public function testFetchTextMessageRejectsAMessageIdThatIsNotNumeric(): void
@@ -85,7 +85,7 @@ final class RCFaxClientRequestInputTest extends TestCase
         $platform->expects($this->never())->method('get');
         $client = $this->client(['id' => '5', 'messageId' => self::FOREIGN_URI], platform: $platform);
 
-        $this->assertSame('Invalid messageId parameter.', $client->fetchTextMessage());
+        $this->assertSame(['error' => 'Invalid messageId parameter.'], Json::decode($client->fetchTextMessage()));
     }
 
     public function testFetchTextMessageFetchesTheUriRingCentralReturns(): void
