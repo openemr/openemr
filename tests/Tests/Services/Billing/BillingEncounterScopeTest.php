@@ -129,10 +129,16 @@ final class BillingEncounterScopeTest extends TestCase
     private function activity(int $id): int
     {
         $activity = QueryUtils::fetchSingleValue('SELECT `activity` FROM `billing` WHERE `id` = ?', 'activity', [$id]);
-        if (!is_numeric($activity)) {
-            self::fail('billing row is missing');
+        if (is_string($activity) && ctype_digit($activity)) {
+            $activity = (int) $activity;
         }
-        return (int) $activity;
+        if (!is_int($activity)) {
+            // @codeCoverageIgnoreStart
+            // Defensive — setUp() inserts every row the tests read, so CI never reaches this.
+            self::fail('billing row is missing');
+            // @codeCoverageIgnoreEnd
+        }
+        return $activity;
     }
 
     private function justify(int $id): string
