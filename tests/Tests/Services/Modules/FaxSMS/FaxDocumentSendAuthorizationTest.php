@@ -531,7 +531,7 @@ class FaxDocumentSendAuthorizationTest extends TestCase
         );
         $this->assertSame('', $error);
         $id = $document->get_id();
-        $this->assertTrue(is_numeric($id), 'fixture document should expose a numeric id');
+        $this->assertIsNumeric($id, 'fixture document should expose a numeric id');
         return (int) $id;
     }
 
