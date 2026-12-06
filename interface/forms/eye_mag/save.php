@@ -734,7 +734,8 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
                     QueryUtils::sqlStatementThrowException(
                         <<<'SQL'
                         UPDATE `lists`
-                        SET `type` = ?,
+                        SET
+                            `type` = ?,
                             `title` = ?,
                             `comments` = ?,
                             `begdate` = ?,
@@ -783,9 +784,10 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
                             <<<'SQL'
                             UPDATE `prescriptions`
                             SET `medication` = 0
-                            WHERE `patient_id` = ?
-                              AND UPPER(TRIM(`drug`)) = ?
-                              AND `medication` = 1
+                            WHERE
+                                `patient_id` = ?
+                                AND UPPER(TRIM(`drug`)) = ?
+                                AND `medication` = 1
                             SQL,
                             [$pid, strtoupper((string) $_REQUEST['form_title'])]
                         );

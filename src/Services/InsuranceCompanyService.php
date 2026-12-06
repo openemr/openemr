@@ -129,7 +129,8 @@ class InsuranceCompanyService extends BaseService
         // foreign id could be ambiguous here... but since the sequence is globally unique @see \generate_id() we can
         // join here safely...
         $sql = <<<'SQL'
-            SELECT i.id,
+            SELECT
+                i.id,
                 i.uuid,
                 i.name,
                 i.attn,
@@ -165,21 +166,43 @@ class InsuranceCompanyService extends BaseService
                 i.last_updated
             FROM insurance_companies i
             LEFT JOIN (
-                SELECT line1, line2, city, state, zip, plus_four, country, foreign_id
+                SELECT
+                    line1,
+                    line2,
+                    city,
+                    state,
+                    zip,
+                    plus_four,
+                    country,
+                    foreign_id
                 FROM addresses
             ) a ON i.id = a.foreign_id
             LEFT JOIN (
-                SELECT id AS work_id, foreign_id, country_code, area_code, prefix, number
+                SELECT
+                    id AS work_id,
+                    foreign_id,
+                    country_code,
+                    area_code,
+                    prefix,
+                    number
                 FROM phone_numbers
                 WHERE number IS NOT NULL AND type = ?
             ) work_number ON i.id = work_number.foreign_id
             LEFT JOIN (
-                SELECT id AS fax_id, foreign_id, country_code, area_code, prefix, number
+                SELECT
+                    id AS fax_id,
+                    foreign_id,
+                    country_code,
+                    area_code,
+                    prefix,
+                    number
                 FROM phone_numbers
                 WHERE number IS NOT NULL AND type = ?
             ) fax_number ON i.id = fax_number.foreign_id
             LEFT JOIN (
-                SELECT id AS x12_default_partner_id, name AS x12_default_partner_name
+                SELECT
+                    id AS x12_default_partner_id,
+                    name AS x12_default_partner_name
                 FROM x12_partners
             ) x12 ON i.x12_default_partner_id = x12.x12_default_partner_id
             SQL;

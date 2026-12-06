@@ -6,7 +6,11 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Syed Muhammad Minhal Rizvi <154814405+Minhal128@users.noreply.github.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 Syed Muhammad Minhal Rizvi
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -678,10 +682,17 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
         $dispenseRequest->setNumberOfRepeatsAllowed($dataRecord['refills'] ?? 0);
         if (!empty($dataRecord['quantity']) && is_numeric($dataRecord['quantity'])) {
             $quantity = intval($dataRecord['quantity']);
+            // dispenseRequest.quantity is the amount one fill dispenses, which the prescription counts
+            // in its form (30 tablet), not in the dose unit (10 mg). Fall back to the dose unit only
+            // when the prescription has no form, so those prescriptions keep their earlier output.
+            $formTitle = $dataRecord['drug_form_title'] ?? null;
+            $dispenseUnit = is_string($formTitle) && trim($formTitle) !== ''
+                ? $formTitle
+                : ($dataRecord['unit_title'] ?? '');
             $dispenseRequest->setQuantity(UtilsService::createQuantity(
                 $quantity,
-                $dataRecord['unit_title'] ?? '',
-                $dataRecord['unit_title'] ?? ''
+                $dispenseUnit,
+                $dispenseUnit
             ));
         }
         $medRequestResource->setDispenseRequest($dispenseRequest);
