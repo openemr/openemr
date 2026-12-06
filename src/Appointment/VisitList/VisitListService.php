@@ -48,7 +48,7 @@ final readonly class VisitListService
     /** @var Closure(string, array<int, string|int>): list<array<mixed>> */
     private Closure $fetchRecords;
 
-    /** @var Closure(string, string, string, array<int, string|int>): list<array<mixed>> */
+    /** @var Closure(string, string, string, array<int, string|int>, bool): list<array<mixed>> */
     private Closure $fetchEvents;
 
     /** @var Closure(string, array<int, int|string|null>): int */
@@ -59,9 +59,10 @@ final readonly class VisitListService
 
     /**
      * @param callable(string, array<int, string|int>): list<array<mixed>>|null $fetchRecords
-     * @param callable(string, string, string, array<int, string|int>): list<array<mixed>>|null $fetchEvents
+     * @param callable(string, string, string, array<int, string|int>, bool): list<array<mixed>>|null $fetchEvents
      *        events from one date to another (Y-m-d) with repeating ones expanded to each date,
-     *        given an extra WHERE clause and its binds, as fetchEvents() returns them
+     *        given an extra WHERE clause and its binds, as fetchEvents() returns them; the last
+     *        argument asks for a locking read (see lockedEntries())
      * @param callable(string, array<int, int|string|null>): int|null $execute runs a statement that changes rows
      *        and returns how many rows it changed
      * @param callable(array<mixed>, string, string): list<string>|null $repeatPattern the dates (Y-m-d) an event
@@ -269,7 +270,7 @@ final readonly class VisitListService
      * Number the patients the list was read with, by the Order # and Stop # stored now (read
      * locked), for a list whose block has moved since it was read: the block no longer claims
      * them where they are, so they are not found on it now. A patient that has left the list
-     * since is not written.
+     * since is left out, so the others close its place.
      */
     private function renumberAsRead(VisitList $list): void
     {
@@ -314,6 +315,20 @@ final readonly class VisitListService
             }
         }
         ksort($keys);
+        // Their blocks first, shared (a block save holds its block before its patients), then
+        // the patients.
+        $categoryId = $keys === [] ? null : $this->categoryId();
+        if ($categoryId !== null) {
+            foreach ($keys as [$providerId, $date]) {
+                ($this->fetchRecords)(
+                    'SELECT `pc_eid` FROM `openemr_postcalendar_events`'
+                    . ' WHERE `pc_catid` = ? AND `pc_aid` = ? AND `pc_eventDate` <= ?'
+                    . " AND (`pc_eventDate` = ? OR (`pc_recurrtype` > '0' AND `pc_endDate` >= ?))"
+                    . ' ORDER BY `pc_eid` LOCK IN SHARE MODE',
+                    [$categoryId, (string) $providerId, $date, $date, $date]
+                );
+            }
+        }
         foreach ($keys as [$providerId, $date]) {
             ($this->fetchRecords)(
                 'SELECT `pc_eid` FROM `openemr_postcalendar_events`'
@@ -328,7 +343,8 @@ final readonly class VisitListService
      * locked, in list order. A transaction's plain reads see the database as it was at its
      * first one, which may be before another save added a patient to the list or renumbered
      * it; a locking read sees that save. The provider's patients that day are read (in pc_eid
-     * order, as lockLists() holds them) and matched to the day's blocks, as forDates() does.
+     * order, as lockLists() holds them) and matched to the day's blocks, as forDates() does;
+     * the blocks are read locked too, so a block another save added or changed is matched.
      *
      * @return list<VisitListEntry>
      */
@@ -337,7 +353,7 @@ final readonly class VisitListService
         $block = $list->block;
         $date = $block->start->format('Y-m-d');
         $schedule = $this->matcher->match(
-            $this->blocks($date, $date, [$block->providerId]),
+            $this->blocks($date, $date, [$block->providerId], true),
             $this->entries($date, $date, [$block->providerId], true)
         );
         foreach ($schedule->lists as $now) {
@@ -363,7 +379,8 @@ final readonly class VisitListService
         $now = [];
         foreach (
             ($this->fetchRecords)(
-                'SELECT `pc_eid`, `pc_visit_seq`, `pc_visit_stop` FROM `openemr_postcalendar_events`'
+                'SELECT `pc_eid`, `pc_aid`, `pc_eventDate`, `pc_startTime`, `pc_visit_list`, `pc_eventstatus`,'
+                . ' `pc_visit_seq`, `pc_visit_stop` FROM `openemr_postcalendar_events`'
                 . ' WHERE `pc_eid` IN (' . self::placeholders($eventIds) . ') ORDER BY `pc_eid` FOR UPDATE',
                 $eventIds
             ) as $row
@@ -376,7 +393,12 @@ final readonly class VisitListService
         $fresh = [];
         foreach ($entries as $entry) {
             $row = $now[$entry->eventId] ?? null;
-            $fresh[] = $row === null ? $entry : new VisitListEntry(
+            // One that has left the list since (deleted, off the Visit List, moved) has no place
+            // on it to keep.
+            if ($row === null || !self::stillWhereItWas($row, $entry)) {
+                continue;
+            }
+            $fresh[] = new VisitListEntry(
                 $entry->eventId,
                 $entry->patientId,
                 $entry->providerId,
@@ -722,6 +744,22 @@ final readonly class VisitListService
     }
 
     /**
+     * Whether the row, read now, is still the patient as it was read: on a Visit List, active,
+     * with the same provider, date and start (as STILL_THERE narrows a write).
+     *
+     * @param array<mixed> $row
+     */
+    private static function stillWhereItWas(array $row, VisitListEntry $entry): bool
+    {
+        $start = self::startOf($row);
+        return self::int($row['pc_visit_list'] ?? null) === 1
+            && self::int($row['pc_eventstatus'] ?? null) === 1
+            && self::positiveInt($row['pc_aid'] ?? null) === $entry->providerId
+            && $start !== null
+            && $start->format('Y-m-d H:i:s') === $entry->start->format('Y-m-d H:i:s');
+    }
+
+    /**
      * @return list<string>
      */
     private static function stillThereBinds(VisitListEntry $entry): array
@@ -1007,7 +1045,7 @@ final readonly class VisitListService
      * @param non-empty-list<int> $providerIds
      * @return list<VisitListBlock>
      */
-    private function blocks(string $fromDate, string $toDate, array $providerIds): array
+    private function blocks(string $fromDate, string $toDate, array $providerIds, bool $locked = false): array
     {
         $categoryId = $this->categoryId();
         if ($categoryId === null) {
@@ -1018,7 +1056,8 @@ final readonly class VisitListService
             $fromDate,
             $toDate,
             ' AND e.pc_catid = ? AND e.pc_eventstatus = 1 AND e.pc_aid IN (' . self::placeholders($providerIds) . ')',
-            [$categoryId, ...array_map(strval(...), $providerIds)]
+            [$categoryId, ...array_map(strval(...), $providerIds)],
+            $locked
         );
 
         $blocks = [];
@@ -1173,16 +1212,37 @@ final readonly class VisitListService
     /**
      * Events between two dates, worked out by the calendar's own fetchEvents().
      *
+     * Locked, the rows are read with a shared lock, so they are the rows as committed now rather
+     * than as the transaction's first plain read saw them. fetchEvents() is then given its query,
+     * which reads the events alone (the provider as uprovider_id, as its own query gives it) and
+     * not the rows it joins, which a locking read would lock too.
+     *
      * @param array<int, string|int> $binds
      * @return list<array<mixed>>
      */
-    private static function fetchCalendarEvents(string $from, string $to, string $where, array $binds): array
+    private static function fetchCalendarEvents(string $from, string $to, string $where, array $binds, bool $locked = false): array
     {
         require_once OEGlobalsBag::getInstance()->getSrcDir() . '/appointments.inc.php';
-        return array_values(array_filter(
-            fetchEvents($from, $to, $where, null, false, 0, $binds),
-            is_array(...)
-        ));
+        if (!$locked) {
+            $events = fetchEvents($from, $to, $where, null, false, 0, $binds);
+        } else {
+            $events = fetchEvents(
+                $from,
+                $to,
+                null,
+                null,
+                false,
+                0,
+                [$from, $to, $from, $to, ...$binds],
+                'SELECT e.pc_eventDate, e.pc_endDate, e.pc_startTime, e.pc_endTime, e.pc_duration, e.pc_recurrtype,'
+                . ' e.pc_recurrspec, e.pc_recurrfreq, e.pc_catid, e.pc_eid, e.pc_aid AS uprovider_id, e.pc_facility'
+                . ' FROM openemr_postcalendar_events AS e'
+                . " WHERE ((e.pc_endDate >= ? AND e.pc_eventDate <= ? AND e.pc_recurrtype > '0')"
+                . ' OR (e.pc_eventDate >= ? AND e.pc_eventDate <= ?))' . $where
+                . ' ORDER BY e.pc_eventDate, e.pc_startTime LOCK IN SHARE MODE'
+            );
+        }
+        return array_values(array_filter($events, is_array(...)));
     }
 
     /**

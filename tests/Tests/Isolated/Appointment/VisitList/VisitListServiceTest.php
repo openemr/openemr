@@ -464,8 +464,15 @@ class VisitListServiceTest extends TestCase
         $service->place(42, null, null, $before);
 
         $this->assertSame([42, 42], $this->queries[0][1], 'first the copies, to know their lists');
-        $this->assertSame([['7', '2026-03-09'], ['8', '2026-03-10']], [$this->queries[1][1], $this->queries[2][1]], 'then both lists, locked');
-        $this->assertStringEndsWith('FOR UPDATE', $this->queries[1][0]);
+        $this->assertStringContainsString('openemr_postcalendar_categories', $this->queries[1][0]);
+        $this->assertSame(
+            [[self::CATEGORY_ID, '7', '2026-03-09', '2026-03-09', '2026-03-09'], [self::CATEGORY_ID, '8', '2026-03-10', '2026-03-10', '2026-03-10']],
+            [$this->queries[2][1], $this->queries[3][1]],
+            'then both lists\' blocks, shared'
+        );
+        $this->assertStringEndsWith('LOCK IN SHARE MODE', $this->queries[2][0]);
+        $this->assertSame([['7', '2026-03-09'], ['8', '2026-03-10']], [$this->queries[4][1], $this->queries[5][1]], 'then both lists, locked');
+        $this->assertStringEndsWith('FOR UPDATE', $this->queries[4][0]);
     }
 
     public function testPlaceMarksEveryProvidersCopy(): void
@@ -675,18 +682,37 @@ class VisitListServiceTest extends TestCase
         $service = new VisitListService(
             static function (string $sql, array $binds) use (&$queries): array {
                 $queries[] = [$sql, $binds];
-                return [];
+                return str_contains($sql, 'openemr_postcalendar_categories') ? [['pc_catid' => (string) self::CATEGORY_ID]] : [];
             },
             static fn (string $from, string $to, string $where, array $binds): array => [],
         );
 
         $service->lockLists([[12, '2026-03-10'], [7, '2026-03-11'], [7, '2026-03-10'], [12, '2026-03-10'], [0, '2026-03-10']]);
 
-        $this->assertSame([['7', '2026-03-10'], ['7', '2026-03-11'], ['12', '2026-03-10']], array_column($queries, 1));
+        $this->assertStringContainsString('openemr_postcalendar_categories', $queries[0][0]);
+        // Each list's blocks first, shared, then its patients.
+        $this->assertSame(
+            [
+                [self::CATEGORY_ID, '7', '2026-03-10', '2026-03-10', '2026-03-10'],
+                [self::CATEGORY_ID, '7', '2026-03-11', '2026-03-11', '2026-03-11'],
+                [self::CATEGORY_ID, '12', '2026-03-10', '2026-03-10', '2026-03-10'],
+                ['7', '2026-03-10'],
+                ['7', '2026-03-11'],
+                ['12', '2026-03-10'],
+            ],
+            array_column(array_slice($queries, 1), 1)
+        );
+        $this->assertSame(
+            'SELECT `pc_eid` FROM `openemr_postcalendar_events`'
+            . ' WHERE `pc_catid` = ? AND `pc_aid` = ? AND `pc_eventDate` <= ?'
+            . " AND (`pc_eventDate` = ? OR (`pc_recurrtype` > '0' AND `pc_endDate` >= ?))"
+            . ' ORDER BY `pc_eid` LOCK IN SHARE MODE',
+            $queries[1][0]
+        );
         $this->assertSame(
             'SELECT `pc_eid` FROM `openemr_postcalendar_events`'
             . ' WHERE `pc_aid` = ? AND `pc_eventDate` = ? AND `pc_visit_list` = 1 ORDER BY `pc_eid` FOR UPDATE',
-            $queries[0][0]
+            $queries[4][0]
         );
     }
 

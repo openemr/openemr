@@ -452,6 +452,32 @@ class VisitListServiceDatabaseTest extends TestCase
         $this->assertSame([['pc_aid' => (string) $third, 'pc_visit_seq' => 1], ['pc_aid' => (string) $third, 'pc_visit_seq' => 2]], $rows);
     }
 
+    public function testABlockMoveNumbersOnlyThePatientsStillOnTheListItRead(): void
+    {
+        $third = $this->insertEvent($this->providerId, 5, '1', '2031-03-10', '09:00:00', 0, ['visitList' => 1, 'seq' => 3]);
+        $save = $this->blockSave(VisitListRepeatScope::AllDates, '2031-03-10');
+        // Since it was read, another save moved the second patient to the other provider's list
+        // and closed the gap.
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE openemr_postcalendar_events SET pc_aid = ?, pc_visit_seq = 2 WHERE pc_eid = ?',
+            [(string) $this->otherProviderId, $this->eids['second']]
+        );
+        QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_visit_seq = 2 WHERE pc_eid = ?', [$third]);
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE openemr_postcalendar_events SET pc_startTime = ? WHERE pc_eid = ?',
+            ['13:00:00', $this->eids['weekly']]
+        );
+
+        $this->service->moveWithBlock($save, $this->posted('2031-03-10', '13:00:00'));
+
+        $this->assertSame([$this->eids['first'] => 1, $third => 2], $this->sequencesOn('2031-03-10'));
+        $this->assertSame(
+            [$this->eids['second'] => '2031-03-10 09:00:00 b'],
+            $this->whereAre([$this->eids['second']]),
+            'the patient that left stays where it went'
+        );
+    }
+
     public function testPatientsSharingAnOrderNumberKeepTheirOrderWhenTheBlockMoves(): void
     {
         // Both #3 with no stop, so their start puts them in order: 9:15 before 9:30. At the
