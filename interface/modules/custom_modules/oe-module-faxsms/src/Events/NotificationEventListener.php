@@ -347,7 +347,7 @@ class NotificationEventListener implements EventSubscriberInterface
         $altContent = $data['alt_content'] ?? '';
         $message = is_string($altContent) && $altContent !== ''
             ? $altContent
-            : xl("Please follow below link to complete the requested document.");
+            : xl('Please follow below link to complete the requested document.');
 
         if ($patient['hipaa_allowsms'] == 'YES') {
             $clientApp = self::smsClient();
