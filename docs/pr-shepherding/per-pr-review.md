@@ -403,8 +403,10 @@ Required sections:
 9. **Follow-ups to track.** Register entries this review surfaces.
 10. **Shepherd recommendation.** The one line the maintainer acts on.
 
-For each finding, state the intended behaviour for each case and give one recommended
-fix ([standing-rules §11.1](standing-rules.md#111-settle-the-behaviour-before-suggesting-a-fix)).
+For each finding that needs a change, state the intended behaviour for each case and
+give one recommended fix. If the intended behaviour isn't agreed yet, record the open
+question instead of a fix
+([standing-rules §11.1](standing-rules.md#111-settle-the-behaviour-before-suggesting-a-fix)).
 
 The brief is written for the maintainer, not for the public. Terse, direct, evidence-led.
 
