@@ -408,7 +408,7 @@ class Events extends Base
                 //Currently GoGreen only but added this for future flexibility in refining Appt Reminders too
                 if ($event['T_appt_stats'] > '') {
                     $statPlaceholders = implode(',', array_fill(0, count($event['T_appt_stats']), '?'));
-                    $appt_status = " and pc_appstatus in (" . $statPlaceholders . ")";
+                    $appt_status = " and pc_apptstatus in (" . $statPlaceholders . ")";
                     foreach ($event['T_appt_stats'] as $stat) {
                         $escapedArr[] = $stat;
                     }
@@ -734,7 +734,7 @@ class Events extends Base
                         $escClause['Stat'] .= "?,";
                     }
                     $escClause['Stat'] = rtrim($escClause['Stat'], ",");
-                    $appt_status = " and pc_appstatus in (" . $escClause['Stat'] . ") ";
+                    $appt_status = " and pc_apptstatus in (" . $escClause['Stat'] . ") ";
                 }
 
                 $facility_clause = '';
