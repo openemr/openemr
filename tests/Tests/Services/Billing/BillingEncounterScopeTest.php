@@ -18,8 +18,11 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Services\Billing;
 
 use OpenEMR\Billing\BillingUtilities;
+use OpenEMR\Billing\EncounterBillingScope;
 use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
 final class BillingEncounterScopeTest extends TestCase
 {
@@ -91,6 +94,38 @@ final class BillingEncounterScopeTest extends TestCase
         $this->insertForm(self::PATIENT, self::ENCOUNTER, 'newpatient', 'creator', deleted: true);
 
         self::assertNull(BillingUtilities::getEncounterCreator(self::PATIENT, self::ENCOUNTER));
+    }
+
+    public function testWithoutCodingAnyEncounterOnlyTheCreatorMayEdit(): void
+    {
+        $this->insertForm(self::PATIENT, self::ENCOUNTER, 'newpatient', 'creator');
+
+        self::assertTrue($this->scopeFor('creator')->mayEdit(false));
+        self::assertFalse($this->scopeFor('someone-else')->mayEdit(false));
+    }
+
+    public function testScopedDeleteAndClearReachOnlyTheScopedEncounter(): void
+    {
+        $scope = $this->scopeFor('creator');
+
+        $scope->deleteBilling($this->ownRow);
+        $scope->deleteBilling($this->otherPatientRow);
+        $scope->clearJustification($this->otherEncounterRow);
+
+        self::assertSame(0, $this->activity($this->ownRow));
+        self::assertSame(1, $this->activity($this->otherPatientRow));
+        self::assertSame('ICD10:J06.9', $this->justify($this->otherEncounterRow));
+    }
+
+    private function scopeFor(string $user): EncounterBillingScope
+    {
+        $session = new Session(new MockArraySessionStorage());
+        $session->set('pid', self::PATIENT);
+        $session->set('encounter', self::ENCOUNTER);
+        $session->set('authUser', $user);
+        $scope = EncounterBillingScope::fromSession($session);
+        self::assertInstanceOf(EncounterBillingScope::class, $scope);
+        return $scope;
     }
 
     private function insertBilling(int $pid, int $encounter): int

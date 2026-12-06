@@ -19,6 +19,7 @@ $pid = $session->get('pid', 0);
 $userauthorized = $session->get('userauthorized', 0);
 
 use OpenEMR\Billing\BillingUtilities;
+use OpenEMR\Billing\EncounterBillingScope;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
@@ -49,34 +50,19 @@ if (isset($mode)) {
         AccessDeniedHelper::denyWithTemplate("ACL check failed for encounters/coding write: Billing", xl("Billing"));
     }
 
-    // Every write is confined to the session's patient and encounter.
-    // Accept only whole-number ids; anything else becomes 0 and is rejected below.
-    $toId = static fn (mixed $value): int => match (true) {
-        is_int($value) => $value,
-        is_string($value) && ctype_digit($value) => (int) $value,
-        default => 0,
-    };
-    $activePid = $toId($session->get('pid'));
-    $activeEncounter = $toId($session->get('encounter'));
-    if ($activePid <= 0 || $activeEncounter <= 0) {
-        (new RequestTerminator())->error(Response::HTTP_BAD_REQUEST, xlt('No active encounter'));
-    }
-
-    // encounters/coding without coding_a allows edits only on the user's own encounters.
-    if (
-        !AclMain::aclCheckCore('encounters', 'coding_a', '', 'write')
-        && BillingUtilities::getEncounterCreator($activePid, $activeEncounter) !== $session->get('authUser')
-    ) {
+    $scope = EncounterBillingScope::fromSession($session)
+        ?? (new RequestTerminator())->error(Response::HTTP_BAD_REQUEST, xlt('No active encounter'));
+    if (!$scope->mayEdit(AclMain::aclCheckCore('encounters', 'coding_a', '', 'write'))) {
         AccessDeniedHelper::denyWithTemplate('ACL check failed for encounters/coding on an encounter the user did not create: Billing', xl('Billing'));
     }
 
-    $billingId = $toId($id);
+    $billingId = EncounterBillingScope::parseId($id);
     if ($mode == "add") {
         BillingUtilities::addBilling($encounter, $type, $code, $text, $pid, $userauthorized, $session->get('authUserID'));
-    } elseif ($mode == "delete") {
-        BillingUtilities::deleteBillingInEncounter($billingId, $activePid, $activeEncounter);
-    } elseif ($mode == "clear") {
-        BillingUtilities::clearBillingInEncounter($billingId, $activePid, $activeEncounter);
+    } elseif ($mode == "delete" && $billingId !== null) {
+        $scope->deleteBilling($billingId);
+    } elseif ($mode == "clear" && $billingId !== null) {
+        $scope->clearJustification($billingId);
     }
 }
 ?>
