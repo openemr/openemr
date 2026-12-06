@@ -239,23 +239,46 @@ final readonly class VisitListService
             $copyIds[] = $copyId;
         }
 
+        // The lists as they are now, read locked like the rest of this save: a plain read may
+        // see them as they were before another save moved a block.
         $renumbered = [];
         foreach ($copyIds as $copyId) {
-            $list = $this->listOf($copyId);
+            $list = $this->lockedListOf($copyId);
             if ($list !== null) {
                 $this->renumber($list, $copyId, $sequence);
                 $renumbered[self::listKey($list)] = true;
             }
         }
         foreach ($before->lists ?? [] as $left) {
-            if (isset($renumbered[self::listKey($left)])) {
-                continue;
-            }
-            $list = $this->current($left);
-            if ($list !== null) {
-                $this->renumber($list);
+            // renumber() finds the list's patients now; a block that is gone has none.
+            if (!isset($renumbered[self::listKey($left)])) {
+                $this->renumber($left);
             }
         }
+    }
+
+    /**
+     * The list a Visit List patient is on now, as listOf(), from locked reads of the patient,
+     * its provider's blocks and Visit List patients that day: for a save that holds them.
+     */
+    private function lockedListOf(int $eventId): ?VisitList
+    {
+        $rows = ($this->fetchRecords)(
+            'SELECT `pc_aid`, `pc_eventDate`, `pc_startTime` FROM `openemr_postcalendar_events`'
+            . ' WHERE `pc_eid` = ? AND `pc_visit_list` = 1 AND `pc_eventstatus` = 1 FOR UPDATE',
+            [$eventId]
+        );
+        $row = $rows[0] ?? null;
+        $providerId = self::positiveInt($row['pc_aid'] ?? null);
+        $start = $row === null ? null : self::startOf($row);
+        if ($providerId === null || $start === null) {
+            return null;
+        }
+        $date = $start->format('Y-m-d');
+        return $this->matcher->match(
+            $this->blocks($date, $date, [$providerId], true),
+            $this->entries($date, $date, [$providerId], true)
+        )->listFor($eventId);
     }
 
     /**

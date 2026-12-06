@@ -521,7 +521,10 @@ class VisitListServiceTest extends TestCase
                 if (str_contains($sql, 'openemr_postcalendar_categories')) {
                     return [['pc_catid' => (string) self::CATEGORY_ID]];
                 }
-                return str_contains($sql, '`pc_multiple`') ? [self::appointmentRow(42, 7, '2026-03-10', '09:00:00')] : [];
+                // The copies, then (placed) the patient whose list is looked up.
+                return str_contains($sql, '`pc_multiple`') || str_ends_with($sql, '`pc_eventstatus` = 1 FOR UPDATE')
+                    ? [self::appointmentRow(42, 7, '2026-03-10', '09:00:00')]
+                    : [];
             },
             static function (string $from, string $to, string $where, array $binds, bool $locked = false) use (&$locks): array {
                 $locks[] = $locked;
@@ -537,6 +540,12 @@ class VisitListServiceTest extends TestCase
 
         $this->assertTrue($locks[0] ?? false, 'the block it moves to the start of is read as it is now');
         $this->assertSame([1, null, '10:00:00', 42, '7', '2026-03-10'], $statements[0][1]);
+        $listLookups = array_values(array_filter(
+            $this->queries,
+            static fn (array $query): bool => str_ends_with($query[0], '`pc_eid` = ? AND `pc_visit_list` = 1 AND `pc_eventstatus` = 1 FOR UPDATE')
+        ));
+        $this->assertSame([[42]], array_column($listLookups, 1), 'the list it joined is found from locked reads');
+        $this->assertSame([true, true], $locks, "and so are that list's blocks");
     }
 
     public function testPlaceMarksEveryProvidersCopy(): void
