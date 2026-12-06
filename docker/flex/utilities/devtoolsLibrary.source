@@ -91,15 +91,18 @@ run_php_as_apache() {
 # which still run as root. A hook run leaves root-owned cache files that
 # apache cannot overwrite, so each call hands any such files back to
 # apache first. find stops at the first root-owned file, so the check is
-# cheap when there is nothing to repair.
+# cheap when there is nothing to repair. If the scan or the chown fails,
+# the tool does not run.
 DEVTOOLS_APACHE_HOME=/var/cache/devtools-apache-home
 DEVTOOLS_SHARED_CACHES="/var/www/localhost/htdocs/openemr/tmp-phpstan /tmp/rector"
 
 repair_shared_caches() {
-    local cache
+    local cache root_owned
     for cache in ${DEVTOOLS_SHARED_CACHES}; do
-        [ -d "${cache}" ] || continue
-        if [ -n "$(find "${cache}" -user root -print -quit)" ]; then
+        [[ -d "${cache}" ]] || continue
+        # A failed scan is not proof the cache is clean, so stop.
+        root_owned=$(find "${cache}" -user root -print -quit) || return 1
+        if [[ -n "${root_owned}" ]]; then
             chown -R apache:apache "${cache}" || return 1
         fi
     done

@@ -93,3 +93,20 @@ setup() {
     [[ $status -eq 1 ]]
     [[ ! -e "$log" ]]
 }
+
+@test "flex devtoolsLibrary: run_tool_as_apache does not run the tool when a shared cache scan fails" {
+    # A failed find is not proof the cache is clean.
+    local stub_dir="${BATS_TEST_TMPDIR}/stubs"
+    local log="${BATS_TEST_TMPDIR}/calls.log"
+    local cache="${BATS_TEST_TMPDIR}/cache"
+    mkdir -p "$cache"
+    create_stub_command "$stub_dir" mkdir 'exit 0'
+    create_stub_command "$stub_dir" find 'exit 1'
+    create_stub_command "$stub_dir" chown "printf 'chown %s\n' \"\$*\" >> '$log'"
+    create_stub_command "$stub_dir" su-exec "echo su-exec >> '$log'"
+    run_with_stubbed_path "$stub_dir" bash -c "source '$LIB'; DEVTOOLS_SHARED_CACHES='$cache'; run_tool_as_apache composer rector-check"
+    [[ $status -eq 1 ]]
+    run cat "$log"
+    [[ ${#lines[@]} -eq 1 ]]
+    [[ ${lines[0]} == "chown apache:apache /var/cache/devtools-apache-home" ]]
+}
