@@ -43,6 +43,9 @@ class FakePatientFlagDefinitionService extends PatientFlagDefinitionService
     /** @var list<array{int, bool}> */
     public array $activeChanges = [];
 
+    /** The access restriction stored on flag 1. */
+    public string $storedAcoSpec = '';
+
     public function listDefinitions(): array
     {
         $id = new FlagDefinitionId(1);
@@ -55,7 +58,7 @@ class FakePatientFlagDefinitionService extends PatientFlagDefinitionService
             abbreviation: 'CS',
             codeSystem: null,
             code: null,
-            acoSpec: '',
+            acoSpec: $this->storedAcoSpec,
             requiresReason: false,
             validForDays: null,
             showInHeader: true,
@@ -68,6 +71,17 @@ class FakePatientFlagDefinitionService extends PatientFlagDefinitionService
                 new FlagOption(new FlagOptionId(3), $id, 'Maybe', 30, false, false, null, '', null, false),
             ],
         )];
+    }
+
+    public function findDefinition(FlagDefinitionId $id): ?FlagDefinition
+    {
+        foreach ($this->listDefinitions() as $definition) {
+            if ($definition->id->value === $id->value) {
+                return $definition;
+            }
+        }
+
+        return null;
     }
 
     public function patientCountsByDefinition(): array

@@ -207,14 +207,20 @@ class PatientFlagDefinitionService
         $this->assertOptionCodeFree($definitionId, $draft, $id);
 
         QueryUtils::inTransaction(static function () use ($id, $definitionId, $draft): void {
+            // A retired answer is never preselected, so it keeps is_default = 0 and leaves the
+            // flag's current preselected answer alone.
             QueryUtils::sqlStatementThrowException(
                 'UPDATE `patient_flag_option`
-                    SET `title` = ?, `seq` = COALESCE(?, `seq`), `is_default` = ?, `shows_badge` = ?,
+                    SET `title` = ?, `seq` = COALESCE(?, `seq`), `is_default` = IF(`active` = 1, ?, 0), `shows_badge` = ?,
                         `badge_style` = ?, `action_text` = ?, `code` = ?
                   WHERE `id` = ?',
                 [...self::optionBinds($draft), $id->value]
             );
-            if ($draft->isDefault) {
+            $isActive = self::countOf(
+                'SELECT COUNT(*) AS `n` FROM `patient_flag_option` WHERE `id` = ? AND `active` = 1',
+                [$id->value]
+            ) > 0;
+            if ($draft->isDefault && $isActive) {
                 self::clearOtherDefaults($definitionId, $id);
             }
         });

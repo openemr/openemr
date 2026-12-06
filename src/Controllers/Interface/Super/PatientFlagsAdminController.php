@@ -239,6 +239,9 @@ class PatientFlagsAdminController
             'options' => $optionRows,
             'badgeStyles' => array_map(static fn(BadgeStyle $style): string => $style->value, BadgeStyle::cases()),
             'accessChoices' => $this->accessChoices,
+            'unavailableAcoSpec' => $selected !== null && $selected->acoSpec !== '' && !$this->isAccessChoice($selected->acoSpec)
+                ? $selected->acoSpec
+                : null,
             'saved' => $query->getBoolean('saved'),
             'error' => $error,
         ];
@@ -250,13 +253,17 @@ class PatientFlagsAdminController
      */
     private function saveDefinition(InputBag $post): string
     {
+        $id = self::positiveId($post, 'definition_id');
+        $acoSpec = $post->getString('aco_spec');
+        $this->assertAccessChoiceAllowed($acoSpec, $id);
+
         $draft = new FlagDefinitionDraft(
             title: $post->getString('title'),
             description: $post->getString('description'),
             abbreviation: $post->getString('abbreviation'),
             codeSystem: $post->getString('code_system'),
             code: $post->getString('code'),
-            acoSpec: $post->getString('aco_spec'),
+            acoSpec: $acoSpec,
             requiresReason: $post->getBoolean('requires_reason'),
             validForDays: self::optionalInt($post, 'valid_for_days', FlagChangeRefusal::ValidForDaysInvalid),
             showInHeader: $post->getBoolean('show_in_header'),
@@ -264,7 +271,6 @@ class PatientFlagsAdminController
             seq: self::optionalInt($post, 'seq', FlagChangeRefusal::SeqInvalid) ?? 0,
         );
 
-        $id = self::positiveId($post, 'definition_id');
         if ($id === null) {
             $created = $this->service->createDefinition($draft, self::presetOptions($post->getString('preset')));
 
@@ -274,6 +280,35 @@ class PatientFlagsAdminController
         $this->service->updateDefinition(new FlagDefinitionId($id), $draft);
 
         return self::location($id, saved: true);
+    }
+
+    /**
+     * A flag can be limited only to an access control object offered on the form. The one
+     * exception is the flag's own stored restriction when that object no longer exists: it stays
+     * as it is until an administrator picks another, so an unrelated edit never lifts it.
+     *
+     * @throws FlagChangeRefusedException
+     */
+    private function assertAccessChoiceAllowed(string $acoSpec, ?int $definitionId): void
+    {
+        if ($acoSpec === '' || $this->isAccessChoice($acoSpec)) {
+            return;
+        }
+        $stored = $definitionId === null ? null : $this->service->findDefinition(new FlagDefinitionId($definitionId));
+        if ($stored === null || $stored->acoSpec !== $acoSpec) {
+            throw new FlagChangeRefusedException(FlagChangeRefusal::AccessControlInvalid);
+        }
+    }
+
+    private function isAccessChoice(string $acoSpec): bool
+    {
+        foreach ($this->accessChoices as $objects) {
+            if (array_key_exists($acoSpec, $objects)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

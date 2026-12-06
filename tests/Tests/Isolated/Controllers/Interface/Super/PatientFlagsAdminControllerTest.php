@@ -205,6 +205,41 @@ class PatientFlagsAdminControllerTest extends TestCase
     }
 
     #[Test]
+    public function anAccessRestrictionMustBeOneOfTheChoices(): void
+    {
+        $this->assertRefused(
+            FlagChangeRefusal::AccessControlInvalid,
+            fn(): string => $this->controller->applyChange('save_definition', self::post(['title' => 'X', 'abbreviation' => 'X', 'aco_spec' => 'admin|super']))
+        );
+        $this->assertRefused(
+            FlagChangeRefusal::AccessControlInvalid,
+            fn(): string => $this->controller->applyChange('save_definition', self::post(['definition_id' => '1', 'title' => 'X', 'abbreviation' => 'X', 'aco_spec' => 'admin|super']))
+        );
+
+        $this->controller->applyChange('save_definition', self::post(['title' => 'X', 'abbreviation' => 'X', 'aco_spec' => 'patients|med']));
+        $this->assertSame('patients|med', $this->service->created[0][0]->acoSpec);
+    }
+
+    #[Test]
+    public function aStoredRestrictionThatIsNoLongerAChoiceIsKeptAndOffered(): void
+    {
+        $this->service->storedAcoSpec = 'sensitivities|gone';
+
+        $view = $this->controller->buildView(Request::create('/', 'GET', ['def' => '1'])->query, null, null, null);
+        $this->assertSame('sensitivities|gone', $view['unavailableAcoSpec']);
+        $this->assertIsArray($view['definitionForm']);
+        $this->assertSame('sensitivities|gone', $view['definitionForm']['acoSpec']);
+
+        $this->controller->applyChange('save_definition', self::post([
+            'definition_id' => '1',
+            'title' => 'Renamed',
+            'abbreviation' => 'CS',
+            'aco_spec' => 'sensitivities|gone',
+        ]));
+        $this->assertSame('sensitivities|gone', $this->service->updated[0][1]->acoSpec);
+    }
+
+    #[Test]
     public function accessChoicesAreGroupedBySection(): void
     {
         $this->assertSame(

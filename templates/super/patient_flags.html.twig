@@ -170,14 +170,14 @@
                     <div class="form-group" role="group" aria-labelledby="flag-placement-label">
                         <div class="mb-2" id="flag-placement-label">{{ 'Show the badge'|xlt }}</div>
                         <div class="form-check form-check-inline">
-                            <input class="form-check-input" type="checkbox" id="flag-header" name="show_in_header" value="1" {{ f.showInHeader ? 'checked' : '' }} />
+                            <input class="form-check-input" type="checkbox" id="flag-header" name="show_in_header" value="1" {% if f.showInHeader %}checked{% endif %} />
                             <label class="form-check-label" for="flag-header">{{ 'Near the patient name on patient screens'|xlt }}</label>
                         </div>
                         <div class="form-check form-check-inline">
-                            <input class="form-check-input" type="checkbox" id="flag-flow-board" name="show_on_flow_board" value="1" {{ f.showOnFlowBoard ? 'checked' : '' }} />
+                            <input class="form-check-input" type="checkbox" id="flag-flow-board" name="show_on_flow_board" value="1" {% if f.showOnFlowBoard %}checked{% endif %} />
                             <label class="form-check-label" for="flag-flow-board">{{ 'On the Flow Board'|xlt }}</label>
                         </div>
-                        <small class="form-text text-muted">{{ 'The Patient Flags card on the dashboard always shows every flag.'|xlt }}</small>
+                        <small class="form-text text-muted">{{ 'This screen only sets up flags. Setting them on patients and showing their badges come in a later release.'|xlt }}</small>
                     </div>
 
                     <div class="form-row">
@@ -185,10 +185,13 @@
                             <label for="flag-aco">{{ 'Who can see this flag'|xlt }}</label>
                             <select class="form-control" id="flag-aco" name="aco_spec" aria-describedby="flag-aco-help">
                                 <option value="">{{ 'Everyone who can see patient flags'|xlt }}</option>
+                                {% if unavailableAcoSpec is not null %}
+                                    <option value="{{ unavailableAcoSpec|attr }}"{% if unavailableAcoSpec == f.acoSpec %} selected{% endif %}>{{ 'No longer available'|xlt }}: {{ unavailableAcoSpec|text }}</option>
+                                {% endif %}
                                 {% for sectionTitle, objects in accessChoices %}
                                     <optgroup label="{{ sectionTitle|xla }}">
                                         {% for value, title in objects %}
-                                            <option value="{{ value|attr }}" {{ value == f.acoSpec ? 'selected' : '' }}>{{ title|xlt }}</option>
+                                            <option value="{{ value|attr }}" {% if value == f.acoSpec %}selected{% endif %}>{{ title|xlt }}</option>
                                         {% endfor %}
                                     </optgroup>
                                 {% endfor %}
@@ -203,13 +206,13 @@
                         </div>
                         <div class="form-group col-md-4 pt-md-4">
                             <div class="form-check mt-md-2">
-                                <input class="form-check-input" type="checkbox" id="flag-reason" name="requires_reason" value="1" {{ f.requiresReason ? 'checked' : '' }} />
+                                <input class="form-check-input" type="checkbox" id="flag-reason" name="requires_reason" value="1" {% if f.requiresReason %}checked{% endif %} />
                                 <label class="form-check-label" for="flag-reason">{{ 'Require a reason when the flag is set'|xlt }}</label>
                             </div>
                         </div>
                     </div>
 
-                    <details class="mb-3" {{ f.codeSystem is not empty or f.code is not empty ? 'open' : '' }}>
+                    <details class="mb-3" {% if f.codeSystem is not empty or f.code is not empty %}open{% endif %}>
                         <summary>{{ 'Code (optional)'|xlt }}</summary>
                         <p class="small text-muted mt-2">
                             {{ 'A code lets questionnaires and clinical decision rules refer to this flag the same way at every site.'|xlt }}
@@ -230,9 +233,9 @@
                         <div class="form-group">
                             <label for="flag-preset">{{ 'Start with these answers'|xlt }}</label>
                             <select class="form-control w-auto" id="flag-preset" name="preset" aria-describedby="flag-preset-help">
-                                <option value="yes_no" {{ f.preset == 'yes_no' ? 'selected' : '' }}>{{ 'Yes / No'|xlt }}</option>
-                                <option value="yes_no_unknown" {{ f.preset == 'yes_no_unknown' ? 'selected' : '' }}>{{ 'Yes / No / Unknown'|xlt }}</option>
-                                <option value="none" {{ f.preset == 'none' ? 'selected' : '' }}>{{ 'None (add your own)'|xlt }}</option>
+                                <option value="yes_no" {% if f.preset == 'yes_no' %}selected{% endif %}>{{ 'Yes / No'|xlt }}</option>
+                                <option value="yes_no_unknown" {% if f.preset == 'yes_no_unknown' %}selected{% endif %}>{{ 'Yes / No / Unknown'|xlt }}</option>
+                                <option value="none" {% if f.preset == 'none' %}selected{% endif %}>{{ 'None (add your own)'|xlt }}</option>
                             </select>
                             <small id="flag-preset-help" class="form-text text-muted">{{ 'Yes shows a yellow badge. You can change the answers after saving.'|xlt }}</small>
                         </div>
@@ -341,7 +344,7 @@
                         </div>
                         <div class="form-group col-md-5 pt-md-4">
                             <div class="form-check mt-md-2">
-                                <input class="form-check-input" type="checkbox" id="answer-default" name="is_default" value="1" {{ o.isDefault ? 'checked' : '' }} />
+                                <input class="form-check-input" type="checkbox" id="answer-default" name="is_default" value="1" {% if o.isDefault %}checked{% endif %} />
                                 <label class="form-check-label" for="answer-default">{{ 'Preselect this answer when staff set the flag'|xlt }}</label>
                             </div>
                         </div>
@@ -349,7 +352,7 @@
                     <div class="form-row">
                         <div class="form-group col-md-3 pt-md-4">
                             <div class="form-check mt-md-2">
-                                <input class="form-check-input js-shows-badge" type="checkbox" id="answer-shows-badge" name="shows_badge" value="1" {{ o.showsBadge ? 'checked' : '' }} />
+                                <input class="form-check-input js-shows-badge" type="checkbox" id="answer-shows-badge" name="shows_badge" value="1" {% if o.showsBadge %}checked{% endif %} />
                                 <label class="form-check-label" for="answer-shows-badge">{{ 'This answer shows a badge'|xlt }}</label>
                             </div>
                         </div>
@@ -357,7 +360,7 @@
                             <label for="answer-badge-style">{{ 'Badge color'|xlt }}</label>
                             <select class="form-control js-badge-field" id="answer-badge-style" name="badge_style">
                                 {% for style in badgeStyles %}
-                                    <option value="{{ style|attr }}" {{ style == o.badgeStyle ? 'selected' : '' }}>{{ colorNames[style]|text }}</option>
+                                    <option value="{{ style|attr }}" {% if style == o.badgeStyle %}selected{% endif %}>{{ colorNames[style]|text }}</option>
                                 {% endfor %}
                             </select>
                         </div>

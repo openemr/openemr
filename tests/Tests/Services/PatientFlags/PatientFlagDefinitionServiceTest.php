@@ -251,6 +251,24 @@ class PatientFlagDefinitionServiceTest extends TestCase
     }
 
     #[Test]
+    public function editingARetiredAnswerKeepsItNonDefaultAndLeavesTheCurrentDefault(): void
+    {
+        $id = $this->service->createDefinition(self::definitionDraft('Vitamin B12'), [
+            new FlagOptionDraft('Yes', 10, false, true, BadgeStyle::Info, '', null),
+            new FlagOptionDraft('No', 20, true, false, null, '', null),
+        ]);
+        [$yes, $no] = $this->definition($id)->options;
+        $this->service->setOptionActive($yes->id, false);
+
+        $this->service->updateOption($yes->id, new FlagOptionDraft('Yes', 10, true, true, BadgeStyle::Info, '', null));
+
+        $flag = $this->definition($id);
+        $this->assertFalse($flag->options[0]->isDefault);
+        $this->assertSame($no->id->value, $flag->options[1]->id->value);
+        $this->assertTrue($flag->options[1]->isDefault);
+    }
+
+    #[Test]
     public function changesToAMissingFlagOrAnswerAreRefused(): void
     {
         $gone = new FlagDefinitionId(PHP_INT_MAX);
