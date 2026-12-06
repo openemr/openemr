@@ -80,6 +80,16 @@ final class SmsClientRequestFallbackTest extends TestCase
         $this->assertSame(self::NO_RECIPIENT, $client->sendSMS());
     }
 
+    public function testClickatellWithoutCredentialsSendsNothing(): void
+    {
+        $client = $this->client(ClickatellSMSClient::class, []);
+
+        $this->assertSame(
+            'Error: Clickatell credentials are not set up.',
+            $client->sendSMS('+12024561111', '', 'Your link.', '')
+        );
+    }
+
     /**
      * Build a client with the given posted fields and no vendor session.
      *

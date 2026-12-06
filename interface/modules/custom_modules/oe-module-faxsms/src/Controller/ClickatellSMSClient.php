@@ -54,13 +54,19 @@ class ClickatellSMSClient extends AppDispatch implements SmsChannelInterface
             $toPhone = "1" . $toPhone;
         }
 
-        $url = sprintf(
-            "https://platform.clickatell.com/messages/http/send?apiKey=%s&to=%s&from=%s&content=%s",
-            $this->credentials['appKey'],
-            $toPhone,
-            $this->credentials['phone'],
-            rawurlencode($message)
-        );
+        $credentials = is_array($this->credentials) ? $this->credentials : [];
+        $appKey = $credentials['appKey'] ?? null;
+        $fromPhone = $credentials['phone'] ?? null;
+        if (!is_string($appKey) || !is_string($fromPhone)) {
+            return xlt('Error: Clickatell credentials are not set up.');
+        }
+
+        $url = 'https://platform.clickatell.com/messages/http/send?' . http_build_query([
+            'apiKey' => $appKey,
+            'to' => $toPhone,
+            'from' => $fromPhone,
+            'content' => $message,
+        ], '', '&', PHP_QUERY_RFC3986);
         $context = stream_context_create([
             'http' => [
                 'ignore_errors' => true,
