@@ -470,7 +470,9 @@ $visitListEditor = new VisitListEditor(calendarInterval: max(1, OEGlobalsBag::ge
 $visitListBefore = $visitListEditor->beforeSave(CurrentRequest::get()->request, VisitListEditor::eventId($eid));
 // A Visit List block's own save or delete and the moves of its patients below commit together,
 // so a failure in either leaves the block and its patients as they were. The block's row is
-// written first, then the lists are locked, as every other Visit List save locks them.
+// written first, then the lists are locked, as every other Visit List save locks them. The
+// block's row stays locked meanwhile, so two saves that each move a block onto the other's
+// lists at once can deadlock; the database cancels one, which then rolls back in full.
 $visitListBlockTransaction = $visitListBefore instanceof VisitListBlockSave || $visitListBefore instanceof VisitListBlockRelease
     ? QueryUtils::beginOuterTransaction()
     : null;
