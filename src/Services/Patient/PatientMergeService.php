@@ -323,6 +323,8 @@ class PatientMergeService
                 $this->updateRows($tableName, 'pc_pid', $sourcePid, $targetPid, $log);
             } elseif ($tableName === 'lists_touch') {
                 $this->mergeRows($tableName, 'pid', $sourcePid, $targetPid, $log);
+            } elseif ($tableName === 'patient_flag') {
+                $this->mergePatientFlags($sourcePid, $targetPid, $log);
             } elseif ($tableName === 'log') {
                 // Audit data is never rewritten.
                 continue;
@@ -491,6 +493,57 @@ class PatientMergeService
             'update',
             "Updated rows with $columnName = $sourcePid to $targetPid in table $tableName"
         );
+    }
+
+    /**
+     * Move the source patient's flags onto the target.
+     *
+     * A patient has one patient_flag row per flag, so where both charts answered the same flag the
+     * more recently set answer wins and the other is dropped. The flags' history moves with the
+     * rest of the patient's rows, so both answers stay on record there.
+     */
+    private function mergePatientFlags(int $sourcePid, int $targetPid, PatientMergeLog $log): void
+    {
+        $count = $this->countRows('patient_flag', 'pid', $sourcePid);
+        if ($count === 0) {
+            return;
+        }
+        $log->add("patient_flag count is ($count)");
+
+        $statements = [
+            // The target's answer is older than the source's: drop it so the source's can move across.
+            [
+                'DELETE t FROM `patient_flag` t
+                   JOIN `patient_flag` s ON s.`flag_definition_id` = t.`flag_definition_id` AND s.`pid` = ?
+                  WHERE t.`pid` = ? AND s.`updated_at` > t.`updated_at`',
+                [$sourcePid, $targetPid],
+                'delete',
+                "Deleted older rows with pid = $targetPid that the merge replaces in table patient_flag",
+            ],
+            // The target's answer is as new or newer: the source's is discarded.
+            [
+                'DELETE s FROM `patient_flag` s
+                   JOIN `patient_flag` t ON t.`flag_definition_id` = s.`flag_definition_id` AND t.`pid` = ?
+                  WHERE s.`pid` = ?',
+                [$targetPid, $sourcePid],
+                'delete',
+                "Deleted rows with pid = $sourcePid that the target already answers in table patient_flag",
+            ],
+            [
+                'UPDATE `patient_flag` SET `pid` = ? WHERE `pid` = ?',
+                [$targetPid, $sourcePid],
+                'update',
+                "Updated rows with pid = $sourcePid to $targetPid in table patient_flag",
+            ],
+        ];
+
+        foreach ($statements as [$sql, $binds, $eventType, $message]) {
+            $log->add($sql);
+            if ($this->production) {
+                QueryUtils::sqlStatementThrowException($sql, $binds);
+                $this->logMergeEvent($targetPid, $eventType, $message);
+            }
+        }
     }
 
     /**
