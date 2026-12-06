@@ -36,10 +36,6 @@ class TwilioSMSClient extends AppDispatch implements SmsChannelInterface
     /**
      * @var mixed|string
      */
-    private mixed $accountSID;
-    /**
-     * @var mixed|string
-     */
     private mixed $authToken;
 
     public function __construct()
@@ -78,7 +74,6 @@ class TwilioSMSClient extends AppDispatch implements SmsChannelInterface
     public function getCredentials(): mixed
     {
         $credentials = AppDispatch::getSetup();
-        $this->accountSID = $credentials['username'] ?? '';
         $this->authToken = $credentials['password'] ?? '';
         $this->sid = $credentials['username'] ?? '';
         $this->appKey = $credentials['appKey'] ?? '';

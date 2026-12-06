@@ -13,7 +13,6 @@
 namespace OpenEMR\Services\FHIR;
 
 use OpenEMR\BC\ServiceContainer;
-use OpenEMR\Services\BaseService;
 use OpenEMR\Services\FHIR\MedicationDispense\FhirMedicationDispenseLocalDispensaryService;
 use OpenEMR\Services\FHIR\Traits\BulkExportSupportAllOperationsTrait;
 use OpenEMR\Services\FHIR\Traits\FhirBulkExportDomainResourceTrait;
@@ -46,17 +45,11 @@ class FhirMedicationDispenseService extends FhirServiceBase implements
     use FhirBulkExportDomainResourceTrait;
     use VersionedProfileTrait;
 
-    /**
-     * @var BaseService[]
-     */
-    private array $innerServices;
-
     const USCGI_PROFILE_URI = "http://hl7.org/fhir/us/core/StructureDefinition/us-core-medicationdispense";
 
     public function __construct()
     {
         parent::__construct();
-        $this->innerServices = [];
         $this->addMappedService(new FhirMedicationDispenseLocalDispensaryService());
         // Note: FhirMedicationDispenseImmunizationService will be added later
     }

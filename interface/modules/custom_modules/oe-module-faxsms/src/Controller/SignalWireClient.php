@@ -48,7 +48,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
     protected CryptoInterface $crypto;
     private readonly FaxUploadStaging $uploadStaging;
     private ?Client $client = null;
-    private $spaceUrl;
     private $projectId;
     private $apiToken;
     private $faxNumber;
@@ -98,7 +97,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
     {
         $credentials = AppDispatch::getSetup();
 
-        $this->spaceUrl = $credentials['space_url'] ?? '';
         $this->projectId = $credentials['project_id'] ?? '';
         $this->apiToken = $credentials['api_token'] ?? '';
         // Ensure 'from' fax number is always in E.164 format
