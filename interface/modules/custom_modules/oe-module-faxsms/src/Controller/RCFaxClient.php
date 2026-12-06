@@ -95,10 +95,17 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
             return text(js_escape($authErrorMsg));
             // goes to alert
         }
-        $toPhone = $toPhone ?: $this->request->request->getString('phone');
-        $from = $from ?: $this->request->request->getString('from');
+        // The SMS route calls this with no arguments and sends the posted fields.
+        // Internal callers pass their own values, so a blank one never picks up request input.
+        if (func_num_args() === 0) {
+            $toPhone = $this->request->request->getString('phone');
+            $from = $this->request->request->getString('from');
+            $message = $this->request->request->getString('comments');
+        }
+        if ($toPhone === '') {
+            return xlt('Error: no recipient phone number.');
+        }
         $from = $from ?: (is_array($this->credentials) ? ($this->credentials['smsNumber'] ?? '') : '');
-        $message = $message ?: $this->request->request->getString('comments');
 
         $smsNumber = $this->formatPhone($from);
         $toPhone = $this->formatPhone($toPhone);

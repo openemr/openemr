@@ -5,6 +5,8 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -34,10 +36,16 @@ class ClickatellSMSClient extends AppDispatch implements SmsChannelInterface
             return text(js_escape($authErrorMsg));
         }
 
-        // If this is invoked from the UI via AppDispatch::dispatchAction(), the
-        // values won't be parameters, but instead will come from the request.
-        $toPhone = $toPhone ?: $this->getRequest('phone');
-        $message = $message ?: $this->getRequest('comments');
+        // The SMS route calls this with no arguments and sends the posted fields.
+        // Internal callers pass their own values, so a blank one never picks up request input.
+        if (func_num_args() === 0) {
+            $toPhone = $this->getRequest('phone');
+            $message = $this->getRequest('comments');
+            $message = is_string($message) ? $message : '';
+        }
+        if (!is_string($toPhone) || $toPhone === '') {
+            return xlt('Error: no recipient phone number.');
+        }
 
         /* Reformat $toPhone number */
         $cleanup_chr =  ["+", " ", "(", ")", "\r", "\n", "\r\n"];
@@ -51,7 +59,7 @@ class ClickatellSMSClient extends AppDispatch implements SmsChannelInterface
             $this->credentials['appKey'],
             $toPhone,
             $this->credentials['phone'],
-            rawurlencode((string) $message)
+            rawurlencode($message)
         );
         $context = stream_context_create([
             'http' => [

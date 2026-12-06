@@ -225,6 +225,34 @@ final class RCFaxClientRequestInputTest extends TestCase
         $this->assertTrue($client->sendSMS());
     }
 
+    public function testSendSmsFromACallerIgnoresThePostedFields(): void
+    {
+        $platform = $this->createMock(Platform::class);
+        $platform->expects($this->never())->method('post');
+        $client = $this->client(
+            ['phone' => self::TO_PHONE, 'from' => self::FROM_PHONE, 'comments' => 'Posted text.'],
+            platform: $platform
+        );
+
+        $this->assertSame('Error: no recipient phone number.', $client->sendSMS('', '', 'Your link.', ''));
+    }
+
+    public function testSendSmsFromACallerSendsFromTheConfiguredNumber(): void
+    {
+        $platform = $this->createMock(Platform::class);
+        $platform->expects($this->once())
+            ->method('post')
+            ->with('/account/~/extension/~/sms', [
+                'from' => ['phoneNumber' => self::FROM_PHONE],
+                'to' => [['phoneNumber' => self::TO_PHONE]],
+                'text' => 'Your link.',
+            ]);
+        $client = $this->client(['from' => '+12024560000'], platform: $platform);
+        $client->credentials = ['smsNumber' => self::FROM_PHONE];
+
+        $this->assertTrue($client->sendSMS(self::TO_PHONE, '', 'Your link.', ''));
+    }
+
     /**
      * Build a client whose RingCentral session is already authenticated.
      *

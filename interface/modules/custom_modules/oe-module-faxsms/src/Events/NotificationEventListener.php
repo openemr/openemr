@@ -6,7 +6,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2023 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -184,7 +186,7 @@ class NotificationEventListener implements EventSubscriberInterface
                 $recipientPhone,
                 "",
                 $text_message,
-                $recipientPhone
+                '' // send from the configured SMS number
             );
             if ($status_api !== true) {
                 $status .= text($status_api);
@@ -290,7 +292,7 @@ class NotificationEventListener implements EventSubscriberInterface
                 $recipientPhone,
                 "",
                 $text_message,
-                $recipientPhone
+                '' // send from the configured SMS number
             );
             if ($status_api !== true) {
                 $status .= text($status_api);
@@ -335,7 +337,7 @@ class NotificationEventListener implements EventSubscriberInterface
                 $recipientPhone,
                 "",
                 $message,
-                null // will get the "from" phone # from credentials
+                '' // send from the configured SMS number
             );
             $status .= $status_api === true ? xlt("Message sent.") : text($status_api);
         }

@@ -91,9 +91,18 @@ class TwilioSMSClient extends AppDispatch implements SmsChannelInterface
 
     public function sendSMS($toPhone = '', string $subject = '', string $message = '', string $from = ''): mixed
     {
-        $toPhone = $toPhone ?: $this->getRequest('phone');
-        $from = $from ?: $this->getRequest('from');
-        $message = $message ?: $this->getRequest('comments');
+        // The SMS route calls this with no arguments and sends the posted fields.
+        // Internal callers pass their own values, so a blank one never picks up request input.
+        if (func_num_args() === 0) {
+            $toPhone = $this->getRequest('phone');
+            $from = $this->getRequest('from');
+            $from = is_string($from) ? $from : '';
+            $message = $this->getRequest('comments');
+            $message = is_string($message) ? $message : '';
+        }
+        if (!is_string($toPhone) || $toPhone === '') {
+            return xlt('Error: no recipient phone number.');
+        }
 
         $from = empty($from) ? $this->formatPhone($this->credentials['smsNumber']) : $this->formatPhone($from);
         $toPhone = $this->formatPhone($toPhone);
