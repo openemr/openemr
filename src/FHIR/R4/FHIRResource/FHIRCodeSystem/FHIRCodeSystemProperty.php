@@ -73,25 +73,25 @@ class FHIRCodeSystemProperty extends FHIRBackboneElement implements \JsonSeriali
      * A code that is used to identify the property. The code is used internally (in CodeSystem.concept.property.code) and also externally, such as in property filters.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $code = null;
+    public $code;
 
     /**
      * Reference to the formal meaning of the property. One possible source of meaning is the [Concept Properties](codesystem-concept-properties.html) code system.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $uri = null;
+    public $uri;
 
     /**
      * A description of the property- why it is defined, and how its value might be used.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * The type of the property value. Properties of type "code" contain a code defined by the code system (e.g. a reference to another defined concept).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPropertyType
      */
-    public $type = null;
+    public $type;
 
     /**
      * @var string

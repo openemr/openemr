@@ -20,7 +20,7 @@ use ReflectionClass;
 class FaxResult
 {
     // private data
-    private static $_constants = null;
+    private static $_constants;
     // FaxResult constants
     const Success = 0;
     const Error = 1;

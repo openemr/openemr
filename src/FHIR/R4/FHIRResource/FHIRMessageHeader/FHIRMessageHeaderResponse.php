@@ -73,19 +73,19 @@ class FHIRMessageHeaderResponse extends FHIRBackboneElement implements \JsonSeri
      * The MessageHeader.id of the message to which this message is a response.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRId
      */
-    public $identifier = null;
+    public $identifier;
 
     /**
      * Code that identifies the type of response to the message - whether it was successful or not, and whether it should be resent or not.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRResponseType
      */
-    public $code = null;
+    public $code;
 
     /**
      * Full details of any issues found in the message.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $details = null;
+    public $details;
 
     /**
      * @var string

@@ -20,7 +20,7 @@ use ReflectionClass;
 class FaxState
 {
     // private data
-    private static $_constants = null;
+    private static $_constants;
 
     // OpenEMR\Modules\FaxSMS\EtherFax\FaxState constants
     const Idle = 0;
