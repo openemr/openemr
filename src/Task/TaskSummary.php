@@ -1,0 +1,80 @@
+<?php
+
+/**
+ * One task as the task list shows it: what to do, for whom, who has it, how soon, and where it stands.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Task;
+
+final readonly class TaskSummary
+{
+    /**
+     * @param ?string $description  Task.description; null for a task made through the API without one
+     * @param ?string $code         Task.code's code, such as complete-questionnaire
+     * @param ?int    $patientId    patient_data.pid
+     * @param ?string $ownerType    the FHIR type of the owner: Practitioner for a user, or Organization, Patient...
+     * @param ?int    $ownerUserId  users.id when the owner is a user here
+     * @param ?string $ownerName    the owner's name, a user's or an organization's
+     * @param ?string $queue        the task_queue option_id
+     * @param ?string $queueTitle   that queue's title
+     * @param ?string $focusType    what the task is about, by FHIR type
+     * @param ?string $createdBy    the name of the user who made it
+     */
+    public function __construct(
+        public string $uuid,
+        public ?string $description,
+        public ?string $code,
+        public TaskStatus $status,
+        public TaskPriority $priority,
+        public ?\DateTimeImmutable $due,
+        public ?int $patientId,
+        public ?string $patientName,
+        public ?string $patientPubpid,
+        public ?string $ownerType,
+        public ?int $ownerUserId,
+        public ?string $ownerName,
+        public ?string $queue,
+        public ?string $queueTitle,
+        public ?string $focusType,
+        public ?string $focusUuid,
+        public ?string $createdBy,
+        public ?\DateTimeImmutable $authoredOn,
+        public ?string $statusReason,
+        public int $version,
+    ) {
+    }
+
+    /** Whether the task is still open and its due time has passed. */
+    public function isOverdue(\DateTimeImmutable $now): bool
+    {
+        return $this->status->isOpen() && $this->due !== null && $this->due < $now;
+    }
+
+    /**
+     * Whether staff work this task from the task list: no one has it, or a user here does. A task
+     * owned by an outside organization (a referral) or by the patient (a questionnaire to fill in)
+     * is theirs to move along; the list shows it, and takes notes on it, but doesn't change its status.
+     */
+    public function isStaffTask(): bool
+    {
+        return $this->ownerType === null || $this->ownerUserId !== null;
+    }
+
+    /**
+     * What the person can do to the task from the list.
+     *
+     * @return list<TaskAction>
+     */
+    public function actions(): array
+    {
+        return $this->isStaffTask() ? TaskAction::availableFor($this->status) : [];
+    }
+}

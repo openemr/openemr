@@ -1,0 +1,68 @@
+<?php
+
+/**
+ * What the task list is asked to show, parsed from its query string.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Task;
+
+use Symfony\Component\HttpFoundation\InputBag;
+
+final readonly class TaskFilter
+{
+    /** A task_queue option_id as list_options keeps one. */
+    private const QUEUE_PATTERN = '/^[A-Za-z0-9_.\-]{1,63}$/';
+
+    public function __construct(
+        public TaskScope $scope = TaskScope::Inbox,
+        public TaskStatusFilter $status = TaskStatusFilter::Open,
+        public TaskDueFilter $due = TaskDueFilter::Any,
+        public ?string $queue = null,
+        public ?int $patientId = null,
+    ) {
+    }
+
+    /**
+     * The filter a query string names. Anything it doesn't recognize is left at the default, so a
+     * stale or hand-edited link still lists something sensible.
+     *
+     * @param InputBag<covariant bool|float|int|string|null> $query
+     */
+    public static function fromQuery(InputBag $query): self
+    {
+        $queue = $query->getString('queue');
+        $pid = $query->getInt('pid');
+        return new self(
+            TaskScope::tryFrom($query->getString('scope')) ?? TaskScope::Inbox,
+            TaskStatusFilter::tryFrom($query->getString('status')) ?? TaskStatusFilter::Open,
+            TaskDueFilter::tryFrom($query->getString('due')) ?? TaskDueFilter::Any,
+            preg_match(self::QUEUE_PATTERN, $queue) === 1 ? $queue : null,
+            $pid > 0 ? $pid : null,
+        );
+    }
+
+    /**
+     * The filter as query parameters, leaving out what is at its default, so the page can post back
+     * to the same list and link to it.
+     *
+     * @return array<string, string>
+     */
+    public function toQuery(): array
+    {
+        return array_filter([
+            'scope' => $this->scope === TaskScope::Inbox ? '' : $this->scope->value,
+            'status' => $this->status === TaskStatusFilter::Open ? '' : $this->status->value,
+            'due' => $this->due === TaskDueFilter::Any ? '' : $this->due->value,
+            'queue' => $this->queue ?? '',
+            'pid' => $this->patientId === null ? '' : (string)$this->patientId,
+        ], static fn(string $value): bool => $value !== '');
+    }
+}

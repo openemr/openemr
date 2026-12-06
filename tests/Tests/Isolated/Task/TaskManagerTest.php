@@ -1,0 +1,263 @@
+<?php
+
+/**
+ * Creating and working tasks from the task list: what is written, what is refused, and what
+ * listeners are told.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Tests\Isolated\Task;
+
+use OpenEMR\Events\Task\TaskChangedEvent;
+use OpenEMR\Events\Task\TaskCreatedEvent;
+use OpenEMR\Task\NewTask;
+use OpenEMR\Task\TaskAccess;
+use OpenEMR\Task\TaskAction;
+use OpenEMR\Task\TaskActor;
+use OpenEMR\Task\TaskList;
+use OpenEMR\Task\TaskManager;
+use OpenEMR\Task\TaskPriority;
+use OpenEMR\Task\TaskStatus;
+use OpenEMR\Task\TaskStore;
+use OpenEMR\Task\TaskSummary;
+use OpenEMR\Task\TaskWriteOutcome;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\TestCase;
+use Psr\Clock\ClockInterface;
+use Symfony\Component\EventDispatcher\EventDispatcher;
+
+#[Group('isolated')]
+final class TaskManagerTest extends TestCase
+{
+    private const TASK = '9f1c2a5e-3b7d-4c8e-a1f0-2d6b8e4c7a19';
+    private const ME = '95e8d830-3068-48cf-930a-2fefb18c2bcf';
+    private const NURSE = '96b2c3d4-e5f6-4a71-9b8c-0d1e2f3a4b5c';
+
+    private TaskStore&MockObject $tasks;
+
+    private TaskList&MockObject $list;
+
+    /** @var list<object> */
+    private array $events = [];
+
+    private TaskManager $manager;
+
+    private TaskActor $me;
+
+    /** Two users, two queues, one patient, and a dispatcher that records every event. */
+    protected function setUp(): void
+    {
+        $this->tasks = $this->createMock(TaskStore::class);
+        $this->list = $this->createMock(TaskList::class);
+        $this->list->method('queues')->willReturn(['nursing' => 'Nursing', 'front_desk' => 'Front Desk']);
+        $this->list->method('patientName')->willReturnCallback(static fn(int $pid): ?string => $pid === 7 ? 'Lovelace, Ada' : null);
+        $this->list->method('actor')->willReturnCallback(static fn(int $id): ?TaskActor => match ($id) {
+            1 => new TaskActor(1, self::ME),
+            2 => new TaskActor(2, self::NURSE),
+            default => null,
+        });
+        $dispatcher = new EventDispatcher();
+        foreach ([TaskCreatedEvent::EVENT_NAME, TaskChangedEvent::EVENT_NAME] as $name) {
+            $dispatcher->addListener($name, function (object $event): void {
+                $this->events[] = $event;
+            });
+        }
+        $clock = new class implements ClockInterface {
+            public function now(): \DateTimeImmutable
+            {
+                return new \DateTimeImmutable('2026-12-06 09:30:00');
+            }
+        };
+        $this->manager = new TaskManager($this->tasks, $this->list, $dispatcher, $clock);
+        $this->me = new TaskActor(1, self::ME);
+    }
+
+    /** A task as the list reads it, with what a test changes. */
+    private function stored(TaskStatus $status = TaskStatus::Requested, ?string $ownerType = null, ?int $ownerUserId = null, ?int $patientId = 7): TaskSummary
+    {
+        return new TaskSummary(
+            self::TASK, 'Call the patient', null, $status, TaskPriority::Routine, null, $patientId, 'Lovelace, Ada', 'T001',
+            $ownerType, $ownerUserId, null, 'nursing', 'Nursing', null, null, 'Admin', null, null, 3,
+        );
+    }
+
+    private static function everything(): TaskAccess
+    {
+        return new TaskAccess(true, true);
+    }
+
+    #[Test]
+    public function aNewTaskIsRequestedByItsCreatorAndToldToListeners(): void
+    {
+        $this->tasks->expects(self::once())->method('insert')
+            ->with(
+                self::callback(static function (array $fields): bool {
+                    self::assertSame('requested', $fields['status']);
+                    self::assertSame('order', $fields['intent']);
+                    self::assertSame('urgent', $fields['priority']);
+                    self::assertSame(['Practitioner', self::NURSE], [$fields['owner_type'], $fields['owner_uuid']]);
+                    self::assertSame(['Practitioner', self::ME], [$fields['requester_type'], $fields['requester_uuid']]);
+                    self::assertSame('nursing', $fields['queue']);
+                    self::assertSame('2026-12-07 23:59:59', $fields['due_date']);
+                    self::assertSame('2026-12-06 09:30:00', $fields['authored_on']);
+                    return true;
+                }),
+                7,
+                1
+            )
+            ->willReturn(self::TASK);
+
+        $uuid = $this->manager->create(
+            new NewTask('Call the patient', 7, TaskPriority::Urgent, new \DateTimeImmutable('2026-12-07 23:59:59'), 2, 'nursing'),
+            $this->me
+        );
+
+        self::assertSame(self::TASK, $uuid);
+        self::assertEquals([new TaskCreatedEvent(self::TASK, 7, 2, 'nursing', 1)], $this->events);
+    }
+
+    /** A missing patient, owner or queue is refused before anything is written. */
+    #[Test]
+    public function aNewTaskMustNameAPatientOwnerAndQueueThatExist(): void
+    {
+        $this->tasks->expects(self::never())->method('insert');
+        foreach ([
+            new NewTask('x', 999),
+            new NewTask('x', 7, ownerUserId: 99),
+            new NewTask('x', 7, queue: 'billing'),
+        ] as $task) {
+            try {
+                $this->manager->create($task, $this->me);
+                self::fail('refused');
+            } catch (\DomainException) {
+                self::addToAssertionCount(1);
+            }
+        }
+    }
+
+    #[Test]
+    public function takingATaskNoOneHasMakesItYours(): void
+    {
+        $this->list->method('task')->willReturn($this->stored());
+        $this->tasks->expects(self::once())->method('update')
+            ->with(self::TASK, [
+                'status' => 'accepted',
+                'status_reason' => null,
+                'owner_type' => 'Practitioner',
+                'owner_uuid' => self::ME,
+            ], 1, 3, null, null, null)
+            ->willReturn(true);
+
+        self::assertSame(TaskWriteOutcome::Done, $this->manager->act(self::TASK, TaskAction::Accept, $this->me, self::everything(), 3, null));
+        self::assertEquals([new TaskChangedEvent(self::TASK, 7, 'requested', 'accepted', 1)], $this->events);
+    }
+
+    #[Test]
+    public function startingSomeoneElsesTaskLeavesItTheirs(): void
+    {
+        $this->list->method('task')->willReturn($this->stored(TaskStatus::Accepted, 'Practitioner', 2));
+        $this->tasks->expects(self::once())->method('update')
+            ->with(self::TASK, ['status' => 'in-progress', 'status_reason' => null], 1, 3, null, null, null)
+            ->willReturn(true);
+
+        self::assertSame(TaskWriteOutcome::Done, $this->manager->act(self::TASK, TaskAction::Start, $this->me, self::everything(), 3, ''));
+    }
+
+    #[Test]
+    public function aHoldKeepsItsReasonAndNeedsOne(): void
+    {
+        $this->list->method('task')->willReturn($this->stored(TaskStatus::InProgress, 'Practitioner', 1));
+        $this->tasks->expects(self::once())->method('update')
+            ->with(self::TASK, ['status' => 'on-hold', 'status_reason' => 'Waiting on the payer'], 1, 3, null, null, 'Waiting on the payer')
+            ->willReturn(true);
+
+        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->act(self::TASK, TaskAction::Hold, $this->me, self::everything(), 3, '  '));
+        self::assertSame(TaskWriteOutcome::Done, $this->manager->act(self::TASK, TaskAction::Hold, $this->me, self::everything(), 3, ' Waiting on the payer '));
+    }
+
+    #[Test]
+    public function aChangeToATaskThatMovedOnIsAConflict(): void
+    {
+        $this->list->method('task')->willReturn($this->stored());
+        $this->tasks->expects(self::once())->method('update')->willReturn(false);
+
+        self::assertSame(TaskWriteOutcome::Conflict, $this->manager->act(self::TASK, TaskAction::Complete, $this->me, self::everything(), 2, null), 'the page saw an older version');
+        self::assertSame(TaskWriteOutcome::Conflict, $this->manager->act(self::TASK, TaskAction::Complete, $this->me, self::everything(), 3, null), 'it moved on while saving');
+        self::assertSame([], $this->events);
+    }
+
+    #[Test]
+    public function aReferralOrPatientsTaskIsNotMovedFromTheList(): void
+    {
+        $this->tasks->expects(self::never())->method('update');
+        $this->list->method('task')->willReturnOnConsecutiveCalls(
+            $this->stored(TaskStatus::Requested, 'Organization'),
+            $this->stored(TaskStatus::Requested, 'Patient'),
+            $this->stored(TaskStatus::Completed),
+        );
+
+        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->act(self::TASK, TaskAction::Complete, $this->me, self::everything(), 3, null));
+        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->assign(self::TASK, 2, null, $this->me, self::everything(), 3, null));
+        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->act(self::TASK, TaskAction::Cancel, $this->me, self::everything(), 3, 'done already'));
+    }
+
+    #[Test]
+    public function aTaskTheUserMayNotSeeIsNotFound(): void
+    {
+        $this->tasks->expects(self::never())->method('update');
+        $this->tasks->expects(self::never())->method('addNote');
+        $this->list->method('task')->willReturnOnConsecutiveCalls($this->stored(), $this->stored(patientId: null), null);
+        $officeOnly = new TaskAccess(false, true);
+        $patientOnly = new TaskAccess(true, false);
+
+        self::assertSame(TaskWriteOutcome::NotFound, $this->manager->note(self::TASK, 'Hello', $this->me, $officeOnly));
+        self::assertSame(TaskWriteOutcome::NotFound, $this->manager->note(self::TASK, 'Hello', $this->me, $patientOnly));
+        self::assertSame(TaskWriteOutcome::NotFound, $this->manager->note(self::TASK, 'Hello', $this->me, self::everything()));
+    }
+
+    #[Test]
+    public function backInTheQueueATakenTaskWaitsToBeTakenAgain(): void
+    {
+        $this->list->method('task')->willReturn($this->stored(TaskStatus::Accepted, 'Practitioner', 1));
+        $this->tasks->expects(self::once())->method('update')
+            ->with(self::TASK, ['owner_type' => null, 'owner_uuid' => null, 'queue' => 'front_desk', 'status' => 'requested'], 1, 3, null, null, 'Out this afternoon')
+            ->willReturn(true);
+
+        self::assertSame(TaskWriteOutcome::Done, $this->manager->assign(self::TASK, null, 'front_desk', $this->me, self::everything(), 3, 'Out this afternoon'));
+        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->assign(self::TASK, null, null, $this->me, self::everything(), 3, null), 'someone or a queue');
+        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->assign(self::TASK, 99, null, $this->me, self::everything(), 3, null), 'no such user');
+    }
+
+    #[Test]
+    public function reschedulingSetsThePriorityAndDueDate(): void
+    {
+        $this->list->method('task')->willReturn($this->stored());
+        $this->tasks->expects(self::once())->method('update')
+            ->with(self::TASK, ['priority' => 'stat', 'due_date' => null], 1, 3, null, null, null)
+            ->willReturn(true);
+
+        self::assertSame(TaskWriteOutcome::Done, $this->manager->schedule(self::TASK, TaskPriority::Stat, null, $this->me, self::everything(), 3));
+    }
+
+    #[Test]
+    public function aNoteIsKeptAndToldToListeners(): void
+    {
+        $this->list->method('task')->willReturn($this->stored(TaskStatus::OnHold));
+        $this->tasks->expects(self::once())->method('addNote')->with(self::TASK, 'Left a voicemail', 1)->willReturn(true);
+
+        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->note(self::TASK, '   ', $this->me, self::everything()));
+        self::assertSame(TaskWriteOutcome::Done, $this->manager->note(self::TASK, ' Left a voicemail ', $this->me, self::everything()));
+        self::assertCount(1, $this->events);
+        self::assertInstanceOf(TaskChangedEvent::class, $this->events[0]);
+        self::assertFalse($this->events[0]->statusChanged());
+    }
+}
