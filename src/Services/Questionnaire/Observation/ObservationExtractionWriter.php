@@ -450,12 +450,13 @@ final readonly class ObservationExtractionWriter
         foreach (VitalSignColumns::all() as $column) {
             $current = $row[$column] ?? null;
             if (array_key_exists($column, $recorded)) {
-                if (!self::sameReading($current, $recorded[$column])) {
-                    // Changed since the response wrote it: the clinician's now. It keeps its
-                    // record, so it stays an edit: one later cleared isn't taken for an empty
-                    // column and filled again.
+                if ($recorded[$column] === null || !self::sameReading($current, $recorded[$column])) {
+                    // Edited since the response wrote it: the clinician's from now on. Its record
+                    // stays, marked edited, so a later clear isn't taken for an empty column and
+                    // filled again, and a value set back to the response's isn't taken for the
+                    // response's.
                     $theirs = $theirs || self::isReading($current);
-                    $edited[$column] = $recorded[$column];
+                    $edited[] = $column;
                     continue;
                 }
                 $set[$column] = $vitals[$column] ?? self::noReading($column);
@@ -484,7 +485,13 @@ final readonly class ObservationExtractionWriter
                 return 0;
             }
             // Taken back. The values stay, still the response's, so completing it again picks
-            // them up.
+            // them up; a column a clinician edited is marked edited.
+            foreach ($edited as $column) {
+                QueryUtils::sqlStatementThrowException(
+                    'UPDATE `questionnaire_vitals_recorded` SET `recorded_value` = NULL WHERE `form_vitals_id` = ? AND `vital_column` = ?',
+                    [$id, $column]
+                );
+            }
             QueryUtils::sqlStatementThrowException('UPDATE `form_vitals` SET `activity` = 0 WHERE `id` = ?', [$id]);
             $this->updateForm($response, $id, self::VITALS_FORMDIR, false);
 
@@ -558,7 +565,8 @@ final readonly class ObservationExtractionWriter
     }
 
     /**
-     * The vital signs the response wrote into the Vitals form, and the value each was stored as.
+     * The vital signs the response wrote into the Vitals form, and the value each was stored as:
+     * null once a clinician has edited it.
      *
      * @return array<string, ?string> by column
      */
@@ -578,16 +586,15 @@ final readonly class ObservationExtractionWriter
      * as the database stored it, so a later edit by hand shows up as a different value.
      *
      * @param list<string> $columns
-     * @param array<string, ?string> $edited columns a clinician changed or cleared, kept with the
-     *     value the response wrote so they still show up as edited
+     * @param list<string> $edited columns a clinician edited, kept with no value: edited for good
      */
     private function rememberVitals(int $id, array $columns, array $edited = []): void
     {
         QueryUtils::sqlStatementThrowException('DELETE FROM `questionnaire_vitals_recorded` WHERE `form_vitals_id` = ?', [$id]);
-        foreach ($edited as $column => $value) {
+        foreach ($edited as $column) {
             QueryUtils::sqlStatementThrowException(
-                'INSERT INTO `questionnaire_vitals_recorded` (`form_vitals_id`, `vital_column`, `recorded_value`) VALUES (?, ?, ?)',
-                [$id, $column, $value]
+                'INSERT INTO `questionnaire_vitals_recorded` (`form_vitals_id`, `vital_column`, `recorded_value`) VALUES (?, ?, NULL)',
+                [$id, $column]
             );
         }
         if ($columns === []) {
@@ -598,7 +605,8 @@ final readonly class ObservationExtractionWriter
             $value = is_array($row) ? ($row[$column] ?? null) : null;
             QueryUtils::sqlStatementThrowException(
                 'INSERT INTO `questionnaire_vitals_recorded` (`form_vitals_id`, `vital_column`, `recorded_value`) VALUES (?, ?, ?)',
-                [$id, $column, is_scalar($value) ? (string) $value : null]
+                // Never null, which marks an edited column.
+                [$id, $column, is_scalar($value) ? (string) $value : '']
             );
         }
     }

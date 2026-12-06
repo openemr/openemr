@@ -730,7 +730,7 @@ ALTER TABLE `questionnaire_repository` ADD `record_observations` tinyint(1) NOT 
 CREATE TABLE `questionnaire_vitals_recorded` (
   `form_vitals_id` bigint(20) NOT NULL COMMENT 'form_vitals.id of the Vitals form a questionnaire response recorded',
   `vital_column` varchar(31) NOT NULL COMMENT 'a form_vitals column the response wrote',
-  `recorded_value` varchar(255) DEFAULT NULL COMMENT 'the value it wrote, as stored; a different value now means someone edited it',
+  `recorded_value` varchar(255) DEFAULT NULL COMMENT 'the value it wrote, as stored; a different value now means someone edited it, and NULL that someone has',
   PRIMARY KEY (`form_vitals_id`, `vital_column`)
 ) ENGINE=InnoDB COMMENT='Which vital signs a questionnaire response wrote, so recording again leaves edits by hand alone';
 INSERT INTO `questionnaire_vitals_recorded` (`form_vitals_id`, `vital_column`, `recorded_value`)

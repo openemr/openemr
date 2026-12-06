@@ -765,6 +765,48 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
     }
 
     /**
+     * Once a clinician edits a reading, it stays theirs: setting it back to the value the
+     * response wrote doesn't hand it back.
+     */
+    public function testAVitalSignSetBackToTheResponsesValueStaysTheClinicians(): void
+    {
+        $responseId = $this->response('completed', 0, ['weight' => 70, 'height' => 180]);
+        QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
+        $vitalsId = self::id(QueryUtils::fetchSingleValue('SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', 'id', [$responseId]));
+        $written = self::text(QueryUtils::fetchSingleValue('SELECT `weight` FROM `form_vitals` WHERE `id` = ?', 'weight', [$vitalsId]));
+        QueryUtils::sqlStatementThrowException('UPDATE `form_vitals` SET `weight` = 160 WHERE `id` = ?', [$vitalsId]);
+        $this->replaceAnswers($responseId, ['weight' => 70, 'height' => 182]);
+        QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
+
+        QueryUtils::sqlStatementThrowException('UPDATE `form_vitals` SET `weight` = ? WHERE `id` = ?', [$written, $vitalsId]);
+        $this->replaceAnswers($responseId, ['weight' => 75, 'height' => 184]);
+        $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), 'only the height is the response\'s');
+        $weight = QueryUtils::fetchSingleValue('SELECT `weight` FROM `form_vitals` WHERE `id` = ?', 'weight', [$vitalsId]);
+        $this->assertEqualsWithDelta((float) $written, (float) self::text($weight), 0.000001, 'the weight the clinician set is kept, not replaced with 75 kg');
+    }
+
+    /**
+     * A clinician who saves the Vitals form without changing anything doesn't take it over. The
+     * form shows each reading to two decimals and posts that back, and computes no BMI unless
+     * weight or height is edited; recording again still updates the readings, and a take-back
+     * still removes the form.
+     */
+    public function testAVitalsFormSavedUnchangedStaysTheResponses(): void
+    {
+        $responseId = $this->response('completed', 0, ['weight' => 70, 'height' => 180]);
+        QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
+        $vitalsId = self::id(QueryUtils::fetchSingleValue('SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', 'id', [$responseId]));
+        QueryUtils::sqlStatementThrowException('UPDATE `form_vitals` SET `weight` = ROUND(`weight`, 2), `height` = ROUND(`height`, 2) WHERE `id` = ?', [$vitalsId]);
+
+        $this->replaceAnswers($responseId, ['weight' => 75, 'height' => 182]);
+        $this->assertSame(2, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), 'both readings are still the response\'s');
+
+        $this->setStatus($responseId, 'in-progress');
+        QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
+        $this->assertSame([0, 1], $this->form('vitals', $vitalsId), 'the form is taken back');
+    }
+
+    /**
      * With no record of what the response wrote, every reading in the form counts as someone
      * else's: recording again fills only the empty columns.
      */
