@@ -82,13 +82,12 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
     }
 
     /**
-     * @param string $toPhone
      * @param string $subject
      * @param string $message
      * @param string $from
      * @return string|bool
      */
-    public function sendSMS($toPhone = '', $subject = '', $message = '', $from = ''): string|bool
+    public function sendSMS(?string $toPhone = '', $subject = '', $message = '', $from = ''): string|bool
     {
         $authErrorMsg = $this->authenticate();
         if ($authErrorMsg !== 1) {
@@ -102,7 +101,7 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
             $from = $this->request->request->getString('from');
             $message = $this->request->request->getString('comments');
         }
-        if ($toPhone === '') {
+        if ($toPhone === null || $toPhone === '') {
             return xlt('Error: no recipient phone number.');
         }
         $from = $from ?: (is_array($this->credentials) ? ($this->credentials['smsNumber'] ?? '') : '');

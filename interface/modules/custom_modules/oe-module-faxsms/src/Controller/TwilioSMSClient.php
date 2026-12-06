@@ -21,6 +21,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Modules\FaxSMS\Contracts\SmsChannelInterface;
 use OpenEMR\Modules\FaxSMS\RestClient\Twilio\Rest\Client;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\Request;
 use Throwable;
 
 class TwilioSMSClient extends AppDispatch implements SmsChannelInterface
@@ -42,7 +43,7 @@ class TwilioSMSClient extends AppDispatch implements SmsChannelInterface
      */
     private mixed $authToken;
 
-    public function __construct()
+    public function __construct(private readonly Request $request)
     {
         if (empty(OEGlobalsBag::getInstance()->get('oefax_enable_sms') ?? null)) {
             throw new RuntimeException(xlt("Access denied! Module not enabled"));
@@ -89,18 +90,16 @@ class TwilioSMSClient extends AppDispatch implements SmsChannelInterface
         return $credentials;
     }
 
-    public function sendSMS($toPhone = '', string $subject = '', string $message = '', string $from = ''): mixed
+    public function sendSMS(?string $toPhone = '', string $subject = '', string $message = '', string $from = ''): mixed
     {
         // The SMS route calls this with no arguments and sends the posted fields.
         // Internal callers pass their own values, so a blank one never picks up request input.
         if (func_num_args() === 0) {
-            $toPhone = $this->getRequest('phone');
-            $from = $this->getRequest('from');
-            $from = is_string($from) ? $from : '';
-            $message = $this->getRequest('comments');
-            $message = is_string($message) ? $message : '';
+            $toPhone = $this->request->request->getString('phone');
+            $from = $this->request->request->getString('from');
+            $message = $this->request->request->getString('comments');
         }
-        if (!is_string($toPhone) || $toPhone === '') {
+        if ($toPhone === null || $toPhone === '') {
             return xlt('Error: no recipient phone number.');
         }
 

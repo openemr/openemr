@@ -21,6 +21,7 @@ use OpenEMR\Modules\FaxSMS\Controller\ClickatellSMSClient;
 use OpenEMR\Modules\FaxSMS\Controller\TwilioSMSClient;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\Request;
 
 final class SmsClientRequestFallbackTest extends TestCase
 {
@@ -45,6 +46,8 @@ final class SmsClientRequestFallbackTest extends TestCase
 
     /**
      * @return iterable<string, array{class-string<AppDispatch>}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
     public static function clients(): iterable
     {
@@ -88,9 +91,7 @@ final class SmsClientRequestFallbackTest extends TestCase
             ->getMock();
         $client->method('authenticate')->willReturn(1);
         $this->assertTrue($client instanceof TwilioSMSClient || $client instanceof ClickatellSMSClient);
-        \Closure::bind(function () use ($post): void {
-            $this->_request = $post;
-        }, $client, AppDispatch::class)();
+        (new \ReflectionProperty($class, 'request'))->setValue($client, Request::create('/', 'POST', $post));
         return $client;
     }
 }

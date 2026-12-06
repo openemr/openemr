@@ -237,6 +237,15 @@ final class RCFaxClientRequestInputTest extends TestCase
         $this->assertSame('Error: no recipient phone number.', $client->sendSMS('', '', 'Your link.', ''));
     }
 
+    public function testSendSmsFromACallerWithANullRecipientIsRejected(): void
+    {
+        $platform = $this->createMock(Platform::class);
+        $platform->expects($this->never())->method('post');
+        $client = $this->client(['phone' => self::TO_PHONE], platform: $platform);
+
+        $this->assertSame('Error: no recipient phone number.', $client->sendSMS(null, '', 'Your link.', ''));
+    }
+
     public function testSendSmsFromACallerSendsFromTheConfiguredNumber(): void
     {
         $platform = $this->createMock(Platform::class);

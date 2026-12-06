@@ -14,10 +14,11 @@ namespace OpenEMR\Modules\FaxSMS\Controller;
 
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Modules\FaxSMS\Contracts\SmsChannelInterface;
+use Symfony\Component\HttpFoundation\Request;
 
 class ClickatellSMSClient extends AppDispatch implements SmsChannelInterface
 {
-    public function __construct()
+    public function __construct(private readonly Request $request)
     {
         if (empty(OEGlobalsBag::getInstance()->get('oefax_enable_sms') ?? null)) {
             throw new \RuntimeException(xlt("Access denied! Module not enabled"));
@@ -28,7 +29,7 @@ class ClickatellSMSClient extends AppDispatch implements SmsChannelInterface
     /**
      * @return string
      */
-    public function sendSMS($toPhone = '', string $subject = '', string $message = '', string $from = ''): string
+    public function sendSMS(?string $toPhone = '', string $subject = '', string $message = '', string $from = ''): string
     {
         // If this is made as an API call we need to check authorization.
         $authErrorMsg = $this->authenticate(); // currently default is only admin can send SMS. check with author!
@@ -39,11 +40,10 @@ class ClickatellSMSClient extends AppDispatch implements SmsChannelInterface
         // The SMS route calls this with no arguments and sends the posted fields.
         // Internal callers pass their own values, so a blank one never picks up request input.
         if (func_num_args() === 0) {
-            $toPhone = $this->getRequest('phone');
-            $message = $this->getRequest('comments');
-            $message = is_string($message) ? $message : '';
+            $toPhone = $this->request->request->getString('phone');
+            $message = $this->request->request->getString('comments');
         }
-        if (!is_string($toPhone) || $toPhone === '') {
+        if ($toPhone === null || $toPhone === '') {
             return xlt('Error: no recipient phone number.');
         }
 
