@@ -16,9 +16,13 @@
 
 require_once(__DIR__ . "/../../interface/globals.php");
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionTracker;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Task\TaskAccess;
+use OpenEMR\Task\TaskBadge;
+use OpenEMR\Task\TaskRepository;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
@@ -48,6 +52,10 @@ $activeMessages = getPnotesByUser("1", "no", $session->get('authUser'), true);
 // Below for Message Button count display.
 $totalNumber = $dueReminders + $activeMessages;
 $total_counts['reminderText'] = ($totalNumber > 0 ? text((string)$totalNumber) : '');
+// The Tasks button: open tasks in the user's inbox, and whether any is overdue.
+$authUserId = $session->get('authUserID');
+$total_counts += (new TaskBadge(new TaskRepository(), ServiceContainer::getClock()))
+    ->forUser(is_numeric($authUserId) ? (int)$authUserId : 0, TaskAccess::forCurrentUser());
 
 // Background repeater requests include skip_timeout_reset=1, so this read does
 // not extend the session. An unavailable tracker value is deliberately omitted

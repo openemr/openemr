@@ -136,14 +136,7 @@ switch ($search_any_type) {
         <div class="flex-column mx-2">
             <!-- ko if: user -->
             <!-- ko with: user -->
-            <!-- ko if:messages() -->
-            <span class="mr-auto">
-                <a class="btn btn-secondary btn-sm" href="#" data-bind="click: viewMessages"
-                    title="<?php echo xla("View Messages"); ?>">
-                    <i class="fa fa-envelope"></i>&nbsp;<span class="badge badge-primary" style="display:inline" data-bind="text: messages()"></span>
-                </a>
-            </span>
-            <!-- /ko --><!-- messages -->
+            <?php echo ServiceContainer::getTwig()->render('interface/main/tabs/user_work_buttons.html.twig'); ?>
             <!-- ko if: portal() -->
             <nav class="btn-group dropdown mr-auto">
                 <button class="btn btn-secondary btn-sm dropdown-toggle"

@@ -1,0 +1,26 @@
+{#
+ # The tab bar's Messages and Tasks buttons, each with its count: messages and due reminders, and
+ # the open tasks in the user's inbox (red when any is overdue). They sit inside the Knockout user
+ # template, so the data-bind attributes are evaluated by Knockout, not Twig; the counts come from
+ # showUserWorkCounts() in interface/main/tabs/js/user_data_view_model.js.
+ #
+ # @package   OpenEMR
+ # @link      https://www.open-emr.org
+ # @author    Jerry Padgett <sjpadgett@gmail.com>
+ # @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
+<!-- ko if:messages() -->
+<span class="mr-auto">
+    <a class="btn btn-secondary btn-sm" href="#" data-bind="click: viewMessages" title="{{ 'View Messages'|xla }}">
+        <i class="fa fa-envelope"></i>&nbsp;<span class="badge badge-primary" style="display:inline" data-bind="text: messages()"></span>
+    </a>
+</span>
+<!-- /ko --><!-- messages -->
+<!-- ko if:tasks() -->
+<span class="mr-auto">
+    <a class="btn btn-secondary btn-sm" href="#" data-bind="click: viewTasks" title="{{ 'View Tasks'|xla }}">
+        <i class="fa fa-tasks"></i>&nbsp;<span class="badge" style="display:inline" data-bind="text: tasks(), css: {'badge-danger': tasksOverdue(), 'badge-primary': !tasksOverdue()}"></span>
+    </a>
+</span>
+<!-- /ko --><!-- tasks -->
