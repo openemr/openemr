@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "5f4cf116fea9fbd744772801597673f0",
+    "content-hash": "142cdae806b973eb6adfac7c34c0526b",
     "packages": [
         {
             "name": "academe/authorizenet-objects",
@@ -477,6 +477,59 @@
                 "source": "https://github.com/claimrevolution/oe-module-claimrev-connect/tree/v2.2.1"
             },
             "time": "2026-10-20T21:32:59+00:00"
+        },
+        {
+            "name": "claimrevolution/oe-module-dorn",
+            "version": "v2.0.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/claimrevolution/oe-module-dorn.git",
+                "reference": "790c3912964ca97a7807de012ba8a64027eb5d74"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/claimrevolution/oe-module-dorn/zipball/790c3912964ca97a7807de012ba8a64027eb5d74",
+                "reference": "790c3912964ca97a7807de012ba8a64027eb5d74",
+                "shasum": ""
+            },
+            "require": {
+                "openemr/oe-module-installer-plugin": "^0.1.0",
+                "php": ">=8.1",
+                "symfony/event-dispatcher": "^4.4 || ^5.0 || ^6.0 || ^7.0"
+            },
+            "require-dev": {
+                "phpunit/phpunit": "^11.0"
+            },
+            "type": "openemr-module",
+            "autoload": {
+                "psr-4": {
+                    "OpenEMR\\Modules\\Dorn\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "GPL-3.0-or-later"
+            ],
+            "authors": [
+                {
+                    "name": "Brad Sharp",
+                    "email": "brad.sharp@claimrev.com",
+                    "role": "Developer"
+                }
+            ],
+            "description": "OpenEMR module — DORN (Diagnostic Ordering Result Network) lab integration",
+            "keywords": [
+                "dorn",
+                "hl7",
+                "labs",
+                "openemr",
+                "openemr-module"
+            ],
+            "support": {
+                "issues": "https://github.com/claimrevolution/oe-module-dorn/issues",
+                "source": "https://github.com/claimrevolution/oe-module-dorn/tree/v2.0.0"
+            },
+            "time": "2026-12-04T20:02:29+00:00"
         },
         {
             "name": "clue/stream-filter",
