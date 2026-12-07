@@ -812,12 +812,11 @@ abstract class AppDispatch
         if ($this->getSession('pid', '')) {
             return;
         }
-        $request = CurrentRequest::get();
-        $requestPid = $request->query->getInt('patient_id');
+        $requestPid = $this->request->query->getInt('patient_id');
         if ($requestPid <= 0) {
             return;
         }
-        PatientSessionUtil::requireCsrfForLinkSwitch($request, $requestPid);
+        PatientSessionUtil::requireCsrfForLinkSwitch($this->request, $requestPid);
         $this->setSession('pid', $requestPid);
     }
 
