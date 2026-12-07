@@ -1097,4 +1097,160 @@ class EventAuditLoggerTest extends TestCase
         self::assertSame('order-select', $captured[0]->event);
         self::assertSame(4, $captured[0]->patientId);
     }
+
+    /**
+     * A database-qualified chart table is still the chart.
+     */
+    public function testAQualifiedPatientTableStaysOnThePatient(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())
+            ->method('record')
+            ->willReturnCallback(function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            });
+        $this->session->method('get')
+            ->willReturnCallback(fn (string $key): ?string => match ($key) {
+                'authUser' => 'drwho',
+                'authProvider' => 'default',
+                'pid' => '4',
+                default => null,
+            });
+
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent(
+            'SELECT u.id FROM users JOIN `openemr` . `patient_data` ON patient_data.providerID = users.id',
+            true,
+        );
+        $logger->flushPendingQuerySummary();
+
+        self::assertSame('patient-record-select', $captured[0]->event);
+        self::assertSame(4, $captured[0]->patientId);
+    }
+
+    /**
+     * A prescription change keeps its own patient. The open chart is for reads.
+     */
+    public function testAPrescriptionWriteDoesNotUseTheOpenChart(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())
+            ->method('record')
+            ->willReturnCallback(function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            });
+        $this->session->method('get')
+            ->willReturnCallback(fn (string $key): ?string => match ($key) {
+                'authUser' => 'drwho',
+                'authProvider' => 'default',
+                'pid' => '4',
+                default => null,
+            });
+
+        $logger = new EventAuditLogger(
+            sink: $sink,
+            session: $this->session,
+            config: new AuditConfig(
+                enabled: true,
+                forceBreakglass: false,
+                queryEvents: true,
+                httpRequestEvents: false,
+                enabledEventTypes: [EventCategory::Order],
+                queryDetail: AuditQueryDetail::Statement,
+            ),
+            breakglassChecker: $this->breakglassChecker,
+            clock: $this->clock,
+        );
+        $logger->auditSQLEvent('UPDATE prescriptions SET drug = \'x\' WHERE patient_id = 9', true);
+
+        self::assertSame('order-update', $captured[0]->event);
+        self::assertSame(0, $captured[0]->patientId);
+    }
+
+    /**
+     * A comment before a write does not turn the write into a select summary.
+     */
+    public function testACommentedWriteIsNotASelectSummary(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())
+            ->method('record')
+            ->willReturnCallback(function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            });
+        $this->session->method('get')
+            ->willReturnCallback(fn (string $key): ?string => match ($key) {
+                'authUser' => 'drwho',
+                'authProvider' => 'default',
+                'pid' => '4',
+                default => null,
+            });
+
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent('/* note */ UPDATE patient_data SET fname = \'a\' WHERE pid = 9', true);
+
+        self::assertSame('patient-record-update', $captured[0]->event);
+    }
+
+    /**
+     * A WITH clause that updates is the update, not a select summary.
+     */
+    public function testACommonTableExpressionUpdateIsNotASelectSummary(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())
+            ->method('record')
+            ->willReturnCallback(function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            });
+        $this->session->method('get')
+            ->willReturnCallback(fn (string $key): ?string => match ($key) {
+                'authUser' => 'drwho',
+                'authProvider' => 'default',
+                'pid' => '4',
+                default => null,
+            });
+
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent(
+            'WITH chosen AS (SELECT 9 AS pid) UPDATE patient_data SET fname = \'a\' WHERE pid = (SELECT pid FROM chosen)',
+            true,
+        );
+
+        self::assertSame('patient-record-update', $captured[0]->event);
+    }
+
+    /**
+     * A chart read that also joins audit metadata is still the chart.
+     */
+    public function testAChartReadJoinedToTheChainIsNotDropped(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())
+            ->method('record')
+            ->willReturnCallback(function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            });
+        $this->session->method('get')
+            ->willReturnCallback(fn (string $key): ?string => match ($key) {
+                'authUser' => 'drwho',
+                'authProvider' => 'default',
+                'pid' => '4',
+                default => null,
+            });
+
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent(
+            'SELECT patient_data.pid FROM patient_data JOIN log_comment_encrypt ON log_comment_encrypt.log_id = 1',
+            true,
+        );
+        $logger->flushPendingQuerySummary();
+
+        self::assertSame('patient-record-select', $captured[0]->event);
+    }
 }
