@@ -73,13 +73,13 @@ class FHIRChargeItemPerformer extends FHIRBackboneElement implements \JsonSerial
      * Describes the type of performance or participation(e.g. primary surgeon, anesthesiologiest, etc.).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $function = null;
+    public $function;
 
     /**
      * The device, practitioner, etc. who performed or participated in the service.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $actor = null;
+    public $actor;
 
     /**
      * @var string

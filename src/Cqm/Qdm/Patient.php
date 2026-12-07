@@ -19,7 +19,7 @@ class Patient extends \OpenEMR\Cqm\Qdm\BaseTypes\Any
     /**
      * @property BaseTypes\DateTime $birthDatetime
      */
-    public $birthDatetime = null;
+    public $birthDatetime;
 
     /**
      * @property string $qdmVersion

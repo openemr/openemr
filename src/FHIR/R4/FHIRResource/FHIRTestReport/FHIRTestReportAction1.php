@@ -73,13 +73,13 @@ class FHIRTestReportAction1 extends FHIRBackboneElement implements \JsonSerializ
      * An operation would involve a REST request to a server.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRTestReport\FHIRTestReportOperation
      */
-    public $operation = null;
+    public $operation;
 
     /**
      * The results of the assertion performed on the previous operations.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRTestReport\FHIRTestReportAssert
      */
-    public $assert = null;
+    public $assert;
 
     /**
      * @var string

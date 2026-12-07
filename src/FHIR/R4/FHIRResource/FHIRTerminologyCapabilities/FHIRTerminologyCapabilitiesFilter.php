@@ -73,7 +73,7 @@ class FHIRTerminologyCapabilitiesFilter extends FHIRBackboneElement implements \
      * Code of the property supported.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $code = null;
+    public $code;
 
     /**
      * Operations supported for the property.

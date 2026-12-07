@@ -73,60 +73,60 @@ class FHIRClaimSupportingInfo extends FHIRBackboneElement implements \JsonSerial
      * A number to uniquely identify supporting information entries.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $sequence = null;
+    public $sequence;
 
     /**
      * The general class of the information supplied: information; exception; accident, employment; onset, etc.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $category = null;
+    public $category;
 
     /**
      * System and code pertaining to the specific information regarding special conditions relating to the setting, treatment or patient  for which care is sought.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $timingDate = null;
+    public $timingDate;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $timingPeriod = null;
+    public $timingPeriod;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $valueBoolean = null;
+    public $valueBoolean;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $valueString = null;
+    public $valueString;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $valueQuantity = null;
+    public $valueQuantity;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment
      */
-    public $valueAttachment = null;
+    public $valueAttachment;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $valueReference = null;
+    public $valueReference;
 
     /**
      * Provides the reason in the situation where a reason code is required in addition to the content.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $reason = null;
+    public $reason;
 
     /**
      * @var string

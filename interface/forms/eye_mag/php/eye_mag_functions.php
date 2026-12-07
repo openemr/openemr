@@ -508,7 +508,7 @@ function display_PRIOR_section($zone, $orig_id, $id_to_show, $pid, $report = '0'
                         </td>
                         <td>
                             <input disabled type="checkbox" class="dil_drug" id="PRIORS_Neo10" name="PRIORS_NEO10" value="Neosynephrine 10%"  <?php
-                            if ($NEO10 ?? '' == 'Neosynephrine 10%') {
+                            if (($NEO10 ?? '') == 'Neosynephrine 10%') {
                                 echo "checked='checked'";
                             } ?> />
                             <label for="Neo10" class="input-helper input-helper--checkbox"><?php echo text('Neo 10%'); ?></label>

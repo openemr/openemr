@@ -31,15 +31,24 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Unit\Services\Questionnaire;
 
+use Doctrine\DBAL\Exception\InvalidArgumentException as DBALInvalidArgumentException;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Database\SqlQueryException;
+use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Services\Questionnaire\AssignmentRecord;
 use OpenEMR\Services\Questionnaire\AvailabilityContext;
 use OpenEMR\Services\Questionnaire\QuestionnaireAvailabilityService;
 use OpenEMR\Services\Questionnaire\QuestionnaireSurface;
+use OpenEMR\Services\QuestionnaireService;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use ReflectionMethod;
+use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
 class QuestionnaireAvailabilityServiceTest extends TestCase
 {
@@ -99,7 +108,7 @@ class QuestionnaireAvailabilityServiceTest extends TestCase
             );
         }
 
-        $this->service = new QuestionnaireAvailabilityService();
+        $this->service = new QuestionnaireAvailabilityService(SessionWrapperFactory::getInstance(), EventAuditLogger::getInstance(), new NullLogger());
         $this->cleanUp();
     }
 
@@ -998,6 +1007,265 @@ class QuestionnaireAvailabilityServiceTest extends TestCase
 
         $this->assertContains($first, $ids);
         $this->assertNotContains($inactive, $ids, 'an inactive questionnaire is not assignable');
+    }
+
+    /**
+     * A questionnaire records observations until it is turned off, and can be turned on again.
+     */
+    public function testSetRecordObservationsTurnsRecordingOffAndOn(): void
+    {
+        $id = $this->addQuestionnaire('availability records observations');
+        $recording = fn(): ?bool => array_column($this->service->listManageableQuestionnaires(), 'recordObservations', 'id')[$id] ?? null;
+        $this->assertTrue($recording(), 'a questionnaire records observations by default');
+
+        $this->assertTrue($this->service->setRecordObservations($id, false));
+        $this->assertFalse($recording());
+
+        $this->assertTrue($this->service->setRecordObservations($id, true));
+        $this->assertTrue($recording());
+    }
+
+    /**
+     * The acting user comes from the injected session, and the change is written to the
+     * injected audit logger, naming the questionnaire.
+     */
+    public function testSetRecordObservationsAuditsTheInjectedSessionsUser(): void
+    {
+        $id = $this->addQuestionnaire('availability audited switch');
+        $session = new Session(new MockArraySessionStorage());
+        $session->set('authUser', 'auditor');
+        $session->set('authProvider', 'Default');
+        $sessions = $this->createStub(SessionWrapperFactory::class);
+        $sessions->method('getActiveSession')->willReturn($session);
+        $audit = $this->createMock(EventAuditLogger::class);
+        $audit->expects($this->once())->method('newEvent')->with(
+            'questionnaire-observations',
+            'auditor',
+            'Default',
+            1,
+            'Turned off recording observations from questionnaire "availability audited switch" (' . $id . ')'
+        );
+
+        (new QuestionnaireAvailabilityService($sessions, $audit, new NullLogger()))->setRecordObservations($id, false);
+    }
+
+    /**
+     * QuestionnaireService assigns a newly imported questionnaire to the dashboard through
+     * the availability service it was given, and only on the insert: saving the same
+     * questionnaire again updates the row without assigning it a second time.
+     */
+    public function testQuestionnaireServiceAssignsANewQuestionnaireThroughTheInjectedService(): void
+    {
+        $availability = $this->createMock(QuestionnaireAvailabilityService::class);
+        $availability->expects($this->once())->method('assignDefault')
+            ->with($this->greaterThan(0), QuestionnaireSurface::Dashboard);
+        $service = new QuestionnaireService(null, $availability);
+        $questionnaire = [
+            'resourceType' => 'Questionnaire',
+            'status' => 'active',
+            'title' => 'availability injected default',
+            'item' => [['linkId' => '1', 'text' => 'How are you?', 'type' => 'string']],
+        ];
+
+        $id = $service->saveQuestionnaireResource($questionnaire, category: self::CATEGORY);
+        $this->assertGreaterThan(0, $id);
+        $this->assertSame($id, $service->saveQuestionnaireResource($questionnaire, category: self::CATEGORY));
+    }
+
+    /**
+     * Nothing is written or audited for a questionnaire that does not exist, or for one that
+     * already has the setting asked for.
+     */
+    public function testSetRecordObservationsChangesNothingForAMissingQuestionnaireOrTheSameSetting(): void
+    {
+        $id = $this->addQuestionnaire('availability records unchanged');
+        $missing = self::narrowInt(QueryUtils::fetchSingleValue('SELECT MAX(`id`) AS `id` FROM `questionnaire_repository`', 'id'), 'max id') + 1000;
+        $audit = $this->createMock(EventAuditLogger::class);
+        $audit->expects($this->never())->method('newEvent');
+        $service = new QuestionnaireAvailabilityService(SessionWrapperFactory::getInstance(), $audit, new NullLogger());
+
+        $this->assertFalse($service->setRecordObservations($missing, false), 'no such questionnaire');
+        $this->assertFalse($service->setRecordObservations($id, true), 'already on');
+        $this->assertTrue(array_column($this->service->listManageableQuestionnaires(), 'recordObservations', 'id')[$id] ?? false);
+    }
+
+    /**
+     * Inside inTransaction() a change is audited only once the transaction commits: a save that
+     * rolls back leaves neither the change nor an audit event, since the audit log's own
+     * connection would keep an event written before the rollback.
+     */
+    public function testRecordObservationsChangesInATransactionAreAuditedOnlyWhenItCommits(): void
+    {
+        $id = $this->addQuestionnaire('availability audited on commit');
+        $audited = fn(): int => count(QueryUtils::fetchTableColumn(
+            "SELECT `id` FROM `log` WHERE `event` = 'questionnaire-observations' AND `comments` = ?",
+            'id',
+            // the audit log stores comments base64-encoded
+            [base64_encode('Turned off recording observations from questionnaire "availability audited on commit" (' . $id . ')')]
+        ));
+        $recording = fn(): ?bool => array_column($this->service->listManageableQuestionnaires(), 'recordObservations', 'id')[$id] ?? null;
+        $before = $audited();
+
+        $failed = false;
+        try {
+            $this->service->inTransaction(function () use ($id): bool {
+                if ($this->service->setRecordObservations($id, false)) {
+                    throw new SqlQueryException('', 'a later write in the same save failed');
+                }
+
+                return false;
+            });
+        } catch (SqlQueryException) {
+            $failed = true;
+        }
+        $this->assertTrue($failed, 'the failure reaches the caller');
+        $this->assertTrue($recording(), 'the change was rolled back');
+        $this->assertSame($before, $audited(), 'and nothing was audited for it');
+
+        $this->assertTrue($this->service->inTransaction(fn(): bool => $this->service->setRecordObservations($id, false)));
+        $this->assertFalse($recording());
+        $this->assertSame($before + 1, $audited(), 'a committed change is audited once');
+    }
+
+    /**
+     * inTransaction() opens the outermost transaction itself. Inside one a caller already
+     * opened, its commit would only join that one and the audit events would be written
+     * before the real commit, so it refuses, and the change never runs.
+     */
+    public function testInTransactionRefusesToRunInsideAnOpenTransaction(): void
+    {
+        $id = $this->addQuestionnaire('availability nested transaction');
+
+        $this->expectException(\LogicException::class);
+        try {
+            // The outer transaction rolls back when the refusal propagates out of it.
+            QueryUtils::inTransaction(fn(): bool => $this->service->inTransaction(
+                fn(): bool => $this->service->setRecordObservations($id, false)
+            ));
+        } finally {
+            $recording = array_column($this->service->listManageableQuestionnaires(), 'recordObservations', 'id');
+            $this->assertTrue($recording[$id] ?? null, 'the change never ran');
+        }
+    }
+
+    /**
+     * Called straight inside a caller's transaction, the change would be audited before that
+     * transaction commits, so it refuses.
+     */
+    public function testSetRecordObservationsRefusesToRunInsideATransactionItDoesNotManage(): void
+    {
+        $id = $this->addQuestionnaire('availability audited outside its transaction');
+
+        $this->expectException(\LogicException::class);
+        try {
+            QueryUtils::inTransaction(fn(): bool => $this->service->setRecordObservations($id, false));
+        } finally {
+            $recording = array_column($this->service->listManageableQuestionnaires(), 'recordObservations', 'id');
+            $this->assertTrue($recording[$id] ?? null, 'the change never ran');
+        }
+    }
+
+    /**
+     * @return array<string, array{\Throwable, bool}> the failure, and whether it is rethrown
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function auditFailures(): array
+    {
+        return [
+            'a database error' => [new DBALInvalidArgumentException('the audit insert failed'), false],
+            'a failed query' => [new SqlQueryException('', 'the audit insert failed'), false],
+            'a defect' => [new \TypeError('the audit logger is broken'), true],
+            'a logic error' => [new \InvalidArgumentException('the audit event is malformed'), true],
+        ];
+    }
+
+    /**
+     * After a grid save commits, an audit write that fails neither undoes the save nor stops
+     * the events after it: the failure goes to the error log with the event, and the next event
+     * is still written. A defect (an \Error or a \LogicException) is rethrown after that, since
+     * the project never suppresses one.
+     */
+    #[DataProvider('auditFailures')]
+    public function testAFailedAuditWriteAfterCommitIsLoggedAndTheRestAreWritten(\Throwable $failure, bool $rethrown): void
+    {
+        $first = $this->addQuestionnaire('availability audit fails');
+        $second = $this->addQuestionnaire('availability audit follows');
+        $comments = [];
+        $audit = $this->createMock(EventAuditLogger::class);
+        $audit->expects($this->exactly(2))->method('newEvent')->willReturnCallback(
+            function (string $event, string $user, string $provider, int $success, string $comment) use (&$comments, $failure): void {
+                $comments[] = $comment;
+                if (count($comments) === 1) {
+                    throw $failure;
+                }
+            }
+        );
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('error')->with(
+            'Questionnaire observation recording change saved but not audited',
+            $this->callback(fn(array $context): bool => is_string($context['comment'] ?? null) && str_contains($context['comment'], '"availability audit fails"'))
+        );
+        $service = new QuestionnaireAvailabilityService(SessionWrapperFactory::getInstance(), $audit, $logger);
+
+        if ($rethrown) {
+            $this->expectException($failure::class);
+            $this->expectExceptionMessage($failure->getMessage());
+        }
+        try {
+            $this->assertSame(2, $service->inTransaction(fn(): int => (int) $service->setRecordObservations($first, false) + (int) $service->setRecordObservations($second, false)));
+        } finally {
+            // Checked whether or not the failure is rethrown.
+            $recording = array_column($service->listManageableQuestionnaires(), 'recordObservations', 'id');
+            $this->assertFalse($recording[$first] ?? null, 'the save stays committed');
+            $this->assertFalse($recording[$second] ?? null);
+            $this->assertCount(2, $comments);
+            $this->assertStringContainsString('"availability audit follows"', $comments[1], 'the next event is still written');
+        }
+    }
+
+    /**
+     * When two audit writes fail with a defect, both are logged and every event is still
+     * attempted, but the first defect is the one rethrown: a later one does not hide it.
+     */
+    public function testWhenTwoAuditWritesFailTheFirstDefectIsRethrown(): void
+    {
+        $ids = [
+            $this->addQuestionnaire('availability audit defect one'),
+            $this->addQuestionnaire('availability audit defect two'),
+            $this->addQuestionnaire('availability audit defect three'),
+        ];
+        $calls = 0;
+        $audit = $this->createMock(EventAuditLogger::class);
+        $audit->expects($this->exactly(3))->method('newEvent')->willReturnCallback(
+            function () use (&$calls): void {
+                $calls++;
+                if ($calls === 1) {
+                    throw new \TypeError('the first defect');
+                }
+                if ($calls === 2) {
+                    throw new \TypeError('the second defect');
+                }
+            }
+        );
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->exactly(2))->method('error');
+        $service = new QuestionnaireAvailabilityService(SessionWrapperFactory::getInstance(), $audit, $logger);
+
+        $this->expectException(\TypeError::class);
+        $this->expectExceptionMessage('the first defect');
+        try {
+            $service->inTransaction(function () use ($service, $ids): int {
+                $changed = 0;
+                foreach ($ids as $id) {
+                    $changed += (int) $service->setRecordObservations($id, false);
+                }
+
+                return $changed;
+            });
+        } finally {
+            $this->assertSame(3, $calls, 'every event is still attempted');
+        }
     }
 
     /**

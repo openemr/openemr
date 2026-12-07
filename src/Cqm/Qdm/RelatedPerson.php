@@ -17,7 +17,7 @@ class RelatedPerson extends QDMBaseType
     /**
      * @property BaseTypes\Identifier $identifier
      */
-    public $identifier = null;
+    public $identifier;
 
     /**
      * @property string $linkedPatientId

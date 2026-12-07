@@ -73,7 +73,7 @@ class FHIRImplementationGuideResource extends FHIRBackboneElement implements \Js
      * Where this resource is found.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $reference = null;
+    public $reference;
 
     /**
      * Indicates the FHIR Version(s) this artifact is intended to apply to. If no versions are specified, the resource is assumed to apply to all the versions stated in ImplementationGuide.fhirVersion.
@@ -85,29 +85,29 @@ class FHIRImplementationGuideResource extends FHIRBackboneElement implements \Js
      * A human assigned name for the resource. All resources SHOULD have a name, but the name may be extracted from the resource (e.g. ValueSet.name).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * A description of the reason that a resource has been included in the implementation guide.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $exampleBoolean = null;
+    public $exampleBoolean;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $exampleCanonical = null;
+    public $exampleCanonical;
 
     /**
      * Reference to the id of the grouping this resource appears in.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRId
      */
-    public $groupingId = null;
+    public $groupingId;
 
     /**
      * @var string

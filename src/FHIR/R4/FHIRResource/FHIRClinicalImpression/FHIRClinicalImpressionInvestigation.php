@@ -73,7 +73,7 @@ class FHIRClinicalImpressionInvestigation extends FHIRBackboneElement implements
      * A name/code for the group ("set") of investigations. Typically, this will be something like "signs", "symptoms", "clinical", "diagnostic", but the list is not constrained, and others such groups such as (exposure|family|travel|nutritional) history may be used.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * A record of a specific investigation that was undertaken.

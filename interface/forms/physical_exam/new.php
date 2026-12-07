@@ -133,7 +133,9 @@ if ($request->request->getString('bn_save') !== '') {
         }
 
         $insert = <<<'SQL'
-        INSERT INTO form_physical_exam (forms_id, line_id, wnl, abn, diagnosis, comments)
+        INSERT INTO form_physical_exam (
+            forms_id, line_id, wnl, abn, diagnosis, comments
+        )
         VALUES (?, ?, ?, ?, ?, ?)
         SQL;
 

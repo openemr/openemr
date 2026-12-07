@@ -16,9 +16,16 @@ require_once("../../globals.php");
 $session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
 $pid = $session->get('pid', 0);
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+
+// Tracks are clinical measurements; the dashboard shows the card only to users with patients/med.
+if (!AclMain::aclCheckCore('patients', 'med')) {
+    AccessDeniedHelper::deny('ACL check failed for patients/med: Track Anything fragment');
+}
 
 ?>
 <div id='labdata' style='margin-top: 3px; margin-left: 10px; margin-right: 10px'><!--outer div-->

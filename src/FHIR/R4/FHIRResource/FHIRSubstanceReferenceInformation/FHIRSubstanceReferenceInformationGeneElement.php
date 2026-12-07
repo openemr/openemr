@@ -73,13 +73,13 @@ class FHIRSubstanceReferenceInformationGeneElement extends FHIRBackboneElement i
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $element = null;
+    public $element;
 
     /**
      * Todo.

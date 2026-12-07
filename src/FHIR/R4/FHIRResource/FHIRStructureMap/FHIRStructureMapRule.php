@@ -73,7 +73,7 @@ class FHIRStructureMapRule extends FHIRBackboneElement implements \JsonSerializa
      * Name of the rule for internal references.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRId
      */
-    public $name = null;
+    public $name;
 
     /**
      * Source inputs to the mapping.
@@ -103,7 +103,7 @@ class FHIRStructureMapRule extends FHIRBackboneElement implements \JsonSerializa
      * Documentation for this instance of data.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $documentation = null;
+    public $documentation;
 
     /**
      * @var string

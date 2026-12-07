@@ -72,56 +72,56 @@ class FHIRSubstanceSpecificationRelationship extends FHIRBackboneElement impleme
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $substanceReference = null;
+    public $substanceReference;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $substanceCodeableConcept = null;
+    public $substanceCodeableConcept;
 
     /**
      * For example "salt to parent", "active moiety", "starting material".
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $relationship = null;
+    public $relationship;
 
     /**
      * For example where an enzyme strongly bonds with a particular substance, this is a defining relationship for that enzyme, out of several possible substance relationships.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $isDefining = null;
+    public $isDefining;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $amountQuantity = null;
+    public $amountQuantity;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRange
      */
-    public $amountRange = null;
+    public $amountRange;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio
      */
-    public $amountRatio = null;
+    public $amountRatio;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $amountString = null;
+    public $amountString;
 
     /**
      * For use when the numeric.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio
      */
-    public $amountRatioLowLimit = null;
+    public $amountRatioLowLimit;
 
     /**
      * An operator for the amount, for example "average", "approximately", "less than".
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $amountType = null;
+    public $amountType;
 
     /**
      * Supporting literature.

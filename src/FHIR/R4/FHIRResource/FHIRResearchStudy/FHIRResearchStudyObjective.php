@@ -73,13 +73,13 @@ class FHIRResearchStudyObjective extends FHIRBackboneElement implements \JsonSer
      * Unique, human-readable label for this objective of the study.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * The kind of study objective.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * @var string

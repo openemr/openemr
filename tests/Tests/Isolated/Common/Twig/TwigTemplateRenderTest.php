@@ -1417,6 +1417,21 @@ class TwigTemplateRenderTest extends TestCase
                 $fixtureDir . '/patient-name-' . $display->value . '.html',
             ];
         }
+
+        yield 'interface/main/messages/fax_attachment_link with a viewer' => [
+            'interface/main/messages/fax_attachment_link.html.twig',
+            [
+                'title' => 'fax_attachment-42',
+                'viewerRequest' => ['url' => '/openemr/viewFax?type=fax', 'fields' => ['csrf_token_form' => 'token', 'docid' => '42']],
+            ],
+            $fixtureDir . '/fax-attachment-link-with-viewer.html',
+        ];
+
+        yield 'interface/main/messages/fax_attachment_link without a viewer' => [
+            'interface/main/messages/fax_attachment_link.html.twig',
+            ['title' => 'fax_attachment-42', 'viewerRequest' => null],
+            $fixtureDir . '/fax-attachment-link-without-viewer.html',
+        ];
     }
 
     /**

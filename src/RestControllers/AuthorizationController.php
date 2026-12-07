@@ -52,6 +52,7 @@ use OpenEMR\Common\Auth\OpenIDConnect\Grant\CustomAuthCodeGrant;
 use OpenEMR\Common\Auth\OpenIDConnect\Grant\CustomClientCredentialsGrant;
 use OpenEMR\Common\Auth\OpenIDConnect\Grant\CustomPasswordGrant;
 use OpenEMR\Common\Auth\OpenIDConnect\Grant\CustomRefreshTokenGrant;
+use OpenEMR\Common\Auth\OpenIDConnect\Logging\OAuthLogContext;
 use OpenEMR\Common\Auth\OpenIDConnect\OEIdTokenResponse;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\AccessTokenRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\AuthCodeRepository;
@@ -225,7 +226,6 @@ class AuthorizationController implements LoggerAwareInterface
             $this->kernel,
             $this->authBaseFullUrl,
             $this->authBaseFullUrl . self::ENDPOINT_SCOPE_AUTHORIZE_CONFIRM,
-            __DIR__ . "/../../oauth2/",
             $this->getTwig()
         );
         return $this->smartAuthController;
@@ -805,7 +805,10 @@ class AuthorizationController implements LoggerAwareInterface
             $session->set('nonce', $httpRequest->getQueryParam('nonce'));
         }
 
-        $logger->debug("AuthorizationController->oauthAuthorizationFlow() request query params ", ["queryParams" => $request->getQueryParams()]);
+        $logger->debug(
+            'AuthorizationController->oauthAuthorizationFlow() request query params',
+            OAuthLogContext::forAuthorizeQueryParams($request->getQueryParams()),
+        );
 
         $this->grantType = 'authorization_code';
         $server = $this->getAuthorizationServer($this->getScopeRepository($this->session));
@@ -842,7 +845,10 @@ class AuthorizationController implements LoggerAwareInterface
             }
             $session->set('launch', $request->getQueryParams()['launch'] ?? null);
             $session->set('redirect_uri', $authRequest->getRedirectUri() ?? null);
-            $logger->debug("AuthorizationController->oauthAuthorizationFlow() session updated", ['session' => $this->session->all()]);
+            $logger->debug(
+                'AuthorizationController->oauthAuthorizationFlow() session updated',
+                OAuthLogContext::forSession($this->session),
+            );
             if (!empty($session->get('launch')) && $this->shouldSkipAuthorizationFlow($authRequest)) {
                 $userUuid = $this->getLoggedInCoreUserUuid($httpRequest);
                 if (!empty($userUuid)) {
@@ -1003,7 +1009,7 @@ class AuthorizationController implements LoggerAwareInterface
             );
         }
         if ($this->grantType === 'refresh_token') {
-            $grant = new CustomRefreshTokenGrant($this->session, $this->getRefreshTokenRepository());
+            $grant = new CustomRefreshTokenGrant($this->getRefreshTokenRepository());
             $grant->setRefreshTokenTTL(new DateInterval(self::GRANT_TYPE_REFRESH_TOKEN_TTL));
             // Set the JWT authentication service on the grant
             $grant->setJWTAuthenticationService($jwtAuthService);
@@ -1027,10 +1033,7 @@ class AuthorizationController implements LoggerAwareInterface
         }
         if ($this->grantType === self::GRANT_TYPE_CLIENT_CREDENTIALS) {
             // Enable the client credentials grant on the server
-            $client_credentials = new CustomClientCredentialsGrant(
-                $this->session,
-                $this->authBaseFullUrl . AuthorizationController::getTokenPath()
-            );
+            $client_credentials = new CustomClientCredentialsGrant($this->session);
             $client_credentials->setLogger($this->logger);
             // Set the JWT authentication service on the grant
             $client_credentials->setJWTAuthenticationService($jwtAuthService);
@@ -1772,7 +1775,7 @@ class AuthorizationController implements LoggerAwareInterface
      */
     private function buildConsentCards(array $scopes): array
     {
-        return (new ScopePermissionParser($this->getScopeRepository($this->session)))->parseScopes($scopes);
+        return (new ScopePermissionParser())->parseScopes($scopes);
     }
 
     /**
@@ -1930,8 +1933,8 @@ class AuthorizationController implements LoggerAwareInterface
             }
 
             $this->logger->debug(
-                "AuthorizationController->oauthAuthorizeToken() restored session user from code ",
-                ['session' => $this->session->all()]
+                'AuthorizationController->oauthAuthorizeToken() restored session user from code',
+                OAuthLogContext::forSession($this->session),
             );
         }
         $leagueRequest = $this->convertHttpRestRequestToServerRequest($request);
@@ -2192,16 +2195,6 @@ class AuthorizationController implements LoggerAwareInterface
     }
 
     /**
-     * Returns the authentication server token Url endpoint
-     * @deprecated Use ServerConfig::getTokenUrl()
-     * @return string
-     */
-    public function getTokenUrl(): string
-    {
-        return $this->authBaseFullUrl . self::getTokenPath();
-    }
-
-    /**
      * Returns the path prefix that the token authorization endpoint is on.
      * @return string
      */
@@ -2229,16 +2222,6 @@ class AuthorizationController implements LoggerAwareInterface
     }
 
     /**
-     * Returns the authentication server authorization url to use for oauth authentication
-     * @deprecated Use ServerConfig::getAuthorizeUrl()
-     * @return string
-     */
-    public function getAuthorizeUrl(): string
-    {
-        return $this->authBaseFullUrl . self::getAuthorizePath();
-    }
-
-    /**
      * Returns the path prefix that the authorization endpoint is on.
      * @return string
      */
@@ -2248,32 +2231,12 @@ class AuthorizationController implements LoggerAwareInterface
     }
 
     /**
-     * Returns the authentication server registration url to use for client app / api registration
-     * @deprecated Use ServerConfig::getIntrospectionUrl()
-     * @return string
-     */
-    public function getRegistrationUrl(): string
-    {
-        return $this->authBaseFullUrl . self::getRegistrationPath();
-    }
-
-    /**
      * Returns the path prefix that the registration endpoint is on.
      * @return string
      */
     public static function getRegistrationPath(): string
     {
         return "/registration";
-    }
-
-    /**
-     * Returns the authentication server introspection url to use for checking tokens
-     * @deprecated Use ServerConfig::getIntrospectionUrl()
-     * @return string
-     */
-    public function getIntrospectionUrl(): string
-    {
-        return $this->authBaseFullUrl . self::getIntrospectionPath();
     }
 
     /**

@@ -73,13 +73,13 @@ class FHIRMedicationKnowledgePackaging extends FHIRBackboneElement implements \J
      * A code that defines the specific type of packaging that the medication can be found in (e.g. blister sleeve, tube, bottle).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * The number of product units the package would contain if fully loaded.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $quantity = null;
+    public $quantity;
 
     /**
      * @var string

@@ -40,7 +40,6 @@ class ClientAdminControllerTest extends TestCase
     private OEGlobalsBag $globalsBag;
     private ClientAdminController $controller;
     private ClientRepository&MockObject $mockClientRepo;
-    private MockObject $mockKernel;
     private SessionInterface $session;
     private string $actionURL = 'admin-client.php';
 
@@ -50,11 +49,11 @@ class ClientAdminControllerTest extends TestCase
 
         // Mock dependencies
         $this->mockClientRepo = $this->createMock(ClientRepository::class);
-        $this->mockKernel = $this->createMock(Kernel::class);
+        $mockKernel = $this->createMock(Kernel::class);
         $this->session = new Session(new MockArraySessionStorage());
         $this->session->start();
         $this->globalsBag = new OEGlobalsBag([
-            'kernel' => $this->mockKernel,
+            'kernel' => $mockKernel,
             'web_root' => '',
         ]);
         CsrfUtils::setupCsrfKey($this->session);
@@ -65,9 +64,9 @@ class ClientAdminControllerTest extends TestCase
 
         // Mock event dispatcher and path accessors
         $mockEventDispatcher = new EventDispatcher();
-        $this->mockKernel->method('getEventDispatcher')->willReturn($mockEventDispatcher);
-        $this->mockKernel->method('getProjectDir')->willReturn(dirname(__DIR__, 5));
-        $this->mockKernel->method('getWebRoot')->willReturn('');
+        $mockKernel->method('getEventDispatcher')->willReturn($mockEventDispatcher);
+        $mockKernel->method('getProjectDir')->willReturn(dirname(__DIR__, 5));
+        $mockKernel->method('getWebRoot')->willReturn('');
 
         // Create controller instance
         $this->controller = new ClientAdminController(

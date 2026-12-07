@@ -74,13 +74,13 @@ class FHIRMoney extends FHIRElement implements \JsonSerializable
      * Numerical value (with implicit precision).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $value = null;
+    public $value;
 
     /**
      * ISO 4217 Currency Code.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $currency = null;
+    public $currency;
 
     /**
      * @var string

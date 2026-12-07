@@ -16,6 +16,7 @@
  * @author    Stephen Nielson <stephen@nielson.org>
  * @author    Steve Rhoades <sedonami@gmail.com>
  * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2020 Stephen Nielson <stephen@nielson.org>
  * @copyright Copyright (c) 2018 Steve Rhoades <sedonami@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
@@ -129,7 +130,10 @@ class OEIdTokenResponse extends BearerTokenResponse
         // spec-compliant we echo them at the envelope level too.
         $extraParams['scope'] = $this->getScopeString($accessToken->getScopes());
 
-        $this->logger->debug('OEIdTokenResponse->getExtraParams() final params', ['params' => $extraParams]);
+        $this->logger->debug('OEIdTokenResponse->getExtraParams() final params', [
+            'param_keys' => array_keys($extraParams),
+            'has_id_token' => array_key_exists('id_token', $extraParams),
+        ]);
 
         return $extraParams;
     }
@@ -197,9 +201,8 @@ class OEIdTokenResponse extends BearerTokenResponse
             ->relatedTo($subject);
 
         if ($this->session->has('nonce')) {
-            $nonce = $this->session->get('nonce');
-            $this->logger->debug('OEIdTokenResponse->getBuilder() nonce found in session', ['nonce' => $nonce]);
-            $builder = $builder->withClaim('nonce', $nonce);
+            $this->logger->debug('OEIdTokenResponse->getBuilder() nonce found in session');
+            $builder = $builder->withClaim('nonce', $this->session->get('nonce'));
         } else {
             $this->logger->debug('OEIdTokenResponse->getBuilder() no nonce found in session');
         }

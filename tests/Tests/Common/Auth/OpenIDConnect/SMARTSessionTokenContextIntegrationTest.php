@@ -59,7 +59,6 @@ class SMARTSessionTokenContextIntegrationTest extends TestCase
     private Session $session;
     private SMARTSessionTokenContextBuilder $contextBuilder;
     private OEIdTokenResponse $idTokenResponse;
-    private OEGlobalsBag $globalsBag;
     private MockObject $identityProvider;
     private MockObject $claimExtractor;
     private MockObject $logger;
@@ -67,8 +66,6 @@ class SMARTSessionTokenContextIntegrationTest extends TestCase
     const KEY_PATH_PRIVATE = __DIR__ . '/../../../data/Unit/Common/Auth/Grant/openemr-rsa384-private.key';
     private OEGlobalsBag $oldGlobals;
     private mixed $oldKernel = null;
-
-    private ServerConfig $serverConfig;
 
     protected function setUp(): void
     {
@@ -79,25 +76,25 @@ class SMARTSessionTokenContextIntegrationTest extends TestCase
             ]
         );
         // Set up global variables that are referenced
-        $this->globalsBag = new OEGlobalsBag([
+        $globalsBag = new OEGlobalsBag([
             'site_addr_oath' => 'https://example.com',
             'web_root' => '/openemr',
         ]);
-        foreach ($this->globalsBag->all() as $key => $value) {
+        foreach ($globalsBag->all() as $key => $value) {
             $GLOBALS[$key] = $value;
         }
         // ServerConfig reads webRoot from the Kernel, so provide one with the test value
         $this->oldKernel = $GLOBALS['kernel'] ?? null;
         $webserverRoot = OEGlobalsBag::getInstance()->getProjectDir() ?: '/var/www/openemr';
         $GLOBALS['kernel'] = new Kernel($webserverRoot, '/openemr');
-        $this->serverConfig = new ServerConfig();
+        $serverConfig = new ServerConfig();
         // ServerConfig reads site_id from SessionWrapperFactory at construction time,
         // but that session may have been reset by earlier tests. Set it explicitly.
-        $this->serverConfig->setSiteId('default');
+        $serverConfig->setSiteId('default');
         // Use a real session with mock storage for integration testing
         $this->session = new Session(new MockArraySessionStorage());
         $this->session->set('site_id', 'default');
-        $this->contextBuilder = new SMARTSessionTokenContextBuilder($this->serverConfig, $this->session);
+        $this->contextBuilder = new SMARTSessionTokenContextBuilder($serverConfig, $this->session);
 
 
         $mockUserEntity = $this->createMock(UserEntity::class);
