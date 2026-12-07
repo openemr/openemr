@@ -509,4 +509,32 @@ final class ActiveMedicationListServiceTest extends TestCase
         $this->assertSame('Metformin', $rows[1]['title']);
         $this->assertSame('500 mg daily', $rows[1]['dose']);
     }
+
+    /**
+     * An undated issue keeps its comments when a dated prescription matches.
+     */
+    public function testMergeKeepsAnUndatedIssue(): void
+    {
+        $rows = ActiveMedicationListService::merge(
+            [
+                [
+                    'title' => 'Aspirin',
+                    'drug_dosage_instructions' => '81 mg daily',
+                    'comments' => 'from the chart',
+                ],
+            ],
+            [
+                [
+                    'drug' => 'Aspirin',
+                    'drug_dosage_instructions' => '81 mg daily',
+                    'start_date' => '2026-04-01',
+                    'note' => 'from the prescription',
+                ],
+            ]
+        );
+        $this->assertCount(1, $rows);
+        $this->assertSame('issue', $rows[0]['source']);
+        $this->assertSame('from the chart', $rows[0]['comments']);
+        $this->assertNull($rows[0]['start']);
+    }
 }

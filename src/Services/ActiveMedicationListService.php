@@ -106,8 +106,9 @@ class ActiveMedicationListService extends BaseService
     }
 
     /**
-     * A later start is current. The same start keeps the row already kept,
-     * which is the issue when issues are merged first.
+     * A later start is current when both starts are known. A missing
+     * start keeps the row already kept, which is the issue when issues
+     * are merged first.
      *
      * @param array{start: ?string} $candidate
      * @param array{start: ?string} $kept
@@ -119,11 +120,8 @@ class ActiveMedicationListService extends BaseService
         if ($candidateStart === $keptStart) {
             return false;
         }
-        if (!is_string($candidateStart)) {
+        if (!is_string($candidateStart) || !is_string($keptStart)) {
             return false;
-        }
-        if (!is_string($keptStart)) {
-            return true;
         }
 
         return $candidateStart > $keptStart;
