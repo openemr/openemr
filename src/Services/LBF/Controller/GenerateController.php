@@ -252,7 +252,8 @@ class GenerateController
                 $error = xl('Invalid CSRF token');
             }
             if ($csrfOk && !self::maySaveParagraph(
-                AclMain::aclCheckCore('encounters', 'notes', '', 'write'),
+                AclMain::aclCheckCore('encounters', 'notes', '', 'write')
+                    || AclMain::aclCheckCore('encounters', 'notes_a', '', 'write'),
                 $this->layoutWriteAllowed($catalog, $formId)
             )) {
                 $error = xl('Access Denied');
@@ -277,10 +278,22 @@ class GenerateController
                     $authUser
                 )) {
                     $error = xl('Access Denied');
+                } elseif (!$this->mayWriteEncounter(
+                    $reader,
+                    Values::rowInt($row, 'pid'),
+                    Values::rowInt($row, 'encounter'),
+                    $authUser
+                )) {
+                    $error = xl('Access Denied');
                 } elseif (!$this->categoryAllows($this->categoryId($reader, Values::rowInt($row, 'pid'), Values::rowInt($row, 'encounter')), true)) {
                     $error = xl('Access Denied');
                 } elseif ($this->writeIsLocked($reader, Values::rowInt($row, 'id'), Values::rowInt($row, 'encounter'))) {
                     $error = xl('This form is locked.');
+                    $formLocked = true;
+                    $postedParagraph = $request->request->get('paragraph_text');
+                    if (is_string($postedParagraph)) {
+                        $keptDraft = $postedParagraph;
+                    }
                 } elseif ($this->stringParam($request, 'paragraph_field') !== $paragraphField) {
                     $error = xl('The paragraph field changed after this page was opened. Reload it and try again.');
                 } elseif (!is_string($request->request->get('paragraph_text'))) {
@@ -347,6 +360,9 @@ class GenerateController
                                         $reader->lockFormRow($instanceId, $formId);
                                         if ($this->writeIsLocked($reader, $formsId, $encounterId)) {
                                             throw new FormLockedException('This form is locked.');
+                                        }
+                                        if ($catalog->paragraphField($formId) !== $paragraphField) {
+                                            throw new StaleParagraphException('The paragraph field changed after this page was opened.');
                                         }
                                         $live = $reader->readValuesForUpdate($instanceId);
                                         if (!self::measurementsAreCurrent($measurementBaseline, $live)) {
@@ -418,6 +434,7 @@ class GenerateController
                                 } catch (FormLockedException) {
                                     $error = xl('This form is locked.');
                                     $formLocked = true;
+                                    $keptDraft = $edited;
                                 } catch (MissingFormException) {
                                     $error = xl('That form is no longer on file.');
                                 } catch (StaleProposalException) {
@@ -890,6 +907,65 @@ class GenerateController
     }
 
     /**
+     * Any-encounter write, or this user's own encounter when they can write notes.
+     */
+    private function mayWriteEncounter(
+        LbfReader $reader,
+        int $pid,
+        int $encounter,
+        string $authUser
+    ): bool {
+        $policy = $reader->encounterPolicy($pid, $encounter);
+        if ($policy === null) {
+            return false;
+        }
+
+        return self::encounterWritable(
+            AclMain::aclCheckCore('encounters', 'notes_a', '', 'write'),
+            AclMain::aclCheckCore('encounters', 'notes', '', 'write'),
+            Values::asString($policy['encounter_user'] ?? ''),
+            $authUser
+        );
+    }
+
+    /**
+     * A note written by someone else needs permission to write any encounter.
+     */
+    public static function encounterWritable(
+        bool $notesAnyWrite,
+        bool $notesOwnWrite,
+        string $encounterUser,
+        string $authUser
+    ): bool {
+        if ($notesAnyWrite) {
+            return true;
+        }
+
+        return $notesOwnWrite && $encounterUser !== '' && $encounterUser === $authUser;
+    }
+
+    /**
+     * No rule is null. An invalid rule is false. A usable rule is its two sides.
+     *
+     * @return array{section: string, value: string}|false|null
+     */
+    public static function categoryRule(string $spec): array|false|null
+    {
+        if ($spec === '') {
+            return null;
+        }
+        if (!str_contains($spec, '|')) {
+            return false;
+        }
+        [$section, $value] = explode('|', $spec, 2);
+        if ($section === '' || $value === '') {
+            return false;
+        }
+
+        return ['section' => $section, 'value' => $value];
+    }
+
+    /**
      * Hash of the instance, the paragraph field, and the text the editor loaded.
      */
     public static function paragraphBaseline(int $instanceId, string $fieldId, string $stored): string
@@ -930,18 +1006,21 @@ class GenerateController
             return true;
         }
         $spec = AclMain::fetchPostCalendarCategoryACO($pcCatId);
-        if (!is_string($spec) || !str_contains($spec, '|')) {
-            return self::categorySpecAllows('', false);
+        if (!is_string($spec)) {
+            return true;
         }
-        [$section, $value] = explode('|', $spec, 2);
-        if ($section === '' || $value === '') {
+        $rule = self::categoryRule($spec);
+        if ($rule === null) {
+            return true;
+        }
+        if ($rule === false) {
             return false;
         }
         $permitted = $write
-            ? AclMain::aclCheckCore($section, $value, '', 'write')
-            : AclMain::aclCheckCore($section, $value);
+            ? AclMain::aclCheckCore($rule['section'], $rule['value'], '', 'write')
+            : AclMain::aclCheckCore($rule['section'], $rule['value']);
 
-        return self::categorySpecAllows($spec, $permitted === true);
+        return $permitted === true;
     }
 
     private function categoryId(LbfReader $reader, int $pid, int $encounter): int
