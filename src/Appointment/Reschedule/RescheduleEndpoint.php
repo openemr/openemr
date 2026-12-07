@@ -128,7 +128,7 @@ final readonly class RescheduleEndpoint
         ) {
             return self::failure('request', JsonResponse::HTTP_BAD_REQUEST);
         }
-        return $this->result($this->change->change($eventId, $field, $expect, $value, $this->anyway($body)));
+        return $this->result($this->change->change($eventId, $field, $expect, $value, $this->anyway($body), self::sure($body)));
     }
 
     /**
@@ -153,7 +153,7 @@ final readonly class RescheduleEndpoint
                 return self::failure('request', JsonResponse::HTTP_BAD_REQUEST);
             }
         }
-        return $this->result($this->drag->move($eventId, $from, $to, $place, $this->anyway($body), !self::checkOnly($body)));
+        return $this->result($this->drag->move($eventId, $from, $to, $place, $this->anyway($body), !self::checkOnly($body), self::sure($body)));
     }
 
     private function result(RescheduleResult $result): JsonResponse
@@ -175,6 +175,7 @@ final readonly class RescheduleEndpoint
             RescheduleResult::Seen => self::failure('seen', JsonResponse::HTTP_CONFLICT),
             // Any user who may move the block may answer this one.
             RescheduleResult::PastBlockDate => self::failure('past_block', JsonResponse::HTTP_CONFLICT, true),
+            RescheduleResult::PastBlockProvider => self::failure('past_block_provider', JsonResponse::HTTP_CONFLICT, true),
             RescheduleResult::NoList => self::failure('no_list', JsonResponse::HTTP_CONFLICT),
             RescheduleResult::Allowed => new JsonResponse(['saved' => false, 'allowed' => true]),
         };

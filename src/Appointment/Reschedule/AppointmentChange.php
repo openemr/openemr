@@ -20,6 +20,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Appointment\Reschedule;
 
+use Psr\Clock\ClockInterface;
+
 final readonly class AppointmentChange
 {
     /** The longest comment the box saves, in characters. */
@@ -30,6 +32,7 @@ final readonly class AppointmentChange
         private ChangeChoices $choices,
         private ScheduleCheck $schedule,
         private AppointmentSetNotice $notice,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -47,8 +50,10 @@ final readonly class AppointmentChange
      * @param string $expect the value the calendar showed
      * @param string $value  the new value: one of options(), or the typed comment
      * @param bool   $anyway save a time or provider even when the provider isn't available
+     * @param bool   $sure   give a Visit List block on a past date another provider, its
+     *                       patients staying with the old one (the user was asked)
      */
-    public function change(int $eventId, ChangeField $field, string $expect, string $value, bool $anyway = false): RescheduleResult
+    public function change(int $eventId, ChangeField $field, string $expect, string $value, bool $anyway = false, bool $sure = false): RescheduleResult
     {
         $appointment = $this->store->find($eventId);
         $refusal = self::refusal($appointment, $field);
@@ -70,6 +75,11 @@ final readonly class AppointmentChange
         }
         if ($field->isPicked() && !$this->offered($field, $appointment, $value)) {
             return RescheduleResult::UnknownChoice;
+        }
+        // A past block's patients are history and stay with its provider, off any list: ask
+        // first, as a move to another date does (AppointmentReschedule). Its time alone they follow.
+        if (!$sure && $field === ChangeField::Provider && $appointment->isPastBlock($this->clock->now())) {
+            return RescheduleResult::PastBlockProvider;
         }
         if (!$anyway && ($field === ChangeField::Time || $field === ChangeField::Provider)) {
             $warning = $this->schedule->warning(

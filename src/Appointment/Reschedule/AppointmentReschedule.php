@@ -23,7 +23,6 @@ declare(strict_types=1);
 namespace OpenEMR\Appointment\Reschedule;
 
 use DateTimeImmutable;
-use DateTimeZone;
 use Psr\Clock\ClockInterface;
 
 final readonly class AppointmentReschedule
@@ -71,7 +70,7 @@ final readonly class AppointmentReschedule
             return RescheduleResult::Seen;
         }
         // A past block's patients are history and stay on its date, off any list: ask first.
-        if ($appointment->isBlock && !$sure && $from->format('Y-m-d') < $this->today()) {
+        if (!$sure && $appointment->isPastBlock($this->clock->now())) {
             return RescheduleResult::PastBlockDate;
         }
         $warning = $anyway ? null : $this->schedule->warning($appointment, $to, $appointment->startTime, $appointment->providerId);
@@ -92,13 +91,5 @@ final readonly class AppointmentReschedule
         }
         $this->notice->announce($eventId);
         return RescheduleResult::Saved;
-    }
-
-    /**
-     * Today's date (Y-m-d) in the site's time zone, which the calendar's dates are in.
-     */
-    private function today(): string
-    {
-        return $this->clock->now()->setTimezone(new DateTimeZone(date_default_timezone_get()))->format('Y-m-d');
     }
 }

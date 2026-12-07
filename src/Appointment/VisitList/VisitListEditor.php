@@ -56,7 +56,8 @@ final readonly class VisitListEditor
      *
      * An existing Visit List block with patients from today on carries what to ask before it
      * is deleted or given another category (blockWarning()), and one opened on a date that has
-     * passed what to ask before it is saved on another date (pastBlock()).
+     * passed what to ask before it is saved on another date or with another provider
+     * (pastBlock()).
      *
      * @param ParameterBag $query the editor's query string
      * @param mixed        $event the appointment's row, when it exists
@@ -229,12 +230,14 @@ final readonly class VisitListEditor
 
     /**
      * For a Visit List block opened on a date that has passed: that date and what to ask before
-     * it is saved on another date, saying what happens: the block moves, and its patients stay
-     * on that date (they are history), no longer on a list. Empty for any other event.
+     * it is saved on another date or for another provider, saying what happens: the block moves,
+     * and its patients stay on that date with their provider (they are history), no longer on a
+     * list; and the providers it is for (sorted), so the dialog can tell a provider change. Empty
+     * for any other event.
      *
      * @param array<mixed> $event        the event's row
      * @param string       $selectedDate the date it was opened on (Y-m-d)
-     * @return array{date: string, message: string}|array{}
+     * @return array{date: string, providers: list<string>, message: string}|array{}
      */
     private function pastBlock(int $eventId, array $event, string $selectedDate): array
     {
@@ -256,16 +259,22 @@ final readonly class VisitListEditor
         }
 
         $lines = [sprintf(xl('This Visit List is on %s, a date that has passed.'), $date), '', xl('If you click OK:')];
-        $lines[] = '- ' . xl('The Visit List block moves to the new date.');
+        $lines[] = '- ' . xl('The Visit List block moves to the new date or provider.');
         if ($count > 0) {
-            $lines[] = '- ' . sprintf(xl('Its %1$s patients stay on %2$s at their current time. Past appointments are not changed.'), $count, $date);
+            $lines[] = '- ' . sprintf(xl('Its %1$s patients stay on %2$s at their current time, with their current provider. Past appointments are not changed.'), $count, $date);
             $lines[] = '- ' . xl('They leave this Visit List. Unless another Visit List block covers their time, the calendar shows them as separate appointments at those times, often several at the same time.');
         } else {
             $lines[] = '- ' . sprintf(xl('It has no patients on %s.'), $date);
         }
         $lines[] = '';
         $lines[] = xl('Click Cancel to leave the block where it is.');
-        return ['date' => $selectedDate, 'message' => implode("\n", $lines)];
+        $providers = $block->providerIds ?? [];
+        $providerId = self::positive(self::number($event['pc_aid'] ?? null));
+        if ($providers === [] && $providerId !== null) {
+            $providers = [$providerId];
+        }
+        sort($providers);
+        return ['date' => $selectedDate, 'providers' => array_map(strval(...), $providers), 'message' => implode("\n", $lines)];
     }
 
     /**

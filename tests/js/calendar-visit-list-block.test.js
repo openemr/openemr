@@ -157,6 +157,30 @@ describe('pcVisitListPastBlockConfirm', () => {
         expect(confirmSpy).toHaveBeenCalledWith(PAST.message);
     });
 
+    test('a past block saved on its own date with another provider asks too', () => {
+        confirmSpy.mockReturnValue(true);
+        const withProvider = Object.assign({}, PAST, { providers: ['7'] });
+        const f = form('save', '21', '');
+        f.insertAdjacentHTML('beforeend', '<select name="form_provider"><option value="7">Rivera</option><option value="8">Lee</option></select>');
+
+        f.elements.form_provider.value = '7';
+        expect(block.pcVisitListPastBlockConfirm(withProvider, f, '2026-03-09')).toBe(true);
+        expect(confirmSpy).not.toHaveBeenCalled();
+
+        f.elements.form_provider.value = '8';
+        expect(block.pcVisitListPastBlockConfirm(withProvider, f, '2026-03-09')).toBe(true);
+        expect(confirmSpy).toHaveBeenCalledWith(PAST.message);
+    });
+
+    test('several providers are compared as a set', () => {
+        confirmSpy.mockReturnValue(true);
+        const f = form('save', '21', '');
+        f.insertAdjacentHTML('beforeend', '<select name="form_provider[]" multiple><option value="7" selected>Rivera</option><option value="8" selected>Lee</option></select>');
+
+        expect(block.pcVisitListPastBlockConfirm(Object.assign({}, PAST, { providers: ['8', '7'] }), f, '2026-03-09')).toBe(true);
+        expect(confirmSpy).not.toHaveBeenCalled();
+    });
+
     test('a cancel sets the form back', () => {
         confirmSpy.mockReturnValue(false);
         const f = form('save', '21', 'all');

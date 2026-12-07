@@ -17,6 +17,7 @@ declare(strict_types=1);
 namespace OpenEMR\Appointment\Reschedule;
 
 use DateTimeImmutable;
+use DateTimeZone;
 
 final readonly class RescheduleAppointment
 {
@@ -89,6 +90,17 @@ final readonly class RescheduleAppointment
             sequence: $onVisitList ? $this->sequence : null,
             stop: $onVisitList ? $this->stop : null,
         );
+    }
+
+    /**
+     * Whether it is a Visit List block on a date before today. $now is read in the site's time
+     * zone, which the calendar's dates are in. Moved to another date or provider, such a block
+     * leaves its patients behind, off any list: the user is asked first.
+     */
+    public function isPastBlock(DateTimeImmutable $now): bool
+    {
+        return $this->isBlock
+            && $this->date->format('Y-m-d') < $now->setTimezone(new DateTimeZone(date_default_timezone_get()))->format('Y-m-d');
     }
 
     /**

@@ -129,6 +129,28 @@ final class AppointmentChangeTest extends TestCase
         $this->assertSame(['block ' . $field->value . ' 60 ' . $expect . '>' . $value], $store->moves);
     }
 
+    public function testAPastBlocksProviderChangesOnlyWhenTheUserIsSureButItsTimeChangesAtOnce(): void
+    {
+        $store = FakeRescheduleStore::single(patientId: 0, isBlock: true);
+        $change = (new FakeScheduleCheck())->services($store, today: '2026-03-10')[1];
+
+        $this->assertSame(RescheduleResult::PastBlockProvider, $change->change(60, ChangeField::Provider, '7', '8'));
+        $this->assertSame([], $store->moves, 'its patients would stay with provider 7: asked first');
+
+        $this->assertSame(RescheduleResult::Saved, $change->change(60, ChangeField::Provider, '7', '8', sure: true));
+        // Its patients follow a new time, so that is not asked.
+        $this->assertSame(RescheduleResult::Saved, $change->change(60, ChangeField::Time, '09:30', '10:00'));
+        $this->assertSame(['block provider 60 7>8', 'block time 60 09:30>10:00'], $store->moves);
+    }
+
+    public function testTodaysBlockChangesProviderWithoutAsking(): void
+    {
+        $store = FakeRescheduleStore::single(patientId: 0, isBlock: true);
+        $change = (new FakeScheduleCheck())->services($store, today: '2026-03-09')[1];
+
+        $this->assertSame(RescheduleResult::Saved, $change->change(60, ChangeField::Provider, '7', '8'));
+    }
+
     /**
      * @return array<string, array{FakeRescheduleStore, ChangeField, string, string, RescheduleResult}>
      *

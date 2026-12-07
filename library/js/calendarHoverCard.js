@@ -46,6 +46,14 @@ var PC_HOVER_PATIENT_FIELDS = ['born', 'address', 'phoneCell', 'phoneHome'];
 var PC_HOVER_CHANGEABLE = ['order', 'stop', 'time', 'provider', 'facility', 'category', 'status', 'comment'];
 var PC_HOVER_TYPED = ['comment'];
 
+/**
+ * Whether a refusal is the question asked before a Visit List block on a past date moves to
+ * another date (past_block) or provider (past_block_provider): answered with sure, not anyway.
+ */
+function pcHoverAsksSure(reason) {
+    return reason === 'past_block' || reason === 'past_block_provider';
+}
+
 // Longest comment the box saves (AppointmentChange::MAX_COMMENT).
 var PC_HOVER_MAX_COMMENT = 1000;
 
@@ -522,8 +530,8 @@ function pcPlaceHoverCard(card, rect, pointer) {
  *     there is no Reschedule button and the date can't be changed,
  *   options({eid, field}): a promise of a line's choices, {current, options: [{value, label,
  *     text}]}, or {saved: false, reason},
- *   change({eid, field, expect, value, anyway}): saves a line; a promise of {saved, reason,
- *     confirm}, as reschedule. Without
+ *   change({eid, field, expect, value, anyway, sure}): saves a line; a promise of {saved, reason,
+ *     confirm}, as reschedule (sure answers past_block_provider). Without
  *     options and change, the lines other than the date can't be changed,
  *   changed(): after a change, shows the calendar as it now is; may return a promise that
  *     settles once it does,
@@ -1086,7 +1094,8 @@ function pcSetUpHoverCards(root, config) {
      * Saves a change made in the box: request(answers) returns a promise of {saved, reason,
      * confirm}. While it runs the panel shows step 'saving'. A refusal with confirm (a holiday,
      * the provider not available) offers to save anyway, which asks again with answers.anyway
-     * true; a past Visit List block's question (past_block) sets answers.sure instead, so a yes
+     * true; a past Visit List block's question (past_block, past_block_provider) sets
+     * answers.sure instead, so a yes
      * to it does not also pass the calendar's other warnings. On success the box comes back with the new value, undo
      * remembers it (or forgets it, for an undo), and the calendar is redrawn; a box that has
      * moved on to another appointment is left alone.
@@ -1107,7 +1116,7 @@ function pcSetUpHoverCards(root, config) {
                     if (ours()) {
                         var anyway = result && result.confirm === true ? function () {
                             var next = {anyway: given.anyway, sure: given.sure};
-                            next[result.reason === 'past_block' ? 'sure' : 'anyway'] = true;
+                            next[pcHoverAsksSure(result.reason) ? 'sure' : 'anyway'] = true;
                             showPanel(waiting);
                             commit(request, record, isUndo, moving, focusSelector, next);
                         } : null;
@@ -1191,7 +1200,7 @@ function pcSetUpHoverCards(root, config) {
         };
         showPanel({kind: 'change', field: field, step: {view: 'saving'}});
         commit(function (answers) {
-            return config.change({eid: record.eid, field: field, expect: record.before.value, value: record.after.value, anyway: answers.anyway});
+            return config.change({eid: record.eid, field: field, expect: record.before.value, value: record.after.value, anyway: answers.anyway, sure: answers.sure});
         }, record, false, false, '[data-field="' + field + '"]');
     };
 
@@ -1271,14 +1280,14 @@ function pcSetUpHoverCards(root, config) {
             return;
         }
         // Undo puts back what was there, so it doesn't ask again whether the provider is free;
-        // it still asks before moving a block off a date that has passed, which leaves its
-        // patients there.
+        // it still asks before moving a block on a date that has passed to another date or
+        // provider, which leaves its patients behind.
         var request = record.field === 'date'
             ? function (answers) {
                 return config.reschedule({eid: record.eid, from: record.after.value, to: record.before.value, anyway: true, sure: answers.sure});
             }
-            : function () {
-                return config.change({eid: record.eid, field: record.field, expect: record.after.value, value: record.before.value, anyway: true});
+            : function (answers) {
+                return config.change({eid: record.eid, field: record.field, expect: record.after.value, value: record.before.value, anyway: true, sure: answers.sure});
             };
         showPanel({kind: 'change', field: record.field, step: {view: 'saving'}});
         commit(request, record, true, record.field === 'date', '[data-field="' + record.field + '"]');

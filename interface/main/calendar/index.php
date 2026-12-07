@@ -86,8 +86,8 @@ if (array_intersect(['pc_reschedule', 'pc_change', 'pc_move'], CurrentRequest::g
     );
     (new RescheduleEndpoint(
         new AppointmentReschedule($rescheduleStore, $scheduleCheck, $appointmentSet, ServiceContainer::getClock()),
-        new AppointmentChange($rescheduleStore, $changeChoices, $scheduleCheck, $appointmentSet),
-        new AppointmentMove($rescheduleStore, $scheduleCheck, $appointmentSet, $changeChoices),
+        new AppointmentChange($rescheduleStore, $changeChoices, $scheduleCheck, $appointmentSet, ServiceContainer::getClock()),
+        new AppointmentMove($rescheduleStore, $scheduleCheck, $appointmentSet, $changeChoices, ServiceContainer::getClock()),
         static fn(string $token): bool => CsrfUtils::verifyCsrfToken($token, $session),
         AclMain::aclCheckCore('patients', 'appt', '', 'write')
     ))->respond(CurrentRequest::get())->send();

@@ -207,6 +207,33 @@ final class RescheduleEndpointTest extends TestCase
         $this->assertSame(['block 60 2026-03-09>2026-03-16'], $this->store->moves);
     }
 
+    public function testAPastBlocksNewProviderAsksAnyUserInTheBoxAndInADrag(): void
+    {
+        $this->store = FakeRescheduleStore::single(patientId: 0, isBlock: true);
+        $this->today = '2026-03-10';
+        $this->mayOverride = false;
+        $line = ['field' => 'provider', 'expect' => '7', 'value' => '8'];
+        $drag = [
+            'csrf_token_form' => 'good-token', 'pc_move' => '1', 'eid' => '60',
+            'from' => '2026-03-09', 'from_time' => '09:30', 'from_provider' => '7',
+            'to' => '2026-03-09', 'time' => '09:30', 'provider' => '8', 'position' => '',
+        ];
+
+        $asked = $this->endpoint()->respond(self::postChange($line));
+        $this->assertSame(409, $asked->getStatusCode());
+        $this->assertSame(['saved' => false, 'reason' => 'past_block_provider', 'confirm' => true], self::json((string) $asked->getContent()));
+        $dragAsked = $this->endpoint()->respond(self::post($drag));
+        $this->assertSame(['saved' => false, 'reason' => 'past_block_provider', 'confirm' => true], self::json((string) $dragAsked->getContent()));
+        $this->assertSame([], $this->store->moves);
+
+        // Even a user who may not save over the calendar's warnings may answer yes.
+        $saved = $this->endpoint()->respond(self::postChange($line + ['sure' => '1']));
+        $this->assertSame(['saved' => true], self::json((string) $saved->getContent()));
+        $dragged = $this->endpoint()->respond(self::post($drag + ['sure' => '1']));
+        $this->assertSame(['saved' => true], self::json((string) $dragged->getContent()));
+        $this->assertSame(['block provider 60 7>8', 'blockTo 60 2026-03-09 09:30 7>2026-03-09 09:30 8'], $this->store->moves);
+    }
+
     /**
      * @param array<string, mixed> $body
      */

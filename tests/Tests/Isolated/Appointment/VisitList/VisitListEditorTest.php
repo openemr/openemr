@@ -487,8 +487,9 @@ class VisitListEditorTest extends TestCase
 
         $this->assertNotSame([], $past);
         $this->assertSame('2026-03-09', $past['date']);
+        $this->assertSame(['7'], $past['providers'], 'its provider, so a new one asks too');
         $this->assertStringStartsWith('This Visit List is on ', $past['message']);
-        $this->assertStringContainsString("\n- The Visit List block moves to the new date.\n", $past['message']);
+        $this->assertStringContainsString("\n- The Visit List block moves to the new date or provider.\n", $past['message']);
         $this->assertStringContainsString('- Its 2 patients stay on ', $past['message'], 'the patients on that date, counted');
         $this->assertStringContainsString('They leave this Visit List. Unless another Visit List block covers their time', $past['message']);
         $this->assertStringEndsWith("\n\nClick Cancel to leave the block where it is.", $past['message']);

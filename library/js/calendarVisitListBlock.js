@@ -66,20 +66,42 @@ function pcVisitListBlockConfirm(config, form) {
 }
 
 /**
- * Asks before a Visit List block on a date that has passed is saved on another date: the
- * server sends, for such a block, { date (Y-m-d), message }, else nothing. newDate is the
- * form's date as Y-m-d. Returns whether to go on; on cancel the form is set back as it was.
+ * Asks before a Visit List block on a date that has passed is saved on another date or with
+ * other providers: the server sends, for such a block, { date (Y-m-d), providers (sorted
+ * users.id strings), message }, else nothing. newDate is the form's date as Y-m-d. Returns
+ * whether to go on; on cancel the form is set back as it was.
  */
 function pcVisitListPastBlockConfirm(config, form, newDate) {
     if (!config || !config.date) {
         return true;
     }
     var fields = form.elements;
-    if (fields.form_action.value !== 'save' || newDate === config.date || window.confirm(config.message)) {
+    var sameProviders = !Array.isArray(config.providers)
+        || pcVisitListSelectedProviders(fields).join(',') === config.providers.slice().sort().join(',');
+    if (fields.form_action.value !== 'save' || (newDate === config.date && sameProviders) || window.confirm(config.message)) {
         return true;
     }
     pcVisitListBlockCancel(fields);
     return false;
+}
+
+/**
+ * The providers picked in the form (form_provider, or form_provider[] when several may be
+ * picked), as sorted users.id strings.
+ */
+function pcVisitListSelectedProviders(fields) {
+    var field = fields['form_provider[]'] || fields.form_provider;
+    if (!field) {
+        return [];
+    }
+    if (!field.options) {
+        return field.value ? [String(field.value)] : [];
+    }
+    return Array.prototype.filter.call(field.options, function (option) {
+        return option.selected;
+    }).map(function (option) {
+        return String(option.value);
+    }).sort();
 }
 
 /**
