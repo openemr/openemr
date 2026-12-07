@@ -696,7 +696,11 @@ PHPStan runs at level 10 (`max`). Key principles:
   error. When you change a line that has baseline entries, fix those errors and
   lower the baseline counts in the same change. Entries on lines you didn't
   change are out of scope, so a one-line fix in a large legacy file stays one
-  line instead of becoming a cleanup of hundreds of entries.
+  line instead of becoming a cleanup of hundreds of entries. The baseline
+  records errors by file and message, not by line, so to find the ones on your
+  lines, temporarily replace `.phpstan/baseline/loader.php` with
+  `<?php return [];`, run `composer phpstan -- --error-format=json`, keep the
+  errors on lines your diff changes, and restore the file.
 - **Array typing progression** (worst to best): bare `array` → `array<K, V>` →
   `list<T>` → `non-empty-list<T>` → array shape → `@phpstan-type` alias → DTO.
   Convert shapes to DTOs when they exceed 3-4 keys or appear in multiple places.
