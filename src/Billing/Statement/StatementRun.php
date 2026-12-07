@@ -15,7 +15,6 @@ declare(strict_types=1);
 namespace OpenEMR\Billing\Statement;
 
 use OpenEMR\Billing\StatementEnvelope;
-
 use Psr\Log\LoggerInterface;
 
 /**
@@ -239,6 +238,7 @@ final readonly class StatementRun
      * @param list<string> $skipped
      * @param list<string> $belowMinimum
      * @param list<string> $emailFailures
+     * @param list<string> $skippedAddress
      * @param list<array<string, mixed>> $invoices
      */
     private function result(string $output, int $written, array $skipped, array $belowMinimum, array $emailFailures, array $skippedAddress, ?string $portalError, array $invoices): StatementRunResult
