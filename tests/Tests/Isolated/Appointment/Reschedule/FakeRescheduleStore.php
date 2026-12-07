@@ -17,6 +17,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Appointment\Reschedule;
 
 use DateTimeImmutable;
+use OpenEMR\Appointment\Reschedule\CalendarSlot;
 use OpenEMR\Appointment\Reschedule\ChangeField;
 use OpenEMR\Appointment\Reschedule\RescheduleAppointment;
 use OpenEMR\Appointment\Reschedule\RescheduleStore;
@@ -26,9 +27,15 @@ final class FakeRescheduleStore implements RescheduleStore
     /** @var list<string> each move as "kind eid from>to", a change as "field eid expect>value" */
     public array $moves = [];
 
+    /**
+     * @param array<string, string> $listStarts the block start (H:i) by "provider Y-m-d H:i"
+     *                                          of a patient's start, for listStart()
+     */
     public function __construct(
         private readonly ?RescheduleAppointment $appointment,
         private readonly bool $moveSucceeds = true,
+        public array $listStarts = [],
+        public int $categoryDuration = 1800,
     ) {
     }
 
@@ -43,6 +50,7 @@ final class FakeRescheduleStore implements RescheduleStore
         bool $allDay = false,
         bool $isBlock = false,
         bool $seen = false,
+        ?int $sequence = null,
     ): self {
         return new self(
             new RescheduleAppointment(
@@ -63,6 +71,7 @@ final class FakeRescheduleStore implements RescheduleStore
                 comment: 'Call first',
                 isBlock: $isBlock,
                 seen: $seen,
+                sequence: $sequence,
             ),
             $moveSucceeds
         );
@@ -101,5 +110,49 @@ final class FakeRescheduleStore implements RescheduleStore
     {
         $this->moves[] = sprintf('visitList %d %s>%s', $appointment->eventId, $appointment->date->format('Y-m-d'), $to->format('Y-m-d'));
         return $this->moveSucceeds;
+    }
+
+    public function moveTimed(RescheduleAppointment $appointment, CalendarSlot $to): bool
+    {
+        $this->moves[] = 'timed ' . $appointment->eventId . ' ' . self::slot($appointment) . '>' . self::to($to);
+        return $this->moveSucceeds;
+    }
+
+    public function placeOnList(RescheduleAppointment $appointment, CalendarSlot $to, int $position): bool
+    {
+        $this->moves[] = 'list ' . $appointment->eventId . ' ' . self::slot($appointment) . '>' . self::to($to) . ' #' . $position;
+        return $this->moveSucceeds;
+    }
+
+    public function takeOffList(RescheduleAppointment $appointment, CalendarSlot $to, int $duration): bool
+    {
+        $this->moves[] = 'offList ' . $appointment->eventId . ' ' . self::slot($appointment) . '>' . self::to($to) . ' ' . $duration . 's';
+        return $this->moveSucceeds;
+    }
+
+    public function moveBlockTo(RescheduleAppointment $appointment, CalendarSlot $to): bool
+    {
+        $this->moves[] = 'blockTo ' . $appointment->eventId . ' ' . self::slot($appointment) . '>' . self::to($to);
+        return $this->moveSucceeds;
+    }
+
+    public function listStart(int $providerId, DateTimeImmutable $start): ?string
+    {
+        return $this->listStarts[$providerId . ' ' . $start->format('Y-m-d H:i')] ?? null;
+    }
+
+    public function defaultDuration(int $categoryId): int
+    {
+        return $this->categoryDuration;
+    }
+
+    private static function slot(RescheduleAppointment $appointment): string
+    {
+        return $appointment->date->format('Y-m-d') . ' ' . $appointment->startTime . ' ' . $appointment->providerId;
+    }
+
+    private static function to(CalendarSlot $slot): string
+    {
+        return $slot->date->format('Y-m-d') . ' ' . $slot->time . ' ' . $slot->providerId;
     }
 }

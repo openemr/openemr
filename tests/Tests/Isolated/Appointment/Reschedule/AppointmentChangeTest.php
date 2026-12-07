@@ -72,6 +72,16 @@ final class AppointmentChangeTest extends TestCase
         $this->assertSame(['comment 60 Call first>Gate code 4411'], $store->moves);
     }
 
+    public function testAVisitListPatientMovesToAnotherPlaceOnItsList(): void
+    {
+        $store = FakeRescheduleStore::single(onVisitList: true, sequence: 2);
+
+        $result = self::change($store)->change(60, ChangeField::Order, '2', '1');
+
+        $this->assertSame(RescheduleResult::Saved, $result);
+        $this->assertSame(['order 60 2>1 visitList'], $store->moves);
+    }
+
     public function testAVisitListPatientChangesProviderOnItsList(): void
     {
         $store = FakeRescheduleStore::single(onVisitList: true);
@@ -135,6 +145,10 @@ final class AppointmentChangeTest extends TestCase
             'the same comment, but for spaces' => [FakeRescheduleStore::single(), ChangeField::Comment, 'Call first', '  Call first ', RescheduleResult::Unchanged],
             'a comment too long' => [FakeRescheduleStore::single(), ChangeField::Comment, 'Call first', str_repeat('a', 1001), RescheduleResult::TooLong],
             'the comment of a repeating appointment' => [FakeRescheduleStore::single(repeats: true), ChangeField::Comment, 'Call first', 'x', RescheduleResult::Repeating],
+            'the place of a patient on no list' => [FakeRescheduleStore::single(), ChangeField::Order, '', '1', RescheduleResult::NotChangeable],
+            'the place of a block' => [FakeRescheduleStore::single(patientId: 0, isBlock: true), ChangeField::Order, '', '1', RescheduleResult::NotChangeable],
+            'a place changed since' => [FakeRescheduleStore::single(onVisitList: true, sequence: 2), ChangeField::Order, '3', '1', RescheduleResult::Changed],
+            'a place past the end of the list' => [FakeRescheduleStore::single(onVisitList: true, sequence: 2), ChangeField::Order, '2', '4', RescheduleResult::UnknownChoice],
         ];
     }
 

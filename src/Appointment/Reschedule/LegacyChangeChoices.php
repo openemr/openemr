@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace OpenEMR\Appointment\Reschedule;
 
 use DateTimeImmutable;
+use OpenEMR\Appointment\VisitList\VisitListService;
 use OpenEMR\Common\Database\QueryUtils;
 
 final readonly class LegacyChangeChoices implements ChangeChoices
@@ -35,6 +36,7 @@ final readonly class LegacyChangeChoices implements ChangeChoices
         private int $dayEnd,
         private int $interval,
         private ?int $facilityUserId,
+        private VisitListService $visitLists,
     ) {
     }
 
@@ -48,6 +50,7 @@ final readonly class LegacyChangeChoices implements ChangeChoices
             ChangeField::Status => self::statuses(),
             // Typed, not picked.
             ChangeField::Comment => [],
+            ChangeField::Order => $this->places($appointment->eventId),
         };
     }
 
@@ -67,6 +70,21 @@ final readonly class LegacyChangeChoices implements ChangeChoices
             $label = $time->format($format);
             $text = $duration > 0 ? $label . '–' . $time->modify('+' . $duration . ' seconds')->format($format) : $label;
             $options[] = new ChangeOption($time->format('H:i'), $label, $text);
+        }
+        return $options;
+    }
+
+    /**
+     * The places on the Visit List the patient is on: #1 to the number of patients on it.
+     *
+     * @return list<ChangeOption>
+     */
+    private function places(int $eventId): array
+    {
+        $list = $this->visitLists->listOf($eventId);
+        $options = [];
+        for ($place = 1; $place <= count($list->entries ?? []); $place++) {
+            $options[] = new ChangeOption((string) $place, '#' . $place, (string) $place);
         }
         return $options;
     }
