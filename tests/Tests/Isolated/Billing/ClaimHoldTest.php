@@ -36,6 +36,8 @@ class ClaimHoldTest extends TestCase
 
     private const KEPT_ID = '11-21';
 
+    private const HOLD_SETTING = 'gbl_hold_claims_that_will_deny';
+
     private ?SessionInterface $priorSession = null;
 
     private ?SessionStorageInterface $priorStorage = null;
@@ -61,17 +63,19 @@ class ClaimHoldTest extends TestCase
         $this->sessionReplaced = true;
 
         $globals = OEGlobalsBag::getInstance();
-        $this->globalWasSet = $globals->has('gbl_hold_claims_that_will_deny');
-        $this->globalBefore = $this->globalWasSet ? $globals->get('gbl_hold_claims_that_will_deny') : false;
+        // Keep the stored value. getBoolean() turns a saved '0' into false,
+        // and tearDown would write that back.
+        $this->globalWasSet = $globals->has(self::HOLD_SETTING);
+        $this->globalBefore = $this->globalWasSet ? $globals->get(self::HOLD_SETTING) : false;
     }
 
     protected function tearDown(): void
     {
         $globals = OEGlobalsBag::getInstance();
         if ($this->globalWasSet) {
-            $globals->set('gbl_hold_claims_that_will_deny', $this->globalBefore);
+            $globals->set(self::HOLD_SETTING, $this->globalBefore);
         } else {
-            $globals->remove('gbl_hold_claims_that_will_deny');
+            $globals->remove(self::HOLD_SETTING);
         }
         if ($this->sessionReplaced) {
             $factory = SessionWrapperFactory::getInstance();
@@ -131,7 +135,7 @@ class ClaimHoldTest extends TestCase
      */
     private function probe(bool $holdOn, array $task): PreparedClaimProbe
     {
-        OEGlobalsBag::getInstance()->set('gbl_hold_claims_that_will_deny', $holdOn);
+        OEGlobalsBag::getInstance()->set(self::HOLD_SETTING, $holdOn);
         $denying = $this->billingClaim(self::DENYING_ID, '10', '20');
         $kept = $this->billingClaim(self::KEPT_ID, '11', '21');
         $post = $task + [
