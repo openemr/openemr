@@ -54,6 +54,6 @@
 
 <div class="flex-fill">
     <!-- ko if: patient -->
-    <div class="patient-bar-flags" data-bind="foreach: patient().flagBadges()"><span class="badge" data-bind="text: label, attr: {title: title}, css: 'badge-' + style"></span></div>
+    <div class="patient-bar-flags" data-bind="foreach: patient().flagBadges()"><span class="badge patient-flag-badge" data-bind="text: label, attr: {title: title}, css: 'badge-' + style"></span></div>
     <!-- /ko -->
 </div>

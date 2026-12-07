@@ -24,7 +24,7 @@
 } %}
 {% macro badge(abbreviation, style) %}
     {% if abbreviation is not empty %}
-        <span class="badge badge-{{ (style ?: 'secondary')|attr }}">{{ abbreviation|text }}</span>
+        <span class="badge patient-flag-badge badge-{{ (style ?: 'secondary')|attr }}">{{ abbreviation|text }}</span>
     {% endif %}
 {% endmacro %}
 {% macro hidden(csrfToken, action, definitionId) %}

@@ -1,0 +1,19 @@
+/**
+ * Patient flag badges
+ *
+ * One look for a patient flag's badge wherever it's shown: at the right of the patient bar,
+ * on the Patient Flags dashboard card, and on the Admin > Practice > Patient Flags screen.
+ * Where a badge sits (its margins, its line) belongs to each place's own styles.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    David Eschelbacher <psoas@tampabay.rr.com>
+ * @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+.badge.patient-flag-badge {
+  border-radius: 0.75rem;
+  font-size: 0.875rem;
+  padding: 0.5em 0.6em 0.3em;
+}

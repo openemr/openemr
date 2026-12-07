@@ -41,7 +41,7 @@ posts to patient_flags.php beside the dashboard, which sends the browser back he
                                 <span class="ml-1">
                                     {% if flag.answer %}
                                         {% if flag.answer.showsBadge and flag.answer.badgeStyle %}
-                                            <span class="badge badge-{{ flag.answer.badgeStyle|attr }}">{{ flag.abbreviation|text }}</span>
+                                            <span class="badge patient-flag-badge badge-{{ flag.answer.badgeStyle|attr }}">{{ flag.abbreviation|text }}</span>
                                         {% endif %}
                                         {{ flag.answer.title|xlListLabel|text }}
                                     {% elseif flag.lapsedAnswer is not null %}
