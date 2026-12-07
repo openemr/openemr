@@ -27,7 +27,7 @@ final class StatementParagraph
             if ($s === '') {
                 continue;
             }
-            if (preg_match('/[.!?]$/', $s) !== 1) {
+            if (preg_match('/[.!?]["\'\x{201C}\x{201D}\x{2018}\x{2019}]?$/u', $s) !== 1) {
                 $s .= '.';
             }
             $sentences[] = $s;
