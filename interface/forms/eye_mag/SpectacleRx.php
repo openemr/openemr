@@ -857,7 +857,7 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
             .rx-print-only { display: table-row !important; }
             .rx-print-only td { text-align: center !important; }
             .rx-print-only-cell { display: table-cell !important; }
-            #SpectacleRx { table-layout: fixed !important; }
+            #SpectacleRx { table-layout: auto !important; }
             #SpectacleRx tr.rx-colhead td { width: auto !important; }
             .rx-screen-only { display: none !important; }
             #SpectacleRx td.rx-print-hide-col, #CTLRx td.rx-print-hide-col, #SpectacleRx td.rx-pd-cell { display: none !important; }
@@ -1546,7 +1546,7 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
             .rx-print-only { display: table-row !important; }
             .rx-print-only td { text-align: center !important; }
             .rx-print-only-cell { display: table-cell !important; }
-            #SpectacleRx { table-layout: fixed !important; }
+            #SpectacleRx { table-layout: auto !important; }
             #SpectacleRx tr.rx-colhead td { width: auto !important; }
             .rx-screen-only { display: none !important; }
             #SpectacleRx td.rx-print-hide-col, #CTLRx td.rx-print-hide-col, #SpectacleRx td.rx-pd-cell { display: none !important; }
