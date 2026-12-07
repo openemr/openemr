@@ -35,8 +35,8 @@ slice that matters:
 For humans this is a slight cost — no single-scroll read — so to read the whole architecture
 in order: this hub → [layers](layers.md) → [subsystems](subsystems.md) →
 [interface-and-forms](interface-and-forms.md) → [api](api.md) → [migration](migration.md) →
-[front-controller](front-controller.md) → [tech-stack](tech-stack.md) → [portal](portal.md) →
-[compliance](compliance.md) → [enforcement](enforcement.md).
+[front-controller](front-controller.md) → [multi-site](multi-site.md) → [tech-stack](tech-stack.md) →
+[portal](portal.md) → [compliance](compliance.md) → [enforcement](enforcement.md).
 Keep each document honest against the code it describes; a split that drifts is worse than a
 monolith.
 
@@ -136,6 +136,7 @@ migration.
 | A REST/FHIR endpoint, or reusing one instead of reimplementing | [api.md](api.md) |
 | Modernizing legacy code; deprecating/retiring a function | [migration.md](migration.md) |
 | Routing / the `public/index.php` front controller | [front-controller.md](front-controller.md) |
+| Multi-site, tenants, `sites/<id>`, `sqlconf.php`, hub admin, DB secrets | [multi-site.md](multi-site.md) |
 | Choosing or retiring a library/runtime; version questions | [tech-stack.md](tech-stack.md) |
 | Anything in the patient portal | [portal.md](portal.md) |
 | Compliance-governed output (C-CDA, FHIR, QRDA, Direct), code systems/OIDs, API app approval | [compliance.md](compliance.md) |
@@ -192,6 +193,9 @@ Place each piece before writing. (This gate is mirrored as a trigger list in `AG
 - **Compliance-governed output?** (C-CDA, FHIR/US-Core/SMART, QRDA/CQM, Direct messaging, a
   code-system/OID mapping, or API app approval) → treat it as a regulated surface and
   re-validate against the standard, not just CI. ([compliance.md](compliance.md))
+- **Multi-site / tenant identity, `sqlconf.php`, hub admin, or DB credentials?** → fail
+  closed on site id (no `?? 'default'`), no passwords on disk, socket XOR TCP, ops-gated
+  provisioning, new surfaces on `public/index.php`. ([multi-site.md](multi-site.md))
 
 If a single file would answer "yes" to several of these, that is the smell the layering
 exists to remove — split it.
@@ -276,6 +280,7 @@ When in doubt, read working code rather than this document:
 | Centralized query surface | `src/Common/Database/QueryUtils.php` |
 | Twig environment + extensions | `src/Common/Twig/TwigContainer.php` |
 | Whole-app front controller (direction) | `public/index.php` + `bootstrap.php` + `src/BC/FallbackRouter.php` (PR #9943) |
+| Multi-site / tenant isolation (proposal) | [multi-site.md](multi-site.md); `DatabaseConnectionOptions`, `Installer::write_configuration_file()`, `config/env.php` `OPENEMR_SITE` |
 | REST front controller (API doorway) | `apis/dispatch.php` + `_rest_routes.inc.php` + `src/Common/Http/HttpRestRouteHandler.php` |
 | Typed config access | `src/Core/OEGlobalsBag.php` |
 | Core↔module event seam | `src/Events/Core/` (e.g. `StyleFilterEvent`, `TwigEnvironmentEvent`) |
