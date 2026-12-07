@@ -54,7 +54,7 @@ $form_external = !empty($_POST['form_external']) ? 1 : 0;
 $sqlBindArray = [];
 // An inactive type still names the row. Filtering on activity would drop
 // a lab, vendor, or organization, and the list would warn as if it were a person.
-$query = "SELECT u.*, lo.option_id AS ab_name, lo.option_value as ab_option FROM users AS u " .
+$query = "SELECT u.*, lo.option_id AS ab_name, lo.option_value as ab_option, lo.title AS ab_title, lo.activity AS ab_activity FROM users AS u " .
   "LEFT JOIN list_options AS lo ON " .
   "list_id = 'abook_type' AND option_id = u.abook_type " .
   "WHERE u.active = 1 AND ( u.authorized = 1 OR ( u.username = '' OR u.username IS NULL )) ";
@@ -235,7 +235,8 @@ while ($row = sqlFetchArray($res)) {
     echo "  <td>" . text($row['organization']) . "</td>\n";
     echo "  <td>" . text($displayName) . "</td>\n";
     echo "  <td>" . ($username ? '*' : '') . "</td>\n";
-    echo "  <td>" . generate_display_field(['data_type' => '1','list_id' => 'abook_type'], $row['ab_name']) . "</td>\n";
+    $inactiveType = AddressBookReferrerFields::inactiveTypeTitle($row['ab_activity'] ?? null, $row['ab_title'] ?? '');
+    echo "  <td>" . ($inactiveType !== null ? text(xl_list_label($inactiveType)) : generate_display_field(['data_type' => '1','list_id' => 'abook_type'], $row['ab_name'])) . "</td>\n";
     echo "  <td>" . text($row['specialty']) . "</td>\n";
     echo "  <td>" . ($npi_missing ? $missing : text($row['npi'])) . "</td>\n";
     echo "  <td>" . text($row['phonew1'])   . "</td>\n";
