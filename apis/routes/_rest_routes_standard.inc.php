@@ -105,7 +105,7 @@ return [
     },
     "GET /api/patient/:puuid/encounter" => function ($puuid, HttpRestRequest $request) {
         RestConfig::request_authorization_check($request, "encounters", "auth_a");
-        $return = (new EncounterRestController($request->getSession()))->getAll($puuid);
+        $return = (new EncounterRestController())->getAll($puuid);
 
         return $return;
     },
@@ -113,7 +113,7 @@ return [
     "POST /api/patient/:puuid/encounter" => function ($puuid, HttpRestRequest $request) {
         RestConfig::request_authorization_check($request, "encounters", "auth_a", ['write', 'addonly']);
         $data = (array) (json_decode(file_get_contents("php://input")));
-        $return = (new EncounterRestController($request->getSession()))->post($puuid, $data, $request);
+        $return = (new EncounterRestController())->post($puuid, $data, $request);
 
         return $return;
     },
@@ -121,19 +121,19 @@ return [
     "PUT /api/patient/:puuid/encounter/:euuid" => function ($puuid, $euuid, HttpRestRequest $request) {
         RestConfig::request_authorization_check($request, "encounters", "auth_a", 'write');
         $data = (array) (json_decode(file_get_contents("php://input")));
-        $return = (new EncounterRestController($request->getSession()))->put($puuid, $euuid, $data);
+        $return = (new EncounterRestController())->put($puuid, $euuid, $data);
 
         return $return;
     },
     "GET /api/patient/:puuid/encounter/:euuid" => function ($puuid, $euuid, HttpRestRequest $request) {
         RestConfig::request_authorization_check($request, "encounters", "auth_a");
-        $return = (new EncounterRestController($request->getSession()))->getOne($puuid, $euuid);
+        $return = (new EncounterRestController())->getOne($puuid, $euuid);
 
         return $return;
     },
     "GET /api/patient/:pid/encounter/:eid/soap_note" => function ($pid, $eid, HttpRestRequest $request) {
         RestConfig::request_authorization_check($request, "encounters", "notes");
-        $return = (new EncounterRestController($request->getSession()))->getSoapNotes($pid, $eid);
+        $return = (new EncounterRestController())->getSoapNotes($pid, $eid);
 
         return $return;
     },
@@ -141,32 +141,32 @@ return [
     "POST /api/patient/:pid/encounter/:eid/vital" => function ($pid, $eid, HttpRestRequest $request) {
         RestConfig::request_authorization_check($request, "encounters", "notes", ['write', 'addonly']);
         $data = (array) (json_decode(file_get_contents("php://input")));
-        $return = (new EncounterRestController($request->getSession()))->postVital($pid, $eid, $data);
+        $return = (new EncounterRestController())->postVital($pid, $eid, $data);
 
         return $return;
     },
     "PUT /api/patient/:pid/encounter/:eid/vital/:vid" => function ($pid, $eid, $vid, HttpRestRequest $request) {
         RestConfig::request_authorization_check($request, "encounters", "notes", 'write');
         $data = (array) (json_decode(file_get_contents("php://input")));
-        $return = (new EncounterRestController($request->getSession()))->putVital($pid, $eid, $vid, $data);
+        $return = (new EncounterRestController())->putVital($pid, $eid, $vid, $data);
 
         return $return;
     },
     "GET /api/patient/:pid/encounter/:eid/vital" => function ($pid, $eid, HttpRestRequest $request) {
         RestConfig::request_authorization_check($request, "encounters", "notes");
-        $return = (new EncounterRestController($request->getSession()))->getVitals($pid, $eid);
+        $return = (new EncounterRestController())->getVitals($pid, $eid);
 
         return $return;
     },
     "GET /api/patient/:pid/encounter/:eid/vital/:vid" => function ($pid, $eid, $vid, HttpRestRequest $request) {
         RestConfig::request_authorization_check($request, "encounters", "notes");
-        $return = (new EncounterRestController($request->getSession()))->getVital($pid, $eid, $vid);
+        $return = (new EncounterRestController())->getVital($pid, $eid, $vid);
 
         return $return;
     },
     "GET /api/patient/:pid/encounter/:eid/soap_note/:sid" => function ($pid, $eid, $sid, HttpRestRequest $request) {
         RestConfig::request_authorization_check($request, "encounters", "notes");
-        $return = (new EncounterRestController($request->getSession()))->getSoapNote($pid, $eid, $sid);
+        $return = (new EncounterRestController())->getSoapNote($pid, $eid, $sid);
 
         return $return;
     },
@@ -174,14 +174,14 @@ return [
     "POST /api/patient/:pid/encounter/:eid/soap_note" => function ($pid, $eid, HttpRestRequest $request) {
         RestConfig::request_authorization_check($request, "encounters", "notes", ['write', 'addonly']);
         $data = (array) (json_decode(file_get_contents("php://input")));
-        $return = (new EncounterRestController($request->getSession()))->postSoapNote($pid, $eid, $data);
+        $return = (new EncounterRestController())->postSoapNote($pid, $eid, $data);
 
         return $return;
     },
     "PUT /api/patient/:pid/encounter/:eid/soap_note/:sid" => function ($pid, $eid, $sid, HttpRestRequest $request) {
         RestConfig::request_authorization_check($request, "encounters", "notes", 'write');
         $data = (array) (json_decode(file_get_contents("php://input")));
-        $return = (new EncounterRestController($request->getSession()))->putSoapNote($pid, $eid, $sid, $data);
+        $return = (new EncounterRestController())->putSoapNote($pid, $eid, $sid, $data);
 
         return $return;
     },

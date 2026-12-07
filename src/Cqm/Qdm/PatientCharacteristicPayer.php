@@ -17,7 +17,7 @@ class PatientCharacteristicPayer extends QDMBaseType
     /**
      * @property BaseTypes\Interval $relevantPeriod
      */
-    public $relevantPeriod = null;
+    public $relevantPeriod;
 
     /**
      * @property string $qdmTitle

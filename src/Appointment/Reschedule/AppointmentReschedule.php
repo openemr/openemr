@@ -37,8 +37,9 @@ final readonly class AppointmentReschedule
      * @param DateTimeImmutable $from the date the calendar showed the appointment on
      * @param DateTimeImmutable $to   the new date
      * @param bool              $anyway move even on a holiday, or when the provider isn't available
+     * @param bool              $save   false to only check: Allowed when it would be saved
      */
-    public function move(int $eventId, DateTimeImmutable $from, DateTimeImmutable $to, bool $anyway = false): RescheduleResult
+    public function move(int $eventId, DateTimeImmutable $from, DateTimeImmutable $to, bool $anyway = false, bool $save = true): RescheduleResult
     {
         $appointment = $this->store->find($eventId);
         if ($appointment === null) {
@@ -67,6 +68,9 @@ final readonly class AppointmentReschedule
         $warning = $anyway ? null : $this->schedule->warning($appointment, $to, $appointment->startTime, $appointment->providerId);
         if ($warning !== null) {
             return $warning->result();
+        }
+        if (!$save) {
+            return RescheduleResult::Allowed;
         }
 
         $moved = match (true) {

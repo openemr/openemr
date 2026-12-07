@@ -21,7 +21,6 @@ class EtherFaxClient
     const DEFAULT_TIMEOUT = 30;
     const CONNECT_TIMEOUT = 10;
     const HTTP_OK = 200;
-    private static $timeZone;
     protected $auth;
     protected $httpCode;
     protected $timeout;
@@ -104,8 +103,6 @@ class EtherFaxClient
             $account = new FaxAccount();
             $account->set(json_decode($response));
         }
-        // While here grab the distant timezone.
-        self::$timeZone = $account->TimeZone ?? null;
 
         return $account;
     }

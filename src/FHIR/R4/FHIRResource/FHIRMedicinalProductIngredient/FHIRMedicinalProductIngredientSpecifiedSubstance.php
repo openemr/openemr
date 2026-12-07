@@ -73,19 +73,19 @@ class FHIRMedicinalProductIngredientSpecifiedSubstance extends FHIRBackboneEleme
      * The specified substance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * The group of specified substance, e.g. group 1 to 4.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $group = null;
+    public $group;
 
     /**
      * Confidentiality level of the specified substance as the ingredient.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $confidentiality = null;
+    public $confidentiality;
 
     /**
      * Quantity of the substance or specified substance present in the manufactured item or pharmaceutical product.

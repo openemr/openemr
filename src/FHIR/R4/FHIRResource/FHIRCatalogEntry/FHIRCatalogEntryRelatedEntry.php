@@ -73,13 +73,13 @@ class FHIRCatalogEntryRelatedEntry extends FHIRBackboneElement implements \JsonS
      * The type of relation to the related item: child, parent, packageContent, containerPackage, usedIn, uses, requires, etc.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCatalogEntryRelationType
      */
-    public $relationtype = null;
+    public $relationtype;
 
     /**
      * The reference to the related item.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $item = null;
+    public $item;
 
     /**
      * @var string

@@ -73,13 +73,13 @@ class FHIRTerminologyCapabilitiesParameter extends FHIRBackboneElement implement
      * Expansion Parameter name.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $name = null;
+    public $name;
 
     /**
      * Description of support for parameter.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $documentation = null;
+    public $documentation;
 
     /**
      * @var string

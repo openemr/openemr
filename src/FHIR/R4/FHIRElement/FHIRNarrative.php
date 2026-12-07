@@ -75,13 +75,13 @@ class FHIRNarrative extends FHIRElement implements \JsonSerializable
      * The status of the narrative - whether it's entirely generated (from just the defined data or the extensions too), or whether a human authored it and it may contain additional data.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRNarrativeStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * The actual narrative content, a stripped down version of XHTML.
      * @var string
      */
-    public $div = null;
+    public $div;
 
     /**
      * @var string

@@ -43,9 +43,6 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
     protected CryptoInterface $crypto;
     private readonly EtherFaxClient $client;
     private readonly FaxUploadStaging $uploadStaging;
-    private mixed $appSecret;
-    private mixed $sid;
-    private mixed $appKey;
 
     public function __construct()
     {
@@ -76,9 +73,6 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
     {
         $credentials = AppDispatch::getSetup();
 
-        $this->sid = $credentials['username'] ?? '';
-        $this->appKey = $credentials['appKey'] ?? '';
-        $this->appSecret = $credentials['appSecret'] ?? '';
         $this->serverUrl = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http") . "://" . $_SERVER['HTTP_HOST'];
         $this->uriDir = $this->serverUrl . $this->uriDir;
 

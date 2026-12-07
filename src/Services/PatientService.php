@@ -87,7 +87,7 @@ class PatientService extends BaseService
      * Key of translated suffix values that can be in a patient's name.
      * @var array|null
      */
-    private $patientSuffixKeys = null;
+    private $patientSuffixKeys;
 
     /**
      * Default constructor.

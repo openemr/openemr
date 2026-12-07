@@ -73,7 +73,7 @@ class FHIRClinicalImpressionStatus extends FHIRElement implements \JsonSerializa
     /**
      * @var string
      */
-    public $value = null;
+    public $value;
 
     /**
      * @var string

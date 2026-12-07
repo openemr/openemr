@@ -43,10 +43,7 @@ class ClientCredentialsGrantMisconfigTest extends TestCase
         // Construct the grant but do NOT call setJWTAuthenticationService.
         // getClientCredentials() should hit the not-set guard at line 154
         // and throw invalidRequest("client_assertion_type", ...).
-        $grant = new CustomClientCredentialsGrant(
-            new Session(new MockFileSessionStorage()),
-            'https://oauth.example/token'
-        );
+        $grant = new CustomClientCredentialsGrant(new Session(new MockFileSessionStorage()));
 
         $request = $this->createMock(\Psr\Http\Message\ServerRequestInterface::class);
 
@@ -66,10 +63,7 @@ class ClientCredentialsGrantMisconfigTest extends TestCase
         // — this path passes through getClientCredentials() first, so the
         // guard at line 154 fires. Locks in the invariant that BOTH
         // entry points reject without the service.
-        $grant = new CustomClientCredentialsGrant(
-            new Session(new MockFileSessionStorage()),
-            'https://oauth.example/token'
-        );
+        $grant = new CustomClientCredentialsGrant(new Session(new MockFileSessionStorage()));
 
         $request = $this->createMock(\Psr\Http\Message\ServerRequestInterface::class);
 
@@ -91,10 +85,7 @@ class ClientCredentialsGrantMisconfigTest extends TestCase
         // returns a row without a uuid, the throw at line 108 fires.
         // Inject a UserService double that returns an empty array to
         // exercise that path without touching the real users table.
-        $grant = new CustomClientCredentialsGrant(
-            new Session(new MockFileSessionStorage()),
-            'https://oauth.example/token'
-        );
+        $grant = new CustomClientCredentialsGrant(new Session(new MockFileSessionStorage()));
 
         $userServiceStub = $this->createMock(UserService::class);
         $userServiceStub->method('getSystemUser')->willReturn([]);

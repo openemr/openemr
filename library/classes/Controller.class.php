@@ -77,7 +77,7 @@ class Controller extends Smarty implements ControllerInterface
     public string $_current_action; // seems to be unneeded in practice
     public bool $_state;
     public $_args = [];
-    protected $form = null;
+    protected $form;
     protected TwigEnvironment $twig;
 
     public function __construct(?TwigEnvironment $twig = null)

@@ -73,25 +73,25 @@ class FHIRExplanationOfBenefitProcessNote extends FHIRBackboneElement implements
      * A number to uniquely identify a note entry.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $number = null;
+    public $number;
 
     /**
      * The business purpose of the note text.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRNoteType
      */
-    public $type = null;
+    public $type;
 
     /**
      * The explanation or description associated with the processing.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $text = null;
+    public $text;
 
     /**
      * A code to define the language used in the text of the note.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $language = null;
+    public $language;
 
     /**
      * @var string
