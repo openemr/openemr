@@ -173,6 +173,44 @@ class PatientMergePatientFlagsTest extends TestCase
         self::assertSame([], $this->answers($sourcePid), 'no source flags are left behind');
     }
 
+    #[Test]
+    public function anAnswerTheSourceClearedLaterIsClearedOnTheTarget(): void
+    {
+        $targetPid = $this->createPatient();
+        $firstSourcePid = $this->createPatient();
+        $secondSourcePid = $this->createPatient();
+        // The target answered at t1; the first source only has a clear, at t3.
+        $this->addFlag($targetPid, 'A', 1, '2026-01-01 08:00:00');
+        $this->addHistory($targetPid, 'A', 1, '2026-01-01 08:00:00');
+        $this->addHistory($firstSourcePid, 'A', 2, '2025-12-01 08:00:00');
+        $this->addHistory($firstSourcePid, 'A', null, '2026-03-01 08:00:00');
+        // Flag B: the source's clear is older than the target's answer, so the answer stays.
+        $this->addFlag($targetPid, 'B', 3, '2026-02-01 08:00:00');
+        $this->addHistory($firstSourcePid, 'B', null, '2026-01-15 08:00:00');
+
+        $first = $this->mergeService()->merge(new PatientMergeRequest(
+            targetPid: $targetPid,
+            sourcePid: $firstSourcePid,
+            skipIdentityChecks: true,
+        ));
+
+        self::assertTrue($first->successful, 'merge reported: ' . ($first->errorMessage ?? ''));
+        self::assertSame(['B' => 3], $this->answers($targetPid));
+
+        // A later merge brings an answer set at t2, before the t3 clear: the flag stays cleared.
+        $this->addFlag($secondSourcePid, 'A', 2, '2026-02-01 08:00:00');
+        $this->addHistory($secondSourcePid, 'A', 2, '2026-02-01 08:00:00');
+
+        $second = $this->mergeService()->merge(new PatientMergeRequest(
+            targetPid: $targetPid,
+            sourcePid: $secondSourcePid,
+            skipIdentityChecks: true,
+        ));
+
+        self::assertTrue($second->successful, 'merge reported: ' . ($second->errorMessage ?? ''));
+        self::assertSame(['B' => 3], $this->answers($targetPid));
+    }
+
     /**
      * @return array<string, int> flag name => answer number
      */

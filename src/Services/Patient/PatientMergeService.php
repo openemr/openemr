@@ -502,8 +502,8 @@ class PatientMergeService
      * Move the source patient's flags onto the target.
      *
      * A patient has one patient_flag row per flag, so where both charts answered the same flag the
-     * more recently set answer wins and the other is dropped. An answer the target cleared after
-     * the source's was set stays cleared. The flags' history moves in the same transaction, so both
+     * more recently set answer wins and the other is dropped. A clear counts as an answer too: a
+     * flag either chart cleared after the other's answer was set ends up cleared. The flags' history moves in the same transaction, so both
      * answers stay on record there and answers and history can't be split.
      */
     private function mergePatientFlags(int $sourcePid, int $targetPid, PatientMergeLog $log): void
@@ -516,7 +516,24 @@ class PatientMergeService
         $log->add("patient_flag count is ($count)");
         $log->add("patient_flag_history count is ($historyCount)");
 
-        $statements = $count === 0 ? [] : [
+        $statements = [];
+        if ($historyCount > 0) {
+            // The source cleared the flag after the target's answer was set: clear it on the target.
+            $statements[] = [
+                'DELETE t FROM `patient_flag` t
+                   JOIN `patient_flag_history` h ON h.`flag_definition_id` = t.`flag_definition_id` AND h.`pid` = ?
+                  WHERE t.`pid` = ? AND h.`new_option_id` IS NULL AND h.`changed_at` > t.`updated_at`
+                    AND NOT EXISTS (
+                        SELECT 1 FROM `patient_flag_history` later
+                         WHERE later.`pid` = h.`pid` AND later.`flag_definition_id` = h.`flag_definition_id`
+                           AND (later.`changed_at` > h.`changed_at` OR (later.`changed_at` = h.`changed_at` AND later.`id` > h.`id`))
+                    )',
+                [$sourcePid, $targetPid],
+                'delete',
+                "Deleted rows with pid = $targetPid for flags the source cleared later in table patient_flag",
+            ];
+        }
+        $statements = [...$statements, ...($count === 0 ? [] : [
             // The target cleared the flag after the source's answer was set: keep it cleared.
             [
                 'DELETE s FROM `patient_flag` s
@@ -555,7 +572,7 @@ class PatientMergeService
                 'update',
                 "Updated rows with pid = $sourcePid to $targetPid in table patient_flag",
             ],
-        ];
+        ])];
         if ($historyCount > 0) {
             $statements[] = [
                 'UPDATE `patient_flag_history` SET `pid` = ? WHERE `pid` = ?',
