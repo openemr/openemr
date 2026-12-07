@@ -273,9 +273,14 @@ function doWait(e){
             $s .= " <tr class='detail'>\n";
             $s .= "  <td>&nbsp;</td>\n";
             $s .= "  <td>&nbsp;</td>\n";
-                        $s .= "  <td><a href='javascript:openPtMatch(" . attr_js($matchkey) . ")'>";
-                        $decoded = Json::decode($matchkey);
-                        $tmp = is_array($decoded) ? $decoded : [];
+            $s .= "  <td><a href='javascript:openPtMatch(" . attr_js($matchkey) . ")'>";
+            try {
+                $decoded = Json::decode($matchkey);
+            } catch (\JsonException) {
+                // Show the row with empty names rather than lose the rest of the page.
+                $decoded = [];
+            }
+            $tmp = is_array($decoded) ? $decoded : [];
             $s .= xlt('Click to match patient') . ' "' . text($tmp['lname'] ?? '') . ', ' . text($tmp['fname'] ?? '') . '"';
             $s .= "</a>";
             $s .= "</td>\n";

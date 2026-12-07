@@ -19,6 +19,7 @@ use League\Flysystem\Filesystem;
 use League\Flysystem\FilesystemException;
 use League\Flysystem\InMemory\InMemoryFilesystemAdapter;
 use League\Flysystem\UnableToWriteFile;
+use League\Flysystem\Visibility;
 use OpenEMR\Common\Crypto\CryptoInterface;
 use OpenEMR\Services\Procedure\ResultsFileArchive;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -45,6 +46,56 @@ class ResultsFileArchiveTest extends TestCase
     public function testProviderDirectoryJoinsIdAndNpi(): void
     {
         $this->assertSame('7-1234567890', ResultsFileArchive::providerDirectory(7, '1234567890'));
+    }
+
+    /**
+     * @return array<string, array{string, string}> the NPI field, then the directory
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function npisThatNeedCleaning(): array
+    {
+        return [
+            'a slash' => ['LAB/CORP', '7-LAB_CORP'],
+            'a backslash' => ['LAB' . chr(92) . 'CORP', '7-LAB_CORP'],
+            'a tab' => ['LAB' . chr(9) . 'CORP', '7-LAB_CORP'],
+            'surrounding whitespace' => [' LABCORP' . chr(10), '7-LABCORP'],
+            // U+200B ZERO WIDTH SPACE, in UTF-8
+            'a zero-width space' => ['LAB' . chr(0xE2) . chr(0x80) . chr(0x8B) . 'CORP', '7-LAB_CORP'],
+            // U+0085 NEXT LINE, in UTF-8
+            'a C1 control character' => ['LAB' . chr(0xC2) . chr(0x85) . 'CORP', '7-LAB_CORP'],
+            // U+E000, the first private use character, in UTF-8
+            'a private use character' => ['LAB' . chr(0xEE) . chr(0x80) . chr(0x80) . 'CORP', '7-LAB_CORP'],
+            'a byte that is not UTF-8' => ['LAB' . chr(0xFF) . 'CORP', '7-LAB_CORP'],
+            'letters outside ASCII' => ['ÜNÏ', '7-ÜNÏ'],
+        ];
+    }
+
+    #[DataProvider('npisThatNeedCleaning')]
+    public function testProviderDirectoryReplacesWhatCannotBeInAPath(string $npi, string $directory): void
+    {
+        $this->assertSame($directory, ResultsFileArchive::providerDirectory(7, $npi));
+
+        $this->archive()->save($directory, 'result.hl7', 'MSH|^~&|');
+        $this->assertTrue($this->documents->fileExists("procedure_results/$directory/result.hl7"));
+    }
+
+    public function testSaveCreatesDirectoriesThatOtherUsersCanRead(): void
+    {
+        $adapter = new class extends InMemoryFilesystemAdapter {
+            public ?Config $config = null;
+
+            public function write(string $path, string $contents, Config $config): void
+            {
+                $this->config = $config;
+                parent::write($path, $contents, $config);
+            }
+        };
+        $this->documents = new Filesystem($adapter);
+
+        $this->archive()->save('7-1234567890', 'result.hl7', 'MSH|^~&|');
+
+        $this->assertSame(Visibility::PUBLIC, $adapter->config?->get(Config::OPTION_DIRECTORY_VISIBILITY));
     }
 
     public function testPathIsUnderProcedureResults(): void

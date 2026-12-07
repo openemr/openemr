@@ -1612,6 +1612,7 @@ function poll_hl7_results(&$info, $labs = 0): string
                 ++$filecount;
                 if (!is_string($hl7)) {
                     $log .= "Couldn't Retrieve File #$filecount: $file\n";
+                    $info["$lab_name/$ppid/$file"] = ['mssgs' => ['*' . xl('Cannot retrieve file') . ' "' . "$pathname/$file" . '"']];
                     continue;
                 }
                 $saveLog = "Retrieved and Saved File #$filecount: $file\n";
@@ -1629,6 +1630,7 @@ function poll_hl7_results(&$info, $labs = 0): string
                     } catch (FilesystemException) {
                         // Leave the file on the lab's server, so no rejected file goes without a copy.
                         $log .= "Retrieved but Couldn't Save Rejected File #$filecount: $file\n";
+                        $info["$lab_name/$ppid/$file"] = ['mssgs' => ['*' . xl('Cannot create file') . ' "' . $archive->path($archiveDir, "$file.rejected") . '"']];
                         continue;
                     }
 
@@ -1650,7 +1652,7 @@ function poll_hl7_results(&$info, $labs = 0): string
                 // Do a dry run of its contents and check for errors and match requests.
                 $tmp = receive_hl7_results($hl7, $info['match'], $ppid, $pprow['direction'], true, $info['select']);
                 $log .= "Lab matched account $send_account. Results Dry Run Parse for Errors: " .
-                    $tmp['mssgs'] ? print_r($tmp['mssgs'], true) : "None" . "\n";
+                    ($tmp['mssgs'] ? print_r($tmp['mssgs'], true) : 'None') . "\n";
 
                 $info["$lab_name/$ppid/$file"]['mssgs'] = $tmp['mssgs'];
                 // $info["$lab_name/$ppid/$file"]['match'] = $tmp['match'];
@@ -1709,7 +1711,7 @@ function poll_hl7_results(&$info, $labs = 0): string
                 if (str_starts_with($file, '.')) {
                     continue;
                 }
-                if (is_dir($file)) {
+                if (is_dir("$pathname/$file")) {
                     continue;
                 }
                 $files[$file] = $file;
@@ -1763,7 +1765,7 @@ function poll_hl7_results(&$info, $labs = 0): string
                 $tmp = receive_hl7_results($hl7, $info['match'], $ppid, $pprow['direction'], true, $info['select']);
                 if (!empty($tmp['mssgs'])) {
                     $log .= "Lab matched account $send_account. Results Dry Run Parse for Errors: " .
-                        $tmp['mssgs'] ? print_r($tmp['mssgs'][0], true) : "None" . "\n";
+                        ($tmp['mssgs'] ? print_r($tmp['mssgs'][0], true) : 'None') . "\n";
                 }
 
                 $info["$lab_name/$ppid/$file"]['mssgs'] = $tmp['mssgs'];
