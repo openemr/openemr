@@ -117,3 +117,53 @@
 -- 248153007 is Male (finding), 248152002 is Female (finding); the seed had them reversed.
 
 -- Lookups by encounter alone, and questionnaire answers by response_id, read the whole table without these (#14863).
+
+-- An upgrade that starts at 8.6.0 does not run the earlier file.
+-- The flag stays off. A site that already has a value keeps it.
+#IfNotRow globals gl_name addrbook_require_npi
+INSERT INTO `globals` (`gl_name`, `gl_index`, `gl_value`) VALUES ('addrbook_require_npi', 0, '0');
+#EndIf
+
+-- An upgrade that starts at 8.6.0 does not run the earlier file.
+-- The guards make a second run skip tables that already exist.
+#IfNotTable module_lbf_statement_forms
+CREATE TABLE `module_lbf_statement_forms` (
+  `form_id` varchar(31) NOT NULL,
+  `paragraph_field_id` varchar(31) NOT NULL,
+  PRIMARY KEY (`form_id`)
+) ENGINE=InnoDB;
+#EndIf
+
+#IfNotTable module_lbf_statement_rules
+CREATE TABLE `module_lbf_statement_rules` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `form_id` varchar(31) NOT NULL,
+  `source_field_id` varchar(31) NOT NULL,
+  `source_field_id_2` varchar(31) DEFAULT NULL,
+  `op` varchar(32) NOT NULL,
+  `min_value` decimal(12,4) DEFAULT NULL,
+  `max_value` decimal(12,4) DEFAULT NULL,
+  `min_inclusive` tinyint(1) NOT NULL DEFAULT 1,
+  `max_inclusive` tinyint(1) NOT NULL DEFAULT 1,
+  `match_token` varchar(255) DEFAULT NULL,
+  `statement_text` text,
+  `seq` int(11) NOT NULL DEFAULT 0,
+  `enabled` tinyint(1) NOT NULL DEFAULT 1,
+  PRIMARY KEY (`id`),
+  KEY `form_id` (`form_id`)
+) ENGINE=InnoDB;
+#EndIf
+
+#IfNotTable module_lbf_statement_runs
+CREATE TABLE `module_lbf_statement_runs` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `form_id` varchar(31) NOT NULL,
+  `pid` bigint(20) NOT NULL,
+  `instance_form_id` int(11) NOT NULL,
+  `user` varchar(255) DEFAULT NULL,
+  `mode` varchar(16) NOT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `pid_instance` (`pid`,`instance_form_id`)
+) ENGINE=InnoDB;
+#EndIf
