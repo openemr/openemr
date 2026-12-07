@@ -341,6 +341,33 @@ final readonly class StatementEnvelope
         return $wrapped !== [] && count($wrapped) <= $rows;
     }
 
+    /**
+     * True when every recipient line fits in the recipient window.
+     *
+     * @param list<string> $toLines
+     */
+    public function recipientFits(array $toLines): bool
+    {
+        $geometry = $this->geometry();
+        if ($geometry === null) {
+            return false;
+        }
+        $lines = [];
+        foreach ($toLines as $line) {
+            $line = trim($line);
+            if ($line !== '') {
+                $lines[] = $line;
+            }
+        }
+        if ($lines === []) {
+            return false;
+        }
+        $wrapped = self::wrappedWindowLines($lines, self::textWindowColumns($geometry['to']));
+        $rows = self::textRowsInWindow($geometry['to']['top'], $geometry['to']['h']);
+
+        return $wrapped !== [] && count($wrapped) <= $rows;
+    }
+
     public function textWindowFits(): bool
     {
         return $this->geometry() !== null && $this->textWindowProblem() === null;
@@ -1373,6 +1400,55 @@ body { margin: 0; padding: 0; }
         }
 
         return $page;
+    }
+
+    /**
+     * The page marker is for the text PDF. A download, a print, and a
+     * portal copy do not include it.
+     */
+    public static function stripTextBatchMarks(string $batch): string
+    {
+        $pieces = preg_split("/\014/", $batch);
+        if ($pieces === false) {
+            return $batch;
+        }
+        $pages = [];
+        foreach ($pieces as $piece) {
+            if ($piece === '') {
+                continue;
+            }
+            $pages[] = self::stripTextPageMark($piece);
+        }
+        if ($pages === []) {
+            return '';
+        }
+        $joined = implode("\014", $pages);
+
+        return str_ends_with($batch, "\014") ? $joined . "\014" : $joined;
+    }
+
+    /**
+     * Keep a Courier line on the sheet.
+     *
+     * An amount stays whole. A line that is only too long because of its
+     * indent keeps the text and gives up leading spaces first.
+     */
+    public static function fitPlainTextLine(string $line, int $columns): string
+    {
+        if ($columns < 1 || strlen($line) <= $columns) {
+            return $line;
+        }
+        if (preg_match('/\d+\.\d{2}$/', $line) === 1) {
+            return $line;
+        }
+        $text = ltrim($line);
+        if (strlen($text) >= $columns) {
+            return substr($text, 0, $columns);
+        }
+        $indent = strlen($line) - strlen($text);
+        $keep = min($indent, $columns - strlen($text));
+
+        return str_repeat(' ', $keep) . $text;
     }
 
     /**

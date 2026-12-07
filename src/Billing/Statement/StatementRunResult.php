@@ -25,6 +25,7 @@ final readonly class StatementRunResult
      * @param list<string> $skippedBelowMinimum patients who got no statement: the site's print rules left it
      *     empty (at or under the minimum amount to print)
      * @param list<string> $emailFailures "patient: reason" for each statement that couldn't be emailed
+     * @param list<string> $skippedAddress patients whose address does not fit the envelope window
      * @param ?string $portalError PORTAL_NOT_AUTHORIZED or PORTAL_FAILED when a portal run stopped
      * @param ?array{firstName: string, pid: int} $onlyPatient the patient, when every invoice was one patient's
      */
@@ -34,6 +35,7 @@ final readonly class StatementRunResult
         public array $skippedNothingDue,
         public array $skippedBelowMinimum,
         public array $emailFailures,
+        public array $skippedAddress,
         public ?string $portalError,
         public ?array $onlyPatient,
     ) {
