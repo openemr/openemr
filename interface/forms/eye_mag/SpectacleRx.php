@@ -1468,12 +1468,13 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
         #SpectacleRx.rx-cols-6 tr.rx-colhead td:nth-child(5) { width: 77px; }
         #SpectacleRx.rx-cols-6 tr.rx-colhead td:nth-child(6) { width: 80px; }
         #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(1) { width: 50px; }
-        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(2) { width: 72px; }
+        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(2) { width: 50px; }
         #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(3) { width: 72px; }
         #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(4) { width: 72px; }
         #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(5) { width: 72px; }
-        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(6) { width: 124px; }
-        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(7) { width: 76px; }
+        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(6) { width: 72px; }
+        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(7) { width: 124px; }
+        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(8) { width: 76px; }
         #SpectacleRx input[type="text"].dispense-prism-input {
             box-sizing: border-box;
             min-width: 112px;
@@ -2043,6 +2044,7 @@ if ($refType?->isContactLens()) {
                                                         <table id="SpectacleRx" name="SpectacleRx" class="refraction bordershadow rx-prescription-panel rx-cols-7"
                                    style="top:0px;margin:0 auto;">
                                 <tr class="font-weight-bold text-center rx-colhead">
+                                    <td class="rx-print-only-cell"></td>
                                     <td><i name="reverse" id="reverse" class="fa fa-gamepad fa-2x no-print"></i></td>
                                     <td><?php echo xlt('Sph{{Sphere}}'); ?></td>
                                     <td><?php echo xlt('Cyl{{Cylinder}}'); ?></td>
