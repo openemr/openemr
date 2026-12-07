@@ -19,6 +19,7 @@
 
 namespace OpenEMR\Tests\Isolated\Common\Twig;
 
+use OpenEMR\Billing\EraPosting\ClaimPayment;
 use OpenEMR\Billing\EraWorklist\InsuranceCompanyOption;
 use OpenEMR\Billing\PayerClaimNumber;
 use OpenEMR\Common\DirectMessaging\DirectMessageLogRecord;
@@ -1132,6 +1133,26 @@ class TwigTemplateRenderTest extends TestCase
             $fixtureDir . '/era-process-none.html',
         ];
 
+        // ERA posting report: nothing is added to it when every claim was one of ours.
+        yield 'billing/era_claims_billed_elsewhere none' => [
+            'billing/era_claims_billed_elsewhere.html.twig',
+            ['claims' => [], 'totalPaid' => 0.0],
+            $fixtureDir . '/era-claims-billed-elsewhere-none.html',
+        ];
+
+        // Two claims another system billed, one with no date of service; what the payer sent is escaped.
+        yield 'billing/era_claims_billed_elsewhere' => [
+            'billing/era_claims_billed_elsewhere.html.twig',
+            [
+                'claims' => [
+                    new ClaimPayment('CHK <1>', '20261020', '20261019', 'SMI00123RR', '1', 'ICN1', '20261001', 'ANNE', 'O\'SAMPLE <B>', '', 0, [], 80.10),
+                    new ClaimPayment('CHK <1>', '20261020', '20261019', 'JON&456RR', '4', 'ICN2', '', 'JOHN', 'JONES', '', 0, [], 0.0),
+                ],
+                'totalPaid' => 80.10,
+            ],
+            $fixtureDir . '/era-claims-billed-elsewhere.html',
+        ];
+
         yield 'billing/misc_billing_options_icn no remits' => [
             'billing/misc_billing_options_icn.html.twig',
             ['value' => '', 'payerClaimNumbers' => []],
@@ -1396,6 +1417,21 @@ class TwigTemplateRenderTest extends TestCase
                 $fixtureDir . '/patient-name-' . $display->value . '.html',
             ];
         }
+
+        yield 'interface/main/messages/fax_attachment_link with a viewer' => [
+            'interface/main/messages/fax_attachment_link.html.twig',
+            [
+                'title' => 'fax_attachment-42',
+                'viewerRequest' => ['url' => '/openemr/viewFax?type=fax', 'fields' => ['csrf_token_form' => 'token', 'docid' => '42']],
+            ],
+            $fixtureDir . '/fax-attachment-link-with-viewer.html',
+        ];
+
+        yield 'interface/main/messages/fax_attachment_link without a viewer' => [
+            'interface/main/messages/fax_attachment_link.html.twig',
+            ['title' => 'fax_attachment-42', 'viewerRequest' => null],
+            $fixtureDir . '/fax-attachment-link-without-viewer.html',
+        ];
     }
 
     /**

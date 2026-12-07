@@ -73,37 +73,37 @@ class FHIRMolecularSequenceRepository extends FHIRBackboneElement implements \Js
      * Click and see / RESTful API / Need login to see / RESTful API with authentication / Other ways to see resource.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRepositoryType
      */
-    public $type = null;
+    public $type;
 
     /**
      * URI of an external repository which contains further details about the genetics data.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $url = null;
+    public $url;
 
     /**
      * URI of an external repository which contains further details about the genetics data.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * Id of the variant in this external repository. The server will understand how to use this id to call for more info about datasets in external repository.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $datasetId = null;
+    public $datasetId;
 
     /**
      * Id of the variantset in this external repository. The server will understand how to use this id to call for more info about variantsets in external repository.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $variantsetId = null;
+    public $variantsetId;
 
     /**
      * Id of the read in this external repository.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $readsetId = null;
+    public $readsetId;
 
     /**
      * @var string

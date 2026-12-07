@@ -325,7 +325,14 @@ class MediaFhirApiTest extends TestCase
         QueryUtils::sqlStatementThrowException(
             <<<'SQL'
             INSERT INTO documents
-            SET id = ?, uuid = ?, type = 'file_url', url = ?, name = ?, mimetype = ?, foreign_id = ?,
+            SET
+                id = ?,
+                uuid = ?,
+                type = 'file_url',
+                url = ?,
+                name = ?,
+                mimetype = ?,
+                foreign_id = ?,
                 `date` = ?, revision = NOW(), deleted = ?
             SQL,
             [$id, $uuid, "file:///tmp/" . $name, $name, $mimetype, $pid, self::JPEG_DATE, $deleted]

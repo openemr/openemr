@@ -74,7 +74,7 @@ class FHIRContactDetail extends FHIRElement implements \JsonSerializable
      * The name of an individual to contact.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * The contact details for the individual (if a name was provided) or the organization.

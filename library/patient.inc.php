@@ -274,13 +274,6 @@ function getProviderInfo($providerID = "%", $providers_only = true, $facility = 
         $returnval[$iter] = $row;
     }
 
-    //if only one result returned take the key/value pairs in array [0] and merge them down into
-    // the base array so that $resultval[0]['key'] is also accessible from $resultval['key']
-
-    if ($iter == 1) {
-        $akeys = array_keys($returnval[0]);
-    }
-
     return ($returnval ?? null);
 }
 

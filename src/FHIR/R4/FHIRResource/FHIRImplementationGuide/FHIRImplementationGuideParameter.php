@@ -73,13 +73,13 @@ class FHIRImplementationGuideParameter extends FHIRBackboneElement implements \J
      * apply | path-resource | path-pages | path-tx-cache | expansion-parameter | rule-broken-links | generate-xml | generate-json | generate-turtle | html-template.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRGuideParameterCode
      */
-    public $code = null;
+    public $code;
 
     /**
      * Value for named type.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $value = null;
+    public $value;
 
     /**
      * @var string

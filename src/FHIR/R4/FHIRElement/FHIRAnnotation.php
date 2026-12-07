@@ -73,24 +73,24 @@ class FHIRAnnotation extends FHIRElement implements \JsonSerializable
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $authorReference = null;
+    public $authorReference;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $authorString = null;
+    public $authorString;
 
     /**
      * Indicates when this particular annotation was made.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $time = null;
+    public $time;
 
     /**
      * The text of the annotation in markdown format.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $text = null;
+    public $text;
 
     /**
      * @var string

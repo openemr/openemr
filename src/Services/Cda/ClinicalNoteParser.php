@@ -16,8 +16,6 @@ use DOMXPath;
 
 class ClinicalNoteParser
 {
-    private $xml;
-
     public function __construct()
     {
     }
@@ -74,7 +72,6 @@ class ClinicalNoteParser
         $dom = new DOMDocument();
         $dom->loadXML($xmlContent);
         $xpath = new DOMXPath($dom);
-        $this->xml = $dom;
         // Register the default namespace as "ns"
         $ns = $dom->documentElement->lookupNamespaceURI(null);
         if ($ns) {

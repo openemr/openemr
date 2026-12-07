@@ -48,14 +48,12 @@ class PatientWriteHoldIsolatedTest extends TestCase
     private const PATIENT = '9a3c1f2e-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
     private const OTHER_PATIENT = '1b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e';
     private const CLIENT = 'client-abc';
-
-    private InMemoryReviewRequestStore $store;
     private ReviewQueueService $queue;
     private RecordingReviewAuditTrail $trail;
 
     protected function setUp(): void
     {
-        $this->store = new InMemoryReviewRequestStore();
+        $store = new InMemoryReviewRequestStore();
         $this->trail = new RecordingReviewAuditTrail();
         $clock = new class implements ClockInterface {
             public function now(): DateTimeImmutable
@@ -64,7 +62,7 @@ class PatientWriteHoldIsolatedTest extends TestCase
             }
         };
         $this->queue = new ReviewQueueService(
-            $this->store,
+            $store,
             $this->trail,
             $clock,
             new UuidFactory(),

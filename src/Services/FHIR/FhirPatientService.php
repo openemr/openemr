@@ -104,8 +104,6 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
 
     const FIELD_NAME_GENDER = 'sex';
 
-    private ?array $searchParameters = null;
-
     /**
      * @var array <string,array>  Cache of list options keyed by list_id then option_id for faster lookup
      */
@@ -621,10 +619,10 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
                 $system = FhirCodeSystemConstants::HL7_NULL_FLAVOR;
                 $display = 'Unknown';
             } else {
-                $record = $this->getCachedListOption('gender', $dataRecord['gender_identity']);
+                $record = $this->getCachedListOption('gender_identity', $dataRecord['gender_identity']);
                 if (!empty($record)) {
                     $parsedCode = $this->getCodeTypesService()->parseCode($record['codes']);
-                    $this->getCodeTypesService()->getSystemForCodeType($parsedCode['code_type']);
+                    $system = $this->getCodeTypesService()->getSystemForCodeType($parsedCode['code_type']);
                     $code = $parsedCode['code'];
                     $display = $record['title'];
                 }
@@ -636,8 +634,6 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
                         'system' => $system,
                         'description' => $display
                     ]
-                    ,FhirCodeSystemConstants::SNOMED_CT
-                    ,$display ?? 'Unknown'
                 ]));
                 $patientResource->addExtension($genderIdentityExtension);
             }

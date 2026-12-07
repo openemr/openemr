@@ -18,7 +18,10 @@ require_once(__DIR__ . "/../globals.php");
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\EDI270;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -27,6 +30,16 @@ $srcDir = OEGlobalsBag::getInstance()->getSrcDir();
 require_once($srcDir . '/report.inc.php');
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
+
+// Same permission as the menu entry (patients/demo); uploading a response file
+// also needs write or add access.
+if (!AclMain::aclCheckCore('patients', 'demo')) {
+    AccessDeniedHelper::denyWithTemplate('edi_271.php: patients/demo required', xl('EDI-271 Response File Upload'));
+}
+if (CurrentRequest::get()->files->count() > 0 && !AclMain::aclCheckCore('patients', 'demo', '', ['write', 'addonly'])) {
+    AccessDeniedHelper::denyWithTemplate('edi_271.php: patients/demo write required', xl('EDI-271 Response File Upload'));
+}
+
 if (!empty($_POST)) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }

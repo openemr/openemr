@@ -22,7 +22,6 @@
 namespace OpenEMR\RestControllers\SMART;
 
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ServerScopeListEntity;
-use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ScopeRepository;
 
 class ScopePermissionParser
 {
@@ -70,10 +69,6 @@ class ScopePermissionParser
         'd' => 'Delete',
         's' => 'Search',
     ];
-
-    public function __construct(private readonly ScopeRepository $scopeRepository)
-    {
-    }
 
     /**
      * Parse scopes into a structured format for improved UI display

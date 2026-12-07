@@ -73,13 +73,13 @@ class FHIRProvenanceEntity extends FHIRBackboneElement implements \JsonSerializa
      * How the entity was used during the activity.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRProvenanceEntityRole
      */
-    public $role = null;
+    public $role;
 
     /**
      * Identity of the  Entity used. May be a logical or physical uri and maybe absolute or relative.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $what = null;
+    public $what;
 
     /**
      * The entity is attributed to an agent to express the agent's responsibility for that entity, possibly along with other agents. This description can be understood as shorthand for saying that the agent was responsible for the activity which generated the entity.

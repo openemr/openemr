@@ -62,16 +62,12 @@ class C_EncounterVisitForm
      * @param $templatePath
      * @param Kernel $kernel
      * @param array $issueTypes
-     * @param string $rootdir
-     * @param string $pageName The name to use when firing off any events for this page
      * @throws \Exception
      */
     public function __construct(
         $templatePath,
         Kernel $kernel,
         private array $issueTypes,
-        private readonly string $rootdir,
-        private readonly string $pageName = 'newpatient/common.php'
     ) {
         // Initialize Twig
         $twig = new TwigContainer($templatePath . '/templates/', OEGlobalsBag::getInstance()->getKernel());
@@ -701,15 +697,11 @@ class C_EncounterVisitForm
             $encounter['onset_date'] = null;
         }
 
-        /**
-         * @global $rootdir
-         */
         $viewArgs = [
             'globals' => $GLOBALS,
             'viewmode' => $viewmode,
             'mode' => $mode,
             'saveMode' => $viewmode && $mode !== "followup" ? "update" : "new",
-            'rootdir' => $rootdir ?? '',
             'encounter' => $encounter,
             'encounter_followup' => $encounter_followup,
             'followup_date' => $followup_date,

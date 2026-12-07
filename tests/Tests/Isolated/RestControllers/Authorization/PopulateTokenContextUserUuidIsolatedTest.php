@@ -18,7 +18,6 @@ namespace OpenEMR\Tests\Isolated\RestControllers\Authorization;
 
 use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Common\Logging\EventAuditLogger;
-use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\RestControllers\Authorization\BearerTokenAuthorizationStrategy;
 use PHPUnit\Framework\TestCase;
 
@@ -29,7 +28,7 @@ final class PopulateTokenContextUserUuidIsolatedTest extends TestCase
 
     public function testPatientAccessIsCheckedWithTheUserUuidNotTheNumericId(): void
     {
-        $strategy = new class (new OEGlobalsBag(), $this->createMock(EventAuditLogger::class)) extends BearerTokenAuthorizationStrategy {
+        $strategy = new class ($this->createMock(EventAuditLogger::class)) extends BearerTokenAuthorizationStrategy {
             public mixed $checkedUserId = null;
 
             /**

@@ -73,13 +73,13 @@ class FHIRMedicationKnowledgeSubstitution extends FHIRBackboneElement implements
      * Specifies the type of substitution allowed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Specifies if regulation allows for changes in the medication when dispensing.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $allowed = null;
+    public $allowed;
 
     /**
      * @var string

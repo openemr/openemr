@@ -37,6 +37,7 @@ use OpenEMR\Core\Header;
 use OpenEMR\Core\OEEnvBag;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Main\Tabs\RenderEvent;
+use OpenEMR\Events\Messaging\ServiceInboxEvent;
 use OpenEMR\Menu\MainMenuData;
 use OpenEMR\Services\LogoService;
 use OpenEMR\Services\ProductRegistrationService;
@@ -67,6 +68,10 @@ if ($disableTelemetry) {
     $allowRegisterDialog = false;
     $allowTelemetry = false;
 }
+
+// A messaging module supplies the inboxes behind the Services menu, which stays hidden without one.
+$serviceInbox = new ServiceInboxEvent();
+OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($serviceInbox, ServiceInboxEvent::EVENT_NAME);
 
 // If running unit tests, then disable the registration dialog
 if ($session->get('testing_mode', false)) {
@@ -170,9 +175,9 @@ $twig = ServiceContainer::getTwig();
         jsGlobals.assetVersion = <?php echo js_escape(OEGlobalsBag::getInstance()->get('v_js_includes')); ?>;
         var WindowTitleAddPatient = <?php echo(OEGlobalsBag::getInstance()->getBoolean('window_title_add_patient_name') ? 'true' : 'false'); ?>;
         var WindowTitleBase = <?php echo js_escape(OEGlobalsBag::getInstance()->getString('openemr_name')); ?>;
-        const isSms = "<?php echo !empty(OEGlobalsBag::getInstance()->get('oefax_enable_sms') ?? null); ?>";
-        const isFax = "<?php echo !empty(OEGlobalsBag::getInstance()->get('oefax_enable_fax')) ?? null?>";
-        const isServicesOther = (isSms || isFax);
+        const smsInboxUrl = <?php echo js_escape($serviceInbox->getSmsInboxUrl() ?? ''); ?>;
+        const faxInboxUrl = <?php echo js_escape($serviceInbox->getFaxInboxUrl() ?? ''); ?>;
+        const isServicesOther = (smsInboxUrl !== '' || faxInboxUrl !== '');
         var telemetryEnabled = <?php echo js_escape((new TelemetryService())->isTelemetryEnabled()); ?>;
         var noBackgroundTasks = <?php echo $noBackgroundTasks ? 'true' : 'false'; ?>;
         const sessionTimeoutWarningSeconds = 60;
@@ -456,9 +461,7 @@ $twig = ServiceContainer::getTwig();
             let request = new FormData;
             request.append("skip_timeout_reset", "1");
             request.append("isPortal", isPortalEnabled);
-            request.append("isServicesOther", isServicesOther);
-            request.append("isSms", isSms);
-            request.append("isFax", isFax);
+            request.append("isServicesOther", isServicesOther ? "1" : "");
             request.append("csrf_token_form", csrf_token_js);
             fetch(webroot_url + "/library/ajax/dated_reminders_counter.php", {
                 method: 'POST',

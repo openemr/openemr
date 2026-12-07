@@ -37,6 +37,7 @@ use PHPUnit\Framework\TestCase;
 class JwksBoundaryNegativesTest extends TestCase
 {
     private string $baseUrl;
+    /** @var ?non-empty-string */
     private ?string $clientId = null;
 
     protected function setUp(): void
@@ -88,6 +89,7 @@ class JwksBoundaryNegativesTest extends TestCase
         $clientData = json_decode((string) $reg->getBody(), true);
         $this->assertIsArray($clientData);
         $this->assertIsString($clientData['client_id']);
+        $this->assertNotSame('', $clientData['client_id']);
         $this->clientId = $clientData['client_id'];
 
         // Also strip any client-secret so the JWT branch is taken at
@@ -156,6 +158,7 @@ class JwksBoundaryNegativesTest extends TestCase
         $clientData = json_decode((string) $reg->getBody(), true);
         $this->assertIsArray($clientData);
         $this->assertIsString($clientData['client_id']);
+        $this->assertNotSame('', $clientData['client_id']);
         $this->clientId = $clientData['client_id'];
 
         // Simulate an out-of-band mutation: clear jwks and set jwks_uri
@@ -224,6 +227,7 @@ class JwksBoundaryNegativesTest extends TestCase
         $clientData = json_decode((string) $reg->getBody(), true);
         $this->assertIsArray($clientData);
         $this->assertIsString($clientData['client_id']);
+        $this->assertNotSame('', $clientData['client_id']);
         $this->clientId = $clientData['client_id'];
 
         // .invalid TLD is reserved (RFC 2606) and guaranteed
@@ -289,6 +293,7 @@ class JwksBoundaryNegativesTest extends TestCase
         $data = json_decode((string) $reg->getBody(), true);
         $this->assertIsArray($data);
         $this->assertIsString($data['client_id']);
+        $this->assertNotSame('', $data['client_id']);
         $this->clientId = $data['client_id'];
 
         // Corrupt the stored JWKS to malformed JSON.
@@ -350,6 +355,7 @@ class JwksBoundaryNegativesTest extends TestCase
         $data = json_decode((string) $reg->getBody(), true);
         $this->assertIsArray($data);
         $this->assertIsString($data['client_id']);
+        $this->assertNotSame('', $data['client_id']);
         $this->clientId = $data['client_id'];
 
         QueryUtils::sqlStatementThrowException(
@@ -413,6 +419,7 @@ class JwksBoundaryNegativesTest extends TestCase
         $data = json_decode((string) $reg->getBody(), true);
         $this->assertIsArray($data);
         $this->assertIsString($data['client_id']);
+        $this->assertNotSame('', $data['client_id']);
         $this->clientId = $data['client_id'];
 
         QueryUtils::sqlStatementThrowException(

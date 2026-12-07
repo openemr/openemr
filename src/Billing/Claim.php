@@ -1990,9 +1990,6 @@ class Claim
     }
 
     /**
-     * @return string
-     */
-    /**
      * HCFA box 22, the resubmission code of a claim this one replaces.  The
      * 08/05 revision of the form labelled this box "Medicaid Resubmission";
      * the 02/12 revision dropped the Medicaid prefix.
@@ -2005,18 +2002,6 @@ class Claim
     }
 
     /**
-     * @deprecated since 8.5.0, use resubmissionCode() instead.
-     * @return string
-     */
-    public function medicaidResubmissionCode()
-    {
-        return $this->resubmissionCode();
-    }
-
-    /**
-     * @return string
-     */
-    /**
      * HCFA box 22a, the original reference number of a claim this one replaces.
      * Not Medicaid-specific despite the old name.
      *
@@ -2025,15 +2010,6 @@ class Claim
     public function originalReferenceNumber()
     {
         return $this->x12Clean(trim($this->billing_options['original_reference_number'] ?? ''));
-    }
-
-    /**
-     * @deprecated since 8.5.0, use originalReferenceNumber() instead.
-     * @return string
-     */
-    public function medicaidOriginalReference()
-    {
-        return $this->originalReferenceNumber();
     }
 
     /**

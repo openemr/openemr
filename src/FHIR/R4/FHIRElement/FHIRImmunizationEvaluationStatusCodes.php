@@ -73,7 +73,7 @@ class FHIRImmunizationEvaluationStatusCodes extends FHIRElement implements \Json
     /**
      * @var string
      */
-    public $value = null;
+    public $value;
 
     /**
      * @var string
