@@ -204,10 +204,9 @@ function pic_array($pid, $picture_directory): array
         "on documents.id = categories_to_documents.document_id " .
         "join categories on categories.id = categories_to_documents.category_id " .
         "where categories.name like ? and documents.foreign_id = ? and documents.deleted = 0";
-    if ($query = sqlStatement($sql_query, [$picture_directory, $pid])) {
-        while ($results = sqlFetchArray($query)) {
-            array_push($pics, $results['id']);
-        }
+    $query = sqlStatement($sql_query, [$picture_directory, $pid]);
+    while ($results = sqlFetchArray($query)) {
+        array_push($pics, $results['id']);
     }
 
     return ($pics);
@@ -1095,9 +1094,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
         <a href='../reminder/active_reminder_popup.php' id='reminder_popup_link' style='display: none' onclick='top.restoreSession()'></a>
         <a href='../birthday_alert/birthday_pop.php?pid=<?php echo attr_url($pid); ?>&user_id=<?php echo attr_url($session->get('authUserID')); ?>' id='birthday_popup' style='display: none;' onclick='top.restoreSession()'></a>
         <?php
-        if ($thisauth) :
-            OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch(new RenderEvent($pid), RenderEvent::EVENT_SECTION_LIST_RENDER_TOP);
-        endif;
+        OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch(new RenderEvent($pid), RenderEvent::EVENT_SECTION_LIST_RENDER_TOP);
 
         // Collect the patient menu then build it
         $menuPatient = new PatientMenuRole();
