@@ -78,6 +78,8 @@ class PatientFlagsViewCard extends CardModel
 
     /** Sent back in QUERY_ERROR when the database refused the change. */
     public const ERROR_SAVE_FAILED = 'SaveFailed';
+    /** Sent back in QUERY_ERROR when the form was for a patient other than the one now open. */
+    public const ERROR_PATIENT_CHANGED = 'PatientChanged';
 
     private const TEMPLATE_FILE = 'patient/card/patient_flags.html.twig';
     private const DATETIME_FORMAT = 'Y-m-d H:i:s';
@@ -197,6 +199,9 @@ class PatientFlagsViewCard extends CardModel
         }
         if ($code === self::ERROR_SAVE_FAILED) {
             return xl('The change could not be saved. See the error log for details.');
+        }
+        if ($code === self::ERROR_PATIENT_CHANGED) {
+            return xl('Another patient was opened in this login, so the change was not saved. The chart now shows that patient.');
         }
         foreach (PatientFlagRefusal::cases() as $refusal) {
             if ($refusal->name === $code) {

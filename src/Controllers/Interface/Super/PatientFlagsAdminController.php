@@ -78,8 +78,8 @@ class PatientFlagsAdminController
     }
 
     /**
-     * Show the page, applying a posted change first. Requires admin/practice, and a valid CSRF
-     * token for any POST.
+     * Show the page, applying a posted change first. Requires admin/practice, and for any POST
+     * also write on it and a valid CSRF token.
      */
     public function dispatchAction(Request $request): Response
     {
@@ -96,6 +96,10 @@ class PatientFlagsAdminController
 
         if (!CsrfUtils::verifyCsrfToken($request->request->getString('csrf_token_form'), $this->session)) {
             CsrfUtils::csrfNotVerified();
+        }
+        // Viewing the flags needs admin/practice; changing them needs write on it too.
+        if (!AclMain::aclCheckCore('admin', 'practice', '', 'write')) {
+            AccessDeniedHelper::deny('ACL check failed for admin/practice write: change Patient Flags');
         }
 
         $action = $request->request->getString('action');

@@ -69,14 +69,27 @@ class PatientFlagsCardControllerTest extends TestCase
     }
 
     #[Test]
-    public function anotherPatientIsRefused(): void
+    public function aFormForAPatientNoLongerOpenReloadsTheOpenOne(): void
     {
         $result = $this->controller->apply(self::post(['pid' => '43', 'option_id' => '11']));
 
         $this->assertSame(
-            [PatientFlagsViewCard::QUERY_ERROR => 'PatientNotFound'],
-            $result
+            [
+                PatientFlagsCardController::QUERY_SET_PID => self::PID,
+                PatientFlagsViewCard::QUERY_ERROR => PatientFlagsViewCard::ERROR_PATIENT_CHANGED,
+            ],
+            $result,
+            'set_pid reloads the open patient, so the patient header follows the chart'
         );
+        $this->assertSame([], $this->service->changes);
+    }
+
+    #[Test]
+    public function aMissingPatientIsRefused(): void
+    {
+        $result = $this->controller->apply(self::post(['pid' => '0', 'option_id' => '11']));
+
+        $this->assertSame([PatientFlagsViewCard::QUERY_ERROR => 'PatientNotFound'], $result);
         $this->assertSame([], $this->service->changes);
     }
 

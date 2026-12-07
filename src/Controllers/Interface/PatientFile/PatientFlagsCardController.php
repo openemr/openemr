@@ -39,6 +39,8 @@ final readonly class PatientFlagsCardController
 {
     /** The dashboard, beside this handler's entry point. */
     public const DASHBOARD = 'demographics.php';
+    /** The dashboard's parameter that reloads a patient's chart and the patient header with it. */
+    public const QUERY_SET_PID = 'set_pid';
 
     public function __construct(
         private PatientFlagService $service,
@@ -80,6 +82,20 @@ final readonly class PatientFlagsCardController
     public function apply(InputBag $post): array
     {
         $definitionId = $post->getInt('definition_id');
+        $postedPid = $post->getInt('pid');
+        $sessionPid = $this->sessionPid();
+        if ($postedPid > 0 && $sessionPid > 0 && $postedPid !== $sessionPid) {
+            // The form was for a patient another window has since replaced in this session. Change
+            // nothing, and reload the open patient's chart with set_pid so the patient header
+            // follows it: without that the header would still name the form's patient over the
+            // other patient's dashboard. The open patient needs no CSRF token to reopen.
+            $this->logger->info('Patient flag change refused: another patient is open', ['definition_id' => $definitionId]);
+
+            return [
+                self::QUERY_SET_PID => $sessionPid,
+                PatientFlagsViewCard::QUERY_ERROR => PatientFlagsViewCard::ERROR_PATIENT_CHANGED,
+            ];
+        }
         try {
             $change = $this->parse($post);
             $this->service->setFlag($change, $this->userId());
