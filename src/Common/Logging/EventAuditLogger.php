@@ -754,13 +754,13 @@ class EventAuditLogger implements AuditLoggerInterface
         // The table after FROM is the read. A joined users row must not
         // replace an unknown form table, and a known table named there
         // wins over a table that only appears later in the statement.
-        // A security table is the exception: a joined chart, order, or
-        // lab table is the read, so turning security auditing off does
-        // not drop that patient.
+        // On a read, a security table is the exception: a joined chart,
+        // order, or lab table is the read, so turning security auditing
+        // off does not drop that patient. A write keeps its own target.
         if ($primaryTable !== '' && array_key_exists($primaryTable, self::LOG_TABLES)) {
             $matchedTable = $primaryTable;
             $eventCategory = self::LOG_TABLES[$primaryTable];
-            if ($eventCategory === EventCategory::SecurityAdministration) {
+            if ($querytype === 'select' && $eventCategory === EventCategory::SecurityAdministration) {
                 $joined = $this->joinedClinicalTable($truncated_sql) ?? self::clinicalTableInAnyBranch($statement);
                 if ($joined !== null) {
                     $matchedTable = $joined;

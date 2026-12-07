@@ -23,4 +23,9 @@ interface SinkInterface
      * can leave this empty.
      */
     public function flush(): void;
+
+    /**
+     * Logs committed events still buffered after a failed flush.
+     */
+    public function reportUnwrittenCommitted(\Throwable $failure): void;
 }

@@ -43,9 +43,18 @@ readonly class LogTablesSink implements SinkInterface
     ) {
     }
 
+
     public function record(Event $event): void
     {
         $this->buffer->add($event);
+    }
+
+    /**
+     * Logs committed events that are still buffered after a failed flush.
+     */
+    public function reportUnwrittenCommitted(\Throwable $failure): void
+    {
+        $this->logUnwrittenCommitted($failure);
     }
 
     /**
@@ -101,7 +110,7 @@ readonly class LogTablesSink implements SinkInterface
                 if ($this->conn->isTransactionActive()) {
                     $this->conn->rollBack();
                 }
-            } catch (\Throwable) {
+            } catch (DbalException) {
                 // The original failure is the one the caller sees.
             }
             if (!$failure instanceof DbalException) {
