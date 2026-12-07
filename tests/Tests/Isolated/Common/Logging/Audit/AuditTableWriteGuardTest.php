@@ -61,6 +61,12 @@ class AuditTableWriteGuardTest extends TestCase
             'with update log' => ["WITH chosen AS (SELECT 1 AS target_id) UPDATE log SET comments = 'x' WHERE id = (SELECT target_id FROM chosen)", true],
             'with update reads log' => ["WITH chosen AS (SELECT 1 FROM log) UPDATE patient_data SET fname = 'x' WHERE pid = 1", false],
             'subquery reads log' => ["UPDATE patient_data SET fname = 'x' WHERE pid = 1 AND EXISTS (SELECT 1 FROM log)", false],
+            'parenthesized update' => ['UPDATE (log) SET comments = 1 WHERE id = 1', true],
+            'spaced database qualifier' => ['TRUNCATE TABLE `openemr` . `log`', true],
+            'multi-table update of the anchor' => ['UPDATE patient_data, log_chain_anchor SET log_chain_anchor.log_id = 0 WHERE log_chain_anchor.id = 1', true],
+            'multi-table update of another table' => ['UPDATE patient_data, lists SET lists.title = 1 WHERE lists.id = 1', false],
+            'drop database' => ['DROP DATABASE openemr', true],
+            'drop schema if exists' => ['DROP SCHEMA IF EXISTS openemr', true],
         ];
     }
 
