@@ -11,6 +11,8 @@
 #    Note: the backtick operator is enforced by phpstan-strict-rules
 #    (backtick.notAllowed), not by a custom rule registered here.
 # 7. Forbid direct output (inline HTML, echo, print, printf family) outside tests/
+# 8. Forbid starting or ending transactions other than through
+#    QueryUtils::inTransaction()
 #
 # Include this in phpstan.github.neon with:
 #   includes:
@@ -85,6 +87,9 @@ services:
   tags:
   - phpstan.rules.rule
 - class: OpenEMR\PHPStan\Rules\ForbiddenDirectOutputRule
+  tags:
+  - phpstan.rules.rule
+- class: OpenEMR\PHPStan\Rules\ForbiddenTransactionControlRule
   tags:
   - phpstan.rules.rule
 - class: OpenEMR\PHPStan\Rules\Sql\ReservedWordRegistry

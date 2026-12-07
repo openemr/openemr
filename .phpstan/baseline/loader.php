@@ -115,6 +115,7 @@ return ['includes' => [
     __DIR__ . '/openemr.forbiddenSessionAllowWrite.php',
     __DIR__ . '/openemr.forbiddenShellExecution.php',
     __DIR__ . '/openemr.noGlobalNsFunctions.php',
+    __DIR__ . '/openemr.transactionControl.php',
     __DIR__ . '/parameter.defaultValue.php',
     __DIR__ . '/parameter.notFound.php',
     __DIR__ . '/parameter.phpDocType.php',

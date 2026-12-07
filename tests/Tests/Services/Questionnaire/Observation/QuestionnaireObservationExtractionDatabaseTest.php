@@ -342,6 +342,7 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
             $this->extraction->record($first, $this->pid, 'admin');
             // While this recording is still open, another session inserts the second response's
             // vitals, as its first recording would.
+            // @phpstan-ignore openemr.transactionControl (a second session, holding its insert open)
             $other->begin_transaction();
             try {
                 $inserted = $other->execute_query(
@@ -354,6 +355,7 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
                 // may come back either way.
                 return $e->getMessage();
             } finally {
+                // @phpstan-ignore openemr.transactionControl (ending the second session's transaction)
                 $other->rollback();
                 $other->close();
             }
