@@ -23,10 +23,12 @@
  * @author  Jerry Padgett <sjpadgett@gmail.com>
  * @author  Michael A. Smith <michael@opencoreemr.com>
  * 07-2015: Ensoftek: Edited for MU2 170.314(b)(5)(A)
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Hl7\Hl7Charset;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -748,6 +750,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
     $today = time();
     $in_message_lab_name = '';
     $in_message_id = '';
+    $in_charset = null; // MSH-18, as an mbstring encoding
     $in_ssn = '';
     $in_dob = '';
     $in_lname = '';
@@ -858,6 +861,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
 
             $in_message_id = $a[9];
             $in_message_lab_name = rhl7Text($a[3]);
+            $in_charset = Hl7Charset::fromMsh18($a[17] ?? '', $d3);
         } elseif ($a[0] == 'PID') {
             $context = $a[0];
 
@@ -922,8 +926,13 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                 if ($patient_id == -1) {
                     // Result is indeterminate.
                     // Make a stringified form of $ptarr to use as a key.
+                    // json_encode() takes only UTF-8, so read the fields in the message's charset.
+                    $keyfields = array_map(
+                        static fn($field) => is_string($field) ? Hl7Charset::toUtf8($field, $in_charset) : $field,
+                        $ptarr
+                    );
                     try {
-                        $ptstring = json_encode($ptarr, JSON_THROW_ON_ERROR);
+                        $ptstring = json_encode($keyfields, JSON_THROW_ON_ERROR);
                     } catch (\JsonException) {
                         return rhl7LogMsg(xl('Failed to encode patient match key for segment') .
                             ' ' . $rhl7_segnum, true);
