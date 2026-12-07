@@ -215,7 +215,17 @@ INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`
 INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('task_queue', 'billing', 'Billing', 50, 0, 1);
 #EndIf
 
--- v_database 594: tasks that repeat (#15721). Closing a repeating task makes the next one.
+-- v_database 594: tasks that repeat, and queues set up by administrators (#15721). Closing a
+-- repeating task makes the next one; task_queue_setting says when a queue's overdue tasks escalate.
 #IfMissingColumn task recurrence
 ALTER TABLE `task` ADD `recurrence` varchar(15) DEFAULT NULL COMMENT 'how often the work repeats: daily, weekly, every-2-weeks, monthly, quarterly or yearly; closing the task makes the next one';
+#EndIf
+
+#IfNotTable task_queue_setting
+CREATE TABLE `task_queue_setting` (
+  `queue` varchar(63) NOT NULL COMMENT 'list_options.option_id in list task_queue',
+  `escalate_after_hours` int(11) DEFAULT NULL COMMENT 'how long a task in the queue may be overdue before it is escalated; NULL: never',
+  `escalate_to` varchar(63) DEFAULT NULL COMMENT 'the queue a task still overdue at STAT moves to; NULL: it stays',
+  PRIMARY KEY (`queue`)
+) ENGINE=InnoDB COMMENT='How each task queue escalates its overdue tasks, set by administrators';
 #EndIf

@@ -1,0 +1,87 @@
+{#
+ # Task queues: who works each queue, and when its overdue tasks escalate. For administrators
+ # (admin/users). Rendered by OpenEMR\Controllers\Interface\Task\TaskListController::queueSetup().
+ # The queues themselves are the Task Queues list, edited under Lists.
+ #
+ # @package   OpenEMR
+ # @link      https://www.open-emr.org
+ # @author    Jerry Padgett <sjpadgett@gmail.com>
+ # @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
+{% extends "core/base.html.twig" %}
+
+{% block pagetitle %}{{ 'Task queues'|xlt }}{% endblock %}
+
+{% block head %}
+    {{ setupHeader() }}
+{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center flex-wrap mt-3 mb-2">
+    <h2 class="mb-0 mr-3">{{ 'Task queues'|xlt }}</h2>
+    <a class="btn btn-link btn-sm ml-auto" href="tasks.php">{{ 'Back to tasks'|xlt }}</a>
+</div>
+
+{% if notice == 'saved' %}
+    <div class="alert alert-success" role="status">{{ 'Saved.'|xlt }}</div>
+{% elseif notice == 'invalid' %}
+    <div class="alert alert-danger" role="alert">{{ 'The queue could not be saved: the wait is 1 to %s hours, and a queue escalates to another queue.'|xlt|format(maxHours) }}</div>
+{% elseif notice == 'not-allowed' %}
+    <div class="alert alert-warning" role="alert">{{ 'Only administrators can set up the queues.'|xlt }}</div>
+{% endif %}
+
+<p class="text-muted">
+    {{ 'Tasks no one has taken yet in a queue show in the inbox of everyone who works it. People can also choose their own queues from the task list.'|xlt }}
+    {{ 'An overdue task is escalated once it has been overdue for the queue\'s wait: its priority goes up a step, and once it is STAT and still overdue, it moves to the queue it escalates to. Each step waits that long again.'|xlt }}
+    {{ 'The queues themselves are the Task Queues list, edited under Lists.'|xlt }}
+</p>
+
+{% if setups is empty %}
+    <p class="text-muted">{{ 'There are no active queues in the Task Queues list.'|xlt }}</p>
+{% endif %}
+
+<div class="row">
+{% for setup in setups %}
+    <div class="col-lg-6 mb-3">
+        <form method="post" action="tasks.php" class="card h-100">
+            <div class="card-header"><strong>{{ setup.title|text }}</strong></div>
+            <div class="card-body">
+                <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
+                <input type="hidden" name="action" value="queue_setup" />
+                <input type="hidden" name="queue" value="{{ setup.queue|attr }}" />
+                <div class="form-group">
+                    <label for="members-{{ loop.index|attr }}">{{ 'Who works it'|xlt }}</label>
+                    <select class="form-control" id="members-{{ loop.index|attr }}" name="members[]" multiple size="6">
+                        {% for id, name in owners %}
+                            <option value="{{ id|attr }}"{% if id in setup.members %} selected{% endif %}>{{ name|text }}</option>
+                        {% endfor %}
+                    </select>
+                    <small class="form-text text-muted">{{ 'Hold Ctrl (Cmd on a Mac) to choose more than one.'|xlt }}</small>
+                </div>
+                <div class="form-row">
+                    <div class="form-group col-sm-6">
+                        <label for="hours-{{ loop.index|attr }}">{{ 'Escalate after (hours overdue)'|xlt }}</label>
+                        <input type="number" class="form-control" id="hours-{{ loop.index|attr }}" name="escalate_after_hours"
+                            min="1" max="{{ maxHours|attr }}" step="1" value="{{ setup.escalateAfterHours|attr }}"
+                            placeholder="{{ 'Never'|xla }}" />
+                    </div>
+                    <div class="form-group col-sm-6">
+                        <label for="escalate-to-{{ loop.index|attr }}">{{ 'Then move to'|xlt }}</label>
+                        <select class="form-control" id="escalate-to-{{ loop.index|attr }}" name="escalate_to">
+                            <option value="">{{ 'Stay in this queue'|xlt }}</option>
+                            {% for id, title in queues %}
+                                {% if id != setup.queue %}
+                                    <option value="{{ id|attr }}"{% if id == setup.escalateTo %} selected{% endif %}>{{ title|text }}</option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer"><button type="submit" class="btn btn-primary btn-sm">{{ 'Save'|xlt }}</button></div>
+        </form>
+    </div>
+{% endfor %}
+</div>
+{% endblock %}

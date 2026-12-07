@@ -19,7 +19,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Services\TaskService;
 
-final class TaskRepository implements TaskList
+final class TaskRepository implements TaskList, TaskQueueAdmin
 {
     public const QUEUE_LIST = 'task_queue';
 
@@ -233,6 +233,64 @@ final class TaskRepository implements TaskList
             foreach ($queues as $queue) {
                 QueryUtils::sqlStatementThrowException('INSERT INTO task_queue_member (queue, user_id) VALUES (?, ?)', [$queue, $userId]);
             }
+        });
+    }
+
+    /** Every active queue, in list order, with its members and escalation. */
+    public function queueSetups(): array
+    {
+        $members = [];
+        foreach (QueryUtils::fetchRecords('SELECT queue, user_id FROM task_queue_member ORDER BY queue, user_id') as $record) {
+            if (is_string($record['queue'] ?? null) && is_numeric($record['user_id'] ?? null)) {
+                $members[$record['queue']][] = (int)$record['user_id'];
+            }
+        }
+        $settings = [];
+        foreach (QueryUtils::fetchRecords('SELECT queue, escalate_after_hours, escalate_to FROM task_queue_setting') as $record) {
+            if (is_string($record['queue'] ?? null)) {
+                $settings[$record['queue']] = $record;
+            }
+        }
+        $setups = [];
+        foreach ($this->queues() as $queue => $title) {
+            $hours = $settings[$queue]['escalate_after_hours'] ?? null;
+            $to = $settings[$queue]['escalate_to'] ?? null;
+            try {
+                $setups[] = new TaskQueueSetup(
+                    $queue,
+                    $title,
+                    $members[$queue] ?? [],
+                    is_numeric($hours) ? (int)$hours : null,
+                    is_string($to) && $to !== '' ? $to : null,
+                );
+            } catch (\DomainException) {
+                // A setting edited by hand into one the page can't save shows as no escalation.
+                $setups[] = new TaskQueueSetup($queue, $title, $members[$queue] ?? []);
+            }
+        }
+        return $setups;
+    }
+
+    /** Replaces a queue's members and escalation in one transaction, keeping only active users. */
+    public function saveQueueSetup(TaskQueueSetup $setup): void
+    {
+        $queues = $this->queues();
+        if (!array_key_exists($setup->queue, $queues)) {
+            throw new \DomainException('There is no task queue ' . $setup->queue);
+        }
+        if ($setup->escalateTo !== null && !array_key_exists($setup->escalateTo, $queues)) {
+            throw new \DomainException('There is no task queue ' . $setup->escalateTo);
+        }
+        $members = array_values(array_intersect(array_unique($setup->members), array_keys($this->owners())));
+        QueryUtils::inTransaction(static function () use ($setup, $members): void {
+            QueryUtils::sqlStatementThrowException('DELETE FROM task_queue_member WHERE queue = ?', [$setup->queue]);
+            foreach ($members as $userId) {
+                QueryUtils::sqlStatementThrowException('INSERT INTO task_queue_member (queue, user_id) VALUES (?, ?)', [$setup->queue, $userId]);
+            }
+            QueryUtils::sqlStatementThrowException(
+                'REPLACE INTO task_queue_setting (queue, escalate_after_hours, escalate_to) VALUES (?, ?, ?)',
+                [$setup->queue, $setup->escalateAfterHours, $setup->escalateTo]
+            );
         });
     }
 

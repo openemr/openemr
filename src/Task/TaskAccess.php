@@ -27,22 +27,25 @@ final readonly class TaskAccess
     /** Whether the user sees tasks for no patient. */
     public bool $officeTasks;
 
-    public function __construct(public TaskAccessLevel $patient, public TaskAccessLevel $office)
+    /**
+     * @param bool $manageQueues may set up the task queues: who works them and when they escalate (admin/users)
+     */
+    public function __construct(public TaskAccessLevel $patient, public TaskAccessLevel $office, public bool $manageQueues = false)
     {
         $this->patientTasks = $patient->sees();
         $this->officeTasks = $office->sees();
     }
 
-    /** Full access to both kinds, as an administrator has. */
+    /** Full access to both kinds, and to the queues' setup, as an administrator has. */
     public static function everything(): self
     {
-        return new self(TaskAccessLevel::Change, TaskAccessLevel::Change);
+        return new self(TaskAccessLevel::Change, TaskAccessLevel::Change, true);
     }
 
     /** The signed-in user's access, from their ACL. */
     public static function forCurrentUser(): self
     {
-        return new self(self::level('med'), self::level('notes'));
+        return new self(self::level('med'), self::level('notes'), AclMain::aclCheckCore('admin', 'users'));
     }
 
     /** Whether the user may see any task at all. */

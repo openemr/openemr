@@ -1510,6 +1510,8 @@
             </column>
         </table>
 
+        <table name="task_queue_setting" comments="How each task queue escalates its overdue tasks, set by administrators"/>
+
         <table name="questionnaire_repository" comments="Holds questionnaires that providers or patients fill out for healthcare information collection and/or assessment.">
             <column name="id" comments="Unique identifier for the questionnaire record"/>
             <column name="uuid" comments="Universally unique identifier for the questionnaire in the EMR system"/>

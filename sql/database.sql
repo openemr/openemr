@@ -14834,6 +14834,20 @@ CREATE TABLE `task_queue_member` (
   KEY `user_id` (`user_id`)
 ) ENGINE=InnoDB COMMENT='Who works each task queue: their task list shows the queue''s tasks';
 
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `task_queue_setting`
+--
+
+DROP TABLE IF EXISTS `task_queue_setting`;
+CREATE TABLE `task_queue_setting` (
+  `queue` varchar(63) NOT NULL COMMENT 'list_options.option_id in list task_queue',
+  `escalate_after_hours` int(11) DEFAULT NULL COMMENT 'how long a task in the queue may be overdue before it is escalated; NULL: never',
+  `escalate_to` varchar(63) DEFAULT NULL COMMENT 'the queue a task still overdue at STAT moves to; NULL: it stays',
+  PRIMARY KEY (`queue`)
+) ENGINE=InnoDB COMMENT='How each task queue escalates its overdue tasks, set by administrators';
+
 DROP TABLE IF EXISTS `form_questionnaire_assessments`;
 CREATE TABLE `form_questionnaire_assessments` (
   `id` bigint(21) NOT NULL AUTO_INCREMENT,
