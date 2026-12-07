@@ -1,3 +1,9 @@
+/**
+ * @package OpenEMR
+ * @link https://www.openemr.org
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 /*
  * dotphrases.js - Dot phrase system with single and multi-field support
  */

@@ -1,3 +1,9 @@
+/**
+ * @package OpenEMR
+ * @link https://www.openemr.org
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 /* Dynamic Visual Acuity History refresh and controls. */
 (function () {
     /** Reload saved visual-acuity history and replace the previous chart instance. */
