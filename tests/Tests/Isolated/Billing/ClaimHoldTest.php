@@ -62,7 +62,7 @@ class ClaimHoldTest extends TestCase
 
         $globals = OEGlobalsBag::getInstance();
         $this->globalWasSet = $globals->has('gbl_hold_claims_that_will_deny');
-        $this->globalBefore = $this->globalWasSet ? $globals->getBoolean('gbl_hold_claims_that_will_deny') : false;
+        $this->globalBefore = $this->globalWasSet ? $globals->get('gbl_hold_claims_that_will_deny') : false;
     }
 
     protected function tearDown(): void
