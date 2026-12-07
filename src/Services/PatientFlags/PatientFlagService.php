@@ -175,10 +175,12 @@ class PatientFlagService
         }
 
         QueryUtils::inTransaction(function () use ($change, $userId, $definition): void {
-            // A merge locks both patients' rows and a flag's deletion locks its definition, so
-            // a change waits for either to finish and then sees what it left.
+            // Changes to one patient's flags take turns on the patient's row, so two first answers
+            // to the same flag can't both insert (the second finds the first's row and updates it).
+            // A merge locks the same row and a flag's deletion locks its definition, so a change
+            // also waits for either to finish and then sees what it left.
             $patient = QueryUtils::fetchRecordsNoLog(
-                'SELECT `pid` FROM `patient_data` WHERE `pid` = ? LOCK IN SHARE MODE',
+                'SELECT `pid` FROM `patient_data` WHERE `pid` = ? FOR UPDATE',
                 [$change->pid]
             );
             if ($patient === []) {

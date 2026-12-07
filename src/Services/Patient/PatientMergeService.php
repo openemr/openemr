@@ -573,7 +573,7 @@ class PatientMergeService
         }
         // One transaction, so a failure after the first DELETE can't lose the target's answer.
         QueryUtils::inTransaction(static function () use ($statements, $sourcePid, $targetPid): void {
-            // Setting a flag share-locks its patient's row first, so with both rows locked no
+            // Setting a flag locks its patient's row first, so with both rows locked no
             // change can land between the statements below. Lowest pid first, so two merges cannot deadlock.
             QueryUtils::fetchRecordsNoLog(
                 'SELECT `pid` FROM `patient_data` WHERE `pid` IN (?, ?) ORDER BY `pid` FOR UPDATE',
