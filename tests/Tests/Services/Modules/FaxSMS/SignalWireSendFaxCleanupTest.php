@@ -2,7 +2,8 @@
 
 /**
  * SignalWire sendFax() removes the staged upload and its decrypted copy when
- * it returns before the fax goes out.
+ * it returns before the fax goes out, and decrypts nothing when the request
+ * has no host to build the media URL from.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -62,16 +63,17 @@ final class SignalWireSendFaxCleanupTest extends TestCase
     }
 
     /**
-     * @return array<string, array{string, string}>
+     * @return array<string, array{string, string, string}>
      *
      * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
     public static function earlyReturnProvider(): array
     {
         return [
-            'no phone number' => ['', 'Error: Invalid phone number'],
-            // A request with no host (as under cron) can't build the media URL.
-            'no request host' => [
+            'no phone number' => [self::CONTENT, '', 'Error: Invalid phone number'],
+            // SignalWire only sends PDFs, so media preparation refuses this.
+            'media preparation fails' => [
+                "plain text, not a PDF\n",
                 '5551234567',
                 'Error: Could not prepare the document for faxing - SignalWire requires a valid PDF.',
             ],
@@ -79,13 +81,12 @@ final class SignalWireSendFaxCleanupTest extends TestCase
     }
 
     #[DataProvider('earlyReturnProvider')]
-    public function testEarlyReturnRemovesTheStagedUploadAndItsPlaintext(string $phone, string $expected): void
+    public function testEarlyReturnRemovesTheStagedUploadAndItsPlaintext(string $content, string $phone, string $expected): void
     {
-        $staged = $this->stageDir . '/letter_0123abcd.pdf';
-        file_put_contents($staged, self::CONTENT);
+        $staged = $this->stage($content);
         $plaintextBefore = $this->plaintextTempFiles();
 
-        $vendor = $this->vendor([
+        $vendor = $this->vendor(Request::create('https://clinic.example.org/'), [
             'file' => $staged,
             'phone' => $phone,
             'email' => '',
@@ -96,10 +97,38 @@ final class SignalWireSendFaxCleanupTest extends TestCase
         $this->assertSame([], array_values(array_diff($this->plaintextTempFiles(), $plaintextBefore)));
     }
 
+    public function testRequestWithNoHostStopsBeforeDecrypting(): void
+    {
+        $staged = $this->stage(self::CONTENT);
+        $plaintextBefore = $this->plaintextTempFiles();
+
+        // A background task builds its request from an empty $_SERVER.
+        $vendor = $this->vendor(new Request(), [
+            'file' => $staged,
+            'phone' => '5551234567',
+            'email' => '',
+        ]);
+
+        $this->assertSame(
+            'Error: SignalWire faxes can only be sent from a web request.',
+            $vendor->sendFax()
+        );
+        // Nothing was decrypted, and the encrypted upload is still there to retry.
+        $this->assertSame([], array_values(array_diff($this->plaintextTempFiles(), $plaintextBefore)));
+        $this->assertFileExists($staged);
+    }
+
+    private function stage(string $content): string
+    {
+        $staged = $this->stageDir . '/letter_0123abcd.pdf';
+        file_put_contents($staged, $content);
+        return $staged;
+    }
+
     /**
      * @param array<string, string> $request
      */
-    private function vendor(array $request): SignalWireClient
+    private function vendor(Request $httpRequest, array $request): SignalWireClient
     {
         // The constructor loads credentials and dispatches the request, so
         // skip it and set only what sendFax() reads before the SDK call.
@@ -115,7 +144,7 @@ final class SignalWireSendFaxCleanupTest extends TestCase
 
         $this->set($vendor, SignalWireClient::class, 'client', $this->createStub(SignalWireRestClient::class));
         $this->set($vendor, SignalWireClient::class, 'uploadStaging', new FaxUploadStaging($crypto, new NullLogger()));
-        $this->set($vendor, SignalWireClient::class, 'request', new Request());
+        $this->set($vendor, SignalWireClient::class, 'request', $httpRequest);
         $this->set($vendor, SignalWireClient::class, 'logger', new NullLogger());
         $this->set($vendor, AppDispatch::class, '_request', $request);
         return $vendor;

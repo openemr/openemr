@@ -220,6 +220,8 @@ class FaxDocumentSendAuthorizationTest extends TestCase
                 ->setValue($vendor, $this->createMock(SignalWireRestClient::class));
             // SignalWire also refuses inside its try, whose finally cleans up uploads.
             $this->initialize($vendor, SignalWireClient::class, 'uploadStaging', FaxUploadStaging::create());
+            // SignalWire builds the media URL from the request host.
+            $this->initialize($vendor, SignalWireClient::class, 'request', Request::create('https://clinic.example.org/'));
         }
         $this->setRequest($vendor, [
             'isDocuments' => '1',
@@ -253,6 +255,8 @@ class FaxDocumentSendAuthorizationTest extends TestCase
         (new ReflectionProperty(SignalWireClient::class, 'client'))
             ->setValue($vendor, $this->createMock(SignalWireRestClient::class));
         $this->initialize($vendor, SignalWireClient::class, 'uploadStaging', FaxUploadStaging::create());
+        // SignalWire builds the media URL from the request host.
+        $this->initialize($vendor, SignalWireClient::class, 'request', Request::create('https://clinic.example.org/'));
         $this->setRequest($vendor, [
             'isDocuments' => '1',
             'docid' => '94810',
@@ -285,6 +289,8 @@ class FaxDocumentSendAuthorizationTest extends TestCase
             (new ReflectionProperty(SignalWireClient::class, 'client'))
                 ->setValue($vendor, $this->createMock(SignalWireRestClient::class));
             $this->initialize($vendor, SignalWireClient::class, 'uploadStaging', FaxUploadStaging::create());
+            // SignalWire builds the media URL from the request host.
+            $this->initialize($vendor, SignalWireClient::class, 'request', Request::create('https://clinic.example.org/'));
         }
         if ($vendor instanceof EtherFaxActions) {
             $this->initialize($vendor, EtherFaxActions::class, 'uploadStaging', FaxUploadStaging::create());

@@ -146,6 +146,15 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
             return xlt('SignalWire client not initialized. Please configure credentials.');
         }
 
+        // SignalWire fetches the media from a URL on this server, which takes the
+        // request's host. Check before anything is decrypted, so a request
+        // without one (a background task) leaves the staged upload as it was.
+        $mediaBase = $this->mediaBaseUrl(OEGlobalsBag::getInstance()->getWebRoot());
+        if ($mediaBase === null) {
+            $this->logger->error('SignalWire fax media URL needs a request host, and the request has none');
+            return xlt('Error: SignalWire faxes can only be sent from a web request.');
+        }
+
         // Get request parameters - initialize all to avoid PHPStan warnings
         $isContent = $this->getRequest('isContent');
         $fileParam = $this->getRequest('file');
@@ -272,7 +281,7 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
             }
 
             // Upload file to accessible URL
-            $mediaUrl = $this->uploadFileForFax($file, $isDocuments);
+            $mediaUrl = $this->uploadFileForFax($file, $mediaBase, $isDocuments !== 0);
             if (empty($mediaUrl)) {
                 return xlt('Error: Could not prepare the document for faxing - SignalWire requires a valid PDF.');
             }
@@ -338,17 +347,12 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
      * deletes it. Abandoned stagings are swept here on each send.
      *
      * @param string $file Plaintext file path, or raw content when $isDocuments
+     * @param string $base Scheme, host and web root, from mediaBaseUrl()
      * @param bool   $isDocuments
      * @return string|null Public token URL, or null on failure
      */
-    private function uploadFileForFax(string $file, bool $isDocuments = false): ?string
+    private function uploadFileForFax(string $file, string $base, bool $isDocuments = false): ?string
     {
-        $base = $this->mediaBaseUrl(OEGlobalsBag::getInstance()->getWebRoot());
-        if ($base === null) {
-            $this->logger->error('SignalWire fax media URL needs a request host, and the request has none');
-            return null;
-        }
-
         try {
             $globals = OEGlobalsBag::getInstance();
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
