@@ -56,7 +56,7 @@
         <div class="card-header d-flex justify-content-between align-items-center">
             <span>{{ 'Flags'|xlt }}</span>
             {% if canWrite %}
-                <a class="btn btn-sm btn-primary" href="{{ page|attr }}?def=new#definition" onclick="top.restoreSession()">{{ 'Add flag'|xlt }}</a>
+                <a class="btn btn-sm btn-primary" href="./{{ page|attr }}?def=new#definition" onclick="top.restoreSession()">{{ 'Add flag'|xlt }}</a>
             {% endif %}
         </div>
         <div class="card-body">
@@ -93,7 +93,7 @@
                                         </span>
                                     {% endfor %}
                                     {% if canWrite %}
-                                        <a class="btn btn-link btn-sm p-0 text-nowrap" href="{{ page|attr }}?def={{ flag.id|attr_url }}&amp;option=new#flag-{{ flag.id|attr_url }}"
+                                        <a class="btn btn-link btn-sm p-0 text-nowrap" href="./{{ page|attr }}?def={{ flag.id|attr_url }}&amp;option=new#flag-{{ flag.id|attr_url }}"
                                            onclick="top.restoreSession()" title="{{ 'Add an answer'|xla }}">
                                             <i class="fa fa-plus" aria-hidden="true"></i><span class="sr-only">{{ 'Add an answer'|xlt }}: {{ flag.title|text }}</span>
                                         </a>

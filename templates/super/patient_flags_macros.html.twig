@@ -19,9 +19,10 @@
         <input type="hidden" name="definition_id" value="{{ definitionId|attr }}" />
     {% endif %}
 {% endmacro %}
-{# A pencil link that opens an editor; the label names what it edits for screen readers. #}
+{# A pencil link that opens an editor; the label names what it edits for screen readers. href is
+   a link relative to this page, such as patient_flags.php?def=3. #}
 {% macro pencil(href, label, name) %}
-    <a class="btn btn-link btn-sm p-0 ml-1 align-baseline" href="{{ href|attr }}" onclick="top.restoreSession()" title="{{ label|attr }}">
+    <a class="btn btn-link btn-sm p-0 ml-1 align-baseline" href="./{{ href|attr }}" onclick="top.restoreSession()" title="{{ label|attr }}">
         <i class="fa fa-pencil-alt" aria-hidden="true"></i><span class="sr-only">{{ label|text }}: {{ name|text }}</span>
     </a>
 {% endmacro %}
