@@ -73,19 +73,19 @@ class FHIRSubstancePolymerRepeatUnit extends FHIRBackboneElement implements \Jso
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $orientationOfPolymerisation = null;
+    public $orientationOfPolymerisation;
 
     /**
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $repeatUnit = null;
+    public $repeatUnit;
 
     /**
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceAmount
      */
-    public $amount = null;
+    public $amount;
 
     /**
      * Todo.

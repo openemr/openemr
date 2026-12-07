@@ -73,7 +73,7 @@ class FHIRContractAsset extends FHIRBackboneElement implements \JsonSerializable
      * Differentiates the kind of the asset .
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $scope = null;
+    public $scope;
 
     /**
      * Target entity type about which the term may be concerned.
@@ -97,7 +97,7 @@ class FHIRContractAsset extends FHIRBackboneElement implements \JsonSerializable
      * Specifies the applicability of the term to an asset resource instance, and instances it refers to orinstances that refer to it, and/or are owned by the offeree.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $relationship = null;
+    public $relationship;
 
     /**
      * Circumstance of the asset.
@@ -109,7 +109,7 @@ class FHIRContractAsset extends FHIRBackboneElement implements \JsonSerializable
      * Description of the quality and completeness of the asset that imay be a factor in its valuation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $condition = null;
+    public $condition;
 
     /**
      * Type of Asset availability for use or ownership.
@@ -133,7 +133,7 @@ class FHIRContractAsset extends FHIRBackboneElement implements \JsonSerializable
      * Clause or question text (Prose Object) concerning the asset in a linked form, such as a QuestionnaireResponse used in the formation of the contract.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $text = null;
+    public $text;
 
     /**
      * Id [identifier??] of the clause or question text about the asset in the referenced form or QuestionnaireResponse.

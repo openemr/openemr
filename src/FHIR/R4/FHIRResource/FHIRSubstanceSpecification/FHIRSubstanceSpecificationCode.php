@@ -73,25 +73,25 @@ class FHIRSubstanceSpecificationCode extends FHIRBackboneElement implements \Jso
      * The specific code.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * Status of the code assignment.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $status = null;
+    public $status;
 
     /**
      * The date at which the code status is changed as part of the terminology maintenance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $statusDate = null;
+    public $statusDate;
 
     /**
      * Any comment can be provided in this field, if necessary.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $comment = null;
+    public $comment;
 
     /**
      * Supporting literature.

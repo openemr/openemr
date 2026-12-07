@@ -17,42 +17,42 @@ class PhysicalExamPerformed extends QDMBaseType
     /**
      * @property BaseTypes\DateTime $authorDatetime
      */
-    public $authorDatetime = null;
+    public $authorDatetime;
 
     /**
      * @property BaseTypes\DateTime $relevantDatetime
      */
-    public $relevantDatetime = null;
+    public $relevantDatetime;
 
     /**
      * @property BaseTypes\Interval $relevantPeriod
      */
-    public $relevantPeriod = null;
+    public $relevantPeriod;
 
     /**
      * @property BaseTypes\Code $reason
      */
-    public $reason = null;
+    public $reason;
 
     /**
      * @property BaseTypes\Code $method
      */
-    public $method = null;
+    public $method;
 
     /**
      * @property BaseTypes\Any $result
      */
-    public $result = null;
+    public $result;
 
     /**
      * @property BaseTypes\Code $anatomicalLocationSite
      */
-    public $anatomicalLocationSite = null;
+    public $anatomicalLocationSite;
 
     /**
      * @property BaseTypes\Code $negationRationale
      */
-    public $negationRationale = null;
+    public $negationRationale;
 
     /**
      * @property array $components
@@ -64,7 +64,7 @@ class PhysicalExamPerformed extends QDMBaseType
     /**
      * @property BaseTypes\Any $performer
      */
-    public $performer = null;
+    public $performer;
 
     /**
      * @property array $relatedTo

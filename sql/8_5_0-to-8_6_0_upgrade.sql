@@ -910,3 +910,100 @@ ALTER TABLE `x12_remote_received` ADD `worked_by` bigint(20) NOT NULL DEFAULT 0 
 #IfMissingColumn x12_remote_received worked_at
 ALTER TABLE `x12_remote_received` ADD `worked_at` datetime DEFAULT NULL COMMENT 'when the file was marked worked; NULL when not marked';
 #EndIf
+
+-- v_database 586: the Service Category for CLIA-covered laboratory codes. A claim that bills a code in it
+-- carries the billing facility's CLIA number (837P loop 2300 REF*X4) for any payer; Medicare Part B always does.
+#IfNotRow2D list_options list_id superbill option_id laboratory
+INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`) VALUES ('superbill', 'laboratory', 'Laboratory', 20);
+#EndIf
+
+-- v_database 587: a provider can hold more than one taxonomy code; users.taxonomy stays the primary one.
+#IfNotTable users_taxonomy
+CREATE TABLE `users_taxonomy` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'row id',
+  `user_id` bigint(20) NOT NULL COMMENT 'users.id',
+  `taxonomy` varchar(30) NOT NULL COMMENT 'additional NUCC provider taxonomy code; users.taxonomy stays the primary',
+  `seq` int(11) NOT NULL DEFAULT 0 COMMENT 'order of the additional codes, from 0',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `user_taxonomy` (`user_id`, `taxonomy`)
+) ENGINE=InnoDB COMMENT='additional taxonomy codes of a provider (users.taxonomy is the primary)';
+#EndIf
+
+-- v_database 588: the taxonomy code an encounter was done under, one of the provider's codes (users.taxonomy or users_taxonomy).
+#IfMissingColumn form_encounter provider_taxonomy
+ALTER TABLE `form_encounter` ADD COLUMN `provider_taxonomy` VARCHAR(30) DEFAULT NULL COMMENT 'taxonomy code the visit was done under, one of the provider codes; empty means the primary' AFTER `provider_id`;
+#EndIf
+
+-- v_database 589: observations and vitals recorded from a questionnaire's answers name the item
+-- and answer they came from, so recording them again updates them instead of adding more.
+#IfMissingColumn form_observation questionnaire_item_link_id
+ALTER TABLE `form_observation` ADD `questionnaire_item_link_id` varbinary(255) DEFAULT NULL COMMENT 'linkId of the questionnaire item an observation was recorded from; binary, so it compares case-sensitively, as FHIR linkIds do';
+#EndIf
+
+#IfMissingColumn form_observation answer_index
+ALTER TABLE `form_observation` ADD `answer_index` int(11) DEFAULT NULL COMMENT 'which answer to that item, from 0, in response order';
+#EndIf
+
+#IfNotIndex form_observation questionnaire_answer
+ALTER TABLE `form_observation` ADD UNIQUE KEY `questionnaire_answer` (`questionnaire_response_id`, `questionnaire_item_link_id`, `answer_index`);
+#EndIf
+
+#IfMissingColumn form_vitals questionnaire_response_id
+ALTER TABLE `form_vitals` ADD `questionnaire_response_id` bigint(21) DEFAULT NULL COMMENT 'questionnaire_response.id the vitals were recorded from';
+#EndIf
+
+#IfNotIndex form_vitals questionnaire_response
+ALTER TABLE `form_vitals` ADD KEY `questionnaire_response` (`questionnaire_response_id`);
+#EndIf
+
+-- v_database 589: Observation form ids come from one sequence row, so two saves at once can no
+-- longer both take MAX + 1. It starts at the largest id or form_id already used.
+#IfNotTable form_observation_sequence
+CREATE TABLE `form_observation_sequence` (
+  `id` bigint(20) unsigned NOT NULL DEFAULT 0 COMMENT 'the last form_id given to an Observation form; one row'
+) ENGINE=InnoDB COMMENT='Hands out form_observation.form_id, through the ObservationFormIds service';
+#EndIf
+
+-- Seeded apart from the create, and only while the table is empty, so an upgrade stopped
+-- between the two seeds it on the next run, and a seeded table is never seeded again.
+#IfTable form_observation_sequence
+INSERT INTO `form_observation_sequence` (`id`) SELECT `seed`.`id` FROM (SELECT GREATEST(COALESCE(MAX(`id`), 0), COALESCE(MAX(`form_id`), 0)) AS `id` FROM `form_observation`) AS `seed` WHERE NOT EXISTS (SELECT 1 FROM `form_observation_sequence`);
+#EndIf
+
+-- v_database 590: a questionnaire can be kept from starting new recordings of observations and
+-- vitals from its answers, from Questionnaire Availability. Existing questionnaires keep recording.
+#IfMissingColumn questionnaire_repository record_observations
+ALTER TABLE `questionnaire_repository` ADD `record_observations` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'whether accepted answers may start recording observations and vitals; 0 starts no new recording, and one already made is kept up to date';
+#EndIf
+
+-- v_database 591: recording a questionnaire response again changes only the vital signs it wrote,
+-- and only while they still hold the value it wrote, so a clinician's edits in the Vitals form are
+-- kept. Vitals forms recorded before this treat every reading they hold as the response's, which
+-- is how they were rewritten until now. Seeded in the same block as the create, so it runs once.
+-- Every value is cast, so each branch of the UNION has the connection's collation.
+#IfNotTable questionnaire_vitals_recorded
+CREATE TABLE `questionnaire_vitals_recorded` (
+  `form_vitals_id` bigint(20) NOT NULL COMMENT 'form_vitals.id of the Vitals form a questionnaire response recorded',
+  `vital_column` varchar(31) NOT NULL COMMENT 'a form_vitals column the response wrote',
+  `recorded_value` varchar(255) DEFAULT NULL COMMENT 'the value it wrote, as stored; a different value now means someone edited it, and NULL that someone has',
+  PRIMARY KEY (`form_vitals_id`, `vital_column`)
+) ENGINE=InnoDB COMMENT='Which vital signs a questionnaire response wrote, so recording again leaves edits by hand alone';
+INSERT INTO `questionnaire_vitals_recorded` (`form_vitals_id`, `vital_column`, `recorded_value`)
+SELECT `id`, 'bps', CAST(`bps` AS char) FROM `form_vitals` WHERE `questionnaire_response_id` IS NOT NULL AND `bps` IS NOT NULL AND `bps` <> ''
+UNION ALL SELECT `id`, 'bpd', CAST(`bpd` AS char) FROM `form_vitals` WHERE `questionnaire_response_id` IS NOT NULL AND `bpd` IS NOT NULL AND `bpd` <> ''
+UNION ALL SELECT `id`, 'weight', CAST(`weight` AS char) FROM `form_vitals` WHERE `questionnaire_response_id` IS NOT NULL AND `weight` IS NOT NULL AND `weight` <> 0
+UNION ALL SELECT `id`, 'height', CAST(`height` AS char) FROM `form_vitals` WHERE `questionnaire_response_id` IS NOT NULL AND `height` IS NOT NULL AND `height` <> 0
+UNION ALL SELECT `id`, 'temperature', CAST(`temperature` AS char) FROM `form_vitals` WHERE `questionnaire_response_id` IS NOT NULL AND `temperature` IS NOT NULL AND `temperature` <> 0
+UNION ALL SELECT `id`, 'pulse', CAST(`pulse` AS char) FROM `form_vitals` WHERE `questionnaire_response_id` IS NOT NULL AND `pulse` IS NOT NULL AND `pulse` <> 0
+UNION ALL SELECT `id`, 'respiration', CAST(`respiration` AS char) FROM `form_vitals` WHERE `questionnaire_response_id` IS NOT NULL AND `respiration` IS NOT NULL AND `respiration` <> 0
+UNION ALL SELECT `id`, 'BMI', CAST(`BMI` AS char) FROM `form_vitals` WHERE `questionnaire_response_id` IS NOT NULL AND `BMI` IS NOT NULL AND `BMI` <> 0
+UNION ALL SELECT `id`, 'head_circ', CAST(`head_circ` AS char) FROM `form_vitals` WHERE `questionnaire_response_id` IS NOT NULL AND `head_circ` IS NOT NULL AND `head_circ` <> 0
+UNION ALL SELECT `id`, 'oxygen_saturation', CAST(`oxygen_saturation` AS char) FROM `form_vitals` WHERE `questionnaire_response_id` IS NOT NULL AND `oxygen_saturation` IS NOT NULL AND `oxygen_saturation` <> 0;
+#EndIf
+
+-- 6.0.0-to-6.1.0 seeded a WenoExchange background service pointing at /library/weno_log_sync.php
+-- and start_weno(), neither of which exists in core. The Weno module registers its own
+-- WenoExchange row (scripts/weno_log_sync.php, downloadWenoPrescriptionLog) when it is installed.
+#IfRow2D background_services name WenoExchange require_once /library/weno_log_sync.php
+DELETE FROM `background_services` WHERE `name` = 'WenoExchange' AND `require_once` = '/library/weno_log_sync.php';
+#EndIf

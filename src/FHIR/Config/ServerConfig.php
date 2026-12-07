@@ -162,10 +162,12 @@ class ServerConfig
         return $this->getOauthAuthorizationUrl() . "/jwk";
     }
 
+    /** @return non-empty-string */
     public function getOauthAuthorizationUrl(): string
     {
         return $this->oauthAddress . $this->webRoot . "/oauth2/" . $this->getSiteId();
     }
+    /** @return non-empty-string */
     public function getTokenUrl(): string
     {
         return $this->getOauthAuthorizationUrl() . "/token";

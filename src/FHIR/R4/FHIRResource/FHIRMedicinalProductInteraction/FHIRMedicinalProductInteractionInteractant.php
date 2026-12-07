@@ -72,12 +72,12 @@ class FHIRMedicinalProductInteractionInteractant extends FHIRBackboneElement imp
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $itemReference = null;
+    public $itemReference;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $itemCodeableConcept = null;
+    public $itemCodeableConcept;
 
     /**
      * @var string

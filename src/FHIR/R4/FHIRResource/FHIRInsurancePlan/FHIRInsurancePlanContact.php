@@ -73,13 +73,13 @@ class FHIRInsurancePlanContact extends FHIRBackboneElement implements \JsonSeria
      * Indicates a purpose for which the contact can be reached.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $purpose = null;
+    public $purpose;
 
     /**
      * A name associated with the contact.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRHumanName
      */
-    public $name = null;
+    public $name;
 
     /**
      * A contact detail (e.g. a telephone number or an email address) by which the party may be contacted.
@@ -91,7 +91,7 @@ class FHIRInsurancePlanContact extends FHIRBackboneElement implements \JsonSeria
      * Visiting or postal addresses for the contact.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAddress
      */
-    public $address = null;
+    public $address;
 
     /**
      * @var string

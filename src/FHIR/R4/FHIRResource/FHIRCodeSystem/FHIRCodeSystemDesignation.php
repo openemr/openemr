@@ -73,19 +73,19 @@ class FHIRCodeSystemDesignation extends FHIRBackboneElement implements \JsonSeri
      * The language this designation is defined for.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $language = null;
+    public $language;
 
     /**
      * A code that details how this designation would be used.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $use = null;
+    public $use;
 
     /**
      * The text value for this designation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $value = null;
+    public $value;
 
     /**
      * @var string

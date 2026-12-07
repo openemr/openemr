@@ -73,19 +73,19 @@ class FHIRGraphDefinitionTarget extends FHIRBackboneElement implements \JsonSeri
      * Type of resource this link refers to.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $type = null;
+    public $type;
 
     /**
      * A set of parameters to look up.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $params = null;
+    public $params;
 
     /**
      * Profile for the target resource.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $profile = null;
+    public $profile;
 
     /**
      * Compartment Consistency Rules.

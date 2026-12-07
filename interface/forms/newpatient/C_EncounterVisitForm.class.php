@@ -41,6 +41,7 @@ use OpenEMR\OeUI\RenderFormFieldHelper;
 use OpenEMR\Services\FacilityService;
 use OpenEMR\Services\ListService;
 use OpenEMR\Services\UserService;
+use OpenEMR\Services\UserTaxonomyService;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Twig\Environment;
 use Twig\TwigFunction;
@@ -61,16 +62,12 @@ class C_EncounterVisitForm
      * @param $templatePath
      * @param Kernel $kernel
      * @param array $issueTypes
-     * @param string $rootdir
-     * @param string $pageName The name to use when firing off any events for this page
      * @throws \Exception
      */
     public function __construct(
         $templatePath,
         Kernel $kernel,
         private array $issueTypes,
-        private readonly string $rootdir,
-        private readonly string $pageName = 'newpatient/common.php'
     ) {
         // Initialize Twig
         $twig = new TwigContainer($templatePath . '/templates/', OEGlobalsBag::getInstance()->getKernel());
@@ -111,6 +108,25 @@ class C_EncounterVisitForm
         return null;
     }
 
+
+/**
+     * Providers with more than one taxonomy code: provider id => [code, name] pairs, primary first.
+     *
+     * @return array<int, list<array{code: string, name: string}>>
+     */
+    public function getProviderTaxonomiesForTemplate(): array
+    {
+        $service = new UserTaxonomyService();
+        $names = $service->getNames();
+        $choices = [];
+        foreach ($service->getChoicesByUser() as $userId => $codes) {
+            $choices[$userId] = array_map(
+                static fn(string $code): array => ['code' => $code, 'name' => $names[$code] ?? ''],
+                $codes
+            );
+        }
+        return $choices;
+    }
 
 // Get providers list
     public function getProvidersForTemplate(UserService $userService, $encounter): array
@@ -681,21 +697,19 @@ class C_EncounterVisitForm
             $encounter['onset_date'] = null;
         }
 
-        /**
-         * @global $rootdir
-         */
         $viewArgs = [
             'globals' => $GLOBALS,
             'viewmode' => $viewmode,
             'mode' => $mode,
             'saveMode' => $viewmode && $mode !== "followup" ? "update" : "new",
-            'rootdir' => $rootdir ?? '',
             'encounter' => $encounter,
             'encounter_followup' => $encounter_followup,
             'followup_date' => $followup_date,
             'pageTitle' => xl('Patient Encounter'),
             'facilities' => $facilities,
             'providers' => $this->getProvidersForTemplate(new UserService(), $encounter),
+            'providerTaxonomies' => $this->getProviderTaxonomiesForTemplate(),
+            'encounterTaxonomy' => $encounter['provider_taxonomy'] ?? '',
             'visitCategories' => $this->getVisitCategoriesForTemplate($viewmode, $encounter, OEGlobalsBag::getInstance()->getString('default_visit_category')),
             'sensitivities' => $this->getSensitivitiesForTemplate($encounter),
             'issuesEnabled' => $issuesEnabled,

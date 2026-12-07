@@ -17,27 +17,27 @@ class AllergyIntolerance extends QDMBaseType
     /**
      * @property BaseTypes\DateTime $authorDatetime
      */
-    public $authorDatetime = null;
+    public $authorDatetime;
 
     /**
      * @property BaseTypes\Interval $prevalencePeriod
      */
-    public $prevalencePeriod = null;
+    public $prevalencePeriod;
 
     /**
      * @property BaseTypes\Code $type
      */
-    public $type = null;
+    public $type;
 
     /**
      * @property BaseTypes\Code $severity
      */
-    public $severity = null;
+    public $severity;
 
     /**
      * @property BaseTypes\Any $recorder
      */
-    public $recorder = null;
+    public $recorder;
 
     /**
      * @property string $qdmTitle

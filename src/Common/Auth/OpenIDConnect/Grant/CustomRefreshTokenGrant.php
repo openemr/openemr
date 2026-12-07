@@ -20,12 +20,11 @@ use League\OAuth2\Server\Grant\RefreshTokenGrant;
 use League\OAuth2\Server\Repositories\RefreshTokenRepositoryInterface;
 use League\OAuth2\Server\ResponseTypes\ResponseTypeInterface;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
-use OpenEMR\Common\Auth\OpenIDConnect\IdTokenSMARTResponse;
+use OpenEMR\Common\Auth\OpenIDConnect\OEIdTokenResponse;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\AccessTokenRepository;
 use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Services\JWTClientAuthenticationService;
 use Psr\Http\Message\ServerRequestInterface;
-use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 class CustomRefreshTokenGrant extends RefreshTokenGrant
 {
@@ -54,7 +53,7 @@ class CustomRefreshTokenGrant extends RefreshTokenGrant
      */
     private array $validateClientMemo = [];
 
-    public function __construct(private readonly SessionInterface $session, RefreshTokenRepositoryInterface $refreshTokenRepository)
+    public function __construct(RefreshTokenRepositoryInterface $refreshTokenRepository)
     {
         parent::__construct($refreshTokenRepository);
     }
@@ -90,9 +89,11 @@ class CustomRefreshTokenGrant extends RefreshTokenGrant
             if (!empty($context)) {
                 try {
                     $decodedContext = \json_decode((string) $context, true, 512, JSON_THROW_ON_ERROR);
-                    $this->accessTokenRepository->setContextForNewTokens($decodedContext);
-                    if ($responseType instanceof IdTokenSMARTResponse) {
-                        $responseType->setContextForNewTokens($decodedContext);
+                    if (is_array($decodedContext)) {
+                        $this->accessTokenRepository->setContextForNewTokens($decodedContext);
+                        if ($responseType instanceof OEIdTokenResponse) {
+                            $responseType->setContextForNewTokens($decodedContext);
+                        }
                     }
                 } catch (\JsonException $exception) {
                     $this->getSystemLogger()->error("OpenEMR Error: failed to decode token context json", ['exception' => $exception, 'tokenId' => $oldRefreshToken['access_token_id']]);
@@ -201,9 +202,6 @@ class CustomRefreshTokenGrant extends RefreshTokenGrant
         }
         if (isset($this->jwtAuthService) && $this->jwtAuthService->hasJWTClientAssertion($request)) {
             $clientId = $this->jwtAuthService->extractClientIdFromJWT($request);
-            if (!is_string($clientId) || $clientId === '') {
-                throw OAuthServerException::invalidClient($request);
-            }
             $client = $this->clientRepository->getClientEntity($clientId);
             if (!($client instanceof ClientEntity)) {
                 throw OAuthServerException::invalidClient($request);

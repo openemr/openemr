@@ -3,7 +3,7 @@
 --
 -- Keep v_database in sync with $v_database in version.php.
 -- CI will fail if they don't match.
--- v_database: 585
+-- v_database: 592
 --
 
 --
@@ -62,7 +62,7 @@ CREATE TABLE `amendments` (
   `modified_by` int(11) NULL COMMENT 'references users.id for session owner',
   `created_time` timestamp NULL COMMENT 'created time',
   `modified_time` timestamp NULL COMMENT 'modified time',
-  PRIMARY KEY amendments_id(`amendment_id`),
+  PRIMARY KEY (`amendment_id`),
   KEY amendment_pid(`pid`)
 ) ENGINE = InnoDB;
 
@@ -2050,6 +2050,7 @@ CREATE TABLE `form_encounter` (
   `last_stmt_date`    date DEFAULT NULL,
   `stmt_count`        int  NOT NULL DEFAULT 0,
   `provider_id` INT(11) DEFAULT '0' COMMENT 'default and main provider for this visit',
+  `provider_taxonomy` VARCHAR(30) DEFAULT NULL COMMENT 'taxonomy code the visit was done under, one of the provider codes; empty means the primary',
   `supervisor_id` INT(11) DEFAULT '0' COMMENT 'supervising provider, if any, for this visit',
   `invoice_refno` varchar(31) NOT NULL DEFAULT '',
   `referral_source` varchar(31) NOT NULL DEFAULT '',
@@ -2458,11 +2459,27 @@ CREATE TABLE `form_vitals` (
   `ped_bmi` DECIMAL(6,2) default '0.00',
   `ped_head_circ` DECIMAL(6,2) default '0.00',
   `inhaled_oxygen_concentration` DECIMAL(6,2) DEFAULT '0.00',
+  `questionnaire_response_id` bigint(21) DEFAULT NULL COMMENT 'questionnaire_response.id the vitals were recorded from',
   `last_updated` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY  (`id`),
   KEY `pid` (`pid`),
+  KEY `questionnaire_response` (`questionnaire_response_id`),
   UNIQUE KEY `uuid` (`uuid`)
 ) ENGINE=InnoDB AUTO_INCREMENT=1;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `questionnaire_vitals_recorded`
+--
+
+DROP TABLE IF EXISTS `questionnaire_vitals_recorded`;
+CREATE TABLE `questionnaire_vitals_recorded` (
+  `form_vitals_id` bigint(20) NOT NULL COMMENT 'form_vitals.id of the Vitals form a questionnaire response recorded',
+  `vital_column` varchar(31) NOT NULL COMMENT 'a form_vitals column the response wrote',
+  `recorded_value` varchar(255) DEFAULT NULL COMMENT 'the value it wrote, as stored; a different value now means someone edited it, and NULL that someone has',
+  PRIMARY KEY (`form_vitals_id`, `vital_column`)
+) ENGINE=InnoDB COMMENT='Which vital signs a questionnaire response wrote, so recording again leaves edits by hand alone';
 
 -- --------------------------------------------------------
 
@@ -5206,6 +5223,7 @@ INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `option_valu
 -- Service Category for the codes billed for reporting only, at no charge (quality measure
 -- G-codes, CPT II). A claim line with one of them is not warned about for having no charge.
 INSERT INTO list_options(list_id,option_id,title,seq) VALUES ('superbill','quality_measures','Quality Measures',10);
+INSERT INTO list_options(list_id,option_id,title,seq) VALUES ('superbill','laboratory','Laboratory',20);
 
 -- Medical Problem Issue List
 INSERT INTO list_options(list_id,option_id,title) VALUES ('lists','medical_problem_issue_list','Medical Problem Issue List');
@@ -10412,6 +10430,22 @@ CREATE TABLE `users_facility` (
 -- -----------------------------------------------------------------------------------
 
 --
+-- Table structure for table `users_taxonomy`
+--
+
+DROP TABLE IF EXISTS `users_taxonomy`;
+CREATE TABLE `users_taxonomy` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'row id',
+  `user_id` bigint(20) NOT NULL COMMENT 'users.id',
+  `taxonomy` varchar(30) NOT NULL COMMENT 'additional NUCC provider taxonomy code; users.taxonomy stays the primary',
+  `seq` int(11) NOT NULL DEFAULT 0 COMMENT 'order of the additional codes, from 0',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `user_taxonomy` (`user_id`, `taxonomy`)
+) ENGINE=InnoDB COMMENT='additional taxonomy codes of a provider (users.taxonomy is the primary)';
+
+-- -----------------------------------------------------------------------------------
+
+--
 -- Table structure for table `lbf_data`
 --
 
@@ -13039,6 +13073,19 @@ CREATE TABLE `form_functional_cognitive_status` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `form_observation_sequence`
+--
+
+DROP TABLE IF EXISTS `form_observation_sequence`;
+CREATE TABLE `form_observation_sequence` (
+  `id` bigint(20) unsigned NOT NULL DEFAULT 0 COMMENT 'the last form_id given to an Observation form; one row'
+) ENGINE=InnoDB COMMENT='Hands out form_observation.form_id, through the ObservationFormIds service';
+
+INSERT INTO `form_observation_sequence` (`id`) VALUES (0);
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `form_observation`
 --
 
@@ -13075,7 +13122,10 @@ CREATE TABLE `form_observation` (
    `category` varchar(64) DEFAULT NULL COMMENT 'FK to list_options.option_id for observation category (SDOH, Functional, Cognitive, Physical, etc)',
    `questionnaire_response_id` bigint(21) DEFAULT NULL COMMENT 'FK to questionnaire_response table',
    `ob_value_code_description` VARCHAR(255) DEFAULT NULL,
+   `questionnaire_item_link_id` varbinary(255) DEFAULT NULL COMMENT 'linkId of the questionnaire item an observation was recorded from; binary, so it compares case-sensitively, as FHIR linkIds do',
+   `answer_index` int(11) DEFAULT NULL COMMENT 'which answer to that item, from 0, in response order',
    PRIMARY KEY (`id`),
+   UNIQUE KEY `questionnaire_answer` (`questionnaire_response_id`, `questionnaire_item_link_id`, `answer_index`),
    KEY `idx_form_id` (`form_id`),
    KEY `idx_parent_observation` (`parent_observation_id`),
    KEY `idx_category` (`category`),
@@ -13794,7 +13844,7 @@ CREATE TABLE `form_eye_base` (
   `groupname`  varchar(255) DEFAULT NULL,
   `authorized` tinyint(4)   DEFAULT NULL,
   `activity`   tinyint(4)   DEFAULT NULL,
-  PRIMARY KEY `form_link` (`id`)
+  PRIMARY KEY (`id`)
 ) ENGINE = InnoDB;
 
 -- --------------------------------------------------------
@@ -13840,7 +13890,7 @@ CREATE TABLE `form_eye_hpi` (
   `MODIFY3`     text,
   `ASSOCIATED3` text,
   `LOCATION3`   text,
-  PRIMARY KEY `hpi_link` (`id`),
+  PRIMARY KEY (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
 )  ENGINE = InnoDB;
 
@@ -13867,7 +13917,7 @@ CREATE TABLE `form_eye_ros` (
   `ROSIMMUNO`    text,
   `ROSENDOCRINE` text,
   `ROSCOMMENTS`  text,
-  PRIMARY KEY `ros_link` (`id`),
+  PRIMARY KEY (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
   )
   ENGINE = InnoDB;
@@ -13908,7 +13958,7 @@ CREATE TABLE `form_eye_vitals` (
   `OSVF3`       tinyint(1)  DEFAULT NULL,
   `OSVF4`       tinyint(1)  DEFAULT NULL,
   `VF_UNABLE` tinyint(1) NOT NULL DEFAULT 0,
-  PRIMARY KEY `vitals_link` (`id`),
+PRIMARY KEY (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
   )
   ENGINE = InnoDB;
@@ -13951,7 +14001,7 @@ CREATE TABLE `form_eye_acuity` (
   `WODVANEAR`     varchar(25)  DEFAULT NULL,
   `OSVANEARCC`    varchar(25)  DEFAULT NULL,
   `BINOCVA`       varchar(25)  DEFAULT NULL,
-  PRIMARY KEY `acuity_link` (`id`),
+  PRIMARY KEY (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
   )
   ENGINE = InnoDB;
@@ -14030,7 +14080,7 @@ CREATE TABLE `form_eye_refraction` (
   `ADDCHECKED`        varchar(25)  DEFAULT NULL,
   `CRODPRISM` varchar(255) NOT NULL DEFAULT '',
   `CROSPRISM` varchar(255) NOT NULL DEFAULT '',
-  PRIMARY KEY `refraction_link` (`id`),
+PRIMARY KEY (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
   )
   ENGINE = InnoDB;
@@ -14062,7 +14112,7 @@ CREATE TABLE `form_eye_biometrics` (
   `ODLT`          varchar (20) DEFAULT NULL,
   `OSLT`          varchar (20) DEFAULT NULL,
   `BPDD` varchar(20) NOT NULL DEFAULT '',
-  PRIMARY KEY `biometrics_link` (`id`),
+PRIMARY KEY (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
 )
   ENGINE = InnoDB;
@@ -14105,7 +14155,7 @@ CREATE TABLE `form_eye_external` (
   `RCNVII`       text,
   `LCNVII`       text,
   `EXT_COMMENTS` text,
-  PRIMARY KEY `external_link` (`id`),
+  PRIMARY KEY (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
 )
   ENGINE = InnoDB;
@@ -14157,7 +14207,7 @@ CREATE TABLE `form_eye_antseg` (
   `ODGONIO`              varchar(25) DEFAULT NULL,
   `OSGONIO`              varchar(25) DEFAULT NULL,
   `ANTSEG_COMMENTS`      text,
-  PRIMARY KEY `antseg_link` (`id`),
+  PRIMARY KEY (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
  )
   ENGINE = InnoDB;
@@ -14197,7 +14247,7 @@ CREATE TABLE `form_eye_postseg` (
   `CYCLOGYL`        varchar(25) NOT NULL,
   `NEO25`           varchar(25) NOT NULL,
   `NEO10`           varchar(25) NOT NULL DEFAULT '',
-  PRIMARY KEY `postseg_link` (`id`),
+PRIMARY KEY (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
  )
   ENGINE = InnoDB;
@@ -14311,7 +14361,7 @@ CREATE TABLE `form_eye_neuro` (
   `SPCT_CCNEAR` text DEFAULT NULL,
   `CPT_92060_SELECTED` tinyint(1) DEFAULT NULL COMMENT 'NULL uses the automatic suggestion; 0 or 1 records the clinician choice',
   `CPT_92060_REMOVED_IDS` text DEFAULT NULL COMMENT 'Unbilled charge rows disabled by this form selection',
-  PRIMARY KEY `neuro_link` (`id`),
+PRIMARY KEY (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
  )
   ENGINE = InnoDB;
@@ -14335,7 +14385,7 @@ CREATE TABLE `form_eye_locking` (
   `LOCKEDDATE` timestamp  NOT NULL DEFAULT CURRENT_TIMESTAMP
   ON UPDATE CURRENT_TIMESTAMP,
   `LOCKEDBY`   varchar(50)         DEFAULT NULL,
-  PRIMARY KEY `locking_link` (`id`),
+  PRIMARY KEY (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
   )
   ENGINE = InnoDB;
@@ -14688,6 +14738,7 @@ CREATE TABLE `questionnaire_repository` (
     `questionnaire` longtext,
     `lform` longtext,
     `category` VARCHAR(64) DEFAULT NULL COMMENT 'Used for grouping and organizing ',
+    `record_observations` tinyint(1) NOT NULL DEFAULT 1 COMMENT 'whether accepted answers may start recording observations and vitals; 0 starts no new recording, and one already made is kept up to date',
     PRIMARY KEY (`id`),
     UNIQUE KEY `uuid` (`uuid`),
     KEY `search` (`name`,`questionnaire_id`)

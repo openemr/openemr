@@ -467,11 +467,12 @@ if ($refType !== null) {
         $wearingRow = QueryUtils::querySingleRow(
             <<<'SQL'
             SELECT *
-              FROM form_eye_mag_wearing
-             WHERE ENCOUNTER = ?
-               AND FORM_ID = ?
-               AND PID = ?
-               AND RX_NUMBER = ?
+            FROM form_eye_mag_wearing
+            WHERE
+                ENCOUNTER = ?
+                AND FORM_ID = ?
+                AND PID = ?
+                AND RX_NUMBER = ?
             SQL,
             [$encounter, CurrentRequest::get()->request->get('form_id', CurrentRequest::get()->query->get('form_id')), $pid, CurrentRequest::get()->request->get('rx_number', CurrentRequest::get()->query->get('rx_number'))],
         );

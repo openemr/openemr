@@ -128,56 +128,56 @@ class ModuleSqlIdempotencyTest extends TestCase
     {
         return [
             'guarded statements pass' => [
-                <<<'SQL'
+                <<<'SQL_UPGRADE'
                 #IfNotTable foo
                 CREATE TABLE foo (
                   id INT
                 );
                 #EndIf
-                SQL,
+                SQL_UPGRADE,
                 [],
             ],
             'safe statements pass unguarded' => [
-                <<<'SQL'
+                <<<'SQL_UPGRADE'
                 CREATE TABLE IF NOT EXISTS foo (id INT);
                 SET @x = 1;
-                SQL,
+                SQL_UPGRADE,
                 [],
             ],
             'guarded special sql passes' => [
-                <<<'SQL'
+                <<<'SQL_UPGRADE'
                 #IfNotRow foo bar 1
                 #SpecialSql
                 INSERT INTO foo (bar) VALUES (1);
                 #EndSpecialSql
                 #EndIf
-                SQL,
+                SQL_UPGRADE,
                 [],
             ],
             'unguarded special sql is reported' => [
-                <<<'SQL'
+                <<<'SQL_UPGRADE'
                 #SpecialSql
                 INSERT INTO foo (bar)
                 VALUES (1);
                 #EndSpecialSql
-                SQL,
+                SQL_UPGRADE,
                 ['2: runs on every deploy: INSERT INTO foo (bar) VALUES (1);'],
             ],
             'statement after EndIf is unguarded' => [
-                <<<'SQL'
+                <<<'SQL_UPGRADE'
                 #IfMissingColumn foo bar
                 ALTER TABLE foo ADD bar INT;
                 #EndIf
                 INSERT INTO foo (bar) VALUES (1);
-                SQL,
+                SQL_UPGRADE,
                 ['4: runs on every deploy: INSERT INTO foo (bar) VALUES (1);'],
             ],
             'space after the hash makes a comment' => [
-                <<<'SQL'
+                <<<'SQL_UPGRADE'
                 # IfNotRow categories name FAX
                 INSERT INTO categories (name) VALUES ('FAX');
                 #EndIf
-                SQL,
+                SQL_UPGRADE,
                 [
                     '1: not a directive, so SQLUpgradeService ignores it: # IfNotRow categories name FAX',
                     <<<'MESSAGE'
@@ -186,19 +186,19 @@ class ModuleSqlIdempotencyTest extends TestCase
                 ],
             ],
             'directive case matters' => [
-                <<<'SQL'
+                <<<'SQL_UPGRADE'
                 #IfNotTable foo
                 CREATE TABLE foo (id INT);
                 #Endif
-                SQL,
+                SQL_UPGRADE,
                 ['3: not a directive, so SQLUpgradeService ignores it: #Endif'],
             ],
             'directive missing an argument is a comment' => [
-                <<<'SQL'
+                <<<'SQL_UPGRADE'
                 #IfNotRow categories name
                 INSERT INTO categories (name) VALUES ('FAX');
                 #EndIf
-                SQL,
+                SQL_UPGRADE,
                 [
                     '1: not a directive, so SQLUpgradeService ignores it: #IfNotRow categories name',
                     <<<'MESSAGE'
@@ -207,47 +207,47 @@ class ModuleSqlIdempotencyTest extends TestCase
                 ],
             ],
             'unknown directive is a comment' => [
-                <<<'SQL'
+                <<<'SQL_UPGRADE'
                 #IfNotView foo
                 CREATE VIEW foo AS SELECT 1;
                 #EndIf
-                SQL,
+                SQL_UPGRADE,
                 [
                     '1: not a directive, so SQLUpgradeService ignores it: #IfNotView foo',
                     '2: runs on every deploy: CREATE VIEW foo AS SELECT 1;',
                 ],
             ],
             'row guards that toggle' => [
-                <<<'SQL'
+                <<<'SQL_UPGRADE'
                 #IfRow background_services name Sync
                 DELETE FROM background_services WHERE name = 'Sync';
                 #EndIf
                 #IfNotRow background_services name Sync
                 INSERT INTO background_services (name) VALUES ('Sync');
                 #EndIf
-                SQL,
+                SQL_UPGRADE,
                 ['1: #IfRow and #IfNotRow on the same row toggle on every deploy: background_services name Sync'],
             ],
             '2D row guards that toggle' => [
-                <<<'SQL'
+                <<<'SQL_UPGRADE'
                 #IfRow2D background_services name Sync active 1
                 DELETE FROM background_services WHERE name = 'Sync' AND active = 1;
                 #EndIf
                 #IfNotRow2D background_services name Sync active 1
                 INSERT INTO background_services (name, active) VALUES ('Sync', 1);
                 #EndIf
-                SQL,
+                SQL_UPGRADE,
                 ['1: #IfRow2D and #IfNotRow2D on the same row toggle on every deploy: background_services name Sync active 1'],
             ],
             'row guards of different dimensions do not pair' => [
-                <<<'SQL'
+                <<<'SQL_UPGRADE'
                 #IfRow2D background_services name Sync active 0
                 DELETE FROM background_services WHERE name = 'Sync' AND active = 0;
                 #EndIf
                 #IfNotRow background_services name Sync
                 INSERT INTO background_services (name, active) VALUES ('Sync', 1);
                 #EndIf
-                SQL,
+                SQL_UPGRADE,
                 [],
             ],
             'drop table is not safe' => [

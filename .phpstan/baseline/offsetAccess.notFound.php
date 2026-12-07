@@ -3,7 +3,7 @@
 $ignoreErrors = [];
 $ignoreErrors[] = [
     'message' => '#^Offset \'extension\' might not exist on array\\{dirname\\?\\: string, basename\\: string, extension\\?\\: string, filename\\: string\\}\\.$#',
-    'count' => 2,
+    'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
@@ -50,11 +50,6 @@ $ignoreErrors[] = [
     'message' => '#^Offset \'measure\' does not exist on array\\{name\\: \'Blood Pressure…\', category\\: \'Blood Pressure\', unit\\: \'mmHg\', code\\: \'8462\\-4\'\\}\\|array\\{name\\: \'Blood Pressure…\', category\\: \'Blood Pressure\', unit\\: \'mmHg\', code\\: \'8480\\-6\'\\}\\|array\\{name\\: \'Body Mass Index\', category\\: \'Body Mass Index\', unit\\: \'kg/m2\', code\\: \'39156\\-5\'\\}\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../custom/qrda_category1_functions.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Offset 7 does not exist on array\\{0\\: array\\{\\}, 2\\: string, 4\\: string, 8\\: non\\-falsy\\-string, 10\\: non\\-falsy\\-string, 3\\: non\\-falsy\\-string, 6\\: mixed\\}\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/billing/ub04_dispose.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Offset 1 might not exist on array\\{\\}\\|array\\{non\\-falsy\\-string, string\\}\\.$#',

@@ -73,39 +73,39 @@ class FHIRSubstanceSpecificationProperty extends FHIRBackboneElement implements 
      * A category for this property, e.g. Physical, Chemical, Enzymatic.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $category = null;
+    public $category;
 
     /**
      * Property type e.g. viscosity, pH, isoelectric point.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * Parameters that were used in the measurement of a property (e.g. for viscosity: measured at 20C with a pH of 7.1).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $parameters = null;
+    public $parameters;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $definingSubstanceReference = null;
+    public $definingSubstanceReference;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $definingSubstanceCodeableConcept = null;
+    public $definingSubstanceCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $amountQuantity = null;
+    public $amountQuantity;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $amountString = null;
+    public $amountString;
 
     /**
      * @var string

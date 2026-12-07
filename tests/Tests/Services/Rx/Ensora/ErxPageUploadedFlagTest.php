@@ -88,7 +88,9 @@ class ErxPageUploadedFlagTest extends TestCase
     {
         return QueryUtils::sqlInsert(
             <<<'SQL'
-            INSERT INTO lists (pid, type, title, begdate, comments, outcome, erx_source, erx_uploaded)
+            INSERT INTO lists (
+                pid, type, title, begdate, comments, outcome, erx_source, erx_uploaded
+            )
             VALUES (?, ?, ?, ?, ?, ?, '0', '0')
             SQL,
             [$this->pid, $type, $title, $begdate, $comments, $outcome]

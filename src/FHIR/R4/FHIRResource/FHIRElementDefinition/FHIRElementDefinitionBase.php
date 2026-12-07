@@ -74,19 +74,19 @@ class FHIRElementDefinitionBase extends FHIRBackboneElement implements \JsonSeri
      * The Path that identifies the base element - this matches the ElementDefinition.path for that element. Across FHIR, there is only one base definition of any element - that is, an element definition on a [[[StructureDefinition]]] without a StructureDefinition.base.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $path = null;
+    public $path;
 
     /**
      * Minimum cardinality of the base element identified by the path.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUnsignedInt
      */
-    public $min = null;
+    public $min;
 
     /**
      * Maximum cardinality of the base element identified by the path.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $max = null;
+    public $max;
 
     /**
      * @var string

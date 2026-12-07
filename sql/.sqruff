@@ -1,0 +1,38 @@
+# sqruff configuration for the .sql files in this directory. It checks only the
+# conventions these files already share: keyword, function and literal case,
+# lowercase column types, and commas at the end of a line. Indentation and
+# spacing vary from file to file, so the layout rules that check them are off.
+#
+# Run it with: php bin/console --skip-globals openemr:sql-file-lint <files>
+# It fails only on the lines a change touches, so older lines in another style
+# do not fail it. SQL that sqruff cannot parse is a warning, because the upgrade
+# tests, not sqruff, decide what MySQL accepts.
+
+[sqruff]
+dialect = mysql
+templater = raw
+# CP02 would change the case of table names, which are case-sensitive on Linux.
+rules = capitalisation, LT04
+exclude_rules = CP02
+# database.sql is far larger than sqruff's default file and parse-tree limits.
+large_file_skip_byte_limit = 0
+max_parse_nodes = 0
+
+[sqruff:layout:type:comma]
+line_position = trailing
+
+# sqruff's MySQL dialect reads datetime and timestamp as keywords, not types, so
+# CP01 would uppercase them; leave their case alone.
+[sqruff:rules:capitalisation.keywords]
+capitalisation_policy = upper
+ignore_words = datetime,timestamp
+
+[sqruff:rules:capitalisation.functions]
+extended_capitalisation_policy = upper
+
+[sqruff:rules:capitalisation.literals]
+capitalisation_policy = upper
+
+# Column types are lowercase: int(11), varchar(255).
+[sqruff:rules:capitalisation.types]
+extended_capitalisation_policy = lower

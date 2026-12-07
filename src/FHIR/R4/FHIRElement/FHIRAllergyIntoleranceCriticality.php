@@ -73,7 +73,7 @@ class FHIRAllergyIntoleranceCriticality extends FHIRElement implements \JsonSeri
     /**
      * @var string
      */
-    public $value = null;
+    public $value;
 
     /**
      * @var string

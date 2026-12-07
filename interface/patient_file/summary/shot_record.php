@@ -16,10 +16,19 @@ $session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActi
 $pid = $session->get('pid', 0);
 require_once($srcdir . "/options.inc.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Pdf\ShotRecordPdf;
 use OpenEMR\Services\FacilityService;
 
+// Same permission as the Immunizations screen this record is printed from.
+if (!AclMain::aclCheckCore('patients', 'med')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/med: Shot Record", xl("Shot Record"));
+}
+
+$request = CurrentRequest::get();
 
 $facilityService = new FacilityService();
 
@@ -33,12 +42,12 @@ $res2 = sqlQuery("select concat(p.lname,', ',p.fname,' ',p.mname) patient_name "
                 " from patient_data p where p.pid = ?", [$pid]);
 
 //collect immunizations
-$res3 = getImmunizationList($pid, $_GET['sortby'], false);
+$res3 = getImmunizationList($pid, $request->query->getString('sortby'), false);
 $data_array = convertToDataArray($res3);
 
 $title = xl('Shot Record as of:') . ' ' . date('m/d/Y h:i:s a');
 
-if ($_GET['output'] == "html") {
+if ($request->query->getString('output') === "html") {
     printHTML($res, $res2, $data_array, $title);
 } else {
     ShotRecordPdf::build($res, $res2, $data_array, $title, [

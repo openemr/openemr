@@ -31,8 +31,12 @@ class X125010837PTest extends TestCase
     private const ADDRESS_PRIMARY = 99990581;
     private const ADDRESS_SECONDARY = 99990582;
     private const SESSION = 99990681;
+    private const ORDERER = 99990781;
+    private const OTHER_SESSION = 99990682;
     /** A HCPCS code no code set has, for a reporting-only line. */
     private const MEASURE_CODE = 'G9T81';
+    private const LAB_CODE_CPT = 'T0082';
+    private const LAB_CODE_HCPCS = 'G9T82';
     private const MSP_TYPE_LOG = '*** Medicare is not the primary payer and its Secondary Medicare Type is empty.';
 
     /** What the last generate() call wrote to the billing log. */
@@ -275,6 +279,52 @@ class X125010837PTest extends TestCase
         $this->assertStringNotContainsString(self::MSP_TYPE_LOG, $this->log);
     }
 
+    public function testAPayerWithoutAnAddressGetsNoN3N4InLoops2010BBAnd2330B(): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            'DELETE FROM addresses WHERE id IN (?, ?)',
+            [self::ADDRESS_PRIMARY, self::ADDRESS_SECONDARY]
+        );
+
+        [$segments, $edicount] = $this->generate();
+
+        $this->assertTransactionIsWellFormed($segments, $edicount);
+        foreach (['NM1*PR*2*PRIMARY PAYER*', 'NM1*PR*2*SECONDARY PAYER*'] as $payerLoop) {
+            $next = $segments[$this->position($segments, $payerLoop) + 1];
+            $this->assertStringStartsNotWith('N3*', $next, 'no empty N3 after the payer name');
+            $this->assertStringStartsNotWith('N4*', $next, 'no empty N4 after the payer name');
+        }
+        // The biller is told which fields are missing, and that the pair was left out.
+        foreach (['payer', 'other insco'] as $who) {
+            $this->assertStringContainsString("*** Missing $who street.", $this->log);
+            $this->assertStringContainsString("*** Missing $who city.", $this->log);
+        }
+        $this->assertStringContainsString('*** Payer address is incomplete', $this->log);
+        $this->assertStringContainsString('*** Other payer address is incomplete', $this->log);
+    }
+
+    public function testAPayerAddressWithABadZipIsLeftOutAndTheZipIsLogged(): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            "UPDATE addresses SET zip = '1234' WHERE id = ?",
+            [self::ADDRESS_PRIMARY]
+        );
+
+        [$segments] = $this->generate();
+
+        $this->assertStringStartsNotWith(
+            'N3*',
+            $segments[$this->position($segments, 'NM1*PR*2*PRIMARY PAYER*') + 1]
+        );
+        $this->assertStringContainsString('*** Payer zip is not 5 or 9 digits.', $this->log);
+        $this->assertStringNotContainsString('*** Missing payer street.', $this->log);
+        // The secondary's address is complete and still goes out.
+        $this->assertSame(
+            ['NM1*PR*2*SECONDARY PAYER*****PI*SP002', 'N3*200 OTHER RD', 'N4*BOSTON*MA*02110'],
+            $this->loopAfter($segments, 'NM1*PR*2*SECONDARY PAYER*', 3)
+        );
+    }
+
     public function testAMammogramSendsTheServiceFacilitysCertificationNumber(): void
     {
         $this->setTheFacilitysMammographyNumber(' 123456 ');
@@ -313,6 +363,117 @@ class X125010837PTest extends TestCase
 
         $this->assertTransactionIsWellFormed($segments, $edicount);
         $this->assertSame([], array_filter($segments, static fn(string $s): bool => str_starts_with($s, 'REF*EW')));
+    }
+
+    public function testAMedicareClaimSendsTheBillingFacilitysCliaNumberEvenWithNoLabLine(): void
+    {
+        // The fixture claim bills 99213, an office visit, to Medicare Part B (type 2): as before, it carries the number.
+        $this->setTheFacilitysCliaNumber(' 05D0123456 ');
+
+        [$segments, $edicount] = $this->generate();
+
+        $this->assertTransactionIsWellFormed($segments, $edicount);
+        $this->assertSame([['REF', 'X4', '05D0123456']], $this->elements($segments, 'REF*X4'));
+        // Loop 2300: after the claim (CLM), before its diagnoses (HI).
+        $this->assertGreaterThan($this->position($segments, 'CLM*'), $this->position($segments, 'REF*X4*'));
+        $this->assertLessThan($this->position($segments, 'HI*'), $this->position($segments, 'REF*X4*'));
+    }
+
+    public function testAClaimToAnotherPayerWithNoLabLineSendsNoCliaNumber(): void
+    {
+        $this->setThePayersToBlueCross();
+        $this->setTheFacilitysCliaNumber('05D0123456');
+
+        [$segments, $edicount] = $this->generate();
+
+        $this->assertTransactionIsWellFormed($segments, $edicount);
+        $this->assertSame([], array_filter($segments, static fn(string $s): bool => str_starts_with($s, 'REF*X4')));
+    }
+
+    public function testACodeInTheLaboratoryCategorySendsTheCliaNumberToAnotherPayer(): void
+    {
+        $this->setThePayersToBlueCross();
+        $this->setTheFacilitysCliaNumber('05D0123456');
+        $this->putTheCodeInTheCategory('CPT4', self::LAB_CODE_CPT);
+        $this->setTheClaimsCode(self::LAB_CODE_CPT);
+
+        [$segments, $edicount] = $this->generate();
+
+        $this->assertTransactionIsWellFormed($segments, $edicount);
+        $this->assertSame([['REF', 'X4', '05D0123456']], $this->elements($segments, 'REF*X4'));
+    }
+
+    public function testAnHcpcsCodeInTheLaboratoryCategorySendsTheCliaNumberToAnotherPayer(): void
+    {
+        $this->setThePayersToBlueCross();
+        $this->setTheFacilitysCliaNumber('05D0123456');
+        $this->putTheCodeInTheCategory('HCPCS', self::LAB_CODE_HCPCS);
+        $this->setTheClaimsCode(self::LAB_CODE_HCPCS, 'HCPCS');
+
+        [$segments, $edicount] = $this->generate();
+
+        $this->assertTransactionIsWellFormed($segments, $edicount);
+        $this->assertSame([['REF', 'X4', '05D0123456']], $this->elements($segments, 'REF*X4'));
+    }
+
+    public function testACodeOutsideTheLaboratoryCategorySendsNoCliaNumberToAnotherPayer(): void
+    {
+        // The code exists but is in another category: the site did not mark it as a laboratory service.
+        $this->setThePayersToBlueCross();
+        $this->setTheFacilitysCliaNumber('05D0123456');
+        $this->putTheCodeInTheCategory('CPT4', self::LAB_CODE_CPT, 'quality_measures');
+        $this->setTheClaimsCode(self::LAB_CODE_CPT);
+
+        [$segments, $edicount] = $this->generate();
+
+        $this->assertTransactionIsWellFormed($segments, $edicount);
+        $this->assertSame([], array_filter($segments, static fn(string $s): bool => str_starts_with($s, 'REF*X4')));
+    }
+
+    public function testALaboratoryClaimFromAFacilityWithNoCliaNumberSendsNone(): void
+    {
+        $this->setThePayersToBlueCross();
+        $this->putTheCodeInTheCategory('CPT4', self::LAB_CODE_CPT);
+        $this->setTheClaimsCode(self::LAB_CODE_CPT);
+
+        [$segments, $edicount] = $this->generate();
+
+        $this->assertTransactionIsWellFormed($segments, $edicount);
+        $this->assertSame([], array_filter($segments, static fn(string $s): bool => str_starts_with($s, 'REF*X4')));
+    }
+
+    private function setThePayersToBlueCross(): void
+    {
+        // Insurance type 6 (Blue Cross Blue Shield) is not Medicare Part B (type 2).
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE insurance_companies SET ins_type_code = 6 WHERE id IN (?, ?)',
+            [self::PRIMARY, self::SECONDARY]
+        );
+    }
+
+    private function putTheCodeInTheCategory(string $codeType, string $code, string $category = 'laboratory'): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            'INSERT INTO codes (code_text, code, code_type, superbill, active) '
+            . 'SELECT ?, ?, ct_id, ?, 1 FROM code_types WHERE ct_key = ?',
+            ['Test laboratory code', $code, $category, $codeType]
+        );
+    }
+
+    private function setTheClaimsCode(string $code, string $codeType = 'CPT4'): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            "UPDATE billing SET code = ?, code_type = ? WHERE pid = ? AND encounter = ? AND code = '99213'",
+            [$code, $codeType, self::PID, self::ENC]
+        );
+    }
+
+    private function setTheFacilitysCliaNumber(string $number): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE facility SET domain_identifier = ? WHERE id = ?',
+            [$number, self::FACILITY]
+        );
     }
 
     public function testAnEmploymentRelatedClaimNamesItsAttachmentByTheClaimId(): void
@@ -374,6 +535,113 @@ class X125010837PTest extends TestCase
         $this->assertStringNotContainsString('has no charges!', $this->log);
     }
 
+    public function testAReplacementClaimSendsThePayersClaimNumberFromItsRemit(): void
+    {
+        $this->postThePrimarysPayment();
+        $this->setTheRemitsClaimNumber('ICN2026090100');
+        $this->fileMiscBillingOptions(1, '');
+
+        [$segments, $edicount] = $this->generate();
+
+        $this->assertTransactionIsWellFormed($segments, $edicount);
+        $this->assertStringEndsWith(':B:7', $this->elements($segments, 'CLM')[0][5]);
+        $this->assertSame([['REF', 'F8', 'ICN2026090100']], $this->elements($segments, 'REF*F8'));
+        // Loop 2300: the REF follows the CLM and comes before the diagnoses.
+        $this->assertGreaterThan($this->position($segments, 'CLM*'), $this->position($segments, 'REF*F8*'));
+        $this->assertLessThan($this->position($segments, 'HI*'), $this->position($segments, 'REF*F8*'));
+    }
+
+    public function testAVoidSendsTheNumberFromThePayersLatestRemit(): void
+    {
+        $this->postThePrimarysPayment();
+        $this->setTheRemitsClaimNumber('ICNOLD000001');
+        // The payer reprocessed the claim under a new number.
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO ar_activity (pid, encounter, sequence_no, code_type, code, modifier, payer_type, post_time, " .
+            "post_user, session_id, pay_amount, adj_amount, memo, account_code, post_date, payer_claim_number) " .
+            "VALUES (?, ?, 3, 'CPT4', '99213', '', 1, NOW() + INTERVAL 1 DAY, 1, ?, 0, 0, '', '', '2026-09-30', 'ICNNEW000002')",
+            [self::PID, self::ENC, self::SESSION]
+        );
+        $this->fileMiscBillingOptions(2, '');
+
+        [$segments, $edicount] = $this->generate();
+
+        $this->assertTransactionIsWellFormed($segments, $edicount);
+        $this->assertStringEndsWith(':B:8', $this->elements($segments, 'CLM')[0][5]);
+        $this->assertSame([['REF', 'F8', 'ICNNEW000002']], $this->elements($segments, 'REF*F8'));
+    }
+
+    public function testTheNumberOnMiscBillingOptionsWinsOverTheRemits(): void
+    {
+        $this->postThePrimarysPayment();
+        $this->setTheRemitsClaimNumber('ICN2026090100');
+        $this->fileMiscBillingOptions(1, 'entered 1234');
+
+        [$segments] = $this->generate();
+
+        $this->assertSame([['REF', 'F8', 'ENTERED 1234']], $this->elements($segments, 'REF*F8'));
+    }
+
+    public function testAnOriginalClaimSendsNoClaimNumberFromTheRemit(): void
+    {
+        $this->postThePrimarysPayment();
+        $this->setTheRemitsClaimNumber('ICN2026090100');
+
+        [$segments] = $this->generate();
+
+        $this->assertStringEndsWith(':B:1', $this->elements($segments, 'CLM')[0][5]);
+        $this->assertSame([], array_values(array_filter($segments, static fn(string $s): bool => str_starts_with($s, 'REF*F8*'))));
+    }
+
+    public function testANumberFromAnotherPayersRemitIsNotSent(): void
+    {
+        // Posted as the primary's, but under a session for the payer that was primary before.
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO ar_session (session_id, payer_id, user_id, reference, check_date, deposit_date, pay_total, " .
+            "payment_type, adjustment_code, post_to_date, patient_id, payment_method) " .
+            "VALUES (?, ?, 1, 'OTHERERA', '2026-09-15', '2026-09-15', 0, 'insurance', 'insurance_payment', " .
+            "'2026-09-15', ?, 'electronic')",
+            [self::OTHER_SESSION, self::SECONDARY, self::PID]
+        );
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO ar_activity (pid, encounter, sequence_no, code_type, code, modifier, payer_type, post_time, " .
+            "post_user, session_id, pay_amount, adj_amount, memo, account_code, post_date, payer_claim_number) " .
+            "VALUES (?, ?, 1, 'CPT4', '99213', '', 1, NOW(), 1, ?, 0, 100.00, 'Ins1 adjust code 22', '', '2026-09-15', 'ICNOTHERPAYER')",
+            [self::PID, self::ENC, self::OTHER_SESSION]
+        );
+        $this->fileMiscBillingOptions(1, '');
+
+        [$segments] = $this->generate();
+
+        $this->assertSame([], array_values(array_filter($segments, static fn(string $s): bool => str_starts_with($s, 'REF*F8*'))));
+    }
+
+    private function setTheRemitsClaimNumber(string $icn): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE ar_activity SET payer_claim_number = ? WHERE pid = ? AND encounter = ? AND session_id = ?',
+            [$icn, self::PID, self::ENC, self::SESSION]
+        );
+    }
+
+    /**
+     * A Misc Billing Options form marking the claim a replacement (1) or void (2).
+     */
+    private function fileMiscBillingOptions(int $replacementClaim, string $icn): void
+    {
+        $formId = QueryUtils::sqlInsert(
+            'INSERT INTO form_misc_billing_options (date, pid, user, groupname, authorized, activity, ' .
+            'replacement_claim, icn_resubmission_number) ' .
+            "VALUES (NOW(), ?, 'admin', 'Default', 1, 1, ?, ?)",
+            [self::PID, $replacementClaim, $icn]
+        );
+        QueryUtils::sqlStatementThrowException(
+            'INSERT INTO forms (date, encounter, form_name, form_id, pid, user, groupname, authorized, deleted, formdir) '
+            . "VALUES (NOW(), ?, 'Misc Billing Options', ?, ?, 'admin', 'Default', 1, 0, 'misc_billing_options')",
+            [self::ENC, $formId, self::PID]
+        );
+    }
+
     private function markTheEncounterEmploymentRelated(): void
     {
         $formId = QueryUtils::sqlInsert(
@@ -412,6 +680,57 @@ class X125010837PTest extends TestCase
             "VALUES (?, ?, 1, 'CPT4', '99213', '', 1, NOW(), 1, ?, 60.00, 0, '', 'IPP', '2026-09-15'), " .
             "(?, ?, 2, 'CPT4', '99213', '', 1, NOW(), 1, ?, 0, 20.00, 'Ins1 adjust code 45', '', '2026-09-15')",
             [self::PID, self::ENC, self::SESSION, self::PID, self::ENC, self::SESSION]
+        );
+    }
+
+    public function testAnOrderingProviderWithNoAddressGetsNoN3N4InLoop2420E(): void
+    {
+        $this->setTheOrderingProvider('', '', '', '');
+
+        [$segments, $edicount] = $this->generate();
+
+        $this->assertTransactionIsWellFormed($segments, $edicount);
+        $ordering = $this->position($segments, 'NM1*DK*1*ORDERER*OLIVE****XX*1234567893');
+        // The service line's loop ends with the ordering provider's name: the claim's trailer follows.
+        $this->assertStringStartsWith('SE*', $segments[$ordering + 1]);
+    }
+
+    public function testAnOrderingProviderWithAnAddressSendsItInLoop2420E(): void
+    {
+        $this->setTheOrderingProvider('7 ORDER ST', 'RANDOLPH', 'VT', '05060-1234');
+
+        [$segments, $edicount] = $this->generate();
+
+        $this->assertTransactionIsWellFormed($segments, $edicount);
+        $this->assertSame(
+            ['NM1*DK*1*ORDERER*OLIVE****XX*1234567893', 'N3*7 ORDER ST', 'N4*RANDOLPH*VT*050601234'],
+            $this->loopAfter($segments, 'NM1*DK*', 3)
+        );
+    }
+
+    public function testAnOrderingProviderWithHalfAnAddressGetsNoN3N4(): void
+    {
+        $this->setTheOrderingProvider('7 ORDER ST', 'RANDOLPH', 'VT', '');
+
+        [$segments, $edicount] = $this->generate();
+
+        $this->assertTransactionIsWellFormed($segments, $edicount);
+        $this->assertStringStartsWith('SE*', $segments[$this->position($segments, 'NM1*DK*') + 1]);
+    }
+
+    /**
+     * An address book entry as the encounter's ordering provider.
+     */
+    private function setTheOrderingProvider(string $street, string $city, string $state, string $zip): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO users (id, username, password, authorized, fname, lname, npi, street, city, state, zip, active, abook_type) " .
+            "VALUES (?, '', '', 0, 'OLIVE', 'ORDERER', '1234567893', ?, ?, ?, ?, 1, 'external_provider')",
+            [self::ORDERER, $street, $city, $state, $zip]
+        );
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE form_encounter SET ordering_provider_id = ? WHERE pid = ? AND encounter = ?',
+            [self::ORDERER, self::PID, self::ENC]
         );
     }
 
@@ -516,9 +835,9 @@ class X125010837PTest extends TestCase
     private function cleanUp(): void
     {
         QueryUtils::sqlStatementThrowException('DELETE FROM ar_activity WHERE pid = ?', [self::PID]);
-        QueryUtils::sqlStatementThrowException('DELETE FROM ar_session WHERE session_id = ?', [self::SESSION]);
+        QueryUtils::sqlStatementThrowException('DELETE FROM ar_session WHERE session_id IN (?, ?)', [self::SESSION, self::OTHER_SESSION]);
         QueryUtils::sqlStatementThrowException('DELETE FROM billing WHERE pid = ?', [self::PID]);
-        QueryUtils::sqlStatementThrowException('DELETE FROM codes WHERE code = ?', [self::MEASURE_CODE]);
+        QueryUtils::sqlStatementThrowException('DELETE FROM codes WHERE code IN (?, ?, ?)', [self::MEASURE_CODE, self::LAB_CODE_CPT, self::LAB_CODE_HCPCS]);
         QueryUtils::sqlStatementThrowException('DELETE FROM form_misc_billing_options WHERE pid = ?', [self::PID]);
         QueryUtils::sqlStatementThrowException('DELETE FROM forms WHERE pid = ?', [self::PID]);
         QueryUtils::sqlStatementThrowException('DELETE FROM form_encounter WHERE pid = ?', [self::PID]);
@@ -528,5 +847,6 @@ class X125010837PTest extends TestCase
         QueryUtils::sqlStatementThrowException('DELETE FROM insurance_companies WHERE id IN (?, ?)', [self::PRIMARY, self::SECONDARY]);
         QueryUtils::sqlStatementThrowException('DELETE FROM facility WHERE id = ?', [self::FACILITY]);
         QueryUtils::sqlStatementThrowException('DELETE FROM x12_partners WHERE id = ?', [self::PARTNER]);
+        QueryUtils::sqlStatementThrowException('DELETE FROM users WHERE id = ?', [self::ORDERER]);
     }
 }
