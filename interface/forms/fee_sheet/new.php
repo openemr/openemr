@@ -1775,7 +1775,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                         echo " style='background-color: #cc0000'; color: var(--white)'";
                                     } ?>><?php echo xla('Save');?></button>
                                     <button type='submit' name='bn_save_stay' class='btn btn-primary btn-save' value='<?php echo xla('Save Current'); ?>'><?php echo xlt('Save Current'); ?></button>
-                                    <?php if (OEGlobalsBag::getInstance()->get('ippf_specific') && (AclMain::aclCheckForm('admin', 'super') || AclMain::aclCheckForm('acct', 'bill') || AclMain::aclCheckForm('acct', 'disc'))) { // start ippf-only stuff ?>
+                                    <?php if (OEGlobalsBag::getInstance()->get('ippf_specific') && (AclMain::aclCheckCore('admin', 'super') || AclMain::aclCheckCore('acct', 'bill') || AclMain::aclCheckCore('acct', 'disc'))) { // start ippf-only stuff ?>
                                         <?php if ($fs->hasCharges) { // unbilled with charges ?>
                                                 <button type='submit' name='bn_save_close' class='btn btn-primary btn-save' value='<?php echo xla('Save and Checkout'); ?>'><?php echo xlt('Save and Checkout'); ?></button>
                                         <?php } else { // unbilled with no charges ?>
