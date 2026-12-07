@@ -861,6 +861,7 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
             #SpectacleRx tr.rx-colhead td { width: auto !important; }
             .rx-screen-only { display: none !important; }
             #SpectacleRx td.rx-print-hide-col, #CTLRx td.rx-print-hide-col, #SpectacleRx td.rx-pd-cell { display: none !important; }
+            #SpectacleRx td.rx-prism-col { display: table-cell !important; }
             #rxPrintPdVal { display: inline-block; border: 1px solid #999999 !important; border-radius: 6px !important; padding: 2px 12px !important; background-color: #ffffff !important; }
             #rxPrintMaterialVal { display: block; text-align: left; }
             #SpectacleRx .rx-type-title { text-align: right !important; text-decoration: none !important; }
@@ -1550,6 +1551,7 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
             #SpectacleRx tr.rx-colhead td { width: auto !important; }
             .rx-screen-only { display: none !important; }
             #SpectacleRx td.rx-print-hide-col, #CTLRx td.rx-print-hide-col, #SpectacleRx td.rx-pd-cell { display: none !important; }
+            #SpectacleRx td.rx-prism-col { display: table-cell !important; }
             #rxPrintPdVal { display: inline-block; border: 1px solid #999999 !important; border-radius: 6px !important; padding: 2px 12px !important; background-color: #ffffff !important; }
             #rxPrintMaterialVal { display: block; text-align: left; }
             #SpectacleRx .rx-type-title { text-align: right !important; text-decoration: none !important; }
