@@ -40,6 +40,7 @@ final class TaskRepository implements TaskList
             t.part_of_uuid,
             t.owner_type,
             t.queue,
+            t.recurrence,
             t.due_date,
             t.authored_on,
             t.status_reason,
@@ -415,6 +416,7 @@ final class TaskRepository implements TaskList
             $date('authored_on'),
             $text('status_reason'),
             $int('version') ?? 1,
+            TaskRecurrence::tryFrom($text('recurrence') ?? ''),
             focusIsReferral: $int('referral_id') !== null,
             isSubtask: $text('part_of_uuid') !== null,
         );

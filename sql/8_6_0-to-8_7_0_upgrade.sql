@@ -214,3 +214,8 @@ INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`
 #IfNotRow2D list_options list_id task_queue option_id billing
 INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('task_queue', 'billing', 'Billing', 50, 0, 1);
 #EndIf
+
+-- v_database 594: tasks that repeat (#15721). Closing a repeating task makes the next one.
+#IfMissingColumn task recurrence
+ALTER TABLE `task` ADD `recurrence` varchar(15) DEFAULT NULL COMMENT 'how often the work repeats: daily, weekly, every-2-weeks, monthly, quarterly or yearly; closing the task makes the next one';
+#EndIf

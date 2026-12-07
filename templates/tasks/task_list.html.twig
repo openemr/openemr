@@ -90,6 +90,14 @@
                 <input type="date" class="form-control" id="task-due" name="due" min="{{ today|attr }}" />
             </div>
             <div class="form-group col-md-2">
+                <label for="task-recurrence">{{ 'Repeats'|xlt }}</label>
+                <select class="form-control" id="task-recurrence" name="recurrence">
+                    {{ task.recurrenceOptions('') }}
+                </select>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group col-md-3">
                 <label for="task-owner">{{ 'Assign to'|xlt }}</label>
                 <select class="form-control" id="task-owner" name="owner">
                     {# Left blank, the task goes to the queue chosen, or with none, to whoever creates it. #}
@@ -99,7 +107,7 @@
                     {% endfor %}
                 </select>
             </div>
-            <div class="form-group col-md-2">
+            <div class="form-group col-md-3">
                 <label for="task-queue">{{ 'Queue'|xlt }}</label>
                 <select class="form-control" id="task-queue" name="queue">
                     <option value="">{{ 'None'|xlt }}</option>

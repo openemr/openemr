@@ -29,6 +29,7 @@ use OpenEMR\Task\TaskCommands;
 use OpenEMR\Task\TaskFilter;
 use OpenEMR\Task\TaskList;
 use OpenEMR\Task\TaskPriority;
+use OpenEMR\Task\TaskRecurrence;
 use OpenEMR\Task\TaskWriteOutcome;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\InputBag;
@@ -123,6 +124,7 @@ final readonly class TaskListController
                     $uuid,
                     TaskPriority::tryFrom($post->getString('priority')) ?? TaskPriority::Routine,
                     $this->dueDate($post->getString('due')),
+                    TaskRecurrence::tryFrom($post->getString('recurrence')),
                     $actor,
                     $this->access,
                     $version
@@ -222,6 +224,7 @@ final readonly class TaskListController
             // Given to no one and no queue, a task is the creator's own.
             $owner ?? ($queue === null ? $actor->userId : null),
             $queue,
+            recurrence: TaskRecurrence::tryFrom($post->getString('recurrence')),
         ), $actor);
         return TaskWriteOutcome::Done;
     }

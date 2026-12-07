@@ -41,36 +41,7 @@ final readonly class TaskManager implements TaskCommands
      */
     public function create(NewTask $task, TaskActor $actor): string
     {
-        if ($task->patientId !== null && $this->list->patientName($task->patientId) === null) {
-            throw new \DomainException('There is no patient ' . $task->patientId);
-        }
-        if ($task->queue !== null && !array_key_exists($task->queue, $this->list->queues())) {
-            throw new \DomainException('There is no task queue ' . $task->queue);
-        }
-        $owner = $task->ownerUserId === null ? null : $this->list->actor($task->ownerUserId);
-        if ($task->ownerUserId !== null && $owner === null) {
-            throw new \DomainException('There is no active user ' . $task->ownerUserId);
-        }
-        $uuid = $this->tasks->insert([
-            'status' => TaskStatus::Requested->value,
-            'intent' => 'order',
-            'priority' => $task->priority->value,
-            'description' => $task->description,
-            'focus_type' => $task->focusType,
-            'focus_uuid' => $task->focusUuid,
-            'owner_type' => $owner === null ? null : 'Practitioner',
-            'owner_uuid' => $owner?->uuid,
-            'queue' => $task->queue,
-            'requester_type' => 'Practitioner',
-            'requester_uuid' => $actor->uuid,
-            'authored_on' => $this->clock->now()->format(self::DB_FORMAT),
-            'due_date' => $task->due?->format(self::DB_FORMAT),
-        ], $task->patientId, $actor->userId);
-        $this->dispatcher->dispatch(
-            new TaskCreatedEvent($uuid, $task->patientId, $owner?->userId, $task->queue, $actor->userId),
-            TaskCreatedEvent::EVENT_NAME
-        );
-        return $uuid;
+        return $this->insert($task, $actor);
     }
 
     /** Moves a staff task along at the version the person saw; a hold or cancellation keeps its reason as Task.statusReason. */
@@ -105,7 +76,34 @@ final readonly class TaskManager implements TaskCommands
             $fields['owner_type'] = 'Practitioner';
             $fields['owner_uuid'] = $actor->uuid;
         }
-        return $this->update($task, $fields, $actor, $version, $reason);
+        // Closing a repeating task hands the repeat on to the next one.
+        $repeats = $task->recurrence !== null && !$action->target()->isOpen();
+        if ($repeats) {
+            $fields['recurrence'] = null;
+        }
+        $outcome = $this->update($task, $fields, $actor, $version, $reason);
+        if ($repeats && $outcome === TaskWriteOutcome::Done) {
+            $this->next($task, $actor);
+        }
+        return $outcome;
+    }
+
+    /**
+     * Makes the next copy of a repeating task that was closed somewhere other than the task list,
+     * such as through the FHIR API. False when it isn't closed and repeating, or another run got
+     * to it first.
+     */
+    public function repeatClosed(string $uuid): bool
+    {
+        $task = $this->list->task($uuid);
+        if ($task === null || $task->recurrence === null || $task->status->isOpen()) {
+            return false;
+        }
+        if (!$this->tasks->update($task->uuid, ['recurrence' => null], null, $task->version)) {
+            return false;
+        }
+        $this->next($task, null);
+        return true;
     }
 
     /**
@@ -148,10 +146,10 @@ final readonly class TaskManager implements TaskCommands
     }
 
     /**
-     * Sets an open staff task's priority and due date at the version the person saw. The form
-     * picks a day, so a due date on the day the task already has keeps its time.
+     * Sets an open staff task's priority, due date and repeat at the version the person saw. The
+     * form picks a day, so a due date on the day the task already has keeps its time.
      */
-    public function schedule(string $uuid, TaskPriority $priority, ?\DateTimeImmutable $due, TaskActor $actor, TaskAccess $access, int $version): TaskWriteOutcome
+    public function schedule(string $uuid, TaskPriority $priority, ?\DateTimeImmutable $due, ?TaskRecurrence $recurrence, TaskActor $actor, TaskAccess $access, int $version): TaskWriteOutcome
     {
         $task = $this->visible($uuid, $access);
         if ($task === null) {
@@ -166,7 +164,11 @@ final readonly class TaskManager implements TaskCommands
         if ($due !== null && $task->due !== null && $due->format('Y-m-d') === $task->due->format('Y-m-d')) {
             $due = $task->due;
         }
-        return $this->update($task, ['priority' => $priority->value, 'due_date' => $due?->format(self::DB_FORMAT)], $actor, $version, null);
+        return $this->update($task, [
+            'priority' => $priority->value,
+            'due_date' => $due?->format(self::DB_FORMAT),
+            'recurrence' => $recurrence?->value,
+        ], $actor, $version, null);
     }
 
     /** Adds a note to any task the user may see, staff task or not. */
@@ -196,6 +198,47 @@ final readonly class TaskManager implements TaskCommands
         return TaskWriteOutcome::Done;
     }
 
+    /**
+     * Stores a new task and tells listeners. With no actor, OpenEMR made it on its own: it has no
+     * requester.
+     *
+     * @throws \DomainException when the patient, owner or queue named doesn't exist
+     */
+    private function insert(NewTask $task, ?TaskActor $actor): string
+    {
+        if ($task->patientId !== null && $this->list->patientName($task->patientId) === null) {
+            throw new \DomainException('There is no patient ' . $task->patientId);
+        }
+        if ($task->queue !== null && !array_key_exists($task->queue, $this->list->queues())) {
+            throw new \DomainException('There is no task queue ' . $task->queue);
+        }
+        $owner = $task->ownerUserId === null ? null : $this->list->actor($task->ownerUserId);
+        if ($task->ownerUserId !== null && $owner === null) {
+            throw new \DomainException('There is no active user ' . $task->ownerUserId);
+        }
+        $uuid = $this->tasks->insert([
+            'status' => TaskStatus::Requested->value,
+            'intent' => 'order',
+            'priority' => $task->priority->value,
+            'description' => $task->description,
+            'focus_type' => $task->focusType,
+            'focus_uuid' => $task->focusUuid,
+            'owner_type' => $owner === null ? null : 'Practitioner',
+            'owner_uuid' => $owner?->uuid,
+            'queue' => $task->queue,
+            'requester_type' => $actor === null ? null : 'Practitioner',
+            'requester_uuid' => $actor?->uuid,
+            'authored_on' => $this->clock->now()->format(self::DB_FORMAT),
+            'due_date' => $task->due?->format(self::DB_FORMAT),
+            'recurrence' => $task->recurrence?->value,
+        ], $task->patientId, $actor?->userId);
+        $this->dispatcher->dispatch(
+            new TaskCreatedEvent($uuid, $task->patientId, $owner?->userId, $task->queue, $actor?->userId),
+            TaskCreatedEvent::EVENT_NAME
+        );
+        return $uuid;
+    }
+
     /** The task, when this user may see it. */
     private function visible(string $uuid, TaskAccess $access): ?TaskSummary
     {
@@ -217,12 +260,34 @@ final readonly class TaskManager implements TaskCommands
         return TaskWriteOutcome::Done;
     }
 
-    private function changed(TaskSummary $task, string $newStatus, TaskActor $actor): void
+    private function changed(TaskSummary $task, string $newStatus, ?TaskActor $actor): void
     {
         $this->dispatcher->dispatch(
-            new TaskChangedEvent($task->uuid, $task->patientId, $task->status->value, $newStatus, $actor->userId),
+            new TaskChangedEvent($task->uuid, $task->patientId, $task->status->value, $newStatus, $actor?->userId),
             TaskChangedEvent::EVENT_NAME
         );
+    }
+
+    /**
+     * The next copy of a repeating task just closed: the same work for the same patient, person
+     * and queue, due one interval on. A task made through the API without a description isn't repeated.
+     */
+    private function next(TaskSummary $closed, ?TaskActor $actor): void
+    {
+        if ($closed->recurrence === null || $closed->description === null) {
+            return;
+        }
+        $owner = $closed->ownerUserId === null ? null : $this->list->actor($closed->ownerUserId);
+        $this->insert(new NewTask(
+            $closed->description,
+            $closed->patientId,
+            $closed->priority,
+            $closed->recurrence->nextDue($closed->due, $this->clock->now()),
+            // Someone who has left can't be given the next one, nor can a queue since retired.
+            $owner?->userId,
+            $closed->queue !== null && array_key_exists($closed->queue, $this->list->queues()) ? $closed->queue : null,
+            recurrence: $closed->recurrence,
+        ), $actor);
     }
 
     /** Text as the person typed it, trimmed, or null for none. */
