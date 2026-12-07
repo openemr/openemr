@@ -103,12 +103,18 @@ final readonly class ClientConnectionSettings
         if (!$set instanceof \stdClass || !is_array($set->keys ?? null) || $set->keys === []) {
             return false;
         }
+        $hasVerificationKey = false;
         foreach ($set->keys as $key) {
             if (!$key instanceof \stdClass || !self::isValidPublicKey($key)) {
                 return false;
             }
+            if ($key->kty === 'RSA') {
+                $modulus = self::decodeBase64Url($key->n ?? null);
+                // RS384 needs 67 bytes for DigestInfo and at least 11 for PKCS#1 padding.
+                $hasVerificationKey = $hasVerificationKey || ($modulus !== null && strlen($modulus) >= 78);
+            }
         }
-        return true;
+        return $hasVerificationKey;
     }
 
     private static function isValidPublicKey(\stdClass $key): bool
