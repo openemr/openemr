@@ -8,7 +8,8 @@ a private review brief that walks the evidence and ends in a defensible verdict.
 **Prerequisites.**
 
 - Phase 1 output in hand: the merge-ready list + each PR's one-line scope summary.
-- Standing rules read: [standing-rules.md](standing-rules.md).
+- Standing rules read: [standing-rules.md](standing-rules.md). For a feature PR, also
+  [standing-rules §11](standing-rules.md#11-reviewing-a-feature-pr).
 - Brief template in hand: [deliverables.md §3](deliverables.md#3-review-brief-template).
 
 **Deliverable.**
@@ -402,6 +403,11 @@ Required sections:
 9. **Follow-ups to track.** Register entries this review surfaces.
 10. **Shepherd recommendation.** The one line the maintainer acts on.
 
+For each finding that needs a change, state the intended behaviour for each case and
+give one recommended fix. If the intended behaviour isn't agreed yet, record the open
+question instead of a fix
+([standing-rules §11.1](standing-rules.md#111-settle-the-behaviour-before-suggesting-a-fix)).
+
 The brief is written for the maintainer, not for the public. Terse, direct, evidence-led.
 
 ---
@@ -526,7 +532,9 @@ history. Minimum prompt fields:
 - **PR number** and one-line scope description.
 - **Process-doc paths** in this subtree ([per-pr-review.md](per-pr-review.md),
   [standing-rules.md](standing-rules.md), [deliverables.md](deliverables.md) §3 for
-  the brief template). Agent is expected to read them before starting.
+  the brief template; for a feature PR, also
+  [standing-rules §11](standing-rules.md#11-reviewing-a-feature-pr)). Agent is
+  expected to read them before starting.
 - **Recent-master context.** Short list of recently-landed related PRs with SHAs and
   one-line summaries — anything the agent would need to interpret "merges cleanly against
   current master" or "this is part of chain X." The agent doesn't have the running
