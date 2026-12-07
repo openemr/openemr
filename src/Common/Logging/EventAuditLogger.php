@@ -616,7 +616,7 @@ class EventAuditLogger implements AuditLoggerInterface
             $matchedTable = $primaryTable;
             $eventCategory = self::LOG_TABLES[$primaryTable];
             if ($eventCategory === EventCategory::SecurityAdministration) {
-                $joined = $this->joinedClinicalTable($truncated_sql);
+                $joined = $this->joinedClinicalTable($truncated_sql) ?? self::clinicalTableInAnyBranch($statement);
                 if ($joined !== null) {
                     $matchedTable = $joined;
                     $eventCategory = self::LOG_TABLES[$joined] ?? EventCategory::PatientRecord;
@@ -719,7 +719,7 @@ class EventAuditLogger implements AuditLoggerInterface
      *
      * @return list<string>
      */
-    private static function outerReadTables(string $sql): array
+    private static function outerReadTables(string $sql, bool $anyDepth = false): array
     {
         $length = strlen($sql);
         $i = 0;
@@ -749,7 +749,7 @@ class EventAuditLogger implements AuditLoggerInterface
                 $end = strpos($sql, '`', $i + 1);
                 $ident = $end === false ? substr($sql, $i + 1) : substr($sql, $i + 1, $end - $i - 1);
                 $i = $end === false ? $length : $end + 1;
-                if ($depth === 0 && $expectTable && $ident !== '') {
+                if (($anyDepth || $depth === 0) && $expectTable && $ident !== '') {
                     $tables[] = strtolower($ident);
                     $expectTable = false;
                 }
@@ -784,7 +784,7 @@ class EventAuditLogger implements AuditLoggerInterface
                 $i++;
                 continue;
             }
-            if ($depth !== 0) {
+            if ($depth !== 0 && !$anyDepth) {
                 $i++;
                 continue;
             }
@@ -844,6 +844,28 @@ class EventAuditLogger implements AuditLoggerInterface
                 if (self::LOG_TABLES[$table] === EventCategory::SecurityAdministration) {
                     continue;
                 }
+                return $table;
+            }
+            if (str_starts_with($table, 'form_')) {
+                return $table;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * A clinical table named by any branch, including a UNION or a subquery.
+     * Used when the outer table is a security table, so that read is not dropped.
+     */
+    private static function clinicalTableInAnyBranch(string $sql): ?string
+    {
+        foreach (self::outerReadTables($sql, true) as $table) {
+            if (array_key_exists($table, self::LOG_TABLES)) {
+                if (self::LOG_TABLES[$table] === EventCategory::SecurityAdministration) {
+                    continue;
+                }
+
                 return $table;
             }
             if (str_starts_with($table, 'form_')) {
