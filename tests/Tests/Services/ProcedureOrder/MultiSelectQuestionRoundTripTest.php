@@ -140,7 +140,7 @@ class MultiSelectQuestionRoundTripTest extends TestCase
      */
     private function checkedValues(array $boxes): array
     {
-        return array_values(array_column(array_filter($boxes, static fn(array $box): bool => $box['checked']), 'value'));
+        return array_column(array_filter($boxes, static fn(array $box): bool => $box['checked']), 'value');
     }
 
     /** @return list<string> */
