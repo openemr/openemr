@@ -18,7 +18,6 @@ use Composer\Autoload\ClassLoader;
 use OpenEMR\Modules\FaxSMS\Controller\AppDispatch;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
-use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 use Symfony\Component\HttpFoundation\Request;
 
 final class AppDispatchRequestInputTest extends TestCase
@@ -70,12 +69,13 @@ final class AppDispatchRequestInputTest extends TestCase
         self::assertSame('', $dispatch->getRequest('phone'));
     }
 
-    public function testArrayValueIsRejected(): void
+    public function testArrayValueReadsAsAbsent(): void
     {
-        $dispatch = $this->dispatchFor(Request::create('/', 'POST', ['docid' => ['1', '2']]));
+        $dispatch = $this->dispatchFor(Request::create('/?type[]=fax', 'POST', ['docid' => ['1', '2']]));
 
-        $this->expectException(BadRequestException::class);
-        $dispatch->getRequest('docid');
+        self::assertNull($dispatch->getRequest('docid'));
+        self::assertSame('fallback', $dispatch->getRequest('docid', 'fallback'));
+        self::assertNull($dispatch->getRequest('type'));
     }
 
     /**

@@ -57,7 +57,14 @@ $recipient_phone = '';
 $file_name = '';
 $pid = '';
 $detailsJson = $clientApp->getRequest('details', '');
-$details = $detailsJson === '' ? null : Json::decode($detailsJson);
+$details = null;
+if ($detailsJson !== '') {
+    try {
+        $details = Json::decode($detailsJson);
+    } catch (\JsonException) {
+        // A hand-built or truncated link carries malformed details; open the dialog without them.
+    }
+}
 if (empty($isSMS)) {
 // fax contact form
     $interface_pid = $clientApp->getRequest('pid', '');

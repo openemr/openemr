@@ -38,7 +38,6 @@ use OpenEMR\Modules\FaxSMS\Service\CredentialsRepository;
 use OpenEMR\Modules\FaxSMS\Service\ServiceFactory;
 use OpenEMR\Services\PatientPortalService;
 use RuntimeException;
-use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Throwable;
@@ -59,7 +58,7 @@ abstract class AppDispatch
     protected CryptoInterface $crypto;
     protected $_currentAction;
     protected $credentials;
-    private mixed $_response = null;
+    private string|int|float|bool|null $_response = null;
     private ?SessionInterface $_session = null;
     private ?CredentialsRepository $_credentialsRepository = null;
     protected $authUser;
@@ -286,10 +285,13 @@ abstract class AppDispatch
     }
 
     /**
-     * @return void
+     * @throws Exception when the content is not a scalar
      */
-    public function setResponse($content): void
+    public function setResponse(mixed $content): void
     {
+        if ($content !== null && !is_scalar($content)) {
+            throw new Exception(xlt('Response content must be scalar'));
+        }
         $this->_response = $content;
     }
 
@@ -311,18 +313,10 @@ abstract class AppDispatch
         return $this;
     }
 
-    /**
-     * @return void
-     * @throws Exception
-     */
     private function render(): void
     {
         if ($this->_response) {
-            if (is_scalar($this->_response)) {
-                echo $this->_response;
-            } else {
-                throw new Exception(xlt('Response content must be scalar'));
-            }
+            echo $this->_response;
             exit;
         }
     }
@@ -330,32 +324,30 @@ abstract class AppDispatch
     /**
      * This is where we decide which Api to use.
      *
+     * @param ?Request $request Defaults to the process request, for procedural callers.
      * @return EtherFaxActions|TwilioSMSClient|RCFaxClient|ClickatellSMSClient|EmailClient|SignalWireClient|void|null
      */
-    public static function getApiService(string $type)
+    public static function getApiService(string $type, ?Request $request = null)
     {
-        if ($type === '') {
-            $session = SessionWrapperFactory::getInstance()->getActiveSession();
-            $type = self::requestedType() ?? $session->get('oefax_current_module_type') ?? null;
-        }
-        self::setModuleType($type);
-        self::$_apiService = self::getServiceInstance($type);
+        self::setApiService($type, $request);
         return self::$_apiService;
     }
 
     /**
      * This is where we decide which Api to use.
      *
+     * @param ?Request $request Defaults to the process request, for procedural callers.
      * @return void
      */
-    public static function setApiService(string $type): void
+    public static function setApiService(string $type, ?Request $request = null): void
     {
+        $request ??= CurrentRequest::get();
         if ($type === '') {
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
-            $type = self::requestedType() ?? $session->get('oefax_current_module_type') ?? null;
+            $type = self::requestedType($request) ?? $session->get('oefax_current_module_type') ?? null;
         }
         self::setModuleType($type);
-        self::$_apiService = self::getServiceInstance($type);
+        self::$_apiService = self::getServiceInstance($type, $request);
     }
 
     /**
@@ -367,22 +359,23 @@ abstract class AppDispatch
         self::$_apiModule = $type;
     }
 
-    public static function getServiceInstance($type)
+    public static function getServiceInstance($type, ?Request $request = null)
     {
+        $request ??= CurrentRequest::get();
         $moduleType = is_scalar($type) ? (string)$type : '';
-        return ServiceFactory::create($moduleType, self::getServiceType());
+        return ServiceFactory::create($moduleType, self::getServiceType($request), $request);
     }
 
     /**
      * @return int|mixed
      */
-    public static function getServiceType(): mixed
+    public static function getServiceType(?Request $request = null): mixed
     {
         if (empty(self::$_apiModule ?? null)) {
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
             self::$_apiModule = $session->get('oefax_current_module_type') ?? null;
             if (empty(self::$_apiModule)) {
-                self::$_apiModule = self::requestedType();
+                self::$_apiModule = self::requestedType($request);
             }
         }
         if (self::$_apiModule === 'sms') {
@@ -404,13 +397,13 @@ abstract class AppDispatch
         );
     }
 
-    public static function getModuleType(): mixed
+    public static function getModuleType(?Request $request = null): mixed
     {
         if (empty(self::$_apiModule)) {
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
             self::$_apiModule = $session->get('oefax_current_module_type') ?? null;
             if (empty(self::$_apiModule)) {
-                self::$_apiModule = self::requestedType();
+                self::$_apiModule = self::requestedType($request);
             }
         }
 
@@ -418,26 +411,26 @@ abstract class AppDispatch
     }
 
     /**
-     * The `type` request parameter, for the static helpers that have no
-     * injected request to read.
+     * The `type` request parameter. Procedural callers pass no request and
+     * get the process request.
      */
-    private static function requestedType(): ?string
+    private static function requestedType(?Request $request): ?string
     {
-        return self::readInput(CurrentRequest::get(), 'type');
+        return self::readInput($request ?? CurrentRequest::get(), 'type');
     }
 
     /**
      * Read a parameter from the POST body, falling back to the query string:
-     * the precedence $_REQUEST had under request_order "GP".
+     * the precedence $_REQUEST had under request_order "GP". A non-scalar
+     * value, such as ?type[]=fax, reads as absent rather than throwing.
      *
      * @return ($default is string ? string : ?string)
-     * @throws BadRequestException when the value is an array
      */
     private static function readInput(Request $request, string $param, ?string $default = null): ?string
     {
         foreach ([$request->request, $request->query] as $bag) {
             if ($bag->has($param)) {
-                return $bag->getString($param);
+                return is_scalar($bag->all()[$param]) ? $bag->getString($param) : $default;
             }
         }
 
@@ -590,10 +583,10 @@ abstract class AppDispatch
     /**
      * Read a parameter from the POST body, falling back to the query string,
      * as $_REQUEST did. Transitional: new code reads the bag the value arrives
-     * in, `$this->request->request` or `$this->request->query`.
+     * in, `$this->request->request` or `$this->request->query`. A non-scalar
+     * value reads as absent.
      *
      * @return ($default is string ? string : ?string)
-     * @throws BadRequestException when the value is an array
      */
     public function getRequest(string $param, ?string $default = null): ?string
     {
