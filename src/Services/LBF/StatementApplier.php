@@ -68,9 +68,6 @@ class StatementApplier
         $have = $this->sentenceTokens($existing);
         $missing = [];
         foreach ($actions as $action) {
-            if (!is_array($action)) {
-                continue;
-            }
             $sentence = trim(Values::asString($action['sentence'] ?? ''));
             if ($sentence === '') {
                 continue;
