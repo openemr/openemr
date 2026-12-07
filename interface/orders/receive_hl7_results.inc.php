@@ -23,14 +23,18 @@
  * @author  Jerry Padgett <sjpadgett@gmail.com>
  * @author  Michael A. Smith <michael@opencoreemr.com>
  * 07-2015: Ensoftek: Edited for MU2 170.314(b)(5)(A)
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
 use phpseclib3\Net\SFTP;
+use Symfony\Component\Filesystem\Exception\IOException;
+use Symfony\Component\Filesystem\Filesystem;
 
 $rhl7_return = [];
 
@@ -68,9 +72,16 @@ function parseZPS($segment): string
     return $r;
 }
 
-function rhl7LogMsg($msg, $fatal = true)
+/**
+ * @return array<mixed>
+ */
+function rhl7LogMsg($msg, $fatal = true): array
 {
     global $rhl7_return;
+    // receive_hl7_results() starts the result; start an empty one if it has not.
+    if (!is_array($rhl7_return)) {
+        $rhl7_return = [];
+    }
     if ($fatal) {
         $rhl7_return['mssgs'][] = '*' . $msg;
         $rhl7_return['fatal'] = true;
@@ -710,7 +721,7 @@ function create_skeleton_patient($patient_data): int
  *                            value is an existing pid or 0 to specify creating a patient
  * @return array              Array of errors and match requests, if any
  */
-function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $dryrun = false, $matchresp = null)
+function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $dryrun = false, $matchresp = null): array
 {
     global $rhl7_return;
     global $orphanLog;
@@ -923,7 +934,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                     // Result is indeterminate.
                     // Make a stringified form of $ptarr to use as a key.
                     try {
-                        $ptstring = json_encode($ptarr, JSON_THROW_ON_ERROR);
+                        $ptstring = Json::encode($ptarr);
                     } catch (\JsonException) {
                         return rhl7LogMsg(xl('Failed to encode patient match key for segment') .
                             ' ' . $rhl7_segnum, true);
@@ -1528,13 +1539,19 @@ function poll_hl7_results(&$info, $labs = 0): string
     // Inactive providers are not polled: fetching deletes each processed file
     // from the lab's server, so a polled inactive provider can take results
     // meant for another system.
-    $ppres = sqlStatement("SELECT * FROM procedure_providers WHERE active = 1 ORDER BY name");
+    $ppres = sqlStatement('SELECT * FROM procedure_providers WHERE active = 1 ORDER BY name');
 
     // Writes the archive copy of a results file, encrypted when enabled.
-    // True if the whole file was written.
-    $archiveHl7File = static function (string $path, string $hl7): bool {
+    // False if the write failed.
+    $filesystem = new Filesystem();
+    $archiveHl7File = static function (string $path, string $hl7) use ($filesystem): bool {
         $content = hl7Crypt($hl7);
-        return file_put_contents($path, $content) === strlen($content);
+        try {
+            $filesystem->dumpFile($path, $content);
+        } catch (IOException) {
+            return false;
+        }
+        return true;
     };
 
     while ($pprow = sqlFetchArray($ppres)) {
