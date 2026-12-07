@@ -193,15 +193,19 @@ class PatientFlagService
             if ($flag === []) {
                 throw new PatientFlagRefusedException(PatientFlagRefusal::FlagNotFound);
             }
+            // Read the answer as it is now, not as it was when the flag was loaded: one deleted since
+            // is refused rather than left to the foreign key, and one retired since is seen as retired.
+            // The lock makes a delete or retirement that starts later wait for this change.
+            $answerActive = null;
             if ($change->optionId !== null) {
-                // An answer deleted since the check above is refused, not left to the foreign key.
                 $answer = QueryUtils::fetchRecordsNoLog(
-                    'SELECT `id` FROM `patient_flag_option` WHERE `id` = ? AND `flag_definition_id` = ? LOCK IN SHARE MODE',
+                    'SELECT `active` FROM `patient_flag_option` WHERE `id` = ? AND `flag_definition_id` = ? LOCK IN SHARE MODE',
                     [$change->optionId->value, $change->definitionId->value]
                 );
                 if ($answer === []) {
                     throw new PatientFlagRefusedException(PatientFlagRefusal::AnswerNotOffered);
                 }
+                $answerActive = self::intOf($answer[0], 'active') === 1;
             }
 
             $current = QueryUtils::fetchRecordsNoLog(
@@ -212,9 +216,10 @@ class PatientFlagService
             $currentId = $current === [] ? null : self::intOf($current[0], 'id');
             $oldOptionId = $current === [] ? null : self::intOf($current[0], 'flag_option_id');
 
+            // A retired answer can only be kept, never newly chosen.
             if (
                 $change->optionId !== null
-                && !self::offers($definition, $change->optionId)
+                && $answerActive === false
                 && $change->optionId->value !== $oldOptionId
             ) {
                 throw new PatientFlagRefusedException(PatientFlagRefusal::AnswerNotOffered);
@@ -314,20 +319,6 @@ class PatientFlagService
     private static function defines(FlagDefinition $definition, FlagOptionId $optionId): bool
     {
         return self::optionOf($definition, $optionId->value) !== null;
-    }
-
-    /**
-     * Whether the answer is one the flag still offers (not retired).
-     */
-    private static function offers(FlagDefinition $definition, FlagOptionId $optionId): bool
-    {
-        foreach ($definition->activeOptions() as $option) {
-            if ($option->id->value === $optionId->value) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /**

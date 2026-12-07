@@ -261,27 +261,25 @@ class PatientFlagServiceTest extends TestCase
         $id = $this->flag('Controlled substance');
         $yes = $this->option($id, 'Yes');
         // The service reads the flag, then an admin deletes the unused answer before it saves.
-        $stale = $this->definitions->listDefinitions();
+        $this->service = $this->serviceReading($this->definitions->listDefinitions());
         $this->definitions->deleteOption($yes);
-        $this->service = new PatientFlagService(
-            new class ($stale) extends PatientFlagDefinitionService {
-                /** @param list<FlagDefinition> $stale */
-                public function __construct(private readonly array $stale)
-                {
-                    parent::__construct();
-                }
-
-                public function listDefinitions(): array
-                {
-                    return $this->stale;
-                }
-            },
-            $this->access,
-            $this->clock,
-        );
 
         $this->assertRefused(PatientFlagRefusal::AnswerNotOffered, new PatientFlagChange($this->pid, $id, $yes, ''));
         $this->assertSame(0, self::rowCount('patient_flag', $this->pid));
+    }
+
+    #[Test]
+    public function anAnswerRetiredAfterTheFlagWasReadIsRefused(): void
+    {
+        $id = $this->flag('Controlled substance');
+        $yes = $this->option($id, 'Yes');
+        // The service reads the flag, then an admin retires the answer before it saves.
+        $this->service = $this->serviceReading($this->definitions->listDefinitions());
+        $this->definitions->setOptionActive($yes, false);
+
+        $this->assertRefused(PatientFlagRefusal::AnswerNotOffered, new PatientFlagChange($this->pid, $id, $yes, ''));
+        $this->assertSame(0, self::rowCount('patient_flag', $this->pid));
+        $this->assertSame(0, self::rowCount('patient_flag_history', $this->pid));
     }
 
     #[Test]
@@ -302,6 +300,32 @@ class PatientFlagServiceTest extends TestCase
         $this->assertRefused(PatientFlagRefusal::PatientNotFound, new PatientFlagChange($this->pid + 1000, $id, $this->option($id, 'Yes'), ''));
         $this->expectException(PatientFlagRefusedException::class);
         new PatientFlagChange(0, $id, null, '');
+    }
+
+    /**
+     * A service that keeps reading these definitions, as one that loaded the flag just before an
+     * admin changed it would.
+     *
+     * @param list<FlagDefinition> $stale
+     */
+    private function serviceReading(array $stale): PatientFlagService
+    {
+        return new PatientFlagService(
+            new class ($stale) extends PatientFlagDefinitionService {
+                /** @param list<FlagDefinition> $stale */
+                public function __construct(private readonly array $stale)
+                {
+                    parent::__construct();
+                }
+
+                public function listDefinitions(): array
+                {
+                    return $this->stale;
+                }
+            },
+            $this->access,
+            $this->clock,
+        );
     }
 
     private function assertRefused(PatientFlagRefusal $expected, PatientFlagChange $change): void
