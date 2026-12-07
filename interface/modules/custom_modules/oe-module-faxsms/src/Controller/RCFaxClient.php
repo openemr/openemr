@@ -160,47 +160,78 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
             return Json::encode(['error' => xlt('Text retrieval error.')]);
         }
 
+        // Decode the record ourselves: the SDK's json() throws a plain
+        // \Exception for a non-JSON content type, which can't be caught narrowly.
         try {
-            $message = $platform->get('/account/~/extension/~/message-store/' . $messageId)->json();
+            $record = $platform->get('/account/~/extension/~/message-store/' . $messageId);
         } catch (ApiException $e) {
             return $this->smsFetchError($e);
         }
-        $contentUri = self::attachmentUri($message, $attachmentId);
+        try {
+            $message = Json::decode($record->text());
+        } catch (\JsonException $e) {
+            return $this->smsFetchError($e);
+        }
+        if (!is_array($message)) {
+            $this->logger->error('RingCentral message record is not an object', ['messageId' => $messageId]);
+            return Json::encode(['error' => xlt('Text retrieval error.')]);
+        }
+        $contentUri = self::smsTextUri($message, $attachmentId);
         if ($contentUri === null) {
             return Json::encode(['error' => xlt('Message not found. It may have been deleted or does not exist.')]);
         }
         try {
-            $body = $platform->get($contentUri)->text();
+            $content = $platform->get($contentUri);
         } catch (ApiException $e) {
             return $this->smsFetchError($e);
         }
-        return Json::encode($body);
+        // Substitute invalid UTF-8 so a badly encoded SMS still displays.
+        return Json::encode($content->text(), JSON_INVALID_UTF8_SUBSTITUTE);
     }
 
-    private function smsFetchError(ApiException $e): string
+    private function smsFetchError(ApiException|\JsonException $e): string
     {
         $this->logger->error('RingCentral SMS fetch failed', ['exception' => $e]);
-        return Json::encode(['error' => xlt('Text retrieval error.')]);
+        $status = $e instanceof ApiException ? $e->getCode() : 0;
+        $error = match ($status) {
+            403 => xlt('Access denied. Please check your permissions.'),
+            404 => xlt('Message not found. It may have been deleted or does not exist.'),
+            429 => xlt('Rate limit exceeded. Please try again after 30 seconds.'),
+            default => xlt('Text retrieval error.'),
+        };
+        return Json::encode(['error' => $error]);
     }
 
     /**
-     * Find an attachment's content URI in a message-store record from RingCentral.
+     * Find a text attachment's content URI in an SMS record from RingCentral's
+     * message store, so faxes, voicemail and MMS media are never fetched here.
+     *
+     * @param array<mixed> $message
      */
-    private static function attachmentUri(\stdClass $message, string $attachmentId): ?string
+    private static function smsTextUri(array $message, string $attachmentId): ?string
     {
-        $attachments = $message->attachments ?? null;
+        if (($message['type'] ?? null) !== 'SMS') {
+            return null;
+        }
+        $attachments = $message['attachments'] ?? null;
         if (!is_array($attachments)) {
             return null;
         }
         foreach ($attachments as $attachment) {
-            if (!is_object($attachment)) {
+            if (!is_array($attachment)) {
                 continue;
             }
-            $id = $attachment->id ?? null;
-            $uri = $attachment->uri ?? null;
-            if ((is_string($id) || is_int($id)) && (string)$id === $attachmentId && is_string($uri) && $uri !== '') {
+            $id = $attachment['id'] ?? null;
+            if (!(is_string($id) || is_int($id)) || (string)$id !== $attachmentId) {
+                continue;
+            }
+            // RingCentral documents text/plain as the default content type.
+            $contentType = $attachment['contentType'] ?? 'text/plain';
+            $uri = $attachment['uri'] ?? null;
+            if (is_string($contentType) && str_starts_with($contentType, 'text/') && is_string($uri) && $uri !== '') {
                 return $uri;
             }
+            return null;
         }
         return null;
     }
@@ -1104,8 +1135,9 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
                             }
                             $responseMsg[0] .= "<tr><td>" . text($faxFormattedDate) . "</td><td>" . text($messageStore->readStatus) . "</td><td>" . text($pname . $from) . "</td><td>" . text($to) . "</td><td>" . text($status) . "</td><td><div class='$id'>" . ($messageText) . "</div></td><td class='btn-group'>" . $links['sms'] . "</td></tr>";
                         } elseif ($direction === "outbound") {
-                            $links = $this->generateSmsActionLinks($id, $messageId, self::stringOrEmpty($messageStore->to[0]->phoneNumber ?? null));
-                            $pname = $this->findPatientByPhone($messageStore->to->phoneNumber ?? '');
+                            $toPhone = self::stringOrEmpty($messageStore->to[0]->phoneNumber ?? null);
+                            $links = $this->generateSmsActionLinks($id, $messageId, $toPhone);
+                            $pname = $this->findPatientByPhone($toPhone);
                             $responseMsg[1] .= "<tr><td>" . text($faxFormattedDate) . "</td><td>" . text($messageStore->readStatus) . "</td><td>" . text($from) . "</td><td>" . text($pname . $to) . "</td><td>" . text($status) . "</td><td><div class='$id'>" . text($messageText) . "</div></td><td class='btn-group'>" . $links['sms'] . "</td></tr>";
                         }
                         $toName = $to;

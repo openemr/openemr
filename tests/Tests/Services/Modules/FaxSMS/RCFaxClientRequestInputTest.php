@@ -19,6 +19,7 @@ use Composer\Autoload\ClassLoader;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Utils\Json;
 use OpenEMR\Modules\FaxSMS\Controller\RCFaxClient;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -109,11 +110,9 @@ final class RCFaxClientRequestInputTest extends TestCase
         $platform->expects($this->exactly(2))
             ->method('get')
             ->willReturnCallback(fn (string $url): ApiResponse => match ($url) {
-                '/account/~/extension/~/message-store/7' => $this->jsonResponse((object) [
-                    'attachments' => [
-                        (object) ['id' => 4, 'uri' => 'https://media.ringcentral.com/other'],
-                        (object) ['id' => 5, 'uri' => $contentUri],
-                    ],
+                '/account/~/extension/~/message-store/7' => $this->smsRecord([
+                    ['id' => 4, 'uri' => 'https://media.ringcentral.com/other', 'contentType' => 'text/plain'],
+                    ['id' => 5, 'uri' => $contentUri, 'contentType' => 'text/plain'],
                 ]),
                 $contentUri => $this->textResponse('See you at 3.'),
                 default => self::fail("Unexpected request to {$url}"),
@@ -148,13 +147,128 @@ final class RCFaxClientRequestInputTest extends TestCase
         $platform->expects($this->once())
             ->method('get')
             ->with('/account/~/extension/~/message-store/7')
-            ->willReturn($this->jsonResponse((object) ['attachments' => [(object) ['id' => 4, 'uri' => self::FOREIGN_URI]]]));
+            ->willReturn($this->smsRecord([['id' => 4, 'uri' => self::FOREIGN_URI]]));
         $client = $this->client(['id' => '5', 'messageId' => '7'], platform: $platform);
 
-        $result = Json::decode($client->fetchTextMessage());
+        $this->assertSame(
+            ['error' => 'Message not found. It may have been deleted or does not exist.'],
+            Json::decode($client->fetchTextMessage()),
+        );
+    }
 
-        $this->assertIsArray($result);
-        $this->assertArrayHasKey('error', $result);
+    /**
+     * @param array<string, mixed> $record
+     */
+    #[DataProvider('notAnSmsTextProvider')]
+    public function testFetchTextMessageOnlyFetchesSmsText(array $record): void
+    {
+        $platform = $this->loggedInPlatform();
+        $platform->expects($this->once())
+            ->method('get')
+            ->with('/account/~/extension/~/message-store/7')
+            ->willReturn($this->textResponse(Json::encode($record)));
+        $client = $this->client(['id' => '5', 'messageId' => '7'], platform: $platform);
+
+        $this->assertSame(
+            ['error' => 'Message not found. It may have been deleted or does not exist.'],
+            Json::decode($client->fetchTextMessage()),
+        );
+    }
+
+    /**
+     * @return array<string, array{array<string, mixed>}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function notAnSmsTextProvider(): array
+    {
+        $attachment = ['id' => 5, 'uri' => 'https://media.ringcentral.com/content/5'];
+        return [
+            'fax' => [['type' => 'Fax', 'attachments' => [$attachment + ['contentType' => 'application/pdf']]]],
+            'voicemail' => [['type' => 'VoiceMail', 'attachments' => [$attachment + ['contentType' => 'audio/x-wav']]]],
+            'mms image' => [['type' => 'SMS', 'attachments' => [$attachment + ['contentType' => 'image/jpeg']]]],
+            'no attachments' => [['type' => 'SMS']],
+        ];
+    }
+
+    public function testFetchTextMessageTreatsAMissingContentTypeAsText(): void
+    {
+        $contentUri = 'https://media.ringcentral.com/content/5';
+        $platform = $this->loggedInPlatform();
+        $platform->method('get')
+            ->willReturnCallback(fn (string $url): ApiResponse => match ($url) {
+                '/account/~/extension/~/message-store/7' => $this->smsRecord([['id' => '5', 'uri' => $contentUri]]),
+                $contentUri => $this->textResponse('On my way.'),
+                default => self::fail("Unexpected request to {$url}"),
+            });
+        $client = $this->client(['id' => '5', 'messageId' => '7'], platform: $platform);
+
+        $this->assertSame('On my way.', Json::decode($client->fetchTextMessage()));
+    }
+
+    public function testFetchTextMessageSubstitutesInvalidUtf8(): void
+    {
+        $contentUri = 'https://media.ringcentral.com/content/5';
+        $platform = $this->loggedInPlatform();
+        $platform->method('get')
+            ->willReturnCallback(fn (string $url): ApiResponse => match ($url) {
+                '/account/~/extension/~/message-store/7' => $this->smsRecord([['id' => 5, 'uri' => $contentUri]]),
+                $contentUri => $this->textResponse('caf' . chr(0xE9)),
+                default => self::fail("Unexpected request to {$url}"),
+            });
+        $client = $this->client(['id' => '5', 'messageId' => '7'], platform: $platform);
+
+        $this->assertSame('caf' . mb_chr(0xFFFD), Json::decode($client->fetchTextMessage()));
+    }
+
+    #[DataProvider('malformedRecordProvider')]
+    public function testFetchTextMessageLogsAMalformedRecordAndAnswersWithJson(string $body): void
+    {
+        $platform = $this->loggedInPlatform();
+        $platform->expects($this->once())->method('get')->willReturn($this->textResponse($body));
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('error');
+        $client = $this->client(['id' => '5', 'messageId' => '7'], platform: $platform, logger: $logger);
+
+        $this->assertSame(['error' => 'Text retrieval error.'], Json::decode($client->fetchTextMessage()));
+    }
+
+    /**
+     * @return array<string, array{string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function malformedRecordProvider(): array
+    {
+        return [
+            'html error page' => ['<html><body>Service Unavailable</body></html>'],
+            'json scalar' => ['"not a record"'],
+        ];
+    }
+
+    #[DataProvider('apiStatusProvider')]
+    public function testFetchTextMessageNamesTheApiFailure(int $status, string $error): void
+    {
+        $platform = $this->loggedInPlatform();
+        $platform->method('get')->willThrowException(new ApiException(null, new \RuntimeException('upstream', $status)));
+        $client = $this->client(['id' => '5', 'messageId' => '7'], platform: $platform);
+
+        $this->assertSame(['error' => $error], Json::decode($client->fetchTextMessage()));
+    }
+
+    /**
+     * @return array<string, array{int, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function apiStatusProvider(): array
+    {
+        return [
+            'forbidden' => [403, 'Access denied. Please check your permissions.'],
+            'not found' => [404, 'Message not found. It may have been deleted or does not exist.'],
+            'rate limited' => [429, 'Rate limit exceeded. Please try again after 30 seconds.'],
+            'server error' => [500, 'Text retrieval error.'],
+        ];
     }
 
     public function testGetUserLooksUpThePostedUid(): void
@@ -397,6 +511,14 @@ final class RCFaxClientRequestInputTest extends TestCase
         $response = $this->createMock(ApiResponse::class);
         $response->method('json')->willReturn($json);
         return $response;
+    }
+
+    /**
+     * @param list<array<string, int|string>> $attachments
+     */
+    private function smsRecord(array $attachments): ApiResponse&MockObject
+    {
+        return $this->textResponse(Json::encode(['type' => 'SMS', 'attachments' => $attachments]));
     }
 
     /**
