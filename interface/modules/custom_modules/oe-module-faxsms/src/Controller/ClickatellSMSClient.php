@@ -61,7 +61,8 @@ class ClickatellSMSClient extends AppDispatch implements SmsChannelInterface
         $credentials = is_array($credentials) ? $credentials : [];
         $appKey = $credentials['appKey'] ?? null;
         $fromPhone = $credentials['phone'] ?? null;
-        if (!is_string($appKey) || !is_string($fromPhone)) {
+        // loadSetup() fills missing credentials with '', so reject empty values too.
+        if (!is_string($appKey) || $appKey === '' || !is_string($fromPhone) || $fromPhone === '') {
             return xlt('Error: Clickatell credentials are not set up.');
         }
 

@@ -103,9 +103,26 @@ final class SmsClientRequestFallbackTest extends TestCase
         $this->assertSame(self::NO_RECIPIENT, $client->sendSMS($toPhone, '', 'Your link.', ''));
     }
 
-    public function testClickatellWithoutCredentialsSendsNothing(): void
+    /**
+     * @return iterable<string, array{array<string, string>}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function unusableCredentials(): iterable
     {
-        $client = $this->clickatell([]);
+        yield 'none loaded' => [[]];
+        yield 'empty defaults' => [['appKey' => '', 'phone' => '']];
+        yield 'empty key' => [['appKey' => '', 'phone' => '12024560000']];
+        yield 'empty sender' => [['appKey' => 'saved-key', 'phone' => '']];
+    }
+
+    /**
+     * @param array<string, string> $credentials
+     */
+    #[DataProvider('unusableCredentials')]
+    public function testClickatellWithoutCredentialsSendsNothing(array $credentials): void
+    {
+        $client = $this->clickatell($credentials);
         $client->expects($this->never())->method('fetchUrl');
 
         $this->assertSame(
