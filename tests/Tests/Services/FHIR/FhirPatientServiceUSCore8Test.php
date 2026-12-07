@@ -26,6 +26,7 @@ use PHPUnit\Framework\TestCase;
 
 class FhirPatientServiceUSCore8Test extends TestCase
 {
+    // AI Generated code
     private FhirPatientService $fhirPatientService;
     private array $compliantPatientData;
     private array $minimalPatientData;

@@ -32,6 +32,7 @@ use PHPUnit\Framework\TestCase;
 
 class FhirObservationAdvanceDirectiveServiceUSCore8Test extends TestCase
 {
+//     AI GENERATED CODE - Start
     private FhirObservationAdvanceDirectiveService $fhirAdiService;
     private array $compliantLivingWillData;
     private array $compliantPowerOfAttorneyData;

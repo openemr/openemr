@@ -27,11 +27,7 @@ class Bootstrap
     const MODULE_INSTALLATION_PATH = "/interface/modules/custom_modules/oe-module-dashboard-context";
     const MODULE_NAME = "oe-module-dashboard-context";
 
-    private readonly string $moduleDirectoryName;
-
     private $logger;
-
-    private readonly string $modulePath;
 
     public string $installPath;
 
@@ -42,8 +38,6 @@ class Bootstrap
         private readonly EventDispatcherInterface $eventDispatcher
     ) {
         $this->installPath = OEGlobalsBag::getInstance()->getWebRoot() . self::MODULE_INSTALLATION_PATH;
-        $this->moduleDirectoryName = basename(dirname(__DIR__));
-        $this->modulePath = dirname(__DIR__);
         $this->logger = ServiceContainer::getLogger();
     }
 
