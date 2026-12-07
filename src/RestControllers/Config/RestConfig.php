@@ -15,6 +15,7 @@
 
 namespace OpenEMR\RestControllers\Config;
 
+use OpenEMR\BC\Deprecation;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedException;
 use OpenEMR\Common\Acl\AclMain;
@@ -54,8 +55,8 @@ class RestConfig
     public static $publicKey;
     private static $INSTANCE;
     private static $IS_INITIALIZED = false;
-    /**  @var set to true if not rest call */
-    private static $notRestCall = false;
+    /** True when the caller is not a REST request. */
+    private static bool $notRestCall = false;
 
     /** prevents external construction */
     private function __construct()
@@ -228,6 +229,15 @@ class RestConfig
             ServiceContainer::getLogger()->error("RestConfig::scope_check global scope array is empty");
             throw new HttpException(Response::HTTP_UNAUTHORIZED, 'Unauthorized Access');
         }
+    }
+
+    /**
+     * @deprecated since 8.6.0; it has done nothing, because no code read the flag it set.
+     *             Scheduled for removal no earlier than 8.7.0. Delete the call.
+     */
+    public static function setLocalCall(): void
+    {
+        Deprecation::emit('RestConfig::setLocalCall() is deprecated and does nothing; delete the call.');
     }
 
     public static function setNotRestCall(): void
