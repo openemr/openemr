@@ -96,6 +96,7 @@ final class StatementEnvelopeTest extends TestCase
         $this->assertEqualsWithDelta(0.375, StatementEnvelope::parseLength('3/8in', 'cm'), 0.000001);
         $this->assertNull(StatementEnvelope::parseLength('0inch2', 'in'));
         $this->assertNull(StatementEnvelope::parseLength('1"2', 'in'));
+        $this->assertNull(StatementEnvelope::parseLength('1"cm', 'in'));
     }
 
     /**
