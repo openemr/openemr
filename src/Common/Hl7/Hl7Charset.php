@@ -16,11 +16,16 @@ namespace OpenEMR\Common\Hl7;
 
 final class Hl7Charset
 {
+    private const UTF8_NAMES = ['UNICODE UTF-8', 'UTF-8', 'UTF8'];
+    private const ISO_8859_PREFIXES = ['8859/', 'ISO-8859-', 'ISO8859-'];
+
     /**
      * The mbstring encoding for an MSH-18 character set, or null when it declares none.
      *
      * Only the first repetition counts: it is the message's default character set. ASCII maps
-     * to null, since labs that declare ASCII still send other bytes.
+     * to null, since labs that declare ASCII still send other bytes. Common spellings such as
+     * UTF8 and ISO-8859-1 are accepted alongside the table 0211 names. A declared 8859/1 is
+     * read as Windows-1252, as browsers do, so the curly quotes and dashes labs paste in survive.
      *
      * @throws UnsupportedCharsetException when MSH-18 names a character set this cannot read
      */
@@ -31,15 +36,50 @@ final class Hl7Charset
         if ($declared === '' || $declared === 'ASCII') {
             return null;
         }
-        if ($declared === 'UNICODE UTF-8') {
+        if (in_array($declared, self::UTF8_NAMES, true)) {
             return 'UTF-8';
         }
-        $part = str_starts_with($declared, '8859/') ? substr($declared, 5) : '';
-        $encoding = 'ISO-8859-' . $part;
-        if (ctype_digit($part) && in_array($encoding, mb_list_encodings(), true)) {
-            return $encoding;
+        foreach (self::ISO_8859_PREFIXES as $prefix) {
+            if (!str_starts_with($declared, $prefix)) {
+                continue;
+            }
+            $part = substr($declared, strlen($prefix));
+            if ($part === '1') {
+                return 'Windows-1252';
+            }
+            $encoding = 'ISO-8859-' . $part;
+            if (ctype_digit($part) && in_array($encoding, mb_list_encodings(), true)) {
+                return $encoding;
+            }
         }
         throw new UnsupportedCharsetException('MSH-18 names a character set that cannot be read');
+    }
+
+    /**
+     * The encoding to read every field of a message in, decided once for the whole message.
+     *
+     * A message that is valid UTF-8 as a whole is kept as it is, whatever it declares, since labs
+     * often declare a single-byte character set and send UTF-8. Deciding per field instead would
+     * misread single-byte text whose bytes happen to form UTF-8, such as all-caps Cyrillic in
+     * 8859/5. Otherwise the message is read in its declared encoding, or as Windows-1252 when it
+     * declares none.
+     *
+     * @param list<string> $segments the segments of a file, split on the segment separator
+     * @param int $mshIndex where the message's MSH segment is; the message runs to the next MSH
+     */
+    public static function forMessage(array $segments, int $mshIndex, ?string $declared): string
+    {
+        $message = [];
+        foreach (array_slice($segments, $mshIndex) as $offset => $segment) {
+            if ($offset > 0 && str_starts_with($segment, 'MSH')) {
+                break;
+            }
+            $message[] = $segment;
+        }
+        if (mb_check_encoding(implode('', $message), 'UTF-8')) {
+            return 'UTF-8';
+        }
+        return $declared ?? 'Windows-1252';
     }
 
     /**
@@ -48,7 +88,7 @@ final class Hl7Charset
      * @param list<string> $fields
      * @return list<string>
      */
-    public static function fieldsToUtf8(array $fields, ?string $encoding): array
+    public static function fieldsToUtf8(array $fields, string $encoding): array
     {
         return array_map(
             static fn(string $field): string => self::toUtf8($field, $encoding),
@@ -59,26 +99,17 @@ final class Hl7Charset
     /**
      * The text as UTF-8, read in the given encoding.
      *
-     * Valid UTF-8 is kept as it is whatever the encoding, since labs often declare a single-byte
-     * character set and send UTF-8. Other bytes are read in the given single-byte encoding, or as
-     * ISO-8859-1 when there is none.
-     */
-    public static function toUtf8(string $text, ?string $encoding): string
-    {
-        if (mb_check_encoding($text, 'UTF-8')) {
-            return $text;
-        }
-        return self::convert($text, $encoding === null || $encoding === 'UTF-8' ? 'ISO-8859-1' : $encoding);
-    }
-
-    /**
-     * The only call to mb_convert_encoding(), which signals failure with false.
+     * Text read as UTF-8 keeps every valid character, and each byte that breaks it becomes a
+     * question mark, so a field cut in the middle of a character loses only that character.
      *
      * @throws \UnexpectedValueException when mbstring cannot convert the text
      */
-    private static function convert(string $text, string $from): string
+    public static function toUtf8(string $text, string $encoding): string
     {
-        $converted = mb_convert_encoding($text, 'UTF-8', $from);
+        if ($encoding === 'UTF-8') {
+            return mb_scrub($text, 'UTF-8');
+        }
+        $converted = mb_convert_encoding($text, 'UTF-8', $encoding);
         if ($converted === false) {
             throw new \UnexpectedValueException('mbstring could not convert the text to UTF-8');
         }

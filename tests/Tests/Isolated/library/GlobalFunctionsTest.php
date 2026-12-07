@@ -148,6 +148,8 @@ class GlobalFunctionsTest extends TestCase
             'ASCII' => ['SMITH', 'Smith'],
             'two words' => ['MARY ANN', 'Mary Ann'],
             'hyphen' => ['SMITH-JONES', 'Smith-Jones'],
+            'slash' => ['SMITH/JONES', 'Smith/Jones'],
+            'a letter after a digit' => ['BABY 2ND', 'Baby 2nd'],
             'apostrophe' => ["O'NEIL", "O'Neil"],
             'UTF-8 letters' => ['MUÑOZ', 'Muñoz'],
             'UTF-8 letter after an apostrophe' => ["D'ÉTIENNE", "D'Étienne"],

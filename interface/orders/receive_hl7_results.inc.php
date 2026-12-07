@@ -751,7 +751,6 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
     $today = time();
     $in_message_lab_name = '';
     $in_message_id = '';
-    $in_charset = null; // MSH-18, as an mbstring encoding
     $in_ssn = '';
     $in_dob = '';
     $in_lname = '';
@@ -809,8 +808,10 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
     }
 
     $segs = explode($d0, $hl7);
+    // The mbstring encoding to read the current message in. Batch headers before the first MSH declare none.
+    $in_charset = Hl7Charset::forMessage($segs, 0, null);
 
-    foreach ($segs as $seg) {
+    foreach ($segs as $segIndex => $seg) {
         if (empty($seg)) {
             continue;
         }
@@ -823,12 +824,14 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
         $a = explode($d1, $seg);
         if ($a[0] == 'MSH') {
             try {
-                $in_charset = Hl7Charset::fromMsh18($a[17] ?? '', $d3);
+                $declared = Hl7Charset::fromMsh18($a[17] ?? '', $d3);
             } catch (UnsupportedCharsetException) {
-                $in_charset = null;
-                rhl7LogMsg(xl('Character set in MSH-18 is not supported, so text is read as UTF-8 or ISO-8859-1') .
-                    ': ' . ($a[17] ?? ''), false);
+                // Leave the file for someone to look at: its fields may already be mis-split.
+                rhl7LogMsg(xl('Character set in MSH-18 is not supported') .
+                    ': ' . Hl7Charset::toUtf8($a[17] ?? '', 'UTF-8'), true);
+                return $rhl7_return;
             }
+            $in_charset = Hl7Charset::forMessage($segs, $segIndex, $declared);
         }
         // The database and json_encode() take only UTF-8, so read each field in the message's charset.
         $a = Hl7Charset::fieldsToUtf8($a, $in_charset);
