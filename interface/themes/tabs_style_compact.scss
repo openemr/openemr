@@ -232,10 +232,16 @@ body {
   line-height: 1.1;
 }
 
-// The picture and name take a fixed share of the bar, so the encounter buttons start at the
-// same place for every patient and the flag badges get the rest of the line.
+// The picture and name take at least 47% of the bar, so the encounter buttons start at the
+// same place for most patients and the flag badges get the rest of the line. A long name
+// gets the room it needs rather than wrapping onto more lines. The picture and the name sit
+// side by side as flex items, not with a float, so the column's width counts both and the
+// icons after a long name don't drop onto a line of their own.
 .patient-bar-name-col {
-  flex: 0 1 47%;
+  align-items: flex-start;
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 47%;
 }
 
 // The patient's flag badges, right-aligned at the right of the bar, the size of the icons
@@ -246,6 +252,11 @@ body {
   line-height: 1;
   margin-top: -0.22em;
   text-align: end;
+}
+
+// Margins only when there are badges, so a patient with no flags gets the bar's old width.
+.patient-bar-flags:not(:empty) {
+  margin-inline: 0.5rem;
 }
 
 .patient-bar-flags .badge {
