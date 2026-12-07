@@ -147,6 +147,7 @@ class GenerateController
         $paragraphCurrent = '';
         $encounter = 0;
         $formLocked = false;
+        $reloadRequired = false;
 
         $selectedInstance = null;
         $layoutWrite = $this->layoutWriteAllowed($catalog, $formId);
@@ -409,12 +410,14 @@ class GenerateController
                                         ]);
                                         $paragraphCurrent = $newValues[$paragraphField] ?? $edited;
                                         $message = xl('Saved. Reload the page to see the form.');
+                                        $reloadRequired = true;
                                     }
                                     if ($after === 'print' || $after === 'form') {
                                         $redirectAfter = $after;
                                     }
                                 } catch (FormLockedException) {
                                     $error = xl('This form is locked.');
+                                    $formLocked = true;
                                 } catch (MissingFormException) {
                                     $error = xl('That form is no longer on file.');
                                 } catch (StaleProposalException) {
@@ -590,6 +593,7 @@ class GenerateController
             ) && $this->categoryAllows($this->categoryId($reader, $pid, $encounter), true)
                 && !$formLocked,
             'formLocked' => $formLocked,
+            'reloadRequired' => $reloadRequired,
             'proposalBaseline' => self::proposalBaseline($paragraphProposed),
             'canAdmin' => AclMain::aclCheckCore('admin', 'super'),
             'activeTab' => 'generate',
@@ -931,7 +935,7 @@ class GenerateController
         }
         [$section, $value] = explode('|', $spec, 2);
         if ($section === '' || $value === '') {
-            return self::categorySpecAllows('', false);
+            return false;
         }
         $permitted = $write
             ? AclMain::aclCheckCore($section, $value, '', 'write')
