@@ -14,9 +14,12 @@ declare(strict_types=1);
 
 namespace OpenEMR\Services\Procedure;
 
+use IntlChar;
+use League\Flysystem\Config;
 use League\Flysystem\FilesystemException;
 use League\Flysystem\FilesystemOperator;
 use League\Flysystem\UnableToWriteFile;
+use League\Flysystem\Visibility;
 use OpenEMR\Common\Crypto\CryptoInterface;
 
 final readonly class ResultsFileArchive
@@ -34,10 +37,17 @@ final readonly class ResultsFileArchive
 
     /**
      * The name of the directory that holds one procedure provider's files.
+     *
+     * The NPI field is free text, and sites often keep a lab account ID there. Each character
+     * of it that cannot be in a path segment becomes an underscore, so the lab can still import.
      */
     public static function providerDirectory(int $ppid, string $npi): string
     {
-        return $ppid . '-' . $npi;
+        $segment = '';
+        foreach (mb_str_split(trim($npi), 1, 'UTF-8') as $char) {
+            $segment .= self::fitsInSegment($char) ? $char : '_';
+        }
+        return $ppid . '-' . $segment;
     }
 
     /**
@@ -63,7 +73,13 @@ final readonly class ResultsFileArchive
         if (!self::isSegment($directory) || !self::isSegment($name)) {
             throw UnableToWriteFile::atLocation($path, 'The directory and name must each be one path segment.');
         }
-        $this->documents->write($path, $this->crypto->encryptForFilesystem($hl7));
+        // Create missing directories 0755, as the code before this class did, so a cron user
+        // and the web server user can both reach them.
+        $this->documents->write(
+            $path,
+            $this->crypto->encryptForFilesystem($hl7),
+            [Config::OPTION_DIRECTORY_VISIBILITY => Visibility::PUBLIC],
+        );
     }
 
     /**
@@ -75,5 +91,23 @@ final readonly class ResultsFileArchive
         return !in_array($text, ['', '.', '..'], true)
             && !str_contains($text, '/')
             && !str_contains($text, chr(92));
+    }
+
+    /**
+     * Whether one character can be part of a path segment. Flysystem refuses a path holding any
+     * Unicode "other" character (control, format, private use, surrogate or unassigned).
+     */
+    private static function fitsInSegment(string $char): bool
+    {
+        if ($char === '/' || $char === chr(92) || !mb_check_encoding($char, 'UTF-8')) {
+            return false;
+        }
+        return !in_array(IntlChar::charType($char), [
+            IntlChar::CHAR_CATEGORY_CONTROL_CHAR,
+            IntlChar::CHAR_CATEGORY_FORMAT_CHAR,
+            IntlChar::CHAR_CATEGORY_PRIVATE_USE_CHAR,
+            IntlChar::CHAR_CATEGORY_SURROGATE,
+            IntlChar::CHAR_CATEGORY_UNASSIGNED,
+        ], true);
     }
 }

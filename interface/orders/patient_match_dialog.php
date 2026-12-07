@@ -25,6 +25,7 @@ use OpenEMR\Common\Http\RequestTerminator;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\Header;
+use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 use Symfony\Component\HttpFoundation\Response;
 
 if (!AclMain::aclCheckCore('patients', 'med')) {
@@ -35,7 +36,12 @@ if (!AclMain::aclCheckCore('patients', 'med')) {
     exit;
 }
 
-$form_key = CurrentRequest::get()->query->getString('key');
+try {
+    $form_key = CurrentRequest::get()->query->getString('key');
+} catch (BadRequestException) {
+    // The key was sent as an array, such as ?key[]=x.
+    (new RequestTerminator())->error(Response::HTTP_BAD_REQUEST, xlt('Invalid patient match key'));
+}
 $args = [];
 if ($form_key !== '') {
     try {
