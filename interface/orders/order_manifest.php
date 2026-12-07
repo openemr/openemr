@@ -20,6 +20,7 @@ require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Core\Header;
 
 // Check authorization.
@@ -32,10 +33,10 @@ function generate_order_summary($orderid): void
 {
 
   // If requested, save checkbox selections as to which procedures are not sendable.
-    if (($_POST['bn_save'] ?? '') !== '') {
+    if (CurrentRequest::get()->request->getString('bn_save') !== '') {
         CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
         if (!AclMain::aclCheckCore('patients', 'med', '', 'write')) {
-            AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/med write: Order Summary save", xl("Order Summary"));
+            AccessDeniedHelper::denyWithTemplate('ACL check failed for patients/med write: Order Summary save', xl('Order Summary'));
         }
         sqlStatement(
             "UPDATE procedure_order_code " .
