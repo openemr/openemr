@@ -147,11 +147,12 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
 
         try {
             $response = $this->platform->get($uri);
-            return js_escape((string)$response->text());
+            $body = $response->text();
         } catch (\Throwable $e) {
             $responseMsg = "<tr><td>" . text($e->getMessage()) . "</td></tr>";
             return json_encode(['error' => $responseMsg]);
         }
+        return Json::encode(nl2br(text(is_string($body) ? $body : '')));
     }
 
     /**
@@ -1051,33 +1052,33 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
                             try {
                                 if (!$useLink) {
                                     $response = $this->platform->get($uri);
-                                    $messageText = (string)$response->text();
-                                    $messageText = str_replace("\n", "<br />", $messageText);
-                                    sleep(0.8); // Sleep to avoid rate limit
+                                    $body = $response->text();
+                                    $messageText = is_string($body) ? $body : '';
                                 } else {
-                                    $messageText = xlt("Text retrieval error. Click show message");
+                                    $messageText = xl('Text retrieval error. Click show message');
                                 }
                             } catch (ApiException $e) {
-                                $messageText = "Error: " . text($e->getMessage());
+                                ServiceContainer::getLogger()->error('RingCentral SMS content fetch failed', ['exception' => $e]);
+                                $messageText = xl('Text retrieval error. Click show message');
                                 if ($e->getCode() == 429) {
-                                    $messageText = xlt("Rate limit exceeded. Please try again after 30 seconds.");
-                                    $messageText .= "<br>" . xlt("If this error persists, narrow the date range.");
+                                    $messageText = xl('Rate limit exceeded. Please try again after 30 seconds.');
+                                    $messageText .= PHP_EOL . xl('If this error persists, narrow the date range.');
                                     $useLink = true; // Use link to show message
                                 } elseif ($e->getCode() == 403) {
-                                    $messageText = xlt("Access denied. Please check your permissions.");
+                                    $messageText = xl('Access denied. Please check your permissions.');
                                     $useLink = true; // Use link to show message
                                 } elseif ($e->getCode() == 404) {
-                                    $messageText = xlt("Message not found. It may have been deleted or does not exist.");
+                                    $messageText = xl('Message not found. It may have been deleted or does not exist.');
                                 }
                                 if ($e->getCode() == 401) {
                                     $useLink = true;
                                 }
                             }
-                            $responseMsg[0] .= "<tr><td>" . text($faxFormattedDate) . "</td><td>" . text($messageStore->readStatus) . "</td><td>" . text($pname . $from) . "</td><td>" . text($to) . "</td><td>" . text($status) . "</td><td><div class='$id'>" . ($messageText) . "</div></td><td class='btn-group'>" . $links['sms'] . "</td></tr>";
+                            $responseMsg[0] .= '<tr><td>' . text($faxFormattedDate) . '</td><td>' . text($messageStore->readStatus) . '</td><td>' . text($pname . $from) . '</td><td>' . text($to) . '</td><td>' . text($status) . "</td><td><div class='$id'>" . nl2br(text($messageText)) . "</div></td><td class='btn-group'>" . $links['sms'] . '</td></tr>';
                         } elseif ($direction === "outbound") {
                             $links = $this->generateSmsActionLinks($id, $uri, $messageStore->to[0]->phoneNumber ?? '');
                             $pname = $this->findPatientByPhone($messageStore->to->phoneNumber ?? '');
-                            $responseMsg[1] .= "<tr><td>" . text($faxFormattedDate) . "</td><td>" . text($messageStore->readStatus) . "</td><td>" . text($from) . "</td><td>" . text($pname . $to) . "</td><td>" . text($status) . "</td><td><div class='$id'>" . text($messageText) . "</div></td><td class='btn-group'>" . $links['sms'] . "</td></tr>";
+                            $responseMsg[1] .= '<tr><td>' . text($faxFormattedDate) . '</td><td>' . text($messageStore->readStatus) . '</td><td>' . text($from) . '</td><td>' . text($pname . $to) . '</td><td>' . text($status) . "</td><td><div class='$id'>" . nl2br(text($messageText)) . "</div></td><td class='btn-group'>" . $links['sms'] . '</td></tr>';
                         }
                         $toName = $to;
                         $fromName = $pname . $from;
@@ -1085,7 +1086,7 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
                             $toName = $pname . $to;
                             $fromName = $from;
                         }
-                        $responseMsg[2] .= "<tr><td>" . text($faxFormattedDate) . "</td><td>" . text($messageStore->readStatus) . "</td><td>" . text($fromName) . "</td><td>" . text($toName) . "</td><td>" . text($status) . "</td><td><div class='$id'>" . text($messageText) . "</div></td><td class='btn-group'>" . $links['sms'] . "</td></tr>";
+                        $responseMsg[2] .= '<tr><td>' . text($faxFormattedDate) . '</td><td>' . text($messageStore->readStatus) . '</td><td>' . text($fromName) . '</td><td>' . text($toName) . '</td><td>' . text($status) . "</td><td><div class='$id'>" . nl2br(text($messageText)) . "</div></td><td class='btn-group'>" . $links['sms'] . '</td></tr>';
                     } elseif ($direction === "inbound" && $type === $serviceType && $serviceType === "fax") {
                         $status = ($messageStore->to[0]->faxErrorCode ?? '') ?: ($messageStore->messageStatus ?? '');
                         $responseMsg[0] .= "<tr><td>" . text($faxFormattedDate) . "</td><td>" . text($updateDate) . "</td><td>" . text($messageStore->faxPageCount ?? '') . "</td><td>" . text($from) . "</td><td>" . text($messageStore->subject ?? '') . "</td><td>" . text($status) . "</td><td class='text-left'>" . $links['inbound'] . "</td><td class='text-center'>" . $checkbox . "</td></tr>";
