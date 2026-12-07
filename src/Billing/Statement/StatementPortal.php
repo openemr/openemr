@@ -16,7 +16,6 @@ declare(strict_types=1);
 namespace OpenEMR\Billing\Statement;
 
 use OpenEMR\Billing\StatementEnvelope;
-
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Services\PatientReview\Portal\SessionReviewActor;
