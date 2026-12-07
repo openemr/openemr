@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Common\Hl7;
 
 use OpenEMR\Common\Hl7\Hl7Charset;
+use OpenEMR\Common\Utils\Json;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -36,6 +37,7 @@ class Hl7CharsetTest extends TestCase
             'lowercase, with spaces around it' => [' unicode utf-8 ', 'UTF-8'],
             'a second repetition, which does not count' => ['8859/1~UNICODE UTF-8', 'ISO-8859-1'],
             'an ISO 8859 part that does not exist' => ['8859/99', null],
+            'an ISO 8859 part that is not a number' => ['8859/X', null],
             'UTF-16, which this does not map' => ['UNICODE', null],
         ];
     }
@@ -60,13 +62,13 @@ class Hl7CharsetTest extends TestCase
     {
         return [
             'ASCII with no encoding' => ['Smith', null, 'Smith'],
-            'UTF-8 with no encoding' => ["Jos\u{e9}", null, "Jos\u{e9}"],
-            'Latin-1 bytes with no encoding' => ["Jos\xE9", null, "Jos\u{e9}"],
-            'declared Latin-1' => ["Jos\xE9", 'ISO-8859-1', "Jos\u{e9}"],
-            'declared Latin-1 whose bytes are also valid UTF-8' => ["\xC3\xA9", 'ISO-8859-1', "\u{c3}\u{a9}"],
-            'declared Latin-9' => ["\xA4", 'ISO-8859-15', "\u{20ac}"],
-            'declared UTF-8' => ["Jos\u{e9}", 'UTF-8', "Jos\u{e9}"],
-            'declared UTF-8 that the bytes break' => ["Jos\xE9", 'UTF-8', "Jos\u{e9}"],
+            'UTF-8 with no encoding' => ['José', null, 'José'],
+            'Latin-1 bytes with no encoding' => ['Jos' . chr(0xE9), null, 'José'],
+            'declared Latin-1' => ['Jos' . chr(0xE9), 'ISO-8859-1', 'José'],
+            'declared Latin-1 whose bytes are also valid UTF-8' => [chr(0xC3) . chr(0xA9), 'ISO-8859-1', 'Ã©'],
+            'declared Latin-9' => [chr(0xA4), 'ISO-8859-15', '€'],
+            'declared UTF-8' => ['José', 'UTF-8', 'José'],
+            'declared UTF-8 that the bytes break' => ['Jos' . chr(0xE9), 'UTF-8', 'José'],
         ];
     }
 
@@ -78,18 +80,23 @@ class Hl7CharsetTest extends TestCase
 
     public function testToUtf8KeepsDifferentBytesApart(): void
     {
-        $this->assertNotSame(Hl7Charset::toUtf8("Jos\xE9", null), Hl7Charset::toUtf8("Jos\xE8", null));
+        $this->assertNotSame(
+            Hl7Charset::toUtf8('Jos' . chr(0xE9), null),
+            Hl7Charset::toUtf8('Jos' . chr(0xE8), null),
+        );
+    }
+
+    public function testFieldsToUtf8ConvertsStringsAndPassesOthersThrough(): void
+    {
+        $this->assertSame(
+            ['fname' => 'José', 'pid' => 42, 'mname' => null],
+            Hl7Charset::fieldsToUtf8(['fname' => 'Jos' . chr(0xE9), 'pid' => 42, 'mname' => null], null),
+        );
     }
 
     public function testMatchKeyFieldsEncodeAsJson(): void
     {
-        $fields = array_map(
-            static fn(string $field): string => Hl7Charset::toUtf8($field, null),
-            ['fname' => "Jos\xE9", 'lname' => "Mu\xF1oz"],
-        );
-        $this->assertSame(
-            '{"fname":"Jos\u00e9","lname":"Mu\u00f1oz"}',
-            json_encode($fields, JSON_THROW_ON_ERROR),
-        );
+        $fields = Hl7Charset::fieldsToUtf8(['fname' => 'Jos' . chr(0xE9), 'lname' => 'Mu' . chr(0xF1) . 'oz'], null);
+        $this->assertSame(['fname' => 'José', 'lname' => 'Muñoz'], Json::decode(Json::encode($fields)));
     }
 }

@@ -924,10 +924,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                 ];
                 // The database, and json_encode() for the match key below, take only UTF-8,
                 // so read the fields in the message's charset.
-                $ptarr = array_map(
-                    static fn($field) => is_string($field) ? Hl7Charset::toUtf8($field, $in_charset) : $field,
-                    $ptarr
-                );
+                $ptarr = Hl7Charset::fieldsToUtf8($ptarr, $in_charset);
                 $patient_id = match_patient($ptarr);
                 if ($patient_id == -1) {
                     // Result is indeterminate.
