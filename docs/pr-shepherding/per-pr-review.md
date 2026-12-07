@@ -112,8 +112,15 @@ Rabbit state lives in **three** API endpoints, not two — pull all three:
 | Endpoint | What it carries |
 |---|---|
 | `issues/<N>/comments` | Walkthrough summary, pre-merge-checks table, top-level review body, maintainer / author chat replies |
-| `pulls/<N>/reviews` | Review-body-level posts (sometimes carry the `Actionable comments posted: N` header) |
-| `pulls/<N>/comments` | Inline file-level findings — the Actionables and Nitpicks live here as resolvable threads |
+| `pulls/<N>/reviews` | Review bodies: the `Actionable comments posted: N` header, and findings that have no thread (the "Nitpick comments" and "Outside diff range comments" sections) |
+| `pulls/<N>/comments` | Inline file-level findings as resolvable threads |
+
+"All threads resolved" says nothing about findings that exist only in a review body.
+There's no thread to resolve, so they're easy to miss. Read the Nitpick and Outside
+diff sections of every rabbit review body, not just the latest, and walk each finding
+there like a thread's. Precedent: on #15808, a nitpick in the last review body said a
+test passed without running the code it was meant to cover. Every thread was
+resolved, and the nitpick had no reply.
 
 For every rabbit Actionable or Major on the PR:
 
@@ -523,6 +530,11 @@ briefs, running follow-up register, maintainer-preference nuance).
 **When to skip:** fewer than 3 independent PRs on the list (overhead not worth it); or
 a PR pair with a dependency (one agent reviewing both is cheaper than coordinating two);
 or a security-sensitive PR where the parent's standing-rules context is load-bearing.
+
+**Exception: a fresh read.** A PR that needs a fresh read
+([standing-rules §11.8](standing-rules.md#118-get-a-fresh-read-after-several-fix-rounds))
+gets its own subagent even when it's the only PR on the list. The parent has followed
+the earlier rounds, so the parent's own review would start from them.
 
 ### Prompting shape
 
