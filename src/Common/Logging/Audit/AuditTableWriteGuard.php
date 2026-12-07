@@ -29,6 +29,9 @@ final class AuditTableWriteGuard
         if (self::upsertsGuardedTable($statement)) {
             return true;
         }
+        if (preg_match('/^drop\s+(?:database|schema)\b/i', $statement) === 1) {
+            return true;
+        }
         if (!self::startsWithMutation($statement) && !self::commonTableExpressionMutates($statement)) {
             return false;
         }
@@ -37,9 +40,12 @@ final class AuditTableWriteGuard
             return true;
         }
 
-        $visible = self::withoutParentheses(self::withoutStringLiterals($statement));
+        $visible = self::withoutParentheses(
+            self::withoutStringLiterals(self::unwrapIdentifierParentheses($statement))
+        );
         foreach (self::TABLES as $table) {
-            $pattern = '/\b(?:from|update|into|table|join|truncate)\s+(?:(?:`[^`]+`|`?[A-Za-z0-9_]+`?)\.)?`?'
+            $pattern = '/(?:\b(?:from|update|into|table|join|truncate)\s+|,\s*)'
+                . '(?:(?:`[^`]+`|[A-Za-z0-9_]+)\s*\.\s*)?`?'
                 . preg_quote($table, '/') . '`?(?![\w$])/i';
             if (preg_match($pattern, $visible) === 1) {
                 return true;
@@ -170,6 +176,20 @@ final class AuditTableWriteGuard
         }
 
         return preg_match('/\b(?:update|delete|replace|truncate)\b/i', self::withoutParentheses($statement)) === 1;
+    }
+
+    /**
+     * UPDATE (log) names a table. A parenthesized SELECT stays a subquery.
+     */
+    private static function unwrapIdentifierParentheses(string $sql): string
+    {
+        $unwrapped = preg_replace(
+            '/\(\s*((?:`[^`]+`|[A-Za-z0-9_]+)(?:\s*\.\s*(?:`[^`]+`|[A-Za-z0-9_]+))?)\s*\)/',
+            ' $1 ',
+            $sql,
+        );
+
+        return is_string($unwrapped) ? $unwrapped : $sql;
     }
 
     /**
