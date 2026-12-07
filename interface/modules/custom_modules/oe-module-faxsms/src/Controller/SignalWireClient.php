@@ -6,7 +6,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    SignalWire Integration
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2024
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -24,6 +26,7 @@ use OpenEMR\Modules\FaxSMS\RestClient\SignalWire\Rest\Client;
 use OpenEMR\Modules\FaxSMS\RestClient\SignalWire\Rest\FaxInstance;
 use OpenEMR\Modules\FaxSMS\Service\FaxMailer;
 use OpenEMR\Modules\FaxSMS\Service\FaxUploadStaging;
+use Symfony\Component\HttpFoundation\Request;
 
 class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDocumentDisposalInterface
 {
@@ -41,8 +44,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
     private const FAILED_FAX_STATUSES = ['failed', 'no-answer', 'busy', 'canceled'];
     public static $timeZone;
     protected string $baseDir = '';
-    protected $uriDir;
-    protected $serverUrl;
     protected $credentials;
     public string $portalUrl;
     protected CryptoInterface $crypto;
@@ -55,14 +56,13 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
     /**
      * @throws Exception
      */
-    public function __construct()
+    public function __construct(private readonly Request $request)
     {
         // Initialize properties before calling parent (like other controllers)
         $globals = OEGlobalsBag::getInstance();
         $this->crypto = ServiceContainer::getCrypto();
         $this->uploadStaging = FaxUploadStaging::create();
         $this->baseDir = $globals->getString('temporary_files_dir');
-        $this->uriDir = $globals->getString('OE_SITE_WEBROOT');
 
         try {
             $this->credentials = $this->getCredentials();
@@ -101,8 +101,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
         $this->apiToken = $credentials['api_token'] ?? '';
         // Ensure 'from' fax number is always in E.164 format
         $this->faxNumber = $this->formatPhone($credentials['fax_number'] ?? '');
-        $this->serverUrl = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http") . "://" . $_SERVER['HTTP_HOST'];
-        $this->uriDir = $this->serverUrl . $this->uriDir;
 
         //if ($this::debugLogging) error_log("SignalWireClient.getCredentials(): DEBUG - faxNumber after E.164 formatting: " . ($this->faxNumber ?: 'EMPTY'));
 
@@ -382,7 +380,14 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
                 return null;
             }
 
-            $base = rtrim((string)$this->serverUrl, '/');
+            // SignalWire fetches the media from this URL, so it needs the
+            // host the browser reached us on; a request with no host can't supply one.
+            if ($this->request->getHost() === '') {
+                @unlink($path);
+                ServiceContainer::getLogger()->error('SignalWire fax media URL needs a request host, and the request has none');
+                return null;
+            }
+            $base = $this->request->getSchemeAndHttpHost() . $globals->getWebRoot();
             $mediaUrl = $base . '/interface/modules/custom_modules/oe-module-faxsms/library/faxMedia.php'
                 . '?site=' . urlencode((string)$siteId)
                 . '&t=' . urlencode($token);

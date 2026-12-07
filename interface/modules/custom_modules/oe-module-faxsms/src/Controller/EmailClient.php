@@ -28,8 +28,6 @@ class EmailClient extends AppDispatch implements EmailChannelInterface
 {
     public static $timeZone;
     public $baseDir;
-    public $uriDir;
-    public $serverUrl;
     public $credentials;
     public string $portalUrl;
     protected CryptoInterface $crypto;
@@ -42,7 +40,6 @@ class EmailClient extends AppDispatch implements EmailChannelInterface
         }
         $this->crypto = ServiceContainer::getCrypto();
         $this->baseDir = OEGlobalsBag::getInstance()->getString('temporary_files_dir');
-        $this->uriDir = OEGlobalsBag::getInstance()->get('OE_SITE_WEBROOT');
         $this->smtpEnabled = !empty(OEGlobalsBag::getInstance()->getString('SMTP_HOST') ?? null);
         parent::__construct();
     }
@@ -52,12 +49,7 @@ class EmailClient extends AppDispatch implements EmailChannelInterface
      */
     public function getCredentials(): mixed
     {
-        $credentials = AppDispatch::getSetup();
-
-        $this->serverUrl = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http") . "://" . $_SERVER['HTTP_HOST'];
-        $this->uriDir = $this->serverUrl . $this->uriDir;
-
-        return $credentials;
+        return AppDispatch::getSetup();
     }
 
     /**
