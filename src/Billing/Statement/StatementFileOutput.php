@@ -43,12 +43,25 @@ final readonly class StatementFileOutput implements StatementOutput
 
     public function download(string $batchFile): never
     {
-        if ($this->htmlStatements) {
+        if ($this->htmlStatements || !is_file($batchFile)) {
             self::send($batchFile);
         }
         $raw = file_get_contents($batchFile);
-        $body = StatementEnvelope::stripTextBatchMarks(is_string($raw) ? $raw : '');
-        self::sendContents($body, basename($batchFile));
+        if (!is_string($raw) || !str_contains($raw, "\x1e")) {
+            self::send($batchFile);
+        }
+        $dir = $this->temporaryDir !== '' ? $this->temporaryDir : sys_get_temp_dir();
+        $copy = $dir . '/stmt-download-' . bin2hex(random_bytes(4)) . '.txt';
+        if (file_put_contents($copy, StatementEnvelope::stripTextBatchMarks($raw)) === false) {
+            $this->logger->error('Statement download kept the batch file: the copy could not be written');
+            self::send($batchFile);
+        }
+        register_shutdown_function(static function () use ($copy): void {
+            if (is_file($copy)) {
+                unlink($copy);
+            }
+        });
+        self::send($copy, basename($batchFile));
     }
 
     public function downloadPdf(string $batchFile, ?array $onlyPatient): never
@@ -320,17 +333,9 @@ final readonly class StatementFileOutput implements StatementOutput
         return max(0.0, $width - $left - $right);
     }
 
-    private static function sendContents(string $body, string $filename): never
+    private static function send(string $file, ?string $downloadName = null): never
     {
-        self::sendHeaders(strlen($body), $filename);
-        echo $body;
-        flush();
-        exit;
-    }
-
-    private static function send(string $file): never
-    {
-        self::sendHeaders((int) filesize($file), basename($file));
+        self::sendHeaders((int) filesize($file), $downloadName ?? basename($file));
         readfile($file);
         flush();
         exit;

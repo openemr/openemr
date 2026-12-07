@@ -1016,7 +1016,6 @@ final class StatementEnvelopeTest extends TestCase
         $line = str_repeat(' ', 38) . 'Fargo, ND 58102';
         $fitted = StatementEnvelope::fitPlainTextLine($line, 20);
         $this->assertSame(str_repeat(' ', 5) . 'Fargo, ND 58102', $fitted);
-        $this->assertLessThanOrEqual(20, strlen($fitted));
         $this->assertSame($line, StatementEnvelope::fitPlainTextLine($line, 80));
         $amount = str_repeat(' ', 38) . '12.50';
         $this->assertSame($amount, StatementEnvelope::fitPlainTextLine($amount, 20));
