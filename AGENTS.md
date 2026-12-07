@@ -693,7 +693,10 @@ PHPStan runs at level 10 (`max`). Key principles:
 - **Avoid inline `@var` casts.** Each one should prompt the question: why does
   the type not match, and can the source be fixed?
 - **Avoid baselines.** Never add new baseline entries — fix the underlying type
-  error. When modifying a file, fix any existing baseline entries for that file.
+  error. When you change a line that has baseline entries, fix those errors and
+  lower the baseline counts in the same change. Entries on lines you didn't
+  change are out of scope, so a one-line fix in a large legacy file stays one
+  line instead of becoming a cleanup of hundreds of entries.
 - **Array typing progression** (worst to best): bare `array` → `array<K, V>` →
   `list<T>` → `non-empty-list<T>` → array shape → `@phpstan-type` alias → DTO.
   Convert shapes to DTOs when they exceed 3-4 keys or appear in multiple places.
