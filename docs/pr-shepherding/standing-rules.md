@@ -510,4 +510,5 @@ would find out if something was skipped.
 
 Reviews of the author's own fixes tend to accept the last round's framing. After a few
 rounds, get a review that starts from the code and the intended behaviour, not from the
-thread.
+thread. In a shepherd pass, that review is a subagent that didn't see the earlier rounds
+([per-pr-review §13](per-pr-review.md#13-parallel-subagents-for-batch-reviews)).
