@@ -67,6 +67,8 @@ class PatientFlagsAdminController
     /**
      * @param array<string, array<string, string>> $accessChoices section title => [section|value => object title],
      *        the access control objects a flag can be limited to
+     * @param bool $canWrite whether the user may change flags (write on admin/practice); without it
+     *        the page shows the list with no edit controls. Display only: a POST checks write itself.
      */
     public function __construct(
         private readonly PatientFlagDefinitionService $service,
@@ -74,6 +76,7 @@ class PatientFlagsAdminController
         private readonly SessionInterface $session,
         private readonly LoggerInterface $logger,
         private readonly array $accessChoices,
+        private readonly bool $canWrite,
     ) {
     }
 
@@ -179,10 +182,10 @@ class PatientFlagsAdminController
                 }
             }
         }
-        $answerOpen = $isNewOption || $editingOption !== null;
+        $answerOpen = $this->canWrite && ($isNewOption || $editingOption !== null);
 
         $definitionForm = null;
-        if ($isNew || ($selected !== null && !$answerOpen)) {
+        if ($this->canWrite && ($isNew || ($selected !== null && !$answerOpen))) {
             $definitionForm = $post !== null && $failedAction === 'save_definition'
                 ? self::definitionFormFromPost($post)
                 : self::definitionFormFrom($selected);
@@ -222,6 +225,7 @@ class PatientFlagsAdminController
         return [
             'page' => self::PAGE,
             'csrfToken' => CsrfUtils::collectCsrfToken($this->session),
+            'canWrite' => $this->canWrite,
             'definitions' => $rows,
             'isNew' => $isNew,
             'selected' => $selected === null ? null : [

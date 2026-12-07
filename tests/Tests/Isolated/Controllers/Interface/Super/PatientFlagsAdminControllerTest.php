@@ -51,6 +51,7 @@ class PatientFlagsAdminControllerTest extends TestCase
             $session,
             new NullLogger(),
             ['Patients' => ['patients|med' => 'Medical/History']],
+            true,
         );
     }
 
@@ -185,6 +186,30 @@ class PatientFlagsAdminControllerTest extends TestCase
         $this->assertIsArray($view['definitionForm']);
         $this->assertSame('Controlled substance', $view['definitionForm']['title']);
         $this->assertNull($view['optionForm'], 'the flag opens without any of its answers');
+    }
+
+    #[Test]
+    public function aViewOnlyUserGetsTheListWithNoEditors(): void
+    {
+        $session = new Session(new MockArraySessionStorage());
+        $session->set('csrf_private_key', 'patient-flags-test-key');
+        $readOnly = new PatientFlagsAdminController(
+            $this->service,
+            new Environment(new ArrayLoader()),
+            $session,
+            new NullLogger(),
+            ['Patients' => ['patients|med' => 'Medical/History']],
+            false,
+        );
+
+        foreach ([['def' => '1'], ['def' => '1', 'option' => '2'], ['def' => '1', 'option' => 'new'], ['def' => 'new']] as $params) {
+            $view = $readOnly->buildView(Request::create('/', 'GET', $params)->query, null, null, null);
+            $this->assertFalse($view['canWrite']);
+            $this->assertNull($view['definitionForm'], 'no flag editor for ' . http_build_query($params));
+            $this->assertNull($view['optionForm'], 'no answer editor for ' . http_build_query($params));
+            $this->assertIsArray($view['definitions']);
+            $this->assertCount(1, $view['definitions'], 'the list still shows');
+        }
     }
 
     #[Test]

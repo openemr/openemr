@@ -55,11 +55,13 @@
     <div class="card mb-3" id="flags">
         <div class="card-header d-flex justify-content-between align-items-center">
             <span>{{ 'Flags'|xlt }}</span>
-            <a class="btn btn-sm btn-primary" href="{{ page|attr }}?def=new#definition" onclick="top.restoreSession()">{{ 'Add flag'|xlt }}</a>
+            {% if canWrite %}
+                <a class="btn btn-sm btn-primary" href="{{ page|attr }}?def=new#definition" onclick="top.restoreSession()">{{ 'Add flag'|xlt }}</a>
+            {% endif %}
         </div>
         <div class="card-body">
             {% if definitions is empty %}
-                <p class="mb-0 text-muted">{{ 'No flags yet. Add one to get started.'|xlt }}</p>
+                <p class="mb-0 text-muted">{{ canWrite ? 'No flags yet. Add one to get started.'|xlt : 'No flags yet.'|xlt }}</p>
             {% else %}
                 <div class="table-responsive">
                     <table class="table table-sm table-striped mb-0 patient-flags-admin-table">
@@ -80,20 +82,22 @@
                                 <td>{{ m.badge(flag.abbreviation, flag.badgeStyle) }}</td>
                                 <td class="text-nowrap">
                                     {{ flag.title|text }}
-                                    {{ m.pencil(page ~ '?def=' ~ flag.id ~ '#flag-' ~ flag.id, 'Edit flag'|xl, flag.title) }}
+                                    {% if canWrite %}{{ m.pencil(page ~ '?def=' ~ flag.id ~ '#flag-' ~ flag.id, 'Edit flag'|xl, flag.title) }}{% endif %}
                                 </td>
                                 <td>
                                     {% for answer in flag.answers %}
                                         <span class="text-nowrap mr-2{{ answer.active ? '' : ' text-muted' }}">
                                             {{- answer.title|text -}}
                                             {% if not answer.active %} <span class="small">({{ 'retired'|xlt }})</span>{% endif %}
-                                            {{ m.pencil(page ~ '?def=' ~ flag.id ~ '&option=' ~ answer.id ~ '#flag-' ~ flag.id, 'Edit answer'|xl, answer.title) }}
+                                            {% if canWrite %}{{ m.pencil(page ~ '?def=' ~ flag.id ~ '&option=' ~ answer.id ~ '#flag-' ~ flag.id, 'Edit answer'|xl, answer.title) }}{% endif %}
                                         </span>
                                     {% endfor %}
-                                    <a class="btn btn-link btn-sm p-0 text-nowrap" href="{{ page|attr }}?def={{ flag.id|attr_url }}&amp;option=new#flag-{{ flag.id|attr_url }}"
-                                       onclick="top.restoreSession()" title="{{ 'Add an answer'|xla }}">
-                                        <i class="fa fa-plus" aria-hidden="true"></i><span class="sr-only">{{ 'Add an answer'|xlt }}: {{ flag.title|text }}</span>
-                                    </a>
+                                    {% if canWrite %}
+                                        <a class="btn btn-link btn-sm p-0 text-nowrap" href="{{ page|attr }}?def={{ flag.id|attr_url }}&amp;option=new#flag-{{ flag.id|attr_url }}"
+                                           onclick="top.restoreSession()" title="{{ 'Add an answer'|xla }}">
+                                            <i class="fa fa-plus" aria-hidden="true"></i><span class="sr-only">{{ 'Add an answer'|xlt }}: {{ flag.title|text }}</span>
+                                        </a>
+                                    {% endif %}
                                 </td>
                                 <td>{{ flag.showInHeader ? 'Header'|xlt : 'Patient Flags card only'|xlt }}</td>
                                 <td class="text-right">{{ flag.patients|text }}</td>
@@ -105,20 +109,22 @@
                                     {% endif %}
                                 </td>
                                 <td class="text-nowrap text-right">
-                                    <form method="post" action="{{ page|attr }}" class="d-inline" onsubmit="return top.restoreSession()">
-                                        {{ m.hidden(csrfToken, 'set_definition_active', flag.id) }}
-                                        <input type="hidden" name="active" value="{{ flag.active ? '0' : '1' }}" />
-                                        <button type="submit" class="btn btn-sm btn-outline-secondary">
-                                            {{ flag.active ? 'Retire'|xlt : 'Restore'|xlt }}
-                                        </button>
-                                    </form>
-                                    {% if not flag.inUse %}
-                                        <form method="post" action="{{ page|attr }}" class="d-inline"
-                                              data-confirm="{{ 'Delete this flag and its answers?'|xla }}"
-                                              onsubmit="return top.restoreSession()">
-                                            {{ m.hidden(csrfToken, 'delete_definition', flag.id) }}
-                                            <button type="submit" class="btn btn-sm btn-link text-danger">{{ 'Delete'|xlt }}</button>
+                                    {% if canWrite %}
+                                        <form method="post" action="{{ page|attr }}" class="d-inline" onsubmit="return top.restoreSession()">
+                                            {{ m.hidden(csrfToken, 'set_definition_active', flag.id) }}
+                                            <input type="hidden" name="active" value="{{ flag.active ? '0' : '1' }}" />
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                                {{ flag.active ? 'Retire'|xlt : 'Restore'|xlt }}
+                                            </button>
                                         </form>
+                                        {% if not flag.inUse %}
+                                            <form method="post" action="{{ page|attr }}" class="d-inline"
+                                                  data-confirm="{{ 'Delete this flag and its answers?'|xla }}"
+                                                  onsubmit="return top.restoreSession()">
+                                                {{ m.hidden(csrfToken, 'delete_definition', flag.id) }}
+                                                <button type="submit" class="btn btn-sm btn-link text-danger">{{ 'Delete'|xlt }}</button>
+                                            </form>
+                                        {% endif %}
                                     {% endif %}
                                 </td>
                             </tr>

@@ -17,6 +17,7 @@ namespace OpenEMR\Controllers\Interface\Super;
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclExtended;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Services\PatientFlags\FlagDefinitionDraft;
 use OpenEMR\Services\PatientFlags\PatientFlagDefinitionService;
@@ -33,6 +34,7 @@ final class PatientFlagsAdminEntryPoint
             SessionWrapperFactory::getInstance()->getActiveSession(),
             ServiceContainer::getLogger(),
             self::accessChoices(AclExtended::genAcoArray()),
+            AclMain::aclCheckCore('admin', 'practice', '', 'write'),
         ))->dispatchAction($request);
     }
 
