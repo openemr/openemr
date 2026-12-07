@@ -230,76 +230,80 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
             $file = $plainStagePath;
         }
 
-        // Handle document retrieval, enforcing the document ACLs and patient
-        // ownership for the request-supplied id.
-        if ($isDocuments) {
-            try {
-                $file = $this->readAuthorizedFaxDocument($docId)['content'];
-            } catch (FaxDocumentAccessException $e) {
-                return $e->getMessage();
-            }
-        }
-
-        // Send email if requested. $file is raw bytes when either the
-        // patient-document branch above set it from Document::get_data
-        // ($isDocuments) or the caller indicated the payload is already
-        // content ($isContent). The staged-upload branch left $file
-        // pointing at a plaintext path, so the else branch in
-        // mailUploadedDocument sends it directly.
-        $error = false;
+        // Everything after decryption runs inside this try so the finally
+        // below removes the plaintext copy on every return path.
         $emailPath = null;
-        if ($hasEmail && $smtpEnabled) {
-            try {
-                $payloadIsContent = (bool)$isDocuments || !empty($isContent);
-                $emailPath = FaxMailer::mailUploadedDocument(
-                    $email,
-                    '',
-                    $file,
-                    $user,
-                    $payloadIsContent,
-                );
-            } catch (\PHPMailer\PHPMailer\Exception) {
-                $error = true;
-            }
-        }
-
-        // Validate phone number
-        if (empty($phone)) {
-            return xlt('Error: Invalid phone number');
-        }
-
-        // Upload file to accessible URL
-        $mediaUrl = $this->uploadFileForFax($file, $isDocuments);
-        if (empty($mediaUrl)) {
-            return xlt('Error: Could not prepare the document for faxing - SignalWire requires a valid PDF.');
-        }
-
         try {
-            // Send fax via SignalWire REST API
-            // The SDK expects: create($options) where options is an array with 'to', 'from', 'mediaUrl'
-            if ($this::debugLogging) {
-                error_log("SignalWireClient.sendFax(): DEBUG - About to call SignalWire fax create");
-                error_log("SignalWireClient.sendFax(): DEBUG - to={$phone}, from={$this->faxNumber}");
-                error_log("SignalWireClient.sendFax(): DEBUG - mediaUrl={$mediaUrl}");
+            // Handle document retrieval, enforcing the document ACLs and patient
+            // ownership for the request-supplied id.
+            if ($isDocuments) {
+                try {
+                    $file = $this->readAuthorizedFaxDocument($docId)['content'];
+                } catch (FaxDocumentAccessException $e) {
+                    return $e->getMessage();
+                }
             }
 
-            $fax = $this->client->fax->v1->faxes->create([
-                'to' => $phone,
-                'from' => $this->faxNumber,
-                'mediaUrl' => $mediaUrl
-            ]);
-
-            // Stateless: SignalWire is the system of record. The sent fax is NOT
-            // persisted to oe_faxsms_queue (only etherFAX uses that table); it
-            // shows in the live outbound list on the next poll.
-            if ($this::debugLogging) {
-                error_log("SignalWireClient.sendFax(): DEBUG - SignalWire accepted fax sid=" . ($fax->sid ?? '') . " status=" . ($fax->status ?? ''));
+            // Send email if requested. $file is raw bytes when either the
+            // patient-document branch above set it from Document::get_data
+            // ($isDocuments) or the caller indicated the payload is already
+            // content ($isContent). The staged-upload branch left $file
+            // pointing at a plaintext path, so the else branch in
+            // mailUploadedDocument sends it directly.
+            $error = false;
+            if ($hasEmail && $smtpEnabled) {
+                try {
+                    $payloadIsContent = (bool)$isDocuments || !empty($isContent);
+                    $emailPath = FaxMailer::mailUploadedDocument(
+                        $email,
+                        '',
+                        $file,
+                        $user,
+                        $payloadIsContent,
+                    );
+                } catch (\PHPMailer\PHPMailer\Exception) {
+                    $error = true;
+                }
             }
 
-            return xlt('Fax Successfully Sent') . ($error === true ? ("<br />" . xlt("Email Failed")) : '');
-        } catch (\Throwable $e) {
-            error_log('SignalWire Fax Error: ' . $e->getMessage());
-            return 'Error: ' . text(js_escape($e->getMessage()));
+            // Validate phone number
+            if (empty($phone)) {
+                return xlt('Error: Invalid phone number');
+            }
+
+            // Upload file to accessible URL
+            $mediaUrl = $this->uploadFileForFax($file, $isDocuments);
+            if (empty($mediaUrl)) {
+                return xlt('Error: Could not prepare the document for faxing - SignalWire requires a valid PDF.');
+            }
+
+            try {
+                // Send fax via SignalWire REST API
+                // The SDK expects: create($options) where options is an array with 'to', 'from', 'mediaUrl'
+                if ($this::debugLogging) {
+                    error_log("SignalWireClient.sendFax(): DEBUG - About to call SignalWire fax create");
+                    error_log("SignalWireClient.sendFax(): DEBUG - to={$phone}, from={$this->faxNumber}");
+                    error_log("SignalWireClient.sendFax(): DEBUG - mediaUrl={$mediaUrl}");
+                }
+
+                $fax = $this->client->fax->v1->faxes->create([
+                    'to' => $phone,
+                    'from' => $this->faxNumber,
+                    'mediaUrl' => $mediaUrl
+                ]);
+
+                // Stateless: SignalWire is the system of record. The sent fax is NOT
+                // persisted to oe_faxsms_queue (only etherFAX uses that table); it
+                // shows in the live outbound list on the next poll.
+                if ($this::debugLogging) {
+                    error_log("SignalWireClient.sendFax(): DEBUG - SignalWire accepted fax sid=" . ($fax->sid ?? '') . " status=" . ($fax->status ?? ''));
+                }
+
+                return xlt('Fax Successfully Sent') . ($error === true ? ("<br />" . xlt("Email Failed")) : '');
+            } catch (\Throwable $e) {
+                error_log('SignalWire Fax Error: ' . $e->getMessage());
+                return 'Error: ' . text(js_escape($e->getMessage()));
+            }
         } finally {
             $this->uploadStaging->removeStagedArtifacts(
                 $stagedPath,
