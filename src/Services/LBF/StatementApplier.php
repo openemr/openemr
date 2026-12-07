@@ -115,13 +115,6 @@ class StatementApplier
         return false;
     }
 
-    private function normalizeFinding(string $text): string
-    {
-        $flat = preg_replace('/\s+/u', ' ', trim($text)) ?? trim($text);
-
-        return $this->normalizeSentence($flat);
-    }
-
     /**
      * Field list the writer should persist for this paragraph.
      *
@@ -209,7 +202,6 @@ class StatementApplier
         $out = [];
         $start = 0;
         $chars = mb_str_split($text, 1, 'UTF-8');
-        $chars = is_array($chars) ? $chars : [];
         $length = count($chars);
         for ($i = 0; $i < $length; $i++) {
             $ch = $chars[$i];
