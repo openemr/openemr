@@ -105,6 +105,10 @@ final class SignalWireSendFaxCleanupTest extends TestCase
         );
         $this->assertFileDoesNotExist($staged);
         $this->assertSame([], array_values(array_diff($this->plaintextTempFiles(), $plaintextBefore)));
+        // Cleanup must leave the media SignalWire has yet to fetch.
+        $outbound = array_values(array_diff($this->outboundMediaFiles(), $this->outboundBefore));
+        $this->assertCount(1, $outbound);
+        $this->assertStringEqualsFile($outbound[0], self::CONTENT);
     }
 
     public function testFailedSendRemovesTheStagedUploadAndItsPlaintext(): void
