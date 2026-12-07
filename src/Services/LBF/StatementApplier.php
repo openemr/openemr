@@ -72,15 +72,17 @@ class StatementApplier
             if ($sentence === '') {
                 continue;
             }
-            if (preg_match('/[.!?]$/u', $sentence) !== 1) {
+            if (preg_match('/[.!?]["\'\x{201C}\x{201D}\x{2018}\x{2019}]?$/u', $sentence) !== 1) {
                 $sentence .= '.';
             }
-            $norm = $this->normalizeFinding($sentence);
-            if ($norm === '' || in_array($norm, $have, true)) {
+            $tokens = $this->sentenceTokens($sentence);
+            if ($tokens === [] || $this->tokenSequenceStored($have, $tokens)) {
                 continue;
             }
             $missing[] = $sentence;
-            $have[] = $norm;
+            foreach ($tokens as $token) {
+                $have[] = $token;
+            }
         }
         if ($missing === []) {
             return $existing;
@@ -96,6 +98,23 @@ class StatementApplier
     /**
      * A line break inside one finding stays part of that finding.
      */
+    /**
+     * @param list<string> $have
+     * @param list<string> $need
+     */
+    private function tokenSequenceStored(array $have, array $need): bool
+    {
+        $count = count($need);
+        $limit = count($have) - $count;
+        for ($i = 0; $i <= $limit; $i++) {
+            if (array_slice($have, $i, $count) === $need) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private function normalizeFinding(string $text): string
     {
         $flat = preg_replace('/\s+/u', ' ', trim($text)) ?? trim($text);
@@ -189,9 +208,11 @@ class StatementApplier
         }
         $out = [];
         $start = 0;
-        $length = mb_strlen($text, 'UTF-8');
+        $chars = mb_str_split($text, 1, 'UTF-8');
+        $chars = is_array($chars) ? $chars : [];
+        $length = count($chars);
         for ($i = 0; $i < $length; $i++) {
-            $ch = mb_substr($text, $i, 1, 'UTF-8');
+            $ch = $chars[$i];
             if ($ch !== '.' && $ch !== '!' && $ch !== '?') {
                 continue;
             }
@@ -201,14 +222,14 @@ class StatementApplier
             $end = $i;
             $cursor = $i + 1;
             while ($cursor < $length) {
-                $look = mb_substr($text, $cursor, 1, 'UTF-8');
+                $look = $chars[$cursor] ?? '';
                 if (!in_array($look, ['"', "'", "\u{201C}", "\u{201D}", "\u{2018}", "\u{2019}"], true)) {
                     break;
                 }
                 $end = $cursor;
                 $cursor++;
             }
-            $next = $cursor < $length ? mb_substr($text, $cursor, 1, 'UTF-8') : '';
+            $next = $cursor < $length ? $chars[$cursor] ?? '' : '';
             if ($next !== '' && preg_match('/\s/u', $next) !== 1) {
                 continue;
             }
@@ -217,7 +238,7 @@ class StatementApplier
                 $out[] = $part;
             }
             $start = $cursor;
-            while ($start < $length && preg_match('/\s/u', mb_substr($text, $start, 1, 'UTF-8')) === 1) {
+            while ($start < $length && preg_match('/\s/u', $chars[$start] ?? '') === 1) {
                 $start++;
             }
             $i = $start - 1;
