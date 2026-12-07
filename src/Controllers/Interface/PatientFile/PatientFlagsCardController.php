@@ -26,6 +26,8 @@ use OpenEMR\Services\PatientFlags\PatientFlagChange;
 use OpenEMR\Services\PatientFlags\PatientFlagRefusal;
 use OpenEMR\Services\PatientFlags\PatientFlagRefusedException;
 use OpenEMR\Services\PatientFlags\PatientFlagService;
+use OpenEMR\Services\PatientFlags\PatientId;
+use OpenEMR\Services\PatientFlags\UserId;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -131,7 +133,7 @@ final readonly class PatientFlagsCardController
             $optionId = new FlagOptionId($option);
         }
 
-        return new PatientFlagChange($pid, new FlagDefinitionId($definitionId), $optionId, $post->getString('note'));
+        return new PatientFlagChange(new PatientId($pid), new FlagDefinitionId($definitionId), $optionId, $post->getString('note'));
     }
 
     /**
@@ -154,10 +156,16 @@ final readonly class PatientFlagsCardController
         return $pid === false ? 0 : $pid;
     }
 
-    private function userId(): int
+    /**
+     * The signed-in user; the ACL check before this has already required one.
+     */
+    private function userId(): UserId
     {
         $userId = filter_var($this->session->get('authUserID'), FILTER_VALIDATE_INT);
+        if ($userId === false) {
+            throw new \UnexpectedValueException('No signed-in user to record the flag change against');
+        }
 
-        return $userId === false ? 0 : $userId;
+        return new UserId($userId);
     }
 }

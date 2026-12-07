@@ -53,11 +53,11 @@ class PatientFlagsCardControllerTest extends TestCase
 
         $this->assertSame([PatientFlagsViewCard::QUERY_SAVED => 1], $result);
         [$change, $userId] = $this->service->changes[0];
-        $this->assertSame(self::PID, $change->pid);
+        $this->assertSame(self::PID, $change->pid->value);
         $this->assertSame(1, $change->definitionId->value);
         $this->assertSame(11, $change->optionId?->value);
         $this->assertSame('Signed', $change->note);
-        $this->assertSame(self::USER_ID, $userId);
+        $this->assertSame(self::USER_ID, $userId->value);
     }
 
     #[Test]

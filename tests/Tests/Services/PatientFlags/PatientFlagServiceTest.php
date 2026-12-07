@@ -32,6 +32,8 @@ use OpenEMR\Services\PatientFlags\PatientFlagRefusal;
 use OpenEMR\Services\PatientFlags\PatientFlagRefusedException;
 use OpenEMR\Services\PatientFlags\PatientFlagService;
 use OpenEMR\Services\PatientFlags\PatientFlagStatus;
+use OpenEMR\Services\PatientFlags\PatientId;
+use OpenEMR\Services\PatientFlags\UserId;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -45,6 +47,8 @@ class PatientFlagServiceTest extends TestCase
     private FakeFlagAccess $access;
     private PatientFlagService $service;
     private int $pid;
+    private PatientId $patient;
+    private UserId $user;
 
     protected function setUp(): void
     {
@@ -56,6 +60,8 @@ class PatientFlagServiceTest extends TestCase
 
         $maxPid = QueryUtils::fetchSingleValue('SELECT MAX(`pid`) AS `max` FROM `patient_data`', 'max');
         $this->pid = (is_numeric($maxPid) ? (int) $maxPid : 0) + 1;
+        $this->patient = new PatientId($this->pid);
+        $this->user = new UserId(self::USER_ID);
         QueryUtils::sqlInsert(
             "INSERT INTO `patient_data` SET `pid` = ?, `uuid` = ?, `pubpid` = ?, `fname` = 'Flag', `lname` = 'Test', "
             . "`DOB` = '1980-01-01', `sex` = 'Female'",
@@ -87,7 +93,7 @@ class PatientFlagServiceTest extends TestCase
         $id = $this->flag('Controlled substance');
         $yes = $this->option($id, 'Yes');
 
-        $this->service->setFlag(new PatientFlagChange($this->pid, $id, $yes, ' Agreement signed '), self::USER_ID);
+        $this->service->setFlag(new PatientFlagChange($this->patient, $id, $yes, ' Agreement signed '), $this->user);
 
         $status = $this->statusOf('Controlled substance');
         $this->assertSame('Yes', $status->answer?->title);
@@ -97,7 +103,7 @@ class PatientFlagServiceTest extends TestCase
         $this->assertNotSame('', $status->updatedBy);
         $this->assertTrue($status->showsHeaderBadge());
 
-        $history = $this->service->historyForPatient($this->pid);
+        $history = $this->service->historyForPatient($this->patient);
         $this->assertCount(1, $history);
         $this->assertNull($history[0]->oldAnswer);
         $this->assertSame('Yes', $history[0]->newAnswer);
@@ -113,16 +119,16 @@ class PatientFlagServiceTest extends TestCase
     public function changingAndClearingAFlagRecordEachStep(): void
     {
         $id = $this->flag('Controlled substance');
-        $this->service->setFlag(new PatientFlagChange($this->pid, $id, $this->option($id, 'Yes'), ''), self::USER_ID);
+        $this->service->setFlag(new PatientFlagChange($this->patient, $id, $this->option($id, 'Yes'), ''), $this->user);
         $this->clock->setTo(new \DateTimeImmutable('2026-03-02 09:00:00'));
-        $this->service->setFlag(new PatientFlagChange($this->pid, $id, $this->option($id, 'No'), 'Stopped'), self::USER_ID);
+        $this->service->setFlag(new PatientFlagChange($this->patient, $id, $this->option($id, 'No'), 'Stopped'), $this->user);
         $this->clock->setTo(new \DateTimeImmutable('2026-03-03 09:00:00'));
-        $this->service->setFlag(new PatientFlagChange($this->pid, $id, null, 'Entered in error'), self::USER_ID);
+        $this->service->setFlag(new PatientFlagChange($this->patient, $id, null, 'Entered in error'), $this->user);
 
         $this->assertNull($this->statusOf('Controlled substance')->answer);
         $this->assertSame(0, self::rowCount('patient_flag', $this->pid));
 
-        $history = $this->service->historyForPatient($this->pid);
+        $history = $this->service->historyForPatient($this->patient);
         $this->assertSame(
             [['No', null, 'Entered in error'], ['Yes', 'No', 'Stopped'], [null, 'Yes', '']],
             array_map(static fn($entry): array => [$entry->oldAnswer, $entry->newAnswer, $entry->note], $history)
@@ -134,16 +140,16 @@ class PatientFlagServiceTest extends TestCase
     {
         $id = $this->flag('Controlled substance');
 
-        $this->service->setFlag(new PatientFlagChange($this->pid, $id, null, ''), self::USER_ID);
+        $this->service->setFlag(new PatientFlagChange($this->patient, $id, null, ''), $this->user);
 
-        $this->assertSame([], $this->service->historyForPatient($this->pid));
+        $this->assertSame([], $this->service->historyForPatient($this->patient));
     }
 
     #[Test]
     public function anAnswerLapsesAfterItsDaysValid(): void
     {
         $id = $this->flag('Flu Vaccine', validForDays: 30);
-        $this->service->setFlag(new PatientFlagChange($this->pid, $id, $this->option($id, 'Yes'), ''), self::USER_ID);
+        $this->service->setFlag(new PatientFlagChange($this->patient, $id, $this->option($id, 'Yes'), ''), $this->user);
 
         $status = $this->statusOf('Flu Vaccine');
         $this->assertSame('2026-03-31 09:00:00', $status->expiresAt?->format('Y-m-d H:i:s'));
@@ -153,7 +159,7 @@ class PatientFlagServiceTest extends TestCase
         $lapsed = $this->statusOf('Flu Vaccine');
         $this->assertNull($lapsed->answer);
         $this->assertSame('Yes', $lapsed->lapsedAnswer?->title);
-        $this->assertSame([], $this->service->headerBadges($this->pid));
+        $this->assertSame([], $this->service->headerBadges($this->patient));
     }
 
     #[Test]
@@ -162,11 +168,11 @@ class PatientFlagServiceTest extends TestCase
         $shown = $this->flag('Controlled substance');
         $cardOnly = $this->flag('Interpreter', showInHeader: false);
         $noBadge = $this->flag('Fall risk');
-        $this->service->setFlag(new PatientFlagChange($this->pid, $shown, $this->option($shown, 'Yes'), ''), self::USER_ID);
-        $this->service->setFlag(new PatientFlagChange($this->pid, $cardOnly, $this->option($cardOnly, 'Yes'), ''), self::USER_ID);
-        $this->service->setFlag(new PatientFlagChange($this->pid, $noBadge, $this->option($noBadge, 'No'), ''), self::USER_ID);
+        $this->service->setFlag(new PatientFlagChange($this->patient, $shown, $this->option($shown, 'Yes'), ''), $this->user);
+        $this->service->setFlag(new PatientFlagChange($this->patient, $cardOnly, $this->option($cardOnly, 'Yes'), ''), $this->user);
+        $this->service->setFlag(new PatientFlagChange($this->patient, $noBadge, $this->option($noBadge, 'No'), ''), $this->user);
 
-        $badges = $this->service->headerBadges($this->pid);
+        $badges = $this->service->headerBadges($this->patient);
 
         $this->assertSame(
             [self::TITLE_PREFIX . 'Controlled substance'],
@@ -179,17 +185,17 @@ class PatientFlagServiceTest extends TestCase
     {
         $id = $this->flag('Behavioral health', acoSpec: 'patients|med');
         $this->access->granted = ['patients|med'];
-        $this->service->setFlag(new PatientFlagChange($this->pid, $id, $this->option($id, 'Yes'), ''), self::USER_ID);
+        $this->service->setFlag(new PatientFlagChange($this->patient, $id, $this->option($id, 'Yes'), ''), $this->user);
         $this->assertSame('Yes', $this->statusOf('Behavioral health')->answer?->title);
-        $this->assertCount(1, $this->service->historyForPatient($this->pid));
+        $this->assertCount(1, $this->service->historyForPatient($this->patient));
 
         $this->access->granted = [];
 
         $this->assertNull($this->findStatus('Behavioral health'));
-        $this->assertSame([], $this->service->historyForPatient($this->pid));
+        $this->assertSame([], $this->service->historyForPatient($this->patient));
         $this->assertRefused(
             PatientFlagRefusal::FlagNotFound,
-            new PatientFlagChange($this->pid, $id, null, '')
+            new PatientFlagChange($this->patient, $id, null, '')
         );
     }
 
@@ -200,7 +206,7 @@ class PatientFlagServiceTest extends TestCase
         $this->definitions->setDefinitionActive($id, false);
 
         $this->assertNull($this->findStatus('Controlled substance'));
-        $this->assertRefused(PatientFlagRefusal::FlagNotFound, new PatientFlagChange($this->pid, $id, $this->option($id, 'Yes'), ''));
+        $this->assertRefused(PatientFlagRefusal::FlagNotFound, new PatientFlagChange($this->patient, $id, $this->option($id, 'Yes'), ''));
     }
 
     #[Test]
@@ -208,19 +214,19 @@ class PatientFlagServiceTest extends TestCase
     {
         $id = $this->flag('Controlled substance');
         $yes = $this->option($id, 'Yes');
-        $this->service->setFlag(new PatientFlagChange($this->pid, $id, $yes, ''), self::USER_ID);
+        $this->service->setFlag(new PatientFlagChange($this->patient, $id, $yes, ''), $this->user);
         $this->definitions->setOptionActive($yes, false);
 
         $this->assertSame('Yes', $this->statusOf('Controlled substance')->answer?->title);
 
         // Saving a new reason keeps the retired answer the patient already has.
-        $this->service->setFlag(new PatientFlagChange($this->pid, $id, $yes, 'Renewed'), self::USER_ID);
+        $this->service->setFlag(new PatientFlagChange($this->patient, $id, $yes, 'Renewed'), $this->user);
         $status = $this->statusOf('Controlled substance');
         $this->assertSame(['Yes', 'Renewed'], [$status->answer?->title, $status->note]);
 
         // It can't be chosen again once the patient has another answer.
-        $this->service->setFlag(new PatientFlagChange($this->pid, $id, $this->option($id, 'No'), ''), self::USER_ID);
-        $this->assertRefused(PatientFlagRefusal::AnswerNotOffered, new PatientFlagChange($this->pid, $id, $yes, ''));
+        $this->service->setFlag(new PatientFlagChange($this->patient, $id, $this->option($id, 'No'), ''), $this->user);
+        $this->assertRefused(PatientFlagRefusal::AnswerNotOffered, new PatientFlagChange($this->patient, $id, $yes, ''));
     }
 
     #[Test]
@@ -228,13 +234,13 @@ class PatientFlagServiceTest extends TestCase
     {
         $busy = $this->flag('Controlled substance');
         $quiet = $this->flag('Fall risk');
-        $this->service->setFlag(new PatientFlagChange($this->pid, $quiet, $this->option($quiet, 'Yes'), 'Once'), self::USER_ID);
+        $this->service->setFlag(new PatientFlagChange($this->patient, $quiet, $this->option($quiet, 'Yes'), 'Once'), $this->user);
         foreach (['Yes', 'No', 'Yes'] as $day => $answer) {
             $this->clock->setTo(new \DateTimeImmutable('2026-03-0' . ($day + 2) . ' 09:00:00'));
-            $this->service->setFlag(new PatientFlagChange($this->pid, $busy, $this->option($busy, $answer), ''), self::USER_ID);
+            $this->service->setFlag(new PatientFlagChange($this->patient, $busy, $this->option($busy, $answer), ''), $this->user);
         }
 
-        $history = $this->service->historyForPatient($this->pid, 2);
+        $history = $this->service->historyForPatient($this->patient, 2);
 
         $this->assertSame(
             [[$busy->value, 'No', 'Yes'], [$busy->value, 'Yes', 'No'], [$quiet->value, null, 'Yes']],
@@ -251,7 +257,7 @@ class PatientFlagServiceTest extends TestCase
 
         $this->assertRefused(
             PatientFlagRefusal::AnswerNotOffered,
-            new PatientFlagChange($this->pid, $id, $this->option($other, 'Yes'), '')
+            new PatientFlagChange($this->patient, $id, $this->option($other, 'Yes'), '')
         );
     }
 
@@ -264,7 +270,7 @@ class PatientFlagServiceTest extends TestCase
         $this->service = $this->serviceReading($this->definitions->listDefinitions());
         $this->definitions->deleteOption($yes);
 
-        $this->assertRefused(PatientFlagRefusal::AnswerNotOffered, new PatientFlagChange($this->pid, $id, $yes, ''));
+        $this->assertRefused(PatientFlagRefusal::AnswerNotOffered, new PatientFlagChange($this->patient, $id, $yes, ''));
         $this->assertSame(0, self::rowCount('patient_flag', $this->pid));
     }
 
@@ -277,7 +283,7 @@ class PatientFlagServiceTest extends TestCase
         $this->service = $this->serviceReading($this->definitions->listDefinitions());
         $this->definitions->setOptionActive($yes, false);
 
-        $this->assertRefused(PatientFlagRefusal::AnswerNotOffered, new PatientFlagChange($this->pid, $id, $yes, ''));
+        $this->assertRefused(PatientFlagRefusal::AnswerNotOffered, new PatientFlagChange($this->patient, $id, $yes, ''));
         $this->assertSame(0, self::rowCount('patient_flag', $this->pid));
         $this->assertSame(0, self::rowCount('patient_flag_history', $this->pid));
     }
@@ -287,8 +293,8 @@ class PatientFlagServiceTest extends TestCase
     {
         $id = $this->flag('Controlled substance', requiresReason: true);
 
-        $this->assertRefused(PatientFlagRefusal::ReasonRequired, new PatientFlagChange($this->pid, $id, $this->option($id, 'Yes'), '   '));
-        $this->service->setFlag(new PatientFlagChange($this->pid, $id, $this->option($id, 'Yes'), 'Signed'), self::USER_ID);
+        $this->assertRefused(PatientFlagRefusal::ReasonRequired, new PatientFlagChange($this->patient, $id, $this->option($id, 'Yes'), '   '));
+        $this->service->setFlag(new PatientFlagChange($this->patient, $id, $this->option($id, 'Yes'), 'Signed'), $this->user);
         $this->assertSame('Yes', $this->statusOf('Controlled substance')->answer?->title);
     }
 
@@ -297,9 +303,9 @@ class PatientFlagServiceTest extends TestCase
     {
         $id = $this->flag('Controlled substance');
 
-        $this->assertRefused(PatientFlagRefusal::PatientNotFound, new PatientFlagChange($this->pid + 1000, $id, $this->option($id, 'Yes'), ''));
-        $this->expectException(PatientFlagRefusedException::class);
-        new PatientFlagChange(0, $id, null, '');
+        $this->assertRefused(PatientFlagRefusal::PatientNotFound, new PatientFlagChange(new PatientId($this->pid + 1000), $id, $this->option($id, 'Yes'), ''));
+        $this->expectException(\DomainException::class);
+        new PatientId(0);
     }
 
     /**
@@ -332,7 +338,7 @@ class PatientFlagServiceTest extends TestCase
     {
         $refusal = null;
         try {
-            $this->service->setFlag($change, self::USER_ID);
+            $this->service->setFlag($change, $this->user);
         } catch (PatientFlagRefusedException $e) {
             $refusal = $e->refusal;
         }
@@ -388,7 +394,7 @@ class PatientFlagServiceTest extends TestCase
 
     private function findStatus(string $title): ?PatientFlagStatus
     {
-        foreach ($this->service->flagsForPatient($this->pid) as $status) {
+        foreach ($this->service->flagsForPatient($this->patient) as $status) {
             if ($status->definition->title === self::TITLE_PREFIX . $title) {
                 return $status;
             }

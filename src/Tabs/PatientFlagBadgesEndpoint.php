@@ -17,6 +17,7 @@ namespace OpenEMR\Tabs;
 
 use OpenEMR\Services\PatientFlags\PatientFlagService;
 use OpenEMR\Services\PatientFlags\PatientFlagStatus;
+use OpenEMR\Services\PatientFlags\PatientId;
 use Symfony\Component\HttpFoundation\JsonResponse;
 
 final readonly class PatientFlagBadgesEndpoint
@@ -46,8 +47,11 @@ final readonly class PatientFlagBadgesEndpoint
      */
     public function badges(int $pid): array
     {
+        if ($pid <= 0) {
+            return [];
+        }
         $badges = [];
-        foreach ($this->service->headerBadges($pid) as $status) {
+        foreach ($this->service->headerBadges(new PatientId($pid)) as $status) {
             $answer = $status->answer;
             if ($answer === null || $answer->badgeStyle === null) {
                 continue;

@@ -61,6 +61,7 @@ class PatientFlagsViewCardTest extends TestCase
         $this->assertSame(1, $vars['savedFlagId']);
         $this->assertNull($vars['error']);
         $this->assertTrue($vars['canSet']);
+        $this->assertSame('/openemr/interface/super/patient_flags.php', $vars['settingsUrl']);
         $flags = $vars['flags'];
         $this->assertCount(2, $flags);
 
@@ -192,6 +193,6 @@ class PatientFlagsViewCardTest extends TestCase
      */
     private static function card(FakePatientFlagService $service, array $query): PatientFlagsViewCard
     {
-        return new PatientFlagsViewCard(5, $service, true, 'token', Request::create('/', 'GET', $query)->query, false, new EventDispatcher());
+        return new PatientFlagsViewCard(5, $service, true, '/openemr/interface/super/patient_flags.php', 'token', Request::create('/', 'GET', $query)->query, false, new EventDispatcher());
     }
 }

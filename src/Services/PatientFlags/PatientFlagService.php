@@ -42,7 +42,7 @@ class PatientFlagService
      *
      * @return list<PatientFlagStatus>
      */
-    public function flagsForPatient(int $pid): array
+    public function flagsForPatient(PatientId $pid): array
     {
         $definitions = $this->visibleDefinitions();
         if ($definitions === []) {
@@ -56,7 +56,7 @@ class PatientFlagService
                FROM `patient_flag` f
                LEFT JOIN `users` u ON u.`id` = f.`updated_by`
               WHERE f.`pid` = ?',
-            [$pid]
+            [$pid->value]
         );
         foreach ($records as $row) {
             $rows[self::intOf($row, 'flag_definition_id')] = $row;
@@ -93,7 +93,7 @@ class PatientFlagService
      *
      * @return list<PatientFlagStatus>
      */
-    public function headerBadges(int $pid): array
+    public function headerBadges(PatientId $pid): array
     {
         return array_values(array_filter(
             $this->flagsForPatient($pid),
@@ -107,7 +107,7 @@ class PatientFlagService
      *
      * @return list<PatientFlagHistoryEntry>
      */
-    public function historyForPatient(int $pid, int $limitPerFlag = 50): array
+    public function historyForPatient(PatientId $pid, int $limitPerFlag = 50): array
     {
         $ids = array_map(static fn(FlagDefinition $definition): int => $definition->id->value, $this->visibleDefinitions());
         if ($ids === []) {
@@ -132,7 +132,7 @@ class PatientFlagService
                LEFT JOIN `users` u ON u.`id` = h.`changed_by`
               WHERE h.`flag_row` <= ?
               ORDER BY h.`changed_at` DESC, h.`id` DESC',
-            [$pid, ...$ids, max(1, $limitPerFlag)]
+            [$pid->value, ...$ids, max(1, $limitPerFlag)]
         );
 
         $entries = [];
@@ -161,7 +161,7 @@ class PatientFlagService
      * @throws PatientFlagRefusedException when the patient, flag or answer is not valid for this
      *         user, or a required reason is missing
      */
-    public function setFlag(PatientFlagChange $change, int $userId): void
+    public function setFlag(PatientFlagChange $change, UserId $userId): void
     {
         $definition = $this->visibleDefinition($change->definitionId);
         if (!$this->patientExists($change->pid)) {
@@ -181,7 +181,7 @@ class PatientFlagService
             // also waits for either to finish and then sees what it left.
             $patient = QueryUtils::fetchRecordsNoLog(
                 'SELECT `pid` FROM `patient_data` WHERE `pid` = ? FOR UPDATE',
-                [$change->pid]
+                [$change->pid->value]
             );
             if ($patient === []) {
                 throw new PatientFlagRefusedException(PatientFlagRefusal::PatientNotFound);
@@ -211,7 +211,7 @@ class PatientFlagService
             $current = QueryUtils::fetchRecordsNoLog(
                 'SELECT `id`, `flag_option_id` FROM `patient_flag`
                   WHERE `pid` = ? AND `flag_definition_id` = ? FOR UPDATE',
-                [$change->pid, $change->definitionId->value]
+                [$change->pid->value, $change->definitionId->value]
             );
             $currentId = $current === [] ? null : self::intOf($current[0], 'id');
             $oldOptionId = $current === [] ? null : self::intOf($current[0], 'flag_option_id');
@@ -245,11 +245,11 @@ class PatientFlagService
                      VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
                     [
                         $this->flagUuids->createUuid(),
-                        $change->pid,
+                        $change->pid->value,
                         $change->definitionId->value,
                         $change->optionId->value,
                         $change->note,
-                        $userId,
+                        $userId->value,
                         $changedAt,
                         $expiresAt,
                     ]
@@ -259,7 +259,7 @@ class PatientFlagService
                     'UPDATE `patient_flag`
                         SET `flag_option_id` = ?, `note` = ?, `updated_by` = ?, `updated_at` = ?, `expires_at` = ?
                       WHERE `id` = ?',
-                    [$change->optionId->value, $change->note, $userId, $changedAt, $expiresAt, $currentId]
+                    [$change->optionId->value, $change->note, $userId->value, $changedAt, $expiresAt, $currentId]
                 );
             }
 
@@ -268,12 +268,12 @@ class PatientFlagService
                     (`pid`, `flag_definition_id`, `old_option_id`, `new_option_id`, `note`, `changed_by`, `changed_at`, `source`)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
                 [
-                    $change->pid,
+                    $change->pid->value,
                     $change->definitionId->value,
                     $oldOptionId,
                     $change->optionId?->value,
                     $change->note,
-                    $userId,
+                    $userId->value,
                     $changedAt,
                     self::SOURCE_STAFF,
                 ]
@@ -308,9 +308,9 @@ class PatientFlagService
         throw new PatientFlagRefusedException(PatientFlagRefusal::FlagNotFound);
     }
 
-    private function patientExists(int $pid): bool
+    private function patientExists(PatientId $pid): bool
     {
-        return QueryUtils::fetchRecordsNoLog('SELECT 1 FROM `patient_data` WHERE `pid` = ?', [$pid]) !== [];
+        return QueryUtils::fetchRecordsNoLog('SELECT 1 FROM `patient_data` WHERE `pid` = ?', [$pid->value]) !== [];
     }
 
     /**

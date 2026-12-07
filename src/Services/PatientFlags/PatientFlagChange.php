@@ -22,14 +22,11 @@ final readonly class PatientFlagChange
      * @param ?FlagOptionId $optionId the new answer; null clears the flag
      */
     public function __construct(
-        public int $pid,
+        public PatientId $pid,
         public FlagDefinitionId $definitionId,
         public ?FlagOptionId $optionId,
         string $note,
     ) {
-        if ($pid <= 0) {
-            throw new PatientFlagRefusedException(PatientFlagRefusal::PatientNotFound);
-        }
         $this->note = trim($note);
     }
 }

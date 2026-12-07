@@ -26,6 +26,8 @@ use OpenEMR\Services\PatientFlags\PatientFlagRefusal;
 use OpenEMR\Services\PatientFlags\PatientFlagRefusedException;
 use OpenEMR\Services\PatientFlags\PatientFlagService;
 use OpenEMR\Services\PatientFlags\PatientFlagStatus;
+use OpenEMR\Services\PatientFlags\PatientId;
+use OpenEMR\Services\PatientFlags\UserId;
 
 class FakePatientFlagService extends PatientFlagService
 {
@@ -33,7 +35,7 @@ class FakePatientFlagService extends PatientFlagService
     public array $statuses = [];
     /** @var list<PatientFlagHistoryEntry> */
     public array $history = [];
-    /** @var list<array{PatientFlagChange, int}> */
+    /** @var list<array{PatientFlagChange, UserId}> */
     public array $changes = [];
     public ?PatientFlagRefusal $refuseWith = null;
 
@@ -41,17 +43,17 @@ class FakePatientFlagService extends PatientFlagService
     {
     }
 
-    public function flagsForPatient(int $pid): array
+    public function flagsForPatient(PatientId $pid): array
     {
         return $this->statuses;
     }
 
-    public function historyForPatient(int $pid, int $limitPerFlag = 50): array
+    public function historyForPatient(PatientId $pid, int $limitPerFlag = 50): array
     {
         return $this->history;
     }
 
-    public function setFlag(PatientFlagChange $change, int $userId): void
+    public function setFlag(PatientFlagChange $change, UserId $userId): void
     {
         if ($this->refuseWith !== null) {
             throw new PatientFlagRefusedException($this->refuseWith);

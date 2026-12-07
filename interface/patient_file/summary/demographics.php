@@ -1645,6 +1645,10 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                             is_numeric($pid) ? (int) $pid : 0,
                             PatientFlagServiceFactory::forCurrentUser(),
                             AclMain::aclCheckCore('patients', 'flags', '', 'write'),
+                            // The settings icon, for users who may set up flags (the admin page's own check).
+                            AclMain::aclCheckCore('admin', 'practice')
+                                ? OEGlobalsBag::getInstance()->getKernel()->getWebRoot() . '/interface/super/patient_flags.php'
+                                : null,
                             CsrfUtils::collectCsrfToken(session: $session),
                             $request->query,
                             UserSettingsService::getUserSetting(PatientFlagsViewCard::EXPAND_SETTING) === '0',

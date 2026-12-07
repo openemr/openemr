@@ -218,6 +218,40 @@ body {
   line-height: 1.1;
 }
 
+// The picture and name take a fixed share of the bar, so the encounter buttons start at the
+// same place for every patient and the flag badges get the rest of the line.
+.patient-bar-name-col {
+  flex: 0 1 47%;
+}
+
+// The patient's flag badges, right-aligned at the right of the bar, the size of the icons
+// after the name and level with them. That size depends on how the name is shown (the
+// patient_name_display setting), so it follows the name's element: text by default.
+.patient-bar-flags {
+  font-size: 1rem;
+  line-height: 1;
+  margin-top: -0.22em;
+  text-align: end;
+}
+
+.patient-bar-flags .badge {
+  border-radius: 0.5em;
+  font-size: 1em;
+  margin-inline-start: 0.25rem;
+}
+
+// Large text: the h3's 1.75rem, in the small around the icons (87.5%), at fa-xs (0.75).
+.patient-bar:has(h3.patient-bar-name) .patient-bar-flags {
+  font-size: 1.1484rem;
+  margin-top: -0.1em;
+}
+
+// Buttons: the small buttons' text, level with their middle.
+.patient-bar:has(.patient-bar-name.btn-group) .patient-bar-flags {
+  font-size: 0.875rem;
+  margin-top: 0.35em;
+}
+
 // The line under the patient's name: its parts, never split across lines, with a bullet
 // and a little space between them, in a gray as dark as the open and close icons look.
 .patient-bar-info {

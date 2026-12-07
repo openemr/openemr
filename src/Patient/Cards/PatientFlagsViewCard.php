@@ -21,6 +21,7 @@ use OpenEMR\Services\PatientFlags\PatientFlagHistoryEntry;
 use OpenEMR\Services\PatientFlags\PatientFlagRefusal;
 use OpenEMR\Services\PatientFlags\PatientFlagService;
 use OpenEMR\Services\PatientFlags\PatientFlagStatus;
+use OpenEMR\Services\PatientFlags\PatientId;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\HttpFoundation\InputBag;
 
@@ -51,6 +52,7 @@ use Symfony\Component\HttpFoundation\InputBag;
  *     pid: int,
  *     flags: list<FlagRow>,
  *     canSet: bool,
+ *     settingsUrl: ?string,
  *     csrfToken: string,
  *     savedFlagId: ?int,
  *     error: ?string,
@@ -82,6 +84,7 @@ class PatientFlagsViewCard extends CardModel
 
     /**
      * @param bool $canSet whether the user may change flags (patients/flags write)
+     * @param ?string $settingsUrl the flag setup page, for users who may set up flags (admin/practice); null hides the settings icon
      * @param InputBag<string> $query the dashboard's query string, for the result of a change
      * @param bool $initiallyCollapsed the user's saved choice for this card
      */
@@ -89,6 +92,7 @@ class PatientFlagsViewCard extends CardModel
         private readonly int $pid,
         private readonly PatientFlagService $service,
         private readonly bool $canSet,
+        private readonly ?string $settingsUrl,
         private readonly string $csrfToken,
         private readonly InputBag $query,
         private readonly bool $initiallyCollapsed,
@@ -143,8 +147,10 @@ class PatientFlagsViewCard extends CardModel
      */
     public function getTemplateVariables(): array
     {
+        // No patient open: the card lists nothing.
+        $patient = $this->pid > 0 ? new PatientId($this->pid) : null;
         $history = [];
-        foreach ($this->service->historyForPatient($this->pid) as $entry) {
+        foreach ($patient === null ? [] : $this->service->historyForPatient($patient) as $entry) {
             $history[$entry->definitionId->value][] = self::historyRow($entry);
         }
 
@@ -156,7 +162,7 @@ class PatientFlagsViewCard extends CardModel
             : null;
 
         $flags = [];
-        foreach ($this->service->flagsForPatient($this->pid) as $status) {
+        foreach ($patient === null ? [] : $this->service->flagsForPatient($patient) as $status) {
             $flags[] = self::flagRow(
                 $status,
                 $history[$status->definition->id->value] ?? [],
@@ -173,6 +179,7 @@ class PatientFlagsViewCard extends CardModel
             'pid' => $this->pid,
             'flags' => $flags,
             'canSet' => $this->canSet,
+            'settingsUrl' => $this->settingsUrl,
             'csrfToken' => $this->csrfToken,
             'savedFlagId' => $saved > 0 ? $saved : null,
             'error' => $error,

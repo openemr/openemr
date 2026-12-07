@@ -1,7 +1,29 @@
+{#
+Base dashboard card
+
+Card frame for the patient dashboard: a header with the card's title and its collapse toggle, then
+the card's content. A card template extends this and fills the content block; it may override the
+header_actions block to replace the add and edit icons at the right of the header.
+
+@package   OpenEMR
+@link      https://www.open-emr.org
+@author    Robert Down <robertdown@live.com>
+@author    Brady Miller <brady.g.miller@gmail.com>
+@author    Jerry Padgett <sjpadgett@gmail.com>
+@author    Stephen Waite <stephen.waite@cmsvt.com>
+@author    David Eschelbacher <psoas@tampabay.rr.com>
+@copyright Copyright (c) 2021-2023 Robert Down <robertdown@live.com>
+@copyright Copyright (c) 2021-2023 Brady Miller <brady.g.miller@gmail.com>
+@copyright Copyright (c) 2023-2025 Jerry Padgett <sjpadgett@gmail.com>
+@copyright Copyright (c) 2022-2023 Stephen Waite <stephen.waite@cmsvt.com>
+@copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+@license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+#}
 <section class="{{ card_container_class_list|default(['card'])|join(' ')}}{{ card_bg_color }} {{ card_text_color }}">
     <div class="card-body p-1">
         <h6 class="card-title mb-0 d-flex p-1 justify-content-between">
             <a class="text-left font-weight-bolder" href="#" {% if forceAlwaysOpen != true %} data-toggle="collapse" data-target="#{{ id|attr }}" {% endif %} aria-expanded="true" aria-controls="{{ id|attr }}">{{ title|text }}<i class="ml-1 fa fa-fw {% if initiallyCollapsed %} fa-expand {% else %} fa-compress {% endif %}" data-target="#{{ id|attr }}"></i></a>
+            {%~ block header_actions %}
             {% if auth %}
                 <span>
                 {% if card.canAdd() or btnLabel == "Add" %}
@@ -12,6 +34,7 @@
                 {% endif %}
                 </span>
             {% endif %}
+            {%~ endblock %}
         </h6>
         <div id="{{ id|attr }}" class="card-text collapse{{ initiallyCollapsed ? "" : " show"}}">
             <div class="clearfix pt-2">

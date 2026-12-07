@@ -1418,6 +1418,36 @@ class TwigTemplateRenderTest extends TestCase
             ];
         }
 
+        yield 'interface/main/tabs/patient_bar_encounters_flags' => [
+            'interface/main/tabs/patient_bar_encounters_flags.html.twig',
+            [],
+            $fixtureDir . '/patient-bar-encounters-flags.html',
+        ];
+
+        $flagsCard = [
+            'title' => 'Patient Flags',
+            'id' => 'card_patient_flags_expand',
+            'initiallyCollapsed' => false,
+            'auth' => true,
+            'pid' => 5,
+            'flags' => [],
+            'canSet' => true,
+            'csrfToken' => 'token',
+            'savedFlagId' => null,
+            'error' => null,
+            'errorFlagId' => null,
+        ];
+        yield 'patient/card/patient_flags with the settings icon' => [
+            'patient/card/patient_flags.html.twig',
+            [...$flagsCard, 'settingsUrl' => '/openemr/interface/super/patient_flags.php'],
+            $fixtureDir . '/patient-flags-card-settings.html',
+        ];
+        yield 'patient/card/patient_flags without the settings icon' => [
+            'patient/card/patient_flags.html.twig',
+            [...$flagsCard, 'settingsUrl' => null],
+            $fixtureDir . '/patient-flags-card-no-settings.html',
+        ];
+
         yield 'interface/main/messages/fax_attachment_link with a viewer' => [
             'interface/main/messages/fax_attachment_link.html.twig',
             [

@@ -2,7 +2,8 @@
 Patient Flags dashboard card
 
 Each flag the user may see, the patient's answer, who set it and when, its history and, for
-users who may set flags, a form to change it. The form posts to patient_flags.php beside the
+users who may set flags, a form to change it. Users who may set up flags get a settings icon in the
+card header. The form posts to patient_flags.php beside the
 dashboard, which sends the browser back here.
 
 @package   OpenEMR
@@ -12,6 +13,12 @@ dashboard, which sends the browser back here.
 @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
 #}
 {% extends "patient/card/card_base.html.twig" %}
+
+{% block header_actions %}
+    {% if settingsUrl %}
+        <a href="{{ settingsUrl|safe_href }}" class="js-patient-flags-settings" title="{{ 'Set up patient flags'|xla }}" aria-label="{{ 'Set up patient flags'|xla }}"><i class="fa fa-fw fa-cog" aria-hidden="true"></i></a>
+    {% endif %}
+{% endblock %}
 
 {% block content %}
     <div class="px-1 js-patient-flags-card">
@@ -131,6 +138,17 @@ dashboard, which sends the browser back here.
     </div>
     <script>
         $(function () {
+            // The settings icon opens Admin > Practice > Patient Flags in its own tab, as the menu does.
+            const settings = document.querySelector('.js-patient-flags-settings');
+            if (settings) {
+                settings.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    top.restoreSession();
+                    top.navigateTab(settings.href, 'adm', function () {
+                        top.activateTabByName('adm', true);
+                    });
+                });
+            }
             const card = document.querySelector('.js-patient-flags-card');
             if (!card) {
                 return;

@@ -1,0 +1,53 @@
+<section class="card ">
+    <div class="card-body p-1">
+        <h6 class="card-title mb-0 d-flex p-1 justify-content-between">
+            <a class="text-left font-weight-bolder" href="#"  data-toggle="collapse" data-target="#card_patient_flags_expand"  aria-expanded="true" aria-controls="card_patient_flags_expand">Patient Flags<i class="ml-1 fa fa-fw  fa-compress " data-target="#card_patient_flags_expand"></i></a>
+            <a href="/openemr/interface/super/patient_flags.php" class="js-patient-flags-settings" title="Set up patient flags" aria-label="Set up patient flags"><i class="fa fa-fw fa-cog" aria-hidden="true"></i></a>
+            </h6>
+        <div id="card_patient_flags_expand" class="card-text collapse show">
+            <div class="clearfix pt-2">
+                    <div class="px-1 js-patient-flags-card">
+
+                    <div class="list-group list-group-flush">
+                <div class="list-group-item p-0 pl-1">No patient flags are set up. An administrator adds them in Admin &gt; Practice &gt; Patient Flags.</div>
+            </div>
+            </div>
+    <script>
+        $(function () {
+            // The settings icon opens Admin > Practice > Patient Flags in its own tab, as the menu does.
+            const settings = document.querySelector('.js-patient-flags-settings');
+            if (settings) {
+                settings.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    top.restoreSession();
+                    top.navigateTab(settings.href, 'adm', function () {
+                        top.activateTabByName('adm', true);
+                    });
+                });
+            }
+            const card = document.querySelector('.js-patient-flags-card');
+            if (!card) {
+                return;
+            }
+            // Not data-toggle="collapse": the dashboard saves every collapse toggle as a card setting.
+            card.addEventListener('click', function (e) {
+                const button = e.target.closest('[data-patient-flag-toggle]');
+                if (!button) {
+                    return;
+                }
+                const target = card.querySelector(button.getAttribute('data-patient-flag-toggle'));
+                if (target) {
+                    target.classList.toggle('d-none');
+                }
+            });
+            card.querySelectorAll('.js-patient-flag-form').forEach(function (form) {
+                form.addEventListener('submit', function () {
+                    top.restoreSession();
+                });
+            });
+                    });
+    </script>
+            </div>
+        </div>
+    </div>
+</section>

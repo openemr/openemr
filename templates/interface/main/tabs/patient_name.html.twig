@@ -1,6 +1,7 @@
 {#
  # The patient bar's name line: the name (to the Dashboard; its ID is on the line below), a menu to open the patient in a
- # new window or tab, the close button, and the badges of the patient's flags. It sits inside the Knockout patient-data
+ # new window or tab, and the close button. The flag badges are at the right of the bar.
+ # It sits inside the Knockout patient-data
  # template, so the data-bind attributes are evaluated by Knockout, not Twig.
  #
  # Inputs:
@@ -31,5 +32,4 @@
         <i class="fa fa-times {{ display.iconClass()|attr }}"></i>
     </a>
     {% if display.actionsElement() != '' %}</{{ display.actionsElement() }}>{% endif %}
-    <span class="patient-bar-flags" data-bind="foreach: patient().flagBadges()"><span class="badge ml-1" data-bind="text: label, attr: {title: title}, css: 'badge-' + style"></span></span>
 </{{ display.wrapperElement() }}>
