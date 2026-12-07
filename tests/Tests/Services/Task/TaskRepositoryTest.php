@@ -22,6 +22,7 @@ use OpenEMR\Task\TaskAccess;
 use OpenEMR\Task\TaskAccessLevel;
 use OpenEMR\Task\TaskActor;
 use OpenEMR\Task\TaskDueFilter;
+use OpenEMR\Task\TaskEscalation;
 use OpenEMR\Task\TaskFilter;
 use OpenEMR\Task\TaskQueueSetup;
 use OpenEMR\Task\TaskRepository;
@@ -356,5 +357,43 @@ final class TaskRepositoryTest extends TestCase
 
         $this->expectException(\DomainException::class);
         $this->repository->saveQueueSetup(new TaskQueueSetup(self::QUEUE, '', [], null, 'no_such_queue'));
+    }
+
+    /** Only open tasks in a queue that escalates, overdue past its wait since due or last escalated, with a step left. */
+    #[Test]
+    public function escalationFindsTasksOverduePastTheirQueuesWait(): void
+    {
+        $this->repository->saveQueueSetup(new TaskQueueSetup(self::QUEUE, '', [], 24));
+        $at = fn(string $modify): string => $this->now->modify($modify)->format('Y-m-d H:i:s');
+        $late = $this->task(['due_date' => $at('-30 hours')]);
+        $this->task(['due_date' => $at('-2 hours')]);
+        $this->task(['due_date' => $at('-30 hours'), 'status' => 'on-hold']);
+        $this->task(['due_date' => $at('-30 hours'), 'status' => 'completed']);
+        $this->task(['due_date' => $at('-30 hours'), 'escalated_at' => $at('-1 hour')]);
+        $this->task(['due_date' => $at('-30 hours'), 'priority' => 'stat']);
+
+        $found = array_values(array_filter(
+            $this->repository->dueForEscalation($this->now, 500),
+            fn(TaskEscalation $e): bool => in_array($e->uuid, $this->tasks, true)
+        ));
+        self::assertSame([$late], array_map(static fn(TaskEscalation $e): string => $e->uuid, $found), 'on hold, done, escalated an hour ago and STAT with nowhere to go are left');
+        self::assertSame([self::QUEUE, null, $this->pid], [$found[0]->queue, $found[0]->escalateTo, $found[0]->patientId]);
+
+        $this->repository->saveQueueSetup(new TaskQueueSetup(self::QUEUE, '', [], 24, 'nursing'));
+        self::assertCount(2, array_filter(
+            $this->repository->dueForEscalation($this->now, 500),
+            fn(TaskEscalation $e): bool => in_array($e->uuid, $this->tasks, true)
+        ), 'a STAT task can move on once the queue escalates somewhere');
+    }
+
+    /** A closed task still marked as repeating is one whose next copy wasn't made. */
+    #[Test]
+    public function closedRepeatingTasksAreFound(): void
+    {
+        $closed = $this->task(['status' => 'completed', 'recurrence' => 'weekly']);
+        $this->task(['recurrence' => 'weekly']);
+        $this->task(['status' => 'completed']);
+
+        self::assertSame([$closed], array_values(array_intersect($this->repository->closedRepeating(500), $this->tasks)));
     }
 }

@@ -1,0 +1,124 @@
+<?php
+
+/**
+ * The background sweep: escalating overdue tasks at the version it read, and repeating tasks
+ * closed somewhere other than the task list.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Tests\Isolated\Task;
+
+use OpenEMR\Events\Task\TaskChangedEvent;
+use OpenEMR\Task\TaskEscalation;
+use OpenEMR\Task\TaskList;
+use OpenEMR\Task\TaskManager;
+use OpenEMR\Task\TaskPriority;
+use OpenEMR\Task\TaskRecurrence;
+use OpenEMR\Task\TaskStatus;
+use OpenEMR\Task\TaskStore;
+use OpenEMR\Task\TaskSummary;
+use OpenEMR\Task\TaskSweep;
+use OpenEMR\Task\TaskSweepQueries;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\TestCase;
+use Psr\Clock\ClockInterface;
+use Psr\Log\NullLogger;
+use Symfony\Component\EventDispatcher\EventDispatcher;
+
+#[Group('isolated')]
+final class TaskSweepTest extends TestCase
+{
+    private const LATE = '9f1c2a5e-3b7d-4c8e-a1f0-2d6b8e4c7a19';
+    private const MOVED = '2c0bd9f1-4f53-4c55-9a3c-6a7f1e8d2b10';
+
+    private TaskStore&MockObject $tasks;
+
+    private TaskSweepQueries&MockObject $queries;
+
+    private TaskList&MockObject $list;
+
+    /** @var list<TaskChangedEvent> */
+    private array $events = [];
+
+    private TaskSweep $sweep;
+
+    /** A sweep at 2026-12-06 09:30 whose dispatcher records each change it tells listeners about. */
+    protected function setUp(): void
+    {
+        $this->tasks = $this->createMock(TaskStore::class);
+        $this->queries = $this->createMock(TaskSweepQueries::class);
+        $this->list = $this->createMock(TaskList::class);
+        $this->list->method('queues')->willReturn(['nursing' => 'Nursing']);
+        $this->list->method('patientName')->willReturn('Lovelace, Ada');
+        $dispatcher = new EventDispatcher();
+        $dispatcher->addListener(TaskChangedEvent::EVENT_NAME, function (TaskChangedEvent $event): void {
+            $this->events[] = $event;
+        });
+        $clock = new class implements ClockInterface {
+            public function now(): \DateTimeImmutable
+            {
+                return new \DateTimeImmutable('2026-12-06 09:30:00');
+            }
+        };
+        $this->sweep = new TaskSweep(
+            $this->tasks,
+            $this->queries,
+            new TaskManager($this->tasks, $this->list, $dispatcher, $clock),
+            $dispatcher,
+            $clock,
+            new NullLogger(),
+        );
+    }
+
+    /** Each overdue task takes its step at the version read, as OpenEMR; one changed meanwhile is left for the next run. */
+    #[Test]
+    public function overdueTasksAreEscalatedAtTheVersionRead(): void
+    {
+        $this->queries->method('dueForEscalation')->willReturn([
+            new TaskEscalation(self::LATE, 2, 7, TaskStatus::Requested, TaskPriority::Routine, 'nursing', null),
+            new TaskEscalation(self::MOVED, 5, null, TaskStatus::Accepted, TaskPriority::Stat, 'nursing', 'providers'),
+        ]);
+        $this->queries->method('closedRepeating')->willReturn([]);
+        $this->tasks->expects(self::exactly(2))->method('update')
+            ->willReturnCallback(static function (string $uuid, array $fields, ?int $userId, ?int $version, ?array $inputs, ?array $outputs, ?string $reason): bool {
+                self::assertNull($userId, 'OpenEMR, not a user');
+                self::assertSame('openemr:escalated', $reason);
+                self::assertSame('2026-12-06 09:30:00', $fields['escalated_at']);
+                if ($uuid === self::LATE) {
+                    self::assertSame([2, 'urgent'], [$version, $fields['priority']]);
+                    return true;
+                }
+                self::assertSame([5, 'providers', 'requested'], [$version, $fields['queue'], $fields['status']]);
+                return false;
+            });
+
+        self::assertSame(['escalated' => 1, 'repeated' => 0], $this->sweep->run());
+        self::assertCount(1, $this->events);
+        self::assertSame([self::LATE, null, false], [$this->events[0]->taskUuid, $this->events[0]->actorUserId, $this->events[0]->statusChanged()]);
+    }
+
+    /** A repeating task closed through the API gets its next copy from the sweep. */
+    #[Test]
+    public function repeatingTasksClosedElsewhereAreRepeated(): void
+    {
+        $this->queries->method('dueForEscalation')->willReturn([]);
+        $this->queries->method('closedRepeating')->willReturn([self::LATE]);
+        $this->list->method('task')->willReturn(new TaskSummary(
+            self::LATE, 'Check the fridge log', null, TaskStatus::Completed, TaskPriority::Routine, null, null, null, null,
+            null, null, null, 'nursing', 'Nursing', null, null, null, null, null, 3, TaskRecurrence::Daily,
+        ));
+        $this->tasks->expects(self::once())->method('update')->with(self::LATE, ['recurrence' => null], null, 3)->willReturn(true);
+        $this->tasks->expects(self::once())->method('insert')->willReturn(self::MOVED);
+
+        self::assertSame(['escalated' => 0, 'repeated' => 1], $this->sweep->run());
+    }
+}

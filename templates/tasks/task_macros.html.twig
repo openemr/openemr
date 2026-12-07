@@ -73,6 +73,13 @@
     {%- endfor -%}
 {% endmacro %}
 
+{# OpenEMR\Task\TaskAutoReason: why OpenEMR changed a task on its own. #}
+{% macro autoReasonLabel(code) %}
+    {%- if code == 'openemr:escalated' -%}{{ 'Overdue for longer than its queue allows, so it was escalated'|xlt }}
+    {%- else -%}{{ code|text }}
+    {%- endif -%}
+{% endmacro %}
+
 {# OpenEMR\Task\TaskAction, as a button says it. #}
 {% macro actionLabel(code) %}
     {%- if code == 'accept' -%}{{ 'Take'|xlt }}
