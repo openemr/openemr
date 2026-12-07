@@ -55,6 +55,24 @@
     {%- endfor -%}
 {% endmacro %}
 
+{# OpenEMR\Task\TaskRecurrence, as people say it. #}
+{% macro recurrenceLabel(code) %}
+    {%- if code == 'daily' -%}{{ 'Every day'|xlt }}
+    {%- elseif code == 'weekly' -%}{{ 'Every week'|xlt }}
+    {%- elseif code == 'every-2-weeks' -%}{{ 'Every 2 weeks'|xlt }}
+    {%- elseif code == 'monthly' -%}{{ 'Every month'|xlt }}
+    {%- elseif code == 'quarterly' -%}{{ 'Every 3 months'|xlt }}
+    {%- elseif code == 'yearly' -%}{{ 'Every year'|xlt }}
+    {%- else -%}{{ 'Once'|xlt }}
+    {%- endif -%}
+{% endmacro %}
+
+{% macro recurrenceOptions(selected) %}
+    {%- for code in ['', 'daily', 'weekly', 'every-2-weeks', 'monthly', 'quarterly', 'yearly'] -%}
+        <option value="{{ code|attr }}"{% if code == selected %} selected{% endif %}>{{ _self.recurrenceLabel(code) }}</option>
+    {%- endfor -%}
+{% endmacro %}
+
 {# OpenEMR\Task\TaskAction, as a button says it. #}
 {% macro actionLabel(code) %}
     {%- if code == 'accept' -%}{{ 'Take'|xlt }}
@@ -79,6 +97,7 @@
         <span class="text-muted">{{ 'No description'|xlt }}</span>
     {%- endif -%}
     {%- if row.focusIsReferral -%} <span class="badge badge-light">{{ 'Referral'|xlt }}</span>{%- endif -%}
+    {%- if row.recurrence is not null -%} <span class="badge badge-light" title="{{ 'Closing it makes the next one'|xla }}"><i class="fa fa-redo" aria-hidden="true"></i> {{ _self.recurrenceLabel(row.recurrence.value) }}</span>{%- endif -%}
 {% endmacro %}
 
 {# Who has a task: a user, an outside organization, the patient, or a queue waiting for someone. #}
@@ -173,6 +192,10 @@
                 <label class="sr-only" for="schedule-due-{{ row.uuid|attr }}">{{ 'Due'|xlt }}</label>
                 <input type="date" class="form-control form-control-sm mr-1 mb-1" name="due" id="schedule-due-{{ row.uuid|attr }}"
                     value="{{ row.due is not null ? row.due|date('Y-m-d')|attr : '' }}" />
+                <label class="sr-only" for="schedule-recurrence-{{ row.uuid|attr }}">{{ 'Repeats'|xlt }}</label>
+                <select class="form-control form-control-sm mr-1 mb-1" name="recurrence" id="schedule-recurrence-{{ row.uuid|attr }}">
+                    {{ _self.recurrenceOptions(row.recurrence is not null ? row.recurrence.value : '') }}
+                </select>
                 <button type="submit" class="btn btn-sm btn-outline-primary mb-1">{{ 'Reschedule'|xlt }}</button>
             </form>
         {% elseif row.status.isOpen and row.followsReferral %}

@@ -218,7 +218,7 @@ final class TaskListControllerTest extends TestCase
     public function eachKindOfChangeReachesItsCommand(): void
     {
         $this->commands->expects(self::once())->method('assign')->with(self::TASK, null, 'nursing', $this->me, self::anything(), 2, 'Out today')->willReturn(TaskWriteOutcome::Done);
-        $this->commands->expects(self::once())->method('schedule')->with(self::TASK, TaskPriority::Routine, null, $this->me, self::anything(), 2)->willReturn(TaskWriteOutcome::NotAllowed);
+        $this->commands->expects(self::once())->method('schedule')->with(self::TASK, TaskPriority::Routine, null, null, $this->me, self::anything(), 2)->willReturn(TaskWriteOutcome::NotAllowed);
         $this->commands->expects(self::once())->method('note')->with(self::TASK, 'Hi', $this->me, self::anything())->willReturn(TaskWriteOutcome::NotFound);
         $this->list->expects(self::once())->method('setQueuesOf')->with(7, ['nursing', 'front_desk']);
         $controller = $this->controller();

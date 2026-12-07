@@ -27,6 +27,7 @@ final readonly class NewTask
      * @param ?string            $queue       a task_queue option_id, or null
      * @param ?string            $focusType   a FhirTaskWriteRules::FOCUS_TYPES type the task follows up on
      * @param ?string            $focusUuid   that record's uuid
+     * @param ?TaskRecurrence    $recurrence  how often the work repeats, or null for once
      * @throws \DomainException when the task couldn't be stored as given
      */
     public function __construct(
@@ -38,6 +39,7 @@ final readonly class NewTask
         public ?string $queue = null,
         public ?string $focusType = null,
         public ?string $focusUuid = null,
+        public ?TaskRecurrence $recurrence = null,
     ) {
         if (trim($description) === '') {
             throw new \DomainException('A task needs a description of the work');

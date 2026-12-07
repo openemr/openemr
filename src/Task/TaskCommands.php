@@ -36,8 +36,8 @@ interface TaskCommands
      */
     public function assign(string $uuid, ?int $ownerUserId, ?string $queue, TaskActor $actor, TaskAccess $access, int $version, ?string $reason): TaskWriteOutcome;
 
-    /** Changes how soon the task is due, and how pressing it is. */
-    public function schedule(string $uuid, TaskPriority $priority, ?\DateTimeImmutable $due, TaskActor $actor, TaskAccess $access, int $version): TaskWriteOutcome;
+    /** Changes how soon the task is due, how pressing it is, and whether it repeats (null: once). */
+    public function schedule(string $uuid, TaskPriority $priority, ?\DateTimeImmutable $due, ?TaskRecurrence $recurrence, TaskActor $actor, TaskAccess $access, int $version): TaskWriteOutcome;
 
     /** Adds a note to the task. */
     public function note(string $uuid, string $text, TaskActor $actor, TaskAccess $access): TaskWriteOutcome;

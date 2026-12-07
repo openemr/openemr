@@ -27,6 +27,7 @@ final readonly class TaskSummary
      * @param ?string $queueTitle   that queue's title
      * @param ?string $focusType    what the task is about, by FHIR type
      * @param ?string $createdBy    the name of the user who made it
+     * @param ?TaskRecurrence $recurrence how often the work repeats, or null for once
      * @param bool    $focusIsReferral whether the focus is a referral (a transactions row), not a lab or imaging order
      * @param bool    $isSubtask    whether it is part of another task (FHIR Task.partOf)
      */
@@ -51,6 +52,7 @@ final readonly class TaskSummary
         public ?\DateTimeImmutable $authoredOn,
         public ?string $statusReason,
         public int $version,
+        public ?TaskRecurrence $recurrence = null,
         public bool $focusIsReferral = false,
         public bool $isSubtask = false,
     ) {

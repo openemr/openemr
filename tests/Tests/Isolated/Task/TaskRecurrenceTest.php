@@ -1,0 +1,55 @@
+<?php
+
+/**
+ * When a repeating task's next copy is due.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Tests\Isolated\Task;
+
+use OpenEMR\Task\TaskRecurrence;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+
+#[Group('isolated')]
+final class TaskRecurrenceTest extends TestCase
+{
+    private const NOW = '2026-12-06 09:30:00';
+
+    /**
+     * @return array<string, array{TaskRecurrence, ?string, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function nextDueDates(): array
+    {
+        return [
+            'weekly, closed on time' => [TaskRecurrence::Weekly, '2026-12-06 23:59:59', '2026-12-13 23:59:59'],
+            'weekly, closed late' => [TaskRecurrence::Weekly, '2026-11-20 23:59:59', '2026-12-11 23:59:59'],
+            'every two weeks' => [TaskRecurrence::EveryTwoWeeks, '2026-12-05 17:00:00', '2026-12-19 17:00:00'],
+            'monthly' => [TaskRecurrence::Monthly, '2026-12-01 23:59:59', '2027-01-01 23:59:59'],
+            'quarterly' => [TaskRecurrence::Quarterly, '2026-12-01 23:59:59', '2027-03-01 23:59:59'],
+            'yearly' => [TaskRecurrence::Yearly, '2026-06-30 23:59:59', '2027-06-30 23:59:59'],
+            'no due date: from now' => [TaskRecurrence::Daily, null, '2026-12-07 09:30:00'],
+        ];
+    }
+
+    /** One interval after the due date, stepped on past now so the next copy isn't already overdue. */
+    #[Test]
+    #[DataProvider('nextDueDates')]
+    public function theNextCopyIsDueOneIntervalOnAndNotInThePast(TaskRecurrence $recurrence, ?string $due, string $expected): void
+    {
+        $next = $recurrence->nextDue($due === null ? null : new \DateTimeImmutable($due), new \DateTimeImmutable(self::NOW));
+
+        self::assertSame($expected, $next->format('Y-m-d H:i:s'));
+    }
+}
