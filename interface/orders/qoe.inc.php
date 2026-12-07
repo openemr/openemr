@@ -172,6 +172,8 @@ function generate_qoe_html($ptid = 0, $orderid = 0, $dbseq = 0, $formseq = 0): s
                 if (empty($code)) {
                     $code = $desc;
                 }
+                // saveProcedureAnswers() stores each answer trimmed, so post and compare the trimmed code.
+                $code = trim((string) $code);
 
                 if ($i) {
                     $s .= "<br />";
