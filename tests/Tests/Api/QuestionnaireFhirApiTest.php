@@ -164,13 +164,14 @@ class QuestionnaireFhirApiTest extends TestCase
     }
 
     /**
-     * Reading an absent id returns 404 with an empty JSON array.
+     * Reading an absent id returns 404. Unlike the patient-compartment resources, which answer
+     * with an empty JSON array, this route answers with {"error": "Not Found"}.
      */
     public function testReadAbsentIdReturnsNotFound(): void
     {
         $response = $this->testClient->getOne(self::ENDPOINT, self::ABSENT_ID);
         $this->assertSame(Response::HTTP_NOT_FOUND, $response->getStatusCode());
-        $this->assertSame([], $this->decodeJson($response));
+        $this->assertSame(['error' => 'Not Found'], $this->decodeJson($response));
     }
 
     /**
