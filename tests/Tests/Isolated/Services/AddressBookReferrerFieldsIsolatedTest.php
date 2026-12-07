@@ -221,5 +221,7 @@ class AddressBookReferrerFieldsIsolatedTest extends TestCase
         $this->assertNull(AddressBookReferrerFields::inactiveTypeTitle(1, 'Outside lab'));
         $this->assertNull(AddressBookReferrerFields::inactiveTypeTitle(null, 'Outside lab'));
         $this->assertNull(AddressBookReferrerFields::inactiveTypeTitle(0, '  '));
+        $this->assertSame('Outside lab', AddressBookReferrerFields::inactiveTypeTitle('0', 'Outside lab'));
+        $this->assertNull(AddressBookReferrerFields::inactiveTypeTitle('1', 'Outside lab'));
     }
 }
