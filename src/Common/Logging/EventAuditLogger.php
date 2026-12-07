@@ -327,6 +327,34 @@ class EventAuditLogger implements AuditLoggerInterface
     }
 
     /**
+     * A change that is already committed. A failed audit write is logged
+     * with the event and does not fail the save.
+     */
+    public function newCommittedEvent(
+        $event,
+        $user,
+        $groupname,
+        $success,
+        $comments = "",
+    ): void {
+        $this->recordLogItem(
+            $success,
+            $event,
+            $user,
+            $groupname,
+            $comments,
+            null,
+            is_string($event) ? $event : null,
+            'open-emr',
+            null,
+            null,
+            '',
+            null,
+            true,
+        );
+    }
+
+    /**
      * Log a failed authentication event.
      *
      * Collects the client IP internally so callers do not need to repeat the
@@ -545,13 +573,14 @@ class EventAuditLogger implements AuditLoggerInterface
         }
 
         // Reads of the chain tables would record the check itself. A statement
-        // that changes those tables still has to be recorded.
-        if (
-            (stripos($statement, "log_comment_encrypt") !== false
-                || stripos($statement, "log_chain_anchor") !== false)
-            && self::readsWithoutWriting($statement)
-        ) {
-            return;
+        // that changes those tables still has to be recorded. A column, alias,
+        // or literal with the same name is not that read.
+        if (self::readsWithoutWriting($statement)) {
+            foreach (self::outerReadTables($statement) as $readTable) {
+                if ($readTable === 'log_comment_encrypt' || $readTable === 'log_chain_anchor') {
+                    return;
+                }
+            }
         }
 
         /* Determine the query type (select, update, insert, delete) */
@@ -830,16 +859,8 @@ class EventAuditLogger implements AuditLoggerInterface
 
     private function joinedClinicalTable(string $sql): ?string
     {
-        $from = stripos($sql, " from ");
-        if ($from === false) {
-            return null;
-        }
-        $fromClause = substr($sql, $from);
-        if (preg_match_all('/(?:\bjoin\s+|,\s*)`?([a-z0-9_]+)`?/i', $fromClause, $matches) < 1) {
-            return null;
-        }
-        foreach ($matches[1] as $name) {
-            $table = strtolower($name);
+        $tables = self::outerReadTables($sql);
+        foreach (array_slice($tables, 1) as $table) {
             if (array_key_exists($table, self::LOG_TABLES)) {
                 if (self::LOG_TABLES[$table] === EventCategory::SecurityAdministration) {
                     continue;
@@ -1071,7 +1092,8 @@ class EventAuditLogger implements AuditLoggerInterface
         $menuItemId = null,
         $ccdaDocId = null,
         $user_notes = '',
-        $api = null
+        $api = null,
+        bool $committedWrite = false,
     ) {
         // Reads buffered earlier in this request are written first.
         // The summary consume empties that buffer before it records, so this does not loop.
@@ -1112,6 +1134,7 @@ class EventAuditLogger implements AuditLoggerInterface
             $menuItemId,
             $ccdaDocId,
             $api,
+            $committedWrite,
         );
 
         $this->sink->record($auditEvent);
