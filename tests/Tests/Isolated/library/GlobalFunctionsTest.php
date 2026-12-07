@@ -147,6 +147,7 @@ class GlobalFunctionsTest extends TestCase
         return [
             'ASCII' => ['SMITH', 'Smith'],
             'two words' => ['MARY ANN', 'Mary Ann'],
+            'two words split by a tab' => ["MARY\tANN", "Mary\tAnn"],
             'hyphen' => ['SMITH-JONES', 'Smith-Jones'],
             'slash' => ['SMITH/JONES', 'Smith/Jones'],
             'a letter after a digit' => ['BABY 2ND', 'Baby 2nd'],

@@ -70,11 +70,12 @@ final class Hl7Charset
     public static function forMessage(array $segments, int $mshIndex, ?string $declared): string
     {
         $message = [];
-        foreach (array_slice($segments, $mshIndex) as $offset => $segment) {
-            if ($offset > 0 && str_starts_with($segment, 'MSH')) {
+        $count = count($segments);
+        for ($i = $mshIndex; $i < $count; $i++) {
+            if ($i > $mshIndex && str_starts_with($segments[$i], 'MSH')) {
                 break;
             }
-            $message[] = $segment;
+            $message[] = $segments[$i];
         }
         if (mb_check_encoding(implode('', $message), 'UTF-8')) {
             return 'UTF-8';
