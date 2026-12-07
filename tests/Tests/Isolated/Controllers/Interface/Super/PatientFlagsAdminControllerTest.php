@@ -65,7 +65,7 @@ class PatientFlagsAdminControllerTest extends TestCase
             'preset' => 'yes_no_unknown',
         ]));
 
-        $this->assertSame('patient_flags.php?def=1&saved=1', $location);
+        $this->assertSame('patient_flags.php?saved=1#flag-1', $location);
         [$draft, $options] = $this->service->created[0];
         $this->assertSame('Flu Vaccine', $draft->title);
         $this->assertTrue($draft->showInHeader);
@@ -94,7 +94,7 @@ class PatientFlagsAdminControllerTest extends TestCase
             'seq' => '',
         ]));
 
-        $this->assertSame('patient_flags.php?def=7&saved=1', $location);
+        $this->assertSame('patient_flags.php?saved=1#flag-7', $location);
         $this->assertSame([], $this->service->created);
         $this->assertSame(7, $this->service->updated[0][0]->value);
         $this->assertSame(0, $this->service->updated[0][1]->seq, 'a blank order is 0');
@@ -130,7 +130,7 @@ class PatientFlagsAdminControllerTest extends TestCase
             'badge_style' => 'not-a-color',
         ]));
 
-        $this->assertSame('patient_flags.php?def=3&saved=1', $location);
+        $this->assertSame('patient_flags.php?saved=1#flag-3', $location);
         $this->assertSame(3, $this->service->addedOptions[0][0]->value);
         $this->assertSame(BadgeStyle::Danger, $this->service->addedOptions[0][1]->badgeStyle);
         $this->assertSame(9, $this->service->updatedOptions[0][0]->value);
@@ -171,7 +171,11 @@ class PatientFlagsAdminControllerTest extends TestCase
             'title' => 'Controlled substance',
             'abbreviation' => 'CS',
             'badgeStyle' => 'danger',
-            'answers' => ['Yes', 'No'],
+            'answers' => [
+                ['id' => 1, 'title' => 'Yes', 'active' => true, 'editing' => false],
+                ['id' => 2, 'title' => 'No', 'active' => true, 'editing' => false],
+                ['id' => 3, 'title' => 'Maybe', 'active' => false, 'editing' => false],
+            ],
             'showInHeader' => true,
             'patients' => 4,
             'active' => true,
@@ -180,8 +184,28 @@ class PatientFlagsAdminControllerTest extends TestCase
         ], $view['definitions'][0]);
         $this->assertIsArray($view['definitionForm']);
         $this->assertSame('Controlled substance', $view['definitionForm']['title']);
-        $this->assertIsArray($view['options']);
-        $this->assertCount(3, $view['options'], 'retired answers are listed too');
+        $this->assertNull($view['optionForm'], 'the flag opens without any of its answers');
+    }
+
+    #[Test]
+    public function anAnswerOpensOnItsOwnWithoutTheFlagsSettings(): void
+    {
+        $view = $this->controller->buildView(Request::create('/', 'GET', ['def' => '1', 'option' => '3'])->query, null, null, null);
+
+        $this->assertNull($view['definitionForm']);
+        $this->assertIsArray($view['optionForm']);
+        $this->assertSame('Maybe', $view['optionForm']['title']);
+        $this->assertSame(['id' => 3, 'active' => false, 'inUse' => false], $view['editingAnswer']);
+        $this->assertIsArray($view['definitions']);
+        $this->assertIsArray($view['definitions'][0]);
+        $this->assertIsArray($view['definitions'][0]['answers']);
+        $this->assertSame(['id' => 3, 'title' => 'Maybe', 'active' => false, 'editing' => true], $view['definitions'][0]['answers'][2]);
+
+        $new = $this->controller->buildView(Request::create('/', 'GET', ['def' => '1', 'option' => 'new'])->query, null, null, null);
+        $this->assertNull($new['definitionForm']);
+        $this->assertIsArray($new['optionForm']);
+        $this->assertSame('', $new['optionForm']['title']);
+        $this->assertNull($new['editingAnswer']);
     }
 
     #[Test]

@@ -1,0 +1,100 @@
+{#
+  One answer of a flag on Admin > Practice > Patient Flags: a new one, or one opened with the
+  pencil next to it in the list, with its Retire / Restore and Delete. Included by
+  patient_flags.html.twig, which passes its own context, in the row just below the flag.
+
+  @package   OpenEMR
+  @link      https://www.open-emr.org
+  @author    David Eschelbacher <psoas@tampabay.rr.com>
+  @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+  @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+#}
+{% import "super/patient_flags_macros.html.twig" as m %}
+{% set o = optionForm %}
+{% set back = './' ~ page ~ '#flag-' ~ selected.id %}
+{% set here = page ~ '?def=' ~ selected.id ~ '&option=' ~ (editingAnswer.id ?? 'new') ~ '#flag-' ~ selected.id %}
+<div class="card mb-1 text-body" id="answer-form">
+    <div class="card-header py-1 px-2 small font-weight-bold">
+        {% if editingAnswer is null %}
+            {{ 'Add an answer'|xlt }}: {{ selected.title|text }}
+        {% else %}
+            {{ 'Edit answer'|xlt }}: {{ selected.title|text }} / {{ o.title|text }}
+        {% endif %}
+    </div>
+    <div class="card-body p-2">
+        <form method="post" action="{{ here|attr }}" onsubmit="return top.restoreSession()">
+            {{ m.hidden(csrfToken, 'save_option', selected.id) }}
+            {% if editingAnswer is not null %}
+                <input type="hidden" name="option_id" value="{{ editingAnswer.id|attr }}" />
+            {% endif %}
+            <div class="form-row">
+                <div class="form-group col-md-3 mb-2">
+                    <label class="small mb-0" for="answer-title">{{ 'Answer'|xlt }}</label>
+                    <input type="text" class="form-control form-control-sm" id="answer-title" name="title" maxlength="255" required
+                           value="{{ o.title|attr }}" placeholder="{{ 'e.g. Yes'|xla }}" />
+                </div>
+                <div class="form-group col-md-1 mb-2">
+                    <label class="small mb-0" for="answer-seq">{{ 'Order'|xlt }}</label>
+                    <input type="number" class="form-control form-control-sm" id="answer-seq" name="seq" step="1" value="{{ o.seq|attr }}"
+                           placeholder="{{ 'Last'|xla }}" />
+                </div>
+                <div class="form-group col-md-2 mb-2">
+                    <label class="small mb-0" for="answer-code">{{ 'Code (optional)'|xlt }}</label>
+                    <input type="text" class="form-control form-control-sm" id="answer-code" name="code" maxlength="64" value="{{ o.code|attr }}" />
+                </div>
+                <div class="form-group col-md-2 mb-2">
+                    <label class="small mb-0" for="answer-badge-style">{{ 'Badge color'|xlt }}</label>
+                    <select class="form-control form-control-sm js-badge-field" id="answer-badge-style" name="badge_style">
+                        {% for style in badgeStyles %}
+                            <option value="{{ style|attr }}" {% if style == o.badgeStyle %}selected{% endif %}>{{ colorNames[style]|text }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group col-md-4 mb-2">
+                    <label class="small mb-0" for="answer-action">{{ 'Instruction for staff'|xlt }}</label>
+                    <input type="text" class="form-control form-control-sm" id="answer-action" name="action_text" maxlength="255"
+                           value="{{ o.actionText|attr }}" placeholder="{{ 'e.g. Check the PDMP before prescribing'|xla }}"
+                           title="{{ 'Shown when staff hover over the badge.'|xla }}" aria-describedby="answer-action-help" />
+                    <span id="answer-action-help" class="sr-only">{{ 'Shown when staff hover over the badge.'|xlt }}</span>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap align-items-center small">
+                <div class="form-check mr-3">
+                    <input class="form-check-input js-shows-badge" type="checkbox" id="answer-shows-badge" name="shows_badge" value="1" {% if o.showsBadge %}checked{% endif %} />
+                    <label class="form-check-label" for="answer-shows-badge">{{ 'This answer shows a badge'|xlt }}</label>
+                </div>
+                <div class="form-check mr-3">
+                    <input class="form-check-input" type="checkbox" id="answer-default" name="is_default" value="1" {% if o.isDefault %}checked{% endif %} />
+                    <label class="form-check-label" for="answer-default">{{ 'Preselect this answer when staff set the flag'|xlt }}</label>
+                </div>
+            </div>
+            <div class="mt-2">
+                <button type="submit" class="btn btn-primary btn-sm">{{ editingAnswer is null ? 'Add answer'|xlt : 'Save answer'|xlt }}</button>
+                {% if editingAnswer is not null %}
+                    {# These submit the small forms below; forms cannot be nested. #}
+                    <button type="submit" form="answer-active-form" class="btn btn-outline-secondary btn-sm">
+                        {{ editingAnswer.active ? 'Retire'|xlt : 'Restore'|xlt }}
+                    </button>
+                    {% if not editingAnswer.inUse %}
+                        <button type="submit" form="answer-delete-form" class="btn btn-link btn-sm text-danger">{{ 'Delete'|xlt }}</button>
+                    {% endif %}
+                {% endif %}
+                <a class="btn btn-link btn-sm" href="{{ back|attr }}" onclick="top.restoreSession()">{{ 'Cancel'|xlt }}</a>
+            </div>
+        </form>
+        {% if editingAnswer is not null %}
+            <form method="post" action="{{ here|attr }}" id="answer-active-form" onsubmit="return top.restoreSession()">
+                {{ m.hidden(csrfToken, 'set_option_active', selected.id) }}
+                <input type="hidden" name="option_id" value="{{ editingAnswer.id|attr }}" />
+                <input type="hidden" name="active" value="{{ editingAnswer.active ? '0' : '1' }}" />
+            </form>
+            {% if not editingAnswer.inUse %}
+                <form method="post" action="{{ here|attr }}" id="answer-delete-form"
+                      data-confirm="{{ 'Delete this answer?'|xla }}" onsubmit="return top.restoreSession()">
+                    {{ m.hidden(csrfToken, 'delete_option', selected.id) }}
+                    <input type="hidden" name="option_id" value="{{ editingAnswer.id|attr }}" />
+                </form>
+            {% endif %}
+        {% endif %}
+    </div>
+</div>

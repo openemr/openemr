@@ -2,8 +2,10 @@
   Patient Flags administration (Admin > Practice > Patient Flags). Rendered by
   OpenEMR\Controllers\Interface\Super\PatientFlagsAdminController.
 
-  The list of flags. A flag being edited opens its settings and answers in a row just below it
-  (patient_flags_editor.html.twig); a new flag opens below the list. Flag and answer
+  The list of flags. The pencil next to a flag's name opens its settings
+  (patient_flags_editor.html.twig), and the pencil next to one of its answers opens that answer
+  (patient_flags_answer_editor.html.twig), each in a row just below the flag; a new flag opens
+  below the list. Flag and answer
   titles are shown as the administrator typed them; patient screens translate them like list
   labels. Autoescape is off in OpenEMR, so every value goes through |text, |attr or a
   translation filter.
@@ -60,7 +62,7 @@
                 <p class="mb-0 text-muted">{{ 'No flags yet. Add one to get started.'|xlt }}</p>
             {% else %}
                 <div class="table-responsive">
-                    <table class="table table-sm table-striped mb-0">
+                    <table class="table table-sm table-striped mb-0 patient-flags-admin-table">
                         <thead>
                         <tr>
                             <th>{{ 'Badge'|xlt }}</th>
@@ -74,10 +76,25 @@
                         </thead>
                         <tbody>
                         {% for flag in definitions %}
-                            <tr class="{{ flag.selected ? 'table-active' : '' }}{{ flag.active ? '' : ' text-muted' }}">
+                            <tr id="flag-{{ flag.id|attr }}" class="{{ flag.selected ? 'table-active' : '' }}{{ flag.active ? '' : ' text-muted' }}">
                                 <td>{{ m.badge(flag.abbreviation, flag.badgeStyle) }}</td>
-                                <td>{{ flag.title|text }}</td>
-                                <td>{{ flag.answers|join(' / ')|text }}</td>
+                                <td class="text-nowrap">
+                                    {{ flag.title|text }}
+                                    {{ m.pencil(page ~ '?def=' ~ flag.id ~ '#flag-' ~ flag.id, 'Edit flag'|xl, flag.title) }}
+                                </td>
+                                <td>
+                                    {% for answer in flag.answers %}
+                                        <span class="text-nowrap mr-2{{ answer.active ? '' : ' text-muted' }}">
+                                            {{- answer.title|text -}}
+                                            {% if not answer.active %} <span class="small">({{ 'retired'|xlt }})</span>{% endif %}
+                                            {{ m.pencil(page ~ '?def=' ~ flag.id ~ '&option=' ~ answer.id ~ '#flag-' ~ flag.id, 'Edit answer'|xl, answer.title) }}
+                                        </span>
+                                    {% endfor %}
+                                    <a class="btn btn-link btn-sm p-0 text-nowrap" href="{{ page|attr }}?def={{ flag.id|attr_url }}&amp;option=new#flag-{{ flag.id|attr_url }}"
+                                       onclick="top.restoreSession()" title="{{ 'Add an answer'|xla }}">
+                                        <i class="fa fa-plus" aria-hidden="true"></i><span class="sr-only">{{ 'Add an answer'|xlt }}: {{ flag.title|text }}</span>
+                                    </a>
+                                </td>
                                 <td>{{ flag.showInHeader ? 'Header'|xlt : 'Patient Flags card only'|xlt }}</td>
                                 <td class="text-right">{{ flag.patients|text }}</td>
                                 <td>
@@ -88,7 +105,6 @@
                                     {% endif %}
                                 </td>
                                 <td class="text-nowrap text-right">
-                                    <a class="btn btn-sm btn-outline-primary" href="{{ page|attr }}?def={{ flag.id|attr_url }}#definition" onclick="top.restoreSession()">{{ 'Edit'|xlt }}</a>
                                     <form method="post" action="{{ page|attr }}" class="d-inline" onsubmit="return top.restoreSession()">
                                         {{ m.hidden(csrfToken, 'set_definition_active', flag.id) }}
                                         <input type="hidden" name="active" value="{{ flag.active ? '0' : '1' }}" />
@@ -106,10 +122,14 @@
                                     {% endif %}
                                 </td>
                             </tr>
-                            {% if flag.selected and definitionForm is not null %}
+                            {% if flag.selected and (definitionForm is not null or optionForm is not null) %}
                                 <tr class="patient-flag-editor-row">
                                     <td colspan="7" class="bg-light p-2">
-                                        {% include "super/patient_flags_editor.html.twig" %}
+                                        {% if optionForm is not null %}
+                                            {% include "super/patient_flags_answer_editor.html.twig" %}
+                                        {% else %}
+                                            {% include "super/patient_flags_editor.html.twig" %}
+                                        {% endif %}
                                     </td>
                                 </tr>
                             {% endif %}

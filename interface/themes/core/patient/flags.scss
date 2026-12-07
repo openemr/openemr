@@ -22,3 +22,10 @@
   top: -0.15em;
   vertical-align: middle;
 }
+
+// Admin > Practice > Patient Flags: a row mixes text, badges, pencil links and buttons, so
+// center every cell on the row instead of lining each up at its top.
+.patient-flags-admin-table > thead > tr > th,
+.patient-flags-admin-table > tbody > tr > td {
+  vertical-align: middle;
+}

@@ -4,10 +4,11 @@
  * Admin > Practice > Patient Flags: set up the flags staff put on patients, such as Controlled
  * substance (Yes / No) or Flu Vaccine (Yes / No / Unknown), with their badges and answers.
  *
- * One page. With no `def` it lists the flags; `def=new` opens a blank flag; `def=<id>` opens
- * one flag with its answers, and `option=<id>` opens one of those answers for editing. Every
- * change is a POST; a change that works redirects back to the same view, and a refused one
- * renders the form again with what was typed and the reason.
+ * One page listing the flags. A flag's settings and each of its answers are edited separately,
+ * in a row just below the flag: `def=<id>` opens the flag's settings, `def=<id>&option=<id>`
+ * one of its answers, and `def=<id>&option=new` a new answer. `def=new` opens a blank flag
+ * below the list. Every change is a POST; a change that works redirects back to the list, and
+ * a refused one renders the form again with what was typed and the reason.
  *
  * This class parses the request and builds the view; PatientFlagDefinitionService applies the
  * rules and owns the tables, and the markup is templates/super/patient_flags.html.twig.
@@ -50,8 +51,9 @@ class PatientFlagsAdminController
     public const TEMPLATE = 'super/patient_flags.html.twig';
     public const PAGE = 'patient_flags.php';
 
-    /** The `def` value that opens a blank flag. */
+    /** The `def` value that opens a blank flag, and the `option` value that opens a blank answer. */
     private const NEW_DEFINITION = 'new';
+    private const NEW_OPTION = 'new';
 
     /** Answers a new flag can start with (anything else starts with none). Titles are stored in English and translated at display. */
     private const PRESET_YES_NO = 'yes_no';
@@ -161,6 +163,8 @@ class PatientFlagsAdminController
             }
         }
 
+        // An answer is open when `option` names one of the selected flag's answers, or is `new`.
+        $isNewOption = $selected !== null && $query->getString('option') === self::NEW_OPTION;
         $editingOption = null;
         $optionId = self::positiveId($query, 'option');
         if ($selected !== null && $optionId !== null) {
@@ -171,16 +175,17 @@ class PatientFlagsAdminController
                 }
             }
         }
+        $answerOpen = $isNewOption || $editingOption !== null;
 
         $definitionForm = null;
-        if ($isNew || $selected !== null) {
+        if ($isNew || ($selected !== null && !$answerOpen)) {
             $definitionForm = $post !== null && $failedAction === 'save_definition'
                 ? self::definitionFormFromPost($post)
                 : self::definitionFormFrom($selected);
         }
 
         $optionForm = null;
-        if ($selected !== null) {
+        if ($answerOpen) {
             $optionForm = $post !== null && $failedAction === 'save_option'
                 ? self::optionFormFromPost($post)
                 : self::optionFormFrom($editingOption);
@@ -193,29 +198,20 @@ class PatientFlagsAdminController
                 'title' => $definition->title,
                 'abbreviation' => $definition->abbreviation,
                 'badgeStyle' => self::firstBadgeStyle($definition)?->value,
-                'answers' => array_map(static fn(FlagOption $option): string => $option->title, $definition->activeOptions()),
+                'answers' => array_map(
+                    static fn(FlagOption $option): array => [
+                        'id' => $option->id->value,
+                        'title' => $option->title,
+                        'active' => $option->active,
+                        'editing' => $editingOption !== null && $option->id->value === $editingOption->id->value,
+                    ],
+                    $definition->options,
+                ),
                 'showInHeader' => $definition->showInHeader,
                 'patients' => $patientCounts[$definition->id->value] ?? 0,
                 'active' => $definition->active,
                 'inUse' => $this->service->isDefinitionInUse($definition->id),
                 'selected' => $selected !== null && $definition->id->value === $selected->id->value,
-            ];
-        }
-
-        $optionRows = [];
-        foreach ($selected->options ?? [] as $option) {
-            $optionRows[] = [
-                'id' => $option->id->value,
-                'title' => $option->title,
-                'seq' => $option->seq,
-                'isDefault' => $option->isDefault,
-                'showsBadge' => $option->showsBadge,
-                'badgeStyle' => $option->badgeStyle?->value,
-                'actionText' => $option->actionText,
-                'code' => $option->code,
-                'active' => $option->active,
-                'inUse' => $this->service->isOptionInUse($option->id),
-                'editing' => $editingOption !== null && $option->id->value === $editingOption->id->value,
             ];
         }
 
@@ -234,8 +230,11 @@ class PatientFlagsAdminController
             ],
             'definitionForm' => $definitionForm,
             'optionForm' => $optionForm,
-            'editingOptionId' => $editingOption?->id->value,
-            'options' => $optionRows,
+            'editingAnswer' => $editingOption === null ? null : [
+                'id' => $editingOption->id->value,
+                'active' => $editingOption->active,
+                'inUse' => $this->service->isOptionInUse($editingOption->id),
+            ],
             'badgeStyles' => array_map(static fn(BadgeStyle $style): string => $style->value, BadgeStyle::cases()),
             'accessChoices' => $this->accessChoices,
             'unavailableAcoSpec' => $selected !== null && $selected->acoSpec !== '' && !$this->isAccessChoice($selected->acoSpec)
@@ -272,12 +271,12 @@ class PatientFlagsAdminController
         if ($id === null) {
             $created = $this->service->createDefinition($draft, self::presetOptions($post->getString('preset')));
 
-            return self::location($created->value, saved: true);
+            return self::location($created->value);
         }
 
         $this->service->updateDefinition(new FlagDefinitionId($id), $draft);
 
-        return self::location($id, saved: true);
+        return self::location($id);
     }
 
     /**
@@ -318,7 +317,7 @@ class PatientFlagsAdminController
         $id = $this->requiredDefinitionId($post);
         $this->service->setDefinitionActive($id, $post->getBoolean('active'));
 
-        return self::location($post->getBoolean('stay') ? $id->value : null, saved: true);
+        return self::location($id->value);
     }
 
     /**
@@ -329,7 +328,7 @@ class PatientFlagsAdminController
     {
         $this->service->deleteDefinition($this->requiredDefinitionId($post));
 
-        return self::location(null, saved: true);
+        return self::location(null);
     }
 
     /**
@@ -357,7 +356,7 @@ class PatientFlagsAdminController
             $this->service->updateOption(new FlagOptionId($optionId), $draft);
         }
 
-        return self::location($definitionId->value, saved: true);
+        return self::location($definitionId->value);
     }
 
     /**
@@ -369,7 +368,7 @@ class PatientFlagsAdminController
         $definitionId = $this->requiredDefinitionId($post);
         $this->service->setOptionActive($this->requiredOptionId($post), $post->getBoolean('active'));
 
-        return self::location($definitionId->value, saved: true);
+        return self::location($definitionId->value);
     }
 
     /**
@@ -381,7 +380,7 @@ class PatientFlagsAdminController
         $definitionId = $this->requiredDefinitionId($post);
         $this->service->deleteOption($this->requiredOptionId($post));
 
-        return self::location($definitionId->value, saved: true);
+        return self::location($definitionId->value);
     }
 
     /**
@@ -433,17 +432,12 @@ class PatientFlagsAdminController
         };
     }
 
-    private static function location(?int $definitionId, bool $saved): string
+    /**
+     * Back to the list after a change, with any editor closed, scrolled to the changed flag.
+     */
+    private static function location(?int $definitionId): string
     {
-        $params = [];
-        if ($definitionId !== null) {
-            $params['def'] = $definitionId;
-        }
-        if ($saved) {
-            $params['saved'] = 1;
-        }
-
-        return self::PAGE . ($params === [] ? '' : '?' . http_build_query($params));
+        return self::PAGE . '?saved=1' . ($definitionId === null ? '' : '#flag-' . $definitionId);
     }
 
     /**
