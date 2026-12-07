@@ -1447,6 +1447,67 @@ class TwigTemplateRenderTest extends TestCase
             [...$flagsCard, 'settingsUrl' => null],
             $fixtureDir . '/patient-flags-card-no-settings.html',
         ];
+        $flagRow = [
+            'description' => '',
+            'abbreviation' => '',
+            'requiresReason' => false,
+            'validForDays' => null,
+            'answer' => null,
+            'lapsedAnswer' => null,
+            'note' => '',
+            'updatedBy' => '',
+            'updatedAt' => null,
+            'expiresAt' => null,
+            'options' => [],
+            'history' => [],
+        ];
+        yield 'patient/card/patient_flags with answered, lapsed and unanswered flags' => [
+            'patient/card/patient_flags.html.twig',
+            [
+                ...$flagsCard,
+                'settingsUrl' => null,
+                'flags' => [
+                    [
+                        ...$flagRow,
+                        'id' => 1,
+                        'title' => 'Fall risk',
+                        'description' => 'Patient may fall',
+                        'abbreviation' => 'FALL',
+                        'validForDays' => 90,
+                        'answer' => ['title' => 'Yes', 'showsBadge' => true, 'badgeStyle' => 'warning', 'actionText' => 'Assist when walking'],
+                        'note' => 'Uses a cane',
+                        'updatedBy' => 'Administrator',
+                        'updatedAt' => '2026-12-07 06:31:00',
+                        'expiresAt' => '2027-03-07',
+                        'options' => [
+                            ['id' => 10, 'title' => 'Yes', 'selected' => true, 'retired' => false],
+                            ['id' => 11, 'title' => 'No', 'selected' => false, 'retired' => false],
+                        ],
+                        'history' => [
+                            ['oldAnswer' => null, 'newAnswer' => 'Yes', 'note' => 'Uses a cane', 'changedBy' => 'Administrator', 'changedAt' => '2026-12-07 06:31:00'],
+                        ],
+                    ],
+                    [
+                        ...$flagRow,
+                        'id' => 2,
+                        'title' => 'Flu vaccine',
+                        'abbreviation' => 'FLU',
+                        'lapsedAnswer' => 'Given',
+                        'updatedBy' => 'Administrator',
+                        'updatedAt' => '2025-10-01 09:00:00',
+                        'expiresAt' => '2026-10-01',
+                        'options' => [['id' => 20, 'title' => 'Given', 'selected' => false, 'retired' => false]],
+                    ],
+                    [
+                        ...$flagRow,
+                        'id' => 3,
+                        'title' => 'Controlled substance',
+                        'options' => [['id' => 30, 'title' => 'Yes', 'selected' => false, 'retired' => false]],
+                    ],
+                ],
+            ],
+            $fixtureDir . '/patient-flags-card-flags.html',
+        ];
 
         yield 'interface/main/messages/fax_attachment_link with a viewer' => [
             'interface/main/messages/fax_attachment_link.html.twig',
