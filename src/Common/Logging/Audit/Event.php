@@ -47,6 +47,7 @@ readonly class Event
         public ?int $menuItemId,
         public ?int $ccdaDocId,
         public ?array $api,
+        public bool $committedWrite = false,
     ) {
     }
 }
