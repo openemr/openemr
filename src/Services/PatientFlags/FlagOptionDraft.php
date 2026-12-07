@@ -56,6 +56,9 @@ final readonly class FlagOptionDraft
         if (mb_strlen($this->code ?? '') > self::CODE_MAX) {
             throw new FlagChangeRefusedException(FlagChangeRefusal::CodeTooLong);
         }
+        if ($seq !== null && !FlagDefinitionDraft::isValidSeq($seq)) {
+            throw new FlagChangeRefusedException(FlagChangeRefusal::SeqInvalid);
+        }
         if ($showsBadge && $badgeStyle === null) {
             throw new FlagChangeRefusedException(FlagChangeRefusal::BadgeStyleRequired);
         }

@@ -74,7 +74,7 @@ class PatientFlagsCardControllerTest extends TestCase
         $result = $this->controller->apply(self::post(['pid' => '43', 'option_id' => '11']));
 
         $this->assertSame(
-            [PatientFlagsViewCard::QUERY_ERROR => 'PatientNotFound', PatientFlagsViewCard::QUERY_FLAG => 1, PatientFlagsViewCard::QUERY_OPTION => 11],
+            [PatientFlagsViewCard::QUERY_ERROR => 'PatientNotFound'],
             $result
         );
         $this->assertSame([], $this->service->changes);

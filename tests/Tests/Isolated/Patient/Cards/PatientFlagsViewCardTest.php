@@ -146,14 +146,28 @@ class PatientFlagsViewCardTest extends TestCase
     }
 
     #[Test]
-    public function anAnswerWithoutAnErrorIsIgnored(): void
+    public function anAnswerWithoutARecognizedErrorIsIgnored(): void
     {
         $service = new FakePatientFlagService();
         $service->statuses = [FakePatientFlagService::status(FakePatientFlagService::definition(1, 'Controlled substance'), 'No')];
 
-        $flag = self::card($service, ['flag_option' => '11'])->getTemplateVariables()['flags'][0];
+        foreach ([['flag_option' => '11'], ['flag_def' => '1', 'flag_option' => '11'], ['flag_error' => 'Bogus', 'flag_def' => '1', 'flag_option' => '11']] as $query) {
+            $vars = self::card($service, $query)->getTemplateVariables();
+            $this->assertSame([false, true], array_column($vars['flags'][0]['options'], 'selected'), 'the stored No stays selected');
+            $this->assertNull($vars['errorFlagId']);
+        }
+    }
 
-        $this->assertSame([false, true], array_column($flag['options'], 'selected'));
+    #[Test]
+    public function aRefusedAnswerNoLongerOfferedFallsBackToTheStoredOne(): void
+    {
+        $service = new FakePatientFlagService();
+        $service->statuses = [FakePatientFlagService::status(FakePatientFlagService::definition(1, 'Controlled substance'), 'No')];
+
+        $flag = self::card($service, ['flag_error' => 'AnswerNotOffered', 'flag_def' => '1', 'flag_option' => '99'])
+            ->getTemplateVariables()['flags'][0];
+
+        $this->assertSame([false, true], array_column($flag['options'], 'selected'), 'saving unchanged keeps No instead of clearing it');
     }
 
     #[Test]

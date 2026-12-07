@@ -36,7 +36,7 @@ dashboard, which sends the browser back here.
                                             <span class="badge badge-{{ flag.answer.badgeStyle|attr }}">{{ flag.abbreviation|text }}</span>
                                         {% endif %}
                                         {{ flag.answer.title|xlListLabel|text }}
-                                    {% elseif flag.lapsedAnswer %}
+                                    {% elseif flag.lapsedAnswer is not null %}
                                         <span class="text-muted">{{ 'Lapsed'|xlt }} ({{ flag.lapsedAnswer|xlListLabel|text }})</span>
                                     {% else %}
                                         <span class="text-muted">{{ 'Not answered'|xlt }}</span>
@@ -60,9 +60,9 @@ dashboard, which sends the browser back here.
                         {% if flag.answer and flag.answer.actionText %}
                             <div class="small">{{ flag.answer.actionText|text }}</div>
                         {% endif %}
-                        {% if flag.answer or flag.lapsedAnswer %}
+                        {% if flag.answer or flag.lapsedAnswer is not null %}
                             <div class="small text-muted">
-                                {% if flag.note %}{{ flag.note|text }} &middot; {% endif %}
+                                {% if flag.note != '' %}{{ flag.note|text }} &middot; {% endif %}
                                 {{ flag.updatedBy|text }}{% if flag.updatedAt %}, {{ flag.updatedAt|oeFormatDateTime|text }}{% endif %}
                                 {% if flag.expiresAt %}
                                     &middot; {% if flag.answer %}{{ 'Valid until'|xlt }}{% else %}{{ 'Lapsed on'|xlt }}{% endif %} {{ flag.expiresAt|shortDate|text }}
@@ -112,10 +112,10 @@ dashboard, which sends the browser back here.
                                             <tr>
                                                 <td class="text-nowrap">{{ entry.changedAt|oeFormatDateTime|text }}</td>
                                                 <td>
-                                                    {{ entry.oldAnswer ? entry.oldAnswer|xlListLabel|text : 'Not answered'|xlt }}
+                                                    {{ entry.oldAnswer is not null ? entry.oldAnswer|xlListLabel|text : 'Not answered'|xlt }}
                                                     &rarr;
-                                                    {{ entry.newAnswer ? entry.newAnswer|xlListLabel|text : 'Not answered'|xlt }}
-                                                    {% if entry.note %}<div class="text-muted">{{ entry.note|text }}</div>{% endif %}
+                                                    {{ entry.newAnswer is not null ? entry.newAnswer|xlListLabel|text : 'Not answered'|xlt }}
+                                                    {% if entry.note != '' %}<div class="text-muted">{{ entry.note|text }}</div>{% endif %}
                                                 </td>
                                                 <td>{{ entry.changedBy|text }}</td>
                                             </tr>

@@ -149,8 +149,9 @@ class PatientFlagsViewCard extends CardModel
         }
 
         $errorFlagId = $this->query->getInt(self::QUERY_FLAG);
+        $error = self::errorMessage($this->query->getString(self::QUERY_ERROR));
         // Reopen a refused change's form on the answer chosen, not the stored one.
-        $refusedOption = ($errorFlagId > 0 && $this->query->has(self::QUERY_OPTION))
+        $refusedOption = ($error !== null && $errorFlagId > 0 && $this->query->has(self::QUERY_OPTION))
             ? $this->query->getInt(self::QUERY_OPTION)
             : null;
 
@@ -174,8 +175,8 @@ class PatientFlagsViewCard extends CardModel
             'canSet' => $this->canSet,
             'csrfToken' => $this->csrfToken,
             'savedFlagId' => $saved > 0 ? $saved : null,
-            'error' => self::errorMessage($this->query->getString(self::QUERY_ERROR)),
-            'errorFlagId' => $errorFlagId > 0 ? $errorFlagId : null,
+            'error' => $error,
+            'errorFlagId' => $error !== null && $errorFlagId > 0 ? $errorFlagId : null,
         ];
     }
 
@@ -223,6 +224,12 @@ class PatientFlagsViewCard extends CardModel
         if ($current !== null && !$current->active) {
             // A retired answer is still the patient's; offer it so saving only a new reason keeps it.
             array_unshift($options, $current);
+        }
+        $optionIds = array_map(static fn(FlagOption $option): int => $option->id->value, $options);
+        if ($refusedOption !== null && $refusedOption !== 0 && !in_array($refusedOption, $optionIds, true)) {
+            // The refused answer is no longer offered; reopen on the stored answer instead, so an
+            // unchanged save doesn't clear it.
+            $refusedOption = null;
         }
         $selectedId = $refusedOption ?? $current?->id->value;
 

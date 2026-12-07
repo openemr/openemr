@@ -53,7 +53,7 @@ class FlagDraftsTest extends TestCase
     }
 
     /**
-     * @param array{title?: string, abbreviation?: string, codeSystem?: ?string, code?: ?string, acoSpec?: string, validForDays?: ?int} $values
+     * @param array{title?: string, abbreviation?: string, codeSystem?: ?string, code?: ?string, acoSpec?: string, validForDays?: ?int, seq?: int} $values
      */
     #[Test]
     #[DataProvider('brokenDefinitions')]
@@ -70,7 +70,7 @@ class FlagDraftsTest extends TestCase
     }
 
     /**
-     * @return array<string, array{array{title?: string, abbreviation?: string, codeSystem?: ?string, code?: ?string, acoSpec?: string, validForDays?: ?int}, FlagChangeRefusal}>
+     * @return array<string, array{array{title?: string, abbreviation?: string, codeSystem?: ?string, code?: ?string, acoSpec?: string, validForDays?: ?int, seq?: int}, FlagChangeRefusal}>
      *
      * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
@@ -87,6 +87,9 @@ class FlagDraftsTest extends TestCase
             'access control not section|value' => [['acoSpec' => 'patients'], FlagChangeRefusal::AccessControlInvalid],
             'zero days' => [['validForDays' => 0], FlagChangeRefusal::ValidForDaysInvalid],
             'over a century' => [['validForDays' => 36501], FlagChangeRefusal::ValidForDaysInvalid],
+            'access control longer than its column' => [['acoSpec' => 'patients|' . str_repeat('a', 55)], FlagChangeRefusal::AccessControlInvalid],
+            'order above the int column' => [['seq' => 2147483648], FlagChangeRefusal::SeqInvalid],
+            'order below the int column' => [['seq' => -2147483649], FlagChangeRefusal::SeqInvalid],
         ];
     }
 
@@ -140,6 +143,8 @@ class FlagDraftsTest extends TestCase
             'instruction too long' => [['Yes', null, false, false, null, str_repeat('a', 256), null], FlagChangeRefusal::ActionTextTooLong],
             'code too long' => [['Yes', null, false, false, null, '', str_repeat('c', 65)], FlagChangeRefusal::CodeTooLong],
             'badge without color' => [['Yes', null, false, true, null, '', null], FlagChangeRefusal::BadgeStyleRequired],
+            'order above the int column' => [['Yes', 2147483648, false, false, null, '', null], FlagChangeRefusal::SeqInvalid],
+            'order below the int column' => [['Yes', -2147483649, false, false, null, '', null], FlagChangeRefusal::SeqInvalid],
         ];
     }
 
@@ -160,6 +165,7 @@ class FlagDraftsTest extends TestCase
         ?string $code = null,
         string $acoSpec = '',
         ?int $validForDays = null,
+        int $seq = 0,
     ): FlagDefinitionDraft {
         return new FlagDefinitionDraft(
             title: $title,
@@ -171,7 +177,7 @@ class FlagDraftsTest extends TestCase
             requiresReason: false,
             validForDays: $validForDays,
             showInHeader: true,
-            seq: 0,
+            seq: $seq,
         );
     }
 }

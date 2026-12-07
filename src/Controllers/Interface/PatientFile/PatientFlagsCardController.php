@@ -83,6 +83,10 @@ final readonly class PatientFlagsCardController
             $this->service->setFlag($change, $this->userId());
         } catch (PatientFlagRefusedException $e) {
             $this->logger->info('Patient flag change refused', ['refusal' => $e->refusal->name, 'definition_id' => $definitionId]);
+            if ($e->refusal === PatientFlagRefusal::PatientNotFound) {
+                // The post was for another patient (or none); don't reopen a form on this one.
+                return [PatientFlagsViewCard::QUERY_ERROR => $e->refusal->name];
+            }
 
             return [
                 PatientFlagsViewCard::QUERY_ERROR => $e->refusal->name,

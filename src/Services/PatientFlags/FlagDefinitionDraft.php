@@ -21,6 +21,11 @@ final readonly class FlagDefinitionDraft
     public const ABBREVIATION_MAX = 10;
     public const CODE_MAX = 64;
     public const VALID_FOR_DAYS_MAX = 36500;
+    /** Display order bounds: seq is a signed int(11) column. */
+    public const SEQ_MIN = -2147483648;
+    public const SEQ_MAX = 2147483647;
+    /** Length of the aco_spec column, varchar(63) as in core's other aco_spec columns. */
+    public const ACO_SPEC_MAX = 63;
 
     /** section|value of an access control object, as issue_types.aco_spec stores it. */
     private const ACO_SPEC_PATTERN = '/^[a-z0-9_]+\|[a-z0-9_]+$/i';
@@ -79,15 +84,26 @@ final readonly class FlagDefinitionDraft
         if ($validForDays !== null && ($validForDays < 1 || $validForDays > self::VALID_FOR_DAYS_MAX)) {
             throw new FlagChangeRefusedException(FlagChangeRefusal::ValidForDaysInvalid);
         }
+        if (!self::isValidSeq($seq)) {
+            throw new FlagChangeRefusedException(FlagChangeRefusal::SeqInvalid);
+        }
+    }
+
+    /**
+     * Whether a display order fits the seq column.
+     */
+    public static function isValidSeq(int $seq): bool
+    {
+        return $seq >= self::SEQ_MIN && $seq <= self::SEQ_MAX;
     }
 
     /**
      * Whether an access control object can limit a flag: "section|value", letters, digits and
-     * underscores only.
+     * underscores only, short enough for the aco_spec column.
      */
     public static function isValidAcoSpec(string $acoSpec): bool
     {
-        return preg_match(self::ACO_SPEC_PATTERN, $acoSpec) === 1;
+        return strlen($acoSpec) <= self::ACO_SPEC_MAX && preg_match(self::ACO_SPEC_PATTERN, $acoSpec) === 1;
     }
 
     private static function blankToNull(?string $value): ?string

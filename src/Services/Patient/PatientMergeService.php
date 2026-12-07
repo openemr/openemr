@@ -537,13 +537,19 @@ class PatientMergeService
             ],
         ];
 
-        foreach ($statements as [$sql, $binds, $eventType, $message]) {
+        foreach ($statements as [$sql]) {
             $log->add($sql);
-            if ($this->production) {
+        }
+        if (!$this->production) {
+            return;
+        }
+        // One transaction, so a failure after the first DELETE can't lose the target's answer.
+        QueryUtils::inTransaction(function () use ($statements, $targetPid): void {
+            foreach ($statements as [$sql, $binds, $eventType, $message]) {
                 QueryUtils::sqlStatementThrowException($sql, $binds);
                 $this->logMergeEvent($targetPid, $eventType, $message);
             }
-        }
+        });
     }
 
     /**
