@@ -209,11 +209,24 @@ final class AddressBookReferrerFields
      */
     public static function inactiveTypeTitle(mixed $activity, mixed $title): ?string
     {
-        if ($activity === null || $activity === '' || (int) $activity === 1) {
+        if (self::typeIsActive($activity)) {
             return null;
         }
         $stored = trim(self::asString($title));
 
         return $stored === '' ? null : $stored;
+    }
+
+    /**
+     * Active is 1 or the string "1". Null and an empty string keep the usual label.
+     */
+    private static function typeIsActive(mixed $activity): bool
+    {
+        return $activity === null
+            || $activity === ''
+            || $activity === 1
+            || $activity === '1'
+            || $activity === 1.0
+            || $activity === true;
     }
 }
