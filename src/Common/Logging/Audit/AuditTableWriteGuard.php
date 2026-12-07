@@ -37,10 +37,11 @@ final class AuditTableWriteGuard
             return true;
         }
 
+        $visible = self::withoutStringLiterals($statement);
         foreach (self::TABLES as $table) {
-            $pattern = '/\b(?:from|update|into|table|join|truncate)\s+(?:`?[A-Za-z0-9_]+`?\.)?`?'
+            $pattern = '/\b(?:from|update|into|table|join|truncate)\s+(?:(?:`[^`]+`|`?[A-Za-z0-9_]+`?)\.)?`?'
                 . preg_quote($table, '/') . '`?(?![\w$])/i';
-            if (preg_match($pattern, $statement) === 1) {
+            if (preg_match($pattern, $visible) === 1) {
                 return true;
             }
         }
@@ -109,6 +110,7 @@ final class AuditTableWriteGuard
         if (!is_string($rest)) {
             return false;
         }
+        $rest = preg_replace('/\s*;\s*$/', '', $rest) ?? $rest;
         $rest = preg_replace('/\s+(?:restrict|cascade)\s*;?\s*$/i', '', $rest) ?? $rest;
         $targets = preg_split('/\s*,\s*/', trim($rest)) ?: [];
         foreach ($targets as $target) {
@@ -213,27 +215,39 @@ final class AuditTableWriteGuard
         return $out;
     }
 
-    private static function withoutLeadingComments(string $sql): string
-    {
-        $statement = ltrim($sql);
-        while ($statement !== '') {
-            if (str_starts_with($statement, '/*')) {
-                $end = strpos($statement, '*/');
-                if ($end === false) {
-                    return '';
-                }
-                $statement = ltrim(substr($statement, $end + 2));
-                continue;
-            }
-            if (str_starts_with($statement, '--') || str_starts_with($statement, '#')) {
-                $end = strpos($statement, "\n");
-                $statement = $end === false ? '' : ltrim(substr($statement, $end + 1));
-                continue;
-            }
 
-            return $statement;
+    /**
+     * Quoted text is not a table name. The quotes themselves become a space
+     * so two tokens on either side do not join.
+     */
+    private static function withoutStringLiterals(string $sql): string
+    {
+        $length = strlen($sql);
+        $out = '';
+        $i = 0;
+        while ($i < $length) {
+            $ch = $sql[$i];
+            if ($ch === "'" || $ch === '"') {
+                $quote = $ch;
+                $out .= ' ';
+                $i++;
+                while ($i < $length) {
+                    $inner = $sql[$i];
+                    if ($inner === '\\' && ($i + 1) < $length) {
+                        $i += 2;
+                        continue;
+                    }
+                    $i++;
+                    if ($inner === $quote) {
+                        break;
+                    }
+                }
+                continue;
+            }
+            $out .= $ch;
+            $i++;
         }
 
-        return $statement;
+        return $out;
     }
 }
