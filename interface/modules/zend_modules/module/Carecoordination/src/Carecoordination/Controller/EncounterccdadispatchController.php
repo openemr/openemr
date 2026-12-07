@@ -476,46 +476,6 @@ class EncounterccdadispatchController extends AbstractActionController
     }
 
     /**
-     * @param $dir_source
-     * @return string
-     */
-    public function get_file_name($dir_source): string
-    {
-        $tmpfile = '';
-        if (is_dir($dir_source)) {
-            if ($dh = opendir($dir_source)) {
-                while (($file = readdir($dh)) !== false) {
-                    if (filetype($dir_source . $file) == 'file') {
-                        $tmpfile = $dir_source . $file;
-                        chmod($tmpfile, 0777);
-                    }
-                }
-
-                closedir($dh);
-            }
-        }
-
-        return $tmpfile;
-    }
-
-    /**
-     * @param $tmpfile
-     * @param $practice_filename
-     * @param $file_size
-     * @return void
-     */
-    public function download_file($tmpfile, $practice_filename, $file_size)
-    {
-        ob_clean();
-        header("Cache-Control: public");
-        header("Content-Description: File Transfer");
-        header("Content-Disposition: attachment; filename=" . $practice_filename);
-        header("Content-Type: application/download");
-        header("Content-Transfer-Encoding: binary");
-        readfile($tmpfile);
-    }
-
-    /**
      * Table Gateway
      *
      * @return EncounterccdadispatchTable
