@@ -1475,6 +1475,8 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
         #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(6) { width: 72px; }
         #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(7) { width: 124px; }
         #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(8) { width: 76px; }
+        #printbutton { color: #fff !important; background-color: #0d6efd !important; border-color: #0d6efd !important; }
+        #printbutton:hover, #printbutton:focus, #printbutton:active, #printbutton:visited { color: #fff !important; background-color: #0b5ed7 !important; border-color: #0a58ca !important; }
         #SpectacleRx input[type="text"].dispense-prism-input {
             box-sizing: border-box;
             min-width: 112px;
