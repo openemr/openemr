@@ -923,7 +923,7 @@ class GenerateController
         return self::encounterWritable(
             AclMain::aclCheckCore('encounters', 'notes_a', '', 'write'),
             AclMain::aclCheckCore('encounters', 'notes', '', 'write'),
-            Values::asString($policy['encounter_user'] ?? ''),
+            Values::asString($policy['encounter_user']),
             $authUser
         );
     }
