@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "142cdae806b973eb6adfac7c34c0526b",
+    "content-hash": "650706c1c1ae1e272958857fa35b9345",
     "packages": [
         {
             "name": "academe/authorizenet-objects",
@@ -480,16 +480,16 @@
         },
         {
             "name": "claimrevolution/oe-module-dorn",
-            "version": "v2.0.0",
+            "version": "v2.0.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/claimrevolution/oe-module-dorn.git",
-                "reference": "790c3912964ca97a7807de012ba8a64027eb5d74"
+                "reference": "576421d1ffd055ddf271b838e3d234f3159235e9"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/claimrevolution/oe-module-dorn/zipball/790c3912964ca97a7807de012ba8a64027eb5d74",
-                "reference": "790c3912964ca97a7807de012ba8a64027eb5d74",
+                "url": "https://api.github.com/repos/claimrevolution/oe-module-dorn/zipball/576421d1ffd055ddf271b838e3d234f3159235e9",
+                "reference": "576421d1ffd055ddf271b838e3d234f3159235e9",
                 "shasum": ""
             },
             "require": {
@@ -527,9 +527,9 @@
             ],
             "support": {
                 "issues": "https://github.com/claimrevolution/oe-module-dorn/issues",
-                "source": "https://github.com/claimrevolution/oe-module-dorn/tree/v2.0.0"
+                "source": "https://github.com/claimrevolution/oe-module-dorn/tree/v2.0.1"
             },
-            "time": "2026-12-04T20:02:29+00:00"
+            "time": "2026-12-07T17:55:34+00:00"
         },
         {
             "name": "clue/stream-filter",
