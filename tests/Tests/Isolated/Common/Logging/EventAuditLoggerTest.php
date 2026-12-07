@@ -1253,4 +1253,55 @@ class EventAuditLoggerTest extends TestCase
 
         self::assertSame('patient-record-select', $captured[0]->event);
     }
+
+    /**
+     * Updating the chart stays on the chart when the statement also joins users.
+     */
+    public function testAnUpdateOfTheChartJoinedToUsersStaysOnThePatient(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())
+            ->method('record')
+            ->willReturnCallback(function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            });
+        $this->session->method('get')
+            ->willReturnCallback(fn (string $key): ?string => match ($key) {
+                'authUser' => 'drwho',
+                'authProvider' => 'default',
+                'pid' => '4',
+                default => null,
+            });
+
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent(
+            'UPDATE patient_data p JOIN users u ON u.id = p.providerID SET p.providerID = 1 WHERE p.pid = 9',
+            true,
+        );
+
+        self::assertSame('patient-record-update', $captured[0]->event);
+    }
+
+    /**
+     * Updating a user stays a security write even when the chart is joined.
+     */
+    public function testAnUpdateOfUsersJoinedToTheChartIsNotAPatientWrite(): void
+    {
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->never())->method('record');
+        $this->session->method('get')
+            ->willReturnCallback(fn (string $key): ?string => match ($key) {
+                'authUser' => 'drwho',
+                'authProvider' => 'default',
+                'pid' => '4',
+                default => null,
+            });
+
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent(
+            'UPDATE users u JOIN patient_data p ON p.providerID = u.id SET u.username = \'x\' WHERE p.pid = 9',
+            true,
+        );
+    }
 }
