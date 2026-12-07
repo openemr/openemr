@@ -414,19 +414,19 @@ class Bootstrap
         return $provider['weno_prov_id'] ?? '';
     }
 
-    public function moduleSqlUpgrade($installScript): string
+    public function moduleSqlUpgrade(string $installScript): bool
     {
         try {
-            $fileName = basename((string) $installScript);
-            $dir = dirname((string) $installScript);
+            $fileName = basename($installScript);
+            $dir = dirname($installScript);
             $sqlUpgradeService = new SQLUpgradeService();
             $sqlUpgradeService->setThrowExceptionOnError(true);
             $sqlUpgradeService->setRenderOutputToScreen(false);
             $sqlUpgradeService->upgradeFromSqlFile($fileName, $dir);
             return true;
         } catch (SqlQueryException $exception) {
-            ServiceContainer::getLogger()->error(
-                "Error: " . $exception->getMessage(),
+            $this->logger->error(
+                'Weno module SQL upgrade failed',
                 ['exception' => $exception, 'statement' => $exception->getSqlStatement()]
             );
             return false;

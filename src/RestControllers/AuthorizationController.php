@@ -226,7 +226,6 @@ class AuthorizationController implements LoggerAwareInterface
             $this->kernel,
             $this->authBaseFullUrl,
             $this->authBaseFullUrl . self::ENDPOINT_SCOPE_AUTHORIZE_CONFIRM,
-            __DIR__ . "/../../oauth2/",
             $this->getTwig()
         );
         return $this->smartAuthController;
@@ -1010,7 +1009,7 @@ class AuthorizationController implements LoggerAwareInterface
             );
         }
         if ($this->grantType === 'refresh_token') {
-            $grant = new CustomRefreshTokenGrant($this->session, $this->getRefreshTokenRepository());
+            $grant = new CustomRefreshTokenGrant($this->getRefreshTokenRepository());
             $grant->setRefreshTokenTTL(new DateInterval(self::GRANT_TYPE_REFRESH_TOKEN_TTL));
             // Set the JWT authentication service on the grant
             $grant->setJWTAuthenticationService($jwtAuthService);
@@ -1034,10 +1033,7 @@ class AuthorizationController implements LoggerAwareInterface
         }
         if ($this->grantType === self::GRANT_TYPE_CLIENT_CREDENTIALS) {
             // Enable the client credentials grant on the server
-            $client_credentials = new CustomClientCredentialsGrant(
-                $this->session,
-                $this->authBaseFullUrl . AuthorizationController::getTokenPath()
-            );
+            $client_credentials = new CustomClientCredentialsGrant($this->session);
             $client_credentials->setLogger($this->logger);
             // Set the JWT authentication service on the grant
             $client_credentials->setJWTAuthenticationService($jwtAuthService);
@@ -1779,7 +1775,7 @@ class AuthorizationController implements LoggerAwareInterface
      */
     private function buildConsentCards(array $scopes): array
     {
-        return (new ScopePermissionParser($this->getScopeRepository($this->session)))->parseScopes($scopes);
+        return (new ScopePermissionParser())->parseScopes($scopes);
     }
 
     /**
