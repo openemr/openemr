@@ -97,11 +97,13 @@ final class OpenForm
         $pcCatId = Values::asInt($policy['pc_catid'] ?? 0);
         if ($pcCatId > 0) {
             $spec = AclMain::fetchPostCalendarCategoryACO($pcCatId);
-            if (is_string($spec) && str_contains($spec, '|')) {
-                $categorySpec = $spec;
-                [$section, $value] = explode('|', $spec, 2);
-                if ($section !== '' && $value !== '') {
-                    $categoryPermitted = AclMain::aclCheckCore($section, $value) === true;
+            if (is_string($spec)) {
+                $rule = GenerateController::categoryRule($spec);
+                if ($rule === false) {
+                    $categorySpec = $spec;
+                } elseif (is_array($rule)) {
+                    $categorySpec = $spec;
+                    $categoryPermitted = AclMain::aclCheckCore($rule['section'], $rule['value']) === true;
                 }
             }
         }
