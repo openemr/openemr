@@ -909,7 +909,7 @@ if ($acl_version < $upgrade_acl) {
 
     AclExtended::addObjectAcl('patients', 'Patients', 'flags', 'Patient Flags (write optional)');
 
-    // Staff who see patients set flags; Accounting sees them (added in 8.6.0)
+    // Staff who see patients set flags; Accounting sees them (added in 8.7.0)
     AclExtended::updateAcl($admin_write, 'Administrators', 'patients', 'Patients', 'flags', 'Patient Flags (write optional)', 'write');
     AclExtended::updateAcl($doc_write, 'Physicians', 'patients', 'Patients', 'flags', 'Patient Flags (write optional)', 'write');
     AclExtended::updateAcl($clin_write, 'Clinicians', 'patients', 'Patients', 'flags', 'Patient Flags (write optional)', 'write');
