@@ -3228,7 +3228,7 @@ function report_header($pid, $direction = 'shell', $allowLogoEdit = false)
     ob_start();
     // Prefer the shared practice logo for this site, with the OpenEMR logo as fallback.
     ?>
-    <table style="width:100%;table-layout:fixed;border-collapse:collapse;">
+    <table class="eye-report-header" style="width:100%;table-layout:fixed;border-collapse:collapse;">
         <tr>
             <td style='width:33%;vertical-align:middle;padding:6px 12px 6px 10px;'>
                 <?php

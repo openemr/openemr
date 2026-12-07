@@ -853,16 +853,17 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
         @media print {
             html, body { background: #fff !important; color: #000 !important; font-size: 11px !important; font-family: 'Liberation Sans', Arial, Helvetica, sans-serif !important; }
             .rx-form-wrap, .rx-form-wrap > table { text-align: center !important; width: 100% !important; margin: 14px auto 0 !important; }
+            .eye-report-header { width: 5.2in !important; max-width: 96% !important; margin: 14px auto 0 !important; }
             .rx-print-only { display: table-row !important; }
             .rx-print-only td { text-align: center !important; }
             .rx-print-only-cell { display: table-cell !important; }
-            #SpectacleRx { table-layout: auto !important; }
+            #SpectacleRx { table-layout: fixed !important; }
             #SpectacleRx tr.rx-colhead td { width: auto !important; }
             .rx-screen-only { display: none !important; }
             #SpectacleRx td.rx-print-hide-col, #CTLRx td.rx-print-hide-col, #SpectacleRx td.rx-pd-cell { display: none !important; }
             #rxPrintPdVal { display: inline-block; border: 1px solid #999999 !important; border-radius: 6px !important; padding: 2px 12px !important; background-color: #ffffff !important; }
             #rxPrintMaterialVal { display: block; text-align: left; }
-            #SpectacleRx .rx-type-title { text-align: right !important; }
+            #SpectacleRx .rx-type-title { text-align: right !important; text-decoration: none !important; }
             .rx-print-treat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; text-align: left; }
             .no-print, .btn-print, .btn { display: none !important; }
             .borderShadow, .bordershadow, .rx-prescription-panel {
@@ -1541,16 +1542,17 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
         @media print {
             html, body { background: #fff !important; color: #000 !important; font-size: 11px !important; font-family: 'Liberation Sans', Arial, Helvetica, sans-serif !important; }
             .rx-form-wrap, .rx-form-wrap > table { text-align: center !important; width: 100% !important; margin: 14px auto 0 !important; }
+            .eye-report-header { width: 5.2in !important; max-width: 96% !important; margin: 14px auto 0 !important; }
             .rx-print-only { display: table-row !important; }
             .rx-print-only td { text-align: center !important; }
             .rx-print-only-cell { display: table-cell !important; }
-            #SpectacleRx { table-layout: auto !important; }
+            #SpectacleRx { table-layout: fixed !important; }
             #SpectacleRx tr.rx-colhead td { width: auto !important; }
             .rx-screen-only { display: none !important; }
             #SpectacleRx td.rx-print-hide-col, #CTLRx td.rx-print-hide-col, #SpectacleRx td.rx-pd-cell { display: none !important; }
             #rxPrintPdVal { display: inline-block; border: 1px solid #999999 !important; border-radius: 6px !important; padding: 2px 12px !important; background-color: #ffffff !important; }
             #rxPrintMaterialVal { display: block; text-align: left; }
-            #SpectacleRx .rx-type-title { text-align: right !important; }
+            #SpectacleRx .rx-type-title { text-align: right !important; text-decoration: none !important; }
             .rx-print-treat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; text-align: left; }
             .no-print, .btn-print, .btn { display: none !important; }
             .borderShadow, .bordershadow, .rx-prescription-panel {
