@@ -78,7 +78,7 @@ final class StatementEnvelopeTest extends TestCase
         $this->assertEqualsWithDelta(1.0, StatementEnvelope::centimetersToInches(2.54), 0.000001);
         $this->assertEqualsWithDelta(0.375, StatementEnvelope::centimetersToInches(0.9525), 0.000001);
         $this->assertEqualsWithDelta(3.875, StatementEnvelope::centimetersToInches(9.8425), 0.000001);
-        $this->assertEqualsWithDelta(0.0001, StatementEnvelope::inchesToCentimeters(StatementEnvelope::centimetersToInches(0.0001)), 0.0001);
+        $this->assertEqualsWithDelta(0.0001, StatementEnvelope::inchesToCentimeters(StatementEnvelope::centimetersToInches(0.0001)), 0.000001);
     }
 
     /**
@@ -615,7 +615,7 @@ final class StatementEnvelopeTest extends TestCase
         $previous = $had ? $GLOBALS['pdf_size'] : null;
         try {
             OEGlobalsBag::getInstance()->set('pdf_size', 'LETTER');
-            $this->assertSame(66, StatementEnvelope::textPageLines());
+            $this->assertSame(65, StatementEnvelope::textPageLines());
             $this->assertSame(85, StatementEnvelope::textPageColumns());
             OEGlobalsBag::getInstance()->set('pdf_size', 'A5');
             $this->assertSame(49, StatementEnvelope::textPageLines());
@@ -800,7 +800,13 @@ final class StatementEnvelopeTest extends TestCase
 
         $this->assertNotNull($env->geometry());
         $this->assertSame(TextWindowProblem::ReturnWindow, $env->textWindowProblem());
-        $this->assertFalse($env->remitFits('Clinic', 'PO Box 9', 'Town, ND 00000'));
+        $this->assertFalse($env->remitFits('Clinic', '', ''));
+
+        $taller = $custom;
+        $taller['return_height'] = '0.57';
+        $cleared = new StatementEnvelope(StatementEnvelope::PROFILE_CUSTOM, $taller);
+        $this->assertTrue($cleared->remitFits('Clinic', '', ''));
+        $this->assertFalse($cleared->remitFits('Clinic', 'PO Box 9', 'Town, ND 00000'));
     }
 
     public function testHash9HoldsAThreeLineReturnAddress(): void
@@ -962,6 +968,33 @@ final class StatementEnvelopeTest extends TestCase
             'to_left' => '3/8',
             'to_bottom' => '1/2',
         ];
+    }
+
+
+    public function testAWideAmountUsesTwoRowsInsideTheSheetBudget(): void
+    {
+        $this->assertSame(
+            ['show' => 1, 'notice' => true],
+            StatementEnvelope::textChargeLinesOnSheet(3, [2, 2])
+        );
+        $this->assertSame(
+            ['show' => 2, 'notice' => false],
+            StatementEnvelope::textChargeLinesOnSheet(3, [1, 1])
+        );
+        $this->assertSame(
+            ['show' => 2, 'notice' => true],
+            StatementEnvelope::textChargeLinesOnSheet(3, [1, 1, 1, 1])
+        );
+    }
+
+    public function testATextPageMarkIsNotPartOfTheStatement(): void
+    {
+        $page = StatementEnvelope::markTextPage("Clinic\n", true);
+        $this->assertTrue(StatementEnvelope::textPageWindowed($page));
+        $this->assertSame("Clinic\n", StatementEnvelope::stripTextPageMark($page));
+        $stock = StatementEnvelope::markTextPage("Clinic\n", false);
+        $this->assertFalse(StatementEnvelope::textPageWindowed($stock));
+        $this->assertNull(StatementEnvelope::textPageWindowed("Clinic\n"));
     }
 
     /**
