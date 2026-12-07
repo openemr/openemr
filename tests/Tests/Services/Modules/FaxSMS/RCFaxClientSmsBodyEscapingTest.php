@@ -19,6 +19,7 @@ use OpenEMR\Common\Utils\Json;
 use OpenEMR\Modules\FaxSMS\Controller\RCFaxClient;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use RingCentral\SDK\Http\ApiException;
 use RingCentral\SDK\Http\ApiResponse;
 use RingCentral\SDK\Platform\Platform;
 use Symfony\Component\HttpFoundation\Request;
@@ -74,6 +75,28 @@ final class RCFaxClientSmsBodyEscapingTest extends TestCase
         $this->assertStringNotContainsString('<img', $rows[2]);
     }
 
+    public function testGetPendingHidesTheRingCentralErrorFromTheRow(): void
+    {
+        $platform = $this->createMock(Platform::class);
+        $platform->method('get')->willReturnCallback(fn (string $url): ApiResponse => match ($url) {
+            '/restapi/v1.0/account/~/extension/~/message-store' => $this->jsonResponse((object) [
+                'records' => [$this->inboundSms()],
+            ]),
+            self::CONTENT_URI => throw new ApiException(null, new \RuntimeException('internal RingCentral detail', 500)),
+            default => self::fail("Unexpected request to {$url}"),
+        });
+        $client = $this->client(['datefrom' => '2026-03-01', 'dateto' => '2026-03-02', 'type' => 'sms'], $platform);
+
+        $json = $client->getPending();
+        $this->assertIsString($json);
+        $rows = Json::decode($json);
+
+        $this->assertIsArray($rows);
+        $this->assertIsString($rows[0]);
+        $this->assertStringContainsString('Text retrieval error. Click show message', $rows[0]);
+        $this->assertStringNotContainsString('internal RingCentral detail', $rows[0]);
+    }
+
     public function testFetchTextMessageEscapesTheSmsBody(): void
     {
         $platform = $this->createMock(Platform::class);
@@ -116,6 +139,9 @@ final class RCFaxClientSmsBodyEscapingTest extends TestCase
             ->getMock();
         $client->method('authenticate')->willReturn(1);
         $client->credentials = [];
+        // Point the auth cache at a directory that does not exist, so no
+        // platform.json on the host can reach the uninitialized crypto service.
+        $client->cacheDir = sys_get_temp_dir() . '/' . uniqid('rcfax-test-', true);
         $this->initialize($client, 'request', Request::create('/', 'POST', $post));
         $this->initialize($client, 'platform', $platform);
         return $client;
