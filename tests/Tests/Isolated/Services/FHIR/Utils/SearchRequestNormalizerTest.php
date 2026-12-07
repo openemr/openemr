@@ -47,12 +47,6 @@ class SearchRequestNormalizerTest extends TestCase
         $request->setRequestUserRole('users');
         $request->setResource('Patient');
         $request->setAccessTokenId('some-access-token-id');
-        $request->setAccessTokenScopes([
-            'user/patient.read'
-            ,'user/Patient.read'
-            ,'api:fhir'
-            ,'api:oemr'
-        ]);
         $request->setQueryParams([
             'name' => 'Jason'
             ,'date' => 'lt2000-01-01'
