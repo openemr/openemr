@@ -57,6 +57,10 @@ class AuditTableWriteGuardTest extends TestCase
             'insert duplicate updates another table' => ["INSERT INTO patient_data (pid) VALUES (1) ON DUPLICATE KEY UPDATE fname = 'a'", false],
             'insert ignore still appends' => ['INSERT IGNORE INTO log (event) VALUES (1)', false],
             'update ignore another table' => ['UPDATE IGNORE patient_data SET fname = 1 WHERE pid = 1', false],
+            'versioned truncate' => ['/*!50000 TRUNCATE TABLE log */', true],
+            'with update log' => ["WITH chosen AS (SELECT 1 AS target_id) UPDATE log SET comments = 'x' WHERE id = (SELECT target_id FROM chosen)", true],
+            'with update reads log' => ["WITH chosen AS (SELECT 1 FROM log) UPDATE patient_data SET fname = 'x' WHERE pid = 1", false],
+            'subquery reads log' => ["UPDATE patient_data SET fname = 'x' WHERE pid = 1 AND EXISTS (SELECT 1 FROM log)", false],
         ];
     }
 

@@ -29,7 +29,7 @@ final class AuditTableWriteGuard
         if (self::upsertsGuardedTable($statement)) {
             return true;
         }
-        if (preg_match('/^(?:update|delete|replace|truncate|drop|alter|rename)\b/i', $statement) !== 1) {
+        if (!self::startsWithMutation($statement) && !self::commonTableExpressionMutates($statement)) {
             return false;
         }
 
@@ -37,7 +37,7 @@ final class AuditTableWriteGuard
             return true;
         }
 
-        $visible = self::withoutStringLiterals($statement);
+        $visible = self::withoutParentheses(self::withoutStringLiterals($statement));
         foreach (self::TABLES as $table) {
             $pattern = '/\b(?:from|update|into|table|join|truncate)\s+(?:(?:`[^`]+`|`?[A-Za-z0-9_]+`?)\.)?`?'
                 . preg_quote($table, '/') . '`?(?![\w$])/i';
@@ -151,6 +151,82 @@ final class AuditTableWriteGuard
         return in_array(strtolower($match[1]), self::TABLES, true);
     }
 
+
+    /**
+     * A statement that begins with a write keyword, after comments are gone.
+     */
+    private static function startsWithMutation(string $statement): bool
+    {
+        return preg_match('/^(?:update|delete|replace|truncate|drop|alter|rename)\b/i', $statement) === 1;
+    }
+
+    /**
+     * WITH ... UPDATE still writes. The table named inside the CTE does not.
+     */
+    private static function commonTableExpressionMutates(string $statement): bool
+    {
+        if (preg_match('/^with\b/i', $statement) !== 1) {
+            return false;
+        }
+
+        return preg_match('/\b(?:update|delete|replace|truncate)\b/i', self::withoutParentheses($statement)) === 1;
+    }
+
+    /**
+     * A subquery is not the statement's own target.
+     */
+    private static function withoutParentheses(string $sql): string
+    {
+        $length = strlen($sql);
+        $out = '';
+        $depth = 0;
+        $i = 0;
+        while ($i < $length) {
+            $ch = $sql[$i];
+            if ($ch === "'" || $ch === '"') {
+                $quote = $ch;
+                if ($depth === 0) {
+                    $out .= $ch;
+                }
+                $i++;
+                while ($i < $length) {
+                    $inner = $sql[$i];
+                    if ($depth === 0) {
+                        $out .= $inner;
+                    }
+                    if ($inner === '\\' && ($i + 1) < $length) {
+                        if ($depth === 0) {
+                            $out .= $sql[$i + 1];
+                        }
+                        $i += 2;
+                        continue;
+                    }
+                    $i++;
+                    if ($inner === $quote) {
+                        break;
+                    }
+                }
+                continue;
+            }
+            if ($ch === '(') {
+                $depth++;
+                $i++;
+                continue;
+            }
+            if ($ch === ')') {
+                $depth = max(0, $depth - 1);
+                $i++;
+                continue;
+            }
+            if ($depth === 0) {
+                $out .= $ch;
+            }
+            $i++;
+        }
+
+        return $out;
+    }
+
     /**
      * Drop a comment that sits in front of the statement.
      */
@@ -195,8 +271,18 @@ final class AuditTableWriteGuard
             }
             if ($ch === '/' && ($i + 1) < $length && $sql[$i + 1] === '*') {
                 $end = strpos($sql, '*/', $i + 2);
+                $commentEnd = $end === false ? $length : $end;
+                $innerStart = $i + 2;
+                if ($innerStart < $commentEnd && $sql[$innerStart] === '!') {
+                    $innerStart++;
+                    while ($innerStart < $commentEnd && ctype_digit($sql[$innerStart])) {
+                        $innerStart++;
+                    }
+                    $out .= ' ' . substr($sql, $innerStart, $commentEnd - $innerStart) . ' ';
+                } else {
+                    $out .= ' ';
+                }
                 $i = $end === false ? $length : $end + 2;
-                $out .= ' ';
                 continue;
             }
             $lineComment = ($ch === '#')
