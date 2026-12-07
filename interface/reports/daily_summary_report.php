@@ -238,7 +238,6 @@ $selectedProvider = $_POST['form_provider'] ?? "";  // provider filter
 
         // pass last parameter as Boolean,  which is getting the facility name in the resulted array
         $totalAppointmentSql = fetchAppointments($from_date, $to_date, null, $providerID, $facilityID);
-        // check if $totalAppointmentSql array has value
         foreach ($totalAppointmentSql as $appointment) {
             $eventDate = $appointment['pc_eventDate'];
             $facility = $appointment['name'];
