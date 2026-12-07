@@ -48,7 +48,6 @@ class C_Document extends Controller
     public $facilityService;
     public $patientService;
     public $_last_node;
-    private $Document;
     private readonly CryptoInterface $cryptoGen;
     private bool $skip_acl_check = false;
     private readonly DocumentTemplateService $templateService;
@@ -86,7 +85,6 @@ class C_Document extends Controller
         $t = new CategoryTree(1);
         //print_r($t->tree);
         $this->tree = $t;
-        $this->Document = new Document();
 
         // Create a crypto object that will be used for for encryption/decryption
         $this->cryptoGen = $crypto ?? ServiceContainer::getCrypto();

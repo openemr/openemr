@@ -57,7 +57,7 @@ abstract class AppDispatch
     protected CryptoInterface $crypto;
     protected $_currentAction;
     protected $credentials;
-    private $_request, $_response, $_query, $_post, $_server, $_cookies;
+    private $_request, $_response, $_query, $_post, $_server;
     private ?SessionInterface $_session = null;
     private ?CredentialsRepository $_credentialsRepository = null;
     protected $authUser;
@@ -71,7 +71,6 @@ abstract class AppDispatch
         $this->_query = &$_GET;
         $this->_post = &$_POST;
         $this->_server = &$_SERVER;
-        $this->_cookies = &$_COOKIE;
         $this->_session ??= SessionWrapperFactory::getInstance()->getActiveSession();
         $this->authErrorDefault = xlt('Error: Authentication Service Denies Access or Not Authorised. Lacking valid credentials or User permissions.');
         $this->authUser = (int)$this->getSession('authUserID');

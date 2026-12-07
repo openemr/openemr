@@ -104,8 +104,6 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
 
     const FIELD_NAME_GENDER = 'sex';
 
-    private ?array $searchParameters = null;
-
     /**
      * @var array <string,array>  Cache of list options keyed by list_id then option_id for faster lookup
      */

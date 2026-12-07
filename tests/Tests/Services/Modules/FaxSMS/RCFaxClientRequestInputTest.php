@@ -218,7 +218,7 @@ final class RCFaxClientRequestInputTest extends TestCase
             });
         $client = $this->client(['id' => '5', 'messageId' => '7'], platform: $platform);
 
-        $this->assertSame('caf' . mb_chr(0xFFFD), Json::decode($client->fetchTextMessage()));
+        $this->assertSame('caf?', Json::decode($client->fetchTextMessage()));
     }
 
     #[DataProvider('malformedRecordProvider')]

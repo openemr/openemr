@@ -32,7 +32,6 @@ class FhirObservationPatientServiceTest extends TestCase
 {
     private FhirObservationPatientService $fhirService;
     private PatientService $patientService;
-    private array $createdRecords = [];
     private array $testPatientData = [];
     private array $testUserData = [];
 

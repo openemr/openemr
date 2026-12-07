@@ -18,7 +18,6 @@ use PHPUnit\Framework\TestCase;
 class CapabilityFhirTest extends TestCase
 {
     const CAPABILITY_FHIR_ENDPOINT = "/apis/default/fhir/metadata";
-    const CAPABILITY_OAUTH_PREFIX = "/oauth2/default";
     const CAPABILITY_FHIR_ENDPOINT_INVALID_SITE = "/apis/baddefault/fhir/metadata";
 
     /**
@@ -26,16 +25,10 @@ class CapabilityFhirTest extends TestCase
      */
     private $testClient;
 
-    /**
-     * @var string
-     */
-    private $baseUrl;
-
     protected function setUp(): void
     {
         $baseUrl = getenv("OPENEMR_BASE_URL_API", true) ?: "https://localhost";
         $this->testClient = new ApiTestClient($baseUrl, false);
-        $this->baseUrl = $baseUrl;
     }
 
     public function tearDown(): void

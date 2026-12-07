@@ -37,8 +37,6 @@ class Bootstrap
 {
     const MODULE_MENU_NAME = "Weno";
 
-    private $moduleDirectoryName;
-
     /**
      * The OpenEMR Twig Environment
      *
@@ -76,7 +74,6 @@ class Bootstrap
     ) {
         $this->installPath = OEGlobalsBag::getInstance()->getWebRoot() . "/interface/modules/custom_modules/oe-module-weno";
         $this->globalsConfig = new WenoGlobalConfig();
-        $this->moduleDirectoryName = basename(dirname(__DIR__));
         $this->modulePath = dirname(__DIR__);
         $this->logger = $logger ?? ServiceContainer::getLogger();
         $this->selectedPatientPharmacy = new SelectedPatientPharmacy();
