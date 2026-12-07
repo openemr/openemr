@@ -168,6 +168,12 @@ class PatientFlagsViewCardTest extends TestCase
             ->getTemplateVariables()['flags'][0];
 
         $this->assertSame([false, true], array_column($flag['options'], 'selected'), 'saving unchanged keeps No instead of clearing it');
+
+        $service->statuses = [FakePatientFlagService::status(FakePatientFlagService::definition(1, 'Controlled substance'), null)];
+        $flag = self::card($service, ['flag_error' => 'AnswerNotOffered', 'flag_def' => '1', 'flag_option' => '99'])
+            ->getTemplateVariables()['flags'][0];
+
+        $this->assertSame([false, false], array_column($flag['options'], 'selected'), 'with no stored answer: Not answered, not the default No');
     }
 
     #[Test]

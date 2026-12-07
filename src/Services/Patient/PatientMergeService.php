@@ -544,12 +544,15 @@ class PatientMergeService
             return;
         }
         // One transaction, so a failure after the first DELETE can't lose the target's answer.
-        QueryUtils::inTransaction(function () use ($statements, $targetPid): void {
-            foreach ($statements as [$sql, $binds, $eventType, $message]) {
+        QueryUtils::inTransaction(static function () use ($statements): void {
+            foreach ($statements as [$sql, $binds]) {
                 QueryUtils::sqlStatementThrowException($sql, $binds);
-                $this->logMergeEvent($targetPid, $eventType, $message);
             }
         });
+        // The audit log has its own connection, which a rollback wouldn't undo: log after the commit.
+        foreach ($statements as [, , $eventType, $message]) {
+            $this->logMergeEvent($targetPid, $eventType, $message);
+        }
     }
 
     /**

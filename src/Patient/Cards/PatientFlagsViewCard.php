@@ -227,9 +227,9 @@ class PatientFlagsViewCard extends CardModel
         }
         $optionIds = array_map(static fn(FlagOption $option): int => $option->id->value, $options);
         if ($refusedOption !== null && $refusedOption !== 0 && !in_array($refusedOption, $optionIds, true)) {
-            // The refused answer is no longer offered; reopen on the stored answer instead, so an
-            // unchanged save doesn't clear it.
-            $refusedOption = null;
+            // The refused answer is no longer offered; reopen on the stored answer instead (or "Not
+            // answered" when there is none), so an unchanged save doesn't change it.
+            $refusedOption = $current?->id->value ?? 0;
         }
         $selectedId = $refusedOption ?? $current?->id->value;
 
