@@ -785,10 +785,10 @@ function trimPost(string $key): string
  */
 function ucname($string): string
 {
-    $string = ucwords(strtolower((string) $string));
+    $string = mb_convert_case((string) $string, MB_CASE_TITLE, 'UTF-8');
     foreach (['-', '\''] as $delimiter) {
         if (str_contains($string, $delimiter)) {
-            $string = implode($delimiter, array_map(ucfirst(...), explode($delimiter, $string)));
+            $string = implode($delimiter, array_map(mb_ucfirst(...), explode($delimiter, $string)));
         }
     }
     return $string;

@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Common\Hl7;
 
 use OpenEMR\Common\Hl7\Hl7Charset;
+use OpenEMR\Common\Hl7\UnsupportedCharsetException;
 use OpenEMR\Common\Utils\Json;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -36,9 +37,6 @@ class Hl7CharsetTest extends TestCase
             'UTF-8' => ['UNICODE UTF-8', 'UTF-8'],
             'lowercase, with spaces around it' => [' unicode utf-8 ', 'UTF-8'],
             'a second repetition, which does not count' => ['8859/1~UNICODE UTF-8', 'ISO-8859-1'],
-            'an ISO 8859 part that does not exist' => ['8859/99', null],
-            'an ISO 8859 part that is not a number' => ['8859/X', null],
-            'UTF-16, which this does not map' => ['UNICODE', null],
         ];
     }
 
@@ -54,6 +52,28 @@ class Hl7CharsetTest extends TestCase
     }
 
     /**
+     * @return array<string, array{string}> an MSH-18 naming a character set this cannot read
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function unsupportedCharsets(): array
+    {
+        return [
+            'an ISO 8859 part that does not exist' => ['8859/99'],
+            'an ISO 8859 part that is not a number' => ['8859/X'],
+            'UCS-2' => ['UNICODE'],
+            'GB 18030, whose second bytes can be delimiters' => ['GB 18030-2000'],
+        ];
+    }
+
+    #[DataProvider('unsupportedCharsets')]
+    public function testFromMsh18RefusesACharsetItCannotRead(string $msh18): void
+    {
+        $this->expectException(UnsupportedCharsetException::class);
+        Hl7Charset::fromMsh18($msh18, '~');
+    }
+
+    /**
      * @return array<string, array{string, ?string, string}> the bytes, their encoding, then the UTF-8 text
      *
      * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
@@ -65,7 +85,7 @@ class Hl7CharsetTest extends TestCase
             'UTF-8 with no encoding' => ['José', null, 'José'],
             'Latin-1 bytes with no encoding' => ['Jos' . chr(0xE9), null, 'José'],
             'declared Latin-1' => ['Jos' . chr(0xE9), 'ISO-8859-1', 'José'],
-            'declared Latin-1 whose bytes are also valid UTF-8' => [chr(0xC3) . chr(0xA9), 'ISO-8859-1', 'Ã©'],
+            'declared Latin-1 but sent as UTF-8' => ['José', 'ISO-8859-1', 'José'],
             'declared Latin-9' => [chr(0xA4), 'ISO-8859-15', '€'],
             'declared UTF-8' => ['José', 'UTF-8', 'José'],
             'declared UTF-8 that the bytes break' => ['Jos' . chr(0xE9), 'UTF-8', 'José'],
@@ -86,17 +106,17 @@ class Hl7CharsetTest extends TestCase
         );
     }
 
-    public function testFieldsToUtf8ConvertsStringsAndPassesOthersThrough(): void
+    public function testFieldsToUtf8ReadsEachField(): void
     {
         $this->assertSame(
-            ['fname' => 'José', 'pid' => 42, 'mname' => null],
-            Hl7Charset::fieldsToUtf8(['fname' => 'Jos' . chr(0xE9), 'pid' => 42, 'mname' => null], null),
+            ['PID', 'José', 'Muñoz'],
+            Hl7Charset::fieldsToUtf8(['PID', 'Jos' . chr(0xE9), 'Muñoz'], 'ISO-8859-1'),
         );
     }
 
-    public function testMatchKeyFieldsEncodeAsJson(): void
+    public function testFieldsEncodeAsJson(): void
     {
-        $fields = Hl7Charset::fieldsToUtf8(['fname' => 'Jos' . chr(0xE9), 'lname' => 'Mu' . chr(0xF1) . 'oz'], null);
-        $this->assertSame(['fname' => 'José', 'lname' => 'Muñoz'], Json::decode(Json::encode($fields)));
+        $fields = Hl7Charset::fieldsToUtf8(['Jos' . chr(0xE9), 'Mu' . chr(0xF1) . 'oz'], null);
+        $this->assertSame(['José', 'Muñoz'], Json::decode(Json::encode($fields)));
     }
 }

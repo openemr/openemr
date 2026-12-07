@@ -29,6 +29,7 @@
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Hl7\Hl7Charset;
+use OpenEMR\Common\Hl7\UnsupportedCharsetException;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -820,6 +821,17 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
 
         ++$rhl7_segnum;
         $a = explode($d1, $seg);
+        if ($a[0] == 'MSH') {
+            try {
+                $in_charset = Hl7Charset::fromMsh18($a[17] ?? '', $d3);
+            } catch (UnsupportedCharsetException) {
+                $in_charset = null;
+                rhl7LogMsg(xl('Character set in MSH-18 is not supported, so text is read as UTF-8 or ISO-8859-1') .
+                    ': ' . ($a[17] ?? ''), false);
+            }
+        }
+        // The database and json_encode() take only UTF-8, so read each field in the message's charset.
+        $a = Hl7Charset::fieldsToUtf8($a, $in_charset);
 
         if ($a[0] == 'MSH') {
             if (!$dryrun) {
@@ -861,7 +873,6 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
 
             $in_message_id = $a[9];
             $in_message_lab_name = rhl7Text($a[3]);
-            $in_charset = Hl7Charset::fromMsh18($a[17] ?? '', $d3);
         } elseif ($a[0] == 'PID') {
             $context = $a[0];
 
@@ -922,9 +933,6 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                     'phone_home' => $in_phone,
                     'pubpid' => $in_pubpid
                 ];
-                // The database, and json_encode() for the match key below, take only UTF-8,
-                // so read the fields in the message's charset.
-                $ptarr = Hl7Charset::fieldsToUtf8($ptarr, $in_charset);
                 $patient_id = match_patient($ptarr);
                 if ($patient_id == -1) {
                     // Result is indeterminate.

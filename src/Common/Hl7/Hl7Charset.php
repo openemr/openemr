@@ -17,36 +17,41 @@ namespace OpenEMR\Common\Hl7;
 final class Hl7Charset
 {
     /**
-     * The mbstring encoding for an MSH-18 character set, or null when it declares none this maps.
+     * The mbstring encoding for an MSH-18 character set, or null when it declares none.
      *
-     * Only the first repetition counts: it is the message's default character set. ASCII and an
-     * empty MSH-18 map to null, since labs that declare ASCII still send other bytes.
+     * Only the first repetition counts: it is the message's default character set. ASCII maps
+     * to null, since labs that declare ASCII still send other bytes.
+     *
+     * @throws UnsupportedCharsetException when MSH-18 names a character set this cannot read
      */
     public static function fromMsh18(string $msh18, string $repetitionDelimiter): ?string
     {
         $declared = $repetitionDelimiter === '' ? $msh18 : explode($repetitionDelimiter, $msh18)[0];
         $declared = strtoupper(trim($declared));
+        if ($declared === '' || $declared === 'ASCII') {
+            return null;
+        }
         if ($declared === 'UNICODE UTF-8') {
             return 'UTF-8';
         }
         $part = str_starts_with($declared, '8859/') ? substr($declared, 5) : '';
-        if (!ctype_digit($part)) {
-            return null;
-        }
         $encoding = 'ISO-8859-' . $part;
-        return in_array($encoding, mb_list_encodings(), true) ? $encoding : null;
+        if (ctype_digit($part) && in_array($encoding, mb_list_encodings(), true)) {
+            return $encoding;
+        }
+        throw new UnsupportedCharsetException('MSH-18 names a character set that cannot be read');
     }
 
     /**
-     * The string fields as UTF-8, read in the given encoding; other fields pass through.
+     * The fields as UTF-8, each read in the given encoding.
      *
-     * @param array<string, mixed> $fields
-     * @return array<string, mixed>
+     * @param list<string> $fields
+     * @return list<string>
      */
     public static function fieldsToUtf8(array $fields, ?string $encoding): array
     {
         return array_map(
-            static fn(mixed $field): mixed => is_string($field) ? self::toUtf8($field, $encoding) : $field,
+            static fn(string $field): string => self::toUtf8($field, $encoding),
             $fields,
         );
     }
@@ -54,19 +59,16 @@ final class Hl7Charset
     /**
      * The text as UTF-8, read in the given encoding.
      *
-     * With no encoding, or UTF-8 that the bytes break, valid UTF-8 is kept as it is and anything
-     * else is read as ISO-8859-1. That maps each byte to its own character, so no two strings read
-     * that way come out the same.
+     * Valid UTF-8 is kept as it is whatever the encoding, since labs often declare a single-byte
+     * character set and send UTF-8. Other bytes are read in the given single-byte encoding, or as
+     * ISO-8859-1 when there is none.
      */
     public static function toUtf8(string $text, ?string $encoding): string
     {
-        if ($encoding !== null && $encoding !== 'UTF-8') {
-            return self::convert($text, $encoding);
-        }
         if (mb_check_encoding($text, 'UTF-8')) {
             return $text;
         }
-        return self::convert($text, 'ISO-8859-1');
+        return self::convert($text, $encoding === null || $encoding === 'UTF-8' ? 'ISO-8859-1' : $encoding);
     }
 
     /**
