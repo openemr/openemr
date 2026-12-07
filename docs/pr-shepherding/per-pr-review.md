@@ -118,8 +118,9 @@ Rabbit state lives in **three** API endpoints, not two — pull all three:
 "All threads resolved" says nothing about findings that exist only in a review body.
 There's no thread to resolve, so they're easy to miss. Read the Nitpick and Outside
 diff sections of every rabbit review body, not just the latest, and walk each finding
-there like a thread's. Precedent: on #15808, a nitpick in the last review body said a
-test passed without running the code it was meant to cover. Every thread was
+there like a thread's. Precedent: #15808, 2026-12-06. Rabbit's 12:03 UTC review body
+on `e362d0ab22` carried a Nitpick: `testPlaceReadsTheBlockItStartsAtLocked` passed
+without running the `renumber()` it was meant to cover. All 16 threads were
 resolved, and the nitpick had no reply.
 
 For every rabbit Actionable or Major on the PR:
