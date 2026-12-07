@@ -922,17 +922,18 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                     'phone_home' => $in_phone,
                     'pubpid' => $in_pubpid
                 ];
+                // The database, and json_encode() for the match key below, take only UTF-8,
+                // so read the fields in the message's charset.
+                $ptarr = array_map(
+                    static fn($field) => is_string($field) ? Hl7Charset::toUtf8($field, $in_charset) : $field,
+                    $ptarr
+                );
                 $patient_id = match_patient($ptarr);
                 if ($patient_id == -1) {
                     // Result is indeterminate.
                     // Make a stringified form of $ptarr to use as a key.
-                    // json_encode() takes only UTF-8, so read the fields in the message's charset.
-                    $keyfields = array_map(
-                        static fn($field) => is_string($field) ? Hl7Charset::toUtf8($field, $in_charset) : $field,
-                        $ptarr
-                    );
                     try {
-                        $ptstring = json_encode($keyfields, JSON_THROW_ON_ERROR);
+                        $ptstring = json_encode($ptarr, JSON_THROW_ON_ERROR);
                     } catch (\JsonException) {
                         return rhl7LogMsg(xl('Failed to encode patient match key for segment') .
                             ' ' . $rhl7_segnum, true);
