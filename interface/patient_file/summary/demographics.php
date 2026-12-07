@@ -1656,6 +1656,21 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         ));
                     }
                     $sectionCards = $sectionRenderEvents->getCards();
+                    // The Patient Flags card and the Patient Portal / API Access card trade places:
+                    // flags go where the portal card would be, and the portal card where flags would be.
+                    $flagsCardIndex = null;
+                    $portalCardIndex = null;
+                    foreach ($sectionCards as $index => $card) {
+                        $cardId = $card->getIdentifier();
+                        if ($cardId === PatientFlagsViewCard::CARD_ID) {
+                            $flagsCardIndex = $index;
+                        } elseif ($cardId === PortalCard::CARD_ID) {
+                            $portalCardIndex = $index;
+                        }
+                    }
+                    if ($flagsCardIndex !== null && $portalCardIndex !== null) {
+                        [$sectionCards[$flagsCardIndex], $sectionCards[$portalCardIndex]] = [$sectionCards[$portalCardIndex], $sectionCards[$flagsCardIndex]];
+                    }
 
                     $t = $twig->getTwig();
 
