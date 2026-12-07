@@ -16,7 +16,9 @@
     {% for entry in entries %}
         <li class="mb-1">
             <span class="text-muted">{{ entry.at|date('Y-m-d H:i:s')|oeFormatDateTime|text }}</span>
-            {% if entry.author is not null %}<strong>{{ entry.author|text }}</strong>{% endif %}
+            {# A change OpenEMR made on its own keeps why as an OpenEMR\Task\TaskAutoReason code. #}
+            {% set auto = entry.text is not null and entry.text starts with 'openemr:' %}
+            {% if entry.author is not null %}<strong>{{ entry.author|text }}</strong>{% elseif auto %}<strong>{{ 'OpenEMR'|xlt }}</strong>{% endif %}
             {% if entry.kind == 'note' %}
                 {{ 'wrote'|xlt }}: {{ entry.text|text|nl2br }}
             {% elseif entry.kind == 'created' %}
@@ -36,7 +38,11 @@
             {% else %}
                 {{ entry.kind|text }}
             {% endif %}
-            {% if entry.kind != 'note' and entry.text is not null %}<br /><em>{{ entry.text|text }}</em>{% endif %}
+            {% if entry.kind != 'note' and auto %}
+                <br /><em>{{ task.autoReasonLabel(entry.text) }}</em>
+            {% elseif entry.kind != 'note' and entry.text is not null %}
+                <br /><em>{{ entry.text|text }}</em>
+            {% endif %}
         </li>
     {% endfor %}
 </ul>

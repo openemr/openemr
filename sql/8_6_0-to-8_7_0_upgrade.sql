@@ -229,3 +229,11 @@ CREATE TABLE `task_queue_setting` (
   PRIMARY KEY (`queue`)
 ) ENGINE=InnoDB COMMENT='How each task queue escalates its overdue tasks, set by administrators';
 #EndIf
+
+#IfMissingColumn task escalated_at
+ALTER TABLE `task` ADD `escalated_at` datetime DEFAULT NULL COMMENT 'when OpenEMR last escalated the task for being overdue; the next step waits its queue''s wait from then';
+#EndIf
+
+#IfNotRow background_services name Task_Sweep
+INSERT INTO `background_services` (`name`, `title`, `active`, `running`, `next_run`, `execute_interval`, `function`, `require_once`, `sort_order`) VALUES ('Task_Sweep', 'Task Escalation and Repeats', 1, 0, '2026-01-01 00:00:00', 5, 'OpenEMR\\Task\\TaskSweep::runBackgroundService', NULL, 100);
+#EndIf

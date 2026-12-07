@@ -19,7 +19,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Services\TaskService;
 
-final class TaskRepository implements TaskList, TaskQueueAdmin
+final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
 {
     public const QUEUE_LIST = 'task_queue';
 
@@ -72,6 +72,39 @@ final class TaskRepository implements TaskList, TaskQueueAdmin
         LEFT JOIN
             transactions AS rt
             ON t.focus_type = 'ServiceRequest' AND t.focus_uuid = rt.uuid
+        SQL;
+
+    /**
+     * Open staff tasks, not on hold, overdue past their queue's wait since they were due or last
+     * escalated, with a step left: a priority to raise, or a queue to move to.
+     */
+    private const DUE_FOR_ESCALATION = <<<'SQL'
+        SELECT
+            t.uuid,
+            t.version,
+            t.patient_id,
+            t.status,
+            t.priority,
+            t.queue,
+            s.escalate_to
+        FROM task AS t
+        INNER JOIN task_queue_setting AS s ON t.queue = s.queue
+        WHERE
+            t.status IN ('requested', 'received', 'accepted', 'ready', 'in-progress')
+            AND (t.owner_type IS NULL OR t.owner_type = 'Practitioner')
+            AND t.due_date IS NOT NULL
+            AND s.escalate_after_hours IS NOT NULL
+            AND TIMESTAMPADD(
+                HOUR,
+                s.escalate_after_hours,
+                GREATEST(t.due_date, COALESCE(t.escalated_at, t.due_date))
+            )
+            <= ?
+            AND NOT (
+                t.priority = 'stat'
+                AND (s.escalate_to IS NULL OR s.escalate_to = t.queue)
+            )
+        ORDER BY t.due_date, t.id
         SQL;
 
     /** Most pressing first: by priority, then the earliest due, then the oldest. */
@@ -292,6 +325,51 @@ final class TaskRepository implements TaskList, TaskQueueAdmin
                 [$setup->queue, $setup->escalateAfterHours, $setup->escalateTo]
             );
         });
+    }
+
+    /** Overdue tasks to escalate, most overdue first. */
+    public function dueForEscalation(\DateTimeImmutable $now, int $limit): array
+    {
+        $escalations = [];
+        $records = QueryUtils::fetchRecords(self::DUE_FOR_ESCALATION . ' LIMIT ' . max(1, $limit), [$now->format(self::DB_FORMAT)]);
+        foreach ($records as $record) {
+            $uuid = $record['uuid'] ?? null;
+            $queue = $record['queue'] ?? null;
+            $status = TaskStatus::tryFrom(is_string($record['status'] ?? null) ? $record['status'] : '');
+            if (!is_string($uuid) || $uuid === '' || !is_string($queue) || $status === null || !is_numeric($record['version'] ?? null)) {
+                continue;
+            }
+            $priority = is_string($record['priority'] ?? null) ? TaskPriority::tryFrom($record['priority']) : null;
+            $escalateTo = $record['escalate_to'] ?? null;
+            $escalations[] = new TaskEscalation(
+                UuidRegistry::uuidToString($uuid),
+                (int)$record['version'],
+                is_numeric($record['patient_id'] ?? null) && (int)$record['patient_id'] > 0 ? (int)$record['patient_id'] : null,
+                $status,
+                $priority ?? TaskPriority::Routine,
+                $queue,
+                is_string($escalateTo) && $escalateTo !== '' ? $escalateTo : null,
+            );
+        }
+        return $escalations;
+    }
+
+    /** Closed tasks whose next copy hasn't been made. */
+    public function closedRepeating(int $limit): array
+    {
+        $open = TaskStatus::openValues();
+        $records = QueryUtils::fetchRecords(
+            'SELECT uuid FROM task WHERE recurrence IS NOT NULL AND status NOT IN (' . implode(', ', array_fill(0, count($open), '?')) . ')'
+                . ' ORDER BY id LIMIT ' . max(1, $limit),
+            $open
+        );
+        $uuids = [];
+        foreach ($records as $record) {
+            if (is_string($record['uuid'] ?? null) && $record['uuid'] !== '') {
+                $uuids[] = UuidRegistry::uuidToString($record['uuid']);
+            }
+        }
+        return $uuids;
     }
 
     /** The active users who can sign in, by last name, as the people a task can be given to. */
