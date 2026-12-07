@@ -27,6 +27,7 @@
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use League\Flysystem\FilesystemException;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
@@ -36,9 +37,8 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\ProcedureOrder\LabOrderIdentifiers;
 use OpenEMR\Services\ProcedureOrder\LabOrderIdentifierService;
 use OpenEMR\Services\ProcedureOrder\LabOrderMessageIdentifiers;
+use OpenEMR\Services\Storage\Location;
 use phpseclib3\Net\SFTP;
-use Symfony\Component\Filesystem\Exception\IOException;
-use Symfony\Component\Filesystem\Filesystem;
 
 $rhl7_return = [];
 
@@ -79,7 +79,7 @@ function parseZPS($segment): string
 /**
  * @return array<mixed>
  */
-function rhl7LogMsg($msg, $fatal = true): array
+function rhl7LogMsg(string $msg, bool $fatal = true): array
 {
     global $rhl7_return;
     // receive_hl7_results() starts the result; start an empty one if it has not.
@@ -1703,8 +1703,8 @@ function poll_hl7_results(&$info, $labs = 0): string
     // meant for another system.
     $pprows = QueryUtils::fetchRecords('SELECT * FROM procedure_providers WHERE active = 1 ORDER BY name');
 
-    // Writes the archive copy of each results file.
-    $filesystem = new Filesystem();
+    // Holds the archive copy of each results file, under procedure_results/.
+    $documents = ServiceContainer::getStorageManager()->getStorage(Location::Documents);
 
     foreach ($pprows as $pprow) {
         $ppid = (int)$pprow['ppid'];
@@ -1837,8 +1837,8 @@ function poll_hl7_results(&$info, $labs = 0): string
                 // be imported again on the next run.
                 $archived = hl7Crypt($hl7);
                 try {
-                    $filesystem->dumpFile("$prpath/$file", $archived);
-                } catch (IOException) {
+                    $documents->write('procedure_results/' . $file, $archived);
+                } catch (FilesystemException) {
                     $log .= "Couldn't Save File #$filecount, Not Imported: $file\n";
                     $info["$lab_name/$ppid/$file"]['mssgs'] = ['*' . xl('Not imported, cannot create file') . ' "' . "$prpath/$file" . '"'];
                     continue;
@@ -1966,8 +1966,8 @@ function poll_hl7_results(&$info, $labs = 0): string
                 // be imported again on the next run.
                 $archived = hl7Crypt($hl7);
                 try {
-                    $filesystem->dumpFile("$prpath/$file", $archived);
-                } catch (IOException) {
+                    $documents->write('procedure_results/' . $file, $archived);
+                } catch (FilesystemException) {
                     $log .= "Couldn't Save File #$filecount, Not Imported: $file\n";
                     $info["$lab_name/$ppid/$file"]['mssgs'] = ['*' . xl('Not imported, cannot create file') . ' "' . "$prpath/$file" . '"'];
                     continue;
@@ -2087,8 +2087,8 @@ function poll_hl7_results(&$info, $labs = 0): string
                 // be imported again on the next run.
                 $archived = hl7Crypt($hl7);
                 try {
-                    $filesystem->dumpFile("$prpath/$file", $archived);
-                } catch (IOException) {
+                    $documents->write('procedure_results/' . $file, $archived);
+                } catch (FilesystemException) {
                     $log .= "Couldn't Save File #$filecount, Not Imported: $file\n";
                     $info["$lab_name/$ppid/$file"]['mssgs'] = ['*' . xl('Not imported, cannot create file') . ' "' . "$prpath/$file" . '"'];
                     continue;

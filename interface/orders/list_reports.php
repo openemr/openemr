@@ -31,6 +31,7 @@ require_once("./gen_hl7_order.inc.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Orders\Hl7OrderGenerationException;
 use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\Header;
@@ -185,8 +186,8 @@ function doWait(e){
                     <select name='form_lab_id' id='form_lab_id' class='form-control'>
                         <option value="0"><?php echo xlt('All Labs'); ?></option>
                         <?php
-                        $ppres = sqlStatement('SELECT ppid, name, npi FROM procedure_providers WHERE active = 1 ORDER BY name, ppid');
-                        while ($pprow = sqlFetchArray($ppres)) {
+                        $pprows = QueryUtils::fetchRecords('SELECT ppid, name, npi FROM procedure_providers WHERE active = 1 ORDER BY name, ppid');
+                        foreach ($pprows as $pprow) {
                             echo "<option value='" . attr($pprow['ppid']) . "'";
                             if ($pprow['ppid'] == $processing_lab) {
                                 echo " selected";
