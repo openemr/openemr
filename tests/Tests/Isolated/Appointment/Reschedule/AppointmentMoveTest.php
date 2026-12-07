@@ -102,6 +102,25 @@ final class AppointmentMoveTest extends TestCase
         $this->assertSame(['offList 60 2026-03-09 09:30 7>2026-03-09 14:00 7 1800s'], $store->moves);
     }
 
+    public function testAVisitListPatientGivenALengthGetsThatLength(): void
+    {
+        $store = FakeRescheduleStore::single(onVisitList: true, sequence: 2);
+
+        $result = self::move($store)->move(60, self::shownOnList(), self::slot('2026-03-09', '14:00'), null, length: 3600);
+
+        $this->assertSame(RescheduleResult::Saved, $result);
+        $this->assertSame(['offList 60 2026-03-09 09:30 7>2026-03-09 14:00 7 3600s'], $store->moves);
+    }
+
+    public function testALengthIsNotUsedForATimedAppointment(): void
+    {
+        $store = FakeRescheduleStore::single();
+
+        self::move($store)->move(60, self::slot('2026-03-09', '09:30'), self::slot('2026-03-09', '14:00'), null, length: 3600);
+
+        $this->assertSame(['timed 60 2026-03-09 09:30 7>2026-03-09 14:00 7'], $store->moves);
+    }
+
     public function testACategoryWithNoLengthGivesFifteenMinutes(): void
     {
         $store = FakeRescheduleStore::single(onVisitList: true, sequence: 2);

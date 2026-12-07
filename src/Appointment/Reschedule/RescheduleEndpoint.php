@@ -19,7 +19,8 @@
  * `from_time`, '' for a Visit List patient, and `from_provider`) and where it was dropped
  * (`to`, `time` H:i, `provider`, and `position`, the Order # on the Visit List it was dropped
  * on, `last` for after its last patient as the list is when it is saved, or '' for the grid),
- * answered as a move is.
+ * answered as a move is. An optional `duration` (seconds) is the length a Visit List patient
+ * gets on the grid: the Undo of a timed appointment put on a list sends the length it had.
  *
  * A move or a drag with `check=1` is only checked, not saved: {"saved": false, "allowed": true}
  * when it would be saved, or the warning or refusal a save would get. A drag that asks before
@@ -139,6 +140,19 @@ final readonly class RescheduleEndpoint
         if ($from === null || $to === null || $to->time === '' || !is_string($position)) {
             return self::failure('request', JsonResponse::HTTP_BAD_REQUEST);
         }
+        // The length (seconds) a Visit List patient gets on the grid: an Undo giving back what
+        // it had. Without one it gets its category's default length.
+        $length = $body['duration'] ?? '';
+        if (!is_string($length)) {
+            return self::failure('request', JsonResponse::HTTP_BAD_REQUEST);
+        }
+        $duration = null;
+        if ($length !== '') {
+            $duration = self::eventId($length);
+            if ($duration === null) {
+                return self::failure('request', JsonResponse::HTTP_BAD_REQUEST);
+            }
+        }
         $place = null;
         if ($position === 'last') {
             $place = RescheduleStore::LAST_PLACE;
@@ -148,7 +162,7 @@ final readonly class RescheduleEndpoint
                 return self::failure('request', JsonResponse::HTTP_BAD_REQUEST);
             }
         }
-        return $this->result($this->drag->move($eventId, $from, $to, $place, $this->anyway($body), !self::checkOnly($body)));
+        return $this->result($this->drag->move($eventId, $from, $to, $place, $this->anyway($body), !self::checkOnly($body), $duration));
     }
 
     private function result(RescheduleResult $result): JsonResponse

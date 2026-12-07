@@ -46,8 +46,18 @@ final readonly class AppointmentMove
      *                               on the grid
      * @param bool         $anyway   move even on a holiday, or when the provider isn't available
      * @param bool         $save     false to only check: Allowed when it would be saved
+     * @param ?int         $length   seconds a Visit List patient gets on the grid (an Undo giving
+     *                               back what it had); null for its category's default length
      */
-    public function move(int $eventId, CalendarSlot $from, CalendarSlot $to, ?int $position, bool $anyway = false, bool $save = true): RescheduleResult
+    public function move(
+        int $eventId,
+        CalendarSlot $from,
+        CalendarSlot $to,
+        ?int $position,
+        bool $anyway = false,
+        bool $save = true,
+        ?int $length = null,
+    ): RescheduleResult
     {
         $appointment = $this->store->find($eventId);
         $refusal = $this->refusal($appointment, $from, $to, $position);
@@ -63,7 +73,7 @@ final readonly class AppointmentMove
         $toList = $position !== null;
         $duration = $appointment->duration;
         if ($appointment->onVisitList && !$toList) {
-            $duration = $this->store->defaultDuration($appointment->categoryId);
+            $duration = $length ?? $this->store->defaultDuration($appointment->categoryId);
             $duration = $duration > 0 ? $duration : self::FALLBACK_DURATION;
         }
         if ($toList && $this->store->listStart($to->providerId, $to->start()) !== $to->time) {
