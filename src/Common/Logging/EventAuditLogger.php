@@ -422,11 +422,11 @@ class EventAuditLogger implements AuditLoggerInterface
      * with the event and does not fail the save.
      */
     public function newCommittedEvent(
-        $event,
-        $user,
-        $groupname,
-        $success,
-        $comments = "",
+        string $event,
+        string $user,
+        string $groupname,
+        int $success,
+        string $comments = '',
     ): void {
         $this->recordLogItem(
             $success,
@@ -435,7 +435,7 @@ class EventAuditLogger implements AuditLoggerInterface
             $groupname,
             $comments,
             null,
-            is_string($event) ? $event : null,
+            $event,
             'open-emr',
             null,
             null,
