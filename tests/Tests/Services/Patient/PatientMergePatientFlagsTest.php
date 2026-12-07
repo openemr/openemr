@@ -33,13 +33,37 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
 class PatientMergePatientFlagsTest extends TestCase
 {
-    /** Flag and answer ids no real row uses; the merge never looks them up. */
-    private const FLAG_A = 990_001;
-    private const FLAG_B = 990_002;
-    private const FLAG_C = 990_003;
+    private const TITLE_PREFIX = 'MergeTestFlag ';
+
+    /** @var array<string, int> flag name => patient_flag_definition.id */
+    private array $flags = [];
+
+    /** @var array<int, int> answer number => patient_flag_option.id */
+    private array $options = [];
 
     /** @var list<int> */
     private array $createdPids = [];
+
+    /**
+     * Flags A, B and C, with answers 1 and 2 on A, 3 and 4 on B and 5 on C. The foreign keys need
+     * real rows.
+     */
+    protected function setUp(): void
+    {
+        $answers = ['A' => [1, 2], 'B' => [3, 4], 'C' => [5]];
+        foreach ($answers as $name => $numbers) {
+            $this->flags[$name] = QueryUtils::sqlInsert(
+                'INSERT INTO `patient_flag_definition` (`title`, `abbreviation`) VALUES (?, ?)',
+                [self::TITLE_PREFIX . $name, $name]
+            );
+            foreach ($numbers as $number) {
+                $this->options[$number] = QueryUtils::sqlInsert(
+                    'INSERT INTO `patient_flag_option` (`flag_definition_id`, `title`) VALUES (?, ?)',
+                    [$this->flags[$name], 'Answer ' . $number]
+                );
+            }
+        }
+    }
 
     /** @var list<string> */
     private array $createdUuids = [];
@@ -57,8 +81,16 @@ class PatientMergePatientFlagsTest extends TestCase
                 [$uuid]
             );
         }
+        foreach ($this->flags as $flagId) {
+            QueryUtils::sqlStatementThrowException('DELETE FROM `patient_flag` WHERE `flag_definition_id` = ?', [$flagId]);
+            QueryUtils::sqlStatementThrowException('DELETE FROM `patient_flag_history` WHERE `flag_definition_id` = ?', [$flagId]);
+            QueryUtils::sqlStatementThrowException('DELETE FROM `patient_flag_option` WHERE `flag_definition_id` = ?', [$flagId]);
+            QueryUtils::sqlStatementThrowException('DELETE FROM `patient_flag_definition` WHERE `id` = ?', [$flagId]);
+        }
         $this->createdPids = [];
         $this->createdUuids = [];
+        $this->flags = [];
+        $this->options = [];
     }
 
     #[Test]
@@ -68,15 +100,15 @@ class PatientMergePatientFlagsTest extends TestCase
         $sourcePid = $this->createPatient();
 
         // Flag A: the source's answer is newer, so it replaces the target's.
-        $this->addFlag($targetPid, self::FLAG_A, 1, '2026-01-01 08:00:00');
-        $this->addFlag($sourcePid, self::FLAG_A, 2, '2026-02-01 08:00:00');
+        $this->addFlag($targetPid, 'A', 1, '2026-01-01 08:00:00');
+        $this->addFlag($sourcePid, 'A', 2, '2026-02-01 08:00:00');
         // Flag B: the target's answer is newer, so it stays.
-        $this->addFlag($targetPid, self::FLAG_B, 3, '2026-02-01 08:00:00');
-        $this->addFlag($sourcePid, self::FLAG_B, 4, '2026-01-01 08:00:00');
+        $this->addFlag($targetPid, 'B', 3, '2026-02-01 08:00:00');
+        $this->addFlag($sourcePid, 'B', 4, '2026-01-01 08:00:00');
         // Flag C: only the source answered it, so it moves across.
-        $this->addFlag($sourcePid, self::FLAG_C, 5, '2026-01-15 08:00:00');
-        $this->addHistory($sourcePid, self::FLAG_A, 2);
-        $this->addHistory($targetPid, self::FLAG_A, 1);
+        $this->addFlag($sourcePid, 'C', 5, '2026-01-15 08:00:00');
+        $this->addHistory($sourcePid, 'A', 2, '2026-02-01 08:00:00');
+        $this->addHistory($targetPid, 'A', 1, '2026-01-01 08:00:00');
 
         $result = $this->mergeService()->merge(new PatientMergeRequest(
             targetPid: $targetPid,
@@ -85,10 +117,7 @@ class PatientMergePatientFlagsTest extends TestCase
         ));
 
         self::assertTrue($result->successful, 'merge reported: ' . ($result->errorMessage ?? ''));
-        self::assertSame(
-            [self::FLAG_A => 2, self::FLAG_B => 3, self::FLAG_C => 5],
-            $this->answers($targetPid)
-        );
+        self::assertSame(['A' => 2, 'B' => 3, 'C' => 5], $this->answers($targetPid));
         self::assertSame([], $this->answers($sourcePid), 'no source flags are left behind');
         $historyRows = QueryUtils::fetchSingleValue('SELECT COUNT(*) AS `n` FROM `patient_flag_history` WHERE `pid` = ?', 'n', [$targetPid]);
         self::assertEquals(2, $historyRows, 'both charts\' history ends up on the target');
@@ -100,7 +129,7 @@ class PatientMergePatientFlagsTest extends TestCase
         $targetPid = $this->createPatient();
         $sourcePid = $this->createPatient();
         // The source's flag was set and then cleared: history, but no patient_flag row.
-        $this->addHistory($sourcePid, self::FLAG_A, 1);
+        $this->addHistory($sourcePid, 'A', 1, '2026-01-01 08:00:00');
 
         $result = $this->mergeService()->merge(new PatientMergeRequest(
             targetPid: $targetPid,
@@ -114,36 +143,72 @@ class PatientMergePatientFlagsTest extends TestCase
         self::assertEquals(0, $count($sourcePid));
     }
 
+    #[Test]
+    public function anAnswerTheTargetClearedLaterStaysCleared(): void
+    {
+        $targetPid = $this->createPatient();
+        $sourcePid = $this->createPatient();
+        // Flag A: the target set it, then cleared it after the source's answer was set.
+        $this->addHistory($targetPid, 'A', 1, '2026-01-01 08:00:00');
+        $this->addHistory($targetPid, 'A', null, '2026-03-01 08:00:00');
+        $this->addFlag($sourcePid, 'A', 2, '2026-02-01 08:00:00');
+        // Flag B: the target cleared it before the source's answer was set, so the source's moves across.
+        $this->addHistory($targetPid, 'B', 3, '2026-01-01 08:00:00');
+        $this->addHistory($targetPid, 'B', null, '2026-01-15 08:00:00');
+        $this->addFlag($sourcePid, 'B', 4, '2026-02-01 08:00:00');
+        // Flag C: the target cleared it, then set it again, so the newer-answer rule applies as usual.
+        $this->addHistory($targetPid, 'C', null, '2026-03-01 08:00:00');
+        $this->addHistory($targetPid, 'C', 5, '2026-03-02 08:00:00');
+        $this->addFlag($targetPid, 'C', 5, '2026-03-02 08:00:00');
+        $this->addFlag($sourcePid, 'C', 5, '2026-02-01 08:00:00');
+
+        $result = $this->mergeService()->merge(new PatientMergeRequest(
+            targetPid: $targetPid,
+            sourcePid: $sourcePid,
+            skipIdentityChecks: true,
+        ));
+
+        self::assertTrue($result->successful, 'merge reported: ' . ($result->errorMessage ?? ''));
+        self::assertSame(['B' => 4, 'C' => 5], $this->answers($targetPid));
+        self::assertSame([], $this->answers($sourcePid), 'no source flags are left behind');
+    }
+
     /**
-     * @return array<int, int> flag id => answer id
+     * @return array<string, int> flag name => answer number
      */
     private function answers(int $pid): array
     {
+        $flagNames = array_flip($this->flags);
+        $answerNumbers = array_flip($this->options);
         $answers = [];
-        foreach (QueryUtils::fetchRecords('SELECT `flag_definition_id`, `flag_option_id` FROM `patient_flag` WHERE `pid` = ? ORDER BY `flag_definition_id`', [$pid]) as $row) {
+        foreach (QueryUtils::fetchRecords('SELECT `flag_definition_id`, `flag_option_id` FROM `patient_flag` WHERE `pid` = ?', [$pid]) as $row) {
             self::assertIsNumeric($row['flag_definition_id'] ?? null);
             self::assertIsNumeric($row['flag_option_id'] ?? null);
-            $answers[(int) $row['flag_definition_id']] = (int) $row['flag_option_id'];
+            $answers[$flagNames[(int) $row['flag_definition_id']]] = $answerNumbers[(int) $row['flag_option_id']];
         }
+        ksort($answers);
 
         return $answers;
     }
 
-    private function addFlag(int $pid, int $flagId, int $optionId, string $updatedAt): void
+    private function addFlag(int $pid, string $flag, int $answer, string $updatedAt): void
     {
         QueryUtils::sqlStatementThrowException(
             'INSERT INTO `patient_flag` (`pid`, `flag_definition_id`, `flag_option_id`, `note`, `updated_by`, `updated_at`)
              VALUES (?, ?, ?, ?, 1, ?)',
-            [$pid, $flagId, $optionId, '', $updatedAt]
+            [$pid, $this->flags[$flag], $this->options[$answer], '', $updatedAt]
         );
     }
 
-    private function addHistory(int $pid, int $flagId, int $optionId): void
+    /**
+     * @param ?int $answer the answer set, or null when the flag was cleared
+     */
+    private function addHistory(int $pid, string $flag, ?int $answer, string $changedAt): void
     {
         QueryUtils::sqlStatementThrowException(
             'INSERT INTO `patient_flag_history` (`pid`, `flag_definition_id`, `old_option_id`, `new_option_id`, `note`, `changed_by`, `changed_at`)
-             VALUES (?, ?, NULL, ?, ?, 1, NOW())',
-            [$pid, $flagId, $optionId, '']
+             VALUES (?, ?, NULL, ?, ?, 1, ?)',
+            [$pid, $this->flags[$flag], $answer === null ? null : $this->options[$answer], '', $changedAt]
         );
     }
 

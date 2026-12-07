@@ -756,25 +756,6 @@ DELETE FROM `background_services` WHERE `name` = 'WenoExchange' AND `require_onc
 -- v_database 593: patient flags. Practices define flags (patient_flag_definition) and their
 -- answers (patient_flag_option); each patient's current answer is in patient_flag, and every
 -- change in patient_flag_history.
-#IfNotTable patient_flag
-CREATE TABLE `patient_flag` (
-  `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'Surrogate key',
-  `uuid` binary(16) DEFAULT NULL COMMENT 'Identifies the flag outside OpenEMR (a later FHIR Flag resource); issued through uuid_registry',
-  `pid` bigint(20) NOT NULL COMMENT 'patient_data.pid of the patient the flag is on',
-  `flag_definition_id` bigint(20) NOT NULL COMMENT 'patient_flag_definition.id: which flag this is',
-  `flag_option_id` bigint(20) NOT NULL COMMENT 'patient_flag_option.id: the current answer, one of the definition''s options',
-  `note` text COMMENT 'Why the answer was set; required when the definition has requires_reason',
-  `updated_by` bigint(20) NOT NULL COMMENT 'users.id of the user who set the current answer',
-  `updated_at` datetime NOT NULL COMMENT 'When the current answer was set',
-  `expires_at` datetime DEFAULT NULL COMMENT 'When the answer lapses and the flag counts as unanswered again; NULL never lapses',
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uuid` (`uuid`),
-  UNIQUE KEY `pid_flag_definition` (`pid`,`flag_definition_id`),
-  KEY `flag_definition_id` (`flag_definition_id`),
-  KEY `flag_option_id` (`flag_option_id`)
-) ENGINE=InnoDB COMMENT='Each patient''s current answer to a patient flag; no row (or an expired one) means not answered';
-#EndIf
-
 #IfNotTable patient_flag_definition
 CREATE TABLE `patient_flag_definition` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'Surrogate key',
@@ -797,24 +778,6 @@ CREATE TABLE `patient_flag_definition` (
 ) ENGINE=InnoDB COMMENT='Kinds of patient flags a practice uses, e.g. Controlled substance or Flu Vaccine';
 #EndIf
 
-#IfNotTable patient_flag_history
-CREATE TABLE `patient_flag_history` (
-  `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'Surrogate key',
-  `pid` bigint(20) NOT NULL COMMENT 'patient_data.pid of the patient the flag is on',
-  `flag_definition_id` bigint(20) NOT NULL COMMENT 'patient_flag_definition.id: which flag changed',
-  `old_option_id` bigint(20) DEFAULT NULL COMMENT 'patient_flag_option.id of the answer stored before the change, even if it had lapsed; NULL when the patient had no stored answer',
-  `new_option_id` bigint(20) DEFAULT NULL COMMENT 'patient_flag_option.id of the answer after the change; NULL when the answer was cleared',
-  `note` text COMMENT 'Reason given with the change',
-  `changed_by` bigint(20) NOT NULL COMMENT 'users.id of the user who made or confirmed the change',
-  `changed_at` datetime NOT NULL COMMENT 'When the change was made',
-  `source` varchar(16) NOT NULL DEFAULT 'staff' COMMENT 'What started the change: staff, rule or questionnaire',
-  `source_id` bigint(20) DEFAULT NULL COMMENT 'questionnaire_response.id when source is questionnaire; NULL otherwise',
-  PRIMARY KEY (`id`),
-  KEY `pid_flag_definition` (`pid`,`flag_definition_id`,`changed_at`),
-  KEY `flag_definition_id` (`flag_definition_id`)
-) ENGINE=InnoDB COMMENT='Append-only record of every change to a patient flag: who, when, from what answer to what, and why';
-#EndIf
-
 #IfNotTable patient_flag_option
 CREATE TABLE `patient_flag_option` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'Surrogate key',
@@ -829,6 +792,51 @@ CREATE TABLE `patient_flag_option` (
   `active` tinyint(1) NOT NULL DEFAULT 1 COMMENT '0 retires the answer: kept for patients and history that use it, no longer offered',
   PRIMARY KEY (`id`),
   UNIQUE KEY `flag_definition_code` (`flag_definition_id`,`code`),
-  KEY `flag_definition_seq` (`flag_definition_id`,`seq`)
+  KEY `flag_definition_seq` (`flag_definition_id`,`seq`),
+  CONSTRAINT `fk_flag_option_definition` FOREIGN KEY (`flag_definition_id`) REFERENCES `patient_flag_definition` (`id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB COMMENT='Possible answers for each patient flag, e.g. Yes, No and Unknown';
+#EndIf
+
+#IfNotTable patient_flag
+CREATE TABLE `patient_flag` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'Surrogate key',
+  `uuid` binary(16) DEFAULT NULL COMMENT 'Identifies the flag outside OpenEMR (a later FHIR Flag resource); issued through uuid_registry',
+  `pid` bigint(20) NOT NULL COMMENT 'patient_data.pid of the patient the flag is on',
+  `flag_definition_id` bigint(20) NOT NULL COMMENT 'patient_flag_definition.id: which flag this is',
+  `flag_option_id` bigint(20) NOT NULL COMMENT 'patient_flag_option.id: the current answer, one of the definition''s options',
+  `note` text COMMENT 'Why the answer was set; required when the definition has requires_reason',
+  `updated_by` bigint(20) NOT NULL COMMENT 'users.id of the user who set the current answer',
+  `updated_at` datetime NOT NULL COMMENT 'When the current answer was set',
+  `expires_at` datetime DEFAULT NULL COMMENT 'When the answer lapses and the flag counts as unanswered again; NULL never lapses',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uuid` (`uuid`),
+  UNIQUE KEY `pid_flag_definition` (`pid`,`flag_definition_id`),
+  KEY `flag_definition_id` (`flag_definition_id`),
+  KEY `flag_option_id` (`flag_option_id`),
+  CONSTRAINT `fk_flag_definition` FOREIGN KEY (`flag_definition_id`) REFERENCES `patient_flag_definition` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_flag_option` FOREIGN KEY (`flag_option_id`) REFERENCES `patient_flag_option` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB COMMENT='Each patient''s current answer to a patient flag; no row (or an expired one) means not answered';
+#EndIf
+
+#IfNotTable patient_flag_history
+CREATE TABLE `patient_flag_history` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'Surrogate key',
+  `pid` bigint(20) NOT NULL COMMENT 'patient_data.pid of the patient the flag is on',
+  `flag_definition_id` bigint(20) NOT NULL COMMENT 'patient_flag_definition.id: which flag changed',
+  `old_option_id` bigint(20) DEFAULT NULL COMMENT 'patient_flag_option.id of the answer stored before the change, even if it had lapsed; NULL when the patient had no stored answer',
+  `new_option_id` bigint(20) DEFAULT NULL COMMENT 'patient_flag_option.id of the answer after the change; NULL when the answer was cleared',
+  `note` text COMMENT 'Reason given with the change',
+  `changed_by` bigint(20) NOT NULL COMMENT 'users.id of the user who made or confirmed the change',
+  `changed_at` datetime NOT NULL COMMENT 'When the change was made',
+  `source` varchar(16) NOT NULL DEFAULT 'staff' COMMENT 'What started the change: staff, rule or questionnaire',
+  `source_id` bigint(20) DEFAULT NULL COMMENT 'questionnaire_response.id when source is questionnaire; NULL otherwise',
+  PRIMARY KEY (`id`),
+  KEY `pid_flag_definition` (`pid`,`flag_definition_id`,`changed_at`),
+  KEY `flag_definition_id` (`flag_definition_id`),
+  KEY `old_option_id` (`old_option_id`),
+  KEY `new_option_id` (`new_option_id`),
+  CONSTRAINT `fk_flag_history_definition` FOREIGN KEY (`flag_definition_id`) REFERENCES `patient_flag_definition` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_flag_history_old_option` FOREIGN KEY (`old_option_id`) REFERENCES `patient_flag_option` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_flag_history_new_option` FOREIGN KEY (`new_option_id`) REFERENCES `patient_flag_option` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB COMMENT='Append-only record of every change to a patient flag: who, when, from what answer to what, and why';
 #EndIf

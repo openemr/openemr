@@ -139,12 +139,13 @@ class PatientFlagDefinitionService
      */
     public function deleteDefinition(FlagDefinitionId $id): void
     {
-        $this->assertDefinitionExists($id);
-        if ($this->isDefinitionInUse($id)) {
-            throw new FlagChangeRefusedException(FlagChangeRefusal::DefinitionInUse);
-        }
-
-        QueryUtils::inTransaction(static function () use ($id): void {
+        QueryUtils::inTransaction(function () use ($id): void {
+            // Saving a patient's flag or adding an answer has to share-lock this row first, so
+            // once it is locked here nothing can start using the flag before it is gone.
+            self::lockDefinition($id, 'FOR UPDATE');
+            if ($this->isDefinitionInUse($id)) {
+                throw new FlagChangeRefusedException(FlagChangeRefusal::DefinitionInUse);
+            }
             QueryUtils::sqlStatementThrowException(
                 'DELETE FROM `patient_flag_option` WHERE `flag_definition_id` = ?',
                 [$id->value]
@@ -195,7 +196,12 @@ class PatientFlagDefinitionService
         $this->assertDefinitionExists($definitionId);
         $this->assertOptionCodeFree($definitionId, $draft, null);
 
-        return QueryUtils::inTransaction(fn(): FlagOptionId => $this->insertOption($definitionId, $draft));
+        return QueryUtils::inTransaction(function () use ($definitionId, $draft): FlagOptionId {
+            // Waits out a delete of the flag that has started, then finds the flag gone.
+            self::lockDefinition($definitionId, 'LOCK IN SHARE MODE');
+
+            return $this->insertOption($definitionId, $draft);
+        });
     }
 
     /**
@@ -247,12 +253,21 @@ class PatientFlagDefinitionService
      */
     public function deleteOption(FlagOptionId $id): void
     {
-        $this->definitionIdOfOption($id);
-        if ($this->isOptionInUse($id)) {
-            throw new FlagChangeRefusedException(FlagChangeRefusal::OptionInUse);
-        }
-
-        QueryUtils::sqlStatementThrowException('DELETE FROM `patient_flag_option` WHERE `id` = ?', [$id->value]);
+        QueryUtils::inTransaction(function () use ($id): void {
+            // A patient's flag can only be saved with this answer once the lock is released (the
+            // foreign key check waits for it), so the use check below can't go stale.
+            $locked = QueryUtils::fetchRecordsNoLog(
+                'SELECT `id` FROM `patient_flag_option` WHERE `id` = ? FOR UPDATE',
+                [$id->value]
+            );
+            if ($locked === []) {
+                throw new FlagChangeRefusedException(FlagChangeRefusal::OptionNotFound);
+            }
+            if ($this->isOptionInUse($id)) {
+                throw new FlagChangeRefusedException(FlagChangeRefusal::OptionInUse);
+            }
+            QueryUtils::sqlStatementThrowException('DELETE FROM `patient_flag_option` WHERE `id` = ?', [$id->value]);
+        });
     }
 
     /**
@@ -313,6 +328,23 @@ class PatientFlagDefinitionService
     private function assertDefinitionExists(FlagDefinitionId $id): void
     {
         if (self::countOf('SELECT COUNT(*) AS `n` FROM `patient_flag_definition` WHERE `id` = ?', [$id->value]) === 0) {
+            throw new FlagChangeRefusedException(FlagChangeRefusal::DefinitionNotFound);
+        }
+    }
+
+    /**
+     * Lock a definition's row for the rest of the transaction.
+     *
+     * @param 'FOR UPDATE'|'LOCK IN SHARE MODE' $mode
+     * @throws FlagChangeRefusedException when the definition is gone
+     */
+    private static function lockDefinition(FlagDefinitionId $id, string $mode): void
+    {
+        $locked = QueryUtils::fetchRecordsNoLog(
+            'SELECT `id` FROM `patient_flag_definition` WHERE `id` = ? ' . $mode,
+            [$id->value]
+        );
+        if ($locked === []) {
             throw new FlagChangeRefusedException(FlagChangeRefusal::DefinitionNotFound);
         }
     }

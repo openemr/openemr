@@ -175,6 +175,23 @@ class PatientFlagService
         }
 
         QueryUtils::inTransaction(function () use ($change, $userId, $definition): void {
+            // A merge locks both patients' rows and a flag's deletion locks its definition, so
+            // a change waits for either to finish and then sees what it left.
+            $patient = QueryUtils::fetchRecordsNoLog(
+                'SELECT `pid` FROM `patient_data` WHERE `pid` = ? LOCK IN SHARE MODE',
+                [$change->pid]
+            );
+            if ($patient === []) {
+                throw new PatientFlagRefusedException(PatientFlagRefusal::PatientNotFound);
+            }
+            $flag = QueryUtils::fetchRecordsNoLog(
+                'SELECT `id` FROM `patient_flag_definition` WHERE `id` = ? LOCK IN SHARE MODE',
+                [$change->definitionId->value]
+            );
+            if ($flag === []) {
+                throw new PatientFlagRefusedException(PatientFlagRefusal::FlagNotFound);
+            }
+
             $current = QueryUtils::fetchRecordsNoLog(
                 'SELECT `id`, `flag_option_id` FROM `patient_flag`
                   WHERE `pid` = ? AND `flag_definition_id` = ? FOR UPDATE',

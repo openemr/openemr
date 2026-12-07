@@ -502,8 +502,9 @@ class PatientMergeService
      * Move the source patient's flags onto the target.
      *
      * A patient has one patient_flag row per flag, so where both charts answered the same flag the
-     * more recently set answer wins and the other is dropped. The flags' history moves in the same
-     * transaction, so both answers stay on record there and answers and history can't be split.
+     * more recently set answer wins and the other is dropped. An answer the target cleared after
+     * the source's was set stays cleared. The flags' history moves in the same transaction, so both
+     * answers stay on record there and answers and history can't be split.
      */
     private function mergePatientFlags(int $sourcePid, int $targetPid, PatientMergeLog $log): void
     {
@@ -516,6 +517,20 @@ class PatientMergeService
         $log->add("patient_flag_history count is ($historyCount)");
 
         $statements = $count === 0 ? [] : [
+            // The target cleared the flag after the source's answer was set: keep it cleared.
+            [
+                'DELETE s FROM `patient_flag` s
+                   JOIN `patient_flag_history` h ON h.`flag_definition_id` = s.`flag_definition_id` AND h.`pid` = ?
+                  WHERE s.`pid` = ? AND h.`new_option_id` IS NULL AND h.`changed_at` >= s.`updated_at`
+                    AND NOT EXISTS (
+                        SELECT 1 FROM `patient_flag_history` later
+                         WHERE later.`pid` = h.`pid` AND later.`flag_definition_id` = h.`flag_definition_id`
+                           AND (later.`changed_at` > h.`changed_at` OR (later.`changed_at` = h.`changed_at` AND later.`id` > h.`id`))
+                    )',
+                [$targetPid, $sourcePid],
+                'delete',
+                "Deleted rows with pid = $sourcePid for flags the target cleared later in table patient_flag",
+            ],
             // The target's answer is older than the source's: drop it so the source's can move across.
             [
                 'DELETE t FROM `patient_flag` t
@@ -529,7 +544,7 @@ class PatientMergeService
             [
                 'DELETE s FROM `patient_flag` s
                    JOIN `patient_flag` t ON t.`flag_definition_id` = s.`flag_definition_id` AND t.`pid` = ?
-                  WHERE s.`pid` = ?',
+                  WHERE s.`pid` = ? AND s.`updated_at` <= t.`updated_at`',
                 [$targetPid, $sourcePid],
                 'delete',
                 "Deleted rows with pid = $sourcePid that the target already answers in table patient_flag",
@@ -557,7 +572,13 @@ class PatientMergeService
             return;
         }
         // One transaction, so a failure after the first DELETE can't lose the target's answer.
-        QueryUtils::inTransaction(static function () use ($statements): void {
+        QueryUtils::inTransaction(static function () use ($statements, $sourcePid, $targetPid): void {
+            // Setting a flag share-locks its patient's row first, so with both rows locked no
+            // change can land between the statements below. Lowest pid first, so two merges cannot deadlock.
+            QueryUtils::fetchRecordsNoLog(
+                'SELECT `pid` FROM `patient_data` WHERE `pid` IN (?, ?) ORDER BY `pid` FOR UPDATE',
+                [$sourcePid, $targetPid]
+            );
             foreach ($statements as [$sql, $binds]) {
                 QueryUtils::sqlStatementThrowException($sql, $binds);
             }
