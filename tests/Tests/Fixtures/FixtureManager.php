@@ -31,7 +31,6 @@ class FixtureManager
     private readonly array $patientFixtures;
     private $fhirPatientFixtures;
     private $addressFixtures;
-    private $contactFixtures;
     private $contactAddressFixtures;
 
     /**
@@ -45,7 +44,6 @@ class FixtureManager
     {
         $this->addressFixtures = $this->loadPhpFile("addresses.php");
         $this->contactAddressFixtures = $this->loadPhpFile("contact-addresses.php");
-        $this->contactFixtures = $this->loadPhpFile("contacts.php");
         $this->patientFixtures = $this->loadPhpFile("patients.php");
         $this->fhirPatientFixtures = $this->loadJsonFile("FHIR/patients.json");
     }

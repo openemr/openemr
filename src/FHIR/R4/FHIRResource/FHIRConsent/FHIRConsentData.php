@@ -73,13 +73,13 @@ class FHIRConsentData extends FHIRBackboneElement implements \JsonSerializable
      * How the resource reference is interpreted when testing consent restrictions.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRConsentDataMeaning
      */
-    public $meaning = null;
+    public $meaning;
 
     /**
      * A reference to a specific resource that defines which resources are covered by this consent.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $reference = null;
+    public $reference;
 
     /**
      * @var string

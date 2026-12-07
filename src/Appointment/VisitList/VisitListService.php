@@ -258,6 +258,20 @@ final readonly class VisitListService
     }
 
     /**
+     * After a patient was taken off its Visit List: renumber each list its copies were on
+     * ($before, read before the change), as it is now, to close the gap.
+     */
+    public function closeGaps(VisitListCopies $before): void
+    {
+        foreach ($before->lists as $left) {
+            $list = $this->current($left);
+            if ($list !== null) {
+                $this->renumber($list);
+            }
+        }
+    }
+
+    /**
      * The list a Visit List patient is on now, as listOf(), from locked reads of the patient,
      * its provider's blocks and Visit List patients that day: for a save that holds them.
      */

@@ -80,19 +80,19 @@ class FHIRAppointmentResponse extends FHIRDomainResource implements \JsonSeriali
      * Appointment that this response is replying to.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $appointment = null;
+    public $appointment;
 
     /**
      * Date/Time that the appointment is to take place, or requested new start time.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant
      */
-    public $start = null;
+    public $start;
 
     /**
      * This may be either the same as the appointment request to confirm the details of the appointment, or alternately a new time to request a re-negotiation of the end time.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant
      */
-    public $end = null;
+    public $end;
 
     /**
      * Role of participant in the appointment.
@@ -104,19 +104,19 @@ class FHIRAppointmentResponse extends FHIRDomainResource implements \JsonSeriali
      * A Person, Location, HealthcareService, or Device that is participating in the appointment.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $actor = null;
+    public $actor;
 
     /**
      * Participation status of the participant. When the status is declined or tentative if the start/end times are different to the appointment, then these times should be interpreted as a requested time change. When the status is accepted, the times can either be the time of the appointment (as a confirmation of the time) or can be empty.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRParticipationStatus
      */
-    public $participantStatus = null;
+    public $participantStatus;
 
     /**
      * Additional comments about the appointment.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $comment = null;
+    public $comment;
 
     /**
      * @var string

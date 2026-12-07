@@ -20,7 +20,6 @@ use OpenEMR\Services\Cda\CdaTemplateParse;
 use OpenEMR\Services\Cda\XmlExtended;
 use OpenEMR\Services\CodeTypesService;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
@@ -28,7 +27,6 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 class CdaTemplateParseTest extends TestCase
 {
     private CdaTemplateParse $parser;
-    private CodeTypesService&MockObject $codeService;
     /** @var ReflectionClass<CdaTemplateParse> */
     private ReflectionClass $reflection;
 
@@ -53,8 +51,8 @@ class CdaTemplateParseTest extends TestCase
         $this->reflection = new ReflectionClass(CdaTemplateParse::class);
         $this->parser = $this->reflection->newInstanceWithoutConstructor();
 
-        $this->codeService = $this->createMock(CodeTypesService::class);
-        $this->codeService->method('resolveCode')
+        $codeService = $this->createMock(CodeTypesService::class);
+        $codeService->method('resolveCode')
             ->willReturnCallback(fn(?string $code, ?string $codeType, ?string $codeText): array => [
                 'code' => $code ?? '',
                 'formatted_code' => ($code ?? '') . ':' . ($codeType ?? ''),
@@ -68,7 +66,7 @@ class CdaTemplateParseTest extends TestCase
         $ed = $this->createMock(EventDispatcherInterface::class);
 
         $this->setProperty('templateData', []);
-        $this->setProperty('codeService', $this->codeService);
+        $this->setProperty('codeService', $codeService);
         $this->setProperty('ed', $ed);
         $this->setProperty('is_qrda_import', false);
         $this->setProperty('currentOid', '');

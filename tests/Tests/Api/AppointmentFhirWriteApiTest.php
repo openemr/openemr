@@ -40,8 +40,6 @@ class AppointmentFhirWriteApiTest extends TestCase
     private FacilityFixtureManager $facilityFixtureManager;
     /** @var array<string, mixed> */
     private array $fhirFixture;
-    private string $patientUuid;
-    private string $facilityUuid;
 
     protected function setUp(): void
     {
@@ -61,7 +59,7 @@ class AppointmentFhirWriteApiTest extends TestCase
             [$firstPatient['pubpid']]
         );
         $this->assertIsArray($patientRecord);
-        $this->patientUuid = UuidRegistry::uuidToString($patientRecord['uuid']);
+        $patientUuid = UuidRegistry::uuidToString($patientRecord['uuid']);
 
         $this->facilityFixtureManager->installFacilityFixtures();
         $facilityRow = QueryUtils::querySingleRow(
@@ -69,7 +67,7 @@ class AppointmentFhirWriteApiTest extends TestCase
             []
         );
         $this->assertIsArray($facilityRow);
-        $this->facilityUuid = UuidRegistry::uuidToString($facilityRow['uuid']);
+        $facilityUuid = UuidRegistry::uuidToString($facilityRow['uuid']);
 
         $fixtureData = json_decode(
             (string) file_get_contents(__DIR__ . '/../Fixtures/FHIR/appointment.json'),
@@ -80,11 +78,11 @@ class AppointmentFhirWriteApiTest extends TestCase
         $this->assertIsArray($fixture);
         $fixture['participant'] = [
             [
-                'actor' => ['reference' => 'Patient/' . $this->patientUuid],
+                'actor' => ['reference' => 'Patient/' . $patientUuid],
                 'status' => 'accepted',
             ],
             [
-                'actor' => ['reference' => 'Location/' . $this->facilityUuid],
+                'actor' => ['reference' => 'Location/' . $facilityUuid],
                 'status' => 'accepted',
             ],
         ];

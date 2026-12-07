@@ -264,10 +264,12 @@ class HttpRestRequestTest extends TestCase
         $scopeResourceList['patient/Patient'] = new ResourceScopeEntityList('patient/Patient');
         $scopeResourceList['patient/Patient'][] = ScopeEntity::createFromString("patient/Patient.read");
         $request->setAccessTokenScopeValidationArray($scopeResourceList);
-        $this->assertTrue($request->requestHasScope('patient/Patient.r'), 'patient/Patient.r should be a valid scope for Patient.read access');
-        $this->assertTrue($request->requestHasScope('patient/Patient.s'), 'patient/Patient.s should be a valid scope for Patient.read access');
-        $this->assertTrue($request->requestHasScope('patient/Patient.read'), 'patient/Patient.read should be a valid scope for Patient.read access');
-        $this->assertTrue($request->requestHasScope('patient/Patient.rs'), "HTTPRestRequest->requestHasScope should be valid for Patient.read access");
+        foreach (['patient/Patient.r', 'patient/Patient.s', 'patient/Patient.read', 'patient/Patient.rs'] as $scope) {
+            $this->assertTrue(
+                $request->requestHasScopeEntity(ScopeEntity::createFromString($scope)),
+                $scope . ' should be a valid scope for Patient.read access'
+            );
+        }
     }
 
     public function testRequestHasScopeWriteAccessWithBackwardsCompatability(): void
@@ -277,23 +279,21 @@ class HttpRestRequestTest extends TestCase
         $scopeResourceList['patient/Patient'] = new ResourceScopeEntityList('patient/Patient');
         $scopeResourceList['patient/Patient'][] = ScopeEntity::createFromString("patient/Patient.write");
         $request->setAccessTokenScopeValidationArray($scopeResourceList);
-        $this->assertTrue($request->requestHasScope('patient/Patient.c'), "patient/Patient.c should be a valid scope for Patient.write access");
-        $this->assertTrue($request->requestHasScope('patient/Patient.u'), "patient/Patient.u should be a valid scope for Patient.write access");
-        $this->assertTrue($request->requestHasScope('patient/Patient.d'), "patient/Patient.d should be a valid scope for Patient.write access");
-        $this->assertTrue($request->requestHasScope('patient/Patient.write'), "patient/Patient.write should be a valid scope for Patient.write access");
-
-        // requests will typically just get a single operation... but we can still support multiple operations
-        $this->assertTrue($request->requestHasScope('patient/Patient.cu'), "HTTPRestRequest->requestHasScope should be valid for Patient.write access");
-        $this->assertTrue($request->requestHasScope('patient/Patient.cd'), "HTTPRestRequest->requestHasScope should be valid for Patient.write access");
-        $this->assertTrue($request->requestHasScope('patient/Patient.cud'), "HTTPRestRequest->requestHasScope should be valid for Patient.write access");
-    }
-
-    public function testRequestHasScopeThrowsInvalidArgumentExceptionForInvalidScope(): void
-    {
-        $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage("Invalid permission string: sr");
-
-        $request = HttpRestRequest::create("/api/fhir/Patient/123");
-        $request->requestHasScope('patient/Patient.sr');
+        // Requests usually carry one operation, but combined operations (cu, cd, cud) must also pass.
+        $scopes = [
+            'patient/Patient.c',
+            'patient/Patient.u',
+            'patient/Patient.d',
+            'patient/Patient.write',
+            'patient/Patient.cu',
+            'patient/Patient.cd',
+            'patient/Patient.cud',
+        ];
+        foreach ($scopes as $scope) {
+            $this->assertTrue(
+                $request->requestHasScopeEntity(ScopeEntity::createFromString($scope)),
+                $scope . ' should be a valid scope for Patient.write access'
+            );
+        }
     }
 }

@@ -17,12 +17,12 @@ class PatientCharacteristicClinicalTrialParticipant extends QDMBaseType
     /**
      * @property BaseTypes\Code $reason
      */
-    public $reason = null;
+    public $reason;
 
     /**
      * @property BaseTypes\Interval $relevantPeriod
      */
-    public $relevantPeriod = null;
+    public $relevantPeriod;
 
     /**
      * @property string $qdmTitle

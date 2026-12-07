@@ -17,27 +17,27 @@ class EncounterPerformed extends QDMBaseType
     /**
      * @property BaseTypes\DateTime $authorDatetime
      */
-    public $authorDatetime = null;
+    public $authorDatetime;
 
     /**
      * @property BaseTypes\Code $admissionSource
      */
-    public $admissionSource = null;
+    public $admissionSource;
 
     /**
      * @property BaseTypes\Code $class
      */
-    public $class = null;
+    public $class;
 
     /**
      * @property BaseTypes\Interval $relevantPeriod
      */
-    public $relevantPeriod = null;
+    public $relevantPeriod;
 
     /**
      * @property BaseTypes\Code $dischargeDisposition
      */
-    public $dischargeDisposition = null;
+    public $dischargeDisposition;
 
     /**
      * @property array $facilityLocations
@@ -56,17 +56,17 @@ class EncounterPerformed extends QDMBaseType
     /**
      * @property BaseTypes\Quantity $lengthOfStay
      */
-    public $lengthOfStay = null;
+    public $lengthOfStay;
 
     /**
      * @property BaseTypes\Code $priority
      */
-    public $priority = null;
+    public $priority;
 
     /**
      * @property BaseTypes\Any $participant
      */
-    public $participant = null;
+    public $participant;
 
     /**
      * @property array $relatedTo
@@ -102,5 +102,5 @@ class EncounterPerformed extends QDMBaseType
 
     public $_type = 'QDM::EncounterPerformed';
 
-    public $negationRationale = null;
+    public $negationRationale;
 }

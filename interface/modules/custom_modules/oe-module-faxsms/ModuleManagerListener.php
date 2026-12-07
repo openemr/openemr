@@ -34,12 +34,10 @@ class ModuleManagerListener extends AbstractModuleActionListener
     private const PERSISTED_TASKS_VENDOR = '_persisted_tasks';
 
     public $service;
-    private $authUser;
 
     public function __construct()
     {
         parent::__construct();
-        $this->authUser = (int)$this->getSession('authUserID');
         $this->service = new BootstrapService();
     }
 

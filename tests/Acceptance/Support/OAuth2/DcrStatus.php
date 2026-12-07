@@ -24,12 +24,6 @@ use OpenEMR\Tests\Acceptance\Support\AcceptanceContext;
  * code (which returns 201), and `tests/Acceptance/**` is synced to
  * the rel branches, so the expectation follows the artifact's version.
  * Runs with no expected version (docker floating tags) accept either.
- *
- * From 8.6.0 on this still accepts 200 too, for now. Docker acceptance
- * on PRs boots the published `next` image, and that image was built
- * before #15449, because the old strict-200 assertion failed master's
- * nightly docker gate from 2026-11-25 on. Once a nightly build has
- * published a `next` that returns 201, narrow that branch to [201].
  */
 final class DcrStatus
 {
@@ -47,7 +41,7 @@ final class DcrStatus
             return [200, 201];
         }
         if (version_compare(AcceptanceContext::expectedVersion(), self::FIRST_201_VERSION, '>=')) {
-            return [200, 201];
+            return [201];
         }
         return [200];
     }
@@ -69,7 +63,7 @@ final class DcrStatus
             );
         }
         return sprintf(
-            'DCR should return 201 on %s (RFC 7591 §3.2.1, from %s; see openemr/openemr#15449), or 200 until the published next image is rebuilt',
+            'DCR should return 201 on %s (RFC 7591 §3.2.1, from %s; see openemr/openemr#15449)',
             $version,
             self::FIRST_201_VERSION,
         );

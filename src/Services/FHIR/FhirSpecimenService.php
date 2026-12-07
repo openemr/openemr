@@ -12,6 +12,7 @@
 
 namespace OpenEMR\Services\FHIR;
 
+use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSpecimen;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept;
@@ -27,7 +28,6 @@ use OpenEMR\FHIR\R4\FHIRResource\FHIRSpecimen\FHIRSpecimenContainer;
 use OpenEMR\Services\FHIR\Traits\BulkExportSupportAllOperationsTrait;
 use OpenEMR\Services\FHIR\Traits\FhirBulkExportDomainResourceTrait;
 use OpenEMR\Services\FHIR\Traits\FhirServiceBaseEmptyTrait;
-use OpenEMR\Services\ProcedureService;
 use OpenEMR\Services\Search\FhirSearchParameterDefinition;
 use OpenEMR\Services\Search\FhirSearchWhereClauseBuilder;
 use OpenEMR\Services\Search\ISearchField;
@@ -46,15 +46,11 @@ class FhirSpecimenService extends FhirServiceBase implements IPatientCompartment
 
     const USCDI_PROFILE = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-specimen';
 
-    /**
-     * @var ProcedureService
-     */
-    private ProcedureService $procedureService;
-
     public function __construct($fhirApiURL = null)
     {
         parent::__construct($fhirApiURL);
-        $this->procedureService = new ProcedureService();
+        // Search reads ps.uuid and p.uuid, so backfill any rows still missing one.
+        UuidRegistry::createMissingUuidsForTables(['procedure_specimen', 'patient_data']);
     }
 
     /**

@@ -25,7 +25,6 @@ use OpenEMR\Common\Auth\OpenIDConnect\Repositories\AccessTokenRepository;
 use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Services\JWTClientAuthenticationService;
 use Psr\Http\Message\ServerRequestInterface;
-use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 class CustomRefreshTokenGrant extends RefreshTokenGrant
 {
@@ -54,7 +53,7 @@ class CustomRefreshTokenGrant extends RefreshTokenGrant
      */
     private array $validateClientMemo = [];
 
-    public function __construct(private readonly SessionInterface $session, RefreshTokenRepositoryInterface $refreshTokenRepository)
+    public function __construct(RefreshTokenRepositoryInterface $refreshTokenRepository)
     {
         parent::__construct($refreshTokenRepository);
     }

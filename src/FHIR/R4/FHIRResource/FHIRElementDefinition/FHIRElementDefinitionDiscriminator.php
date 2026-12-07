@@ -74,13 +74,13 @@ class FHIRElementDefinitionDiscriminator extends FHIRBackboneElement implements 
      * How the element value is interpreted when discrimination is evaluated.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDiscriminatorType
      */
-    public $type = null;
+    public $type;
 
     /**
      * A FHIRPath expression, using [the simple subset of FHIRPath](fhirpath.html#simple), that is used to identify the element on which discrimination is based.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $path = null;
+    public $path;
 
     /**
      * @var string

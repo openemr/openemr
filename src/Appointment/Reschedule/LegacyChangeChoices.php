@@ -56,21 +56,6 @@ final readonly class LegacyChangeChoices implements ChangeChoices
     }
 
     /**
-     * The places on the Visit List the patient is on: 1 to the number of patients on it.
-     *
-     * @return list<ChangeOption>
-     */
-    private function places(int $eventId): array
-    {
-        $list = $eventId > 0 ? $this->visitLists->listOf($eventId) : null;
-        $options = [];
-        for ($place = 1; $place <= count($list->entries ?? []); $place++) {
-            $options[] = new ChangeOption((string) $place, (string) $place, (string) $place);
-        }
-        return $options;
-    }
-
-    /**
      * None, then 1 to the number of patients on the patient's Visit List: patients at one
      * address share a stop, so a list never needs more stops than patients.
      *
@@ -78,7 +63,12 @@ final readonly class LegacyChangeChoices implements ChangeChoices
      */
     private function stops(int $eventId): array
     {
-        return [new ChangeOption('', xl('None'), ''), ...$this->places($eventId)];
+        $list = $eventId > 0 ? $this->visitLists->listOf($eventId) : null;
+        $options = [new ChangeOption('', xl('None'), '')];
+        for ($stop = 1; $stop <= count($list->entries ?? []); $stop++) {
+            $options[] = new ChangeOption((string) $stop, (string) $stop, (string) $stop);
+        }
+        return $options;
     }
 
     /**
@@ -97,6 +87,21 @@ final readonly class LegacyChangeChoices implements ChangeChoices
             $label = $time->format($format);
             $text = $duration > 0 ? $label . '–' . $time->modify('+' . $duration . ' seconds')->format($format) : $label;
             $options[] = new ChangeOption($time->format('H:i'), $label, $text);
+        }
+        return $options;
+    }
+
+    /**
+     * The places on the Visit List the patient is on: #1 to the number of patients on it.
+     *
+     * @return list<ChangeOption>
+     */
+    private function places(int $eventId): array
+    {
+        $list = $this->visitLists->listOf($eventId);
+        $options = [];
+        for ($place = 1; $place <= count($list->entries ?? []); $place++) {
+            $options[] = new ChangeOption((string) $place, '#' . $place, (string) $place);
         }
         return $options;
     }

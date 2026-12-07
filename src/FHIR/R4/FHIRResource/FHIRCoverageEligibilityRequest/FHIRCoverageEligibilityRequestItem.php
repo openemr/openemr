@@ -79,13 +79,13 @@ class FHIRCoverageEligibilityRequestItem extends FHIRBackboneElement implements 
      * Code to identify the general type of benefits under which products and services are provided.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $category = null;
+    public $category;
 
     /**
      * This contains the product, service, drug or other billing code for the item.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $productOrService = null;
+    public $productOrService;
 
     /**
      * Item typification or modifiers codes to convey additional context for the product or service.
@@ -97,25 +97,25 @@ class FHIRCoverageEligibilityRequestItem extends FHIRBackboneElement implements 
      * The practitioner who is responsible for the product or service to be rendered to the patient.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $provider = null;
+    public $provider;
 
     /**
      * The number of repetitions of a service or product.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $quantity = null;
+    public $quantity;
 
     /**
      * The amount charged to the patient by the provider for a single unit.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney
      */
-    public $unitPrice = null;
+    public $unitPrice;
 
     /**
      * Facility where the services will be provided.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $facility = null;
+    public $facility;
 
     /**
      * Patient diagnosis for which care is sought.

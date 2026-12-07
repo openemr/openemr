@@ -17,7 +17,7 @@ class Organization extends Entity
     /**
      * @property BaseTypes\Code $organizationType
      */
-    public $organizationType = null;
+    public $organizationType;
 
     /**
      * @property string $hqmfOid

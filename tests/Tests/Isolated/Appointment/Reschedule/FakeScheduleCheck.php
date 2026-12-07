@@ -20,6 +20,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Lcobucci\Clock\FrozenClock;
 use OpenEMR\Appointment\Reschedule\AppointmentChange;
+use OpenEMR\Appointment\Reschedule\AppointmentMove;
 use OpenEMR\Appointment\Reschedule\AppointmentReschedule;
 use OpenEMR\Appointment\Reschedule\AppointmentSetNotice;
 use OpenEMR\Appointment\Reschedule\RescheduleAppointment;
@@ -51,7 +52,7 @@ final class FakeScheduleCheck implements ScheduleCheck
      * appointment.set events are collected in $announced, on the given day.
      *
      * @param list<AppointmentSetEvent> $announced
-     * @return array{AppointmentReschedule, AppointmentChange}
+     * @return array{AppointmentReschedule, AppointmentChange, AppointmentMove}
      */
     public function services(FakeRescheduleStore $store, array &$announced = [], string $today = self::TODAY): array
     {
@@ -63,6 +64,7 @@ final class FakeScheduleCheck implements ScheduleCheck
         return [
             new AppointmentReschedule($store, $this, $notice, new FrozenClock(new DateTimeImmutable($today . ' 12:00', new DateTimeZone(date_default_timezone_get())))),
             new AppointmentChange($store, new FakeChangeChoices(), $this, $notice),
+            new AppointmentMove($store, $this, $notice, new FakeChangeChoices()),
         ];
     }
 }

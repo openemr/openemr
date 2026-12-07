@@ -65,4 +65,9 @@ enum RescheduleResult
      * on the old date (they are history), so it is moved only when asked again, sure.
      */
     case PastBlockDate;
+    /** Dropped on a Visit List that is no longer there (no block of the provider starts then). */
+    case NoList;
+
+    /** Only checked, not saved (a drag asking before it saves): it would be saved. */
+    case Allowed;
 }

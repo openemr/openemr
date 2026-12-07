@@ -73,17 +73,17 @@ class FHIRMedicinalProductContraindicationOtherTherapy extends FHIRBackboneEleme
      * The type of relationship between the medicinal product indication or contraindication and another therapy.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $therapyRelationshipType = null;
+    public $therapyRelationshipType;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $medicationCodeableConcept = null;
+    public $medicationCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $medicationReference = null;
+    public $medicationReference;
 
     /**
      * @var string
