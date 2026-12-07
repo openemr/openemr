@@ -218,6 +218,8 @@ class FaxDocumentSendAuthorizationTest extends TestCase
             // Past the "not configured" guard; the refusal must come first.
             (new ReflectionProperty(SignalWireClient::class, 'client'))
                 ->setValue($vendor, $this->createMock(SignalWireRestClient::class));
+            // SignalWire also refuses inside its try, whose finally cleans up uploads.
+            $this->initialize($vendor, SignalWireClient::class, 'uploadStaging', FaxUploadStaging::create());
         }
         $this->setRequest($vendor, [
             'isDocuments' => '1',
@@ -250,6 +252,7 @@ class FaxDocumentSendAuthorizationTest extends TestCase
             ->willThrowException(new FaxDocumentAccessException('refused by the reader'));
         (new ReflectionProperty(SignalWireClient::class, 'client'))
             ->setValue($vendor, $this->createMock(SignalWireRestClient::class));
+        $this->initialize($vendor, SignalWireClient::class, 'uploadStaging', FaxUploadStaging::create());
         $this->setRequest($vendor, [
             'isDocuments' => '1',
             'docid' => '94810',
