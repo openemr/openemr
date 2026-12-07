@@ -260,9 +260,13 @@ body {
   margin-inline: 0.5rem;
 }
 
-// The badges' own look is the shared .patient-flag-badge (core/patient/flags.scss).
-.patient-bar-flags .badge {
+// The badges' own look is the shared .patient-flag-badge (core/patient/flags.scss); in the bar
+// they are larger, to match the icons after the name.
+.patient-bar-flags .badge.patient-flag-badge {
+  font-size: 0.875rem;
   margin-inline-start: 0.25rem;
+  top: 0;
+  vertical-align: baseline;
 }
 
 // Large text: the line of the icons after the h3 name.

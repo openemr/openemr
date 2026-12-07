@@ -14,6 +14,11 @@
 
 .badge.patient-flag-badge {
   border-radius: 0.75rem;
-  font-size: 0.875rem;
+  font-size: 0.7rem;
   padding: 0.5em 0.6em 0.3em;
+  // Centered on the line's text rather than sitting on its baseline: middle, then up a little
+  // for the extra padding at the top.
+  position: relative;
+  top: -0.15em;
+  vertical-align: middle;
 }

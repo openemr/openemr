@@ -2,7 +2,8 @@
   Patient Flags administration (Admin > Practice > Patient Flags). Rendered by
   OpenEMR\Controllers\Interface\Super\PatientFlagsAdminController.
 
-  The list of flags, then, when one is open, its settings and its answers. Flag and answer
+  The list of flags. A flag being edited opens its settings and answers in a row just below it
+  (patient_flags_editor.html.twig); a new flag opens below the list. Flag and answer
   titles are shown as the administrator typed them; patient screens translate them like list
   labels. Autoescape is off in OpenEMR, so every value goes through |text, |attr or a
   translation filter.
@@ -22,18 +23,7 @@
     'secondary': 'Gray'|xl,
     'dark': 'Black'|xl,
 } %}
-{% macro badge(abbreviation, style) %}
-    {% if abbreviation is not empty %}
-        <span class="badge patient-flag-badge badge-{{ (style ?: 'secondary')|attr }}">{{ abbreviation|text }}</span>
-    {% endif %}
-{% endmacro %}
-{% macro hidden(csrfToken, action, definitionId) %}
-    <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
-    <input type="hidden" name="action" value="{{ action|attr }}" />
-    {% if definitionId is not null %}
-        <input type="hidden" name="definition_id" value="{{ definitionId|attr }}" />
-    {% endif %}
-{% endmacro %}
+{% import "super/patient_flags_macros.html.twig" as m %}
 <!DOCTYPE html>
 <html>
 <head>
@@ -85,7 +75,7 @@
                         <tbody>
                         {% for flag in definitions %}
                             <tr class="{{ flag.selected ? 'table-active' : '' }}{{ flag.active ? '' : ' text-muted' }}">
-                                <td>{{ _self.badge(flag.abbreviation, flag.badgeStyle) }}</td>
+                                <td>{{ m.badge(flag.abbreviation, flag.badgeStyle) }}</td>
                                 <td>{{ flag.title|text }}</td>
                                 <td>{{ flag.answers|join(' / ')|text }}</td>
                                 <td>{{ flag.showInHeader ? 'Header'|xlt : 'Patient Flags card only'|xlt }}</td>
@@ -100,7 +90,7 @@
                                 <td class="text-nowrap text-right">
                                     <a class="btn btn-sm btn-outline-primary" href="{{ page|attr }}?def={{ flag.id|attr_url }}#definition" onclick="top.restoreSession()">{{ 'Edit'|xlt }}</a>
                                     <form method="post" action="{{ page|attr }}" class="d-inline" onsubmit="return top.restoreSession()">
-                                        {{ _self.hidden(csrfToken, 'set_definition_active', flag.id) }}
+                                        {{ m.hidden(csrfToken, 'set_definition_active', flag.id) }}
                                         <input type="hidden" name="active" value="{{ flag.active ? '0' : '1' }}" />
                                         <button type="submit" class="btn btn-sm btn-outline-secondary">
                                             {{ flag.active ? 'Retire'|xlt : 'Restore'|xlt }}
@@ -110,12 +100,19 @@
                                         <form method="post" action="{{ page|attr }}" class="d-inline"
                                               data-confirm="{{ 'Delete this flag and its answers?'|xla }}"
                                               onsubmit="return top.restoreSession()">
-                                            {{ _self.hidden(csrfToken, 'delete_definition', flag.id) }}
+                                            {{ m.hidden(csrfToken, 'delete_definition', flag.id) }}
                                             <button type="submit" class="btn btn-sm btn-link text-danger">{{ 'Delete'|xlt }}</button>
                                         </form>
                                     {% endif %}
                                 </td>
                             </tr>
+                            {% if flag.selected and definitionForm is not null %}
+                                <tr class="patient-flag-editor-row">
+                                    <td colspan="7" class="bg-light p-2">
+                                        {% include "super/patient_flags_editor.html.twig" %}
+                                    </td>
+                                </tr>
+                            {% endif %}
                         {% endfor %}
                         </tbody>
                     </table>
@@ -127,252 +124,8 @@
         </div>
     </div>
 
-    {% if definitionForm is not null %}
-        {% set f = definitionForm %}
-        <div class="card mb-3" id="definition">
-            <div class="card-header">
-                {% if isNew %}
-                    {{ 'New flag'|xlt }}
-                {% else %}
-                    {{ _self.badge(selected.abbreviation, selected.badgeStyle) }}
-                    {{ selected.title|text }}
-                {% endif %}
-            </div>
-            <div class="card-body">
-                <form method="post" action="{{ page|attr }}?def={{ (f.id ?? 'new')|attr_url }}#definition" onsubmit="return top.restoreSession()">
-                    {{ _self.hidden(csrfToken, 'save_definition', f.id) }}
-                    <div class="form-row">
-                        <div class="form-group col-md-5">
-                            <label for="flag-title">{{ 'Name'|xlt }}</label>
-                            <input type="text" class="form-control" id="flag-title" name="title" maxlength="255" required
-                                   value="{{ f.title|attr }}" placeholder="{{ 'e.g. Controlled substance'|xla }}" />
-                        </div>
-                        <div class="form-group col-md-2">
-                            <label for="flag-abbreviation">{{ 'Badge label'|xlt }}</label>
-                            <input type="text" class="form-control" id="flag-abbreviation" name="abbreviation" maxlength="10" required
-                                   value="{{ f.abbreviation|attr }}" placeholder="{{ 'e.g. CS'|xla }}" aria-describedby="flag-abbreviation-help" />
-                            <small id="flag-abbreviation-help" class="form-text text-muted">{{ '3 to 5 letters work best.'|xlt }}</small>
-                        </div>
-                        <div class="form-group col-md-2">
-                            <label for="flag-seq">{{ 'Order'|xlt }}</label>
-                            <input type="number" class="form-control" id="flag-seq" name="seq" step="1"
-                                   value="{{ f.seq|attr }}" aria-describedby="flag-seq-help" />
-                            <small id="flag-seq-help" class="form-text text-muted">{{ 'Lower numbers come first and win when space is short.'|xlt }}</small>
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <label for="flag-description">{{ 'Description'|xlt }}</label>
-                        <textarea class="form-control" id="flag-description" name="description" rows="2"
-                                  placeholder="{{ 'What the flag means and when to set it'|xla }}">{{ f.description|text }}</textarea>
-                    </div>
-
-                    <div class="form-group">
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="flag-header" name="show_in_header" value="1" {% if f.showInHeader %}checked{% endif %} />
-                            <label class="form-check-label" for="flag-header">{{ 'Show the badge near the patient name on patient screens'|xlt }}</label>
-                        </div>
-                        <small class="form-text text-muted">{{ 'Staff set and clear flags in the Patient Flags card on the patient dashboard. A flag always shows there.'|xlt }}</small>
-                    </div>
-
-                    <div class="form-row">
-                        <div class="form-group col-md-5">
-                            <label for="flag-aco">{{ 'Who can see this flag'|xlt }}</label>
-                            <select class="form-control" id="flag-aco" name="aco_spec" aria-describedby="flag-aco-help">
-                                <option value="">{{ 'Everyone who can see patient flags'|xlt }}</option>
-                                {% if unavailableAcoSpec is not null %}
-                                    <option value="{{ unavailableAcoSpec|attr }}"{% if unavailableAcoSpec == f.acoSpec %} selected{% endif %}>{{ 'No longer available'|xlt }}: {{ unavailableAcoSpec|text }}</option>
-                                {% endif %}
-                                {% for sectionTitle, objects in accessChoices %}
-                                    <optgroup label="{{ sectionTitle|xla }}">
-                                        {% for value, title in objects %}
-                                            <option value="{{ value|attr }}" {% if value == f.acoSpec %}selected{% endif %}>{{ title|xlt }}</option>
-                                        {% endfor %}
-                                    </optgroup>
-                                {% endfor %}
-                            </select>
-                            <small id="flag-aco-help" class="form-text text-muted">{{ 'Limit sensitive flags, such as pregnancy or substance use, to users with this permission.'|xlt }}</small>
-                        </div>
-                        <div class="form-group col-md-3">
-                            <label for="flag-valid-for">{{ 'Answers last (days)'|xlt }}</label>
-                            <input type="number" class="form-control" id="flag-valid-for" name="valid_for_days" min="1" max="36500" step="1"
-                                   value="{{ f.validForDays|attr }}" aria-describedby="flag-valid-for-help" />
-                            <small id="flag-valid-for-help" class="form-text text-muted">{{ 'Leave blank if answers never expire. Use 365 for a yearly flag like Flu Vaccine.'|xlt }}</small>
-                        </div>
-                        <div class="form-group col-md-4 pt-md-4">
-                            <div class="form-check mt-md-2">
-                                <input class="form-check-input" type="checkbox" id="flag-reason" name="requires_reason" value="1" {% if f.requiresReason %}checked{% endif %} />
-                                <label class="form-check-label" for="flag-reason">{{ 'Require a reason when the flag is set'|xlt }}</label>
-                            </div>
-                        </div>
-                    </div>
-
-                    <details class="mb-3" {% if f.codeSystem is not empty or f.code is not empty %}open{% endif %}>
-                        <summary>{{ 'Code (optional)'|xlt }}</summary>
-                        <p class="small text-muted mt-2">
-                            {{ 'A code lets questionnaires and clinical decision rules refer to this flag the same way at every site.'|xlt }}
-                        </p>
-                        <div class="form-row">
-                            <div class="form-group col-md-4">
-                                <label for="flag-code-system">{{ 'Code system'|xlt }}</label>
-                                <input type="text" class="form-control" id="flag-code-system" name="code_system" maxlength="64" value="{{ f.codeSystem|attr }}" />
-                            </div>
-                            <div class="form-group col-md-4">
-                                <label for="flag-code">{{ 'Code'|xlt }}</label>
-                                <input type="text" class="form-control" id="flag-code" name="code" maxlength="64" value="{{ f.code|attr }}" />
-                            </div>
-                        </div>
-                    </details>
-
-                    {% if isNew %}
-                        <div class="form-group">
-                            <label for="flag-preset">{{ 'Start with these answers'|xlt }}</label>
-                            <select class="form-control w-auto" id="flag-preset" name="preset" aria-describedby="flag-preset-help">
-                                <option value="yes_no" {% if f.preset == 'yes_no' %}selected{% endif %}>{{ 'Yes / No'|xlt }}</option>
-                                <option value="yes_no_unknown" {% if f.preset == 'yes_no_unknown' %}selected{% endif %}>{{ 'Yes / No / Unknown'|xlt }}</option>
-                                <option value="none" {% if f.preset == 'none' %}selected{% endif %}>{{ 'None (add your own)'|xlt }}</option>
-                            </select>
-                            <small id="flag-preset-help" class="form-text text-muted">{{ 'Yes shows a yellow badge. You can change the answers after saving.'|xlt }}</small>
-                        </div>
-                    {% endif %}
-
-                    <button type="submit" class="btn btn-primary">{{ isNew ? 'Add flag'|xlt : 'Save flag'|xlt }}</button>
-                    <a class="btn btn-link" href="./{{ page|attr }}" onclick="top.restoreSession()">{{ 'Close'|xlt }}</a>
-                </form>
-            </div>
-        </div>
-    {% endif %}
-
-    {% if selected is not null %}
-        <div class="card mb-3" id="answers">
-            <div class="card-header">{{ 'Answers'|xlt }}</div>
-            <div class="card-body">
-                {% if options is empty %}
-                    <p class="text-muted">{{ 'This flag has no answers yet. Add at least two below.'|xlt }}</p>
-                {% else %}
-                    <div class="table-responsive">
-                        <table class="table table-sm table-striped">
-                            <thead>
-                            <tr>
-                                <th class="text-right">{{ 'Order'|xlt }}</th>
-                                <th>{{ 'Answer'|xlt }}</th>
-                                <th>{{ 'Badge'|xlt }}</th>
-                                <th>{{ 'Instruction for staff'|xlt }}</th>
-                                <th>{{ 'Code'|xlt }}</th>
-                                <th>{{ 'Status'|xlt }}</th>
-                                <th></th>
-                            </tr>
-                            </thead>
-                            <tbody>
-                            {% for answer in options %}
-                                <tr class="{{ answer.editing ? 'table-active' : '' }}{{ answer.active ? '' : ' text-muted' }}">
-                                    <td class="text-right">{{ answer.seq|text }}</td>
-                                    <td>
-                                        {{ answer.title|text }}
-                                        {% if answer.isDefault %}<span class="badge badge-light">{{ 'preselected'|xlt }}</span>{% endif %}
-                                    </td>
-                                    <td>
-                                        {% if answer.showsBadge %}
-                                            {{ _self.badge(selected.abbreviation, answer.badgeStyle) }}
-                                        {% else %}
-                                            <span class="text-muted">{{ 'None'|xlt }}</span>
-                                        {% endif %}
-                                    </td>
-                                    <td>{{ answer.actionText|text }}</td>
-                                    <td>{{ answer.code|text }}</td>
-                                    <td>
-                                        {% if answer.active %}
-                                            <span class="badge badge-success">{{ 'Active'|xlt }}</span>
-                                        {% else %}
-                                            <span class="badge badge-secondary">{{ 'Retired'|xlt }}</span>
-                                        {% endif %}
-                                    </td>
-                                    <td class="text-nowrap text-right">
-                                        <a class="btn btn-sm btn-outline-primary" href="{{ page|attr }}?def={{ selected.id|attr_url }}&amp;option={{ answer.id|attr_url }}#answer-form" onclick="top.restoreSession()">{{ 'Edit'|xlt }}</a>
-                                        <form method="post" action="{{ page|attr }}?def={{ selected.id|attr_url }}#answers" class="d-inline" onsubmit="return top.restoreSession()">
-                                            {{ _self.hidden(csrfToken, 'set_option_active', selected.id) }}
-                                            <input type="hidden" name="option_id" value="{{ answer.id|attr }}" />
-                                            <input type="hidden" name="active" value="{{ answer.active ? '0' : '1' }}" />
-                                            <button type="submit" class="btn btn-sm btn-outline-secondary">
-                                                {{ answer.active ? 'Retire'|xlt : 'Restore'|xlt }}
-                                            </button>
-                                        </form>
-                                        {% if not answer.inUse %}
-                                            <form method="post" action="{{ page|attr }}?def={{ selected.id|attr_url }}#answers" class="d-inline"
-                                                  data-confirm="{{ 'Delete this answer?'|xla }}"
-                                                  onsubmit="return top.restoreSession()">
-                                                {{ _self.hidden(csrfToken, 'delete_option', selected.id) }}
-                                                <input type="hidden" name="option_id" value="{{ answer.id|attr }}" />
-                                                <button type="submit" class="btn btn-sm btn-link text-danger">{{ 'Delete'|xlt }}</button>
-                                            </form>
-                                        {% endif %}
-                                    </td>
-                                </tr>
-                            {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                {% endif %}
-
-                {% set o = optionForm %}
-                <form method="post" action="{{ page|attr }}?def={{ selected.id|attr_url }}{% if o.id is not null %}&amp;option={{ o.id|attr_url }}{% endif %}#answer-form"
-                      id="answer-form" class="border-top pt-3" onsubmit="return top.restoreSession()">
-                    {{ _self.hidden(csrfToken, 'save_option', selected.id) }}
-                    {% if o.id is not null %}
-                        <input type="hidden" name="option_id" value="{{ o.id|attr }}" />
-                    {% endif %}
-                    <h3 class="h6">{{ o.id is null ? 'Add an answer'|xlt : 'Edit answer'|xlt }}</h3>
-                    <div class="form-row">
-                        <div class="form-group col-md-3">
-                            <label for="answer-title">{{ 'Answer'|xlt }}</label>
-                            <input type="text" class="form-control" id="answer-title" name="title" maxlength="255" required
-                                   value="{{ o.title|attr }}" placeholder="{{ 'e.g. Yes'|xla }}" />
-                        </div>
-                        <div class="form-group col-md-2">
-                            <label for="answer-seq">{{ 'Order'|xlt }}</label>
-                            <input type="number" class="form-control" id="answer-seq" name="seq" step="1" value="{{ o.seq|attr }}"
-                                   placeholder="{{ 'Last'|xla }}" />
-                        </div>
-                        <div class="form-group col-md-2">
-                            <label for="answer-code">{{ 'Code (optional)'|xlt }}</label>
-                            <input type="text" class="form-control" id="answer-code" name="code" maxlength="64" value="{{ o.code|attr }}" />
-                        </div>
-                        <div class="form-group col-md-5 pt-md-4">
-                            <div class="form-check mt-md-2">
-                                <input class="form-check-input" type="checkbox" id="answer-default" name="is_default" value="1" {% if o.isDefault %}checked{% endif %} />
-                                <label class="form-check-label" for="answer-default">{{ 'Preselect this answer when staff set the flag'|xlt }}</label>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="form-row">
-                        <div class="form-group col-md-3 pt-md-4">
-                            <div class="form-check mt-md-2">
-                                <input class="form-check-input js-shows-badge" type="checkbox" id="answer-shows-badge" name="shows_badge" value="1" {% if o.showsBadge %}checked{% endif %} />
-                                <label class="form-check-label" for="answer-shows-badge">{{ 'This answer shows a badge'|xlt }}</label>
-                            </div>
-                        </div>
-                        <div class="form-group col-md-2">
-                            <label for="answer-badge-style">{{ 'Badge color'|xlt }}</label>
-                            <select class="form-control js-badge-field" id="answer-badge-style" name="badge_style">
-                                {% for style in badgeStyles %}
-                                    <option value="{{ style|attr }}" {% if style == o.badgeStyle %}selected{% endif %}>{{ colorNames[style]|text }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        <div class="form-group col-md-7">
-                            <label for="answer-action">{{ 'Instruction for staff'|xlt }}</label>
-                            <input type="text" class="form-control" id="answer-action" name="action_text" maxlength="255"
-                                   value="{{ o.actionText|attr }}" placeholder="{{ 'e.g. Check the PDMP before prescribing'|xla }}"
-                                   aria-describedby="answer-action-help" />
-                            <small id="answer-action-help" class="form-text text-muted">{{ 'Shown when staff hover over the badge.'|xlt }}</small>
-                        </div>
-                    </div>
-                    <button type="submit" class="btn btn-primary">{{ o.id is null ? 'Add answer'|xlt : 'Save answer'|xlt }}</button>
-                    {% if o.id is not null %}
-                        <a class="btn btn-link" href="{{ page|attr }}?def={{ selected.id|attr_url }}#answers" onclick="top.restoreSession()">{{ 'Cancel'|xlt }}</a>
-                    {% endif %}
-                </form>
-            </div>
-        </div>
+    {% if isNew and definitionForm is not null %}
+        {% include "super/patient_flags_editor.html.twig" %}
     {% endif %}
 </div>
 <script>
