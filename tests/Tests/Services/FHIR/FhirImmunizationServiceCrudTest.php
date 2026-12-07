@@ -33,7 +33,6 @@ class FhirImmunizationServiceCrudTest extends TestCase
     private FixtureManager $fixtureManager;
     private FHIRImmunization $fhirImmunizationFixture;
     private FhirImmunizationService $fhirImmunizationService;
-    private string $patientUuid;
 
     protected function setUp(): void
     {
@@ -50,12 +49,12 @@ class FhirImmunizationServiceCrudTest extends TestCase
             [$patientFixture['pubpid']]
         );
         $this->assertIsArray($patientRecord);
-        $this->patientUuid = UuidRegistry::uuidToString($patientRecord['uuid']);
+        $patientUuid = UuidRegistry::uuidToString($patientRecord['uuid']);
 
         // Load FHIR fixture and set patient reference
         $fixture = (array) $this->fixtureManager->getSingleFhirImmunizationFixture();
         $fixture['patient'] = [
-            'reference' => 'Patient/' . $this->patientUuid
+            'reference' => 'Patient/' . $patientUuid
         ];
         $this->fhirImmunizationFixture = new FHIRImmunization($fixture);
 

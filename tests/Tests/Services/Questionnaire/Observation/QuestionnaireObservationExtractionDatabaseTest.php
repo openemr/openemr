@@ -79,6 +79,10 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
                 'DELETE FROM `uuid_mapping` WHERE `target_uuid` IN (SELECT `uuid` FROM `form_vitals` WHERE `pid` = ?)',
                 [$pid]
             );
+            QueryUtils::sqlStatementThrowException(
+                'DELETE FROM `questionnaire_vitals_recorded` WHERE `form_vitals_id` IN (SELECT `id` FROM `form_vitals` WHERE `pid` = ?)',
+                [$pid]
+            );
             foreach (['form_observation', 'form_vitals', 'forms', 'form_questionnaire_assessments'] as $table) {
                 QueryUtils::sqlStatementThrowException('DELETE FROM `' . $table . '` WHERE `pid` = ?', [$pid]);
             }
@@ -504,6 +508,449 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
     }
 
     /**
+     * A questionnaire turned off in Questionnaire Availability starts no new recordings, and a
+     * response that already recorded keeps its recording up to date, so no value goes stale and
+     * none is withdrawn; turned on again, a response records when next saved. A response not
+     * linked by id is matched by its questionnaire id.
+     */
+    public function testAQuestionnaireTurnedOffStartsNoRecordingAndKeepsExistingOnesUpToDate(): void
+    {
+        $repositoryId = QueryUtils::sqlInsert(
+            "INSERT INTO `questionnaire_repository` (`name`, `questionnaire_id`, `type`, `active`, `record_observations`) VALUES ('PHPUnit observations off', 'phpunit-observations-off', 'Questionnaire', 1, 1)"
+        );
+        try {
+            $visit = $this->encounter();
+            $responseId = $this->response('completed', $visit, ['phq9-total' => 14]);
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_response` SET `questionnaire_foreign_id` = ? WHERE `id` = ?', [$repositoryId, $responseId]);
+            $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')));
+            $off = $this->response('completed', $visit, ['phq9-total' => 5]);
+            QueryUtils::sqlStatementThrowException("UPDATE `questionnaire_response` SET `questionnaire_id` = 'phpunit-observations-off' WHERE `id` = ?", [$off]);
+
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_repository` SET `record_observations` = 0 WHERE `id` = ?', [$repositoryId]);
+            $this->replaceAnswers($responseId, ['phq9-total' => 9]);
+
+            $this->assertSame(0, QueryUtils::inTransaction(fn(): int => $this->extraction->record($off, $this->pid, 'admin')));
+            $this->assertSame([], $this->observations($off), 'nothing recorded while it is off');
+            $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')));
+            $kept = $this->observations($responseId);
+            $this->assertSame([['9', 'final', '1']], array_map(fn(array $row): array => [self::text($row['ob_value']), self::text($row['ob_status']), self::text($row['activity'])], $kept), 'saved again while off, what it recorded is updated, not withdrawn');
+
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_repository` SET `record_observations` = 1 WHERE `id` = ?', [$repositoryId]);
+            $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($off, $this->pid, 'admin')));
+            $this->assertSame(['5'], array_map(fn(array $row): string => self::text($row['ob_value']), $this->observations($off)), 'on again, it records when next saved');
+        } finally {
+            QueryUtils::sqlStatementThrowException('DELETE FROM `questionnaire_repository` WHERE `id` = ?', [$repositoryId]);
+        }
+    }
+
+    /**
+     * A response whose recording a reopen took back has nothing left in the chart, so once its
+     * questionnaire is turned off, completing it again records nothing: the rows the reopen
+     * marked entered in error do not count as a recording to keep up to date.
+     */
+    public function testAReopenedResponseOfATurnedOffQuestionnaireDoesNotRecordAgain(): void
+    {
+        $repositoryId = QueryUtils::sqlInsert(
+            "INSERT INTO `questionnaire_repository` (`name`, `questionnaire_id`, `type`, `active`, `record_observations`) VALUES ('PHPUnit observations reopened', 'phpunit-observations-reopened', 'Questionnaire', 1, 1)"
+        );
+        try {
+            $responseId = $this->response('completed', 0, ['phq9-total' => 14, 'weight' => 70]);
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_response` SET `questionnaire_foreign_id` = ? WHERE `id` = ?', [$repositoryId, $responseId]);
+            $this->assertSame(2, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')));
+            $this->setStatus($responseId, 'in-progress');
+            QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
+
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_repository` SET `record_observations` = 0 WHERE `id` = ?', [$repositoryId]);
+            $this->setStatus($responseId, 'completed');
+            $this->replaceAnswers($responseId, ['phq9-total' => 9, 'weight' => 72]);
+
+            $this->assertSame(0, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')));
+            $this->assertSame(
+                [['14', 'entered-in-error', '0']],
+                array_map(fn(array $row): array => [self::text($row['ob_value']), self::text($row['ob_status']), self::text($row['activity'])], $this->observations($responseId)),
+                'what the reopen took back stays taken back, and nothing new is recorded'
+            );
+            $this->assertSame('0', self::text(QueryUtils::fetchSingleValue('SELECT `activity` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', 'activity', [$responseId])));
+        } finally {
+            QueryUtils::sqlStatementThrowException('DELETE FROM `questionnaire_repository` WHERE `id` = ?', [$repositoryId]);
+        }
+    }
+
+    /**
+     * A response matched by questionnaire id reads the active repository rows with it, the
+     * ones the availability grid shows, not an older inactive import. A response linked to
+     * a repository row since deleted falls back to the same match instead of recording. One
+     * matching only inactive rows records.
+     */
+    public function testTheQuestionnaireIdMatchReadsTheActiveRowsAndAStaleLinkFallsBackToThem(): void
+    {
+        $old = QueryUtils::sqlInsert(
+            "INSERT INTO `questionnaire_repository` (`name`, `questionnaire_id`, `type`, `active`, `record_observations`) VALUES ('PHPUnit observations old import', 'phpunit-observations-twice', 'Questionnaire', 0, 1)"
+        );
+        $current = QueryUtils::sqlInsert(
+            "INSERT INTO `questionnaire_repository` (`name`, `questionnaire_id`, `type`, `active`, `record_observations`) VALUES ('PHPUnit observations current import', 'phpunit-observations-twice', 'Questionnaire', 1, 0)"
+        );
+        try {
+            $unlinked = $this->response('completed', 0, ['phq9-total' => 14]);
+            $stale = $this->response('completed', 0, ['phq9-total' => 5]);
+            QueryUtils::sqlStatementThrowException(
+                "UPDATE `questionnaire_response` SET `questionnaire_id` = 'phpunit-observations-twice' WHERE `id` IN (?, ?)",
+                [$unlinked, $stale]
+            );
+            $gone = (self::id(QueryUtils::fetchSingleValue('SELECT MAX(`id`) AS `id` FROM `questionnaire_repository`', 'id')) ?? 0) + 1000;
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_response` SET `questionnaire_foreign_id` = ? WHERE `id` = ?', [$gone, $stale]);
+
+            $this->assertSame(0, QueryUtils::inTransaction(fn(): int => $this->extraction->record($unlinked, $this->pid, 'admin')), 'the current import is off');
+            $this->assertSame(0, QueryUtils::inTransaction(fn(): int => $this->extraction->record($stale, $this->pid, 'admin')), 'a stale link reads the current import too');
+            $this->assertSame([], $this->observations($unlinked));
+            $this->assertSame([], $this->observations($stale));
+
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_repository` SET `record_observations` = 1 WHERE `id` = ?', [$current]);
+            $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($stale, $this->pid, 'admin')), 'turned on, it records');
+
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_repository` SET `record_observations` = 0, `active` = 0 WHERE `id` = ?', [$current]);
+            $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($unlinked, $this->pid, 'admin')), 'matching only inactive rows, it records');
+        } finally {
+            QueryUtils::sqlStatementThrowException('DELETE FROM `questionnaire_repository` WHERE `id` IN (?, ?)', [$old, $current]);
+        }
+    }
+
+    /**
+     * Matched by questionnaire id, a response records only if every active copy allows it:
+     * the grid shows a box for each, and unticking any one turns recording off.
+     */
+    public function testAQuestionnaireIdMatchRecordsOnlyIfEveryActiveCopyAllowsIt(): void
+    {
+        $older = QueryUtils::sqlInsert(
+            "INSERT INTO `questionnaire_repository` (`name`, `questionnaire_id`, `type`, `active`, `record_observations`) VALUES ('PHPUnit observations copy one', 'phpunit-observations-copies', 'Questionnaire', 1, 0)"
+        );
+        $newer = QueryUtils::sqlInsert(
+            "INSERT INTO `questionnaire_repository` (`name`, `questionnaire_id`, `type`, `active`, `record_observations`) VALUES ('PHPUnit observations copy two', 'phpunit-observations-copies', 'Questionnaire', 1, 1)"
+        );
+        try {
+            $responseId = $this->response('completed', 0, ['phq9-total' => 14]);
+            QueryUtils::sqlStatementThrowException(
+                "UPDATE `questionnaire_response` SET `questionnaire_id` = 'phpunit-observations-copies' WHERE `id` = ?",
+                [$responseId]
+            );
+
+            $this->assertSame(0, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), 'the older copy is off');
+            $this->assertSame([], $this->observations($responseId));
+
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_repository` SET `record_observations` = 1 WHERE `id` = ?', [$older]);
+            $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), 'every copy is on');
+        } finally {
+            QueryUtils::sqlStatementThrowException('DELETE FROM `questionnaire_repository` WHERE `id` IN (?, ?)', [$older, $newer]);
+        }
+    }
+
+    /**
+     * Turned off, a response with a live recording keeps that recording up to date but adds
+     * nothing to the chart: an item answered for the first time records no observation, and
+     * vitals answered for the first time get no Vitals form.
+     */
+    public function testATurnedOffQuestionnaireUpdatesWhatIsLiveButAddsNothing(): void
+    {
+        $repositoryId = QueryUtils::sqlInsert(
+            "INSERT INTO `questionnaire_repository` (`name`, `questionnaire_id`, `type`, `active`, `record_observations`) VALUES ('PHPUnit observations update only', 'phpunit-observations-update-only', 'Questionnaire', 1, 1)"
+        );
+        try {
+            $weighed = $this->response('completed', 0, ['weight' => 70]);
+            $scored = $this->response('completed', 0, ['phq9-total' => 14]);
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_response` SET `questionnaire_foreign_id` = ? WHERE `id` IN (?, ?)', [$repositoryId, $weighed, $scored]);
+            $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($weighed, $this->pid, 'admin')));
+            $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($scored, $this->pid, 'admin')));
+            $vitals = fn(int $responseId): array => QueryUtils::fetchRecords('SELECT `weight`, `height`, `activity` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', [$responseId]);
+            $weightBefore = self::text($vitals($weighed)[0]['weight'] ?? null);
+
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_repository` SET `record_observations` = 0 WHERE `id` = ?', [$repositoryId]);
+            $this->replaceAnswers($weighed, ['weight' => 80, 'height' => 180, 'phq9-total' => 9]);
+            $this->replaceAnswers($scored, ['phq9-total' => 5, 'weight' => 72]);
+            QueryUtils::inTransaction(fn(): int => $this->extraction->record($weighed, $this->pid, 'admin'));
+            QueryUtils::inTransaction(fn(): int => $this->extraction->record($scored, $this->pid, 'admin'));
+
+            $this->assertSame([], $this->observations($weighed), 'a PHQ-9 total answered for the first time is not recorded');
+            $weighedVitals = $vitals($weighed);
+            $this->assertCount(1, $weighedVitals);
+            $this->assertSame('1', self::text($weighedVitals[0]['activity']));
+            $this->assertNotSame($weightBefore, self::text($weighedVitals[0]['weight']), 'the live weight is kept up to date');
+            $this->assertSame(0.0, (float) self::text($weighedVitals[0]['height']), 'a height answered for the first time is not added to the live Vitals row');
+            $this->assertSame(
+                [['5', 'final', '1']],
+                array_map(fn(array $row): array => [self::text($row['ob_value']), self::text($row['ob_status']), self::text($row['activity'])], $this->observations($scored)),
+                'the live PHQ-9 total is kept up to date'
+            );
+            $this->assertSame([], $vitals($scored), 'a weight answered for the first time gets no Vitals form');
+        } finally {
+            QueryUtils::sqlStatementThrowException('DELETE FROM `questionnaire_repository` WHERE `id` = ?', [$repositoryId]);
+        }
+    }
+
+    /**
+     * Recording again changes only the vital signs the response wrote, and only while they still
+     * hold what it wrote: a weight a clinician corrected and a pulse they added are kept, and the
+     * height the response still owns is updated.
+     */
+    public function testRecordingAgainKeepsAVitalSignAClinicianCorrectedOrAdded(): void
+    {
+        $responseId = $this->response('completed', 0, ['weight' => 70, 'height' => 180]);
+        $this->assertSame(2, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')));
+        $vitalsId = self::id(QueryUtils::fetchSingleValue('SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', 'id', [$responseId]));
+        QueryUtils::sqlStatementThrowException(
+            "UPDATE `form_vitals` SET `weight` = 160, `pulse` = 88, `date` = '2026-11-21 14:00:00', `user` = 'clinician', `authorized` = 1 WHERE `id` = ?",
+            [$vitalsId]
+        );
+
+        $this->replaceAnswers($responseId, ['weight' => 75, 'height' => 182]);
+        $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), 'only the height is still the response\'s');
+
+        $vitals = QueryUtils::querySingleRow('SELECT `weight`, `height`, `pulse`, `activity`, `date`, `user` FROM `form_vitals` WHERE `id` = ?', [$vitalsId]);
+        $this->assertIsArray($vitals);
+        $this->assertSame(['2026-11-21 14:00:00', 'clinician'], [self::text($vitals['date']), self::text($vitals['user'])], "the form keeps the clinician's date and author");
+        $this->assertEqualsWithDelta(160.0, (float) self::text($vitals['weight']), 0.000001, 'the corrected weight is kept');
+        $this->assertEqualsWithDelta(88.0, (float) self::text($vitals['pulse']), 0.000001, 'the added pulse is kept');
+        $this->assertEqualsWithDelta(71.653543, (float) self::text($vitals['height']), 0.0001, 'the height is updated to 182 cm, in inches');
+        $this->assertSame('1', self::text($vitals['activity']));
+
+        // Cleared after the correction, the weight is still the clinician's.
+        QueryUtils::sqlStatementThrowException('UPDATE `form_vitals` SET `weight` = 0 WHERE `id` = ?', [$vitalsId]);
+        $this->replaceAnswers($responseId, ['weight' => 75, 'height' => 184]);
+        $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')));
+        $weight = QueryUtils::fetchSingleValue('SELECT `weight` FROM `form_vitals` WHERE `id` = ?', 'weight', [$vitalsId]);
+        $this->assertEqualsWithDelta(0.0, (float) self::text($weight), 0.000001, 'the weight corrected and then cleared stays cleared');
+    }
+
+    /**
+     * Taking back a Vitals form that holds a clinician's reading clears only what the response
+     * wrote, and leaves the form; completing the response again fills the cleared column.
+     */
+    public function testATakeBackLeavesAVitalsFormThatHoldsAClinicianReading(): void
+    {
+        $responseId = $this->response('completed', 0, ['weight' => 70]);
+        QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
+        $vitalsId = self::id(QueryUtils::fetchSingleValue('SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', 'id', [$responseId]));
+        QueryUtils::sqlStatementThrowException('UPDATE `form_vitals` SET `pulse` = 88 WHERE `id` = ?', [$vitalsId]);
+        $vitals = fn(): array => QueryUtils::querySingleRow('SELECT `weight`, `pulse`, `activity` FROM `form_vitals` WHERE `id` = ?', [$vitalsId]) ?: [];
+
+        $this->setStatus($responseId, 'in-progress');
+        $this->assertSame(0, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')));
+        $this->assertSame([0, 0], $this->form('vitals', $vitalsId), 'the form stays, with the clinician\'s pulse');
+        $this->assertEqualsWithDelta(0.0, (float) self::text($vitals()['weight'] ?? null), 0.000001, 'the weight is cleared');
+        $this->assertEqualsWithDelta(88.0, (float) self::text($vitals()['pulse'] ?? null), 0.000001, 'the pulse is kept');
+        $this->assertSame('1', self::text($vitals()['activity'] ?? null));
+
+        $this->setStatus($responseId, 'completed');
+        $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')));
+        $this->assertEqualsWithDelta(154.323584, (float) self::text($vitals()['weight'] ?? null), 0.000001);
+        $this->assertEqualsWithDelta(88.0, (float) self::text($vitals()['pulse'] ?? null), 0.000001);
+    }
+
+    /**
+     * A reading a clinician cleared stays cleared, through as many recordings as follow, even
+     * while the response still owns another reading in the form.
+     */
+    public function testAVitalSignAClinicianClearedIsNotFilledAgain(): void
+    {
+        $responseId = $this->response('completed', 0, ['weight' => 70, 'height' => 180]);
+        QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
+        $vitalsId = self::id(QueryUtils::fetchSingleValue('SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', 'id', [$responseId]));
+        QueryUtils::sqlStatementThrowException('UPDATE `form_vitals` SET `weight` = 0 WHERE `id` = ?', [$vitalsId]);
+
+        foreach ([182, 184] as $height) {
+            $this->replaceAnswers($responseId, ['weight' => 75, 'height' => $height]);
+            $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), "only the height is the response's");
+            $weight = QueryUtils::fetchSingleValue('SELECT `weight` FROM `form_vitals` WHERE `id` = ?', 'weight', [$vitalsId]);
+            $this->assertEqualsWithDelta(0.0, (float) self::text($weight), 0.000001, "the cleared weight stays cleared after recording a height of $height cm");
+        }
+    }
+
+    /**
+     * Once a clinician edits a reading, it stays theirs: setting it back to the value the
+     * response wrote doesn't hand it back.
+     */
+    public function testAVitalSignSetBackToTheResponsesValueStaysTheClinicians(): void
+    {
+        $responseId = $this->response('completed', 0, ['weight' => 70, 'height' => 180]);
+        QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
+        $vitalsId = self::id(QueryUtils::fetchSingleValue('SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', 'id', [$responseId]));
+        $written = self::text(QueryUtils::fetchSingleValue('SELECT `weight` FROM `form_vitals` WHERE `id` = ?', 'weight', [$vitalsId]));
+        QueryUtils::sqlStatementThrowException('UPDATE `form_vitals` SET `weight` = 160 WHERE `id` = ?', [$vitalsId]);
+        $this->replaceAnswers($responseId, ['weight' => 70, 'height' => 182]);
+        QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
+
+        QueryUtils::sqlStatementThrowException('UPDATE `form_vitals` SET `weight` = ? WHERE `id` = ?', [$written, $vitalsId]);
+        $this->replaceAnswers($responseId, ['weight' => 75, 'height' => 184]);
+        $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), 'only the height is the response\'s');
+        $weight = QueryUtils::fetchSingleValue('SELECT `weight` FROM `form_vitals` WHERE `id` = ?', 'weight', [$vitalsId]);
+        $this->assertEqualsWithDelta((float) $written, (float) self::text($weight), 0.000001, 'the weight the clinician set is kept, not replaced with 75 kg');
+    }
+
+    /**
+     * A clinician who saves the Vitals form without changing anything doesn't take it over,
+     * though the save rounds the readings and recomputes the BMI: the response's form already
+     * holds that BMI. Recording again updates the readings and the BMI with them, and a
+     * take-back still removes the form.
+     */
+    public function testAVitalsFormSavedUnchangedStaysTheResponses(): void
+    {
+        $responseId = $this->response('completed', 0, ['weight' => 70, 'height' => 180]);
+        QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
+        $vitalsId = self::id(QueryUtils::fetchSingleValue('SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', 'id', [$responseId]));
+        $this->assertEqualsWithDelta(21.60, $this->vitalsBmi($vitalsId), 0.01, 'the form holds the BMI of 70 kg and 180 cm');
+        $this->saveVitalsFormUnchanged($vitalsId);
+
+        $this->replaceAnswers($responseId, ['weight' => 75, 'height' => 182]);
+        $this->assertSame(2, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), 'both readings are still the response\'s');
+        $this->assertEqualsWithDelta(22.64, $this->vitalsBmi($vitalsId), 0.01, 'the BMI follows them');
+        $this->assertSame(
+            'Normal',
+            self::text(QueryUtils::fetchSingleValue('SELECT `BMI_status` FROM `form_vitals` WHERE `id` = ?', 'BMI_status', [$vitalsId])),
+            'with its category, as the Vitals form sets it'
+        );
+
+        $this->setStatus($responseId, 'in-progress');
+        QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
+        $this->assertSame([0, 1], $this->form('vitals', $vitalsId), 'the form is taken back');
+    }
+
+    /**
+     * A weight a clinician corrects in the Vitals form takes the BMI the form recomputes with
+     * it: both are theirs, and the height the response still owns is updated.
+     */
+    public function testAWeightCorrectedInTheVitalsFormTakesItsBmiWithIt(): void
+    {
+        $responseId = $this->response('completed', 0, ['weight' => 70, 'height' => 180]);
+        QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
+        $vitalsId = self::id(QueryUtils::fetchSingleValue('SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', 'id', [$responseId]));
+        $this->saveVitalsFormUnchanged($vitalsId, ['weight' => '160']);
+        $theirs = $this->vitalsBmi($vitalsId);
+
+        $this->replaceAnswers($responseId, ['weight' => 75, 'height' => 184]);
+        $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), 'only the height is the response\'s');
+        $vitals = QueryUtils::querySingleRow('SELECT `weight`, `height` FROM `form_vitals` WHERE `id` = ?', [$vitalsId]);
+        $this->assertIsArray($vitals);
+        $this->assertEqualsWithDelta(160.0, (float) self::text($vitals['weight']), 0.000001, 'the corrected weight is kept');
+        $this->assertEqualsWithDelta($theirs, $this->vitalsBmi($vitalsId), 0.000001, 'the BMI the form computed from it is kept');
+        $this->assertEqualsWithDelta(72.440945, (float) self::text($vitals['height']), 0.0001, 'the height is updated to 184 cm, in inches');
+    }
+
+    /**
+     * The Vitals form shows a pulse as a whole number, so saving it unchanged rounds a pulse
+     * answered with a decimal. That still leaves it the response's.
+     */
+    public function testAPulseRoundedByAnUnchangedSaveStaysTheResponses(): void
+    {
+        $responseId = $this->response('completed', 0, ['pulse' => 72.4]);
+        QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
+        $vitalsId = self::id(QueryUtils::fetchSingleValue('SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', 'id', [$responseId]));
+        $this->saveVitalsFormUnchanged($vitalsId);
+
+        $this->replaceAnswers($responseId, ['pulse' => 80]);
+        $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), 'the pulse is still the response\'s');
+        $pulse = QueryUtils::fetchSingleValue('SELECT `pulse` FROM `form_vitals` WHERE `id` = ?', 'pulse', [$vitalsId]);
+        $this->assertEqualsWithDelta(80.0, (float) self::text($pulse), 0.000001);
+    }
+
+    /**
+     * A clinician who changes a pulse of 72.5, shown as 73, to 72 has changed it, though only by
+     * half a unit: it is theirs.
+     */
+    public function testAPulseAClinicianChangesByHalfAUnitIsTheirs(): void
+    {
+        $responseId = $this->response('completed', 0, ['pulse' => 72.5]);
+        QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
+        $vitalsId = self::id(QueryUtils::fetchSingleValue('SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', 'id', [$responseId]));
+        $this->saveVitalsFormUnchanged($vitalsId, ['pulse' => '72']);
+
+        $this->replaceAnswers($responseId, ['pulse' => 80]);
+        $this->assertSame(0, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), 'the pulse is the clinician\'s');
+        $pulse = QueryUtils::fetchSingleValue('SELECT `pulse` FROM `form_vitals` WHERE `id` = ?', 'pulse', [$vitalsId]);
+        $this->assertEqualsWithDelta(72.0, (float) self::text($pulse), 0.000001, 'the clinician\'s pulse is kept');
+    }
+
+    /**
+     * A weight correction small enough to move the recomputed BMI by less than a hundredth still
+     * makes the BMI the clinician's: it is kept, not cleared with the response's values.
+     */
+    public function testASmallWeightCorrectionKeepsTheBmiTheFormComputed(): void
+    {
+        $responseId = $this->response('completed', 0, ['weight' => 70, 'height' => 180]);
+        QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
+        $vitalsId = self::id(QueryUtils::fetchSingleValue('SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', 'id', [$responseId]));
+        $this->saveVitalsFormUnchanged($vitalsId, ['weight' => '154.35']);
+        $theirs = $this->vitalsBmi($vitalsId);
+
+        $this->replaceAnswers($responseId, ['weight' => 75, 'height' => 184]);
+        $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), 'only the height is the response\'s');
+        $this->assertGreaterThan(0.0, $theirs);
+        $this->assertEqualsWithDelta($theirs, $this->vitalsBmi($vitalsId), 0.000001, 'the BMI the form computed is kept');
+    }
+
+    /**
+     * Small readings, such as an infant's, still come back unchanged from a save that changes
+     * nothing: the BMI is computed from the weight and height as stored, as the form does.
+     */
+    public function testAnInfantsVitalsFormSavedUnchangedStaysTheResponses(): void
+    {
+        $responseId = $this->response('completed', 0, ['weight' => 3, 'height' => 50]);
+        QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
+        $vitalsId = self::id(QueryUtils::fetchSingleValue('SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', 'id', [$responseId]));
+        $this->saveVitalsFormUnchanged($vitalsId);
+
+        $this->replaceAnswers($responseId, ['weight' => 3.5, 'height' => 52]);
+        $this->assertSame(2, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), 'both readings are still the response\'s');
+        $this->assertEqualsWithDelta(12.94, $this->vitalsBmi($vitalsId), 0.01, 'the BMI follows them');
+    }
+
+    /**
+     * With no record of what the response wrote, every reading in the form counts as someone
+     * else's: recording again fills only the empty columns.
+     */
+    public function testAVitalsFormWithNoRecordOfWhatTheResponseWroteOnlyGetsItsEmptyColumns(): void
+    {
+        $responseId = $this->response('completed', 0, ['weight' => 70]);
+        QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin'));
+        $vitalsId = self::id(QueryUtils::fetchSingleValue('SELECT `id` FROM `form_vitals` WHERE `questionnaire_response_id` = ?', 'id', [$responseId]));
+        QueryUtils::sqlStatementThrowException('DELETE FROM `questionnaire_vitals_recorded` WHERE `form_vitals_id` = ?', [$vitalsId]);
+
+        $this->replaceAnswers($responseId, ['weight' => 80, 'height' => 180]);
+        $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')));
+
+        $vitals = QueryUtils::querySingleRow('SELECT `weight`, `height` FROM `form_vitals` WHERE `id` = ?', [$vitalsId]);
+        $this->assertIsArray($vitals);
+        $this->assertEqualsWithDelta(154.323584, (float) self::text($vitals['weight']), 0.000001, 'the weight already there is left');
+        $this->assertEqualsWithDelta(70.866142, (float) self::text($vitals['height']), 0.0001, 'the empty height is filled');
+    }
+
+    /**
+     * A response linked to an inactive repository row follows the active row with the same
+     * questionnaire id, the one the grid shows; with no active row, it keeps the inactive
+     * row's own setting.
+     */
+    public function testAResponseLinkedToAnInactiveRowFollowsTheActiveOne(): void
+    {
+        $old = QueryUtils::sqlInsert(
+            "INSERT INTO `questionnaire_repository` (`name`, `questionnaire_id`, `type`, `active`, `record_observations`) VALUES ('PHPUnit observations deactivated', 'phpunit-observations-deactivated', 'Questionnaire', 0, 1)"
+        );
+        $current = QueryUtils::sqlInsert(
+            "INSERT INTO `questionnaire_repository` (`name`, `questionnaire_id`, `type`, `active`, `record_observations`) VALUES ('PHPUnit observations reimported', 'phpunit-observations-deactivated', 'Questionnaire', 1, 0)"
+        );
+        try {
+            $responseId = $this->response('completed', 0, ['phq9-total' => 14]);
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_response` SET `questionnaire_foreign_id` = ? WHERE `id` = ?', [$old, $responseId]);
+            $this->assertSame(0, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), 'the active row is off');
+
+            QueryUtils::sqlStatementThrowException('DELETE FROM `questionnaire_repository` WHERE `id` = ?', [$current]);
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_repository` SET `record_observations` = 0 WHERE `id` = ?', [$old]);
+            $this->assertSame(0, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')), 'with no active row, the inactive row keeps its setting');
+            QueryUtils::sqlStatementThrowException('UPDATE `questionnaire_repository` SET `record_observations` = 1 WHERE `id` = ?', [$old]);
+            $this->assertSame(1, QueryUtils::inTransaction(fn(): int => $this->extraction->record($responseId, $this->pid, 'admin')));
+        } finally {
+            QueryUtils::sqlStatementThrowException('DELETE FROM `questionnaire_repository` WHERE `id` IN (?, ?)', [$old, $current]);
+        }
+    }
+
+    /**
      * A US Core category (sdoh here) is served beside the survey category, with the Screening
      * Assessment profile, and a patient's own answers name the patient as performer.
      */
@@ -593,7 +1040,7 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
     /**
      * A stored response to a questionnaire that records a PHQ-9 total, one PHQ-9 item and a weight.
      *
-     * @param array<string, int|string> $answers by linkId
+     * @param array<string, int|float|string> $answers by linkId
      * @return int questionnaire_response.id
      */
     private function response(string $status, int $encounter, array $answers): int
@@ -618,7 +1065,7 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
     }
 
     /**
-     * @param array<string, int|string> $answers by linkId
+     * @param array<string, int|float|string> $answers by linkId
      */
     private function replaceAnswers(int $responseId, array $answers): void
     {
@@ -627,6 +1074,8 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
             $items[] = ['linkId' => $linkId, 'answer' => [match ($linkId) {
                 'mood' => ['valueCoding' => ['system' => 'http://loinc.org', 'code' => $answer, 'display' => 'Several days']],
                 'weight' => ['valueQuantity' => ['value' => $answer, 'code' => 'kg']],
+                'height' => ['valueQuantity' => ['value' => $answer, 'code' => 'cm']],
+                'pulse' => ['valueQuantity' => ['value' => $answer, 'code' => '/min']],
                 default => ['valueInteger' => $answer],
             }]];
         }
@@ -634,6 +1083,50 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
             'UPDATE `questionnaire_response` SET `questionnaire_response` = ? WHERE `id` = ?',
             [json_encode(['resourceType' => 'QuestionnaireResponse', 'authored' => '2026-11-20T09:30:00Z', 'item' => $items]), $responseId]
         );
+    }
+
+    /**
+     * Saves the Vitals form as a clinician would from its edit page, changing only $changes.
+     * Weight, height, temperature and head circumference go back as stored, from hidden fields
+     * (textbox_conversion), and so does blood pressure, which has no display precision. Pulse
+     * and respiration go back as whole numbers and oxygen saturation to two decimals, as shown
+     * (vitals_textbox.html.twig), and BMI cut to five characters (vitals_bmi.html.twig). On save,
+     * C_FormVitals::default_action_process() recomputes BMI from the posted weight and height
+     * whenever both are above 0.
+     *
+     * @param array<string, string> $changes the posted values the clinician changed, by column
+     */
+    private function saveVitalsFormUnchanged(?int $vitalsId, array $changes = []): void
+    {
+        $row = QueryUtils::querySingleRow(
+            'SELECT `bps`, `bpd`, `weight`, `height`, `temperature`, `pulse`, `respiration`, `BMI`, `head_circ`, `oxygen_saturation` FROM `form_vitals` WHERE `id` = ?',
+            [$vitalsId]
+        );
+        $this->assertIsArray($row);
+        $posted = [];
+        foreach ($row as $column => $value) {
+            $posted[$column] = match (true) {
+                !is_numeric($value) => '',
+                in_array($column, ['pulse', 'respiration'], true) => number_format((float) $value, 0, '.', ''),
+                $column === 'oxygen_saturation' => number_format((float) $value, 2, '.', ''),
+                $column === 'BMI' => (float) $value != 0 ? substr((string) $value, 0, 5) : '',
+                default => (string) $value,
+            };
+        }
+        $posted = $changes + $posted;
+        if ((float) $posted['weight'] > 0 && (float) $posted['height'] > 0) {
+            $posted['BMI'] = (string) (((float) $posted['weight'] / (float) $posted['height'] / (float) $posted['height']) * 703);
+        }
+        $set = implode(', ', array_map(fn(string $column): string => '`' . $column . '` = ?', array_keys($posted)));
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE `form_vitals` SET ' . $set . ' WHERE `id` = ?',
+            [...array_map(fn(string $column, string $value): ?string => $value === '' ? (in_array($column, ['bps', 'bpd'], true) ? null : '0') : $value, array_keys($posted), $posted), $vitalsId]
+        );
+    }
+
+    private function vitalsBmi(?int $vitalsId): float
+    {
+        return (float) self::text(QueryUtils::fetchSingleValue('SELECT `BMI` FROM `form_vitals` WHERE `id` = ?', 'BMI', [$vitalsId]));
     }
 
     /**
@@ -654,6 +1147,8 @@ class QuestionnaireObservationExtractionDatabaseTest extends TestCase
                 ['linkId' => 'phq9-total', 'type' => 'integer', 'code' => [['system' => 'http://loinc.org', 'code' => '44261-6', 'display' => 'PHQ-9 total']]],
                 ['linkId' => 'mood', 'type' => 'choice', 'code' => [['system' => 'http://loinc.org', 'code' => '44255-8']]],
                 ['linkId' => 'weight', 'type' => 'quantity', 'code' => [['system' => 'http://loinc.org', 'code' => '29463-7']], 'extension' => [$vitalSigns]],
+                ['linkId' => 'height', 'type' => 'quantity', 'code' => [['system' => 'http://loinc.org', 'code' => '8302-2']], 'extension' => [$vitalSigns]],
+                ['linkId' => 'pulse', 'type' => 'quantity', 'code' => [['system' => 'http://loinc.org', 'code' => '8867-4']], 'extension' => [$vitalSigns]],
             ],
         ];
     }

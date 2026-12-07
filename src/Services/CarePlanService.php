@@ -56,11 +56,6 @@ class CarePlanService extends BaseService
      */
     private $carePlanType;
 
-    /**
-     * @var CodeTypesService
-     */
-    private $codeTypesService;
-
     public function getUuidFields(): array
     {
         return ['puuid', 'euuid', 'provider_uuid'];
@@ -77,7 +72,6 @@ class CarePlanService extends BaseService
         UuidRegistry::createMissingUuidsForTables([self::PATIENT_TABLE, self::ENCOUNTER_TABLE]);
 
         parent::__construct(self::CARE_PLAN_TABLE);
-        $this->codeTypesService = new CodeTypesService();
     }
 
     public function getOne($uuid, $puuid = null)

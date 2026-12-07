@@ -53,7 +53,38 @@ final readonly class RescheduleAppointment
         public string $comment = '',
         public bool $isBlock = false,
         public bool $seen = false,
+        public ?int $sequence = null,
     ) {
+    }
+
+    /**
+     * The appointment as it would be after a move puts it on, or takes it off, a Visit List:
+     * what the schedule check is asked about. A Visit List patient has no length of its own.
+     *
+     * @param int $duration seconds, when it is not on a list
+     */
+    public function placed(bool $onVisitList, int $duration): self
+    {
+        return new self(
+            eventId: $this->eventId,
+            patientId: $this->patientId,
+            groupId: $this->groupId,
+            date: $this->date,
+            repeats: $this->repeats,
+            hasCopies: $this->hasCopies,
+            onVisitList: $onVisitList,
+            startTime: $this->startTime,
+            duration: $onVisitList ? 0 : $duration,
+            allDay: $this->allDay,
+            providerId: $this->providerId,
+            facilityId: $this->facilityId,
+            categoryId: $this->categoryId,
+            status: $this->status,
+            comment: $this->comment,
+            isBlock: $this->isBlock,
+            seen: $this->seen,
+            sequence: $onVisitList ? $this->sequence : null,
+        );
     }
 
     /**
@@ -68,6 +99,7 @@ final readonly class RescheduleAppointment
             ChangeField::Category => (string) $this->categoryId,
             ChangeField::Status => $this->status,
             ChangeField::Comment => $this->comment,
+            ChangeField::Order => $this->sequence === null ? '' : (string) $this->sequence,
         };
     }
 }

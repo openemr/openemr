@@ -17,24 +17,14 @@ namespace OpenEMR\Common\Http;
 /**
  * Holds the one request object for the current PHP process.
  *
- * OpenEMR's legacy entry points have no constructor to inject a request into,
- * so before this existed each script called
- * {@see HttpRestRequest::createFromGlobals()} for itself. That is worse than
- * merely wasteful: `createFromGlobals()` rewrites `$_GET['_REWRITE_COMMAND']`
- * into `$_SERVER['PATH_INFO']`/`REQUEST_URI`/`QUERY_STRING`, so the second
- * caller in a process is not building from the same input as the first.
+ * {@see HttpRestRequest::createFromGlobals()} rewrites
+ * `$_GET['_REWRITE_COMMAND']` into `$_SERVER`, so a second call in the same
+ * process builds from different input. Entry points that own a request call
+ * {@see self::set()}; everything downstream, `interface/globals.php` included,
+ * calls {@see self::get()} and receives that instance.
  *
- * Entry points that own a request — `apis/dispatch.php`, `oauth2/authorize.php`
- * — call {@see self::set()} with the instance the rest of the stack will
- * mutate (api type, access token scopes, session). Everything downstream,
- * including `interface/globals.php`, calls {@see self::get()} and receives that
- * same instance. For a plain web request nobody has called `set()`, so `get()`
- * builds the request on first use.
- *
- * This is a transitional seam for procedural code, not a target architecture.
- * Classes that can accept a request through their constructor should do that
- * instead — see the patient summary cards in {@see \OpenEMR\Patient\Cards} for
- * the shape to copy.
+ * A transitional seam for procedural scripts with no constructor to inject
+ * into. Classes that can take a request through their constructor should.
  */
 final class CurrentRequest
 {

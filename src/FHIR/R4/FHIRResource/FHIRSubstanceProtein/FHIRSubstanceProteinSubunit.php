@@ -73,49 +73,49 @@ class FHIRSubstanceProteinSubunit extends FHIRBackboneElement implements \JsonSe
      * Index of primary sequences of amino acids linked through peptide bonds in order of decreasing length. Sequences of the same length will be ordered by molecular weight. Subunits that have identical sequences will be repeated and have sequential subscripts.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $subunit = null;
+    public $subunit;
 
     /**
      * The sequence information shall be provided enumerating the amino acids from N- to C-terminal end using standard single-letter amino acid codes. Uppercase shall be used for L-amino acids and lowercase for D-amino acids. Transcribed SubstanceProteins will always be described using the translated sequence; for synthetic peptide containing amino acids that are not represented with a single letter code an X should be used within the sequence. The modified amino acids will be distinguished by their position in the sequence.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $sequence = null;
+    public $sequence;
 
     /**
      * Length of linear sequences of amino acids contained in the subunit.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $length = null;
+    public $length;
 
     /**
      * The sequence information shall be provided enumerating the amino acids from N- to C-terminal end using standard single-letter amino acid codes. Uppercase shall be used for L-amino acids and lowercase for D-amino acids. Transcribed SubstanceProteins will always be described using the translated sequence; for synthetic peptide containing amino acids that are not represented with a single letter code an X should be used within the sequence. The modified amino acids will be distinguished by their position in the sequence.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment
      */
-    public $sequenceAttachment = null;
+    public $sequenceAttachment;
 
     /**
      * Unique identifier for molecular fragment modification based on the ISO 11238 Substance ID.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $nTerminalModificationId = null;
+    public $nTerminalModificationId;
 
     /**
      * The name of the fragment modified at the N-terminal of the SubstanceProtein shall be specified.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $nTerminalModification = null;
+    public $nTerminalModification;
 
     /**
      * Unique identifier for molecular fragment modification based on the ISO 11238 Substance ID.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $cTerminalModificationId = null;
+    public $cTerminalModificationId;
 
     /**
      * The modification at the C-terminal shall be specified.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $cTerminalModification = null;
+    public $cTerminalModification;
 
     /**
      * @var string

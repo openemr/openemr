@@ -73,31 +73,31 @@ class FHIRVisionPrescriptionLensSpecification extends FHIRBackboneElement implem
      * Identifies the type of vision correction product which is required for the patient.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $product = null;
+    public $product;
 
     /**
      * The eye for which the lens specification applies.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRVisionEyes
      */
-    public $eye = null;
+    public $eye;
 
     /**
      * Lens power measured in dioptres (0.25 units).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $sphere = null;
+    public $sphere;
 
     /**
      * Power adjustment for astigmatism measured in dioptres (0.25 units).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $cylinder = null;
+    public $cylinder;
 
     /**
      * Adjustment for astigmatism measured in integer degrees.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $axis = null;
+    public $axis;
 
     /**
      * Allows for adjustment on two axis.
@@ -109,43 +109,43 @@ class FHIRVisionPrescriptionLensSpecification extends FHIRBackboneElement implem
      * Power adjustment for multifocal lenses measured in dioptres (0.25 units).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $add = null;
+    public $add;
 
     /**
      * Contact lens power measured in dioptres (0.25 units).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $power = null;
+    public $power;
 
     /**
      * Back curvature measured in millimetres.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $backCurve = null;
+    public $backCurve;
 
     /**
      * Contact lens diameter measured in millimetres.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $diameter = null;
+    public $diameter;
 
     /**
      * The recommended maximum wear period for the lens.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $duration = null;
+    public $duration;
 
     /**
      * Special color or pattern.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $color = null;
+    public $color;
 
     /**
      * Brand recommendations or restrictions.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $brand = null;
+    public $brand;
 
     /**
      * Notes for special requirements such as coatings and lens materials.

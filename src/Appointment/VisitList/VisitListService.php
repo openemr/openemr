@@ -236,6 +236,20 @@ final readonly class VisitListService
     }
 
     /**
+     * After a patient was taken off its Visit List: renumber each list its copies were on
+     * ($before, read before the change), as it is now, to close the gap.
+     */
+    public function closeGaps(VisitListCopies $before): void
+    {
+        foreach ($before->lists as $left) {
+            $list = $this->current($left);
+            if ($list !== null) {
+                $this->renumber($list);
+            }
+        }
+    }
+
+    /**
      * Number a list's patients 1 to n in list order, with one patient put at a place (last
      * when the place is null or past the end) and the others moved down to make room. Only the
      * Order # of patients whose number changes is written; Stop # is never changed. A patient

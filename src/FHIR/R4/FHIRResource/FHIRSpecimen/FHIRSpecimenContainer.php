@@ -79,35 +79,35 @@ class FHIRSpecimenContainer extends FHIRBackboneElement implements \JsonSerializ
      * Textual description of the container.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * The type of container associated with the specimen (e.g. slide, aliquot, etc.).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * The capacity (volume or other measure) the container may contain.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $capacity = null;
+    public $capacity;
 
     /**
      * The quantity of specimen in the container; may be volume, dimensions, or other appropriate measurements, depending on the specimen type.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $specimenQuantity = null;
+    public $specimenQuantity;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $additiveCodeableConcept = null;
+    public $additiveCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $additiveReference = null;
+    public $additiveReference;
 
     /**
      * @var string
