@@ -53,15 +53,18 @@ if (isset($mode)) {
     $scope = EncounterBillingScope::fromSession($session)
         ?? (new RequestTerminator())->error(Response::HTTP_BAD_REQUEST, xlt('No active encounter'));
     if (!$scope->mayEdit(AclMain::aclCheckCore('encounters', 'coding_a', '', 'write'))) {
-        AccessDeniedHelper::denyWithTemplate('ACL check failed for encounters/coding on an encounter the user did not create: Billing', xl('Billing'));
+        AccessDeniedHelper::denyWithTemplate(
+            'ACL check failed for encounters/coding on an encounter the user did not create: Billing',
+            xl('Billing'),
+        );
     }
 
     $billingId = EncounterBillingScope::parseId($id);
-    if ($mode == "add") {
+    if ($mode === 'add') {
         BillingUtilities::addBilling($encounter, $type, $code, $text, $pid, $userauthorized, $session->get('authUserID'));
-    } elseif ($mode == "delete" && $billingId !== null) {
+    } elseif ($mode === 'delete' && $billingId !== null) {
         $scope->deleteBilling($billingId);
-    } elseif ($mode == "clear" && $billingId !== null) {
+    } elseif ($mode === 'clear' && $billingId !== null) {
         $scope->clearJustification($billingId);
     }
 }
