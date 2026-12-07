@@ -42,8 +42,11 @@ class MultiSelectQuestionRoundTripTest extends TestCase
     /** Zero-relative position of the test on the form, the n in the ans{n}_ prefix; generate_qoe_html() takes it as a string. */
     private const string FORM_SEQ = '0';
 
-    /** "01" and "1" must stay distinct; " 2" is a code with a stray space, which the save trims. */
-    private const string OPTIONS = 'Zero one:01;One:1;Two: 2';
+    /**
+     * "01" and "1" must stay distinct; " 2" is a code with a stray space, which the save trims; " : " and the trailing
+     * ";" are empty entries, which must not become boxes.
+     */
+    private const string OPTIONS = 'Zero one:01;One:1;Two: 2; : ;';
 
     private int $procedureTypeId = 0;
 
@@ -79,6 +82,7 @@ class MultiSelectQuestionRoundTripTest extends TestCase
         $boxes = $this->checkboxes(generate_qoe_html($this->procedureTypeId, 0, 0, self::FORM_SEQ));
 
         $this->assertSame(['01', '1', '2'], array_column($boxes, 'value'), 'One box per option, posting its trimmed code');
+        $this->assertNotContains('', array_column($boxes, 'value'), 'Empty entries draw no box, so no empty answer can be posted');
         $this->assertSame(
             array_fill(0, 3, 'ans0_' . self::QUESTION_CODE . '[]'),
             array_column($boxes, 'name'),
