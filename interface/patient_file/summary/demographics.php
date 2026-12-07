@@ -1647,7 +1647,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                             AclMain::aclCheckCore('patients', 'flags', '', 'write'),
                             CsrfUtils::collectCsrfToken(session: $session),
                             $request->query,
-                            UserSettingsService::getUserSetting(PatientFlagsViewCard::CARD_ID) === '0',
+                            UserSettingsService::getUserSetting(PatientFlagsViewCard::EXPAND_SETTING) === '0',
                             $ed,
                         ));
                     }

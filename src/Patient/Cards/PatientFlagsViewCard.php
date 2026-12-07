@@ -26,7 +26,7 @@ use Symfony\Component\HttpFoundation\InputBag;
 
 /**
  * @phpstan-type AnswerRow array{title: string, showsBadge: bool, badgeStyle: ?string, actionText: string}
- * @phpstan-type OptionRow array{id: int, title: string, selected: bool}
+ * @phpstan-type OptionRow array{id: int, title: string, selected: bool, retired: bool}
  * @phpstan-type HistoryRow array{oldAnswer: ?string, newAnswer: ?string, note: string, changedBy: string, changedAt: string}
  * @phpstan-type FlagRow array{
  *     id: int,
@@ -61,10 +61,18 @@ class PatientFlagsViewCard extends CardModel
 {
     public const CARD_ID = 'card_patient_flags';
 
+    /**
+     * The card's collapse target and the user setting that remembers it. The dashboard saves a
+     * collapse only for a target ending in _expand (library/ajax/user_settings.php).
+     */
+    public const EXPAND_SETTING = self::CARD_ID . '_expand';
+
     /** Query parameters the card's form handler sends back after a change. */
     public const QUERY_SAVED = 'flag_saved';
     public const QUERY_ERROR = 'flag_error';
     public const QUERY_FLAG = 'flag_def';
+    /** With QUERY_ERROR: the answer that was refused, so the form reopens on it; 0 for "Not answered". */
+    public const QUERY_OPTION = 'flag_option';
 
     /** Sent back in QUERY_ERROR when the database refused the change. */
     public const ERROR_SAVE_FAILED = 'SaveFailed';
@@ -140,16 +148,25 @@ class PatientFlagsViewCard extends CardModel
             $history[$entry->definitionId->value][] = self::historyRow($entry);
         }
 
+        $errorFlagId = $this->query->getInt(self::QUERY_FLAG);
+        // Reopen a refused change's form on the answer chosen, not the stored one.
+        $refusedOption = ($errorFlagId > 0 && $this->query->has(self::QUERY_OPTION))
+            ? $this->query->getInt(self::QUERY_OPTION)
+            : null;
+
         $flags = [];
         foreach ($this->service->flagsForPatient($this->pid) as $status) {
-            $flags[] = self::flagRow($status, $history[$status->definition->id->value] ?? []);
+            $flags[] = self::flagRow(
+                $status,
+                $history[$status->definition->id->value] ?? [],
+                $status->definition->id->value === $errorFlagId ? $refusedOption : null,
+            );
         }
 
-        $errorFlagId = $this->query->getInt(self::QUERY_FLAG);
         $saved = $this->query->getInt(self::QUERY_SAVED);
 
         return [
-            'id' => self::CARD_ID,
+            'id' => self::EXPAND_SETTING,
             'title' => $this->getTitle(),
             'initiallyCollapsed' => $this->initiallyCollapsed,
             'pid' => $this->pid,
@@ -194,11 +211,20 @@ class PatientFlagsViewCard extends CardModel
 
     /**
      * @param list<HistoryRow> $history
+     * @param ?int $refusedOption the answer of a refused change to this flag (0 for "Not answered"),
+     *        to reopen the form on
      * @return FlagRow
      */
-    private static function flagRow(PatientFlagStatus $status, array $history): array
+    private static function flagRow(PatientFlagStatus $status, array $history, ?int $refusedOption): array
     {
         $definition = $status->definition;
+        $options = $definition->activeOptions();
+        $current = $status->answer;
+        if ($current !== null && !$current->active) {
+            // A retired answer is still the patient's; offer it so saving only a new reason keeps it.
+            array_unshift($options, $current);
+        }
+        $selectedId = $refusedOption ?? $current?->id->value;
 
         return [
             'id' => $definition->id->value,
@@ -217,11 +243,12 @@ class PatientFlagsViewCard extends CardModel
                 static fn(FlagOption $option): array => [
                     'id' => $option->id->value,
                     'title' => $option->title,
-                    'selected' => $status->answer !== null
-                        ? $status->answer->id->value === $option->id->value
+                    'selected' => ($refusedOption !== null || $current !== null)
+                        ? $selectedId === $option->id->value
                         : $option->isDefault,
+                    'retired' => !$option->active,
                 ],
-                $definition->activeOptions()
+                $options
             ),
             'history' => $history,
         ];

@@ -6714,7 +6714,7 @@
          <column autoUpdated="false" defaultValue="null" digits="0" id="2" name="flag_definition_id" nullable="false" remarks="patient_flag_definition.id: which flag changed" size="19" type="BIGINT" typeCode="-5">
             <parent catalog="openemr" column="id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_flag_definition"/>
          </column>
-         <column autoUpdated="false" defaultValue="NULL" digits="0" id="3" name="old_option_id" nullable="true" remarks="patient_flag_option.id of the answer before the change; NULL when it was unanswered" size="19" type="BIGINT" typeCode="-5">
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="3" name="old_option_id" nullable="true" remarks="patient_flag_option.id of the answer stored before the change, even if it had lapsed; NULL when the patient had no stored answer" size="19" type="BIGINT" typeCode="-5">
             <parent catalog="openemr" column="id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_flag_option"/>
          </column>
          <column autoUpdated="false" defaultValue="NULL" digits="0" id="4" name="new_option_id" nullable="true" remarks="patient_flag_option.id of the answer after the change; NULL when the answer was cleared" size="19" type="BIGINT" typeCode="-5">

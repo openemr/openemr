@@ -68,7 +68,9 @@ final readonly class PatientFlagsCardController
     }
 
     /**
-     * Make the posted change and say how it went, as the dashboard's query parameters.
+     * Make the posted change and say how it went, as the dashboard's query parameters. When the
+     * change is refused or fails, the answer chosen goes back too, so the form reopens on it. The
+     * reason does not: it can hold clinical detail, which doesn't belong in a URL.
      *
      * @param InputBag<string> $post
      * @return array<string, int|string>
@@ -82,13 +84,18 @@ final readonly class PatientFlagsCardController
         } catch (PatientFlagRefusedException $e) {
             $this->logger->info('Patient flag change refused', ['refusal' => $e->refusal->name, 'definition_id' => $definitionId]);
 
-            return [PatientFlagsViewCard::QUERY_ERROR => $e->refusal->name, PatientFlagsViewCard::QUERY_FLAG => $definitionId];
+            return [
+                PatientFlagsViewCard::QUERY_ERROR => $e->refusal->name,
+                PatientFlagsViewCard::QUERY_FLAG => $definitionId,
+                PatientFlagsViewCard::QUERY_OPTION => self::postedOption($post),
+            ];
         } catch (SqlQueryException $e) {
             $this->logger->error('Patient flag change failed', ['definition_id' => $definitionId, 'exception' => $e]);
 
             return [
                 PatientFlagsViewCard::QUERY_ERROR => PatientFlagsViewCard::ERROR_SAVE_FAILED,
                 PatientFlagsViewCard::QUERY_FLAG => $definitionId,
+                PatientFlagsViewCard::QUERY_OPTION => self::postedOption($post),
             ];
         }
 
@@ -121,6 +128,19 @@ final readonly class PatientFlagsCardController
         }
 
         return new PatientFlagChange($pid, new FlagDefinitionId($definitionId), $optionId, $post->getString('note'));
+    }
+
+    /**
+     * The answer posted, as the card reads it back: its id, or 0 for "Not answered" (and for
+     * anything that isn't an id).
+     *
+     * @param InputBag<string> $post
+     */
+    private static function postedOption(InputBag $post): int
+    {
+        $option = filter_var($post->getString('option_id'), FILTER_VALIDATE_INT);
+
+        return $option === false || $option <= 0 ? 0 : $option;
     }
 
     private function sessionPid(): int

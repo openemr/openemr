@@ -74,7 +74,7 @@ class PatientFlagsCardControllerTest extends TestCase
         $result = $this->controller->apply(self::post(['pid' => '43', 'option_id' => '11']));
 
         $this->assertSame(
-            [PatientFlagsViewCard::QUERY_ERROR => 'PatientNotFound', PatientFlagsViewCard::QUERY_FLAG => 1],
+            [PatientFlagsViewCard::QUERY_ERROR => 'PatientNotFound', PatientFlagsViewCard::QUERY_FLAG => 1, PatientFlagsViewCard::QUERY_OPTION => 11],
             $result
         );
         $this->assertSame([], $this->service->changes);
@@ -86,6 +86,7 @@ class PatientFlagsCardControllerTest extends TestCase
         $result = $this->controller->apply(self::post(['option_id' => 'yes']));
 
         $this->assertSame('AnswerNotOffered', $result[PatientFlagsViewCard::QUERY_ERROR] ?? null);
+        $this->assertSame(0, $result[PatientFlagsViewCard::QUERY_OPTION] ?? null);
     }
 
     #[Test]
@@ -101,11 +102,12 @@ class PatientFlagsCardControllerTest extends TestCase
     {
         $this->service->refuseWith = PatientFlagRefusal::ReasonRequired;
 
-        $result = $this->controller->apply(self::post(['option_id' => '11']));
+        $result = $this->controller->apply(self::post(['option_id' => '11', 'note' => 'Private detail']));
 
         $this->assertSame(
-            [PatientFlagsViewCard::QUERY_ERROR => 'ReasonRequired', PatientFlagsViewCard::QUERY_FLAG => 1],
-            $result
+            [PatientFlagsViewCard::QUERY_ERROR => 'ReasonRequired', PatientFlagsViewCard::QUERY_FLAG => 1, PatientFlagsViewCard::QUERY_OPTION => 11],
+            $result,
+            'the answer goes back so the form reopens on it; the reason stays out of the URL'
         );
     }
 

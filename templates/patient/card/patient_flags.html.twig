@@ -80,7 +80,7 @@ dashboard, which sends the browser back here.
                                     <select class="form-control form-control-sm" name="option_id" id="patient-flag-answer-{{ flag.id|attr }}">
                                         <option value="">{{ 'Not answered'|xlt }}</option>
                                         {% for option in flag.options %}
-                                            <option value="{{ option.id|attr }}"{% if option.selected %} selected{% endif %}>{{ option.title|xlListLabel|text }}</option>
+                                            <option value="{{ option.id|attr }}"{% if option.selected %} selected{% endif %}>{{ option.title|xlListLabel|text }}{% if option.retired %} ({{ 'retired'|xlt }}){% endif %}</option>
                                         {% endfor %}
                                     </select>
                                 </div>

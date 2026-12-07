@@ -46,7 +46,7 @@ class FakePatientFlagService extends PatientFlagService
         return $this->statuses;
     }
 
-    public function historyForPatient(int $pid, int $limit = 200): array
+    public function historyForPatient(int $pid, int $limitPerFlag = 50): array
     {
         return $this->history;
     }

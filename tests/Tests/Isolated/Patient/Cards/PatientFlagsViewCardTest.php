@@ -16,7 +16,9 @@ namespace OpenEMR\Tests\Isolated\Patient\Cards;
 
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Patient\Cards\PatientFlagsViewCard;
+use OpenEMR\Services\PatientFlags\FlagDefinition;
 use OpenEMR\Services\PatientFlags\FlagDefinitionId;
+use OpenEMR\Services\PatientFlags\FlagOption;
 use OpenEMR\Services\PatientFlags\PatientFlagHistoryEntry;
 use OpenEMR\Services\PatientFlags\PatientFlagRefusal;
 use OpenEMR\Tests\Isolated\Services\PatientFlags\FakePatientFlagService;
@@ -84,6 +86,74 @@ class PatientFlagsViewCardTest extends TestCase
         $this->assertSame(3, $vars['errorFlagId']);
         $this->assertIsString($vars['error']);
         $this->assertNull($vars['savedFlagId']);
+    }
+
+    #[Test]
+    public function theCollapseTargetIsTheSettingTheDashboardSaves(): void
+    {
+        $vars = self::card(new FakePatientFlagService(), [])->getTemplateVariables();
+
+        $this->assertSame(PatientFlagsViewCard::EXPAND_SETTING, $vars['id']);
+        $this->assertStringEndsWith('_expand', $vars['id'], 'user_settings.php saves only _expand targets');
+    }
+
+    #[Test]
+    public function aRetiredCurrentAnswerIsOfferedAndSelected(): void
+    {
+        $base = FakePatientFlagService::definition(1, 'Controlled substance');
+        $yes = $base->options[0];
+        $retiredYes = new FlagOption($yes->id, $yes->definitionId, $yes->title, $yes->seq, $yes->isDefault, $yes->showsBadge, $yes->badgeStyle, $yes->actionText, $yes->code, false);
+        $definition = new FlagDefinition(
+            $base->id, $base->uuid, $base->title, $base->description, $base->abbreviation, $base->codeSystem, $base->code,
+            $base->acoSpec, $base->requiresReason, $base->validForDays, $base->showInHeader, $base->seq, $base->active,
+            [$retiredYes, $base->options[1]],
+        );
+        $service = new FakePatientFlagService();
+        $service->statuses = [FakePatientFlagService::status($definition, 'Yes')];
+
+        $options = self::card($service, [])->getTemplateVariables()['flags'][0]['options'];
+
+        $this->assertSame(['Yes', 'No'], array_column($options, 'title'));
+        $this->assertSame([true, false], array_column($options, 'selected'), 'saving only a reason keeps the retired answer');
+        $this->assertSame([true, false], array_column($options, 'retired'));
+    }
+
+    #[Test]
+    public function aRefusedChangeReopensOnTheAnswerChosen(): void
+    {
+        $service = new FakePatientFlagService();
+        $cs = FakePatientFlagService::definition(1, 'Controlled substance');
+        $flu = FakePatientFlagService::definition(2, 'Flu Vaccine');
+        $service->statuses = [FakePatientFlagService::status($cs, 'No'), FakePatientFlagService::status($flu, 'No')];
+
+        $flags = self::card($service, ['flag_error' => 'ReasonRequired', 'flag_def' => '1', 'flag_option' => '11'])
+            ->getTemplateVariables()['flags'];
+
+        $this->assertSame([true, false], array_column($flags[0]['options'], 'selected'), 'the refused Yes, not the stored No');
+        $this->assertSame([false, true], array_column($flags[1]['options'], 'selected'), 'other flags keep their stored answer');
+    }
+
+    #[Test]
+    public function aRefusedClearReopensOnNotAnswered(): void
+    {
+        $service = new FakePatientFlagService();
+        $service->statuses = [FakePatientFlagService::status(FakePatientFlagService::definition(1, 'Controlled substance'), 'Yes')];
+
+        $flag = self::card($service, ['flag_error' => 'ReasonRequired', 'flag_def' => '1', 'flag_option' => '0'])
+            ->getTemplateVariables()['flags'][0];
+
+        $this->assertSame([false, false], array_column($flag['options'], 'selected'));
+    }
+
+    #[Test]
+    public function anAnswerWithoutAnErrorIsIgnored(): void
+    {
+        $service = new FakePatientFlagService();
+        $service->statuses = [FakePatientFlagService::status(FakePatientFlagService::definition(1, 'Controlled substance'), 'No')];
+
+        $flag = self::card($service, ['flag_option' => '11'])->getTemplateVariables()['flags'][0];
+
+        $this->assertSame([false, true], array_column($flag['options'], 'selected'));
     }
 
     #[Test]

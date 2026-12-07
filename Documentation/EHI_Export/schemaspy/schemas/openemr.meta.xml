@@ -1918,7 +1918,7 @@
             <column name="flag_definition_id" comments="patient_flag_definition.id: which flag changed">
                 <foreignKey table="patient_flag_definition" column="id" />
             </column>
-            <column name="old_option_id" comments="patient_flag_option.id of the answer before the change; NULL when it was unanswered">
+            <column name="old_option_id" comments="patient_flag_option.id of the answer stored before the change, even if it had lapsed; NULL when the patient had no stored answer">
                 <foreignKey table="patient_flag_option" column="id" />
             </column>
             <column name="new_option_id" comments="patient_flag_option.id of the answer after the change; NULL when the answer was cleared">

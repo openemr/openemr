@@ -73,12 +73,21 @@ final readonly class FlagDefinitionDraft
         if (mb_strlen($this->codeSystem ?? '') > self::CODE_MAX || mb_strlen($this->code ?? '') > self::CODE_MAX) {
             throw new FlagChangeRefusedException(FlagChangeRefusal::CodeTooLong);
         }
-        if ($this->acoSpec !== '' && preg_match(self::ACO_SPEC_PATTERN, $this->acoSpec) !== 1) {
+        if ($this->acoSpec !== '' && !self::isValidAcoSpec($this->acoSpec)) {
             throw new FlagChangeRefusedException(FlagChangeRefusal::AccessControlInvalid);
         }
         if ($validForDays !== null && ($validForDays < 1 || $validForDays > self::VALID_FOR_DAYS_MAX)) {
             throw new FlagChangeRefusedException(FlagChangeRefusal::ValidForDaysInvalid);
         }
+    }
+
+    /**
+     * Whether an access control object can limit a flag: "section|value", letters, digits and
+     * underscores only.
+     */
+    public static function isValidAcoSpec(string $acoSpec): bool
+    {
+        return preg_match(self::ACO_SPEC_PATTERN, $acoSpec) === 1;
     }
 
     private static function blankToNull(?string $value): ?string

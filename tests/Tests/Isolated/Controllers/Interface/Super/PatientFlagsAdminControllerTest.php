@@ -253,6 +253,21 @@ class PatientFlagsAdminControllerTest extends TestCase
         );
     }
 
+    #[Test]
+    public function accessChoicesLeaveOutObjectsAFlagCannotBeSavedWith(): void
+    {
+        $this->assertSame(
+            ['Modules' => ['mod_x|reports' => 'Reports']],
+            PatientFlagsAdminEntryPoint::accessChoices([
+                'Modules' => [
+                    1 => ['name' => 'Reports', 'value' => 'mod_x|reports'],
+                    2 => ['name' => 'Hyphenated', 'value' => 'mod-y|reports'],
+                    3 => ['name' => 'No section', 'value' => 'reports'],
+                ],
+            ])
+        );
+    }
+
     private function assertRefused(FlagChangeRefusal $expected, callable $change): void
     {
         $refusal = null;

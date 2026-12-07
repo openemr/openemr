@@ -18,6 +18,7 @@ namespace OpenEMR\Controllers\Interface\Super;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Services\PatientFlags\FlagDefinitionDraft;
 use OpenEMR\Services\PatientFlags\PatientFlagDefinitionService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -36,7 +37,8 @@ final class PatientFlagsAdminEntryPoint
     }
 
     /**
-     * The access control objects a flag can be limited to, grouped by section.
+     * The access control objects a flag can be limited to, grouped by section. Objects whose
+     * "section|value" FlagDefinitionDraft would refuse are left out.
      *
      * @param array<mixed> $acoArray AclExtended::genAcoArray(): section title => [aco id => [name, value]]
      * @return array<string, array<string, string>> section title => [section|value => object title]
@@ -54,7 +56,8 @@ final class PatientFlagsAdminEntryPoint
                 }
                 $value = $object['value'] ?? null;
                 $name = $object['name'] ?? null;
-                if (is_string($value) && $value !== '' && is_string($name)) {
+                // Only objects a flag can be saved with; a module's ACO may use other characters.
+                if (is_string($value) && FlagDefinitionDraft::isValidAcoSpec($value) && is_string($name)) {
                     $choices[$section][$value] = $name;
                 }
             }

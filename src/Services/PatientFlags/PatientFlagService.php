@@ -102,11 +102,12 @@ class PatientFlagService
     }
 
     /**
-     * Past changes to the flags the user may see, newest first.
+     * Past changes to the flags the user may see, newest first, at most $limitPerFlag for each
+     * flag so a flag changed often doesn't push another flag's history out.
      *
      * @return list<PatientFlagHistoryEntry>
      */
-    public function historyForPatient(int $pid, int $limit = 200): array
+    public function historyForPatient(int $pid, int $limitPerFlag = 50): array
     {
         $ids = array_map(static fn(FlagDefinition $definition): int => $definition->id->value, $this->visibleDefinitions());
         if ($ids === []) {
@@ -117,14 +118,21 @@ class PatientFlagService
             'SELECT h.`flag_definition_id`, h.`note`, h.`changed_at`, h.`source`,
                     o1.`title` AS `old_title`, o2.`title` AS `new_title`,
                     u.`fname`, u.`lname`, u.`username`
-               FROM `patient_flag_history` h
+               FROM (
+                    SELECT `id`, `flag_definition_id`, `old_option_id`, `new_option_id`, `note`,
+                           `changed_by`, `changed_at`, `source`,
+                           ROW_NUMBER() OVER (
+                               PARTITION BY `flag_definition_id` ORDER BY `changed_at` DESC, `id` DESC
+                           ) AS `flag_row`
+                      FROM `patient_flag_history`
+                     WHERE `pid` = ? AND `flag_definition_id` IN (' . implode(',', array_fill(0, count($ids), '?')) . ')
+                    ) h
                LEFT JOIN `patient_flag_option` o1 ON o1.`id` = h.`old_option_id`
                LEFT JOIN `patient_flag_option` o2 ON o2.`id` = h.`new_option_id`
                LEFT JOIN `users` u ON u.`id` = h.`changed_by`
-              WHERE h.`pid` = ? AND h.`flag_definition_id` IN (' . implode(',', array_fill(0, count($ids), '?')) . ')
-              ORDER BY h.`changed_at` DESC, h.`id` DESC
-              LIMIT ' . max(1, $limit),
-            [$pid, ...$ids]
+              WHERE h.`flag_row` <= ?
+              ORDER BY h.`changed_at` DESC, h.`id` DESC',
+            [$pid, ...$ids, max(1, $limitPerFlag)]
         );
 
         $entries = [];
@@ -147,7 +155,8 @@ class PatientFlagService
      * Set a flag to an answer, or clear it, and record the change in the flag's history.
      *
      * Setting the same answer again is recorded too: it confirms the answer and restarts its
-     * "days valid".
+     * "days valid". A retired answer can only be set again on a patient who already has it, so a
+     * new reason can be saved without changing the answer.
      *
      * @throws PatientFlagRefusedException when the patient, flag or answer is not valid for this
      *         user, or a required reason is missing
@@ -158,20 +167,14 @@ class PatientFlagService
         if (!$this->patientExists($change->pid)) {
             throw new PatientFlagRefusedException(PatientFlagRefusal::PatientNotFound);
         }
-        if ($change->optionId !== null && !self::offers($definition, $change->optionId)) {
+        if ($change->optionId !== null && !self::defines($definition, $change->optionId)) {
             throw new PatientFlagRefusedException(PatientFlagRefusal::AnswerNotOffered);
         }
         if ($definition->requiresReason && $change->note === '') {
             throw new PatientFlagRefusedException(PatientFlagRefusal::ReasonRequired);
         }
 
-        $now = $this->clock->now();
-        $expiresAt = ($change->optionId !== null && $definition->validForDays !== null)
-            ? $now->modify('+' . $definition->validForDays . ' days')->format(self::DATETIME_FORMAT)
-            : null;
-        $changedAt = $now->format(self::DATETIME_FORMAT);
-
-        QueryUtils::inTransaction(function () use ($change, $userId, $expiresAt, $changedAt): void {
+        QueryUtils::inTransaction(function () use ($change, $userId, $definition): void {
             $current = QueryUtils::fetchRecordsNoLog(
                 'SELECT `id`, `flag_option_id` FROM `patient_flag`
                   WHERE `pid` = ? AND `flag_definition_id` = ? FOR UPDATE',
@@ -179,6 +182,21 @@ class PatientFlagService
             );
             $currentId = $current === [] ? null : self::intOf($current[0], 'id');
             $oldOptionId = $current === [] ? null : self::intOf($current[0], 'flag_option_id');
+
+            if (
+                $change->optionId !== null
+                && !self::offers($definition, $change->optionId)
+                && $change->optionId->value !== $oldOptionId
+            ) {
+                throw new PatientFlagRefusedException(PatientFlagRefusal::AnswerNotOffered);
+            }
+
+            // Read the clock after the row lock, so a change that waited for another is dated after it.
+            $now = $this->clock->now();
+            $expiresAt = ($change->optionId !== null && $definition->validForDays !== null)
+                ? $now->modify('+' . $definition->validForDays . ' days')->format(self::DATETIME_FORMAT)
+                : null;
+            $changedAt = $now->format(self::DATETIME_FORMAT);
 
             if ($change->optionId === null) {
                 if ($currentId === null) {
@@ -261,6 +279,17 @@ class PatientFlagService
         return QueryUtils::fetchRecordsNoLog('SELECT 1 FROM `patient_data` WHERE `pid` = ?', [$pid]) !== [];
     }
 
+    /**
+     * Whether the answer belongs to this flag, retired or not.
+     */
+    private static function defines(FlagDefinition $definition, FlagOptionId $optionId): bool
+    {
+        return self::optionOf($definition, $optionId->value) !== null;
+    }
+
+    /**
+     * Whether the answer is one the flag still offers (not retired).
+     */
     private static function offers(FlagDefinition $definition, FlagOptionId $optionId): bool
     {
         foreach ($definition->activeOptions() as $option) {

@@ -802,7 +802,7 @@ CREATE TABLE `patient_flag_history` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'Surrogate key',
   `pid` bigint(20) NOT NULL COMMENT 'patient_data.pid of the patient the flag is on',
   `flag_definition_id` bigint(20) NOT NULL COMMENT 'patient_flag_definition.id: which flag changed',
-  `old_option_id` bigint(20) DEFAULT NULL COMMENT 'patient_flag_option.id of the answer before the change; NULL when it was unanswered',
+  `old_option_id` bigint(20) DEFAULT NULL COMMENT 'patient_flag_option.id of the answer stored before the change, even if it had lapsed; NULL when the patient had no stored answer',
   `new_option_id` bigint(20) DEFAULT NULL COMMENT 'patient_flag_option.id of the answer after the change; NULL when the answer was cleared',
   `note` text COMMENT 'Reason given with the change',
   `changed_by` bigint(20) NOT NULL COMMENT 'users.id of the user who made or confirmed the change',

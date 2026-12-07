@@ -204,7 +204,7 @@ class PatientFlagServiceTest extends TestCase
     }
 
     #[Test]
-    public function aRetiredAnswerCannotBeChosenButStillShowsWhereSet(): void
+    public function aRetiredAnswerStillShowsWhereSetAndCanOnlyBeKept(): void
     {
         $id = $this->flag('Controlled substance');
         $yes = $this->option($id, 'Yes');
@@ -212,7 +212,35 @@ class PatientFlagServiceTest extends TestCase
         $this->definitions->setOptionActive($yes, false);
 
         $this->assertSame('Yes', $this->statusOf('Controlled substance')->answer?->title);
+
+        // Saving a new reason keeps the retired answer the patient already has.
+        $this->service->setFlag(new PatientFlagChange($this->pid, $id, $yes, 'Renewed'), self::USER_ID);
+        $status = $this->statusOf('Controlled substance');
+        $this->assertSame(['Yes', 'Renewed'], [$status->answer?->title, $status->note]);
+
+        // It can't be chosen again once the patient has another answer.
+        $this->service->setFlag(new PatientFlagChange($this->pid, $id, $this->option($id, 'No'), ''), self::USER_ID);
         $this->assertRefused(PatientFlagRefusal::AnswerNotOffered, new PatientFlagChange($this->pid, $id, $yes, ''));
+    }
+
+    #[Test]
+    public function historyIsLimitedPerFlag(): void
+    {
+        $busy = $this->flag('Controlled substance');
+        $quiet = $this->flag('Fall risk');
+        $this->service->setFlag(new PatientFlagChange($this->pid, $quiet, $this->option($quiet, 'Yes'), 'Once'), self::USER_ID);
+        foreach (['Yes', 'No', 'Yes'] as $day => $answer) {
+            $this->clock->setTo(new \DateTimeImmutable('2026-03-0' . ($day + 2) . ' 09:00:00'));
+            $this->service->setFlag(new PatientFlagChange($this->pid, $busy, $this->option($busy, $answer), ''), self::USER_ID);
+        }
+
+        $history = $this->service->historyForPatient($this->pid, 2);
+
+        $this->assertSame(
+            [[$busy->value, 'No', 'Yes'], [$busy->value, 'Yes', 'No'], [$quiet->value, null, 'Yes']],
+            array_map(static fn($entry): array => [$entry->definitionId->value, $entry->oldAnswer, $entry->newAnswer], $history),
+            'the busy flag keeps its newest two; the quiet flag keeps its one'
+        );
     }
 
     #[Test]
