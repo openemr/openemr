@@ -19,6 +19,7 @@ $pid = $session->get('pid', 0);
 $userauthorized = $session->get('userauthorized', 0);
 
 use OpenEMR\Billing\BillingUtilities;
+use OpenEMR\Billing\EncounterBillingRefusal;
 use OpenEMR\Billing\EncounterBillingScope;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
@@ -50,13 +51,18 @@ if (isset($mode)) {
         AccessDeniedHelper::denyWithTemplate("ACL check failed for encounters/coding write: Billing", xl("Billing"));
     }
 
-    $scope = EncounterBillingScope::fromSession($session)
-        ?? (new RequestTerminator())->error(Response::HTTP_BAD_REQUEST, xlt('No active encounter'));
-    if (!$scope->mayEdit(AclMain::aclCheckCore('encounters', 'coding_a', '', 'write'))) {
-        AccessDeniedHelper::denyWithTemplate(
-            'ACL check failed for encounters/coding on an encounter the user did not create: Billing',
-            xl('Billing'),
-        );
+    $scope = EncounterBillingScope::authorize($session, AclMain::aclCheckCore('encounters', 'coding_a', '', 'write'));
+    if ($scope instanceof EncounterBillingRefusal) {
+        match ($scope) {
+            EncounterBillingRefusal::NoActiveEncounter => (new RequestTerminator())->error(
+                Response::HTTP_BAD_REQUEST,
+                xlt('No active encounter'),
+            ),
+            EncounterBillingRefusal::NotEncounterCreator => AccessDeniedHelper::denyWithTemplate(
+                'ACL check failed for encounters/coding on an encounter the user did not create: Billing',
+                xl('Billing'),
+            ),
+        };
     }
 
     $billingId = EncounterBillingScope::parseId($id);

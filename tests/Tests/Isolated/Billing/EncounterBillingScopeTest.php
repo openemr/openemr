@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Billing;
 
+use OpenEMR\Billing\EncounterBillingRefusal;
 use OpenEMR\Billing\EncounterBillingScope;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -26,23 +27,30 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 #[Group('isolated')]
 final class EncounterBillingScopeTest extends TestCase
 {
-    public function testScopeComesFromTheSession(): void
+    public function testCodingAnyEncounterGetsTheSessionEncounterWithoutACreatorCheck(): void
     {
-        $scope = EncounterBillingScope::fromSession($this->session(['pid' => '42', 'encounter' => 7, 'authUser' => 'coder']));
+        $scope = EncounterBillingScope::authorize(
+            $this->session(['pid' => '42', 'encounter' => 7, 'authUser' => 'coder']),
+            canCodeAnyEncounter: true,
+        );
 
         self::assertInstanceOf(EncounterBillingScope::class, $scope);
         self::assertSame(42, $scope->pid);
         self::assertSame(7, $scope->encounter);
-        self::assertSame('coder', $scope->user);
     }
 
     /**
      * @param array<string, mixed> $values
      */
     #[DataProvider('incompleteSessions')]
-    public function testIncompleteSessionHasNoScope(array $values): void
+    public function testIncompleteSessionHasNoActiveEncounter(array $values): void
     {
-        self::assertNull(EncounterBillingScope::fromSession($this->session($values)));
+        foreach ([true, false] as $canCodeAnyEncounter) {
+            self::assertSame(
+                EncounterBillingRefusal::NoActiveEncounter,
+                EncounterBillingScope::authorize($this->session($values), $canCodeAnyEncounter),
+            );
+        }
     }
 
     /**
@@ -86,14 +94,6 @@ final class EncounterBillingScopeTest extends TestCase
             'null' => [null, null],
             'array' => [['5'], null],
         ];
-    }
-
-    public function testCodingAnyEncounterMayEditWithoutCheckingTheCreator(): void
-    {
-        $scope = EncounterBillingScope::fromSession($this->session(['pid' => 42, 'encounter' => 7, 'authUser' => 'coder']));
-
-        self::assertInstanceOf(EncounterBillingScope::class, $scope);
-        self::assertTrue($scope->mayEdit(true));
     }
 
     /**

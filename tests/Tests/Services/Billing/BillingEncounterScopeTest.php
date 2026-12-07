@@ -2,9 +2,9 @@
 
 /**
  * The fee sheet's diagnosis page deletes and clears billing rows by an id from
- * the request. These tests pin that a write reaches only rows in the given
- * patient's encounter, and that the encounter's creator is read correctly for
- * the encounters/coding ownership rule.
+ * the request. These tests pin that a write reaches only rows in the session's
+ * patient and encounter, and that without encounters/coding_a only the
+ * encounter's creator gets a scope to write with.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -17,7 +17,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services\Billing;
 
-use OpenEMR\Billing\BillingUtilities;
+use OpenEMR\Billing\EncounterBillingRefusal;
 use OpenEMR\Billing\EncounterBillingScope;
 use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\TestCase;
@@ -50,15 +50,16 @@ final class BillingEncounterScopeTest extends TestCase
 
     public function testDeleteReachesTheRowInTheActiveEncounter(): void
     {
-        BillingUtilities::deleteBillingInEncounter($this->ownRow, self::PATIENT, self::ENCOUNTER);
+        $this->scope()->deleteBilling($this->ownRow);
 
         self::assertSame(0, $this->activity($this->ownRow));
     }
 
     public function testDeleteLeavesRowsOutsideTheActiveEncounterAlone(): void
     {
-        BillingUtilities::deleteBillingInEncounter($this->otherEncounterRow, self::PATIENT, self::ENCOUNTER);
-        BillingUtilities::deleteBillingInEncounter($this->otherPatientRow, self::PATIENT, self::ENCOUNTER);
+        $scope = $this->scope();
+        $scope->deleteBilling($this->otherEncounterRow);
+        $scope->deleteBilling($this->otherPatientRow);
 
         self::assertSame(1, $this->activity($this->otherEncounterRow));
         self::assertSame(1, $this->activity($this->otherPatientRow));
@@ -66,64 +67,53 @@ final class BillingEncounterScopeTest extends TestCase
 
     public function testClearReachesTheRowInTheActiveEncounter(): void
     {
-        BillingUtilities::clearBillingInEncounter($this->ownRow, self::PATIENT, self::ENCOUNTER);
+        $this->scope()->clearJustification($this->ownRow);
 
         self::assertSame('', $this->justify($this->ownRow));
     }
 
     public function testClearLeavesRowsOutsideTheActiveEncounterAlone(): void
     {
-        BillingUtilities::clearBillingInEncounter($this->otherEncounterRow, self::PATIENT, self::ENCOUNTER);
-        BillingUtilities::clearBillingInEncounter($this->otherPatientRow, self::PATIENT, self::ENCOUNTER);
+        $scope = $this->scope();
+        $scope->clearJustification($this->otherEncounterRow);
+        $scope->clearJustification($this->otherPatientRow);
 
         self::assertSame('ICD10:J06.9', $this->justify($this->otherEncounterRow));
         self::assertSame('ICD10:J06.9', $this->justify($this->otherPatientRow));
     }
 
-    public function testEncounterCreatorIsTheNewpatientFormUser(): void
+    public function testWithoutCodingAnyEncounterOnlyTheNewpatientFormUserGetsAScope(): void
     {
         $this->insertForm(self::PATIENT, self::ENCOUNTER, 'vitals', 'someone-else');
         $this->insertForm(self::PATIENT, self::ENCOUNTER, 'newpatient', 'creator');
         $this->insertForm(self::OTHER_PATIENT, self::ENCOUNTER, 'newpatient', 'other-patient-creator');
 
-        self::assertSame('creator', BillingUtilities::getEncounterCreator(self::PATIENT, self::ENCOUNTER));
+        self::assertInstanceOf(EncounterBillingScope::class, $this->authorize('creator'));
+        self::assertSame(EncounterBillingRefusal::NotEncounterCreator, $this->authorize('someone-else'));
+        self::assertSame(EncounterBillingRefusal::NotEncounterCreator, $this->authorize('other-patient-creator'));
     }
 
-    public function testEncounterCreatorIgnoresDeletedForms(): void
+    public function testADeletedNewpatientFormMakesNoOneTheCreator(): void
     {
         $this->insertForm(self::PATIENT, self::ENCOUNTER, 'newpatient', 'creator', deleted: true);
 
-        self::assertNull(BillingUtilities::getEncounterCreator(self::PATIENT, self::ENCOUNTER));
+        self::assertSame(EncounterBillingRefusal::NotEncounterCreator, $this->authorize('creator'));
     }
 
-    public function testWithoutCodingAnyEncounterOnlyTheCreatorMayEdit(): void
-    {
-        $this->insertForm(self::PATIENT, self::ENCOUNTER, 'newpatient', 'creator');
-
-        self::assertTrue($this->scopeFor('creator')->mayEdit(false));
-        self::assertFalse($this->scopeFor('someone-else')->mayEdit(false));
-    }
-
-    public function testScopedDeleteAndClearReachOnlyTheScopedEncounter(): void
-    {
-        $scope = $this->scopeFor('creator');
-
-        $scope->deleteBilling($this->ownRow);
-        $scope->deleteBilling($this->otherPatientRow);
-        $scope->clearJustification($this->otherEncounterRow);
-
-        self::assertSame(0, $this->activity($this->ownRow));
-        self::assertSame(1, $this->activity($this->otherPatientRow));
-        self::assertSame('ICD10:J06.9', $this->justify($this->otherEncounterRow));
-    }
-
-    private function scopeFor(string $user): EncounterBillingScope
-    {
+    private function authorize(
+        string $user,
+        bool $canCodeAnyEncounter = false,
+    ): EncounterBillingScope|EncounterBillingRefusal {
         $session = new Session(new MockArraySessionStorage());
         $session->set('pid', self::PATIENT);
         $session->set('encounter', self::ENCOUNTER);
         $session->set('authUser', $user);
-        $scope = EncounterBillingScope::fromSession($session);
+        return EncounterBillingScope::authorize($session, $canCodeAnyEncounter);
+    }
+
+    private function scope(): EncounterBillingScope
+    {
+        $scope = $this->authorize('coder', canCodeAnyEncounter: true);
         self::assertInstanceOf(EncounterBillingScope::class, $scope);
         return $scope;
     }
