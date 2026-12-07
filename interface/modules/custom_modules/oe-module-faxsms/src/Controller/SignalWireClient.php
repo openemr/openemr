@@ -284,7 +284,7 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
 
             // Upload file to accessible URL
             $mediaUrl = $this->uploadFileForFax($file, $mediaBase, $isDocuments !== 0);
-            if (empty($mediaUrl)) {
+            if ($mediaUrl === null) {
                 return xlt('Error: Could not prepare the document for faxing - SignalWire requires a valid PDF.');
             }
 
