@@ -18,9 +18,9 @@ declare(strict_types=1);
 namespace OpenEMR\Common\Logging\Audit;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Exception as DbalException;
 use OpenEMR\BC\ServiceContainer;
 use Psr\Log\LoggerInterface;
-use Doctrine\DBAL\Exception as DbalException;
 
 readonly class LogTablesSink implements SinkInterface
 {
