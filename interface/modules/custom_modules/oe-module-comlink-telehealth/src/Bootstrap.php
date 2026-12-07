@@ -40,7 +40,7 @@ use OpenEMR\Events\Core\TwigEnvironmentEvent;
 use OpenEMR\Events\Globals\GlobalsInitializedEvent;
 use OpenEMR\Events\Main\Tabs\RenderEvent;
 use Psr\Log\LoggerInterface;
-use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
 
@@ -363,13 +363,14 @@ class Bootstrap
         return $this->providerRepository;
     }
 
-    private function getRegistrationCodeService()
+    private function getRegistrationCodeService(): TelehealthRegistrationCodeService
     {
         $service = $this->getService(TelehealthRegistrationCodeService::class);
-        if (empty($service)) {
-            $service = new TelehealthRegistrationCodeService($this->globalsConfig, $this->getUserRepository());
-            $this->storeService(TelehealthRegistrationCodeService::class, $service);
+        if ($service instanceof TelehealthRegistrationCodeService) {
+            return $service;
         }
+        $service = new TelehealthRegistrationCodeService($this->globalsConfig, $this->getUserRepository());
+        $this->storeService(TelehealthRegistrationCodeService::class, $service);
         return $service;
     }
 
@@ -383,22 +384,25 @@ class Bootstrap
         return new TeleHealthFrontendSettingsController($this->getAssetPath(), $this->getTwig(), $this->globalsConfig);
     }
 
-    private function getRemoteRegistrationService()
+    private function getRemoteRegistrationService(): TeleHealthRemoteRegistrationService
     {
         $service = $this->getService(TeleHealthRemoteRegistrationService::class);
-        if (empty($service)) {
-            $service = new TeleHealthRemoteRegistrationService($this->globalsConfig, $this->getRegistrationCodeService());
-            $this->storeService(TeleHealthRemoteRegistrationService::class, $service);
+        if ($service instanceof TeleHealthRemoteRegistrationService) {
+            return $service;
         }
+        $service = new TeleHealthRemoteRegistrationService($this->globalsConfig, $this->getRegistrationCodeService());
+        $this->storeService(TeleHealthRemoteRegistrationService::class, $service);
         return $service;
     }
-    private function getUserRepository()
+
+    private function getUserRepository(): TeleHealthUserRepository
     {
         $service = $this->getService(TeleHealthUserRepository::class);
-        if (empty($service)) {
-            $service = new TeleHealthUserRepository();
-            $this->storeService(TeleHealthUserRepository::class, $service);
+        if ($service instanceof TeleHealthUserRepository) {
+            return $service;
         }
+        $service = new TeleHealthUserRepository();
+        $this->storeService(TeleHealthUserRepository::class, $service);
         return $service;
     }
 
