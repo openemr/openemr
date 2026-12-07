@@ -9,9 +9,11 @@
  * @author    Terry Hill <terry@lillysystems.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2005-2022 Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2018-2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2017-2023 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc.
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -23,6 +25,7 @@ require_once("$srcdir/options.inc.php");
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Billing\FeeSheetAppointmentStatusPrompt;
+use OpenEMR\Billing\FeeSheetCsrfGate;
 use OpenEMR\Billing\HcpcsDrugDefaults;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
@@ -44,19 +47,12 @@ if (!AclMain::aclCheckForm('fee_sheet')) { ?>
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 // CSRF protection for every state-changing POST to this endpoint (saving the
-// fee sheet, the AJAX save/dx-update variants, and reopening a checked-out
-// visit).  The token is emitted as a hidden field in the fee sheet form below,
-// so the normal submit and the form-derived AJAX posts (jQuery serialize() and
-// FormData) all carry it.  Read-only refreshes (running_as_ajax without a save
-// flag) change nothing and are intentionally not gated.
-$postFieldPresent = static fn(string $name): bool => filter_input(INPUT_POST, $name) !== null;
-$isStateChangingPost = $postFieldPresent('bn_save')
-    || $postFieldPresent('bn_save_close')
-    || $postFieldPresent('bn_save_stay')
-    || $postFieldPresent('bn_reopen')
-    || $postFieldPresent('form_reopen')
-    || ($postFieldPresent('running_as_ajax') && $postFieldPresent('dx_update'));
-if ($isStateChangingPost) {
+// fee sheet, the AJAX save/dx-update variants, reopening a checked-out visit,
+// and changing the patient's price level).  The token is emitted as a hidden
+// field in the fee sheet form below, so the normal submit and the form-derived
+// AJAX posts (jQuery serialize() and FormData) all carry it.  Read-only
+// refreshes change nothing and are intentionally not gated.
+if (FeeSheetCsrfGate::requiresToken(CurrentRequest::get()->request)) {
     CsrfUtils::checkCsrfInput(INPUT_POST, $session, dieOnFail: true);
 }
 
