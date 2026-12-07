@@ -572,22 +572,30 @@ class EventAuditLogger implements AuditLoggerInterface
             return;
         }
 
-        // Reads of the chain tables would record the check itself. A statement
-        // that changes those tables still has to be recorded. A column, alias,
-        // or literal with the same name is not that read.
+        // Reads of only the chain tables would record the check itself.
+        // A clinical read that also names those tables still has to be
+        // recorded. A column, alias, or literal with the same name is not
+        // that read.
         if (self::readsWithoutWriting($statement)) {
-            foreach (self::outerReadTables($statement) as $readTable) {
-                if ($readTable === 'log_comment_encrypt' || $readTable === 'log_chain_anchor') {
-                    return;
+            $readTables = self::outerReadTables($statement);
+            $onlyChain = $readTables !== [];
+            foreach ($readTables as $readTable) {
+                if ($readTable !== 'log_comment_encrypt' && $readTable !== 'log_chain_anchor') {
+                    $onlyChain = false;
+                    break;
                 }
+            }
+            if ($onlyChain) {
+                return;
             }
         }
 
-        /* Determine the query type (select, update, insert, delete) */
+        /* Determine the query type (select, update, insert, delete). */
+        $classified = self::sqlFromOuterVerb($statement);
         $querytype = "select";
-        $querytypes = ["select", "update", "insert", "delete","replace"];
+        $querytypes = ["select", "update", "insert", "delete", "replace"];
         foreach ($querytypes as $qtype) {
-            if (stripos($statement, $qtype) === 0) {
+            if (stripos($classified, $qtype) === 0) {
                 $querytype = $qtype;
                 break;
             }
@@ -609,8 +617,7 @@ class EventAuditLogger implements AuditLoggerInterface
         /* When searching for table names, truncate the SQL statement,
          * removing any WHERE, SET, or VALUE clauses.
          */
-        $truncated_sql = $statement;
-        $truncated_sql = str_replace("\n", " ", $truncated_sql);
+        $truncated_sql = str_replace("\n", " ", $classified);
         if ($querytype == "select") {
             $startwhere = stripos($truncated_sql, " where ");
             if ($startwhere > 0) {
@@ -679,9 +686,14 @@ class EventAuditLogger implements AuditLoggerInterface
             return;
         }
 
-        /* A chart, order, lab, or schedule read belongs to the open patient. */
+        /* A chart, order, lab, or schedule read belongs to the open patient.
+         * A write keeps that attribution only for the chart itself.
+         */
         $pid = 0;
-        if ($this->selectHasSessionPatient($eventCategory)) {
+        $attributesSessionPatient = $querytype === 'select'
+            ? $this->selectHasSessionPatient($eventCategory)
+            : $eventCategory === EventCategory::PatientRecord;
+        if ($attributesSessionPatient) {
             $pid = $this->patientRecordPatientId();
         }
 
@@ -735,6 +747,102 @@ class EventAuditLogger implements AuditLoggerInterface
      * security table.
      */
     /**
+     * The statement from its outer verb. A leading comment or a WITH
+     * clause is not the verb, so a following write is not labeled a read.
+     */
+    private static function sqlFromOuterVerb(string $sql): string
+    {
+        $length = strlen($sql);
+        $i = 0;
+        $depth = 0;
+        $afterWith = false;
+        while ($i < $length) {
+            $ch = $sql[$i];
+            if (ctype_space($ch)) {
+                $i++;
+                continue;
+            }
+            if ($ch === "'" || $ch === '"') {
+                $quote = $ch;
+                $i++;
+                while ($i < $length) {
+                    $inner = $sql[$i];
+                    if ($inner === '\\' && ($i + 1) < $length) {
+                        $i += 2;
+                        continue;
+                    }
+                    $i++;
+                    if ($inner === $quote) {
+                        break;
+                    }
+                }
+                continue;
+            }
+            if ($ch === '/' && ($i + 1) < $length && $sql[$i + 1] === '*') {
+                $end = strpos($sql, '*/', $i + 2);
+                $i = $end === false ? $length : $end + 2;
+                continue;
+            }
+            if (
+                $ch === '#'
+                || ($ch === '-' && ($i + 1) < $length && $sql[$i + 1] === '-'
+                    && (($i + 2) >= $length || ctype_space($sql[$i + 2])))
+            ) {
+                $end = strpos($sql, "\n", $i);
+                $i = $end === false ? $length : $end + 1;
+                continue;
+            }
+            if ($ch === '(') {
+                $depth++;
+                $i++;
+                continue;
+            }
+            if ($ch === ')') {
+                if ($depth > 0) {
+                    $depth--;
+                }
+                $i++;
+                continue;
+            }
+            if ($depth !== 0 || !(ctype_alpha($ch) || $ch === '_')) {
+                $i++;
+                continue;
+            }
+            $start = $i;
+            $i++;
+            while ($i < $length && (ctype_alnum($sql[$i]) || $sql[$i] === '_')) {
+                $i++;
+            }
+            $word = strtolower(substr($sql, $start, $i - $start));
+            if (!$afterWith && $word === 'with') {
+                $afterWith = true;
+                continue;
+            }
+            if (in_array($word, ['select', 'update', 'insert', 'delete', 'replace'], true)) {
+                return substr($sql, $start);
+            }
+        }
+
+        return ltrim($sql);
+    }
+
+    /**
+     * The next character, after spaces, is a qualifier dot.
+     */
+    private static function indexAfterQualifierDot(string $sql, int $i, int $length): ?int
+    {
+        $j = $i;
+        while ($j < $length && ctype_space($sql[$j])) {
+            $j++;
+        }
+        if ($j < $length && $sql[$j] === '.') {
+            return $j + 1;
+        }
+
+        return null;
+    }
+
+    /**
      * The table after the outer FROM, ignoring a FROM inside a subquery.
      */
     private static function outerFromTable(string $sql): string
@@ -779,6 +887,11 @@ class EventAuditLogger implements AuditLoggerInterface
                 $ident = $end === false ? substr($sql, $i + 1) : substr($sql, $i + 1, $end - $i - 1);
                 $i = $end === false ? $length : $end + 1;
                 if (($anyDepth || $depth === 0) && $expectTable && $ident !== '') {
+                    $afterDot = self::indexAfterQualifierDot($sql, $i, $length);
+                    if ($afterDot !== null) {
+                        $i = $afterDot;
+                        continue;
+                    }
                     $tables[] = strtolower($ident);
                     $expectTable = false;
                 }
@@ -846,6 +959,11 @@ class EventAuditLogger implements AuditLoggerInterface
                     continue;
                 }
                 if ($expectTable) {
+                    $afterDot = self::indexAfterQualifierDot($sql, $i, $length);
+                    if ($afterDot !== null) {
+                        $i = $afterDot;
+                        continue;
+                    }
                     $tables[] = $word;
                     $expectTable = false;
                 }
