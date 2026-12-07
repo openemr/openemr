@@ -50,7 +50,7 @@
 services:
   openemr-8-4:
     restart: always
-    image: openemr/openemr:flex-3.24-php-8.4@sha256:bb33a0aed0f99f718ea63339f1e5fc5e029475b89ed4dabcad9769138c2dc496
+    image: openemr/openemr:flex-3.24-php-8.4@sha256:4a47ad90b0b8fec896ca3009754ec596742995ca1a555e5edfb693b5952caddf
     ports:
     - 8086:80
     - 9086:443
@@ -84,7 +84,7 @@ services:
       timeout: 5s
   openemr-8-5:
     restart: always
-    image: openemr/openemr:flex-3.24-php-8.5@sha256:742b753597412253bf3f94375cedb673264e2968ee84cd5962fdba773ee9f38e
+    image: openemr/openemr:flex-3.24-php-8.5@sha256:e8d5d51ba21e84fbc81c0a18b59fb0bf8558d30953074355335995f3826c32a2
     ports:
     - 8087:80
     - 9087:443
@@ -158,7 +158,7 @@ services:
       timeout: 5s
   openemr-edge:
     restart: always
-    image: openemr/openemr:flex-edge@sha256:061699d8a2feacc5f0a30c16d100a012cd79772d4c48b9988d3d54e3e833a8dc
+    image: openemr/openemr:flex-edge@sha256:2f57a873bc24e23a2ca93cee7c965c870fb1e08a152c0451ffe5c34bd7f2a5bd
     ports:
     - 8088:80
     - 9088:443
@@ -192,7 +192,7 @@ services:
       timeout: 5s
   openemr-8-4-redis:
     restart: always
-    image: openemr/openemr:flex-3.24-php-8.4@sha256:bb33a0aed0f99f718ea63339f1e5fc5e029475b89ed4dabcad9769138c2dc496
+    image: openemr/openemr:flex-3.24-php-8.4@sha256:4a47ad90b0b8fec896ca3009754ec596742995ca1a555e5edfb693b5952caddf
     ports:
     - 8096:80
     - 9096:443
@@ -227,7 +227,7 @@ services:
       timeout: 5s
   openemr-8-5-redis:
     restart: always
-    image: openemr/openemr:flex-3.24-php-8.5@sha256:742b753597412253bf3f94375cedb673264e2968ee84cd5962fdba773ee9f38e
+    image: openemr/openemr:flex-3.24-php-8.5@sha256:e8d5d51ba21e84fbc81c0a18b59fb0bf8558d30953074355335995f3826c32a2
     ports:
     - 8097:80
     - 9097:443
@@ -262,7 +262,7 @@ services:
       timeout: 5s
   openemr-edge-redis:
     restart: always
-    image: openemr/openemr:flex-edge@sha256:061699d8a2feacc5f0a30c16d100a012cd79772d4c48b9988d3d54e3e833a8dc
+    image: openemr/openemr:flex-edge@sha256:2f57a873bc24e23a2ca93cee7c965c870fb1e08a152c0451ffe5c34bd7f2a5bd
     ports:
     - 8098:80
     - 9098:443
@@ -487,7 +487,7 @@ services:
     - dev-php-fpm-8-7-redis
   dev-php-fpm-8-4:
     restart: always
-    image: openemr/dev-php-fpm:8.4@sha256:0d5f54c54e7576e9be7d4350df001eefcc4f3c98d67d5d16d8f3acd9e8d9b07f
+    image: openemr/dev-php-fpm:8.4@sha256:d33d3ad9dec1a82b45b6924986ab94ec91b5216fe2e6e19b33288682131327c4
     volumes:
     - ../..:/usr/share/nginx/html/openemr
     - ../library/dockers/dev-php-fpm-8-4/php-ini/php.ini:/usr/local/etc/php/php.ini:ro
@@ -496,7 +496,7 @@ services:
       OPENEMR__ENVIRONMENT: "dev"
   dev-php-fpm-8-5:
     restart: always
-    image: openemr/dev-php-fpm:8.5@sha256:f4d2c3a178c87dcc48248b28a8810051a59ffebd983d0e97ce870c9fc9ce5410
+    image: openemr/dev-php-fpm:8.5@sha256:d2fb9c2ce4c376e33e008142b17741e22d94094df6f5ae04c243170fdfac7b3c
     volumes:
     - ../..:/usr/share/nginx/html/openemr
     - ../library/dockers/dev-php-fpm-8-5/php-ini/php.ini:/usr/local/etc/php/php.ini:ro
@@ -505,7 +505,7 @@ services:
       OPENEMR__ENVIRONMENT: "dev"
   dev-php-fpm-8-6:
     restart: always
-    image: openemr/dev-php-fpm:8.6@sha256:744640b3c923c00ba99cb5cb698c9cb9def49d129a95de9dad8cec1cba498117
+    image: openemr/dev-php-fpm:8.6@sha256:161d8036eadaff18b8d6f8677129f4b85cd479e08fbe46f98063478024ae8b5b
     volumes:
     - ../..:/usr/share/nginx/html/openemr
     - ../library/dockers/dev-php-fpm-8-6/php-ini/php.ini:/usr/local/etc/php/php.ini:ro
@@ -514,7 +514,7 @@ services:
       OPENEMR__ENVIRONMENT: "dev"
   dev-php-fpm-8-7:
     restart: always
-    image: openemr/dev-php-fpm:8.7@sha256:5a01854ae166060257457291111f49eb26a02f90e5428379eade6e87904bccce
+    image: openemr/dev-php-fpm:8.7@sha256:c5b9a76905fb60ecf1d2e0c678a185453bc1b0ace53a06be311793cae2a14d40
     volumes:
     - ../..:/usr/share/nginx/html/openemr
     - ../library/dockers/dev-php-fpm-8-7/php-ini/php.ini:/usr/local/etc/php/php.ini:ro
@@ -523,7 +523,7 @@ services:
       OPENEMR__ENVIRONMENT: "dev"
   dev-php-fpm-8-4-redis:
     restart: always
-    image: openemr/dev-php-fpm:8.4@sha256:0d5f54c54e7576e9be7d4350df001eefcc4f3c98d67d5d16d8f3acd9e8d9b07f
+    image: openemr/dev-php-fpm:8.4@sha256:d33d3ad9dec1a82b45b6924986ab94ec91b5216fe2e6e19b33288682131327c4
     volumes:
     - ../..:/usr/share/nginx/html/openemr
     - ../library/dockers/dev-php-fpm-8-4/php-ini/redis/php.ini:/usr/local/etc/php/php.ini:ro
@@ -532,7 +532,7 @@ services:
       OPENEMR__ENVIRONMENT: "dev"
   dev-php-fpm-8-5-redis:
     restart: always
-    image: openemr/dev-php-fpm:8.5@sha256:f4d2c3a178c87dcc48248b28a8810051a59ffebd983d0e97ce870c9fc9ce5410
+    image: openemr/dev-php-fpm:8.5@sha256:d2fb9c2ce4c376e33e008142b17741e22d94094df6f5ae04c243170fdfac7b3c
     volumes:
     - ../..:/usr/share/nginx/html/openemr
     - ../library/dockers/dev-php-fpm-8-5/php-ini/redis/php.ini:/usr/local/etc/php/php.ini:ro
@@ -541,7 +541,7 @@ services:
       OPENEMR__ENVIRONMENT: "dev"
   dev-php-fpm-8-6-redis:
     restart: always
-    image: openemr/dev-php-fpm:8.6@sha256:744640b3c923c00ba99cb5cb698c9cb9def49d129a95de9dad8cec1cba498117
+    image: openemr/dev-php-fpm:8.6@sha256:161d8036eadaff18b8d6f8677129f4b85cd479e08fbe46f98063478024ae8b5b
     volumes:
     - ../..:/usr/share/nginx/html/openemr
     - ../library/dockers/dev-php-fpm-8-6/php-ini/redis/php.ini:/usr/local/etc/php/php.ini:ro
@@ -550,7 +550,7 @@ services:
       OPENEMR__ENVIRONMENT: "dev"
   dev-php-fpm-8-7-redis:
     restart: always
-    image: openemr/dev-php-fpm:8.7@sha256:5a01854ae166060257457291111f49eb26a02f90e5428379eade6e87904bccce
+    image: openemr/dev-php-fpm:8.7@sha256:c5b9a76905fb60ecf1d2e0c678a185453bc1b0ace53a06be311793cae2a14d40
     volumes:
     - ../..:/usr/share/nginx/html/openemr
     - ../library/dockers/dev-php-fpm-8-7/php-ini/redis/php.ini:/usr/local/etc/php/php.ini:ro
