@@ -46,7 +46,9 @@ class Bootstrap
      */
     private $moduleDirectoryName;
 
-    private readonly Environment $twig;
+    private ?Environment $twig = null;
+
+    private readonly Kernel $kernel;
 
     private readonly LoggerInterface $logger;
 
@@ -61,11 +63,7 @@ class Bootstrap
         ?Kernel $kernel = null,
         ?LoggerInterface $logger = null,
     ) {
-        $kernel ??= OEGlobalsBag::getInstance()->getKernel();
-
-        // NOTE: eventually you will be able to pull the twig container directly from the kernel instead of instantiating
-        // it here.
-        $this->twig = (new TwigContainer($this->getTemplatePath(), $kernel))->getTwig();
+        $this->kernel = $kernel ?? OEGlobalsBag::getInstance()->getKernel();
 
         $this->moduleDirectoryName = basename(dirname(__DIR__));
 
@@ -103,9 +101,14 @@ class Bootstrap
         );
     }
 
+    /**
+     * Builds the environment on first use, not at module load, so the
+     * TwigEnvironmentEvent::EVENT_CREATED dispatch reaches listeners that
+     * modules loaded after this one register.
+     */
     public function getTwig(): Environment
     {
-        return $this->twig;
+        return $this->twig ??= (new TwigContainer($this->getTemplatePath(), $this->kernel))->getTwig();
     }
 
     public function subscribeToEvents()

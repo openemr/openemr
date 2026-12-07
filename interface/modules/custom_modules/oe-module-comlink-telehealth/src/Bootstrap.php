@@ -263,7 +263,7 @@ class Bootstrap
         $this->globalsConfig->setupConfiguration($service);
     }
 
-    public function getTeleconferenceRoomController($isPatient): TeleconferenceRoomController
+    public function getTeleconferenceRoomController(bool $isPatient): TeleconferenceRoomController
     {
         return new TeleconferenceRoomController(
             $this->getTwig(),
@@ -278,27 +278,29 @@ class Bootstrap
         );
     }
 
-    public function getProvisioningService()
+    public function getProvisioningService(): TeleHealthProvisioningService
     {
         $service = $this->getService(TeleHealthProvisioningService::class);
-        if (empty($service)) {
-            $service = new TeleHealthProvisioningService(
-                $this->getUserRepository(),
-                $this->getProviderRepository(),
-                $this->getRemoteRegistrationService()
-            );
-            $this->storeService(TeleHealthProvisioningService::class, $service);
+        if ($service instanceof TeleHealthProvisioningService) {
+            return $service;
         }
+        $service = new TeleHealthProvisioningService(
+            $this->getUserRepository(),
+            $this->getProviderRepository(),
+            $this->getRemoteRegistrationService()
+        );
+        $this->storeService(TeleHealthProvisioningService::class, $service);
         return $service;
     }
 
-    public function getParticipantListService()
+    public function getParticipantListService(): ParticipantListService
     {
         $service = $this->getService(ParticipantListService::class);
-        if (empty($service)) {
-            $service = new ParticipantListService($this->getTwig(), $this->getProvisioningService(), $this->getPublicPathFQDN());
-            $this->storeService(ParticipantListService::class, $service);
+        if ($service instanceof ParticipantListService) {
+            return $service;
         }
+        $service = new ParticipantListService($this->getTwig(), $this->getProvisioningService(), $this->getPublicPathFQDN());
+        $this->storeService(ParticipantListService::class, $service);
         return $service;
     }
 

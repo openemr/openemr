@@ -86,7 +86,7 @@ class EhiExporter
 
     private ?Session $session = null;
 
-    public function __construct(private $xmlConfigPath, private Environment $twig, ?LoggerInterface $logger = null)
+    public function __construct(private readonly string $xmlConfigPath, private Environment $twig, ?LoggerInterface $logger = null)
     {
         $this->logger = $logger ?? ServiceContainer::getLogger();
         $this->taskService = new EhiExportJobTaskService();

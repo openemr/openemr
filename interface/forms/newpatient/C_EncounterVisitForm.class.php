@@ -697,15 +697,11 @@ class C_EncounterVisitForm
             $encounter['onset_date'] = null;
         }
 
-        /**
-         * @global $rootdir
-         */
         $viewArgs = [
             'globals' => $GLOBALS,
             'viewmode' => $viewmode,
             'mode' => $mode,
             'saveMode' => $viewmode && $mode !== "followup" ? "update" : "new",
-            'rootdir' => $rootdir ?? '',
             'encounter' => $encounter,
             'encounter_followup' => $encounter_followup,
             'followup_date' => $followup_date,

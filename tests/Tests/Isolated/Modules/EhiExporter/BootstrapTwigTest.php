@@ -1,7 +1,7 @@
 <?php
 
 /**
- * The EHI exporter Bootstrap serves the one Twig environment it builds.
+ * The EHI exporter Bootstrap builds one Twig environment, on first use.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -18,6 +18,7 @@ use Composer\Autoload\ClassLoader;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Crypto\CryptoInterface;
 use OpenEMR\Core\Kernel;
+use OpenEMR\Events\Core\TwigEnvironmentEvent;
 use OpenEMR\Modules\EhiExporter\Bootstrap;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -61,5 +62,26 @@ final class BootstrapTwigTest extends TestCase
 
         $this->assertSame($twig, $bootstrap->getTwig());
         $this->assertTrue($twig->getLoader()->exists('oe-module-ehi-exporter/ehi-exporter.html.twig'));
+    }
+
+    public function testListenerRegisteredAfterModuleLoadSeesTheEnvironmentCreated(): void
+    {
+        $kernel = new Kernel(dirname(__DIR__, 5), '');
+        $bootstrap = new Bootstrap(new EventDispatcher(), $kernel, new NullLogger());
+
+        // A module that loads after this one registers its listener here.
+        $created = [];
+        $kernel->getEventDispatcher()->addListener(
+            TwigEnvironmentEvent::EVENT_CREATED,
+            function (TwigEnvironmentEvent $event) use (&$created): void {
+                $created[] = $event->getTwigEnvironment();
+            },
+        );
+
+        $twig = $bootstrap->getTwig();
+        $bootstrap->getTwig();
+
+        $this->assertCount(1, $created);
+        $this->assertSame($twig, $created[0]);
     }
 }
