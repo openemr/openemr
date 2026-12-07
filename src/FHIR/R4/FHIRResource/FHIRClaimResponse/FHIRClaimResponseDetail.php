@@ -73,7 +73,7 @@ class FHIRClaimResponseDetail extends FHIRBackboneElement implements \JsonSerial
      * A number to uniquely reference the claim detail entry.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $detailSequence = null;
+    public $detailSequence;
 
     /**
      * The numbers associated with notes below which apply to the adjudication of this item.

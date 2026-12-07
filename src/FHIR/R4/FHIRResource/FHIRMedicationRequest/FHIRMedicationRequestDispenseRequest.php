@@ -73,43 +73,43 @@ class FHIRMedicationRequestDispenseRequest extends FHIRBackboneElement implement
      * Indicates the quantity or duration for the first dispense of the medication.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicationRequest\FHIRMedicationRequestInitialFill
      */
-    public $initialFill = null;
+    public $initialFill;
 
     /**
      * The minimum period of time that must occur between dispenses of the medication.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration
      */
-    public $dispenseInterval = null;
+    public $dispenseInterval;
 
     /**
      * This indicates the validity period of a prescription (stale dating the Prescription).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $validityPeriod = null;
+    public $validityPeriod;
 
     /**
      * An integer indicating the number of times, in addition to the original dispense, (aka refills or repeats) that the patient can receive the prescribed medication. Usage Notes: This integer does not include the original order dispense. This means that if an order indicates dispense 30 tablets plus "3 repeats", then the order can be dispensed a total of 4 times and the patient can receive a total of 120 tablets.  A prescriber may explicitly say that zero refills are permitted after the initial dispense.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUnsignedInt
      */
-    public $numberOfRepeatsAllowed = null;
+    public $numberOfRepeatsAllowed;
 
     /**
      * The amount that is to be dispensed for one fill.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $quantity = null;
+    public $quantity;
 
     /**
      * Identifies the period time over which the supplied product is expected to be used, or the length of time the dispense is expected to last.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration
      */
-    public $expectedSupplyDuration = null;
+    public $expectedSupplyDuration;
 
     /**
      * Indicates the intended dispensing Organization specified by the prescriber.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $performer = null;
+    public $performer;
 
     /**
      * @var string

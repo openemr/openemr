@@ -73,25 +73,25 @@ class FHIRImagingStudyInstance extends FHIRBackboneElement implements \JsonSeria
      * The DICOM SOP Instance UID for this image or other DICOM content.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRId
      */
-    public $uid = null;
+    public $uid;
 
     /**
      * DICOM instance  type.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $sopClass = null;
+    public $sopClass;
 
     /**
      * The number of instance in the series.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUnsignedInt
      */
-    public $number = null;
+    public $number;
 
     /**
      * The description of the instance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $title = null;
+    public $title;
 
     /**
      * @var string

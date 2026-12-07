@@ -64,7 +64,7 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
     /**
      * @var callable|null
      */
-    private $uuidUserAccountFactory = null;
+    private $uuidUserAccountFactory;
 
     private CryptKey $publicKey;
 

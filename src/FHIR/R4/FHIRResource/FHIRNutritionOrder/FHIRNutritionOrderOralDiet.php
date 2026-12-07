@@ -103,7 +103,7 @@ class FHIRNutritionOrderOralDiet extends FHIRBackboneElement implements \JsonSer
      * Free text or additional instructions or information pertaining to the oral diet.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $instruction = null;
+    public $instruction;
 
     /**
      * @var string

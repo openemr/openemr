@@ -54,7 +54,7 @@ class UserVideoRegistrationRequest
     /**
      * @var int The unique database id of the record
      */
-    private $dbRecordId = null;
+    private $dbRecordId;
 
     /**
      * @var bool True if the registration request is for a patient or false if its a provider

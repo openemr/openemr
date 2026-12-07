@@ -73,13 +73,13 @@ class FHIRProcedureFocalDevice extends FHIRBackboneElement implements \JsonSeria
      * The kind of change that happened to the device during the procedure.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $action = null;
+    public $action;
 
     /**
      * The device that was manipulated (changed) during the procedure.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $manipulated = null;
+    public $manipulated;
 
     /**
      * @var string
