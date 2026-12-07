@@ -207,6 +207,33 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
         }
 
         /**
+         * Writing someone else's encounter needs permission to write any encounter.
+         */
+        public function testEncounterWritableFollowsTheAuthor(): void
+        {
+            $this->assertTrue(GenerateController::encounterWritable(true, false, 'other', 'drwho'));
+            $this->assertTrue(GenerateController::encounterWritable(false, true, 'drwho', 'drwho'));
+            $this->assertFalse(GenerateController::encounterWritable(false, true, 'other', 'drwho'));
+            $this->assertFalse(GenerateController::encounterWritable(false, false, 'drwho', 'drwho'));
+            $this->assertFalse(GenerateController::encounterWritable(false, true, '', 'drwho'));
+        }
+
+        /**
+         * A category rule needs both sides. A blank rule is not a rule.
+         */
+        public function testCategoryRuleRejectsAPartialSpec(): void
+        {
+            $this->assertNull(GenerateController::categoryRule(''));
+            $this->assertFalse(GenerateController::categoryRule('patients'));
+            $this->assertFalse(GenerateController::categoryRule('patients|'));
+            $this->assertFalse(GenerateController::categoryRule('|demo'));
+            $this->assertSame(
+                ['section' => 'patients', 'value' => 'demo'],
+                GenerateController::categoryRule('patients|demo')
+            );
+        }
+
+        /**
          * A save is current only when the stored paragraph still matches the loaded hash.
          */
         public function testParagraphIsCurrentMatchesTheLoadedText(): void

@@ -215,6 +215,12 @@
             </form>
             {% elseif formLocked %}
             <div class="border p-3 bg-light mb-3" id="paragraph_text">{{ paragraphEditor|text }}</div>
+            {% if keptDraft %}
+                <div class="alert alert-warning" role="status">
+                    <p class="mb-1">{{ "The text you submitted was not saved."|xlt }}</p>
+                    <pre class="mb-0">{{ keptDraft|text }}</pre>
+                </div>
+            {% endif %}
             <p class="text-muted">{{ "This form is locked."|xlt }}</p>
             {% if formUrl %}
                 <a class="btn btn-outline-secondary" href="{{ formUrl|attr }}">{{ "Open encounter"|xlt }}</a>
