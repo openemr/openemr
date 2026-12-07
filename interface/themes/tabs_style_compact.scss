@@ -234,7 +234,7 @@ body {
 
 // The picture and name take at least 40% of the bar, so the encounter buttons start at the
 // same place for most patients and the flag badges get the rest of the line. A long name
-// gets the room it needs rather than wrapping onto more lines. The picture and the name sit
+// gets the room it needs, up to half the window, rather than wrapping onto more lines. The picture and the name sit
 // side by side as flex items, not with a float, so the column's width counts both and the
 // icons after a long name don't drop onto a line of their own.
 .patient-bar-name-col {
@@ -242,6 +242,25 @@ body {
   display: flex;
   flex: 0 1 auto;
   min-width: 40%;
+
+  // The name's block may narrow below its longest word, so a very long name wraps inside the
+  // column instead of pushing past it.
+  > .form-group {
+    min-width: 0;
+  }
+}
+
+// A very long name, even one with no spaces, wraps inside the name column rather than
+// painting over the encounter buttons and flag badges or widening the page (main.php sizes
+// the page to its content). Where the bar is one row, the column takes at most half the window.
+.patient-bar-name {
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 992px) {
+  .patient-bar-name-col {
+    max-width: 50vw;
+  }
 }
 
 // The patient's flag badges, right-aligned at the right of the bar and level with the icons
