@@ -28,6 +28,8 @@ final readonly class TaskSummary
      * @param ?string $focusType    what the task is about, by FHIR type
      * @param ?string $createdBy    the name of the user who made it
      * @param ?TaskRecurrence $recurrence how often the work repeats, or null for once
+     * @param ?string $source       what OpenEMR or a module opened it for (task.source), such as result:12
+     * @param ?int    $focusOrderId procedure_order.procedure_order_id, when it follows up on a result
      * @param bool    $focusIsReferral whether the focus is a referral (a transactions row), not a lab or imaging order
      * @param bool    $isSubtask    whether it is part of another task (FHIR Task.partOf)
      */
@@ -53,6 +55,8 @@ final readonly class TaskSummary
         public ?string $statusReason,
         public int $version,
         public ?TaskRecurrence $recurrence = null,
+        public ?string $source = null,
+        public ?int $focusOrderId = null,
         public bool $focusIsReferral = false,
         public bool $isSubtask = false,
     ) {

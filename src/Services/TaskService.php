@@ -395,7 +395,7 @@ class TaskService extends BaseService implements TaskStore
     {
         $writable = ['status', 'status_reason', 'business_status', 'intent', 'priority', 'code', 'code_system', 'description',
             'focus_type', 'focus_uuid', 'owner_type', 'owner_uuid', 'requester_type', 'requester_uuid', 'part_of_uuid', 'authored_on',
-            'due_date', 'queue', 'recurrence', 'escalated_at'];
+            'due_date', 'queue', 'recurrence', 'escalated_at', 'source'];
         $columns = [];
         foreach ($writable as $column) {
             if (array_key_exists($column, $fields)) {

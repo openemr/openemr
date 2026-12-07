@@ -27,12 +27,14 @@ use OpenEMR\Task\TaskAccess;
 use OpenEMR\Task\TaskFeature;
 use OpenEMR\Task\TaskManager;
 use OpenEMR\Task\TaskRepository;
+use OpenEMR\Task\TaskSourceRepository;
 
 $list = new TaskRepository();
 $controller = new TaskListController(
     $list,
     new TaskManager(new TaskService(), $list, OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher(), ServiceContainer::getClock()),
     $list,
+    new TaskSourceRepository($list),
     ServiceContainer::getTwig(),
     SessionWrapperFactory::getInstance()->getActiveSession(),
     ServiceContainer::getClock(),

@@ -31,6 +31,7 @@ use OpenEMR\Services\PatientFlowBoard\Subscriber\PatientFlowBoardEventsSubscribe
 use OpenEMR\Task\TaskAccess;
 use OpenEMR\Task\TaskFeature;
 use OpenEMR\Task\TaskRepository;
+use OpenEMR\Task\TaskRequestSubscriber;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
@@ -52,5 +53,6 @@ final class CoreEventSubscribers
             static fn(string $label): mixed => UserSettingsService::getUserSetting($label),
             static fn(): bool => TaskFeature::isOn(OEGlobalsBag::getInstance()),
         ));
+        $dispatcher->addSubscriber(new TaskRequestSubscriber());
     }
 }

@@ -1,0 +1,196 @@
+<?php
+
+/**
+ * The tasks OpenEMR opens and closes on its own: one per source, for the sources turned on, and
+ * for modules through TaskRequestedEvent and TaskResolvedEvent.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Tests\Isolated\Task;
+
+use OpenEMR\Events\Task\TaskRequestedEvent;
+use OpenEMR\Events\Task\TaskResolvedEvent;
+use OpenEMR\Task\NewTask;
+use OpenEMR\Task\TaskActor;
+use OpenEMR\Task\TaskAutomation;
+use OpenEMR\Task\TaskAutoReason;
+use OpenEMR\Task\TaskList;
+use OpenEMR\Task\TaskManager;
+use OpenEMR\Task\TaskPriority;
+use OpenEMR\Task\TaskRequestSubscriber;
+use OpenEMR\Task\TaskSourceKind;
+use OpenEMR\Task\TaskSourceQueries;
+use OpenEMR\Task\TaskSourceRecord;
+use OpenEMR\Task\TaskSourceSetup;
+use OpenEMR\Task\TaskStatus;
+use OpenEMR\Task\TaskStore;
+use OpenEMR\Task\TaskSummary;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\TestCase;
+use Psr\Clock\ClockInterface;
+use Psr\Log\NullLogger;
+use Symfony\Component\EventDispatcher\EventDispatcher;
+
+#[Group('isolated')]
+final class TaskAutomationTest extends TestCase
+{
+    private const TASK = '9f1c2a5e-3b7d-4c8e-a1f0-2d6b8e4c7a19';
+    private const DOCTOR = '95e8d830-3068-48cf-930a-2fefb18c2bcf';
+    private const REPORT = '2c0bd9f1-4f53-4c55-9a3c-6a7f1e8d2b10';
+
+    private TaskStore&MockObject $tasks;
+
+    private TaskList&MockObject $list;
+
+    private TaskSourceQueries&MockObject $sources;
+
+    private TaskAutomation $automation;
+
+    /** One provider, user 4; two queues; one patient, 7. */
+    protected function setUp(): void
+    {
+        $this->tasks = $this->createMock(TaskStore::class);
+        $this->list = $this->createMock(TaskList::class);
+        $this->list->method('queues')->willReturn(['providers' => 'Providers', 'records' => 'Medical Records']);
+        $this->list->method('patientName')->willReturnCallback(static fn(int $pid): ?string => $pid === 7 ? 'Lovelace, Ada' : null);
+        $this->list->method('actor')->willReturnCallback(static fn(int $id): ?TaskActor => $id === 4 ? new TaskActor(4, self::DOCTOR) : null);
+        $this->sources = $this->createMock(TaskSourceQueries::class);
+        $clock = new class implements ClockInterface {
+            public function now(): \DateTimeImmutable
+            {
+                return new \DateTimeImmutable('2026-12-06 09:30:00');
+            }
+        };
+        $this->automation = new TaskAutomation(
+            new TaskManager($this->tasks, $this->list, new EventDispatcher(), $clock),
+            $this->sources,
+            new NullLogger(),
+        );
+    }
+
+    /** A task as the list reads it. */
+    private static function open(TaskStatus $status = TaskStatus::Requested): TaskSummary
+    {
+        return new TaskSummary(
+            self::TASK, 'CBC', null, $status, TaskPriority::Routine, null, 7, null, null,
+            'Practitioner', 4, null, null, null, 'DiagnosticReport', self::REPORT, null, null, null, 2, null, 'result:12',
+        );
+    }
+
+    /**
+     * A result gets one task, for its ordering provider, keyed to it; one already with a task, or
+     * whose patient is gone, is passed over; the cursor moves past all of them.
+     */
+    #[Test]
+    public function newResultsGetOneTaskEachForTheirOrderingProvider(): void
+    {
+        $this->sources->method('sourceSetups')->willReturn([
+            new TaskSourceSetup(TaskSourceKind::Result, true, 'providers'),
+            new TaskSourceSetup(TaskSourceKind::PatientRequest, false, 'records'),
+        ]);
+        $this->sources->expects(self::once())->method('newSourceRecords')->with(TaskSourceKind::Result)->willReturn([
+            new TaskSourceRecord(12, 'result:12', 7, 4, 'CBC', TaskPriority::Urgent, 'DiagnosticReport', self::REPORT),
+            new TaskSourceRecord(13, 'result:13', 7, null, 'Lipid panel'),
+            new TaskSourceRecord(14, 'result:14', 99, null, 'A1c'),
+        ]);
+        $this->sources->method('taskForSource')->willReturnCallback(static fn(string $key): ?string => $key === 'result:13' ? self::TASK : null);
+        $this->sources->method('resolvedSourceTasks')->willReturn([]);
+        $this->sources->expects(self::once())->method('advanceSource')->with(TaskSourceKind::Result, 14);
+        $this->tasks->expects(self::once())->method('insert')
+            ->with(
+                self::callback(static function (array $fields): bool {
+                    self::assertSame('result:12', $fields['source']);
+                    self::assertSame('CBC', $fields['description']);
+                    self::assertSame('urgent', $fields['priority']);
+                    self::assertSame(['Practitioner', self::DOCTOR], [$fields['owner_type'], $fields['owner_uuid']]);
+                    self::assertNull($fields['queue'], 'the provider\'s own, not the queue\'s');
+                    self::assertSame(['DiagnosticReport', self::REPORT], [$fields['focus_type'], $fields['focus_uuid']]);
+                    self::assertSame([null, null], [$fields['requester_type'], $fields['requester_uuid']]);
+                    return true;
+                }),
+                7,
+                null
+            )
+            ->willReturn(self::TASK);
+
+        self::assertSame(['opened' => 1, 'closed' => 0], $this->automation->run());
+    }
+
+    /** A reviewed result's task is completed by OpenEMR, with why; one closed meanwhile isn't touched. */
+    #[Test]
+    public function aTaskClosesOnceItsSourceIsDealtWith(): void
+    {
+        $this->sources->method('sourceSetups')->willReturn([new TaskSourceSetup(TaskSourceKind::Result, false, null)]);
+        $this->sources->expects(self::never())->method('newSourceRecords');
+        $this->sources->method('resolvedSourceTasks')->willReturn([
+            ['uuid' => self::TASK, 'status' => TaskStatus::Completed, 'reason' => TaskAutoReason::ResultReviewed],
+        ]);
+        $this->list->method('task')->willReturnOnConsecutiveCalls(self::open(), self::open(TaskStatus::Completed));
+        $this->tasks->expects(self::once())->method('update')
+            ->with(self::TASK, ['status' => 'completed'], null, 2, null, null, 'openemr:result-reviewed')
+            ->willReturn(true);
+
+        self::assertSame(['opened' => 0, 'closed' => 1], $this->automation->run());
+        self::assertSame(['opened' => 0, 'closed' => 0], $this->automation->run());
+    }
+
+    /**
+     * A module's request opens one task for its key, found again on a second request; resolving
+     * it closes it. Core's own keys, and keys that aren't a module's, are refused.
+     */
+    #[Test]
+    public function aModuleOpensAndClosesItsOwnTaskThroughEvents(): void
+    {
+        $known = null;
+        $this->sources->method('taskForSource')->willReturnCallback(function (string $key) use (&$known): ?string {
+            return $key === 'weno:refill:8812' ? $known : null;
+        });
+        $this->tasks->expects(self::once())->method('insert')
+            ->with(self::callback(static fn(array $fields): bool => $fields['source'] === 'weno:refill:8812' && $fields['queue'] === 'records'), 7, null)
+            ->willReturnCallback(function () use (&$known): string {
+                $known = self::TASK;
+                return self::TASK;
+            });
+        $this->list->method('task')->willReturn(new TaskSummary(
+            self::TASK, 'Refill request', null, TaskStatus::Requested, TaskPriority::Routine, null, 7, null, null,
+            null, null, null, 'records', null, null, null, null, null, null, 1, null, 'weno:refill:8812',
+        ));
+        $this->tasks->expects(self::once())->method('update')
+            ->with(self::TASK, ['status' => 'completed'], null, 1, null, null, 'openemr:source-resolved')
+            ->willReturn(true);
+        $dispatcher = new EventDispatcher();
+        $dispatcher->addSubscriber(new TaskRequestSubscriber(fn(): TaskAutomation => $this->automation));
+        $refill = new NewTask('Refill request: lisinopril 10 mg', 7, queue: 'records');
+
+        $first = $dispatcher->dispatch(new TaskRequestedEvent('weno:refill:8812', $refill), TaskRequestedEvent::EVENT_NAME);
+        $again = $dispatcher->dispatch(new TaskRequestedEvent('weno:refill:8812', $refill), TaskRequestedEvent::EVENT_NAME);
+        self::assertSame([self::TASK, self::TASK], [$first->taskUuid, $again->taskUuid]);
+
+        foreach (['result:12', 'app-request:3', 'no key', 'weno:'] as $bad) {
+            $refused = $dispatcher->dispatch(new TaskRequestedEvent($bad, $refill), TaskRequestedEvent::EVENT_NAME);
+            self::assertNull($refused->taskUuid, $bad);
+            self::assertNotNull($refused->refusal, $bad);
+        }
+
+        $resolved = $dispatcher->dispatch(new TaskResolvedEvent('weno:refill:8812'), TaskResolvedEvent::EVENT_NAME);
+        self::assertTrue($resolved->closed);
+        self::assertFalse($dispatcher->dispatch(new TaskResolvedEvent('weno:refill:0000'), TaskResolvedEvent::EVENT_NAME)->closed);
+    }
+
+    /** A resolved task is a closed one. */
+    #[Test]
+    public function aResolvedTaskIsClosed(): void
+    {
+        $this->expectException(\DomainException::class);
+        new TaskResolvedEvent('weno:refill:8812', TaskStatus::InProgress);
+    }
+}

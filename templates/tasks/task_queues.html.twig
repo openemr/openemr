@@ -37,6 +37,48 @@
     {{ 'The queues themselves are the Task Queues list, edited under Lists.'|xlt }}
 </p>
 
+<h3 class="h5 mt-3">{{ 'Automatic tasks'|xlt }}</h3>
+<p class="text-muted">
+    {{ 'OpenEMR can open a task for each result that arrives waiting for review, and for each thing a patient sends for staff to review from the portal or an app. Turned on, only what arrives after gets a task; each task closes itself once the result is marked reviewed or the request is approved, denied or withdrawn.'|xlt }}
+    {{ 'Modules can open tasks too, such as for refill requests.'|xlt }}
+</p>
+<div class="row">
+{% for source in sources %}
+    <div class="col-lg-6 mb-3">
+        <form method="post" action="tasks.php" class="card h-100">
+            <div class="card-body">
+                <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
+                <input type="hidden" name="action" value="source_setup" />
+                <input type="hidden" name="source" value="{{ source.kind.value|attr }}" />
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" name="enabled" value="1" id="source-{{ source.kind.value|attr }}"{% if source.enabled %} checked{% endif %} />
+                    <label class="form-check-label" for="source-{{ source.kind.value|attr }}">
+                        {% if source.kind.value == 'result' %}
+                            <strong>{{ 'Results waiting for review'|xlt }}</strong>
+                        {% else %}
+                            <strong>{{ 'What patients send for review'|xlt }}</strong>
+                        {% endif %}
+                    </label>
+                </div>
+                <div class="form-group mb-0">
+                    <label for="source-queue-{{ source.kind.value|attr }}">
+                        {{ source.kind.value == 'result' ? 'Queue when the ordering provider is not a user here'|xlt : 'Queue'|xlt }}
+                    </label>
+                    <select class="form-control" id="source-queue-{{ source.kind.value|attr }}" name="queue">
+                        <option value="">{{ 'None'|xlt }}</option>
+                        {% for id, title in queues %}
+                            <option value="{{ id|attr }}"{% if id == source.queue %} selected{% endif %}>{{ title|text }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="card-footer"><button type="submit" class="btn btn-primary btn-sm">{{ 'Save'|xlt }}</button></div>
+        </form>
+    </div>
+{% endfor %}
+</div>
+
+<h3 class="h5 mt-3">{{ 'Queues'|xlt }}</h3>
 {% if setups is empty %}
     <p class="text-muted">{{ 'There are no active queues in the Task Queues list.'|xlt }}</p>
 {% endif %}

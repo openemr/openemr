@@ -1,0 +1,129 @@
+<?php
+
+/**
+ * Opens and closes the tasks OpenEMR keeps on its own, one per source (task.source):
+ *
+ * - for the task_source rows an administrator turned on: a result waiting for review, for its
+ *   ordering provider; something a patient sent for staff review, in the source's queue. Each
+ *   closes once its result is marked reviewed, or its request is decided or withdrawn.
+ * - for modules, through TaskRequestedEvent and TaskResolvedEvent: a refill request from a
+ *   pharmacy network, say, keyed by the module's own id for it.
+ *
+ * The background sweep (TaskSweep) runs the sources; TaskRequestSubscriber passes on modules' events.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Task;
+
+use Psr\Log\LoggerInterface;
+
+final readonly class TaskAutomation
+{
+    /** The most of each kind one run opens or closes; the rest wait for the next run. */
+    public const BATCH = 200;
+
+    /** A module's key: its own name, a colon, then its id for the work. */
+    public const MODULE_KEY = '/^[a-z0-9][a-z0-9_.-]{0,30}:[A-Za-z0-9_.:\-]{1,95}$/';
+
+    public function __construct(
+        private TaskManager $manager,
+        private TaskSourceQueries $sources,
+        private LoggerInterface $logger,
+    ) {
+    }
+
+    /**
+     * Opens tasks for what arrived for each source turned on, and closes those whose source was
+     * dealt with; says how many of each.
+     *
+     * @return array{opened: int, closed: int}
+     */
+    public function run(): array
+    {
+        $opened = 0;
+        $closed = 0;
+        foreach ($this->sources->sourceSetups() as $setup) {
+            if ($setup->enabled) {
+                $opened += $this->open($setup);
+            }
+            // Tasks opened before a source was turned off still close when their work is done.
+            foreach ($this->sources->resolvedSourceTasks($setup->kind, self::BATCH) as $resolved) {
+                $closed += $this->manager->closeFor($resolved['uuid'], $resolved['status'], $resolved['reason']) ? 1 : 0;
+            }
+        }
+        return ['opened' => $opened, 'closed' => $closed];
+    }
+
+    /**
+     * Opens the task a module asks for, or finds the one its key already has.
+     *
+     * @throws \DomainException for a key that isn't a module's, or a task that can't be stored as given
+     */
+    public function request(string $key, NewTask $task): string
+    {
+        self::checkModuleKey($key);
+        return $this->sources->taskForSource($key) ?? $this->manager->createFor($task, $key);
+    }
+
+    /**
+     * Closes the task a module's key has, when it is still open: done, or cancelled, failed...
+     * False when there is none to close.
+     *
+     * @throws \DomainException for a key that isn't a module's
+     */
+    public function resolve(string $key, TaskStatus $status): bool
+    {
+        self::checkModuleKey($key);
+        $uuid = $this->sources->taskForSource($key);
+        return $uuid !== null && $this->manager->closeFor($uuid, $status, TaskAutoReason::SourceResolved);
+    }
+
+    /** Opens a task for each new record of a source, then moves its cursor past them. */
+    private function open(TaskSourceSetup $setup): int
+    {
+        $opened = 0;
+        $lastId = null;
+        foreach ($this->sources->newSourceRecords($setup->kind, self::BATCH) as $record) {
+            $lastId = $record->id;
+            if ($this->sources->taskForSource($record->key) !== null) {
+                continue;
+            }
+            try {
+                $this->manager->createFor(new NewTask(
+                    $record->description,
+                    $record->patientId,
+                    $record->priority,
+                    null,
+                    $record->ownerUserId,
+                    // For someone in particular, it's theirs; otherwise it waits in the queue.
+                    $record->ownerUserId === null ? $setup->queue : null,
+                    $record->focusType,
+                    $record->focusUuid,
+                ), $record->key);
+                $opened++;
+            } catch (\DomainException $e) {
+                // Its patient is gone or its queue retired since: it is skipped, not retried forever.
+                $this->logger->warning('Tasks: no task could be opened for a source', ['source' => $record->key, 'exception' => $e]);
+            }
+        }
+        if ($lastId !== null) {
+            $this->sources->advanceSource($setup->kind, $lastId);
+        }
+        return $opened;
+    }
+
+    /** @throws \DomainException for a key that isn't a module's */
+    private static function checkModuleKey(string $key): void
+    {
+        if (preg_match(self::MODULE_KEY, $key) !== 1 || TaskSourceKind::isCoreKey($key)) {
+            throw new \DomainException('A module names its task by its own name, a colon and its id for the work');
+        }
+    }
+}

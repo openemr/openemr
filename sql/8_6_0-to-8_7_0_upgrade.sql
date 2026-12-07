@@ -215,8 +215,9 @@ INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`
 INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('task_queue', 'billing', 'Billing', 50, 0, 1);
 #EndIf
 
--- v_database 594: tasks that repeat, and queues set up by administrators (#15721). Closing a
--- repeating task makes the next one; task_queue_setting says when a queue's overdue tasks escalate.
+-- v_database 594: tasks that repeat, escalate and open on their own (#15721). Closing a repeating
+-- task makes the next one; task_queue_setting says when a queue's overdue tasks escalate; the
+-- Task_Sweep background service escalates them and opens tasks for the task_source rows turned on.
 #IfMissingColumn task recurrence
 ALTER TABLE `task` ADD `recurrence` varchar(15) DEFAULT NULL COMMENT 'how often the work repeats: daily, weekly, every-2-weeks, monthly, quarterly or yearly; closing the task makes the next one';
 #EndIf
@@ -235,5 +236,25 @@ ALTER TABLE `task` ADD `escalated_at` datetime DEFAULT NULL COMMENT 'when OpenEM
 #EndIf
 
 #IfNotRow background_services name Task_Sweep
-INSERT INTO `background_services` (`name`, `title`, `active`, `running`, `next_run`, `execute_interval`, `function`, `require_once`, `sort_order`) VALUES ('Task_Sweep', 'Task Escalation and Repeats', 1, 0, '2026-01-01 00:00:00', 5, 'OpenEMR\\Task\\TaskSweep::runBackgroundService', NULL, 100);
+INSERT INTO `background_services` (`name`, `title`, `active`, `running`, `next_run`, `execute_interval`, `function`, `require_once`, `sort_order`) VALUES ('Task_Sweep', 'Task Escalation, Repeats and Automatic Tasks', 1, 0, '2026-01-01 00:00:00', 5, 'OpenEMR\\Task\\TaskSweep::runBackgroundService', NULL, 100);
+#EndIf
+
+#IfMissingColumn task source
+ALTER TABLE `task` ADD `source` varchar(127) DEFAULT NULL COMMENT 'what made the task when OpenEMR or a module did, such as result:{procedure_report_id} or a module''s own key; one task per source';
+#EndIf
+
+#IfNotIndex task source
+CREATE UNIQUE INDEX `source` ON `task` (`source`);
+#EndIf
+
+#IfNotTable task_source
+CREATE TABLE `task_source` (
+  `source` varchar(31) NOT NULL COMMENT 'what OpenEMR opens tasks for: result (results waiting for review) or patient-request (what patients send for staff review)',
+  `enabled` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'whether tasks are opened for it',
+  `queue` varchar(63) DEFAULT NULL COMMENT 'list_options.option_id in list task_queue: where its tasks wait when no one in particular gets them',
+  `last_id` bigint(20) NOT NULL DEFAULT 0 COMMENT 'the last source row looked at; set to the newest when it is turned on, so only what arrives after gets a task',
+  PRIMARY KEY (`source`)
+) ENGINE=InnoDB COMMENT='The tasks OpenEMR opens on its own, set by administrators';
+INSERT INTO `task_source` (`source`, `enabled`, `queue`, `last_id`) VALUES ('result', 0, 'providers', 0);
+INSERT INTO `task_source` (`source`, `enabled`, `queue`, `last_id`) VALUES ('patient-request', 0, 'records', 0);
 #EndIf

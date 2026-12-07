@@ -19,4 +19,16 @@ enum TaskAutoReason: string
 {
     /** Overdue for longer than its queue allows. */
     case Escalated = 'openemr:escalated';
+
+    /** The result it was opened for was marked reviewed. */
+    case ResultReviewed = 'openemr:result-reviewed';
+
+    /** The patient's request it was opened for was approved or denied. */
+    case RequestDecided = 'openemr:request-decided';
+
+    /** The patient's request it was opened for was withdrawn. */
+    case RequestCancelled = 'openemr:request-cancelled';
+
+    /** The module that asked for it says its work is dealt with. */
+    case SourceResolved = 'openemr:source-resolved';
 }
