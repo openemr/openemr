@@ -702,6 +702,17 @@ final readonly class VisitListService
         $takenByOtherBlock = 0;
         $targets = [];
         $claims = [];
+        // The lists it leaves and joins first, in lockLists() order, as every save that
+        // renumbers a list holds them: two block moves on one provider's day, or a block move
+        // and an Order # save, would otherwise each hold patients the other waits for.
+        $lists = [];
+        foreach ($plan->from as $list) {
+            $lists[] = [$list->block->providerId, $list->block->date()];
+        }
+        foreach ($plan->moves as $move) {
+            $lists[] = [$move->to->providerId, $move->to->date()];
+        }
+        $this->lockLists($lists);
         // Number each list in its captured order first: at their new start, patients that
         // shared an Order # would otherwise be put in order by event ID, not by their old start.
         foreach ($plan->from as $list) {
@@ -741,6 +752,14 @@ final readonly class VisitListService
             // Nothing changed when the patient was moved or taken off the list meanwhile.
             if ($changed === 0) {
                 continue;
+            }
+            if ($entry->start->format('Y-m-d') === $to->date()) {
+                // A patient already on the Flow Board that day keeps its place there: the
+                // calendar finds its tracking by the appointment's date and start time.
+                ($this->execute)(
+                    'UPDATE `patient_tracker` SET `appttime` = ? WHERE `eid` = ? AND `apptdate` = ?',
+                    [$to->start->format('H:i:s'), $entry->eventId, $to->date()]
+                );
             }
             $moved++;
             $targets[$key] = $to;

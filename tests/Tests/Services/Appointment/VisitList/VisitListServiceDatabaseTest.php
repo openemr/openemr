@@ -80,6 +80,7 @@ class VisitListServiceDatabaseTest extends TestCase
 
     protected function tearDown(): void
     {
+        QueryUtils::sqlStatementThrowException('DELETE FROM patient_tracker WHERE original_user = ?', [self::MARKER]);
         QueryUtils::sqlStatementThrowException('DELETE FROM openemr_postcalendar_events WHERE pc_title = ?', [self::MARKER]);
         QueryUtils::sqlStatementThrowException('DELETE FROM users WHERE username LIKE ?', [self::MARKER . '%']);
     }
@@ -374,6 +375,29 @@ class VisitListServiceDatabaseTest extends TestCase
             'the date edited into its own block is not part of the series'
         );
         $this->assertSame([$this->eids['first'] => 1, $this->eids['second'] => 2], $this->sequencesOn('2031-03-10'));
+    }
+
+    public function testAPatientOnTheFlowBoardKeepsItsTrackingWhenTheBlockMovesToAnotherTime(): void
+    {
+        $tracking = function (string $date, string $time): int {
+            return QueryUtils::sqlInsert(
+                'INSERT INTO patient_tracker (date, apptdate, appttime, eid, pid, original_user) VALUES (NOW(), ?, ?, ?, 1, ?)',
+                [$date, $time, $this->eids['first'], self::MARKER]
+            );
+        };
+        $today = $tracking('2031-03-10', '09:00:00');
+        // A row for another date (from before the patient was moved there) is not this visit's tracking.
+        $otherDay = $tracking('2031-03-03', '09:00:00');
+        $save = $this->blockSave(VisitListRepeatScope::AllDates, '2031-03-10');
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE openemr_postcalendar_events SET pc_startTime = ? WHERE pc_eid = ?',
+            ['13:00:00', $this->eids['weekly']]
+        );
+
+        $this->service->moveWithBlock($save, $this->posted('2031-03-10', '13:00:00'));
+
+        $times = QueryUtils::fetchRecords('SELECT id, appttime FROM patient_tracker WHERE id IN (?, ?) ORDER BY id', [$today, $otherDay]);
+        $this->assertSame([['id' => $today, 'appttime' => '13:00:00'], ['id' => $otherDay, 'appttime' => '09:00:00']], $times);
     }
 
     public function testSavingThisDateOnlyMovesOnlyThatDatesPatients(): void
