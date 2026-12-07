@@ -29,6 +29,8 @@ use OpenEMR\Task\TaskCommands;
 use OpenEMR\Task\TaskFilter;
 use OpenEMR\Task\TaskList;
 use OpenEMR\Task\TaskPriority;
+use OpenEMR\Task\TaskQueueAdmin;
+use OpenEMR\Task\TaskQueueSetup;
 use OpenEMR\Task\TaskRecurrence;
 use OpenEMR\Task\TaskWriteOutcome;
 use Psr\Clock\ClockInterface;
@@ -44,6 +46,7 @@ final readonly class TaskListController
     public const TEMPLATE = 'tasks/task_list.html.twig';
     public const HISTORY_TEMPLATE = 'tasks/task_history.html.twig';
     public const OFF_TEMPLATE = 'tasks/task_off.html.twig';
+    public const QUEUES_TEMPLATE = 'tasks/task_queues.html.twig';
 
     /** The most tasks a view lists; the page says so when more match. */
     public const LIMIT = 500;
@@ -54,6 +57,7 @@ final readonly class TaskListController
     public function __construct(
         private TaskList $list,
         private TaskCommands $commands,
+        private TaskQueueAdmin $queueAdmin,
         private Environment $twig,
         private SessionInterface $session,
         private ClockInterface $clock,
@@ -84,12 +88,18 @@ final readonly class TaskListController
                 CsrfUtils::csrfNotVerified();
             }
             $notice = $this->change($request->request, $actor);
-            $query = TaskFilter::fromQuery($request->query)->toQuery() + ['notice' => $notice];
+            // Back to the page the form was on.
+            $query = $request->request->getString('action') === 'queue_setup'
+                ? ['view' => 'queues', 'notice' => $notice]
+                : TaskFilter::fromQuery($request->query)->toQuery() + ['notice' => $notice];
             return new RedirectResponse('tasks.php?' . http_build_query($query), Response::HTTP_SEE_OTHER);
         }
 
         if ($request->query->getString('view') === 'history') {
             return $this->history($request->query->getString('uuid'));
+        }
+        if ($request->query->getString('view') === 'queues') {
+            return $this->queueSetup($request->query->getString('notice'));
         }
         return $this->show($request, $actor);
     }
@@ -131,6 +141,7 @@ final readonly class TaskListController
                 ),
                 'note' => $this->commands->note($uuid, $post->getString('text'), $actor, $this->access),
                 'queues' => $this->setQueues($post, $actor),
+                'queue_setup' => $this->saveQueueSetup($post),
                 default => TaskWriteOutcome::NotAllowed,
             };
         } catch (\DomainException) {
@@ -178,6 +189,7 @@ final readonly class TaskListController
                 'canPatientTasks' => $this->access->patient->adds(),
                 'canOfficeTasks' => $this->access->office->adds(),
                 'access' => $this->access,
+                'canManageQueues' => $this->access->manageQueues,
                 'now' => $now,
                 'today' => $now->format('Y-m-d'),
                 'notice' => in_array($notice, self::NOTICES, true) ? $notice : '',
@@ -199,6 +211,29 @@ final readonly class TaskListController
         }
         return new Response(
             $this->twig->render(self::HISTORY_TEMPLATE, ['task' => $task, 'entries' => $this->list->history($uuid)]),
+            Response::HTTP_OK,
+            ['Content-Type' => 'text/html; charset=utf-8']
+        );
+    }
+
+    /**
+     * The queues as administrators set them up: who works each one and when its overdue tasks
+     * escalate. Only for those who may manage queues.
+     */
+    public function queueSetup(string $notice): Response
+    {
+        if (!$this->access->manageQueues) {
+            return AccessDeniedHelper::createDeniedResponse('ACL check failed for admin/users: Task queues', xl('Task queues'));
+        }
+        return new Response(
+            $this->twig->render(self::QUEUES_TEMPLATE, [
+                'setups' => $this->queueAdmin->queueSetups(),
+                'queues' => $this->list->queues(),
+                'owners' => $this->list->owners(),
+                'maxHours' => TaskQueueSetup::MAX_HOURS,
+                'notice' => in_array($notice, self::NOTICES, true) ? $notice : '',
+                'csrfToken' => CsrfUtils::collectCsrfToken($this->session),
+            ]),
             Response::HTTP_OK,
             ['Content-Type' => 'text/html; charset=utf-8']
         );
@@ -236,6 +271,37 @@ final readonly class TaskListController
     {
         $queues = array_values(array_filter($post->all('queues'), is_string(...)));
         $this->list->setQueuesOf($actor->userId, $queues);
+        return TaskWriteOutcome::Done;
+    }
+
+    /**
+     * Stores a queue's members and escalation from the Task queues page.
+     *
+     * @param InputBag<covariant bool|float|int|string|null> $post
+     * @throws \DomainException for a queue, wait or escalation queue that can't be stored
+     */
+    private function saveQueueSetup(InputBag $post): TaskWriteOutcome
+    {
+        if (!$this->access->manageQueues) {
+            return TaskWriteOutcome::NotAllowed;
+        }
+        $hours = trim($post->getString('escalate_after_hours'));
+        if ($hours !== '' && !ctype_digit($hours)) {
+            throw new \DomainException('A wait is a whole number of hours');
+        }
+        $members = [];
+        foreach ($post->all('members') as $member) {
+            if (is_string($member) && ($id = self::positiveInt($member)) !== null) {
+                $members[] = $id;
+            }
+        }
+        $this->queueAdmin->saveQueueSetup(new TaskQueueSetup(
+            $post->getString('queue'),
+            '',
+            $members,
+            $hours === '' ? null : (int)$hours,
+            self::optional($post->getString('escalate_to')),
+        ));
         return TaskWriteOutcome::Done;
     }
 

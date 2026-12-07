@@ -23,6 +23,7 @@ use OpenEMR\Task\TaskAccessLevel;
 use OpenEMR\Task\TaskActor;
 use OpenEMR\Task\TaskDueFilter;
 use OpenEMR\Task\TaskFilter;
+use OpenEMR\Task\TaskQueueSetup;
 use OpenEMR\Task\TaskRepository;
 use OpenEMR\Task\TaskScope;
 use OpenEMR\Task\TaskStatus;
@@ -118,6 +119,13 @@ final class TaskRepositoryTest extends TestCase
             foreach ($this->adminQueues as $queue) {
                 QueryUtils::sqlStatementThrowException('INSERT INTO task_queue_member (queue, user_id) VALUES (?, ?)', [$queue, $this->admin->userId]);
             }
+    }
+
+        QueryUtils::sqlStatementThrowException('DELETE FROM task_queue_setting WHERE queue = ?', [self::QUEUE]);
+        // setQueuesOf() replaces all of a user's queues; the admin gets back what they had.
+        QueryUtils::sqlStatementThrowException('DELETE FROM task_queue_member WHERE user_id = ?', [$this->admin->userId]);
+        foreach ($this->adminQueues as $queue) {
+            QueryUtils::sqlStatementThrowException('INSERT INTO task_queue_member (queue, user_id) VALUES (?, ?)', [$queue, $this->admin->userId]);
         }
         QueryUtils::sqlStatementThrowException("DELETE FROM list_options WHERE list_id = 'task_queue' AND option_id = ?", [self::QUEUE]);
         // actor() gave the test user a uuid; its registry row goes with it.
@@ -330,5 +338,23 @@ final class TaskRepositoryTest extends TestCase
 
         self::assertEqualsCanonicalizing([$doneToday], $this->shown(new TaskFilter(TaskScope::All, TaskStatusFilter::Closed, TaskDueFilter::Today, self::QUEUE)));
         self::assertEqualsCanonicalizing([$openToday, $lateOpen], $this->shown(new TaskFilter(TaskScope::All, TaskStatusFilter::Open, TaskDueFilter::Today, self::QUEUE)));
+    }
+
+    /** An administrator's setup replaces the queue's members, keeping only active users, and its escalation. */
+    #[Test]
+    public function aQueueSetupReplacesItsMembersAndEscalation(): void
+    {
+        $this->repository->setQueuesOf($this->otherUserId, [self::QUEUE]);
+        $this->repository->saveQueueSetup(new TaskQueueSetup(self::QUEUE, '', [$this->admin->userId, 999999], 24, 'nursing'));
+
+        $setup = array_values(array_filter($this->repository->queueSetups(), static fn(TaskQueueSetup $s): bool => $s->queue === self::QUEUE))[0] ?? null;
+        self::assertNotNull($setup);
+        self::assertSame('Test queue', $setup->title);
+        self::assertSame([$this->admin->userId], $setup->members, 'Nora is taken off; no such user 999999');
+        self::assertSame([24, 'nursing'], [$setup->escalateAfterHours, $setup->escalateTo]);
+        self::assertSame([], $this->repository->queuesOf($this->otherUserId));
+
+        $this->expectException(\DomainException::class);
+        $this->repository->saveQueueSetup(new TaskQueueSetup(self::QUEUE, '', [], null, 'no_such_queue'));
     }
 }

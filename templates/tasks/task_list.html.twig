@@ -173,7 +173,14 @@
     <form method="post" action="tasks.php?{{ selfQuery|attr }}" class="card card-body mb-3">
         <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
         <input type="hidden" name="action" value="queues" />
-        <p class="mb-2 text-muted">{{ 'Tasks no one has taken yet in the queues you work show in your inbox. Administrators edit the queues in the Task Queues list.'|xlt }}</p>
+        <p class="mb-2 text-muted">
+            {{ 'Tasks no one has taken yet in the queues you work show in your inbox.'|xlt }}
+            {% if canManageQueues %}
+                <a href="tasks.php?view=queues">{{ 'Set up the queues'|xlt }}</a>
+            {% else %}
+                {{ 'Administrators set up the queues.'|xlt }}
+            {% endif %}
+        </p>
         <div class="mb-2">
             {% for id, title in queues %}
                 <div class="form-check form-check-inline">
