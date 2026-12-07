@@ -13,7 +13,7 @@
  * @copyright Copyright (c) 2005-2022 Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2018-2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2017-2023 Jerry Padgett <sjpadgett@gmail.com>
- * @copyright Copyright (c) 2026 OpenCoreEMR Inc.
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -48,10 +48,10 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 // CSRF protection for every state-changing POST to this endpoint (saving the
 // fee sheet, the AJAX save/dx-update variants, reopening a checked-out visit,
-// and changing the patient's price level).  The token is emitted as a hidden
-// field in the fee sheet form below, so the normal submit and the form-derived
-// AJAX posts (jQuery serialize() and FormData) all carry it.  Read-only
-// refreshes change nothing and are intentionally not gated.
+// and changing the patient's price level).  The fee sheet form below emits the
+// token as a hidden field, so the normal submit and the form-derived AJAX posts
+// (jQuery serialize() and FormData) all carry it.  Read-only refreshes change
+// nothing, so the gate lets them through without a token.
 if (FeeSheetCsrfGate::requiresToken(CurrentRequest::get()->request)) {
     CsrfUtils::checkCsrfInput(INPUT_POST, $session, dieOnFail: true);
 }
