@@ -108,21 +108,23 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
 
         $smsNumber = $this->formatPhone($from);
         $toPhone = $this->formatPhone($toPhone);
-        if ($smsNumber) {
-            try {
-                $this->platform->post('/account/~/extension/~/sms', [
-                    'from' => ['phoneNumber' => $smsNumber],
-                    'to' => [['phoneNumber' => $toPhone]],
-                    'text' => $message,
-                ]);
-                sleep(1); // Sleep to avoid rate limit 10 per minute
-                return true;
-            } catch (ApiException $e) {
-                return text("API Error: " . $e->getMessage() . " - " . $e->getCode());
-            }
+        if ($toPhone === '') {
+            return xlt('Error: no recipient phone number.');
         }
-
-        return true;
+        if ($smsNumber === '') {
+            return xlt('Error: no SMS sender number is set up.');
+        }
+        try {
+            $this->platform->post('/account/~/extension/~/sms', [
+                'from' => ['phoneNumber' => $smsNumber],
+                'to' => [['phoneNumber' => $toPhone]],
+                'text' => $message,
+            ]);
+            sleep(1); // Sleep to avoid rate limit 10 per minute
+            return true;
+        } catch (ApiException $e) {
+            return text("API Error: " . $e->getMessage() . " - " . $e->getCode());
+        }
     }
 
     /**

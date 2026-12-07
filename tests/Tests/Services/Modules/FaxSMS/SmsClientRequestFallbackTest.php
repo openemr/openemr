@@ -20,6 +20,7 @@ use OpenEMR\Modules\FaxSMS\Controller\AppDispatch;
 use OpenEMR\Modules\FaxSMS\Controller\ClickatellSMSClient;
 use OpenEMR\Modules\FaxSMS\Controller\TwilioSMSClient;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -80,14 +81,78 @@ final class SmsClientRequestFallbackTest extends TestCase
         $this->assertSame(self::NO_RECIPIENT, $client->sendSMS());
     }
 
+    /**
+     * @return iterable<string, array{class-string<AppDispatch>, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function unusableRecipients(): iterable
+    {
+        yield 'Twilio' => [TwilioSMSClient::class, 'n/a'];
+        yield 'Clickatell' => [ClickatellSMSClient::class, '( )'];
+    }
+
+    /**
+     * @param class-string<AppDispatch> $class
+     */
+    #[DataProvider('unusableRecipients')]
+    public function testARecipientThatFormatsToNothingIsRejected(string $class, string $toPhone): void
+    {
+        $client = $this->client($class, []);
+
+        $this->assertSame(self::NO_RECIPIENT, $client->sendSMS($toPhone, '', 'Your link.', ''));
+    }
+
     public function testClickatellWithoutCredentialsSendsNothing(): void
     {
-        $client = $this->client(ClickatellSMSClient::class, []);
+        $client = $this->clickatell([]);
+        $client->expects($this->never())->method('fetchUrl');
 
         $this->assertSame(
             'Error: Clickatell credentials are not set up.',
             $client->sendSMS('+12024561111', '', 'Your link.', '')
         );
+    }
+
+    public function testClickatellSendsWithTheSavedCredentials(): void
+    {
+        $client = $this->clickatell(['appKey' => 'saved-key', 'phone' => '12024560000']);
+        $client->expects($this->once())
+            ->method('fetchUrl')
+            ->with('https://platform.clickatell.com/messages/http/send?apiKey=saved-key'
+                . '&to=12024561111&from=12024560000&content=Your%20link.')
+            ->willReturn('{"responseCode":202,"messages":[{"accepted":true}]}');
+
+        $this->assertSame('Message Sent', $client->sendSMS('+12024561111', '', 'Your link.', ''));
+    }
+
+    public function testClickatellReportsAFailedRequest(): void
+    {
+        $client = $this->clickatell(['appKey' => 'saved-key', 'phone' => '12024560000']);
+        $client->method('fetchUrl')->willReturn(null);
+
+        $this->assertSame(
+            'Error: could not reach Clickatell.',
+            $client->sendSMS('+12024561111', '', 'Your link.', '')
+        );
+    }
+
+    /**
+     * Build a Clickatell client that loads the given saved credentials and
+     * never reaches the network.
+     *
+     * @param array<string, string> $credentials
+     */
+    private function clickatell(array $credentials): ClickatellSMSClient&MockObject
+    {
+        $client = $this->getMockBuilder(ClickatellSMSClient::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['authenticate', 'getCredentials', 'fetchUrl'])
+            ->getMock();
+        $client->method('authenticate')->willReturn(1);
+        $client->method('getCredentials')->willReturn($credentials);
+        (new \ReflectionProperty(ClickatellSMSClient::class, 'request'))->setValue($client, Request::create('/', 'POST'));
+        return $client;
     }
 
     /**

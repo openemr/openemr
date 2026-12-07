@@ -103,8 +103,11 @@ class TwilioSMSClient extends AppDispatch implements SmsChannelInterface
             return xlt('Error: no recipient phone number.');
         }
 
-        $from = empty($from) ? $this->formatPhone($this->credentials['smsNumber']) : $this->formatPhone($from);
         $toPhone = $this->formatPhone($toPhone);
+        if ($toPhone === '') {
+            return xlt('Error: no recipient phone number.');
+        }
+        $from = empty($from) ? $this->formatPhone($this->credentials['smsNumber']) : $this->formatPhone($from);
         try {
             $twilio = new Client($this->appKey, $this->appSecret, $this->sid);
             $message = $twilio->messages->create(

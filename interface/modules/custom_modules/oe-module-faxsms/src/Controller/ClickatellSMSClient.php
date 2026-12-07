@@ -50,11 +50,15 @@ class ClickatellSMSClient extends AppDispatch implements SmsChannelInterface
         /* Reformat $toPhone number */
         $cleanup_chr =  ["+", " ", "(", ")", "\r", "\n", "\r\n"];
         $toPhone = str_replace($cleanup_chr, "", $toPhone);
+        if ($toPhone === '') {
+            return xlt('Error: no recipient phone number.');
+        }
         if (!str_starts_with($toPhone, "1")) {
             $toPhone = "1" . $toPhone;
         }
 
-        $credentials = is_array($this->credentials) ? $this->credentials : [];
+        $credentials = $this->getCredentials();
+        $credentials = is_array($credentials) ? $credentials : [];
         $appKey = $credentials['appKey'] ?? null;
         $fromPhone = $credentials['phone'] ?? null;
         if (!is_string($appKey) || !is_string($fromPhone)) {
@@ -67,12 +71,10 @@ class ClickatellSMSClient extends AppDispatch implements SmsChannelInterface
             'from' => $fromPhone,
             'content' => $message,
         ], '', '&', PHP_QUERY_RFC3986);
-        $context = stream_context_create([
-            'http' => [
-                'ignore_errors' => true,
-            ],
-        ]);
-        $response = file_get_contents($url, false, $context);
+        $response = $this->fetchUrl($url);
+        if ($response === null) {
+            return xlt('Error: could not reach Clickatell.');
+        }
 
         $json = json_decode($response, true);
         if ($json['responseCode'] < 400) {
@@ -82,6 +84,21 @@ class ClickatellSMSClient extends AppDispatch implements SmsChannelInterface
         }
 
         return text('Error: ' . $response);
+    }
+
+    /**
+     * Fetch a URL and return the response body, including the body of an
+     * HTTP error response, or null when the request fails outright.
+     */
+    protected function fetchUrl(string $url): ?string
+    {
+        $context = stream_context_create([
+            'http' => [
+                'ignore_errors' => true,
+            ],
+        ]);
+        $response = file_get_contents($url, false, $context);
+        return $response === false ? null : $response;
     }
 
     /**
