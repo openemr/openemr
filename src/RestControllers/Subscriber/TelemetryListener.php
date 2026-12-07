@@ -38,7 +38,7 @@ class TelemetryListener implements EventSubscriberInterface
             (new TelemetryService())->trackApiRequestEvent([
                 'eventType' => 'API',
                 'eventLabel' => strtoupper((string) $session->get('api', 'UNKNOWN')),
-                'eventUrl' => $request->getMethod() .' ' . $request->getPathInfo(),
+                'eventUrl' => $request->getMethod() . ' ' . $request->getPathInfo(),
                 'eventTarget' => $userRole,
             ]);
         } catch (\Throwable $e) {
