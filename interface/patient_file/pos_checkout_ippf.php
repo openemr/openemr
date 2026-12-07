@@ -98,7 +98,8 @@ $checkout_id  = empty($_GET['coid']) ?   '' : $_GET['coid']; // timestamp of che
 // This flag comes from the Fee Sheet form and perhaps later others.
 $rapid_data_entry = empty($_GET['rde']) ? 0 : 1;
 
-if (!(new IppfCheckoutPermission())->isGranted()) {
+$ippfPermission = new IppfCheckoutPermission(AclMain::aclCheckCore(...));
+if (!$ippfPermission->canViewReceipt()) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/super or acct/bill or acct/disc: Client Receipt", xl("Client Receipt"));
 }
 
@@ -1811,7 +1812,7 @@ if (!$encounter_id) {
 }
 
 // Form requires billing permission.
-if (!AclMain::aclCheckCore('admin', 'super') && !AclMain::aclCheckCore('acct', 'bill')) {
+if (!$ippfPermission->canCheckout()) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/super or acct/bill: Patient Checkout", xl("Patient Checkout"));
 }
 

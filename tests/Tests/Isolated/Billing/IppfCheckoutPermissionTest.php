@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Isolated tests for the IPPF checkout permission.
+ * Isolated tests for the IPPF point-of-sale permissions.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -22,17 +22,20 @@ use PHPUnit\Framework\TestCase;
 #[Group('isolated')]
 final class IppfCheckoutPermissionTest extends TestCase
 {
-    #[DataProvider('grantingAcoProvider')]
-    public function testEachGrantingAcoAloneGrantsCheckout(string $section, string $value): void
-    {
-        $permission = new IppfCheckoutPermission(
-            static fn(string $s, string $v): bool => $s === $section && $v === $value,
-        );
+    #[DataProvider('singleAcoProvider')]
+    public function testEachAcoAloneGrantsWhatItShould(
+        string $section,
+        string $value,
+        bool $canViewReceipt,
+        bool $canCheckout,
+    ): void {
+        $permission = self::grantingOnly([[$section, $value]]);
 
-        $this->assertTrue($permission->isGranted());
+        $this->assertSame($canViewReceipt, $permission->canViewReceipt());
+        $this->assertSame($canCheckout, $permission->canCheckout());
     }
 
-    public function testNoGrantingAcoDeniesCheckout(): void
+    public function testNoGrantingAcoDeniesBoth(): void
     {
         $asked = [];
         $permission = new IppfCheckoutPermission(
@@ -42,30 +45,46 @@ final class IppfCheckoutPermissionTest extends TestCase
             },
         );
 
-        $this->assertFalse($permission->isGranted());
-        $this->assertSame([['admin', 'super'], ['acct', 'bill'], ['acct', 'disc']], $asked);
+        $this->assertFalse($permission->canViewReceipt());
+        $this->assertFalse($permission->canCheckout());
+        $this->assertSame(
+            [
+                ['admin', 'super'], ['acct', 'bill'], ['acct', 'disc'],
+                ['admin', 'super'], ['acct', 'bill'],
+            ],
+            $asked,
+        );
     }
 
-    public function testOtherAcosDoNotGrantCheckout(): void
+    public function testOtherAcosGrantNothing(): void
     {
-        $permission = new IppfCheckoutPermission(
-            static fn(string $section, string $value): bool => $section !== 'admin' && $section !== 'acct',
-        );
+        $permission = self::grantingOnly([['patients', 'demo'], ['admin', 'acl'], ['acct', 'rep']]);
 
-        $this->assertFalse($permission->isGranted());
+        $this->assertFalse($permission->canViewReceipt());
+        $this->assertFalse($permission->canCheckout());
     }
 
     /**
-     * @return array<string, array{string, string}>
+     * @return array<string, array{string, string, bool, bool}>
      *
      * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
-    public static function grantingAcoProvider(): array
+    public static function singleAcoProvider(): array
     {
         return [
-            'admin/super' => ['admin', 'super'],
-            'acct/bill' => ['acct', 'bill'],
-            'acct/disc' => ['acct', 'disc'],
+            'admin/super' => ['admin', 'super', true, true],
+            'acct/bill' => ['acct', 'bill', true, true],
+            'acct/disc views receipts but cannot check out' => ['acct', 'disc', true, false],
         ];
+    }
+
+    /**
+     * @param list<array{string, string}> $granted
+     */
+    private static function grantingOnly(array $granted): IppfCheckoutPermission
+    {
+        return new IppfCheckoutPermission(
+            static fn(string $section, string $value): bool => in_array([$section, $value], $granted, true),
+        );
     }
 }

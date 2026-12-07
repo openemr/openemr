@@ -73,6 +73,10 @@ $liprovstyle = (OEGlobalsBag::getInstance()->has('support_fee_sheet_line_item_pr
 // This flag comes from the LBFmsivd form and perhaps later others.
 $rapid_data_entry = empty($_GET['rde']) ? 0 : 1;
 
+// IPPF sites offer checkout, and send users to it, only when they may check out.
+$ippf_specific = OEGlobalsBag::getInstance()->getBoolean('ippf_specific');
+$ippf_can_checkout = $ippf_specific && (new IppfCheckoutPermission(AclMain::aclCheckCore(...)))->canCheckout();
+
 // This comes from the Add More Items button, or is preserved from its previous value.
 $add_more_items = (empty($_GET['addmore']) && empty($_POST['bn_addmore'])) ? 0 : 1;
 
@@ -617,9 +621,12 @@ if (!$alertmsg && (!empty($_POST['bn_save']) || !empty($_POST['bn_save_close']) 
             }
         }
 
-        if ($rapid_data_entry || (!empty($_POST['bn_save_close']) && !empty($_POST['form_has_charges']))) {
+        $savePost = CurrentRequest::get()->request;
+        $saveAndCheckout = $savePost->getString('bn_save_close') !== ''
+            && $savePost->getBoolean('form_has_charges');
+        if (($rapid_data_entry || $saveAndCheckout) && ($ippf_can_checkout || !$ippf_specific)) {
             // In rapid data entry mode or if "Save and Checkout" was clicked,
-            // we go directly to the Checkout page.
+            // we go directly to the Checkout page, unless IPPF checkout would refuse the user.
             formJump(OEGlobalsBag::getInstance()->getKernel()->getRootDir() . "/patient_file/pos_checkout.php?framed=1" .
             "&ptid=" . urlencode((string) $fs->pid) . "&enid=" . urlencode((string) $fs->encounter) . "&rde=" . urlencode((string) $rapid_data_entry));
         } else {
@@ -887,12 +894,13 @@ function hasCharges() {
 function setSaveAndClose() {
  var f = document.forms[0];
  if (!f.bn_save_close) return;
- if (hasCharges()) {
-  f.form_has_charges.value = '1';
+ var charges = hasCharges();
+ f.form_has_charges.value = charges ? '1' : '0';
+ // Only users who may check out get the checkout label.
+ if (charges && f.bn_save_close.dataset.canCheckout === '1') {
   f.bn_save_close.value = <?php echo xlj('Save and Checkout'); ?>;
  }
  else {
-  f.form_has_charges.value = '0';
   f.bn_save_close.value = <?php echo xlj('Save and Close'); ?>;
  }
  f.bn_save_close.innerHTML = f.bn_save_close.value; // Required for Bootstrap 4
@@ -1778,12 +1786,11 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                         echo " style='background-color: #cc0000'; color: var(--white)'";
                                     } ?>><?php echo xla('Save');?></button>
                                     <button type='submit' name='bn_save_stay' class='btn btn-primary btn-save' value='<?php echo xla('Save Current'); ?>'><?php echo xlt('Save Current'); ?></button>
-                                    <?php if (OEGlobalsBag::getInstance()->getBoolean('ippf_specific') && (new IppfCheckoutPermission())->isGranted()) { // start ippf-only stuff ?>
-                                        <?php if ($fs->hasCharges) { // unbilled with charges ?>
-                                                <button type='submit' name='bn_save_close' class='btn btn-primary btn-save' value='<?php echo xla('Save and Checkout'); ?>'><?php echo xlt('Save and Checkout'); ?></button>
-                                        <?php } else { // unbilled with no charges ?>
-                                                <button type='submit' name='bn_save_close' class='btn btn-primary btn-save'value='<?php echo xla('Save and Close'); ?>'><?php echo xlt('Save and Close'); ?></button>
-                                        <?php } // end no charges ?>
+                                    <?php if ($ippf_specific) { // start ippf-only stuff
+                                        // Unbilled with charges goes to checkout, if the user may check out.
+                                        $save_close_label = $fs->hasCharges && $ippf_can_checkout ? xl('Save and Checkout') : xl('Save and Close');
+                                        ?>
+                                        <button type='submit' name='bn_save_close' class='btn btn-primary btn-save' data-can-checkout='<?php echo $ippf_can_checkout ? '1' : '0'; ?>' value='<?php echo attr($save_close_label); ?>'><?php echo text($save_close_label); ?></button>
                                     <?php } // end ippf-only ?>
                                 <?php } else { // visit is billed ?>
                                     <?php if ($fs->hasCharges) { // billed with charges ?>
