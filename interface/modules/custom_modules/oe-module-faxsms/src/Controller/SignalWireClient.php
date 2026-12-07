@@ -26,6 +26,7 @@ use OpenEMR\Modules\FaxSMS\RestClient\SignalWire\Rest\Client;
 use OpenEMR\Modules\FaxSMS\RestClient\SignalWire\Rest\FaxInstance;
 use OpenEMR\Modules\FaxSMS\Service\FaxMailer;
 use OpenEMR\Modules\FaxSMS\Service\FaxUploadStaging;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Request;
 
 class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDocumentDisposalInterface
@@ -56,7 +57,10 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
     /**
      * @throws Exception
      */
-    public function __construct(private readonly Request $request)
+    public function __construct(
+        private readonly Request $request,
+        private readonly LoggerInterface $logger,
+    )
     {
         // Initialize properties before calling parent (like other controllers)
         $globals = OEGlobalsBag::getInstance();
@@ -306,6 +310,20 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
     }
 
     /**
+     * The address SignalWire fetches outbound fax media from: the scheme and
+     * host the request arrived on, plus the web root.
+     *
+     * @return string|null Null when the request has no host, as under cron.
+     */
+    public function mediaBaseUrl(string $webRoot): ?string
+    {
+        if ($this->request->getHost() === '') {
+            return null;
+        }
+        return $this->request->getSchemeAndHttpHost() . $webRoot;
+    }
+
+    /**
      * Stage outbound fax media for SignalWire to fetch.
      *
      * SignalWire's fax-send API pulls the document from a URL we hand it. That
@@ -321,6 +339,12 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
      */
     private function uploadFileForFax(string $file, bool $isDocuments = false): ?string
     {
+        $base = $this->mediaBaseUrl(OEGlobalsBag::getInstance()->getWebRoot());
+        if ($base === null) {
+            $this->logger->error('SignalWire fax media URL needs a request host, and the request has none');
+            return null;
+        }
+
         try {
             $globals = OEGlobalsBag::getInstance();
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -380,14 +404,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
                 return null;
             }
 
-            // SignalWire fetches the media from this URL, so it needs the
-            // host the browser reached us on; a request with no host can't supply one.
-            if ($this->request->getHost() === '') {
-                @unlink($path);
-                ServiceContainer::getLogger()->error('SignalWire fax media URL needs a request host, and the request has none');
-                return null;
-            }
-            $base = $this->request->getSchemeAndHttpHost() . $globals->getWebRoot();
             $mediaUrl = $base . '/interface/modules/custom_modules/oe-module-faxsms/library/faxMedia.php'
                 . '?site=' . urlencode((string)$siteId)
                 . '&t=' . urlencode($token);

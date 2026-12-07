@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Modules\FaxSMS\Service;
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Modules\FaxSMS\Controller\AppDispatch;
 use OpenEMR\Modules\FaxSMS\Controller\ClickatellSMSClient;
@@ -54,7 +55,7 @@ class ServiceFactory
             'fax' => [
                 ServiceType::RINGCENTRAL->value => fn(): RCFaxClient => new RCFaxClient(CurrentRequest::get()),
                 ServiceType::ETHERFAX->value => fn(): EtherFaxActions => new EtherFaxActions(),
-                ServiceType::SIGNALWIRE->value => fn(): SignalWireClient => new SignalWireClient(CurrentRequest::get()),
+                ServiceType::SIGNALWIRE->value => fn(): SignalWireClient => new SignalWireClient(CurrentRequest::get(), ServiceContainer::getLogger()),
             ],
             'email' => [
                 ServiceType::EMAIL->value => fn(): EmailClient => new EmailClient(),
