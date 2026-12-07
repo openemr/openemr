@@ -1539,22 +1539,12 @@ function poll_hl7_results(&$info, $labs = 0): string
     // Inactive providers are not polled: fetching deletes each processed file
     // from the lab's server, so a polled inactive provider can take results
     // meant for another system.
-    $ppres = sqlStatement('SELECT * FROM procedure_providers WHERE active = 1 ORDER BY name');
+    $pprows = QueryUtils::fetchRecords('SELECT * FROM procedure_providers WHERE active = 1 ORDER BY name');
 
-    // Writes the archive copy of a results file, encrypted when enabled.
-    // False if the write failed.
+    // Writes the archive copy of each results file.
     $filesystem = new Filesystem();
-    $archiveHl7File = static function (string $path, string $hl7) use ($filesystem): bool {
-        $content = hl7Crypt($hl7);
-        try {
-            $filesystem->dumpFile($path, $content);
-        } catch (IOException) {
-            return false;
-        }
-        return true;
-    };
 
-    while ($pprow = sqlFetchArray($ppres)) {
+    foreach ($pprows as $pprow) {
         $ppid = (int)$pprow['ppid'];
         $protocol = $pprow['protocol'];
         $remote_host = $pprow['remote_host'];
@@ -1683,7 +1673,10 @@ function poll_hl7_results(&$info, $labs = 0): string
                 // Archive before importing: the file is removed from the lab only
                 // once archived, so a file imported without an archive copy would
                 // be imported again on the next run.
-                if (!$archiveHl7File("$prpath/$file", $hl7)) {
+                $archived = hl7Crypt($hl7);
+                try {
+                    $filesystem->dumpFile("$prpath/$file", $archived);
+                } catch (IOException) {
                     $log .= "Couldn't Save File #$filecount, Not Imported: $file\n";
                     $info["$lab_name/$ppid/$file"]['mssgs'] = ['*' . xl('Not imported, cannot create file') . ' "' . "$prpath/$file" . '"'];
                     continue;
@@ -1809,7 +1802,10 @@ function poll_hl7_results(&$info, $labs = 0): string
                 // Archive before importing: the file is removed from the lab only
                 // once archived, so a file imported without an archive copy would
                 // be imported again on the next run.
-                if (!$archiveHl7File("$prpath/$file", $hl7)) {
+                $archived = hl7Crypt($hl7);
+                try {
+                    $filesystem->dumpFile("$prpath/$file", $archived);
+                } catch (IOException) {
                     $log .= "Couldn't Save File #$filecount, Not Imported: $file\n";
                     $info["$lab_name/$ppid/$file"]['mssgs'] = ['*' . xl('Not imported, cannot create file') . ' "' . "$prpath/$file" . '"'];
                     continue;
@@ -1927,7 +1923,10 @@ function poll_hl7_results(&$info, $labs = 0): string
                 // Archive before importing: the file is removed from the lab only
                 // once archived, so a file imported without an archive copy would
                 // be imported again on the next run.
-                if (!$archiveHl7File("$prpath/$file", $hl7)) {
+                $archived = hl7Crypt($hl7);
+                try {
+                    $filesystem->dumpFile("$prpath/$file", $archived);
+                } catch (IOException) {
                     $log .= "Couldn't Save File #$filecount, Not Imported: $file\n";
                     $info["$lab_name/$ppid/$file"]['mssgs'] = ['*' . xl('Not imported, cannot create file') . ' "' . "$prpath/$file" . '"'];
                     continue;
