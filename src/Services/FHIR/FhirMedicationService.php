@@ -107,26 +107,24 @@ class FhirMedicationService extends FhirServiceBase implements IResourceUSCIGPro
             $medicationResource->setCode(UtilsService::createCodeableConcept($drugCodes));
         }
 
-        //alternative for switch case
+        // NCI Thesaurus dosage forms. The other drugs.form choices (5 tsp, 6 ml, 7 units,
+        // 9 gtts, 12 puff) are dosing units, not pharmaceutical forms, so Medication.form is
+        // left unset for them. Puff has no form code of its own, and exporting it as inhalant
+        // would turn it into inhalation when the resource is sent back to update().
         [$formDisplay, $formCode] = [
-            '1' => ['suspension', 'C60928'],
+            '1' => ['suspension', 'C42994'],
             '2' => ['tablet', 'C42998'],
             '3' => ['capsule', 'C25158'],
             '4' => ['solution', 'C42986'],
-            '5' => ['tsp', 'C48544'],
-            '6' => ['ml', 'C28254'],
-            '7' => ['units', 'C44278'],
             '8' => ['inhalation', 'C42944'],
-            '9' => ['gtts(drops)', 'C48491'],
             '10' => ['cream', 'C28944'],
             '11' => ['ointment', 'C42966'],
-            '12' => ['puff', 'C42944']
         ][$dataRecord['form']] ?? ['', ''];
 
         if (!empty($formCode)) {
             $form = new FHIRCodeableConcept();
             $formCoding = new FHIRCoding();
-            $formCoding->setSystem("http://ncimeta.nci.nih.gov");
+            $formCoding->setSystem(FhirCodeSystemConstants::NCI_THESAURUS);
             $formCoding->setCode($formCode);
             $formCoding->setDisplay($formDisplay);
             $form->addCoding($formCoding);
@@ -264,14 +262,15 @@ class FhirMedicationService extends FhirServiceBase implements IResourceUSCIGPro
         $formCode = FhirPayloadReader::firstCodingCode($json['form'] ?? null);
         if ($formCode !== '') {
             $reverseFormMap = [
-                'C60928' => '1',  // suspension
+                'C42994' => '1',  // suspension
+                'C60928' => '1',  // for suspension: the nearest form OpenEMR has
                 'C42998' => '2',  // tablet
                 'C25158' => '3',  // capsule
                 'C42986' => '4',  // solution
                 'C48544' => '5',  // tsp
                 'C28254' => '6',  // ml
                 'C44278' => '7',  // units
-                'C42944' => '8',  // inhalation (collides with puff=12 on read; we pick inhalation)
+                'C42944' => '8',  // inhalation
                 'C48491' => '9',  // gtts/drops
                 'C28944' => '10', // cream
                 'C42966' => '11', // ointment
