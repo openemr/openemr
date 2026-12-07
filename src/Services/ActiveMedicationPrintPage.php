@@ -18,6 +18,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -51,6 +52,7 @@ final class ActiveMedicationPrintPage
             AccessDeniedHelper::deny('Unauthorized access to medication list');
         }
 
+        EventAuditLogger::getInstance()->setRequestPatientId($pid);
         $patient = self::patientRow($pid);
         $includePrescriptions = !OEGlobalsBag::getInstance()->getBoolean('disable_prescriptions')
             && AclMain::aclCheckCore('patients', 'rx');
