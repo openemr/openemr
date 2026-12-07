@@ -23,6 +23,8 @@ declare(strict_types=1);
 namespace OpenEMR\Appointment\Reschedule;
 
 use DateTimeImmutable;
+use DateTimeZone;
+use Psr\Clock\ClockInterface;
 
 final readonly class AppointmentReschedule
 {
@@ -30,6 +32,7 @@ final readonly class AppointmentReschedule
         private RescheduleStore $store,
         private ScheduleCheck $schedule,
         private AppointmentSetNotice $notice,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -37,8 +40,10 @@ final readonly class AppointmentReschedule
      * @param DateTimeImmutable $from the date the calendar showed the appointment on
      * @param DateTimeImmutable $to   the new date
      * @param bool              $anyway move even on a holiday, or when the provider isn't available
+     * @param bool              $sure   move a Visit List block on a past date, whose patients stay
+     *                                  on that date (the user was asked)
      */
-    public function move(int $eventId, DateTimeImmutable $from, DateTimeImmutable $to, bool $anyway = false): RescheduleResult
+    public function move(int $eventId, DateTimeImmutable $from, DateTimeImmutable $to, bool $anyway = false, bool $sure = false): RescheduleResult
     {
         $appointment = $this->store->find($eventId);
         if ($appointment === null) {
@@ -64,6 +69,10 @@ final readonly class AppointmentReschedule
         if ($appointment->seen) {
             return RescheduleResult::Seen;
         }
+        // A past block's patients are history and stay on its date, off any list: ask first.
+        if ($appointment->isBlock && !$sure && $from->format('Y-m-d') < $this->today()) {
+            return RescheduleResult::PastBlockDate;
+        }
         $warning = $anyway ? null : $this->schedule->warning($appointment, $to, $appointment->startTime, $appointment->providerId);
         if ($warning !== null) {
             return $warning->result();
@@ -79,5 +88,13 @@ final readonly class AppointmentReschedule
         }
         $this->notice->announce($eventId);
         return RescheduleResult::Saved;
+    }
+
+    /**
+     * Today's date (Y-m-d) in the site's time zone, which the calendar's dates are in.
+     */
+    private function today(): string
+    {
+        return $this->clock->now()->setTimezone(new DateTimeZone(date_default_timezone_get()))->format('Y-m-d');
     }
 }

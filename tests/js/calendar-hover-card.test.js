@@ -27,7 +27,7 @@ const hoverCard = new Function(
 )();
 
 const LABELS = {
-    visitList: 'Visit List', order: 'Order #', date: 'Date', time: 'Time', provider: 'Provider',
+    visitList: 'Visit List', order: 'Order #', stop: 'Stop #', date: 'Date', time: 'Time', provider: 'Provider',
     facility: 'Facility', category: 'Category', status: 'Status', phoneCell: 'Mobile Phone',
     comment: 'Comment', patients: 'Patients'
 };
@@ -542,7 +542,7 @@ describe('Reschedule', () => {
         expect(button(card, 'rs-move').disabled).toBe(true);
         await settle();
 
-        expect(calls.moves).toEqual([{ eid: 60, from: '2026-03-09', to: '2026-03-16', anyway: false }]);
+        expect(calls.moves).toEqual([{ eid: 60, from: '2026-03-09', to: '2026-03-16', anyway: false, sure: false }]);
         expect(calls.redraws).toBe(1);
         expect(card.hidden).toBe(false);
         expect(line(card, 'date').textContent).toBe('Mon 03/16/2026');
@@ -593,7 +593,7 @@ describe('Reschedule', () => {
         expect(card.querySelector('.pc-hover-question').textContent).toBe('Move to Tue 04/14/2026?');
         button(card, 'rs-move').click();
         await settle();
-        expect(calls.moves).toEqual([{ eid: 60, from: '2026-03-09', to: '2026-04-14', anyway: false }]);
+        expect(calls.moves).toEqual([{ eid: 60, from: '2026-03-09', to: '2026-04-14', anyway: false, sure: false }]);
     });
 
     test('without a date picker, Other date uses the browser\'s date field', () => {
@@ -1071,18 +1071,105 @@ describe('Changing a line', () => {
     });
 
     test('a block with a patient seen on it says so', async () => {
+        let pick = null;
         const { api, card } = setUpEditing({ move: { saved: false, reason: 'seen' } }, {
             text: Object.assign({}, EDIT_TEXT, {
                 failed: Object.assign({}, EDIT_TEXT.failed, { seen: 'Checked in.', seen_block: 'A patient is checked in.' })
-            })
+            }),
+            datePicker: (container, onPick) => {
+                pick = onPick;
+            }
         });
         document.getElementById('block').setAttribute('data-hover', JSON.stringify(Object.assign({}, BLOCK, { reschedule: OFFER })));
         api.show(document.getElementById('block'), { x: 10, y: 10 });
-        button(card, 'reschedule').click();
-        card.querySelector('[data-date="2026-03-16"]').click();
-        button(card, 'rs-move').click();
+        line(card, 'date').click();
+        pick('2026-03-16', 'Mon 03/16/2026');
         await settle();
         expect(card.querySelector('.pc-hover-error').textContent).toBe('A patient is checked in.');
+    });
+
+    test('a block moves by its Date line: it has no Reschedule button', () => {
+        const { api, card } = setUpEditing();
+        document.getElementById('block').setAttribute('data-hover', JSON.stringify(Object.assign({}, BLOCK, { reschedule: OFFER })));
+        api.show(document.getElementById('block'), { x: 10, y: 10 });
+        expect(button(card, 'reschedule')).toBeNull();
+        expect(line(card, 'date')).not.toBeNull();
+        expect(button(card, 'edit').textContent).toBe('Edit Block');
+        // Alone in its row, Edit Block starts at the left like the lines above it.
+        expect(button(card, 'edit').classList.contains('pc-hover-btn-end')).toBe(false);
+    });
+
+    test('a patient\'s first Order # is saved, with no undo back to none', async () => {
+        const places = { current: '', options: [{ value: '1', label: '1', text: '1' }, { value: '2', label: '2', text: '2' }] };
+        const { api, card, calls } = setUpEditing({ options: places });
+        const row = Object.assign({}, ROW, {
+            fields: Object.assign({}, ROW.fields, { order: '' }),
+            reschedule: Object.assign({}, OFFER, { eid: 61 }),
+            change: { order: '', time: '', provider: '7', facility: '3' }
+        });
+        document.getElementById('row').setAttribute('data-hover', JSON.stringify(row));
+        api.show(document.getElementById('row'), { x: 10, y: 10 });
+        expect(line(card, 'order').textContent).toBe('—');
+        line(card, 'order').click();
+        await settle();
+        card.querySelectorAll('.pc-hover-choice')[1].click();
+        await settle();
+
+        expect(calls.changes).toEqual([{ eid: 61, field: 'order', expect: '', value: '2', anyway: false }]);
+        expect(line(card, 'order').textContent).toBe('2');
+        expect(button(card, 'undo')).toBeNull();
+    });
+
+    test('a Visit List patient\'s Stop # can be cleared, and an empty one shows a dash', async () => {
+        const stops = {
+            current: '2',
+            options: [
+                { value: '', label: 'None', text: '' },
+                { value: '1', label: '1', text: '1' },
+                { value: '2', label: '2', text: '2' }
+            ]
+        };
+        const { api, card, calls } = setUpEditing({ options: stops });
+        const row = Object.assign({}, ROW, {
+            fields: Object.assign({}, ROW.fields, { stop: '2' }),
+            reschedule: Object.assign({}, OFFER, { eid: 61 }),
+            change: { order: '1', stop: '2', time: '', provider: '7', facility: '3' }
+        });
+        document.getElementById('row').setAttribute('data-hover', JSON.stringify(row));
+        api.show(document.getElementById('row'), { x: 10, y: 10 });
+        expect(button(card, 'edit').classList.contains('pc-hover-btn-end')).toBe(true);
+        line(card, 'stop').click();
+        await settle();
+        expect(calls.options).toEqual([{ eid: 61, field: 'stop' }]);
+        card.querySelectorAll('.pc-hover-choice')[0].click();
+        await settle();
+
+        expect(calls.changes).toEqual([{ eid: 61, field: 'stop', expect: '2', value: '', anyway: false }]);
+        expect(line(card, 'stop').textContent).toBe('—');
+    });
+
+    test('a Visit List patient\'s Order # opens its places and saves the one picked', async () => {
+        const places = {
+            current: '1',
+            options: [
+                { value: '1', label: '1', text: '1' },
+                { value: '2', label: '2', text: '2' },
+                { value: '3', label: '3', text: '3' }
+            ]
+        };
+        const { api, card, calls } = setUpEditing({ options: places });
+        const row = Object.assign({}, ROW, { reschedule: Object.assign({}, OFFER, { eid: 61 }), change: { order: '1', time: '', provider: '7', facility: '3' } });
+        document.getElementById('row').setAttribute('data-hover', JSON.stringify(row));
+        api.show(document.getElementById('row'), { x: 10, y: 10 });
+        expect(line(card, 'order').textContent).toBe('1');
+        line(card, 'order').click();
+        await settle();
+        expect(calls.options).toEqual([{ eid: 61, field: 'order' }]);
+        card.querySelectorAll('.pc-hover-choice')[2].click();
+        await settle();
+
+        expect(calls.changes).toEqual([{ eid: 61, field: 'order', expect: '1', value: '3', anyway: false }]);
+        expect(line(card, 'order').textContent).toBe('3');
     });
 
     test('the date line opens the date picker and saves the picked date without asking', async () => {
@@ -1097,11 +1184,35 @@ describe('Changing a line', () => {
         pick('2026-03-12', 'Thu 03/12/2026');
         await settle();
 
-        expect(calls.moves).toEqual([{ eid: 60, from: '2026-03-09', to: '2026-03-12', anyway: false }]);
+        expect(calls.moves).toEqual([{ eid: 60, from: '2026-03-09', to: '2026-03-12', anyway: false, sure: false }]);
         expect(line(card, 'date').textContent).toBe('Thu 03/12/2026');
         // The intervals were counted from the old date; only Other date is left until the calendar redraws.
         button(card, 'reschedule').click();
         expect(Array.from(card.querySelectorAll('.pc-hover-choice')).map((choice) => choice.textContent)).toEqual(['Other date']);
+    });
+
+    test("a yes to a past block's question is sure, and a later warning still asks before anyway", async () => {
+        let pick = null;
+        const answers = [
+            { saved: false, reason: 'past_block', confirm: true },
+            { saved: false, reason: 'holiday', confirm: true },
+            { saved: true }
+        ];
+        const { card, calls } = setUpEditing({ move: () => answers.shift() }, {
+            datePicker: (container, onPick) => {
+                pick = onPick;
+            }
+        });
+        line(card, 'date').click();
+        pick('2026-03-12', 'Thu 03/12/2026');
+        await settle();
+        button(card, 'anyway').click();
+        await settle();
+        button(card, 'anyway').click();
+        await settle();
+
+        expect(calls.moves.map((move) => [move.anyway, move.sure])).toEqual([[false, false], [false, true], [true, true]]);
+        expect(line(card, 'date').textContent).toBe('Thu 03/12/2026');
     });
 });
 
@@ -1132,7 +1243,24 @@ describe('Undo', () => {
         expect(button(card, 'undo').title).toBe('Undo the move (the status is not put back)');
         button(card, 'undo').click();
         await settle();
-        expect(calls.moves[1]).toEqual({ eid: 60, from: '2026-03-16', to: '2026-03-09', anyway: true });
+        expect(calls.moves[1]).toEqual({ eid: 60, from: '2026-03-16', to: '2026-03-09', anyway: true, sure: false });
+        expect(button(card, 'undo')).toBeNull();
+    });
+
+    test('asks before a move back off a date that has passed, and then is sure', async () => {
+        const answers = [{ saved: true }, { saved: false, reason: 'past_block', confirm: true }, { saved: true }];
+        const { card, calls } = setUpEditing({ move: () => answers.shift() });
+        button(card, 'reschedule').click();
+        card.querySelector('[data-date="2026-03-16"]').click();
+        button(card, 'rs-move').click();
+        await settle();
+
+        button(card, 'undo').click();
+        await settle();
+        button(card, 'anyway').click();
+        await settle();
+
+        expect(calls.moves.slice(1).map((move) => [move.anyway, move.sure])).toEqual([[true, false], [true, true]]);
         expect(button(card, 'undo')).toBeNull();
     });
 

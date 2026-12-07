@@ -43,7 +43,7 @@ var PC_HOVER_PATIENT_FIELDS = ['born', 'address', 'phoneCell', 'phoneHome'];
 
 // The lines a changeable appointment's box can change, besides the date. Each is picked from
 // a list, except those in PC_HOVER_TYPED, which are typed in the line itself.
-var PC_HOVER_CHANGEABLE = ['time', 'provider', 'facility', 'category', 'status', 'comment'];
+var PC_HOVER_CHANGEABLE = ['order', 'stop', 'time', 'provider', 'facility', 'category', 'status', 'comment'];
 var PC_HOVER_TYPED = ['comment'];
 
 // Longest comment the box saves (AppointmentChange::MAX_COMMENT).
@@ -252,11 +252,15 @@ function pcBuildHoverCard(card, data, config, state) {
 
     var actions = doc.createElement('div');
     actions.className = 'pc-hover-actions';
-    if (data.reschedule && config.reschedule) {
+    // A Visit List block moves by its Date line; the Reschedule presets are for appointments.
+    if (data.reschedule && config.reschedule && data.kind !== 'block') {
         actions.appendChild(pcHoverButton(doc, 'reschedule', text.reschedule || 'Reschedule', 'pc-hover-btn pc-hover-btn-primary', 'calendar-days'));
     }
+    // Edit sits at the right, after Reschedule; a block's Edit Block, alone, starts at the left
+    // like the lines above it.
     var editLabel = data.kind === 'block' ? (text.editBlock || 'Edit Block') : (text.edit || 'Edit Appointment');
-    actions.appendChild(pcHoverButton(doc, 'edit', editLabel, 'pc-hover-btn pc-hover-btn-secondary pc-hover-btn-end', 'pen-to-square'));
+    var editClass = 'pc-hover-btn pc-hover-btn-secondary' + (data.kind === 'block' ? '' : ' pc-hover-btn-end');
+    actions.appendChild(pcHoverButton(doc, 'edit', editLabel, editClass, 'pen-to-square'));
     card.appendChild(actions);
 }
 
@@ -512,8 +516,9 @@ function pcPlaceHoverCard(card, rect, pointer) {
  *          pickDate, moveTo, move, moving, back, undo, changeLine, changeTitle, loading, saving,
  *          search, noMatch, anyway, failed: {reason: message, ...}, failedOther},
  *   edit(element), openPatient(pid), openGroup(gid): what the buttons do,
- *   reschedule({eid, from, to, anyway}): saves a move; returns a promise of {saved, reason,
- *     confirm}; confirm true offers to save anyway, which calls it again with anyway true. Without it
+ *   reschedule({eid, from, to, anyway, sure}): saves a move; returns a promise of {saved, reason,
+ *     confirm}; confirm true offers to save anyway, which calls it again with anyway true, or
+ *     with sure true when the reason is past_block. Without it
  *     there is no Reschedule button and the date can't be changed,
  *   options({eid, field}): a promise of a line's choices, {current, options: [{value, label,
  *     text}]}, or {saved: false, reason},
@@ -1078,13 +1083,16 @@ function pcSetUpHoverCards(root, config) {
     };
 
     /**
-     * Saves a change made in the box: request(anyway) returns a promise of {saved, reason,
+     * Saves a change made in the box: request(answers) returns a promise of {saved, reason,
      * confirm}. While it runs the panel shows step 'saving'. A refusal with confirm (a holiday,
-     * the provider not available) offers to save anyway, which asks again with anyway true. On success the box comes back with the new value, undo
+     * the provider not available) offers to save anyway, which asks again with answers.anyway
+     * true; a past Visit List block's question (past_block) sets answers.sure instead, so a yes
+     * to it does not also pass the calendar's other warnings. On success the box comes back with the new value, undo
      * remembers it (or forgets it, for an undo), and the calendar is redrawn; a box that has
      * moved on to another appointment is left alone.
      */
-    var commit = function (request, record, isUndo, moving, focusSelector) {
+    var commit = function (request, record, isUndo, moving, focusSelector, answers) {
+        var given = answers || {anyway: false, sure: false};
         var owner = generation;
         var waiting = panel;
         var ours = function () {
@@ -1092,22 +1100,25 @@ function pcSetUpHoverCards(root, config) {
         };
         // An error thrown by the save, not only a rejected promise, ends in the message.
         new Promise(function (resolve) {
-            resolve(request(false));
+            resolve(request(given));
         })
             .then(function (result) {
                 if (!(result && result.saved)) {
                     if (ours()) {
                         var anyway = result && result.confirm === true ? function () {
+                            var next = {anyway: given.anyway, sure: given.sure};
+                            next[result.reason === 'past_block' ? 'sure' : 'anyway'] = true;
                             showPanel(waiting);
-                            commit(function () { return request(true); }, record, isUndo, moving, focusSelector);
+                            commit(request, record, isUndo, moving, focusSelector, next);
                         } : null;
                         failed(waiting, record, failureMessage(result && result.reason, moving), anyway);
                     }
                     return;
                 }
-                // An undo forgets its change only if no later save replaced it meanwhile.
+                // An undo forgets its change only if no later save replaced it meanwhile. A
+                // patient given its first Order # can't be unnumbered again: nothing to undo.
                 if (!isUndo) {
-                    lastChange = record;
+                    lastChange = record.field === 'order' && record.before.value === '' ? null : record;
                 } else if (lastChange === record) {
                     lastChange = null;
                 }
@@ -1150,8 +1161,8 @@ function pcSetUpHoverCards(root, config) {
     };
 
     var moveTo = function (record) {
-        return function (anyway) {
-            return config.reschedule({eid: record.eid, from: record.before.value, to: record.after.value, anyway: !!anyway});
+        return function (answers) {
+            return config.reschedule({eid: record.eid, from: record.before.value, to: record.after.value, anyway: answers.anyway, sure: answers.sure});
         };
     };
 
@@ -1179,8 +1190,8 @@ function pcSetUpHoverCards(root, config) {
             after: {value: option.value, text: option.text}
         };
         showPanel({kind: 'change', field: field, step: {view: 'saving'}});
-        commit(function (anyway) {
-            return config.change({eid: record.eid, field: field, expect: record.before.value, value: record.after.value, anyway: !!anyway});
+        commit(function (answers) {
+            return config.change({eid: record.eid, field: field, expect: record.before.value, value: record.after.value, anyway: answers.anyway});
         }, record, false, false, '[data-field="' + field + '"]');
     };
 
@@ -1259,10 +1270,12 @@ function pcSetUpHoverCards(root, config) {
         if (!record || record.eid !== pcHoverCardEventId(shown)) {
             return;
         }
-        // Undo puts back what was there, so it doesn't ask again whether the provider is free.
+        // Undo puts back what was there, so it doesn't ask again whether the provider is free;
+        // it still asks before moving a block off a date that has passed, which leaves its
+        // patients there.
         var request = record.field === 'date'
-            ? function () {
-                return config.reschedule({eid: record.eid, from: record.after.value, to: record.before.value, anyway: true});
+            ? function (answers) {
+                return config.reschedule({eid: record.eid, from: record.after.value, to: record.before.value, anyway: true, sure: answers.sure});
             }
             : function () {
                 return config.change({eid: record.eid, field: record.field, expect: record.after.value, value: record.before.value, anyway: true});

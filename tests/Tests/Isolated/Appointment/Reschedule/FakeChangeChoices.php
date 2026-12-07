@@ -26,6 +26,8 @@ final class FakeChangeChoices implements ChangeChoices
     public function options(ChangeField $field, RescheduleAppointment $appointment): array
     {
         return match ($field) {
+            ChangeField::Stop => [new ChangeOption('', 'None', ''), new ChangeOption('1', '1', '1'), new ChangeOption('2', '2', '2')],
+            ChangeField::Order => [new ChangeOption('1', '1', '1'), new ChangeOption('2', '2', '2'), new ChangeOption('3', '3', '3')],
             ChangeField::Time => [new ChangeOption('09:30', '9:30am', '9:30am–9:45am'), new ChangeOption('10:00', '10:00am', '10:00am–10:15am')],
             ChangeField::Provider => [new ChangeOption('7', 'Rivera, Alex', 'Alex Rivera'), new ChangeOption('8', 'Lee, Dana', 'Dana Lee')],
             ChangeField::Facility => [new ChangeOption('3', 'Main Clinic', 'Main Clinic'), new ChangeOption('4', 'East Clinic', 'East Clinic')],

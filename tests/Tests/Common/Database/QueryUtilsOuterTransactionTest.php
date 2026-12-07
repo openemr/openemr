@@ -1,9 +1,9 @@
 <?php
 
 /**
- * Database tests for QueryUtils::inOuterTransaction(): it commits, rolls back
- * when its callback throws, and takes the transactions its callees start
- * into its own.
+ * Database tests for QueryUtils::inOuterTransaction() and beginOuterTransaction():
+ * they commit, roll back when their code fails, and take the transactions their
+ * callees start into their own.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -100,6 +100,62 @@ final class QueryUtilsOuterTransactionTest extends TestCase
         });
 
         $this->assertSame(['inner', 'outer'], $this->values());
+    }
+
+    public function testABegunTransactionCommitsWithItsInnerTransactionsOnComplete(): void
+    {
+        $transaction = QueryUtils::beginOuterTransaction();
+        $this->insert('block');
+        QueryUtils::inOuterTransaction(function (): void {
+            $this->insert('patient');
+        });
+        $transaction->complete();
+
+        $this->assertSame(['block', 'patient'], $this->values());
+        $this->assertFalse(QueryUtils::isInTransaction());
+    }
+
+    public function testAFailedInnerTransactionRollsBackWhatWasWrittenBeforeIt(): void
+    {
+        // As a Visit List block's save: its row is written, then moving its patients fails.
+        $transaction = QueryUtils::beginOuterTransaction();
+        $this->insert('block');
+        try {
+            QueryUtils::inOuterTransaction(function (): never {
+                $this->insert('patient');
+                throw new \RuntimeException('patients failed');
+            });
+        } catch (\RuntimeException) {
+            // The legacy page doesn't catch it; the transaction rolls back at shutdown.
+        }
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('The transaction was rolled back after a database error');
+        try {
+            $transaction->complete();
+        } finally {
+            $this->assertSame([], $this->values());
+            $this->assertFalse(QueryUtils::isInTransaction());
+        }
+    }
+
+    public function testRollBackUndoesWhatWasWritten(): void
+    {
+        $transaction = QueryUtils::beginOuterTransaction();
+        $this->insert('block');
+        $transaction->rollBack();
+
+        $this->assertSame([], $this->values());
+        $this->assertFalse(QueryUtils::isInTransaction());
+    }
+
+    public function testATransactionEndsOnlyOnce(): void
+    {
+        $transaction = QueryUtils::beginOuterTransaction();
+        $transaction->complete();
+
+        $this->expectException(\LogicException::class);
+        $transaction->rollBack();
     }
 
     private function insert(string $value): void

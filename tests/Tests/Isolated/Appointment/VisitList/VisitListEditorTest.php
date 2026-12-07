@@ -27,6 +27,7 @@ use OpenEMR\Appointment\VisitList\VisitListBlockSave;
 use OpenEMR\Appointment\VisitList\VisitListCopies;
 use OpenEMR\Appointment\VisitList\VisitListEditor;
 use OpenEMR\Appointment\VisitList\VisitListEntry;
+use OpenEMR\Appointment\VisitList\VisitListForm;
 use OpenEMR\Appointment\VisitList\VisitListRepeatScope;
 use OpenEMR\Appointment\VisitList\VisitListService;
 use OpenEMR\Core\OEGlobalsBag;
@@ -235,7 +236,7 @@ class VisitListEditorTest extends TestCase
         $editor->afterSave(self::post('save', ['form_visit_seq' => ' 3 ', 'form_visit_stop' => '2']), 42, null);
 
         $this->assertCount(1, $this->statements);
-        $this->assertSame([3, 2, '09:00:00', 42], $this->statements[0][1]);
+        $this->assertSame([3, 2, '09:00:00', 42, '7', '2026-03-09'], $this->statements[0][1]);
     }
 
     public function testDuplicatingAVisitListPatientPlacesTheCopy(): void
@@ -253,7 +254,7 @@ class VisitListEditorTest extends TestCase
 
         $editor->afterSave(self::post('save', ['form_visit_seq' => 'x', 'form_visit_stop' => '0']), 42, null);
 
-        $this->assertSame([null, null, '09:00:00', 42], $this->statements[0][1]);
+        $this->assertSame([null, null, '09:00:00', 42, '7', '2026-03-09'], $this->statements[0][1]);
     }
 
     public function testSavingUsesTheCopiesNotedBefore(): void
@@ -468,6 +469,56 @@ class VisitListEditorTest extends TestCase
     {
         $event = self::appointmentRow(42, 7) + ['pc_catid' => '21', 'pc_recurrtype' => '0'];
 
-        $this->assertSame([], $this->blockEditor('2026-03-10 08:00')->form(1, 42, $event, new ParameterBag(), '2026-03-09')->blockWarning);
+        $form = $this->untranslated(fn (): VisitListForm => $this->blockEditor('2026-03-10 08:00')->form(1, 42, $event, new ParameterBag(), '2026-03-09'));
+
+        $this->assertSame([], $form->blockWarning);
+    }
+
+    public function testAVisitListBlockOnAPastDateAsksBeforeItIsSavedOnAnother(): void
+    {
+        $translation = OEGlobalsBag::getInstance()->getBoolean('disable_translation');
+        OEGlobalsBag::getInstance()->set('disable_translation', true);
+        try {
+            $event = self::appointmentRow(42, 7) + ['pc_catid' => '21', 'pc_recurrtype' => '0'];
+            $past = $this->blockEditor('2026-03-10 08:00')->form(1, 42, $event, new ParameterBag(), '2026-03-09')->pastBlock;
+        } finally {
+            OEGlobalsBag::getInstance()->set('disable_translation', $translation);
+        }
+
+        $this->assertNotSame([], $past);
+        $this->assertSame('2026-03-09', $past['date']);
+        $this->assertStringStartsWith('This Visit List is on ', $past['message']);
+        $this->assertStringContainsString("\n- The Visit List block moves to the new date.\n", $past['message']);
+        $this->assertStringContainsString('- Its 2 patients stay on ', $past['message'], 'the patients on that date, counted');
+        $this->assertStringContainsString('They leave this Visit List. Unless another Visit List block covers their time', $past['message']);
+        $this->assertStringEndsWith("\n\nClick Cancel to leave the block where it is.", $past['message']);
+    }
+
+    public function testTodaysVisitListBlockAndOneOfAnotherCategoryDoNotAsk(): void
+    {
+        $block = self::appointmentRow(42, 7) + ['pc_catid' => '21', 'pc_recurrtype' => '0'];
+        $other = self::appointmentRow(42, 7) + ['pc_catid' => '9', 'pc_recurrtype' => '0'];
+
+        $today = $this->untranslated(fn (): VisitListForm => $this->blockEditor('2026-03-09 08:00')->form(1, 42, $block, new ParameterBag(), '2026-03-09'));
+        $otherCategory = $this->untranslated(fn (): VisitListForm => $this->blockEditor('2026-03-10 08:00')->form(1, 42, $other, new ParameterBag(), '2026-03-09'));
+
+        $this->assertSame([], $today->pastBlock);
+        $this->assertSame([], $otherCategory->pastBlock);
+    }
+
+    /**
+     * Runs the form with translation off, so its messages need no database.
+     *
+     * @param callable(): VisitListForm $form
+     */
+    private function untranslated(callable $form): VisitListForm
+    {
+        $translation = OEGlobalsBag::getInstance()->getBoolean('disable_translation');
+        OEGlobalsBag::getInstance()->set('disable_translation', true);
+        try {
+            return $form();
+        } finally {
+            OEGlobalsBag::getInstance()->set('disable_translation', $translation);
+        }
     }
 }

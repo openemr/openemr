@@ -390,7 +390,7 @@ class VisitListServiceTest extends TestCase
         $service->place(42, 2, null, $before);
 
         $this->assertSame([42, 77], $this->queries[0][1], 'asks for the copies of the group noted before the save');
-        $this->assertSame([[2, null, '09:00:00', 43], [2, null, '09:00:00', 44]], array_column($statements, 1));
+        $this->assertSame([[2, null, '09:00:00', 43, '8', '2026-03-09'], [2, null, '09:00:00', 44, '9', '2026-03-09']], array_column($statements, 1));
     }
 
     public function testPlaceKeepsEachCopysOwnStartWhenItsProviderAndDateAreUnchanged(): void
@@ -413,7 +413,7 @@ class VisitListServiceTest extends TestCase
 
         $service->place(42, 1, null, $before);
 
-        $this->assertSame([[1, null, '09:00:00', 42], [1, null, '13:00:00', 43]], array_column($statements, 1));
+        $this->assertSame([[1, null, '09:00:00', 42, '7', '2026-03-09'], [1, null, '13:00:00', 43, '8', '2026-03-09']], array_column($statements, 1));
     }
 
     public function testPlaceUsesTheSavedStartForACopyMovedToAnotherDate(): void
@@ -428,7 +428,7 @@ class VisitListServiceTest extends TestCase
 
         $service->place(43, 1, null, $before);
 
-        $this->assertSame([1, null, '09:00:00', 43], $statements[0][1]);
+        $this->assertSame([1, null, '09:00:00', 43, '8', '2026-03-10'], $statements[0][1]);
     }
 
     public function testCopiesGroupMustBePositive(): void
@@ -451,7 +451,101 @@ class VisitListServiceTest extends TestCase
         $this->assertCount(1, $statements);
         $this->assertStringContainsString('`pc_visit_list` = 1', $statements[0][0]);
         $this->assertStringContainsString('`pc_duration` = 0', $statements[0][0], 'no time of its own');
-        $this->assertSame([3, null, '09:00:00', 42], $statements[0][1], 'a block claims its time, so it keeps it');
+        $this->assertSame([3, null, '09:00:00', 42, '7', '2026-03-09'], $statements[0][1], 'a block claims its time, so it keeps it');
+    }
+
+    public function testPlaceLocksTheListsItLandsOnAndLeavesBeforeAnythingElse(): void
+    {
+        // Moved from provider 7's list on 3/9 to provider 8 on 3/10.
+        $statements = [];
+        $service = $this->placingService([self::appointmentRow(42, 8, '2026-03-10', '09:00:00')], [], $statements);
+        $before = new VisitListCopies(null, [7 => new DateTimeImmutable('2026-03-09 09:00')], [self::list([42 => 1])]);
+
+        $service->place(42, null, null, $before);
+
+        $this->assertSame([42, 42], $this->queries[0][1], 'first the copies, to know their lists');
+        $this->assertStringContainsString('openemr_postcalendar_categories', $this->queries[1][0]);
+        $this->assertSame(
+            [[self::CATEGORY_ID, '7', '2026-03-09', '2026-03-09', '2026-03-09'], [self::CATEGORY_ID, '8', '2026-03-10', '2026-03-10', '2026-03-10']],
+            [$this->queries[2][1], $this->queries[3][1]],
+            'then both lists\' blocks, shared'
+        );
+        $this->assertStringEndsWith('LOCK IN SHARE MODE', $this->queries[2][0]);
+        $this->assertSame([['7', '2026-03-09'], ['8', '2026-03-10']], [$this->queries[4][1], $this->queries[5][1]], 'then both lists, locked');
+        $this->assertStringEndsWith('FOR UPDATE', $this->queries[4][0]);
+        $this->assertStringContainsString('`pc_multiple`', $this->queries[6][0], 'then the copies again');
+        $this->assertStringEndsWith('ORDER BY `pc_eid` FOR UPDATE', $this->queries[6][0], 'held, as another save may have moved one');
+    }
+
+    public function testPlaceHoldsTheListOfACopyMovedBeforeItWasHeldAndWritesItOnlyWhereItIsNow(): void
+    {
+        // Read on provider 7's 3/9 list; by the time it is held, another save moved it to provider 8.
+        $statements = [];
+        $reads = 0;
+        $service = new VisitListService(
+            function (string $sql, array $binds) use (&$reads): array {
+                $this->queries[] = [$sql, $binds];
+                if (str_contains($sql, 'openemr_postcalendar_categories')) {
+                    return [['pc_catid' => (string) self::CATEGORY_ID]];
+                }
+                if (!str_contains($sql, '`pc_multiple`')) {
+                    return [];
+                }
+                return [$reads++ === 0 ? self::appointmentRow(42, 7, '2026-03-09', '09:00:00') : self::appointmentRow(42, 8, '2026-03-09', '09:00:00')];
+            },
+            static fn (string $from, string $to, string $where, array $binds): array => [],
+            execute: static function (string $sql, array $binds) use (&$statements): int {
+                $statements[] = [$sql, $binds];
+                return 1;
+            }
+        );
+
+        $service->place(42, 1, null);
+
+        $locked = array_values(array_filter(
+            $this->queries,
+            static fn (array $query): bool => str_contains($query[0], '`pc_visit_list` = 1 ORDER BY `pc_eid` FOR UPDATE')
+        ));
+        $this->assertSame([['7', '2026-03-09'], ['8', '2026-03-09']], array_column($locked, 1), 'the list it was read on, then the list it is on now');
+        $this->assertStringEndsWith(' AND `pc_aid` = ? AND `pc_eventDate` = ?', $statements[0][0]);
+        $this->assertSame([1, null, '09:00:00', 42, '8', '2026-03-09'], $statements[0][1]);
+    }
+
+    public function testPlaceReadsTheBlockItStartsAtLocked(): void
+    {
+        $locks = [];
+        $statements = [];
+        $service = new VisitListService(
+            function (string $sql, array $binds): array {
+                $this->queries[] = [$sql, $binds];
+                if (str_contains($sql, 'openemr_postcalendar_categories')) {
+                    return [['pc_catid' => (string) self::CATEGORY_ID]];
+                }
+                // The copies, then (placed) the patient whose list is looked up.
+                return str_contains($sql, '`pc_multiple`') || str_ends_with($sql, '`pc_eventstatus` = 1 FOR UPDATE')
+                    ? [self::appointmentRow(42, 7, '2026-03-10', '09:00:00')]
+                    : [];
+            },
+            static function (string $from, string $to, string $where, array $binds, bool $locked = false) use (&$locks): array {
+                $locks[] = $locked;
+                return [self::blockRow(1, 7, '2026-03-10', '10:00:00', 7200)];
+            },
+            execute: static function (string $sql, array $binds) use (&$statements): int {
+                $statements[] = [$sql, $binds];
+                return 1;
+            }
+        );
+
+        $service->place(42, 1, null);
+
+        $this->assertTrue($locks[0] ?? false, 'the block it moves to the start of is read as it is now');
+        $this->assertSame([1, null, '10:00:00', 42, '7', '2026-03-10'], $statements[0][1]);
+        $listLookups = array_values(array_filter(
+            $this->queries,
+            static fn (array $query): bool => str_ends_with($query[0], '`pc_eid` = ? AND `pc_visit_list` = 1 AND `pc_eventstatus` = 1 FOR UPDATE')
+        ));
+        $this->assertSame([[42]], array_column($listLookups, 1), 'the list it joined is found from locked reads');
+        $this->assertSame([true, true], $locks, "and so are that list's blocks");
     }
 
     public function testPlaceMarksEveryProvidersCopy(): void
@@ -465,7 +559,7 @@ class VisitListServiceTest extends TestCase
 
         $service->place(42, null, 5);
 
-        $this->assertSame([[null, 5, '09:00:00', 42], [null, 5, '09:00:00', 43]], array_column($statements, 1));
+        $this->assertSame([[null, 5, '09:00:00', 42, '7', '2026-03-09'], [null, 5, '09:00:00', 43, '8', '2026-03-09']], array_column($statements, 1));
         $this->assertSame([42, 42], $this->queries[0][1], 'asks for the appointment and the copies sharing its pc_multiple');
     }
 
@@ -484,7 +578,7 @@ class VisitListServiceTest extends TestCase
 
         $service->place(42, 1, null);
 
-        $this->assertSame([1, null, '10:00:00', 42], $statements[0][1], "the day's first block");
+        $this->assertSame([1, null, '10:00:00', 42, '7', '2026-03-10'], $statements[0][1], "the day's first block");
     }
 
     public function testTheClaimingBlockStartIsTheStartOfTheBlockCoveringTheTime(): void
@@ -527,7 +621,7 @@ class VisitListServiceTest extends TestCase
 
         $service->place(42, 1, 2);
 
-        $this->assertSame([1, 2, '09:30:00', 42], $statements[0][1]);
+        $this->assertSame([1, 2, '09:30:00', 42, '7', '2026-03-10'], $statements[0][1]);
     }
 
     public function testNextOrderWithEqualStartsComesFromTheBlockThePatientGoesOn(): void
@@ -545,15 +639,33 @@ class VisitListServiceTest extends TestCase
     }
 
     /**
-     * A service that records each statement it runs and reads nothing.
+     * A service that records each statement it runs and each query it reads with. Provider 7
+     * has one 9:00 block on 3/9 (the block of list()); its Visit List patients there are
+     * those given, stored with these Order #s.
      *
      * @param list<array{string, array<mixed>}> $statements
+     * @param array<int, ?int>                  $stored     Order # by event ID
+     * @param list<array{string, array<mixed>}> $queries
      */
-    private static function writingService(array &$statements): VisitListService
+    private static function writingService(array &$statements, array $stored = [], array &$queries = []): VisitListService
     {
         return new VisitListService(
-            static fn (string $sql, array $binds): array => [],
-            static fn (string $from, string $to, string $where, array $binds): array => [],
+            static function (string $sql, array $binds) use ($stored, &$queries): array {
+                $queries[] = [$sql, $binds];
+                if (str_contains($sql, 'openemr_postcalendar_categories')) {
+                    return [['pc_catid' => (string) self::CATEGORY_ID]];
+                }
+                if (!str_contains($sql, '`pc_aid` IN')) {
+                    return [];
+                }
+                $rows = [];
+                foreach ($stored as $eid => $sequence) {
+                    $rows[] = self::entryRow($eid, 7, '2026-03-09', '09:00:00', $sequence === null ? null : (string) $sequence, null);
+                }
+                return $rows;
+            },
+            static fn (string $from, string $to, string $where, array $binds): array
+                => $stored === [] ? [] : [self::blockRow(1, 7, '2026-03-09', '09:00:00', 28800)],
             execute: static function (string $sql, array $binds) use (&$statements): int {
                 $statements[] = [$sql, $binds];
                 return 1;
@@ -580,7 +692,7 @@ class VisitListServiceTest extends TestCase
     {
         $statements = [];
         // Patient 12 is saved as #1; patient 11 stays #3.
-        self::writingService($statements)->renumber(self::list([10 => 1, 11 => 3, 12 => 3]), 12, 1);
+        self::writingService($statements, [10 => 1, 11 => 3, 12 => 3])->renumber(self::list([10 => 1, 11 => 3, 12 => 3]), 12, 1);
 
         $this->assertSame([[2, 10, '7', '2026-03-09', '09:00:00'], [1, 12, '7', '2026-03-09', '09:00:00']], array_column($statements, 1));
         $this->assertSame(
@@ -593,7 +705,7 @@ class VisitListServiceTest extends TestCase
     public function testRenumberClosesGaps(): void
     {
         $statements = [];
-        self::writingService($statements)->renumber(self::list([10 => 1, 11 => 4, 12 => null]));
+        self::writingService($statements, [10 => 1, 11 => 4, 12 => null])->renumber(self::list([10 => 1, 11 => 4, 12 => null]));
 
         $this->assertSame([[2, 11, '7', '2026-03-09', '09:00:00'], [3, 12, '7', '2026-03-09', '09:00:00']], array_column($statements, 1));
     }
@@ -601,9 +713,80 @@ class VisitListServiceTest extends TestCase
     public function testRenumberOfAListInOrderWritesNothing(): void
     {
         $statements = [];
-        self::writingService($statements)->renumber(self::list([10 => 1, 11 => 2]));
+        self::writingService($statements, [10 => 1, 11 => 2])->renumber(self::list([10 => 1, 11 => 2]));
 
         $this->assertSame([], $statements);
+    }
+
+    public function testRenumberWorksFromTheNumbersStoredNowNotTheListAsRead(): void
+    {
+        // Read as 10, 11, 12; another save has since moved 12 to #2, so it is 10, 12, 11 now.
+        $statements = [];
+        $queries = [];
+        $service = self::writingService($statements, [10 => 1, 11 => 3, 12 => 2], $queries);
+
+        $service->renumber(self::list([10 => 1, 11 => 2, 12 => 3]), 10, 3);
+
+        $locked = array_values(array_filter($queries, static fn (array $query): bool => str_contains($query[0], '`pc_aid` IN')));
+        $this->assertCount(1, $locked);
+        $this->assertStringEndsWith('ORDER BY `pc_eid` FOR UPDATE', $locked[0][0], 'the patients are read locked');
+        $this->assertSame(['7', '2026-03-09', '2026-03-09'], $locked[0][1], 'all of the provider\'s that day');
+        $this->assertSame(
+            [[3, 10, '7', '2026-03-09', '09:00:00'], [1, 12, '7', '2026-03-09', '09:00:00'], [2, 11, '7', '2026-03-09', '09:00:00']],
+            array_column($statements, 1)
+        );
+    }
+
+    public function testRenumberNumbersThePatientsOnTheListNowNotThoseItWasReadWith(): void
+    {
+        // Read as 10, 11, 12; since then 11 has left and another save put 13 at #2.
+        $statements = [];
+        self::writingService($statements, [10 => 1, 12 => 3, 13 => 2])->renumber(self::list([10 => 1, 11 => 2, 12 => 3]), 10, 3);
+
+        $this->assertSame(
+            [[3, 10, '7', '2026-03-09', '09:00:00'], [1, 13, '7', '2026-03-09', '09:00:00'], [2, 12, '7', '2026-03-09', '09:00:00']],
+            array_column($statements, 1)
+        );
+    }
+
+    public function testLockListsLocksEachListOnceInProviderThenDateOrder(): void
+    {
+        $queries = [];
+        $service = new VisitListService(
+            static function (string $sql, array $binds) use (&$queries): array {
+                $queries[] = [$sql, $binds];
+                return str_contains($sql, 'openemr_postcalendar_categories') ? [['pc_catid' => (string) self::CATEGORY_ID]] : [];
+            },
+            static fn (string $from, string $to, string $where, array $binds): array => [],
+        );
+
+        $service->lockLists([[12, '2026-03-10'], [7, '2026-03-11'], [7, '2026-03-10'], [12, '2026-03-10'], [0, '2026-03-10']]);
+
+        $this->assertStringContainsString('openemr_postcalendar_categories', $queries[0][0]);
+        // Each list's blocks first, shared, then its patients.
+        $this->assertSame(
+            [
+                [self::CATEGORY_ID, '7', '2026-03-10', '2026-03-10', '2026-03-10'],
+                [self::CATEGORY_ID, '7', '2026-03-11', '2026-03-11', '2026-03-11'],
+                [self::CATEGORY_ID, '12', '2026-03-10', '2026-03-10', '2026-03-10'],
+                ['7', '2026-03-10'],
+                ['7', '2026-03-11'],
+                ['12', '2026-03-10'],
+            ],
+            array_column(array_slice($queries, 1), 1)
+        );
+        $this->assertSame(
+            'SELECT `pc_eid` FROM `openemr_postcalendar_events`'
+            . ' WHERE `pc_catid` = ? AND `pc_aid` = ? AND `pc_eventDate` <= ?'
+            . " AND (`pc_eventDate` = ? OR (`pc_recurrtype` > '0' AND `pc_endDate` >= ?))"
+            . ' ORDER BY `pc_eid` LOCK IN SHARE MODE',
+            $queries[1][0]
+        );
+        $this->assertSame(
+            'SELECT `pc_eid` FROM `openemr_postcalendar_events`'
+            . ' WHERE `pc_aid` = ? AND `pc_eventDate` = ? AND `pc_visit_list` = 1 ORDER BY `pc_eid` FOR UPDATE',
+            $queries[4][0]
+        );
     }
 
     public function testListOfAnAppointmentThatIsNotAVisitListPatientIsNull(): void

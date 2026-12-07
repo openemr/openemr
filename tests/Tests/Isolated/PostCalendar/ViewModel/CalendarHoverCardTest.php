@@ -338,9 +338,17 @@ final class CalendarHoverCardTest extends TestCase
         );
         $this->assertSame('', $cards->forEvent(self::appointment(['alldayevent' => '1']), self::SHOWN)['change']['time'] ?? null);
         $this->assertSame(
-            ['time' => '', 'provider' => '7', 'facility' => '3', 'category' => '9', 'status' => '@', 'comment' => 'Bring "list" <b>&</b> meds'],
+            ['order' => '2', 'stop' => '1', 'time' => '', 'provider' => '7', 'facility' => '3', 'category' => '9', 'status' => '@', 'comment' => 'Bring "list" <b>&</b> meds'],
             $cards->forVisitListPatient(self::appointment(), $entry, 'List', self::SHOWN)['change'] ?? null
         );
+        // A patient the list hasn't numbered yet changes from no Order #.
+        $unnumbered = new VisitListEntry(41, 541, 7, new DateTimeImmutable('2026-03-09 09:00'), null, null);
+        $this->assertSame('', $cards->forVisitListPatient(self::appointment(), $unnumbered, 'List', self::SHOWN)['change']['order'] ?? null);
+        $this->assertSame('', $cards->forVisitListPatient(self::appointment(), $unnumbered, 'List', self::SHOWN)['change']['stop'] ?? null);
+        // Stored as 0, which the save reads as none too.
+        $zero = new VisitListEntry(41, 541, 7, new DateTimeImmutable('2026-03-09 09:00'), 0, 0);
+        $this->assertSame('', $cards->forVisitListPatient(self::appointment(), $zero, 'List', self::SHOWN)['change']['order'] ?? null);
+        $this->assertSame('', $cards->forVisitListPatient(self::appointment(), $zero, 'List', self::SHOWN)['change']['stop'] ?? null);
         $this->assertArrayNotHasKey('change', $cards->forEvent(self::appointment(['recurrtype' => '1']), self::SHOWN));
     }
 
