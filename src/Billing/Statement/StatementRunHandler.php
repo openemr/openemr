@@ -56,6 +56,10 @@ final readonly class StatementRunHandler
             $skipped = self::join($skipped, xl('No statement for') . ' ' . implode(', ', $result->skippedBelowMinimum)
                 . ': ' . xl('the amount due does not meet the minimum amount to print set in Globals.'));
         }
+        if ($result->skippedAddress !== []) {
+            $skipped = self::join($skipped, xl('No statement for') . ' ' . implode(', ', $result->skippedAddress)
+                . ': ' . xl('the address does not fit the envelope window.'));
+        }
 
         if ($delivery === StatementDelivery::Portal) {
             return match ($result->portalError) {

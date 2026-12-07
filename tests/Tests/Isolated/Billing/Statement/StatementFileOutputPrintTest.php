@@ -99,6 +99,11 @@ class StatementFileOutputPrintTest extends TestCase
             $this->assertIsString($pdf);
             $this->assertMatchesRegularExpression('/MediaBox \[0 0 419\.530 595\.280\]/', $pdf);
             $this->assertMatchesRegularExpression('/MediaBox \[0 0 612\.000 792\.000\]/', $pdf);
+            $bag = OEGlobalsBag::getInstance();
+            $bag->set('pdf_size', 'EXECUTIVE');
+            $pdf = (new \ReflectionMethod(StatementFileOutput::class, 'textPdf'))->invoke(null, $batch);
+            $this->assertIsString($pdf);
+            $this->assertMatchesRegularExpression('/MediaBox \[0 0 521\.860 756\.000\]/', $pdf);
         } finally {
             $bag = OEGlobalsBag::getInstance();
             if (!$had) {
@@ -108,6 +113,30 @@ class StatementFileOutputPrintTest extends TestCase
                 $bag->set('pdf_size', $previous);
             }
         }
+    }
+
+    public function testPrintStripsThePageMarkAndLeavesTheBatchIntact(): void
+    {
+        $batch = $this->dir . '/batch.txt';
+        $marked = StatementEnvelope::markTextPage("Clinic street\n", false) . "\014";
+        file_put_contents($batch, $marked);
+        $script = $this->dir . '/print.sh';
+        file_put_contents($script, "#!/bin/sh\ncp \"\$1\" " . escapeshellarg($this->dir . '/printed') . "\n");
+        chmod($script, 0700);
+        $output = new StatementFileOutput('', $this->dir, false, false, $script, $this->logger);
+        $this->assertTrue($output->print($batch));
+        $printed = file_get_contents($this->dir . '/printed');
+        $this->assertIsString($printed);
+        $this->assertStringNotContainsString("\x1e", $printed);
+        $this->assertStringContainsString('Clinic street', $printed);
+        $this->assertSame($marked, file_get_contents($batch));
+    }
+
+    public function testAMixedTextPageKeepsSpaceRuns(): void
+    {
+        $html = (new \ReflectionMethod(StatementFileOutput::class, 'textPageHtml'))->invoke(null, "  City   ST\n");
+        $this->assertIsString($html);
+        $this->assertStringContainsString('&#160;&#160;City&#160;&#160;&#160;ST', $html);
     }
 
     private function fileOutput(string $printCommand): StatementFileOutput
