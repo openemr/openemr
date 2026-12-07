@@ -32,6 +32,9 @@ use OpenEMR\Task\TaskPriority;
 use OpenEMR\Task\TaskQueueAdmin;
 use OpenEMR\Task\TaskQueueSetup;
 use OpenEMR\Task\TaskRecurrence;
+use OpenEMR\Task\TaskSourceKind;
+use OpenEMR\Task\TaskSourceQueries;
+use OpenEMR\Task\TaskSourceSetup;
 use OpenEMR\Task\TaskWriteOutcome;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\InputBag;
@@ -58,6 +61,7 @@ final readonly class TaskListController
         private TaskList $list,
         private TaskCommands $commands,
         private TaskQueueAdmin $queueAdmin,
+        private TaskSourceQueries $sources,
         private Environment $twig,
         private SessionInterface $session,
         private ClockInterface $clock,
@@ -89,7 +93,7 @@ final readonly class TaskListController
             }
             $notice = $this->change($request->request, $actor);
             // Back to the page the form was on.
-            $query = $request->request->getString('action') === 'queue_setup'
+            $query = in_array($request->request->getString('action'), ['queue_setup', 'source_setup'], true)
                 ? ['view' => 'queues', 'notice' => $notice]
                 : TaskFilter::fromQuery($request->query)->toQuery() + ['notice' => $notice];
             return new RedirectResponse('tasks.php?' . http_build_query($query), Response::HTTP_SEE_OTHER);
@@ -142,6 +146,7 @@ final readonly class TaskListController
                 'note' => $this->commands->note($uuid, $post->getString('text'), $actor, $this->access),
                 'queues' => $this->setQueues($post, $actor),
                 'queue_setup' => $this->saveQueueSetup($post),
+                'source_setup' => $this->saveSourceSetup($post),
                 default => TaskWriteOutcome::NotAllowed,
             };
         } catch (\DomainException) {
@@ -228,6 +233,7 @@ final readonly class TaskListController
         return new Response(
             $this->twig->render(self::QUEUES_TEMPLATE, [
                 'setups' => $this->queueAdmin->queueSetups(),
+                'sources' => $this->sources->sourceSetups(),
                 'queues' => $this->list->queues(),
                 'owners' => $this->list->owners(),
                 'maxHours' => TaskQueueSetup::MAX_HOURS,
@@ -302,6 +308,22 @@ final readonly class TaskListController
             $hours === '' ? null : (int)$hours,
             self::optional($post->getString('escalate_to')),
         ));
+        return TaskWriteOutcome::Done;
+    }
+
+    /**
+     * Turns a kind of automatic task on or off, and sets its queue, from the Task queues page.
+     *
+     * @param InputBag<covariant bool|float|int|string|null> $post
+     * @throws \DomainException for a queue that isn't an active one
+     */
+    private function saveSourceSetup(InputBag $post): TaskWriteOutcome
+    {
+        $kind = TaskSourceKind::tryFrom($post->getString('source'));
+        if (!$this->access->manageQueues || $kind === null) {
+            return TaskWriteOutcome::NotAllowed;
+        }
+        $this->sources->saveSourceSetup(new TaskSourceSetup($kind, $post->getBoolean('enabled'), self::optional($post->getString('queue'))));
         return TaskWriteOutcome::Done;
     }
 

@@ -32,6 +32,9 @@ use OpenEMR\Task\TaskPriority;
 use OpenEMR\Task\TaskQueueAdmin;
 use OpenEMR\Task\TaskQueueSetup;
 use OpenEMR\Task\TaskScope;
+use OpenEMR\Task\TaskSourceKind;
+use OpenEMR\Task\TaskSourceQueries;
+use OpenEMR\Task\TaskSourceSetup;
 use OpenEMR\Task\TaskStatus;
 use OpenEMR\Task\TaskStatusFilter;
 use OpenEMR\Task\TaskSummary;
@@ -66,6 +69,8 @@ final class TaskListControllerTest extends TestCase
 
     private TaskQueueAdmin&MockObject $queueAdmin;
 
+    private TaskSourceQueries&MockObject $sources;
+
     /** The signed-in user 7 with a queue, and a session holding a CSRF key. */
     protected function setUp(): void
     {
@@ -78,6 +83,7 @@ final class TaskListControllerTest extends TestCase
         $this->list->method('owners')->willReturn([7 => 'Ada Admin']);
         $this->commands = $this->createMock(TaskCommands::class);
         $this->queueAdmin = $this->createMock(TaskQueueAdmin::class);
+        $this->sources = $this->createMock(TaskSourceQueries::class);
         $this->session = new Session(new MockArraySessionStorage());
         $this->session->set('csrf_private_key', 'controller-test-key');
         $this->session->set('authUserID', '7');
@@ -91,7 +97,8 @@ final class TaskListControllerTest extends TestCase
                 . '|{{ myQueues|join(",") }}|{{ patientName }}|{{ notice }}|{{ openNew ? "new" : "" }}|{{ today }}|{{ csrfToken is empty ? "" : "token" }}',
             TaskListController::OFF_TEMPLATE => 'off',
             TaskListController::HISTORY_TEMPLATE => '{{ task.uuid }}:{% for e in entries %}{{ e.kind }}{% endfor %}',
-            TaskListController::QUEUES_TEMPLATE => '{% for s in setups %}{{ s.queue }}:{{ s.members|join(",") }}:{{ s.escalateAfterHours }}:{{ s.escalateTo }}{% endfor %}|{{ notice }}',
+            TaskListController::QUEUES_TEMPLATE => '{% for s in sources %}{{ s.kind.value }}={{ s.enabled ? "on" : "off" }},{% endfor %}'
+                . '{% for s in setups %}{{ s.queue }}:{{ s.members|join(",") }}:{{ s.escalateAfterHours }}:{{ s.escalateTo }}{% endfor %}|{{ notice }}',
         ]));
         $clock = new class implements ClockInterface {
             public function now(): \DateTimeImmutable
@@ -99,7 +106,7 @@ final class TaskListControllerTest extends TestCase
                 return new \DateTimeImmutable('2026-12-06 09:30:00');
             }
         };
-        return new TaskListController($this->list, $this->commands, $this->queueAdmin, $twig, $this->session, $clock, $access, $enabled);
+        return new TaskListController($this->list, $this->commands, $this->queueAdmin, $this->sources, $twig, $this->session, $clock, $access, $enabled);
     }
 
     private static function task(?int $patientId = 3): TaskSummary
@@ -260,10 +267,11 @@ final class TaskListControllerTest extends TestCase
     public function administratorsSeeHowEachQueueIsSetUp(): void
     {
         $this->queueAdmin->method('queueSetups')->willReturn([new TaskQueueSetup('nursing', 'Nursing', [7], 24, 'providers')]);
+        $this->sources->method('sourceSetups')->willReturn([new TaskSourceSetup(TaskSourceKind::Result, true, 'providers')]);
 
         $page = $this->controller(TaskAccess::everything())->queueSetup('saved');
         self::assertSame(Response::HTTP_OK, $page->getStatusCode());
-        self::assertSame('nursing:7:24:providers|saved', $page->getContent());
+        self::assertSame('result=on,nursing:7:24:providers|saved', $page->getContent());
     }
 
     /** A queue's setup is stored as posted; a wait that isn't whole hours, or a non-administrator, is refused. */
@@ -284,5 +292,18 @@ final class TaskListControllerTest extends TestCase
         self::assertSame('invalid', $admin->change(new InputBag(['action' => 'queue_setup', 'queue' => 'nursing', 'escalate_after_hours' => '1.5']), $this->me));
         self::assertSame('invalid', $admin->change(new InputBag(['action' => 'queue_setup', 'queue' => 'nursing', 'escalate_to' => 'nursing']), $this->me));
         self::assertSame('not-allowed', $this->controller(new TaskAccess(TaskAccessLevel::Change, TaskAccessLevel::Change))->change(new InputBag(['action' => 'queue_setup', 'queue' => 'nursing']), $this->me));
+    }
+
+    /** An administrator turns a kind of automatic task on with its queue; an unknown kind, or anyone else, is refused. */
+    #[Test]
+    public function anAutomaticTaskSourceIsTurnedOnAsPosted(): void
+    {
+        $this->sources->expects(self::once())->method('saveSourceSetup')
+            ->with(new TaskSourceSetup(TaskSourceKind::PatientRequest, true, 'records'));
+        $admin = $this->controller(new TaskAccess(true, true, true));
+
+        self::assertSame('saved', $admin->change(new InputBag(['action' => 'source_setup', 'source' => 'patient-request', 'enabled' => '1', 'queue' => 'records']), $this->me));
+        self::assertSame('not-allowed', $admin->change(new InputBag(['action' => 'source_setup', 'source' => 'faxes', 'enabled' => '1']), $this->me));
+        self::assertSame('not-allowed', $this->controller()->change(new InputBag(['action' => 'source_setup', 'source' => 'result', 'enabled' => '1']), $this->me));
     }
 }

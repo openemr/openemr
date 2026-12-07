@@ -89,6 +89,42 @@ final readonly class TaskManager implements TaskCommands
     }
 
     /**
+     * Opens a task OpenEMR or a module asked for, keyed by what it is for (task.source) so it gets
+     * one task. It has no requester. TaskAutomation checks first that the key has none yet.
+     *
+     * @throws \DomainException when the patient, owner or queue named doesn't exist
+     */
+    public function createFor(NewTask $task, string $source): string
+    {
+        return $this->insert($task, null, $source);
+    }
+
+    /**
+     * Closes an open staff task whose work was dealt with somewhere else, as OpenEMR, keeping why.
+     * False when it is closed already, isn't the practice's to close, or changed meanwhile.
+     */
+    public function closeFor(string $uuid, TaskStatus $status, TaskAutoReason $reason): bool
+    {
+        $task = $this->list->task($uuid);
+        if ($task === null || !$task->status->isOpen() || !$task->isStaffTask() || $status->isOpen()) {
+            return false;
+        }
+        $fields = ['status' => $status->value];
+        $repeats = $task->recurrence !== null;
+        if ($repeats) {
+            $fields['recurrence'] = null;
+        }
+        if (!$this->tasks->update($task->uuid, $fields, null, $task->version, null, null, $reason->value)) {
+            return false;
+        }
+        $this->changed($task, $status->value, null);
+        if ($repeats) {
+            $this->next($task, null);
+        }
+        return true;
+    }
+
+    /**
      * Makes the next copy of a repeating task that was closed somewhere other than the task list,
      * such as through the FHIR API. False when it isn't closed and repeating, or another run got
      * to it first.
@@ -202,9 +238,10 @@ final readonly class TaskManager implements TaskCommands
      * Stores a new task and tells listeners. With no actor, OpenEMR made it on its own: it has no
      * requester.
      *
+     * @param ?string $source what it was opened for, when OpenEMR or a module opened it
      * @throws \DomainException when the patient, owner or queue named doesn't exist
      */
-    private function insert(NewTask $task, ?TaskActor $actor): string
+    private function insert(NewTask $task, ?TaskActor $actor, ?string $source = null): string
     {
         if ($task->patientId !== null && $this->list->patientName($task->patientId) === null) {
             throw new \DomainException('There is no patient ' . $task->patientId);
@@ -231,6 +268,7 @@ final readonly class TaskManager implements TaskCommands
             'authored_on' => $this->clock->now()->format(self::DB_FORMAT),
             'due_date' => $task->due?->format(self::DB_FORMAT),
             'recurrence' => $task->recurrence?->value,
+            'source' => $source,
         ], $task->patientId, $actor?->userId);
         $this->dispatcher->dispatch(
             new TaskCreatedEvent($uuid, $task->patientId, $owner?->userId, $task->queue, $actor?->userId),

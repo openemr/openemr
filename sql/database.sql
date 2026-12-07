@@ -220,7 +220,7 @@ INSERT INTO `background_services` (`name`, `title`, `active`, `running`, `next_r
 INSERT INTO `background_services` (`name`, `title`, `active`, `running`, `next_run`, `execute_interval`, `function`, `require_once`, `sort_order`) VALUES
 ('Email_Service', 'Email Service', 1, 0, '2021-01-18 11:25:10', 2, 'emailServiceRun', '/library/email_service_run.php', 100);
 INSERT INTO `background_services` (`name`, `title`, `active`, `running`, `next_run`, `execute_interval`, `function`, `require_once`, `sort_order`) VALUES
-('Task_Sweep', 'Task Escalation and Repeats', 1, 0, '2026-01-01 00:00:00', 5, 'OpenEMR\\Task\\TaskSweep::runBackgroundService', NULL, 100);
+('Task_Sweep', 'Task Escalation, Repeats and Automatic Tasks', 1, 0, '2026-01-01 00:00:00', 5, 'OpenEMR\\Task\\TaskSweep::runBackgroundService', NULL, 100);
 
 -- --------------------------------------------------------
 
@@ -14748,6 +14748,7 @@ CREATE TABLE `task` (
   `queue` varchar(63) DEFAULT NULL COMMENT 'list_options.option_id in list task_queue: the work queue the task waits in; its owner, when set, is who took it',
   `recurrence` varchar(15) DEFAULT NULL COMMENT 'how often the work repeats: daily, weekly, every-2-weeks, monthly, quarterly or yearly; closing the task makes the next one',
   `escalated_at` datetime DEFAULT NULL COMMENT 'when OpenEMR last escalated the task for being overdue; the next step waits its queue''s wait from then',
+  `source` varchar(127) DEFAULT NULL COMMENT 'what made the task when OpenEMR or a module did, such as result:{procedure_report_id} or a module''s own key; one task per source',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uuid` (`uuid`),
   KEY `patient_id` (`patient_id`),
@@ -14756,7 +14757,8 @@ CREATE TABLE `task` (
   KEY `owner_uuid` (`owner_uuid`),
   KEY `part_of_uuid` (`part_of_uuid`),
   KEY `queue` (`queue`, `status`),
-  KEY `due_date` (`due_date`)
+  KEY `due_date` (`due_date`),
+  UNIQUE KEY `source` (`source`)
 ) ENGINE=InnoDB;
 
 --
@@ -14850,6 +14852,23 @@ CREATE TABLE `task_queue_setting` (
   `escalate_to` varchar(63) DEFAULT NULL COMMENT 'the queue a task still overdue at STAT moves to; NULL: it stays',
   PRIMARY KEY (`queue`)
 ) ENGINE=InnoDB COMMENT='How each task queue escalates its overdue tasks, set by administrators';
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `task_source`
+--
+
+DROP TABLE IF EXISTS `task_source`;
+CREATE TABLE `task_source` (
+  `source` varchar(31) NOT NULL COMMENT 'what OpenEMR opens tasks for: result (results waiting for review) or patient-request (what patients send for staff review)',
+  `enabled` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'whether tasks are opened for it',
+  `queue` varchar(63) DEFAULT NULL COMMENT 'list_options.option_id in list task_queue: where its tasks wait when no one in particular gets them',
+  `last_id` bigint(20) NOT NULL DEFAULT 0 COMMENT 'the last source row looked at; set to the newest when it is turned on, so only what arrives after gets a task',
+  PRIMARY KEY (`source`)
+) ENGINE=InnoDB COMMENT='The tasks OpenEMR opens on its own, set by administrators';
+INSERT INTO `task_source` (`source`, `enabled`, `queue`, `last_id`) VALUES ('result', 0, 'providers', 0);
+INSERT INTO `task_source` (`source`, `enabled`, `queue`, `last_id`) VALUES ('patient-request', 0, 'records', 0);
 
 DROP TABLE IF EXISTS `form_questionnaire_assessments`;
 CREATE TABLE `form_questionnaire_assessments` (

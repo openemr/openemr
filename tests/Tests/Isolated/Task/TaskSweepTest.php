@@ -16,11 +16,13 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Task;
 
 use OpenEMR\Events\Task\TaskChangedEvent;
+use OpenEMR\Task\TaskAutomation;
 use OpenEMR\Task\TaskEscalation;
 use OpenEMR\Task\TaskList;
 use OpenEMR\Task\TaskManager;
 use OpenEMR\Task\TaskPriority;
 use OpenEMR\Task\TaskRecurrence;
+use OpenEMR\Task\TaskSourceQueries;
 use OpenEMR\Task\TaskStatus;
 use OpenEMR\Task\TaskStore;
 use OpenEMR\Task\TaskSummary;
@@ -69,10 +71,15 @@ final class TaskSweepTest extends TestCase
                 return new \DateTimeImmutable('2026-12-06 09:30:00');
             }
         };
+        $manager = new TaskManager($this->tasks, $this->list, $dispatcher, $clock);
+        // No automatic task source is turned on here; TaskAutomationTest covers them.
+        $sources = $this->createMock(TaskSourceQueries::class);
+        $sources->method('sourceSetups')->willReturn([]);
         $this->sweep = new TaskSweep(
             $this->tasks,
             $this->queries,
-            new TaskManager($this->tasks, $this->list, $dispatcher, $clock),
+            $manager,
+            new TaskAutomation($manager, $sources, new NullLogger()),
             $dispatcher,
             $clock,
             new NullLogger(),
@@ -101,7 +108,7 @@ final class TaskSweepTest extends TestCase
                 return false;
             });
 
-        self::assertSame(['escalated' => 1, 'repeated' => 0], $this->sweep->run());
+        self::assertSame(['escalated' => 1, 'repeated' => 0, 'opened' => 0, 'closed' => 0], $this->sweep->run());
         self::assertCount(1, $this->events);
         self::assertSame([self::LATE, null, false], [$this->events[0]->taskUuid, $this->events[0]->actorUserId, $this->events[0]->statusChanged()]);
     }
@@ -119,6 +126,6 @@ final class TaskSweepTest extends TestCase
         $this->tasks->expects(self::once())->method('update')->with(self::LATE, ['recurrence' => null], null, 3)->willReturn(true);
         $this->tasks->expects(self::once())->method('insert')->willReturn(self::MOVED);
 
-        self::assertSame(['escalated' => 0, 'repeated' => 1], $this->sweep->run());
+        self::assertSame(['escalated' => 0, 'repeated' => 1, 'opened' => 0, 'closed' => 0], $this->sweep->run());
     }
 }

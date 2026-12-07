@@ -41,6 +41,7 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
             t.owner_type,
             t.queue,
             t.recurrence,
+            t.source,
             t.due_date,
             t.authored_on,
             t.status_reason,
@@ -57,6 +58,7 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
             q.title AS queue_title,
             cu.fname AS creator_fname,
             cu.lname AS creator_lname,
+            fr.procedure_order_id AS focus_order_id,
             rt.id AS referral_id
         FROM task AS t
         LEFT JOIN patient_data AS p ON t.patient_id = p.pid
@@ -69,6 +71,9 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
             list_options AS q
             ON q.list_id = 'task_queue' AND t.queue = q.option_id
         LEFT JOIN users AS cu ON t.created_by = cu.id
+        LEFT JOIN
+            procedure_report AS fr
+            ON t.focus_type = 'DiagnosticReport' AND t.focus_uuid = fr.uuid
         LEFT JOIN
             transactions AS rt
             ON t.focus_type = 'ServiceRequest' AND t.focus_uuid = rt.uuid
@@ -553,6 +558,8 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
             $text('status_reason'),
             $int('version') ?? 1,
             TaskRecurrence::tryFrom($text('recurrence') ?? ''),
+            $text('source'),
+            $int('focus_order_id'),
             focusIsReferral: $int('referral_id') !== null,
             isSubtask: $text('part_of_uuid') !== null,
         );

@@ -2,8 +2,9 @@
 
 /**
  * The task list's background service (background_services row Task_Sweep): escalates overdue
- * tasks as their queues say, and makes the next copy of repeating tasks closed somewhere other
- * than the task list, such as through the FHIR API.
+ * tasks as their queues say, makes the next copy of repeating tasks closed somewhere other than
+ * the task list (such as through the FHIR API), and opens and closes the tasks OpenEMR keeps for
+ * results and patients' requests (TaskAutomation).
  *
  * Each change is written at the version the sweep read, so a person's change made meanwhile wins
  * and the task is looked at again on the next run.
@@ -36,6 +37,7 @@ final readonly class TaskSweep
         private TaskStore $tasks,
         private TaskSweepQueries $queries,
         private TaskManager $manager,
+        private TaskAutomation $automation,
         private EventDispatcherInterface $dispatcher,
         private ClockInterface $clock,
         private LoggerInterface $logger,
@@ -50,23 +52,25 @@ final readonly class TaskSweep
         $dispatcher = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
         $clock = ServiceContainer::getClock();
         $logger = ServiceContainer::getLogger();
-        $report = (new self($store, $list, new TaskManager($store, $list, $dispatcher, $clock), $dispatcher, $clock, $logger))->run();
+        $manager = new TaskManager($store, $list, $dispatcher, $clock);
+        $automation = new TaskAutomation($manager, new TaskSourceRepository($list), $logger);
+        $report = (new self($store, $list, $manager, $automation, $dispatcher, $clock, $logger))->run();
         if (array_sum($report) > 0) {
             $logger->info('Task sweep: run finished', $report);
         }
     }
 
     /**
-     * Runs once, and says how many tasks it escalated and repeated.
+     * Runs once, and says how many tasks it escalated, repeated, opened and closed.
      *
-     * @return array{escalated: int, repeated: int}
+     * @return array{escalated: int, repeated: int, opened: int, closed: int}
      */
     public function run(): array
     {
         return [
             'escalated' => $this->escalate(),
             'repeated' => $this->repeat(),
-        ];
+        ] + $this->automation->run();
     }
 
     /** Escalates the overdue tasks whose queues say to, one step each. */
