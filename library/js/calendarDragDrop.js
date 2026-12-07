@@ -65,6 +65,19 @@ function pcDragPad(n) {
     return String(n).padStart(2, '0');
 }
 
+// A time (H:i) as the hover box shows it: 9:15am, or 09:15 when the calendar uses 24 hours.
+function pcDragTimeLabel(time, twelveHour) {
+    var match = /^(\d{1,2}):(\d{2})/.exec(String(time || ''));
+    if (!match) {
+        return '';
+    }
+    var hour = parseInt(match[1], 10);
+    if (!twelveHour) {
+        return pcDragPad(hour) + ':' + match[2];
+    }
+    return (hour % 12 || 12) + ':' + match[2] + (hour < 12 ? 'am' : 'pm');
+}
+
 /**
  * What a pointer pressed on target would drag, or null: {kind, element, data, block}.
  * kind is 'row' (a Visit List patient), 'block' or 'appointment'. view is day, week or month.
@@ -138,9 +151,10 @@ function pcDragShownRows(block, except) {
  * Where a drop at (x, y) would put the source, or null for nowhere. A list drop:
  * {type: 'list', block, date, time, provider, position, before (row or null), label};
  * a grid drop: {type: 'grid', column, day, date, time, provider, slot, slots, label};
- * a month drop: {type: 'day', cell, date, label}.
+ * a month drop: {type: 'day', cell, date, label}. twelveHour: the label's time is 9:15am
+ * rather than 09:15.
  */
-function pcDragTarget(doc, source, view, x, y, grab, slotHeight, text) {
+function pcDragTarget(doc, source, view, x, y, grab, slotHeight, text, twelveHour) {
     var under = doc.elementFromPoint(x, y);
     if (!under || !under.closest) {
         return null;
@@ -203,7 +217,7 @@ function pcDragTarget(doc, source, view, x, y, grab, slotHeight, text) {
     var time = times[slot].getAttribute('data-time');
     var date = pcDragYmd(column.getAttribute('date'));
     var provider = column.getAttribute('provider');
-    var parts = [times[slot].textContent.trim()];
+    var parts = [pcDragTimeLabel(time, twelveHour)];
     if (provider !== data.change.provider) {
         parts.push(pcDragProviderName(column));
     }
@@ -294,6 +308,7 @@ function pcDragIsHome(source, target) {
  * so a redrawn grid needs nothing). config:
  *   view: 'day', 'week' or 'month'; slotHeight: px of one time slot;
  *   confirm: 'never', 'date_or_provider' or 'always' (see pcDragAsks);
+ *   twelveHour: show times as 9:15am rather than 09:15;
  *   move(request), reschedule(request): post it (request.check: only check it), resolving to
  *     {saved, reason, confirm} ({allowed: true} for a check that would save);
  *   moved(): redraw the calendar after a save (may return a promise);
@@ -305,6 +320,8 @@ function pcDragIsHome(source, target) {
 function pcSetUpDragDrop(root, config) {
     var doc = root.ownerDocument || root;
     var text = config.text || {};
+    // The appointment the messages are about (its patient's name, or the block's), shown above them.
+    var subject = '';
     var failed = text.failed || {};
     var view = config.view;
     var slotHeight = config.slotHeight || 20;
@@ -412,7 +429,7 @@ function pcSetUpDragDrop(root, config) {
 
     var follow = function (x, y) {
         var heading = drag.source.data.heading || '';
-        var target = pcDragTarget(doc, drag.source, view, x, y, drag.grab, slotHeight, text);
+        var target = pcDragTarget(doc, drag.source, view, x, y, drag.grab, slotHeight, text, !!config.twelveHour);
         if (target && pcDragIsHome(drag.source, target)) {
             target = null;
         }
@@ -441,25 +458,54 @@ function pcSetUpDragDrop(root, config) {
         asking = false;
     };
 
-    // A message at the foot of the page, with buttons: [{label, action, primary}].
-    var say = function (message, buttons, lasts) {
+    // The mark at the start of a message, by its tone.
+    var TONE_ICONS = {
+        working: 'fa fa-spinner fa-spin',
+        done: 'fa fa-check-circle',
+        question: 'fa fa-question-circle',
+        warning: 'fa fa-exclamation-triangle',
+        failed: 'fa fa-times-circle'
+    };
+
+    // A message at the foot of the page, under the name of the appointment it is about, with
+    // buttons: [{label, action, primary}]. tone: working, done, question, warning or failed.
+    var say = function (message, buttons, lasts, tone) {
         closeToast();
+        tone = TONE_ICONS[tone] ? tone : 'done';
         toast = doc.createElement('div');
-        toast.className = 'pc-drag-toast';
+        toast.className = 'pc-drag-toast pc-drag-toast-' + tone;
         toast.setAttribute('role', 'status');
         toast.setAttribute('aria-live', 'polite');
-        var line = doc.createElement('span');
+        var icon = doc.createElement('i');
+        icon.className = 'pc-drag-toast-icon ' + TONE_ICONS[tone];
+        icon.setAttribute('aria-hidden', 'true');
+        toast.appendChild(icon);
+        var body = doc.createElement('div');
+        body.className = 'pc-drag-toast-body';
+        if (subject) {
+            var title = doc.createElement('div');
+            title.className = 'pc-drag-toast-title';
+            title.textContent = subject;
+            body.appendChild(title);
+        }
+        var line = doc.createElement('div');
         line.className = 'pc-drag-toast-text';
         line.textContent = message;
-        toast.appendChild(line);
-        (buttons || []).forEach(function (button) {
-            var element = doc.createElement('button');
-            element.type = 'button';
-            element.className = 'btn btn-sm ' + (button.primary ? 'btn-primary' : 'btn-secondary');
-            element.textContent = button.label;
-            element.addEventListener('click', button.action);
-            toast.appendChild(element);
-        });
+        body.appendChild(line);
+        toast.appendChild(body);
+        if (buttons && buttons.length) {
+            var actions = doc.createElement('div');
+            actions.className = 'pc-drag-toast-actions';
+            buttons.forEach(function (button) {
+                var element = doc.createElement('button');
+                element.type = 'button';
+                element.className = 'btn btn-sm ' + (button.primary ? 'btn-primary' : 'btn-outline-secondary');
+                element.textContent = button.label;
+                element.addEventListener('click', button.action);
+                actions.appendChild(element);
+            });
+            toast.appendChild(actions);
+        }
         var close = doc.createElement('button');
         close.type = 'button';
         close.className = 'pc-drag-toast-close';
@@ -476,10 +522,10 @@ function pcSetUpDragDrop(root, config) {
 
     // A question at the foot of the page. Its first button has the focus, so Enter answers
     // it; Escape answers Cancel.
-    var ask = function (message, buttons) {
-        var question = say(message, buttons);
+    var ask = function (message, buttons, tone) {
+        var question = say(message, buttons, 0, tone || 'question');
         question.setAttribute('role', 'alertdialog');
-        question.setAttribute('aria-label', message);
+        question.setAttribute('aria-label', subject ? subject + ': ' + message : message);
         asking = true;
         var first = question.querySelector('button');
         if (first) {
@@ -522,10 +568,10 @@ function pcSetUpDragDrop(root, config) {
             ask(question ? question + ' ' + warning : warning, [
                 {label: text.anyway || 'Use it anyway', primary: true, action: function () { save(request, fallback, messages, done, true); }},
                 {label: text.cancel || 'Cancel', action: closeToast}
-            ]);
+            ], 'warning');
             return null;
         }
-        say(reasonText(answer, fallback, messages));
+        say(reasonText(answer, fallback, messages), [], 0, 'failed');
         // Someone else changed it: show it as it is now.
         return answer && answer.reason === 'changed' ? redraw().then(release, release) : release();
     };
@@ -535,7 +581,7 @@ function pcSetUpDragDrop(root, config) {
     // question doesn't hold one back.
     var save = function (request, fallback, messages, done, anyway) {
         busy = true;
-        say(text.moving || 'Moving...');
+        say(text.moving || 'Moving...', [], 0, 'working');
         return post(request, anyway, false).then(function (answer) {
             if (answer && answer.saved) {
                 return redraw().then(function () {
@@ -546,7 +592,7 @@ function pcSetUpDragDrop(root, config) {
             return refused(answer, request, fallback, messages, done);
         }, function () {
             release();
-            say(fallback);
+            say(fallback, [], 0, 'failed');
         });
     };
 
@@ -569,13 +615,14 @@ function pcSetUpDragDrop(root, config) {
             return refused(answer, request, fallback, messages, done, question);
         }, function () {
             release();
-            say(fallback);
+            say(fallback, [], 0, 'failed');
         });
     };
 
     var drop = function (source, target) {
         var requests = pcDragRequests(source, target);
         var label = target.label;
+        subject = source.data.heading || '';
         var clearsStatus = requests.changesDate && !!source.data.change.status && source.data.change.status !== '-';
         // A block is held back by a patient on it who has been seen.
         var messages = source.kind === 'block' && failed.seen_block ? Object.assign({}, failed, {seen: failed.seen_block}) : failed;
@@ -596,9 +643,21 @@ function pcSetUpDragDrop(root, config) {
             save(requests.request, fallback, messages, done, false);
             return;
         }
-        var question = (text.ask || 'Move %1$s to %2$s?').replace('%1$s', source.data.heading || '').replace('%2$s', label);
+        var question = (text.ask || 'Move to %s?').replace('%s', label);
         askFirst(requests.request, question, fallback, messages, done);
     };
+
+    // What can be dragged shows the hand over all of it, not only over its links. It is marked
+    // as the pointer comes over it, so a redrawn calendar needs nothing.
+    doc.addEventListener('pointerover', function (e) {
+        if (drag || (!root.contains(e.target) && root !== doc)) {
+            return;
+        }
+        var source = pcDragSource(e.target, view);
+        if (source && !source.element.classList.contains('pc-draggable')) {
+            source.element.classList.add('pc-draggable');
+        }
+    });
 
     doc.addEventListener('pointerdown', function (e) {
         if (busy || drag || press || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) {

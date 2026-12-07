@@ -572,6 +572,7 @@ New Patient" data-hover="{&quot;kind&quot;:&quot;patient&quot;,&quot;heading&quo
             view: pcViewtype,
             slotHeight: tsHeightNum,
             confirm: "date_or_provider",
+            twelveHour: false,
             move: function (move) {
                 return pcHoverPost({
                     pc_move: '1', eid: String(move.eid),
@@ -594,7 +595,7 @@ New Patient" data-hover="{&quot;kind&quot;:&quot;patient&quot;,&quot;heading&quo
             },
             text: {
                 toList: "%1$s, #%2$s",
-                ask: "Move %1$s to %2$s?",
+                ask: "Move to %s?",
                 move: "Move",
                 moving: "Moving...",
                 moved: "Moved to %s.",

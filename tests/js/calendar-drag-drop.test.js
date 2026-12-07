@@ -24,7 +24,7 @@ const path = require('path');
 
 const dragDrop = new Function(
     fs.readFileSync(path.resolve(__dirname, '../../library/js/calendarDragDrop.js'), 'utf8') +
-    '\nreturn { pcDragYmd, pcDragSource, pcDragTarget, pcDragRequests, pcDragAsks, pcDragIsHome, pcSetUpDragDrop };'
+    '\nreturn { pcDragYmd, pcDragTimeLabel, pcDragSource, pcDragTarget, pcDragRequests, pcDragAsks, pcDragIsHome, pcSetUpDragDrop };'
 )();
 
 const APPOINTMENT = {
@@ -151,6 +151,7 @@ function setUp(answers, confirm) {
         view: 'day',
         slotHeight: 20,
         confirm: confirm || 'never',
+        twelveHour: true,
         move: (request) => { calls.push(['move', request]); return answer(); },
         reschedule: (request) => { calls.push(['reschedule', request]); return answer(); },
         moved: () => { calls.push(['moved']); },
@@ -188,6 +189,17 @@ describe('pcDragAsks', () => {
         expect(dragDrop.pcDragAsks('date_or_provider', source, otherProvider)).toBe(true);
         expect(dragDrop.pcDragAsks('date_or_provider', source, otherDay)).toBe(true);
         expect(dragDrop.pcDragAsks(undefined, source, otherProvider)).toBe(true);
+    });
+});
+
+describe('pcDragTimeLabel', () => {
+    test('a time as the hover box shows it, with am or pm in 12-hour times', () => {
+        expect(dragDrop.pcDragTimeLabel('09:15', true)).toBe('9:15am');
+        expect(dragDrop.pcDragTimeLabel('00:05', true)).toBe('12:05am');
+        expect(dragDrop.pcDragTimeLabel('12:00', true)).toBe('12:00pm');
+        expect(dragDrop.pcDragTimeLabel('16:45', true)).toBe('4:45pm');
+        expect(dragDrop.pcDragTimeLabel('9:15', false)).toBe('09:15');
+        expect(dragDrop.pcDragTimeLabel('', true)).toBe('');
     });
 });
 
@@ -233,7 +245,8 @@ describe('pcDragTarget', () => {
         const $ = grid();
         const source = dragDrop.pcDragSource($('appt'), 'day');
         const target = dragDrop.pcDragTarget(doc, source, 'day', 250, 200, 5, 20, {});
-        expect(target).toMatchObject({ type: 'grid', date: '2026-12-11', time: '09:15', provider: '12', slot: 5, slots: 1, label: '9:15, Dana Lee' });
+        expect(target).toMatchObject({ type: 'grid', date: '2026-12-11', time: '09:15', provider: '12', slot: 5, slots: 1, label: '09:15, Dana Lee' });
+        expect(dragDrop.pcDragTarget(doc, source, 'day', 250, 200, 5, 20, {}, true).label).toBe('9:15am, Dana Lee');
     });
 
     test('a place on a list: before the row whose upper half is under the pointer, or last', () => {
@@ -343,6 +356,19 @@ describe('pcDragRequests', () => {
 });
 
 describe('pcSetUpDragDrop', () => {
+    test('the pointer coming over what can be dragged marks all of it, for the hand', () => {
+        const $ = grid();
+        setUp();
+        pointer('pointerover', $('apptLink'), 110, 145);
+        expect($('appt').classList.contains('pc-draggable')).toBe(true);
+        pointer('pointerover', $('r2'), 350, 145);
+        expect($('r2').classList.contains('pc-draggable')).toBe(true);
+        pointer('pointerover', $('add'), 390, 105);
+        expect($('block').classList.contains('pc-draggable')).toBe(false);
+        pointer('pointerover', $('header'), 320, 105);
+        expect($('block').classList.contains('pc-draggable')).toBe(true);
+    });
+
     test('a mouse drag shows where it goes, saves on the drop and offers Undo', async () => {
         const $ = grid();
         const { calls } = setUp();
@@ -352,8 +378,8 @@ describe('pcSetUpDragDrop', () => {
         expect(calls).toContainEqual(['hideHover']);
         expect($('appt').classList.contains('pc-dragging')).toBe(true);
         pointer('pointermove', doc, 250, 200);
-        expect(doc.querySelector('.pc-drop-slot').textContent).toBe('9:15, Dana Lee');
-        expect(doc.querySelector('.pc-drag-ghost').textContent).toBe('Park, Sam → 9:15, Dana Lee');
+        expect(doc.querySelector('.pc-drop-slot').textContent).toBe('9:15am, Dana Lee');
+        expect(doc.querySelector('.pc-drag-ghost').textContent).toBe('Park, Sam → 9:15am, Dana Lee');
 
         pointer('pointerup', doc, 250, 200);
         jest.advanceTimersByTime(1);
@@ -365,7 +391,11 @@ describe('pcSetUpDragDrop', () => {
         }]]);
         await flush();
         expect(calls).toContainEqual(['moved']);
-        expect(toast().textContent).toContain('Moved to 9:15, Dana Lee.');
+        expect(toast().textContent).toContain('Moved to 9:15am, Dana Lee.');
+        // Two lines: the patient's name, then what happened.
+        expect(toast().querySelector('.pc-drag-toast-title').textContent).toBe('Park, Sam');
+        expect(toast().querySelector('.pc-drag-toast-text').textContent).toBe('Moved to 9:15am, Dana Lee.');
+        expect(toast().classList.contains('pc-drag-toast-done')).toBe(true);
 
         toastButton('Undo').click();
         await flush();
@@ -445,6 +475,7 @@ describe('pcSetUpDragDrop', () => {
         expect(calls.find((c) => c[0] === 'move')[1]).toMatchObject({ eid: 83, fromTime: '', time: '08:00', provider: '11', position: '1' });
         await flush();
         expect(toast().textContent).toContain('Moved to Home Visits, #1.');
+        expect(toast().querySelector('.pc-drag-toast-title').textContent).toBe('Patient 3');
     });
 
     test('a warning asks first, and Use it anyway saves', async () => {
@@ -467,6 +498,7 @@ describe('pcSetUpDragDrop', () => {
         drag($('appt'), [110, 145], [250, 200]);
         await flush();
         expect(toast().textContent).toContain('Someone else changed it.');
+        expect(toast().classList.contains('pc-drag-toast-failed')).toBe(true);
         expect(calls).toContainEqual(['moved']);
     });
 
@@ -490,7 +522,7 @@ describe('pcSetUpDragDrop', () => {
 
         redrawn();
         await flush();
-        expect(toast().textContent).toContain('Moved to 9:15, Dana Lee.');
+        expect(toast().textContent).toContain('Moved to 09:15, Dana Lee.');
         drag($('appt'), [110, 145], [250, 220]);
         expect(moves).toHaveLength(2);
     });
@@ -534,7 +566,10 @@ describe('pcSetUpDragDrop', () => {
         expect(moves).toHaveLength(1);
         expect(moves[0][1]).toMatchObject({ time: '09:15', provider: '12', check: true, anyway: false });
         expect(toast().getAttribute('role')).toBe('alertdialog');
-        expect(toast().textContent).toContain('Move Park, Sam to 9:15, Dana Lee?');
+        expect(toast().getAttribute('aria-label')).toBe('Park, Sam: Move to 9:15am, Dana Lee?');
+        expect(toast().classList.contains('pc-drag-toast-question')).toBe(true);
+        expect(toast().querySelector('.pc-drag-toast-title').textContent).toBe('Park, Sam');
+        expect(toast().textContent).toContain('Move to 9:15am, Dana Lee?');
         expect(focus.mock.contexts).toContain(toastButton('Move'));
         focus.mockRestore();
         expect(calls).not.toContainEqual(['moved']);
@@ -542,7 +577,7 @@ describe('pcSetUpDragDrop', () => {
         toastButton('Move').click();
         await flush();
         expect(calls.filter((c) => c[0] === 'move')[1][1]).toMatchObject({ check: false, anyway: false });
-        expect(toast().textContent).toContain('Moved to 9:15, Dana Lee.');
+        expect(toast().textContent).toContain('Moved to 9:15am, Dana Lee.');
     });
 
     test('with the default setting, a new time with the same provider saves at once', async () => {
@@ -561,7 +596,8 @@ describe('pcSetUpDragDrop', () => {
         const { calls } = setUp([{ saved: false, reason: 'slot_taken', confirm: true }, { saved: true }], 'always');
         drag($('appt'), [110, 145], [250, 200]);
         await flush();
-        expect(toast().textContent).toContain('Move Park, Sam to 9:15, Dana Lee? The slot is taken, use it anyway?');
+        expect(toast().textContent).toContain('Move to 9:15am, Dana Lee? The slot is taken, use it anyway?');
+        expect(toast().classList.contains('pc-drag-toast-warning')).toBe(true);
         toastButton('Use it anyway').click();
         await flush();
         expect(calls.filter((c) => c[0] === 'move')[1][1]).toMatchObject({ check: false, anyway: true });

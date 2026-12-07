@@ -437,6 +437,7 @@
             view: pcViewtype,
             slotHeight: tsHeightNum,
             confirm: {{ dragConfirm|default('date_or_provider')|js_escape }},
+            twelveHour: {{ twelveHourTimes|default(false)|js_escape }},
             move: function (move) {
                 return pcHoverPost({
                     pc_move: '1', eid: String(move.eid),
@@ -459,7 +460,7 @@
             },
             text: {
                 toList: {{ '%1$s, #%2$s'|xlj }},
-                ask: {{ 'Move %1$s to %2$s?'|xlj }},
+                ask: {{ 'Move to %s?'|xlj }},
                 move: {{ 'Move'|xlj }},
                 moving: {{ 'Moving...'|xlj }},
                 moved: {{ 'Moved to %s.'|xlj }},
