@@ -27,7 +27,7 @@ docker build -t openemr-binary:latest .
 - `OPENEMR_VERSION`: OpenEMR version (default: `8_4_1`)
 - `BINARY_RELEASE_DATE`: Release date for binary package (default: `10212026`)
 - `PHP_VERSION`: PHP version used in binaries (default: `8.5`)
-- `ALPINE_VERSION`: Alpine Linux version (default: `3.24`)
+- `ALPINE_VERSION`: Alpine Linux version (default: `3.25`)
 
 `OPENEMR_VERSION`, `BINARY_RELEASE_DATE`, and `ALPINE_VERSION` are maintained
 by `.github/workflows/updatecli-docker-pins.yml`, which opens a pull request
