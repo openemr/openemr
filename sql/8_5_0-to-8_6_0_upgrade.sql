@@ -433,6 +433,10 @@ ALTER TABLE `form_eye_mag_materials` ADD `handout_document_id` bigint(20) DEFAUL
 ALTER TABLE `form_eye_mag_materials` ADD `handout_document_ids` longtext DEFAULT NULL COMMENT 'JSON list; NULL keeps the legacy single selection, [] means none';
 #EndIf
 
+#IfMissingColumn form_eye_mag_materials report_document_ids
+ALTER TABLE `form_eye_mag_materials` ADD `report_document_ids` longtext DEFAULT NULL COMMENT 'JSON list of encounter documents selected for the Eye report';
+#EndIf
+
 -- Visual fields: record when confrontation testing could not be performed.
 #IfMissingColumn form_eye_vitals VF_UNABLE
 ALTER TABLE `form_eye_vitals` ADD `VF_UNABLE` tinyint(1) NOT NULL DEFAULT 0;
@@ -539,6 +543,46 @@ ALTER TABLE `form_eye_refraction` ADD `CTLBRANDOS` varchar(50) DEFAULT NULL;
 
 #IfMissingColumn form_eye_biometrics BPDD
 ALTER TABLE `form_eye_biometrics` ADD `BPDD` varchar(20) NOT NULL DEFAULT '';
+#EndIf
+
+-- Eye Form: retinal photos (Fundus, Optic Disc) were incorrectly categorized
+-- under POSTSEG instead of RETINA, causing them to appear in the wrong section.
+UPDATE `categories` SET `value` = 'RETINA' WHERE `name` IN ('Fundus - Eye', 'Optic Disc - Eye') AND `value` = 'POSTSEG';
+
+-- Eye Form: add a "Glasses Rx" document category for dispensed prescriptions.
+-- Resolve parents by name and allocate the id from MAX(id)+1: category ids are
+-- not fixed across installs (fresh installs sequence differently from upgraded
+-- ones), so a hardcoded id collides or points at an unrelated category.
+SET @glasses_rx_parent_id = (SELECT `id` FROM `categories` WHERE `name` = 'Encounters - Eye');
+SET @glasses_rx_imaging_id = (SELECT `id` FROM `categories` WHERE `name` = 'Imaging - Eye');
+-- Move from Imaging - Eye to Encounters - Eye if it was previously created there.
+-- Keep the row id (existing document links point at it) and move the whole
+-- subtree in the nested set: close the gap at the old location, open one at
+-- the new parent's right edge, then shift the subtree by the difference.
+-- Every comparison against the NULL bounds is a no-op when the category is
+-- not currently under Imaging - Eye.
+SET @glasses_rx_lft = (SELECT `lft` FROM `categories` WHERE `name` = 'Glasses Rx - Eye' AND `parent` = @glasses_rx_imaging_id ORDER BY `id` LIMIT 1);
+SET @glasses_rx_rght = (SELECT `rght` FROM `categories` WHERE `name` = 'Glasses Rx - Eye' AND `parent` = @glasses_rx_imaging_id ORDER BY `id` LIMIT 1);
+SET @glasses_rx_width = @glasses_rx_rght - @glasses_rx_lft + 1;
+UPDATE `categories` SET `lft` = `lft` - @glasses_rx_width WHERE `lft` > @glasses_rx_rght;
+UPDATE `categories` SET `rght` = `rght` - @glasses_rx_width WHERE `rght` > @glasses_rx_rght;
+SET @glasses_rx_new_rght = (SELECT `rght` FROM `categories` WHERE `id` = @glasses_rx_parent_id);
+UPDATE `categories` SET `lft` = `lft` + @glasses_rx_width WHERE `lft` >= @glasses_rx_new_rght;
+UPDATE `categories` SET `rght` = `rght` + @glasses_rx_width WHERE `rght` >= @glasses_rx_new_rght;
+SET @glasses_rx_shift = @glasses_rx_new_rght - (SELECT `lft` FROM `categories` WHERE `name` = 'Glasses Rx - Eye' ORDER BY `id` LIMIT 1);
+UPDATE `categories` SET `parent` = @glasses_rx_parent_id, `value` = 'RX',
+  `lft` = `lft` + @glasses_rx_shift, `rght` = `rght` + @glasses_rx_shift
+  WHERE `name` = 'Glasses Rx - Eye' AND `parent` = @glasses_rx_imaging_id;
+-- If it doesn't exist yet, insert it as the last child of Encounters - Eye,
+-- shifting the nested set open at the parent's right edge.
+#IfNotRow categories name Glasses Rx - Eye
+SET @glasses_rx_parent_rght = (SELECT `rght` FROM `categories` WHERE `name` = 'Encounters - Eye');
+UPDATE `categories` SET `rght` = `rght` + 2 WHERE `rght` >= @glasses_rx_parent_rght;
+UPDATE `categories` SET `lft` = `lft` + 2 WHERE `lft` >= @glasses_rx_parent_rght;
+INSERT INTO `categories` (`id`, `name`, `value`, `parent`, `lft`, `rght`, `aco_spec`)
+  SELECT (SELECT MAX(`id`) FROM `categories`) + 1, 'Glasses Rx - Eye', 'RX', @glasses_rx_parent_id, @glasses_rx_parent_rght, @glasses_rx_parent_rght + 1, 'patients|docs';
+DELETE FROM `categories_seq`;
+INSERT INTO `categories_seq` (`id`) SELECT COALESCE(MAX(`id`), 0) FROM `categories`;
 #EndIf
 
 #IfMissingColumn form_eye_postseg NEO10
