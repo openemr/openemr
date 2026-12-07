@@ -18,6 +18,7 @@ require_once("../../custom/code_types.inc.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -255,8 +256,8 @@ if ($_POST['form_refresh'] || $_POST['form_csvexport']) {
     $query .= " ORDER BY pd.lname, pd.fname, pd.mname, po.patient_id, " .
     "po.date_ordered, po.procedure_order_id";
 
-    $res = sqlStatement($query, $sqlBindArray);
-    while ($row = sqlFetchArray($res)) {
+    $rows = QueryUtils::fetchRecords($query, $sqlBindArray);
+    foreach ($rows as $row) {
         $patient_id = $row['patient_id'];
         $date_ordered = $row['date_ordered'];
 
