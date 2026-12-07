@@ -18,6 +18,8 @@ declare(strict_types=1);
 namespace OpenEMR\Common\Logging\Audit;
 
 use Doctrine\DBAL\Connection;
+use OpenEMR\BC\ServiceContainer;
+use Psr\Log\LoggerInterface;
 use Doctrine\DBAL\Exception as DbalException;
 
 readonly class LogTablesSink implements SinkInterface
@@ -36,6 +38,7 @@ readonly class LogTablesSink implements SinkInterface
         private readonly string $chainKey = '',
         private AuditEventBuffer $buffer = new AuditEventBuffer(),
         private readonly ?string $siteDir = null,
+        private readonly ?LoggerInterface $logger = null,
     ) {
     }
 
@@ -96,9 +99,38 @@ readonly class LogTablesSink implements SinkInterface
     {
         try {
             $this->flush();
-        } catch (\RuntimeException) {
-            // The request is already ending.
+        } catch (\RuntimeException $failure) {
+            $this->logUnwrittenCommitted($failure);
         }
+    }
+
+    /**
+     * The last attempt failed. Log committed changes that are still buffered.
+     * A later successful flush drains the buffer and does not reach this.
+     */
+    private function logUnwrittenCommitted(\Throwable $failure): void
+    {
+        $pending = [];
+        foreach ($this->buffer->pending() as $event) {
+            if (!$event->committedWrite) {
+                continue;
+            }
+            $decoded = base64_decode($event->comments, true);
+            $pending[] = [
+                'event' => $event->event,
+                'user' => $event->user,
+                'patientId' => $event->patientId,
+                'comment' => is_string($decoded) ? $decoded : $event->comments,
+            ];
+        }
+        if ($pending === []) {
+            return;
+        }
+        $logger = $this->logger ?? ServiceContainer::getLogger();
+        $logger->error('Committed audit events were not written', [
+            'events' => $pending,
+            'exception' => $failure,
+        ]);
     }
 
     /**

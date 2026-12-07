@@ -165,3 +165,9 @@ CREATE TABLE `log_chain_anchor` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 #EndIf
+
+-- The installer and the upgrade applicator create the audit triggers.
+-- Those triggers reject an update or a delete. The anchor stays
+-- updatable so the chain can advance. If the triggers are not created,
+-- the application guard only sees statements on the audited connection.
+-- ExecuteNoLog does not go through that guard.

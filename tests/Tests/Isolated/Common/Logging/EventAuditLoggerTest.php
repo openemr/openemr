@@ -995,6 +995,48 @@ class EventAuditLoggerTest extends TestCase
         $logger->flushPendingQuerySummary();
     }
 
+    public function testAJoinInsideACommentIsNotAPrescription(): void
+    {
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->never())->method('record');
+        $this->session->method('get')
+            ->willReturnCallback(fn (string $key): ?string => match ($key) {
+                'authUser' => 'drwho',
+                'authProvider' => 'default',
+                'pid' => '4',
+                default => null,
+            });
+
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent('SELECT id FROM users /* JOIN prescriptions */', true);
+        $logger->flushPendingQuerySummary();
+    }
+
+    public function testAChainColumnNameDoesNotSkipAPatientRead(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())
+            ->method('record')
+            ->willReturnCallback(function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            });
+        $this->session->method('get')
+            ->willReturnCallback(fn (string $key): ?string => match ($key) {
+                'authUser' => 'drwho',
+                'authProvider' => 'default',
+                'pid' => '4',
+                default => null,
+            });
+
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false);
+        $logger->auditSQLEvent('SELECT fname AS log_chain_anchor FROM patient_data WHERE pid = 4', true);
+        $logger->flushPendingQuerySummary();
+
+        self::assertCount(1, $captured);
+        self::assertSame('patient-record-select', $captured[0]->event);
+    }
+
     /**
      * A users row joined only to another security table stays security administration.
      */
