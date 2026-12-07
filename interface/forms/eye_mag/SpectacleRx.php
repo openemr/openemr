@@ -2105,7 +2105,7 @@ if ($refType?->isContactLens()) {
                                     <td><input type="text" id="ODCYL" name="ODCYL" value="<?php echo attr($ODCYL); ?>"></td>
                                     <td><input type="text" id="ODAXIS" name="ODAXIS" value="<?php echo attr($ODAXIS); ?>"></td>
                                     <td class="rx-print-hide-col"><input type="text" id="ODVA" name="ODVA" value="<?php echo attr(EyeFormData::text($ODVA)); ?>"></td>
-                                    <td class="rx-prism-col<?php echo $hasPrism ? '' : ' rx-print-hide-col'; ?>"
+                                    <td class="rx-prism-col<?php echo $hasPrism ? '' : ' rx-print-hide-col'; ?>">
                                         <input type="text" class="prism dispense-prism-input" id="ODPRISM" name="ODPRISM"
                                                value="<?php echo attr($odPrismTxt); ?>">
                                         <input type="hidden" id="ODHPD" name="ODHPD" value="<?php echo attr($ODHPD); ?>">
@@ -2120,7 +2120,7 @@ if ($refType?->isContactLens()) {
                                     <td><input type="text" id="OSCYL" name="OSCYL" value="<?php echo attr($OSCYL); ?>"></td>
                                     <td><input type="text" id="OSAXIS" name="OSAXIS" value="<?php echo attr($OSAXIS); ?>"></td>
                                     <td class="rx-print-hide-col"><input type="text" id="OSVA" name="OSVA" value="<?php echo attr(EyeFormData::text($OSVA)); ?>"></td>
-                                    <td class="rx-prism-col<?php echo $hasPrism ? '' : ' rx-print-hide-col'; ?>"
+                                    <td class="rx-prism-col<?php echo $hasPrism ? '' : ' rx-print-hide-col'; ?>">
                                         <input type="text" class="prism dispense-prism-input" id="OSPRISM" name="OSPRISM"
                                                value="<?php echo attr($osPrismTxt); ?>">
                                         <input type="hidden" id="OSHPD" name="OSHPD" value="<?php echo attr($OSHPD); ?>">
