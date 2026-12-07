@@ -325,6 +325,9 @@ class PatientMergeService
                 $this->mergeRows($tableName, 'pid', $sourcePid, $targetPid, $log);
             } elseif ($tableName === 'patient_flag') {
                 $this->mergePatientFlags($sourcePid, $targetPid, $log);
+            } elseif ($tableName === 'patient_flag_history') {
+                // Moved by mergePatientFlags(), in the same transaction as the answers.
+                continue;
             } elseif ($tableName === 'log') {
                 // Audit data is never rewritten.
                 continue;
@@ -499,18 +502,20 @@ class PatientMergeService
      * Move the source patient's flags onto the target.
      *
      * A patient has one patient_flag row per flag, so where both charts answered the same flag the
-     * more recently set answer wins and the other is dropped. The flags' history moves with the
-     * rest of the patient's rows, so both answers stay on record there.
+     * more recently set answer wins and the other is dropped. The flags' history moves in the same
+     * transaction, so both answers stay on record there and answers and history can't be split.
      */
     private function mergePatientFlags(int $sourcePid, int $targetPid, PatientMergeLog $log): void
     {
         $count = $this->countRows('patient_flag', 'pid', $sourcePid);
-        if ($count === 0) {
+        $historyCount = $this->countRows('patient_flag_history', 'pid', $sourcePid);
+        if ($count === 0 && $historyCount === 0) {
             return;
         }
         $log->add("patient_flag count is ($count)");
+        $log->add("patient_flag_history count is ($historyCount)");
 
-        $statements = [
+        $statements = $count === 0 ? [] : [
             // The target's answer is older than the source's: drop it so the source's can move across.
             [
                 'DELETE t FROM `patient_flag` t
@@ -536,6 +541,14 @@ class PatientMergeService
                 "Updated rows with pid = $sourcePid to $targetPid in table patient_flag",
             ],
         ];
+        if ($historyCount > 0) {
+            $statements[] = [
+                'UPDATE `patient_flag_history` SET `pid` = ? WHERE `pid` = ?',
+                [$targetPid, $sourcePid],
+                'update',
+                "Updated rows with pid = $sourcePid to $targetPid in table patient_flag_history",
+            ];
+        }
 
         foreach ($statements as [$sql]) {
             $log->add($sql);

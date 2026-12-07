@@ -94,6 +94,26 @@ class PatientMergePatientFlagsTest extends TestCase
         self::assertEquals(2, $historyRows, 'both charts\' history ends up on the target');
     }
 
+    #[Test]
+    public function historyMovesEvenWhenTheSourceHasNoCurrentAnswers(): void
+    {
+        $targetPid = $this->createPatient();
+        $sourcePid = $this->createPatient();
+        // The source's flag was set and then cleared: history, but no patient_flag row.
+        $this->addHistory($sourcePid, self::FLAG_A, 1);
+
+        $result = $this->mergeService()->merge(new PatientMergeRequest(
+            targetPid: $targetPid,
+            sourcePid: $sourcePid,
+            skipIdentityChecks: true,
+        ));
+
+        self::assertTrue($result->successful, 'merge reported: ' . ($result->errorMessage ?? ''));
+        $count = static fn(int $pid): mixed => QueryUtils::fetchSingleValue('SELECT COUNT(*) AS `n` FROM `patient_flag_history` WHERE `pid` = ?', 'n', [$pid]);
+        self::assertEquals(1, $count($targetPid));
+        self::assertEquals(0, $count($sourcePid));
+    }
+
     /**
      * @return array<int, int> flag id => answer id
      */
