@@ -641,17 +641,20 @@ class EventAuditLogger implements AuditLoggerInterface
             }
         }
 
-        $primaryTable = self::outerFromTable($truncated_sql);
+        $writeTarget = $querytype === 'select' ? '' : self::mutationTarget($classified);
+        $primaryTable = $writeTarget !== ''
+            ? $writeTarget
+            : self::outerFromTable($truncated_sql);
         // The table after FROM is the read. A joined users row must not
         // replace an unknown form table, and a known table named there
         // wins over a table that only appears later in the statement.
-        // A security table is the exception: a joined chart, order, or
-        // lab table is the read, so turning security auditing off does
-        // not drop that patient.
+        // On a read, a security table is the exception: a joined chart,
+        // order, or lab table is the read, so turning security auditing
+        // off does not drop that patient. A write keeps its own target.
         if ($primaryTable !== '' && array_key_exists($primaryTable, self::LOG_TABLES)) {
             $matchedTable = $primaryTable;
             $eventCategory = self::LOG_TABLES[$primaryTable];
-            if ($eventCategory === EventCategory::SecurityAdministration) {
+            if ($querytype === 'select' && $eventCategory === EventCategory::SecurityAdministration) {
                 $joined = $this->joinedClinicalTable($truncated_sql) ?? self::clinicalTableInAnyBranch($statement);
                 if ($joined !== null) {
                     $matchedTable = $joined;
@@ -746,6 +749,22 @@ class EventAuditLogger implements AuditLoggerInterface
      * The caller uses this only when the table after FROM is itself a
      * security table.
      */
+    /**
+     * The table a write changes. A joined table is not that target.
+     */
+    private static function mutationTarget(string $sql): string
+    {
+        if (preg_match(
+            '/^(?:update|insert|replace|delete)(?:\s+(?:low_priority|delayed|ignore|quick))*\s+(?:into\s+|from\s+)?(?:`?[A-Za-z0-9_]+`?\s*\.\s*)?`?([A-Za-z0-9_]+)`?/i',
+            ltrim($sql),
+            $match,
+        ) !== 1) {
+            return '';
+        }
+
+        return strtolower($match[1]);
+    }
+
     /**
      * The statement from its outer verb. A leading comment or a WITH
      * clause is not the verb, so a following write is not labeled a read.
@@ -1089,6 +1108,7 @@ class EventAuditLogger implements AuditLoggerInterface
             $this->sink->flush();
         } catch (\RuntimeException $failure) {
             // The audit tables are not ready. The page still finishes.
+            $this->sink->reportUnwrittenCommitted($failure);
             ServiceContainer::getLogger()->error('OpenEMR audit log was not written', [
                 'exception' => $failure,
             ]);
@@ -1262,6 +1282,7 @@ class EventAuditLogger implements AuditLoggerInterface
         try {
             $this->sink->flush();
         } catch (\RuntimeException $failure) {
+            $this->sink->reportUnwrittenCommitted($failure);
             ServiceContainer::getLogger()->error('OpenEMR audit log was not written', [
                 'exception' => $failure,
             ]);

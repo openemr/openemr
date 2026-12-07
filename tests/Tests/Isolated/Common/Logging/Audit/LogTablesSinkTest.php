@@ -38,7 +38,7 @@ class LogTablesSinkTest extends TestCase
     /**
      * @param ?ApiData $api
      */
-    private function createEvent(?array $api = null): Event
+    private function createEvent(?array $api = null, bool $committedWrite = false): Event
     {
         return new Event(
             current_datetime: '2026-03-11 12:00:00',
@@ -54,6 +54,7 @@ class LogTablesSinkTest extends TestCase
             menuItemId: null,
             ccdaDocId: null,
             api: $api,
+            committedWrite: $committedWrite,
         );
     }
 
@@ -560,5 +561,27 @@ class LogTablesSinkTest extends TestCase
         } catch (\RuntimeException) {
         }
         $sink->flush();
+    }
+
+    /**
+     * A committed change that never reaches the audit table is still named.
+     */
+    public function testAFailedCommittedWriteNamesTheEvent(): void
+    {
+        $logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+        $logger->expects($this->once())
+            ->method('error')
+            ->with(
+                'Committed audit events were not written',
+                $this->callback(function (array $context): bool {
+                    $events = $context['events'] ?? null;
+                    return is_array($events)
+                        && isset($events[0]['event'])
+                        && $events[0]['event'] === 'test-event';
+                }),
+            );
+        $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY, logger: $logger);
+        $sink->record($this->createEvent(committedWrite: true));
+        $sink->reportUnwrittenCommitted(new \RuntimeException('The audit log could not be written'));
     }
 }
