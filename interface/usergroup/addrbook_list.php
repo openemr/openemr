@@ -204,7 +204,7 @@ while ($row = sqlFetchArray($res)) {
     $person = AddressBookReferrerFields::isExternalPerson(
         $row['username'] ?? '',
         $row['ab_option'] ?? '',
-        $row['ab_name'] ?? ''
+        $row['abook_type'] ?? ''
     );
     $npi_missing = $person && AddressBookReferrerFields::npiRequired()
         && AddressBookReferrerFields::npiMissingOnList($row['npi'] ?? '');
