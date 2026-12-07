@@ -856,8 +856,27 @@ body { margin: 0; padding: 0; }
      */
     public static function parseLength(mixed $value, string $unit = 'in'): ?float
     {
+        if (is_string($value) && self::conflictingUnits($value)) {
+            return null;
+        }
         $unit = is_string($value) ? self::unitFromText($value) ?? self::normalizeUnit($unit) : self::normalizeUnit($unit);
         return self::toInches(self::parseInch($value), $unit);
+    }
+
+    /**
+     * A quote and a centimeter suffix, or both unit words, are not one unit.
+     */
+    private static function conflictingUnits(string $text): bool
+    {
+        $s = strtolower(trim($text));
+        $centimeter = preg_match('/(?:centimeters|centimetres|centimeter|centimetre|cm)\.?$/', $s) === 1;
+        $inchWord = preg_match('/(?:inches|inch|in)\.?$/', $s) === 1;
+        $quote = str_contains($s, '"');
+        if ($quote && $centimeter) {
+            return true;
+        }
+
+        return $centimeter && $inchWord;
     }
 
     /**
