@@ -39,8 +39,8 @@ class MultiSelectQuestionRoundTripTest extends TestCase
 
     private const int ORDER_SEQ = 1;
 
-    /** Zero-relative position of the test on the form: the ans{n}_ prefix. */
-    private const int FORM_SEQ = 0;
+    /** Zero-relative position of the test on the form, the n in the ans{n}_ prefix; generate_qoe_html() takes it as a string. */
+    private const string FORM_SEQ = '0';
 
     /** "01" and "1" must stay distinct; " 2" is a code with a stray space, which the save trims. */
     private const string OPTIONS = 'Zero one:01;One:1;Two: 2';
@@ -78,11 +78,13 @@ class MultiSelectQuestionRoundTripTest extends TestCase
     {
         $boxes = $this->checkboxes(generate_qoe_html($this->procedureTypeId, 0, 0, self::FORM_SEQ));
 
-        $this->assertSame(['01', '1', '2'], array_keys($boxes), 'One box per option, posting its trimmed code');
-        foreach ($boxes as $box) {
-            $this->assertSame('ans0_' . self::QUESTION_CODE . '[]', $box['name']);
-            $this->assertFalse($box['checked'], 'Nothing is checked before anything is saved');
-        }
+        $this->assertSame(['01', '1', '2'], array_column($boxes, 'value'), 'One box per option, posting its trimmed code');
+        $this->assertSame(
+            array_fill(0, 3, 'ans0_' . self::QUESTION_CODE . '[]'),
+            array_column($boxes, 'name'),
+            'Every box posts into one array field for the question'
+        );
+        $this->assertSame([], $this->checkedValues($boxes), 'Nothing is checked before anything is saved');
     }
 
     #[Test]
@@ -90,14 +92,12 @@ class MultiSelectQuestionRoundTripTest extends TestCase
     {
         // What the browser posts with "Zero one" and "Two" checked: the field is an array of the boxes' values.
         $post = ['ans0_' . self::QUESTION_CODE => ['01', '2']];
-        saveProcedureAnswers(self::ORDER_ID, self::ORDER_SEQ, $this->procedureTypeId, $post, self::FORM_SEQ);
+        saveProcedureAnswers(self::ORDER_ID, self::ORDER_SEQ, $this->procedureTypeId, $post, 0);
 
         $this->assertSame(['01', '2'], $this->savedAnswers(), 'One answer row per checked box');
 
         $boxes = $this->checkboxes(generate_qoe_html($this->procedureTypeId, self::ORDER_ID, self::ORDER_SEQ, self::FORM_SEQ));
-        $this->assertTrue($boxes['01']['checked']);
-        $this->assertFalse($boxes['1']['checked'], '"1" must not match the saved "01"');
-        $this->assertTrue($boxes['2']['checked']);
+        $this->assertSame(['01', '2'], $this->checkedValues($boxes), '"1" must not match the saved "01"');
     }
 
     #[Test]
@@ -105,17 +105,18 @@ class MultiSelectQuestionRoundTripTest extends TestCase
     {
         // A posted " 2" (from a form drawn before codes were trimmed) is stored as "2" and re-checks the "Two" box.
         $post = ['ans0_' . self::QUESTION_CODE => [' 2']];
-        saveProcedureAnswers(self::ORDER_ID, self::ORDER_SEQ, $this->procedureTypeId, $post, self::FORM_SEQ);
+        saveProcedureAnswers(self::ORDER_ID, self::ORDER_SEQ, $this->procedureTypeId, $post, 0);
 
         $this->assertSame(['2'], $this->savedAnswers());
         $boxes = $this->checkboxes(generate_qoe_html($this->procedureTypeId, self::ORDER_ID, self::ORDER_SEQ, self::FORM_SEQ));
-        $this->assertSame(['2'], array_keys(array_filter($boxes, static fn(array $box): bool => $box['checked'])));
+        $this->assertSame(['2'], $this->checkedValues($boxes));
     }
 
     /**
-     * The checkboxes in generated QOE HTML, keyed by value.
+     * The checkboxes in generated QOE HTML, in order. A list, not keyed by value: PHP would turn the keys "1" and "2"
+     * into integers.
      *
-     * @return array<string, array{name: string, checked: bool}>
+     * @return list<array{value: string, name: string, checked: bool}>
      */
     private function checkboxes(string $html): array
     {
@@ -124,12 +125,22 @@ class MultiSelectQuestionRoundTripTest extends TestCase
         foreach ($inputs[0] as $input) {
             preg_match("/name='([^']*)'/", $input, $name);
             preg_match("/value='([^']*)'/", $input, $value);
-            $boxes[html_entity_decode($value[1] ?? '', ENT_QUOTES)] = [
+            $boxes[] = [
+                'value' => html_entity_decode($value[1] ?? '', ENT_QUOTES),
                 'name' => html_entity_decode($name[1] ?? '', ENT_QUOTES),
                 'checked' => str_contains($input, ' checked'),
             ];
         }
         return $boxes;
+    }
+
+    /**
+     * @param list<array{value: string, name: string, checked: bool}> $boxes
+     * @return list<string>
+     */
+    private function checkedValues(array $boxes): array
+    {
+        return array_values(array_column(array_filter($boxes, static fn(array $box): bool => $box['checked']), 'value'));
     }
 
     /** @return list<string> */
@@ -139,7 +150,11 @@ class MultiSelectQuestionRoundTripTest extends TestCase
             "SELECT answer FROM procedure_answers WHERE procedure_order_id = ? AND procedure_order_seq = ? AND question_code = ? ORDER BY answer_seq",
             [self::ORDER_ID, self::ORDER_SEQ, self::QUESTION_CODE]
         );
-        return array_map(static fn(array $row): string => (string) $row['answer'], $rows);
+        $answers = [];
+        foreach ($rows as $row) {
+            $answers[] = is_string($row['answer'] ?? null) ? $row['answer'] : '';
+        }
+        return $answers;
     }
 
     private function removeRows(): void
