@@ -396,8 +396,14 @@ class JWTClientAuthenticationService
 
             $this->logger->debug('Parsed JWT token', OAuthLogContext::forJwtAssertion($token, $clientId));
 
-            // Pick the verification key by the token's kid header before validating.
+            // SignedWith checks alg too, but key selection runs first and would
+            // turn a wrong alg into a 401 when the JWK declares that alg.
             $headers = $token->headers();
+            if ($headers->get('alg') !== self::ALG_RS384) {
+                throw $this->constraintViolation($request, $token, $clientId, 'Token signer mismatch');
+            }
+
+            // Pick the verification key by the token's kid header before validating.
             if ($headers->has('kid')) {
                 $kid = $headers->get('kid');
                 // RFC 7515 section 4.1.4 makes kid a string. Reject a malformed kid
@@ -436,24 +442,7 @@ class JWTClientAuthenticationService
                 // Note: @ suppresses phpseclib RSA validation notice that gets printed to screen
                 @(new Validator())->assert($token, ...$constraints);
             } catch (RequiredConstraintsViolated $exception) {
-                $this->logger->error(
-                    'JWT failed validation constraints',
-                    [
-                        ...OAuthLogContext::forJwtAssertion($token, $clientId),
-                        'exception' => $exception->getMessage(),
-                        'expected_audience' => $this->authTokenUrl,
-                    ]
-                );
-
-                // Per ONC Inferno requirements, use 400 status instead of 401
-                $oauthException = new OAuthServerException(
-                    'Client authentication failed',
-                    4,
-                    'invalid_client',
-                    400
-                );
-                $oauthException->setServerRequest($request);
-                throw $oauthException;
+                throw $this->constraintViolation($request, $token, $clientId, $exception->getMessage());
             }
             // AI Generated - End
 
@@ -496,6 +485,36 @@ class JWTClientAuthenticationService
             ['client_id' => $clientId],
         );
         return $publicKey;
+    }
+
+    /**
+     * Log and build the error for an assertion that fails a validation constraint.
+     *
+     * Per ONC Inferno requirements, this uses status 400 instead of 401.
+     */
+    private function constraintViolation(
+        ServerRequestInterface $request,
+        UnencryptedToken $token,
+        string $clientId,
+        string $reason,
+    ): OAuthServerException {
+        $this->logger->error(
+            'JWT failed validation constraints',
+            [
+                ...OAuthLogContext::forJwtAssertion($token, $clientId),
+                'exception' => $reason,
+                'expected_audience' => $this->authTokenUrl,
+            ]
+        );
+
+        $oauthException = new OAuthServerException(
+            'Client authentication failed',
+            4,
+            'invalid_client',
+            400
+        );
+        $oauthException->setServerRequest($request);
+        return $oauthException;
     }
 
     /**

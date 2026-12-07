@@ -85,14 +85,34 @@ final class JWTClientAuthenticationServiceSigningKeyTest extends TestCase
             ->validateJWTClientAssertion($this->request($this->assertion('unknown-kid')), $client);
     }
 
-    public function testRejectsAnAssertionSignedWithAnotherAlgorithm(): void
+    /**
+     * @return array<string, array{?string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function declaredJwkAlgProvider(): array
     {
-        $client = $this->client([$this->jwk(self::$signingKey, self::KID)]);
+        return [
+            'JWK without alg' => [null],
+            'JWK declaring the assertion alg' => ['RS256'],
+        ];
+    }
 
-        $this->expectException(OAuthServerException::class);
-        $this->expectExceptionMessage('Client authentication failed');
-        $this->service($this->loggerExpectingError('JWT failed validation constraints'))
-            ->validateJWTClientAssertion($this->request($this->assertion(self::KID, new Sha256())), $client);
+    #[DataProvider('declaredJwkAlgProvider')]
+    public function testRejectsAnAssertionSignedWithAnotherAlgorithmWithStatus400(?string $jwkAlg): void
+    {
+        // A JWK that declares RS256 fails key selection, which must not turn the
+        // constraint failure's 400 into a 401.
+        $client = $this->client([$this->jwk(self::$signingKey, self::KID, $jwkAlg)]);
+
+        $exception = $this->captureRejection(
+            $this->service($this->loggerExpectingError('JWT failed validation constraints')),
+            $this->assertion(self::KID, new Sha256()),
+            $client,
+        );
+
+        self::assertSame(400, $exception->getHttpStatusCode());
+        self::assertSame('invalid_client', $exception->getErrorType());
     }
 
     public function testAcceptsAnAssertionWithoutKidWhenTheJwksHasOneKeyAndWarns(): void
@@ -148,9 +168,26 @@ final class JWTClientAuthenticationServiceSigningKeyTest extends TestCase
     /**
      * @return array<string, string>
      */
-    private function jwk(RsaTestKeyPair $keyPair, string $kid): array
+    private function jwk(RsaTestKeyPair $keyPair, string $kid, ?string $alg = null): array
     {
-        return ['kty' => 'RSA', 'kid' => $kid, 'n' => $keyPair->modulus, 'e' => $keyPair->exponent];
+        $jwk = ['kty' => 'RSA', 'kid' => $kid, 'n' => $keyPair->modulus, 'e' => $keyPair->exponent];
+        if ($alg !== null) {
+            $jwk['alg'] = $alg;
+        }
+        return $jwk;
+    }
+
+    private function captureRejection(
+        JWTClientAuthenticationService $service,
+        string $assertion,
+        ClientEntity $client,
+    ): OAuthServerException {
+        try {
+            $service->validateJWTClientAssertion($this->request($assertion), $client);
+        } catch (OAuthServerException $exception) {
+            return $exception;
+        }
+        self::fail('Expected the assertion to be rejected');
     }
 
     /**
