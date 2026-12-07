@@ -1057,10 +1057,14 @@ function create_statement($stmt, bool $forPortal = false): string
         $room = $pageLines > 0
             ? StatementEnvelope::textDetailRoom($padTo, $count)
             : count($windowedLines);
-        $placed = StatementEnvelope::textChargesOnSheet($room, count($windowedLines));
+        $rowCounts = [];
+        foreach ($windowedLines as $windowedLine) {
+            $rowCounts[] = StatementEnvelope::textRows(rtrim($windowedLine, "\r\n"), $columns);
+        }
+        $placed = StatementEnvelope::textChargeLinesOnSheet($room, $rowCounts);
         for ($shown = 0; $shown < $placed['show']; ++$shown) {
             $out .= $windowedLines[$shown];
-            ++$count;
+            $count += $rowCounts[$shown];
         }
         if ($placed['notice']) {
             $out .= xl('Further charges are not on this page.') . "\n";
@@ -1080,7 +1084,16 @@ function create_statement($stmt, bool $forPortal = false): string
     $out .= $footer;
     $out .= "\014"; // this is a form feed
 
-    return $out;
+    $pages = explode("\014", $out);
+    $marked = [];
+    foreach ($pages as $page) {
+        if ($page === '') {
+            continue;
+        }
+        $marked[] = StatementEnvelope::markTextPage($page, $windowed);
+    }
+
+    return implode("\014", $marked) . "\014";
 }
 
 /**

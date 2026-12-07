@@ -1227,8 +1227,14 @@ body { margin: 0; padding: 0; }
         if ($size === null) {
             return 1;
         }
+        // Cezpdf advances one line before it draws, so height*6 puts the
+        // last baseline on the edge of the sheet. Leave a Courier descender
+        // under that baseline. A sheet whose last baseline already clears
+        // the edge keeps its exact count.
+        $raw = (int) floor(($size[1] * 6.0) + 1e-6);
+        $cleared = (int) floor((($size[1] - self::TEXT_DESCENDER_IN) * 6.0) + 1e-9);
 
-        return max(1, (int) floor(($size[1] * 6.0) + 1e-6));
+        return max(1, min($raw, $cleared));
     }
 
     /**
@@ -1304,6 +1310,69 @@ body { margin: 0; padding: 0; }
         }
 
         return ['show' => $room - 1, 'notice' => true];
+    }
+
+    /**
+     * Admit windowed detail lines until their painted rows fill the room.
+     * A notice uses the last free row when a later line does not fit.
+     *
+     * @param list<int> $lineRows painted rows of each detail line, in order
+     * @return array{show: int, notice: bool}
+     */
+    public static function textChargeLinesOnSheet(int $room, array $lineRows): array
+    {
+        if ($room < 1 || $lineRows === []) {
+            return ['show' => 0, 'notice' => false];
+        }
+        $count = count($lineRows);
+        $used = 0;
+        $show = 0;
+        foreach ($lineRows as $index => $rows) {
+            $rows = max(1, $rows);
+            $reserve = ($index + 1) < $count ? 1 : 0;
+            if ($used + $rows + $reserve > $room) {
+                break;
+            }
+            $used += $rows;
+            ++$show;
+        }
+        if ($show === $count) {
+            return ['show' => $show, 'notice' => false];
+        }
+
+        return ['show' => $show, 'notice' => $used < $room];
+    }
+
+    /**
+     * A page marker the text PDF reads and does not draw.
+     */
+    public static function markTextPage(string $page, bool $windowed): string
+    {
+        return ($windowed ? "\x1eW\n" : "\x1eS\n") . $page;
+    }
+
+    /**
+     * True for a windowed page, false for a stock page, null when unmarked.
+     */
+    public static function textPageWindowed(string $page): ?bool
+    {
+        if (str_starts_with($page, "\x1eW\n")) {
+            return true;
+        }
+        if (str_starts_with($page, "\x1eS\n")) {
+            return false;
+        }
+
+        return null;
+    }
+
+    public static function stripTextPageMark(string $page): string
+    {
+        if (str_starts_with($page, "\x1eW\n") || str_starts_with($page, "\x1eS\n")) {
+            return substr($page, 3);
+        }
+
+        return $page;
     }
 
     /**
