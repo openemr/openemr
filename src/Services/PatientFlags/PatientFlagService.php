@@ -191,6 +191,16 @@ class PatientFlagService
             if ($flag === []) {
                 throw new PatientFlagRefusedException(PatientFlagRefusal::FlagNotFound);
             }
+            if ($change->optionId !== null) {
+                // An answer deleted since the check above is refused, not left to the foreign key.
+                $answer = QueryUtils::fetchRecordsNoLog(
+                    'SELECT `id` FROM `patient_flag_option` WHERE `id` = ? AND `flag_definition_id` = ? LOCK IN SHARE MODE',
+                    [$change->optionId->value, $change->definitionId->value]
+                );
+                if ($answer === []) {
+                    throw new PatientFlagRefusedException(PatientFlagRefusal::AnswerNotOffered);
+                }
+            }
 
             $current = QueryUtils::fetchRecordsNoLog(
                 'SELECT `id`, `flag_option_id` FROM `patient_flag`

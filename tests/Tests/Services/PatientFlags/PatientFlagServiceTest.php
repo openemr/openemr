@@ -256,6 +256,35 @@ class PatientFlagServiceTest extends TestCase
     }
 
     #[Test]
+    public function anAnswerDeletedAfterTheFlagWasReadIsRefused(): void
+    {
+        $id = $this->flag('Controlled substance');
+        $yes = $this->option($id, 'Yes');
+        // The service reads the flag, then an admin deletes the unused answer before it saves.
+        $stale = $this->definitions->listDefinitions();
+        $this->definitions->deleteOption($yes);
+        $this->service = new PatientFlagService(
+            new class ($stale) extends PatientFlagDefinitionService {
+                /** @param list<FlagDefinition> $stale */
+                public function __construct(private readonly array $stale)
+                {
+                    parent::__construct();
+                }
+
+                public function listDefinitions(): array
+                {
+                    return $this->stale;
+                }
+            },
+            $this->access,
+            $this->clock,
+        );
+
+        $this->assertRefused(PatientFlagRefusal::AnswerNotOffered, new PatientFlagChange($this->pid, $id, $yes, ''));
+        $this->assertSame(0, self::rowCount('patient_flag', $this->pid));
+    }
+
+    #[Test]
     public function aFlagThatNeedsAReasonRefusesAChangeWithoutOne(): void
     {
         $id = $this->flag('Controlled substance', requiresReason: true);
