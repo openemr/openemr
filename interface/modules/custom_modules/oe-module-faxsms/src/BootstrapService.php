@@ -10,10 +10,17 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Modules\FaxSMS;
 
+use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Events\Messaging\FaxAttachmentViewEvent;
+use OpenEMR\Events\Messaging\ServiceInboxEvent;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
+use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 /**
  * Companion to event bootstrapping
@@ -22,6 +29,49 @@ class BootstrapService
 {
     public function __construct()
     {
+    }
+
+    /**
+     * Supply this module's pages to core's messaging events. Core names no
+     * module paths, so the Services menu and the inbox's fax attachment
+     * links come from here, and only for the services enabled for the current user.
+     *
+     * @param string $moduleUrl The module directory's absolute path, including the web root.
+     */
+    public static function subscribeMessagingLinks(
+        EventDispatcherInterface $dispatcher,
+        string $moduleUrl,
+        bool $faxEnabled,
+        bool $smsEnabled,
+        SessionInterface $session,
+    ): void {
+        $dispatcher->addListener(
+            ServiceInboxEvent::EVENT_NAME,
+            static function (ServiceInboxEvent $event) use ($moduleUrl, $faxEnabled, $smsEnabled): void {
+                if ($faxEnabled) {
+                    $event->setFaxInboxUrl($moduleUrl . '/messageUI.php?type=fax');
+                }
+                if ($smsEnabled) {
+                    $event->setSmsInboxUrl($moduleUrl . '/messageUI.php?type=sms');
+                }
+            }
+        );
+        if (!$faxEnabled) {
+            return;
+        }
+        $dispatcher->addListener(
+            FaxAttachmentViewEvent::EVENT_NAME,
+            static function (FaxAttachmentViewEvent $event) use ($moduleUrl, $session): void {
+                // AppDispatch::assertCsrf() checks viewFax against the contact-form token.
+                $event->setViewer($moduleUrl . '/viewFax?type=fax', [
+                    'type' => 'fax',
+                    'docuri' => '',
+                    'pid' => '',
+                    'download' => '',
+                    'csrf_token_form' => CsrfUtils::collectCsrfToken($session, 'contact-form'),
+                ]);
+            }
+        );
     }
 
     /**

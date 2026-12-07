@@ -12,6 +12,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Events\Patient\Summary\Card;
 
 use DomainException;
@@ -26,9 +28,9 @@ class SectionEvent extends Event
     const EVENT_HANDLE = 'section.render';
 
     /**
-     * @var array $cards Array of CardInterface objects
+     * @var list<CardInterface>
      */
-    private $cards;
+    private array $cards;
 
     /**
      * @param string $section The section being rendered
@@ -52,7 +54,7 @@ class SectionEvent extends Event
     /**
      * Return an array of CardInterface objects
      *
-     * @return array
+     * @return list<CardInterface>
      */
     public function getCards(): array
     {
@@ -63,21 +65,17 @@ class SectionEvent extends Event
      * Add a new Card to the Card Array.
      *
      * @param CardInterface $card
-     * @param null|int $position Define a specific position in array. Null to append, 0 to prepend
+     * @param ?int $position Define a specific position in array. Null to append, 0 to prepend
      * @return void
      */
-    public function addCard(CardInterface $card, $position = null): void
+    public function addCard(CardInterface $card, ?int $position = null): void
     {
         $currentCards = $this->getCardIdentifiers();
-        if (in_array($card->getIdentifier(), $currentCards)) {
+        if (in_array($card->getIdentifier(), $currentCards, true)) {
             throw new DomainException("Card {$card->getIdentifier()} is not unique in current list");
         }
 
-        // @todo ensure position is an integer or null
-        // if (!is_int($position) || !is_null($position)) {
-        //     throw new LogicException('Position parameter must be either null or an interger');
-        // }
-        if ($position == null || !is_int($position)) {
+        if ($position === null) {
             $this->cards[] = $card;
         } else {
             array_splice($this->cards, $position, 0, [$card]);
@@ -87,23 +85,13 @@ class SectionEvent extends Event
     /**
      * Private function returning an array of card identifiers
      *
-     * @return array
+     * @return list<string>
      */
     private function getCardIdentifiers(): array
     {
-        $_idArr = [];
-
-        if (count($this->cards) === 0) {
-            return $_idArr;
-        }
-
-        foreach ($this->cards as $card) {
-            if (!$card instanceof CardInterface) {
-                $objtype = $card::class;
-                throw new \UnexpectedValueException("Expecting an object implementing CardInterface. Received {$objtype}");
-            }
-            $_idArr[] = $card->getIdentifier();
-        }
-        return $_idArr;
+        return array_map(
+            static fn(CardInterface $card): string => $card->getIdentifier(),
+            $this->cards
+        );
     }
 }

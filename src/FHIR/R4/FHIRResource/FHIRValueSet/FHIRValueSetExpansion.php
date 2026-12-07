@@ -73,25 +73,25 @@ class FHIRValueSetExpansion extends FHIRBackboneElement implements \JsonSerializ
      * An identifier that uniquely identifies this expansion of the valueset, based on a unique combination of the provided parameters, the system default parameters, and the underlying system code system versions etc. Systems may reuse the same identifier as long as those factors remain the same, and the expansion is the same, but are not required to do so. This is a business identifier.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $identifier = null;
+    public $identifier;
 
     /**
      * The time at which the expansion was produced by the expanding system.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $timestamp = null;
+    public $timestamp;
 
     /**
      * The total number of concepts in the expansion. If the number of concept nodes in this resource is less than the stated number, then the server can return more using the offset parameter.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $total = null;
+    public $total;
 
     /**
      * If paging is being used, the offset at which this resource starts.  I.e. this resource is a partial view into the expansion. If paging is not being used, this element SHALL NOT be present.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $offset = null;
+    public $offset;
 
     /**
      * A parameter that controlled the expansion process. These parameters may be used by users of expanded value sets to check whether the expansion is suitable for a particular purpose, or to pick the correct expansion.

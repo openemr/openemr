@@ -80,13 +80,13 @@ class FHIRAppointment extends FHIRDomainResource implements \JsonSerializable
      * The overall status of the Appointment. Each of the participants has their own participation status which indicates their involvement in the process, however this status indicates the shared status.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAppointmentStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * The coded reason for the appointment being cancelled. This is often used in reporting/billing/further processing to determine if further actions are required, or specific fees apply.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $cancelationReason = null;
+    public $cancelationReason;
 
     /**
      * A broad categorization of the service that is to be performed during this appointment.
@@ -110,7 +110,7 @@ class FHIRAppointment extends FHIRDomainResource implements \JsonSerializable
      * The style of appointment or patient that has been booked in the slot (not service type).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $appointmentType = null;
+    public $appointmentType;
 
     /**
      * The coded reason that this appointment is being scheduled. This is more clinical than administrative.
@@ -128,13 +128,13 @@ class FHIRAppointment extends FHIRDomainResource implements \JsonSerializable
      * The priority of the appointment. Can be used to make informed decisions if needing to re-prioritize appointments. (The iCal Standard specifies 0 as undefined, 1 as highest, 9 as lowest priority).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUnsignedInt
      */
-    public $priority = null;
+    public $priority;
 
     /**
      * The brief description of the appointment as would be shown on a subject line in a meeting request, or appointment list. Detailed or expanded information should be put in the comment field.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * Additional information to support the appointment provided when making the appointment.
@@ -146,19 +146,19 @@ class FHIRAppointment extends FHIRDomainResource implements \JsonSerializable
      * Date/Time that the appointment is to take place.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant
      */
-    public $start = null;
+    public $start;
 
     /**
      * Date/Time that the appointment is to conclude.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant
      */
-    public $end = null;
+    public $end;
 
     /**
      * Number of minutes that the appointment is to take. This can be less than the duration between the start and end times.  For example, where the actual time of appointment is only an estimate or if a 30 minute appointment is being requested, but any time would work.  Also, if there is, for example, a planned 15 minute break in the middle of a long appointment, the duration may be 15 minutes less than the difference between the start and end.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $minutesDuration = null;
+    public $minutesDuration;
 
     /**
      * The slots from the participants' schedules that will be filled by the appointment.
@@ -170,19 +170,19 @@ class FHIRAppointment extends FHIRDomainResource implements \JsonSerializable
      * The date that this appointment was initially created. This could be different to the meta.lastModified value on the initial entry, as this could have been before the resource was created on the FHIR server, and should remain unchanged over the lifespan of the appointment.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $created = null;
+    public $created;
 
     /**
      * Additional comments about the appointment.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $comment = null;
+    public $comment;
 
     /**
      * While Appointment.comment contains information for internal use, Appointment.patientInstructions is used to capture patient facing information about the Appointment (e.g. please bring your referral or fast from 8pm night before).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $patientInstruction = null;
+    public $patientInstruction;
 
     /**
      * The service request this appointment is allocated to assess (e.g. incoming referral or procedure request).

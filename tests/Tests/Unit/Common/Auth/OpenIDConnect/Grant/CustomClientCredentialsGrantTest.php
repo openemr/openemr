@@ -68,7 +68,7 @@ class CustomClientCredentialsGrantTest extends TestCase
 
         $ttl = new \DateInterval('PT300S');
         $clientRepository = $this->getMockClientRepository($clientEntity);
-        $grant = new CustomClientCredentialsGrant($this->createMock(SessionInterface::class), self::AUDIENCE);
+        $grant = new CustomClientCredentialsGrant($this->createMock(SessionInterface::class));
         $grant->setUserService($this->getMockUserService());
         $grant->setPrivateKey($this->createMock(CryptKey::class));
         $grant->setClientRepository($clientRepository);
@@ -119,7 +119,7 @@ class CustomClientCredentialsGrantTest extends TestCase
 
         $ttl = new \DateInterval('PT300S');
         $clientRepository = $this->getMockClientRepository($clientEntity);
-        $grant = new CustomClientCredentialsGrant($this->createMock(SessionInterface::class), self::AUDIENCE);
+        $grant = new CustomClientCredentialsGrant($this->createMock(SessionInterface::class));
         $grant->setUserService($this->getMockUserService());
         $grant->setPrivateKey($this->createMock(CryptKey::class));
         $grant->setClientRepository($clientRepository);
@@ -176,7 +176,7 @@ class CustomClientCredentialsGrantTest extends TestCase
 
         $ttl = new \DateInterval('PT300S');
         $clientRepository = $this->getMockClientRepository($clientEntity);
-        $grant = new CustomClientCredentialsGrant($this->createMock(SessionInterface::class), self::AUDIENCE);
+        $grant = new CustomClientCredentialsGrant($this->createMock(SessionInterface::class));
         $grant->setUserService($this->getMockUserService());
         $grant->setPrivateKey($this->createMock(CryptKey::class));
         $grant->setClientRepository($clientRepository);

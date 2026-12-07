@@ -139,6 +139,7 @@ $USER_SPECIFIC_GLOBALS = ['default_top_pane',
     'ledger_begin_date',
     'print_next_appointment_on_ledger',
     'calendar_view_type',
+    'calendar_drag_confirm',
     'event_color',
     'pat_trkr_timer',
     'ptkr_visit_reason',
@@ -1804,6 +1805,17 @@ $GLOBALS_METADATA = [
             ],
             '1',
             xl('Your first day of the week.')
+        ],
+
+        'calendar_drag_confirm' => [
+            xl('Ask Before Saving a Drag and Drop Move'),
+            [
+                'never' => xl('Never'),
+                'date_or_provider' => xl('When the date or provider changes'),
+                'always' => xl('Always'),
+            ],
+            'date_or_provider',                // default
+            xl('Whether the calendar asks before it saves an appointment dragged to another place. A move is saved on drop otherwise, with Undo.')
         ],
 
         'calendar_appt_style' => [

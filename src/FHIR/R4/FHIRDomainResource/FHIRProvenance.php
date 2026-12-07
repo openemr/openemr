@@ -79,18 +79,18 @@ class FHIRProvenance extends FHIRDomainResource implements \JsonSerializable
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $occurredPeriod = null;
+    public $occurredPeriod;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $occurredDateTime = null;
+    public $occurredDateTime;
 
     /**
      * The instant of time at which the activity was recorded.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant
      */
-    public $recorded = null;
+    public $recorded;
 
     /**
      * Policy or plan the activity was defined by. Typically, a single activity may have multiple applicable policy documents, such as patient consent, guarantor funding, etc.
@@ -102,7 +102,7 @@ class FHIRProvenance extends FHIRDomainResource implements \JsonSerializable
      * Where the activity occurred, if relevant.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $location = null;
+    public $location;
 
     /**
      * The reason that the activity was taking place.
@@ -114,7 +114,7 @@ class FHIRProvenance extends FHIRDomainResource implements \JsonSerializable
      * An activity is something that occurs over a period of time and acts upon or with entities; it may include consuming, processing, transforming, modifying, relocating, using, or generating entities.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $activity = null;
+    public $activity;
 
     /**
      * An actor taking a role in an activity  for which it can be assigned some degree of responsibility for the activity taking place.

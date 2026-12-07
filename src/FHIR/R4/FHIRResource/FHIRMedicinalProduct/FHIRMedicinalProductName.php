@@ -73,7 +73,7 @@ class FHIRMedicinalProductName extends FHIRBackboneElement implements \JsonSeria
      * The full product name.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $productName = null;
+    public $productName;
 
     /**
      * Coding words or phrases of the name.

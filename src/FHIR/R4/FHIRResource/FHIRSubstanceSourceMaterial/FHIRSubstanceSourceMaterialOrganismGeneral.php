@@ -73,25 +73,25 @@ class FHIRSubstanceSourceMaterialOrganismGeneral extends FHIRBackboneElement imp
      * The kingdom of an organism shall be specified.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $kingdom = null;
+    public $kingdom;
 
     /**
      * The phylum of an organism shall be specified.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $phylum = null;
+    public $phylum;
 
     /**
      * The class of an organism shall be specified.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $class = null;
+    public $class;
 
     /**
      * The order of an organism shall be specified,.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $order = null;
+    public $order;
 
     /**
      * @var string

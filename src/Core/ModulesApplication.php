@@ -8,8 +8,10 @@
  *
  * @author    Stephen Nielson <stephen@nielson.org>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2019 Stephen Nielson <stephen@nielson.org>
  * @copyright Copyright (c) 2024 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -36,6 +38,13 @@ class ModulesApplication
      */
     private $application;
 
+    /**
+     * application.config.php as loaded, for the zend_modules Symfony seam.
+     *
+     * @var array<array-key, mixed>
+     */
+    private readonly array $applicationConfig;
+
     const CUSTOM_MODULE_BOOSTRAP_NAME = 'openemr.bootstrap.php';
 
     public function __construct(Kernel $kernel, string $webRootPath, string $modulePath, string $zendModulePath)
@@ -44,6 +53,10 @@ class ModulesApplication
         $zendConfigurationPath = $webRootPath . '/' . $modulePath . $zendModulePath;
         $customModulePath = $webRootPath . '/' . $modulePath . "custom_modules" . '/';
         $configuration = require $zendConfigurationPath . '/' . 'config/application.config.php';
+        if (!is_array($configuration)) {
+            throw new \UnexpectedValueException('zend_modules application.config.php did not return an array');
+        }
+        $this->applicationConfig = $configuration;
 
         // Prepare the service manager
         // We customize this and skip using the static Laminas\Mvc\Application::init in order to inject the
@@ -62,9 +75,15 @@ class ModulesApplication
         // Prepare list of listeners to bootstrap
         $listenersFromAppConfig = $configuration['listeners'] ?? [];
         $config = $serviceManager->get('config');
-        $listenersFromConfigService = $config['listeners'] ?? [];
+        $listenersFromConfigService = is_array($config) ? $config['listeners'] ?? [] : [];
 
-        $listeners = array_unique(array_merge($listenersFromConfigService, $listenersFromAppConfig));
+        $listeners = array_values(array_unique(array_filter(
+            array_merge(
+                is_array($listenersFromConfigService) ? $listenersFromConfigService : [],
+                is_array($listenersFromAppConfig) ? $listenersFromAppConfig : [],
+            ),
+            is_string(...),
+        )));
 
         $this->application = $serviceManager->get('Application')->bootstrap($listeners);
 
@@ -199,6 +218,14 @@ class ModulesApplication
     public function getServiceManager(): ServiceManager
     {
         return $this->application->getServiceManager();
+    }
+
+    /**
+     * @return array<array-key, mixed>
+     */
+    public function getApplicationConfig(): array
+    {
+        return $this->applicationConfig;
     }
 
     /**

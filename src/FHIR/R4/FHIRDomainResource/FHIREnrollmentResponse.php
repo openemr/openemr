@@ -80,43 +80,43 @@ class FHIREnrollmentResponse extends FHIRDomainResource implements \JsonSerializ
      * The status of the resource instance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRFinancialResourceStatusCodes
      */
-    public $status = null;
+    public $status;
 
     /**
      * Original request resource reference.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $request = null;
+    public $request;
 
     /**
      * Processing status: error, complete.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRemittanceOutcome
      */
-    public $outcome = null;
+    public $outcome;
 
     /**
      * A description of the status of the adjudication.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $disposition = null;
+    public $disposition;
 
     /**
      * The date when the enclosed suite of services were performed or completed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $created = null;
+    public $created;
 
     /**
      * The Insurer who produced this adjudicated response.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $organization = null;
+    public $organization;
 
     /**
      * The practitioner who is responsible for the services rendered to the patient.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $requestProvider = null;
+    public $requestProvider;
 
     /**
      * @var string

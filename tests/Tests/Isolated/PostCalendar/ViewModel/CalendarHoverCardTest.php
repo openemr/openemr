@@ -338,7 +338,7 @@ final class CalendarHoverCardTest extends TestCase
         );
         $this->assertSame('', $cards->forEvent(self::appointment(['alldayevent' => '1']), self::SHOWN)['change']['time'] ?? null);
         $this->assertSame(
-            ['time' => '', 'provider' => '7', 'facility' => '3', 'category' => '9', 'status' => '@', 'comment' => 'Bring "list" <b>&</b> meds'],
+            ['time' => '', 'provider' => '7', 'facility' => '3', 'category' => '9', 'status' => '@', 'comment' => 'Bring "list" <b>&</b> meds', 'order' => '2'],
             $cards->forVisitListPatient(self::appointment(), $entry, 'List', self::SHOWN)['change'] ?? null
         );
         $this->assertArrayNotHasKey('change', $cards->forEvent(self::appointment(['recurrtype' => '1']), self::SHOWN));

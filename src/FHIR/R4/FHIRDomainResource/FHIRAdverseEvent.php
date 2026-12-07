@@ -74,13 +74,13 @@ class FHIRAdverseEvent extends FHIRDomainResource implements \JsonSerializable
      * Business identifiers assigned to this adverse event by the performer or other systems which remain constant as the resource is updated and propagates from server to server.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $identifier = null;
+    public $identifier;
 
     /**
      * Whether the event actually happened, or just had the potential to. Note that this is independent of whether anyone was affected or harmed or how severely.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAdverseEventActuality
      */
-    public $actuality = null;
+    public $actuality;
 
     /**
      * The overall type of event, intended for search and filtering purposes.
@@ -92,37 +92,37 @@ class FHIRAdverseEvent extends FHIRDomainResource implements \JsonSerializable
      * This element defines the specific type of event that occurred or that was prevented from occurring.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $event = null;
+    public $event;
 
     /**
      * This subject or group impacted by the event.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * The Encounter during which AdverseEvent was created or to which the creation of this record is tightly associated.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $encounter = null;
+    public $encounter;
 
     /**
      * The date (and perhaps time) when the adverse event occurred.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $date = null;
+    public $date;
 
     /**
      * Estimated or actual date the AdverseEvent began, in the opinion of the reporter.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $detected = null;
+    public $detected;
 
     /**
      * The date on which the existence of the AdverseEvent was first recorded.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $recordedDate = null;
+    public $recordedDate;
 
     /**
      * Includes information about the reaction that occurred as a result of exposure to a substance (for example, a drug or a chemical).
@@ -134,31 +134,31 @@ class FHIRAdverseEvent extends FHIRDomainResource implements \JsonSerializable
      * The information about where the adverse event occurred.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $location = null;
+    public $location;
 
     /**
      * Assessment whether this event was of real importance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $seriousness = null;
+    public $seriousness;
 
     /**
      * Describes the severity of the adverse event, in relation to the subject. Contrast to AdverseEvent.seriousness - a severe rash might not be serious, but a mild heart problem is.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $severity = null;
+    public $severity;
 
     /**
      * Describes the type of outcome from the adverse event.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $outcome = null;
+    public $outcome;
 
     /**
      * Information on who recorded the adverse event.  May be the patient or a practitioner.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $recorder = null;
+    public $recorder;
 
     /**
      * Parties that may or should contribute or have contributed information to the adverse event, which can consist of one or more activities.  Such information includes information leading to the decision to perform the activity and how to perform the activity (e.g. consultant), information that the activity itself seeks to reveal (e.g. informant of clinical history), or information about what activity was performed (e.g. informant witness).

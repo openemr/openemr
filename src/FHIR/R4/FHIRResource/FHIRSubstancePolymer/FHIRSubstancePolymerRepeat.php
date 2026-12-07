@@ -73,19 +73,19 @@ class FHIRSubstancePolymerRepeat extends FHIRBackboneElement implements \JsonSer
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $numberOfUnits = null;
+    public $numberOfUnits;
 
     /**
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $averageMolecularFormula = null;
+    public $averageMolecularFormula;
 
     /**
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $repeatUnitAmountType = null;
+    public $repeatUnitAmountType;
 
     /**
      * Todo.

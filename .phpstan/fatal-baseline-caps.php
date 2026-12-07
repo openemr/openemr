@@ -42,7 +42,7 @@ return [
         'include.fileNotFound.php' => 0,
         'includeOnce.fileNotFound.php' => 0,
         'interface.notFound.php' => 0,
-        'method.notFound.php' => 118,
+        'method.notFound.php' => 116,
         'phpDoc.parseError.php' => 0,
         'require.fileNotFound.php' => 0,
         'requireOnce.fileNotFound.php' => 0,

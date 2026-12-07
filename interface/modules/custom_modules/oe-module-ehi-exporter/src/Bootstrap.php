@@ -25,6 +25,7 @@ use OpenEMR\Menu\MenuEvent;
 use OpenEMR\Modules\EhiExporter\Services\EhiExporter;
 use Psr\Log\LoggerInterface;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
+use Twig\Environment;
 
 // we import our own classes here.. although this use statement is unnecessary it forces the autoloader to be tested.
 
@@ -45,10 +46,9 @@ class Bootstrap
      */
     private $moduleDirectoryName;
 
-    /**
-     * @var \Twig\Environment The twig rendering environment
-     */
-    private $twig;
+    private ?Environment $twig = null;
+
+    private readonly Kernel $kernel;
 
     private readonly LoggerInterface $logger;
 
@@ -63,13 +63,7 @@ class Bootstrap
         ?Kernel $kernel = null,
         ?LoggerInterface $logger = null,
     ) {
-        $kernel ??= OEGlobalsBag::getInstance()->getKernel();
-
-        // NOTE: eventually you will be able to pull the twig container directly from the kernel instead of instantiating
-        // it here.
-        $twig = new TwigContainer($this->getTemplatePath(), $kernel);
-        $twigEnv = $twig->getTwig();
-        $this->twig = $twigEnv;
+        $this->kernel = $kernel ?? OEGlobalsBag::getInstance()->getKernel();
 
         $this->moduleDirectoryName = basename(dirname(__DIR__));
 
@@ -102,17 +96,19 @@ class Bootstrap
         $xmlConfigPath = OEGlobalsBag::getInstance()->get('webserver_root') . DIRECTORY_SEPARATOR . 'Documentation' . DIRECTORY_SEPARATOR . 'EHI_Export';
         // . DIRECTORY_SEPARATOR . 'docs' . DIRECTORY_SEPARATOR . 'openemr.openemr.xml';
         return new EhiExporter(
-            OEGlobalsBag::getInstance()->get('webserver_root') . $this->getPublicPath(),
-            $this->getPublicPath(),
             $xmlConfigPath,
             $this->getTwig()
         );
     }
 
-    public function getTwig()
+    /**
+     * Builds the environment on first use, not at module load, so the
+     * TwigEnvironmentEvent::EVENT_CREATED dispatch reaches listeners that
+     * modules loaded after this one register.
+     */
+    public function getTwig(): Environment
     {
-        $container = new TwigContainer($this->getTemplatePath(), OEGlobalsBag::getInstance()->getKernel());
-        return $container->getTwig();
+        return $this->twig ??= (new TwigContainer($this->getTemplatePath(), $this->kernel))->getTwig();
     }
 
     public function subscribeToEvents()
@@ -191,11 +187,6 @@ class Bootstrap
 //                )
 //            );
 //        }
-    }
-
-    private function getPublicPath(): string
-    {
-        return self::MODULE_INSTALLATION_PATH . ($this->moduleDirectoryName ?? '') . DIRECTORY_SEPARATOR . 'public' . DIRECTORY_SEPARATOR;
     }
 
     public function getTemplatePath(): string

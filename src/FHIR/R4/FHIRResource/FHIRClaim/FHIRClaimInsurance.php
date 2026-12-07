@@ -73,31 +73,31 @@ class FHIRClaimInsurance extends FHIRBackboneElement implements \JsonSerializabl
      * A number to uniquely identify insurance entries and provide a sequence of coverages to convey coordination of benefit order.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $sequence = null;
+    public $sequence;
 
     /**
      * A flag to indicate that this Coverage is to be used for adjudication of this claim when set to true.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $focal = null;
+    public $focal;
 
     /**
      * The business identifier to be used when the claim is sent for adjudication against this insurance policy.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $identifier = null;
+    public $identifier;
 
     /**
      * Reference to the insurance card level information contained in the Coverage resource. The coverage issuing insurer will use these details to locate the patient's actual coverage within the insurer's information system.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $coverage = null;
+    public $coverage;
 
     /**
      * A business agreement number established between the provider and the insurer for special business processing purposes.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $businessArrangement = null;
+    public $businessArrangement;
 
     /**
      * Reference numbers previously provided by the insurer to the provider to be quoted on subsequent claims containing services or products related to the prior authorization.
@@ -109,7 +109,7 @@ class FHIRClaimInsurance extends FHIRBackboneElement implements \JsonSerializabl
      * The result of the adjudication of the line items for the Coverage specified in this insurance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $claimResponse = null;
+    public $claimResponse;
 
     /**
      * @var string
