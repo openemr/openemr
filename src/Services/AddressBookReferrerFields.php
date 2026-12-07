@@ -202,4 +202,18 @@ final class AddressBookReferrerFields
 
         return $row;
     }
+
+    /**
+     * The stored title of an inactive address-book type.
+     * An active type, or a type with no stored title, keeps the usual label.
+     */
+    public static function inactiveTypeTitle(mixed $activity, mixed $title): ?string
+    {
+        if ($activity === null || $activity === '' || (int) $activity === 1) {
+            return null;
+        }
+        $stored = trim(self::asString($title));
+
+        return $stored === '' ? null : $stored;
+    }
 }

@@ -214,4 +214,12 @@ class AddressBookReferrerFieldsIsolatedTest extends TestCase
         );
         $this->assertSame('1', $row['cpoe']);
     }
+
+    public function testInactiveTypeTitleUsesTheStoredTitle(): void
+    {
+        $this->assertSame('Outside lab', AddressBookReferrerFields::inactiveTypeTitle(0, 'Outside lab'));
+        $this->assertNull(AddressBookReferrerFields::inactiveTypeTitle(1, 'Outside lab'));
+        $this->assertNull(AddressBookReferrerFields::inactiveTypeTitle(null, 'Outside lab'));
+        $this->assertNull(AddressBookReferrerFields::inactiveTypeTitle(0, '  '));
+    }
 }
