@@ -232,7 +232,7 @@ body {
   line-height: 1.1;
 }
 
-// The picture and name take at least 47% of the bar, so the encounter buttons start at the
+// The picture and name take at least 40% of the bar, so the encounter buttons start at the
 // same place for most patients and the flag badges get the rest of the line. A long name
 // gets the room it needs rather than wrapping onto more lines. The picture and the name sit
 // side by side as flex items, not with a float, so the column's width counts both and the
@@ -241,12 +241,13 @@ body {
   align-items: flex-start;
   display: flex;
   flex: 0 1 auto;
-  min-width: 47%;
+  min-width: 40%;
 }
 
-// The patient's flag badges, right-aligned at the right of the bar, the size of the icons
-// after the name and level with them. That size depends on how the name is shown (the
-// patient_name_display setting), so it follows the name's element: text by default.
+// The patient's flag badges, right-aligned at the right of the bar and level with the icons
+// after the name. Where those icons sit depends on how the name is shown (the
+// patient_name_display setting), so the line the badges sit on follows the name's element:
+// text by default.
 .patient-bar-flags {
   font-size: 1rem;
   line-height: 1;
@@ -260,21 +261,22 @@ body {
 }
 
 .patient-bar-flags .badge {
-  border-radius: 0.5em;
-  font-size: 1em;
+  border-radius: 0.75rem;
+  font-size: 0.875rem;
   margin-inline-start: 0.25rem;
+  padding: 0.5em 0.6em 0.3em;
 }
 
-// Large text: the h3's 1.75rem, in the small around the icons (87.5%), at fa-xs (0.75).
+// Large text: the line of the icons after the h3 name.
 .patient-bar:has(h3.patient-bar-name) .patient-bar-flags {
   font-size: 1.1484rem;
-  margin-top: -0.1em;
+  margin-top: 0;
 }
 
-// Buttons: the small buttons' text, level with their middle.
+// Buttons: level with the middle of the small buttons.
 .patient-bar:has(.patient-bar-name.btn-group) .patient-bar-flags {
   font-size: 0.875rem;
-  margin-top: 0.35em;
+  margin-top: 0.2em;
 }
 
 // The line under the patient's name: its parts, never split across lines, with a bullet

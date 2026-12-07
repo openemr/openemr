@@ -1,10 +1,10 @@
 {#
 Patient Flags dashboard card
 
-Each flag the user may see, the patient's answer, who set it and when, its history and, for
-users who may set flags, a form to change it. Users who may set up flags get a settings icon in
-the card header. The form posts to patient_flags.php beside the dashboard, which sends the
-browser back here.
+Each flag the user may see and the patient's answer, with an arrow that shows the answer's
+action, who set it and when (hidden at first), its history and, for users who may set flags, a
+form to change it. Users who may set up flags get a settings icon in the card header. The form
+posts to patient_flags.php beside the dashboard, which sends the browser back here.
 
 @package   OpenEMR
 @link      https://www.open-emr.org
@@ -34,6 +34,7 @@ browser back here.
             <ul class="list-group list-group-flush">
                 {% for flag in flags %}
                     <li class="list-group-item px-1 py-2{% if flag.id == savedFlagId %} list-group-item-success{% endif %}">
+                        {% set hasDetails = flag.answer or flag.lapsedAnswer is not null %}
                         <div class="d-flex justify-content-between align-items-start">
                             <div>
                                 <span class="font-weight-bold" {% if flag.description %}title="{{ flag.description|attr }}"{% endif %}>{{ flag.title|xlListLabel|text }}</span>
@@ -51,6 +52,11 @@ browser back here.
                                 </span>
                             </div>
                             <div class="text-nowrap">
+                                {% if hasDetails %}
+                                    <button type="button" class="btn btn-sm btn-link p-0 ml-2" data-patient-flag-toggle="#patient-flag-details-{{ flag.id|attr }}" aria-expanded="false" aria-controls="patient-flag-details-{{ flag.id|attr }}" title="{{ 'Details'|xla }}" aria-label="{{ 'Details'|xla }} {{ flag.title|xlListLabel|attr }}">
+                                        <i class="fa fa-fw fa-chevron-down" aria-hidden="true"></i>
+                                    </button>
+                                {% endif %}
                                 {% if canSet %}
                                     <button type="button" class="btn btn-sm btn-link p-0 ml-2" data-patient-flag-toggle="#patient-flag-edit-{{ flag.id|attr }}" title="{{ 'Change'|xla }}" aria-label="{{ 'Change'|xla }} {{ flag.title|xlListLabel|attr }}">
                                         <i class="fa fa-pencil-alt" aria-hidden="true"></i>
@@ -64,16 +70,18 @@ browser back here.
                             </div>
                         </div>
 
-                        {% if flag.answer and flag.answer.actionText %}
-                            <div class="small">{{ flag.answer.actionText|text }}</div>
-                        {% endif %}
-                        {% if flag.answer or flag.lapsedAnswer is not null %}
-                            <div class="small text-muted">
-                                {% if flag.note != '' %}{{ flag.note|text }} &middot; {% endif %}
-                                {{ flag.updatedBy|text }}{% if flag.updatedAt %}, {{ flag.updatedAt|oeFormatDateTime|text }}{% endif %}
-                                {% if flag.expiresAt %}
-                                    &middot; {% if flag.answer %}{{ 'Valid until'|xlt }}{% else %}{{ 'Lapsed on'|xlt }}{% endif %} {{ flag.expiresAt|shortDate|text }}
+                        {% if hasDetails %}
+                            <div class="d-none" id="patient-flag-details-{{ flag.id|attr }}">
+                                {% if flag.answer and flag.answer.actionText %}
+                                    <div class="small">{{ flag.answer.actionText|text }}</div>
                                 {% endif %}
+                                <div class="small text-muted">
+                                    {% if flag.note != '' %}{{ flag.note|text }} &middot; {% endif %}
+                                    {{ flag.updatedBy|text }}{% if flag.updatedAt %}, {{ flag.updatedAt|oeFormatDateTime|text }}{% endif %}
+                                    {% if flag.expiresAt %}
+                                        &middot; {% if flag.answer %}{{ 'Valid until'|xlt }}{% else %}{{ 'Lapsed on'|xlt }}{% endif %} {{ flag.expiresAt|shortDate|text }}
+                                    {% endif %}
+                                </div>
                             </div>
                         {% endif %}
 
@@ -160,8 +168,18 @@ browser back here.
                     return;
                 }
                 const target = card.querySelector(button.getAttribute('data-patient-flag-toggle'));
-                if (target) {
-                    target.classList.toggle('d-none');
+                if (!target) {
+                    return;
+                }
+                const shown = !target.classList.toggle('d-none');
+                // The details button says whether its lines are showing, and its arrow points the way they'll go.
+                if (button.hasAttribute('aria-expanded')) {
+                    button.setAttribute('aria-expanded', shown ? 'true' : 'false');
+                    const icon = button.querySelector('.fa');
+                    if (icon) {
+                        icon.classList.toggle('fa-chevron-down', !shown);
+                        icon.classList.toggle('fa-chevron-up', shown);
+                    }
                 }
             });
             card.querySelectorAll('.js-patient-flag-form').forEach(function (form) {

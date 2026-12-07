@@ -36,8 +36,18 @@
                     return;
                 }
                 const target = card.querySelector(button.getAttribute('data-patient-flag-toggle'));
-                if (target) {
-                    target.classList.toggle('d-none');
+                if (!target) {
+                    return;
+                }
+                const shown = !target.classList.toggle('d-none');
+                // The details button says whether its lines are showing, and its arrow points the way they'll go.
+                if (button.hasAttribute('aria-expanded')) {
+                    button.setAttribute('aria-expanded', shown ? 'true' : 'false');
+                    const icon = button.querySelector('.fa');
+                    if (icon) {
+                        icon.classList.toggle('fa-chevron-down', !shown);
+                        icon.classList.toggle('fa-chevron-up', shown);
+                    }
                 }
             });
             card.querySelectorAll('.js-patient-flag-form').forEach(function (form) {
