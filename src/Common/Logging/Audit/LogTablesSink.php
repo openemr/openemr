@@ -19,6 +19,7 @@ namespace OpenEMR\Common\Logging\Audit;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception as DbalException;
+use Doctrine\DBAL\Exception\DriverException;
 use OpenEMR\BC\ServiceContainer;
 use Psr\Log\LoggerInterface;
 
@@ -75,7 +76,19 @@ readonly class LogTablesSink implements SinkInterface
                 }
             }
             foreach ($events as $event) {
-                $previous = $this->write($event, $previous, $chainKey);
+                $this->conn->executeStatement('SAVEPOINT audit_event');
+                try {
+                    $previous = $this->write($event, $previous, $chainKey);
+                    $this->conn->executeStatement('RELEASE SAVEPOINT audit_event');
+                } catch (DbalException $failure) {
+                    if ($this->conn->isTransactionActive()) {
+                        $this->conn->executeStatement('ROLLBACK TO SAVEPOINT audit_event');
+                    }
+                    if (!$this->eventWasRejected($failure)) {
+                        throw $failure;
+                    }
+                    $this->logRejectedEvent($event, $failure);
+                }
             }
             $this->conn->executeStatement(
                 'UPDATE log_chain_anchor SET log_id = ?, chain = ? WHERE id = 1',
@@ -83,13 +96,16 @@ readonly class LogTablesSink implements SinkInterface
             );
             $this->conn->commit();
             $this->buffer->drain();
-        } catch (\Doctrine\DBAL\Exception $failure) {
+        } catch (\Throwable $failure) {
             try {
                 if ($this->conn->isTransactionActive()) {
                     $this->conn->rollBack();
                 }
-            } catch (\Doctrine\DBAL\Exception) {
+            } catch (\Throwable) {
                 // The original failure is the one the caller sees.
+            }
+            if (!$failure instanceof DbalException) {
+                throw $failure;
             }
             throw new \RuntimeException('The audit log could not be written', 0, $failure);
         }
@@ -166,8 +182,8 @@ readonly class LogTablesSink implements SinkInterface
                 "SELECT 1 AS found FROM log_comment_encrypt"
                 . " WHERE version >= 5 AND chain IS NOT NULL AND chain <> '' LIMIT 1",
             );
-        } catch (DbalException) {
-            return false;
+        } catch (DbalException $failure) {
+            throw new \RuntimeException('The audit chain could not be read', 0, $failure);
         }
 
         return is_array($row);
@@ -244,5 +260,34 @@ readonly class LogTablesSink implements SinkInterface
         }
 
         return $chain;
+    }
+
+    /**
+     * A payload the database refused. A connection failure is not one of these.
+     */
+    private function eventWasRejected(DbalException $failure): bool
+    {
+        if (!$failure instanceof DriverException) {
+            return false;
+        }
+        $state = $failure->getSQLState();
+
+        return is_string($state) && (str_starts_with($state, '22') || str_starts_with($state, '23'));
+    }
+
+    /**
+     * The rejected event is reported and is not written again on the next flush.
+     */
+    private function logRejectedEvent(Event $event, DbalException $failure): void
+    {
+        $decoded = base64_decode($event->comments, true);
+        $logger = $this->logger ?? ServiceContainer::getLogger();
+        $logger->error('An audit event was rejected', [
+            'event' => $event->event,
+            'user' => $event->user,
+            'patientId' => $event->patientId,
+            'comment' => is_string($decoded) ? $decoded : $event->comments,
+            'exception' => $failure,
+        ]);
     }
 }

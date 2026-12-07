@@ -668,22 +668,30 @@ class EventAuditLogger implements AuditLoggerInterface
             return;
         }
 
-        // Reads of the chain tables would record the check itself. A statement
-        // that changes those tables still has to be recorded. A column, alias,
-        // or literal with the same name is not that read.
+        // Reads of only the chain tables would record the check itself.
+        // A clinical read that also names those tables still has to be
+        // recorded. A column, alias, or literal with the same name is not
+        // that read.
         if (self::readsWithoutWriting($statement)) {
-            foreach (self::outerReadTables($statement) as $readTable) {
-                if ($readTable === 'log_comment_encrypt' || $readTable === 'log_chain_anchor') {
-                    return;
+            $readTables = self::outerReadTables($statement);
+            $onlyChain = $readTables !== [];
+            foreach ($readTables as $readTable) {
+                if ($readTable !== 'log_comment_encrypt' && $readTable !== 'log_chain_anchor') {
+                    $onlyChain = false;
+                    break;
                 }
+            }
+            if ($onlyChain) {
+                return;
             }
         }
 
-        /* Determine the query type (select, update, insert, delete) */
+        /* Determine the query type (select, update, insert, delete). */
+        $classified = self::sqlFromOuterVerb($statement);
         $querytype = "select";
-        $querytypes = ["select", "update", "insert", "delete","replace"];
+        $querytypes = ["select", "update", "insert", "delete", "replace"];
         foreach ($querytypes as $qtype) {
-            if (stripos($statement, $qtype) === 0) {
+            if (stripos($classified, $qtype) === 0) {
                 $querytype = $qtype;
                 break;
             }
@@ -705,8 +713,7 @@ class EventAuditLogger implements AuditLoggerInterface
         /* When searching for table names, truncate the SQL statement,
          * removing any WHERE, SET, or VALUE clauses.
          */
-        $truncated_sql = $statement;
-        $truncated_sql = str_replace("\n", " ", $truncated_sql);
+        $truncated_sql = str_replace("\n", " ", $classified);
         if ($querytype === "select") {
             $startwhere = stripos($truncated_sql, " where ");
             if ($startwhere > 0) {
