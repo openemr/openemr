@@ -1880,15 +1880,6 @@ if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->quer
                 }
                 var pdInput = document.getElementById('BPDD');
                 if (pdInput) { syncRow('rxPrintPdRow', 'rxPrintPdVal', pdInput.value); }
-                // Prism typed into the modal after load must print too: the
-                // server-side hide class was baked in from stored values
-                // only, so re-decide from the live inputs at print time.
-                var odPrismInput = document.getElementById('ODPRISM');
-                var osPrismInput = document.getElementById('OSPRISM');
-                var hasPrismNow = Boolean((odPrismInput && String(odPrismInput.value || '').trim()) || (osPrismInput && String(osPrismInput.value || '').trim()));
-                document.querySelectorAll('.rx-prism-col').forEach(function (cell) {
-                    cell.classList.toggle('rx-print-hide-col', !hasPrismNow);
-                });
             };
             $('#Spectacle').on('change', 'select[name="LENS_MATERIAL"], input[name^="LENS_TREATMENTS_"], input[name="ODPRISM"], input[name="OSPRISM"]', updateRxPrintRows);
             updateRxPrintRows();
@@ -2055,7 +2046,7 @@ if ($refType?->isContactLens()) {
                                     <td><?php echo xlt('Cyl{{Cylinder}}'); ?></td>
                                     <td><?php echo xlt('Axis{{Axis of a glasses prescription}}'); ?></td>
                                     <td class="rx-print-hide-col"><?php echo xlt('Acuity'); ?></td>
-                                    <td class="rx-prism-col<?php echo $hasPrism ? '' : ' rx-print-hide-col'; ?>"><?php echo xlt('Prism'); ?></td>
+                                    <td class="rx-prism-col"><?php echo xlt('Prism'); ?></td>
                                     <td rowspan="5" class="text-right align-middle font-weight-bold rx-type-cell" colspan="1" >
                                         <span class="rx-type-title"><?php echo xlt('Rx Type'); ?></span>
                                         <br/><br/>
@@ -2105,7 +2096,7 @@ if ($refType?->isContactLens()) {
                                     <td><input type="text" id="ODCYL" name="ODCYL" value="<?php echo attr($ODCYL); ?>"></td>
                                     <td><input type="text" id="ODAXIS" name="ODAXIS" value="<?php echo attr($ODAXIS); ?>"></td>
                                     <td class="rx-print-hide-col"><input type="text" id="ODVA" name="ODVA" value="<?php echo attr(EyeFormData::text($ODVA)); ?>"></td>
-                                    <td class="rx-prism-col<?php echo $hasPrism ? '' : ' rx-print-hide-col'; ?>">
+                                    <td class="rx-prism-col">
                                         <input type="text" class="prism dispense-prism-input" id="ODPRISM" name="ODPRISM"
                                                value="<?php echo attr($odPrismTxt); ?>">
                                         <input type="hidden" id="ODHPD" name="ODHPD" value="<?php echo attr($ODHPD); ?>">
@@ -2120,7 +2111,7 @@ if ($refType?->isContactLens()) {
                                     <td><input type="text" id="OSCYL" name="OSCYL" value="<?php echo attr($OSCYL); ?>"></td>
                                     <td><input type="text" id="OSAXIS" name="OSAXIS" value="<?php echo attr($OSAXIS); ?>"></td>
                                     <td class="rx-print-hide-col"><input type="text" id="OSVA" name="OSVA" value="<?php echo attr(EyeFormData::text($OSVA)); ?>"></td>
-                                    <td class="rx-prism-col<?php echo $hasPrism ? '' : ' rx-print-hide-col'; ?>">
+                                    <td class="rx-prism-col">
                                         <input type="text" class="prism dispense-prism-input" id="OSPRISM" name="OSPRISM"
                                                value="<?php echo attr($osPrismTxt); ?>">
                                         <input type="hidden" id="OSHPD" name="OSHPD" value="<?php echo attr($OSHPD); ?>">
@@ -2803,6 +2794,7 @@ if ($refType?->isContactLens()) {
                     $widths = match ($panel->getElementsByTagName('tr')->item(0)?->getElementsByTagName('td')->length ?? 0) {
                         5 => ['36pt', '84pt', '84pt', '84pt', '152pt'],
                         7 => ['40pt', '85pt', '85pt', '85pt', '80pt', '75pt', '70pt'],
+                        6 => ['30pt', '66pt', '66pt', '66pt', '84pt', '128pt'],
                         default => ['40pt', '60pt', '95pt', '95pt', '95pt', '135pt'],
                     };
                     foreach ($panel->getElementsByTagName('tr')->item(0)?->getElementsByTagName('td') ?? [] as $i => $cell) {
