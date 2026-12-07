@@ -220,9 +220,9 @@ body {
 
 // The picture and name take at least 40% of the bar, so the encounter buttons start at the
 // same place for most patients and the flag badges get the rest of the line. A long name
-// gets the room it needs, up to half the window, rather than wrapping onto more lines. The picture and the name sit
-// side by side as flex items, not with a float, so the column's width counts both and the
-// icons after a long name don't drop onto a line of their own.
+// gets the room it needs, up to half the window, rather than wrapping onto more lines. The
+// picture and the name sit side by side as flex items, not with a float, so the column's
+// width counts both and the icons after a long name don't drop onto a line of their own.
 .patient-bar-name-col {
   align-items: flex-start;
   display: flex;
