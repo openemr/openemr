@@ -38,6 +38,7 @@ use OpenEMR\Modules\FaxSMS\Service\CredentialsRepository;
 use OpenEMR\Modules\FaxSMS\Service\ServiceFactory;
 use OpenEMR\Services\PatientPortalService;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Throwable;
@@ -174,8 +175,8 @@ abstract class AppDispatch
      */
     private function resolveRoute(): array
     {
-        $action = $this->request->query->getString('_ACTION_COMMAND');
-        $serviceType = $this->request->query->getString('type');
+        $action = self::scalarParam($this->request->query, '_ACTION_COMMAND', '');
+        $serviceType = self::scalarParam($this->request->query, 'type', '');
         $route = explode('/', $action);
         if (count($route) === 2) {
             $serviceType = $route[0];
@@ -430,11 +431,24 @@ abstract class AppDispatch
     {
         foreach ([$request->request, $request->query] as $bag) {
             if ($bag->has($param)) {
-                return is_scalar($bag->all()[$param]) ? $bag->getString($param) : $default;
+                return self::scalarParam($bag, $param, $default);
             }
         }
 
         return $default;
+    }
+
+    /**
+     * One bag's parameter as a string, or $default when it is absent or not a
+     * scalar. InputBag::getString() would throw on an array value.
+     *
+     * @template TInput of string|int|float|bool|null
+     * @param InputBag<TInput> $bag
+     * @return ($default is string ? string : ?string)
+     */
+    private static function scalarParam(InputBag $bag, string $param, ?string $default = null): ?string
+    {
+        return is_scalar($bag->all()[$param] ?? null) ? $bag->getString($param) : $default;
     }
 
     /**

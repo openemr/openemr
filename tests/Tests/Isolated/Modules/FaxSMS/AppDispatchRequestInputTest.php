@@ -17,6 +17,7 @@ namespace OpenEMR\Tests\Isolated\Modules\FaxSMS;
 use Composer\Autoload\ClassLoader;
 use OpenEMR\Modules\FaxSMS\Controller\AppDispatch;
 use PHPUnit\Framework\TestCase;
+use ReflectionMethod;
 use ReflectionProperty;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -76,6 +77,13 @@ final class AppDispatchRequestInputTest extends TestCase
         self::assertNull($dispatch->getRequest('docid'));
         self::assertSame('fallback', $dispatch->getRequest('docid', 'fallback'));
         self::assertNull($dispatch->getRequest('type'));
+    }
+
+    public function testRouteSkipsArrayValuedQueryParameters(): void
+    {
+        $dispatch = $this->dispatchFor(Request::create('/?type[]=fax&_ACTION_COMMAND[]=getPending', 'POST', ['type' => 'sms']));
+
+        self::assertSame(['sms', null], (new ReflectionMethod(AppDispatch::class, 'resolveRoute'))->invoke($dispatch));
     }
 
     /**
