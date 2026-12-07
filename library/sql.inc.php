@@ -53,11 +53,9 @@ if (!defined('OPENEMR_STATIC_ANALYSIS') || !OPENEMR_STATIC_ANALYSIS) {
         $GLOBALS['adodb']['db'] = $database;
         $GLOBALS['dbh'] = $database->_connectionID;
     } catch (\RuntimeException $failure) {
-        if (function_exists('errorLogEscape')) {
-            error_log(errorLogEscape('Database connection failed: ' . $failure->getMessage()));
-        } else {
-            error_log('Database connection failed');
-        }
+        ServiceContainer::getLogger()->error('Database connection failed', [
+            'exception' => $failure,
+        ]);
         $connectionDetail = 'The database connection failed.';
     }
 
