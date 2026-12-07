@@ -50,16 +50,18 @@ if (!defined('OPENEMR_STATIC_ANALYSIS') || !OPENEMR_STATIC_ANALYSIS) {
     }
     $connectionOptions = DatabaseConnectionOptions::forSite($siteDir);
     $persistent = DatabaseConnectionFactory::detectConnectionPersistenceFromGlobalState();
-    $connectionFailure = null;
+    $connectionDetail = null;
     try {
         $database = DatabaseConnectionFactory::createAdodb($connectionOptions, $persistent);
         $GLOBALS['adodb']['db'] = $database;
         $GLOBALS['dbh'] = $database->_connectionID;
     } catch (\RuntimeException $failure) {
-        $connectionFailure = $failure;
-        $database = null;
-        $GLOBALS['adodb']['db'] = null;
-        $GLOBALS['dbh'] = false;
+        if (function_exists('errorLogEscape')) {
+            error_log(errorLogEscape('Database connection failed: ' . $failure->getMessage()));
+        } else {
+            error_log('Database connection failed');
+        }
+        $connectionDetail = 'The database connection failed.';
     }
 
 // set up associations in adodb calls (not sure why above define

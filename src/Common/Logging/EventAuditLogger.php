@@ -725,7 +725,7 @@ class EventAuditLogger implements AuditLoggerInterface
             $matchedTable = $primaryTable;
             $eventCategory = self::LOG_TABLES[$primaryTable];
             if ($eventCategory === EventCategory::SecurityAdministration) {
-                $joined = $this->joinedClinicalTable($truncated_sql);
+                $joined = $this->joinedClinicalTable($truncated_sql) ?? self::clinicalTableInAnyBranch($statement);
                 if ($joined !== null) {
                     $matchedTable = $joined;
                     $eventCategory = self::LOG_TABLES[$joined] ?? EventCategory::PatientRecord;

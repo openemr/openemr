@@ -96,7 +96,7 @@ class DatabaseConnectionFactory
             );
         if ($connected !== true) {
             $driverError = $conn->ErrorMsg();
-            $detail = is_string($driverError) && $driverError !== ''
+            $detail = $driverError !== ''
                 ? $driverError
                 : 'The database connection failed.';
             throw new RuntimeException($detail);
