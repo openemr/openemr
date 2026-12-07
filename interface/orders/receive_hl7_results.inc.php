@@ -1627,7 +1627,9 @@ function poll_hl7_results(&$info, $labs = 0): string
                     try {
                         $archive->save($archiveDir, "$file.rejected", $hl7);
                     } catch (FilesystemException) {
+                        // Leave the file on the lab's server, so no rejected file goes without a copy.
                         $log .= "Retrieved but Couldn't Save Rejected File #$filecount: $file\n";
+                        continue;
                     }
 
                     if (strtoupper($lab_npi) != 'LABCORP') { // this is nuts

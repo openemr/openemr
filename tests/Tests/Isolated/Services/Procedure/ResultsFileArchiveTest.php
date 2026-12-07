@@ -21,6 +21,7 @@ use League\Flysystem\InMemory\InMemoryFilesystemAdapter;
 use League\Flysystem\UnableToWriteFile;
 use OpenEMR\Common\Crypto\CryptoInterface;
 use OpenEMR\Services\Procedure\ResultsFileArchive;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class ResultsFileArchiveTest extends TestCase
@@ -71,6 +72,46 @@ class ResultsFileArchiveTest extends TestCase
         $archive->save('7-1234567890', 'result.hl7', 'second');
 
         $this->assertSame('encrypted:second', $this->documents->read('procedure_results/7-1234567890/result.hl7'));
+    }
+
+    public function testSaveKeepsARejectedCopyBesideTheFile(): void
+    {
+        $archive = $this->archive();
+        $archive->save('7-1234567890', 'result.hl7', 'MSH|^~&|');
+        $archive->save('7-1234567890', 'result.hl7.rejected', 'MSH|^~&|');
+
+        $this->assertTrue($this->documents->fileExists('procedure_results/7-1234567890/result.hl7'));
+        $this->assertTrue($this->documents->fileExists('procedure_results/7-1234567890/result.hl7.rejected'));
+    }
+
+    /**
+     * @return array<string, array{string, string}> the directory, then the name
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function namesThatAreNotOneSegment(): array
+    {
+        return [
+            'an empty name' => ['7-1234567890', ''],
+            'a dot' => ['7-1234567890', '.'],
+            'two dots' => ['7-1234567890', '..'],
+            'a slash' => ['7-1234567890', 'a/result.hl7'],
+            'a climb into another provider' => ['7-1234567890', 'x/../../8-OTHER/result.hl7'],
+            'a climb with backslashes' => ['7-1234567890', 'a' . chr(92) . '..' . chr(92) . '..' . chr(92) . 'outside.hl7'],
+            'an empty directory' => ['', 'result.hl7'],
+            'two dots as the directory' => ['..', 'result.hl7'],
+        ];
+    }
+
+    #[DataProvider('namesThatAreNotOneSegment')]
+    public function testSaveRefusesANameThatIsNotOneSegment(string $directory, string $name): void
+    {
+        try {
+            $this->archive()->save($directory, $name, 'MSH|^~&|');
+            $this->fail('save() wrote a name that is not one path segment');
+        } catch (FilesystemException) {
+            $this->assertSame([], $this->documents->listContents('', true)->toArray());
+        }
     }
 
     public function testSaveThrowsWhenTheWriteFails(): void
