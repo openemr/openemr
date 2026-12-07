@@ -1787,11 +1787,11 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                     } ?>><?php echo xla('Save');?></button>
                                     <button type='submit' name='bn_save_stay' class='btn btn-primary btn-save' value='<?php echo xla('Save Current'); ?>'><?php echo xlt('Save Current'); ?></button>
                                     <?php if ($ippf_specific) { // start ippf-only stuff
-                                        // Unbilled with charges goes to checkout, if the user may check out.
-                                        $save_close_label = $fs->hasCharges && $ippf_can_checkout ? xl('Save and Checkout') : xl('Save and Close');
-                                        ?>
-                                        <button type='submit' name='bn_save_close' class='btn btn-primary btn-save' data-can-checkout='<?php echo $ippf_can_checkout ? '1' : '0'; ?>' value='<?php echo attr($save_close_label); ?>'><?php echo text($save_close_label); ?></button>
-                                    <?php } // end ippf-only ?>
+                                        echo ServiceContainer::getTwig()->render('forms/fee_sheet/ippf_save_close_button.html.twig', [
+                                            'hasCharges' => $fs->hasCharges,
+                                            'canCheckout' => $ippf_can_checkout,
+                                        ]);
+                                    } // end ippf-only ?>
                                 <?php } else { // visit is billed ?>
                                     <?php if ($fs->hasCharges) { // billed with charges ?>
     <button type='button' class='btn btn-secondary btn-show'
