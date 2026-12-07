@@ -110,7 +110,6 @@
         "sqlInsertClean_audit",
         "sqlListFields",
         "sqlNumRows",
-        "sqlQ",
         "sqlQuery",
         "sqlQueryCdrEngine",
         "sqlQueryNoLog",
