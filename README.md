@@ -44,6 +44,8 @@ Check out [SECURITY.md](.github/SECURITY.md)
 
 Check out [API_README.md](API_README.md)
 
+For AI-assisted medication code lookups, see the free zero-key [NIH RxNorm Drug Terminology MCP](https://mcpstamp.com/free-servers/nih-rxnorm-drug-terminology-mcp/) ([source](https://github.com/theluckystrike/nih-rxnorm-drug-terminology-mcp)).
+
 ### Docker
 
 Check out [DOCKER_README.md](DOCKER_README.md)
