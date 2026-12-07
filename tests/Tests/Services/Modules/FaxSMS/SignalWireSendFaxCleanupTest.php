@@ -1,9 +1,9 @@
 <?php
 
 /**
- * SignalWire sendFax() removes the staged upload and its decrypted copy when
- * it returns before the fax goes out, and decrypts nothing when the request
- * has no host to build the media URL from.
+ * SignalWire sendFax() refuses a bad request before it decrypts anything, so
+ * the staged upload survives for a retry, and removes the staged upload and
+ * its decrypted copy when it gives up after decrypting.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -62,57 +62,58 @@ final class SignalWireSendFaxCleanupTest extends TestCase
         parent::tearDown();
     }
 
-    /**
-     * @return array<string, array{string, string, string}>
-     *
-     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
-     */
-    public static function earlyReturnProvider(): array
+    public function testFailedMediaPreparationRemovesTheStagedUploadAndItsPlaintext(): void
     {
-        return [
-            'no phone number' => [self::CONTENT, '', 'Error: Invalid phone number'],
-            // SignalWire only sends PDFs, so media preparation refuses this.
-            'media preparation fails' => [
-                "plain text, not a PDF\n",
-                '5551234567',
-                'Error: Could not prepare the document for faxing - SignalWire requires a valid PDF.',
-            ],
-        ];
-    }
-
-    #[DataProvider('earlyReturnProvider')]
-    public function testEarlyReturnRemovesTheStagedUploadAndItsPlaintext(string $content, string $phone, string $expected): void
-    {
-        $staged = $this->stage($content);
+        // SignalWire only sends PDFs, so media preparation refuses this.
+        $staged = $this->stage("plain text, not a PDF\n");
         $plaintextBefore = $this->plaintextTempFiles();
 
         $vendor = $this->vendor(Request::create('https://clinic.example.org/'), [
-            'file' => $staged,
-            'phone' => $phone,
-            'email' => '',
-        ]);
-
-        $this->assertSame($expected, $vendor->sendFax());
-        $this->assertFileDoesNotExist($staged);
-        $this->assertSame([], array_values(array_diff($this->plaintextTempFiles(), $plaintextBefore)));
-    }
-
-    public function testRequestWithNoHostStopsBeforeDecrypting(): void
-    {
-        $staged = $this->stage(self::CONTENT);
-        $plaintextBefore = $this->plaintextTempFiles();
-
-        // A background task builds its request from an empty $_SERVER.
-        $vendor = $this->vendor(new Request(), [
             'file' => $staged,
             'phone' => '5551234567',
             'email' => '',
         ]);
 
         $this->assertSame(
-            'Error: SignalWire faxes can only be sent from a web request.',
+            'Error: Could not prepare the document for faxing - SignalWire requires a valid PDF.',
             $vendor->sendFax()
         );
+        $this->assertFileDoesNotExist($staged);
+        $this->assertSame([], array_values(array_diff($this->plaintextTempFiles(), $plaintextBefore)));
+    }
+
+    /**
+     * @return array<string, array{string, string, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function refusedBeforeDecryptingProvider(): array
+    {
+        return [
+            // A background task builds its request from an empty $_SERVER.
+            'no request host' => ['', '5551234567', 'Error: SignalWire faxes can only be sent from a web request.'],
+            // The dialog requires a phone, but not one that parses.
+            'phone number that does not parse' => [
+                'https://clinic.example.org/',
+                'not a number',
+                'Error: Invalid phone number',
+            ],
+        ];
+    }
+
+    #[DataProvider('refusedBeforeDecryptingProvider')]
+    public function testRefusalBeforeDecryptingKeepsTheStagedUpload(string $uri, string $phone, string $expected): void
+    {
+        $staged = $this->stage(self::CONTENT);
+        $plaintextBefore = $this->plaintextTempFiles();
+
+        $vendor = $this->vendor($uri === '' ? new Request() : Request::create($uri), [
+            'file' => $staged,
+            'phone' => $phone,
+            'email' => '',
+        ]);
+
+        $this->assertSame($expected, $vendor->sendFax());
         // Nothing was decrypted, and the encrypted upload is still there to retry.
         $this->assertSame([], array_values(array_diff($this->plaintextTempFiles(), $plaintextBefore)));
         $this->assertFileExists($staged);

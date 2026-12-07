@@ -182,6 +182,13 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
             if ($this::debugLogging) error_log("SignalWireClient.sendFax(): DEBUG - File size: " . filesize($file) . " bytes");
         }
 
+        // A number that doesn't parse formats to ''. Refuse it before anything
+        // is decrypted or emailed, so the user can correct it and resubmit
+        // the same staged upload.
+        if ($phone === '') {
+            return xlt('Error: Invalid phone number');
+        }
+
         // Handle file path. Every existing file the request names is resolved
         // and checked below, whatever flags come with it: inline content
         // (`isContent`) is bytes, never a path, so it can't exempt a path. A
@@ -273,11 +280,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
                 } catch (\PHPMailer\PHPMailer\Exception) {
                     $error = true;
                 }
-            }
-
-            // Validate phone number
-            if (empty($phone)) {
-                return xlt('Error: Invalid phone number');
             }
 
             // Upload file to accessible URL
