@@ -79,12 +79,6 @@ read from the \\-\\>logger property$#',
     'path' => __DIR__ . '/../../src/Common/Http/HttpRestParsedRoute.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Call to deprecated method getRequestMethod\\(\\) of class OpenEMR\\\\Common\\\\Http\\\\HttpRestRequest\\:
-use getMethod\\(\\) instead$#',
-    'count' => 2,
-    'path' => __DIR__ . '/../../src/Common/Http/HttpRestRequest.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Call to deprecated method getSystemLogger\\(\\) of class OpenEMR\\\\Controllers\\\\Interface\\\\Forms\\\\Observation\\\\ObservationController\\:
 read from the \\-\\>logger property$#',
     'count' => 6,
@@ -499,12 +493,6 @@ use setLogger\\(\\)$#',
     'path' => __DIR__ . '/../../tests/Tests/Isolated/RestControllers/Subscriber/ApiResponseLoggerListenerTest.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Call to deprecated method setAccessTokenScopes\\(\\) of class OpenEMR\\\\Common\\\\Http\\\\HttpRestRequest\\:
-use setAccessTokenScopeValidationArray\\(\\) instead which receives a ResourceScopeEntityList\\[\\] that is built from the ScopeRepository\\-\\>buildValidationArray$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Services/FHIR/Utils/SearchRequestNormalizerTest.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Call to deprecated method act\\(\\) of class Controller\\:
 Use dispatch\\(\\) instead for order\\-independent routing\\.$#',
     'count' => 1,
@@ -587,12 +575,6 @@ $ignoreErrors[] = [
 use setLogger\\(\\)$#',
     'count' => 1,
     'path' => __DIR__ . '/../../tests/Tests/Services/FHIR/QuestionnaireResponse/FhirQuestionnaireResponseFormServiceUnitTest.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to deprecated method requestHasScope\\(\\) of class OpenEMR\\\\Common\\\\Http\\\\HttpRestRequest\\:
-use requestHasScopeEntity\\(\\) instead which receives a ScopeEntity object$#',
-    'count' => 12,
-    'path' => __DIR__ . '/../../tests/Tests/Unit/Common/Http/HttpRestRequestTest.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Call to deprecated method setSystemLogger\\(\\) of class OpenEMR\\\\Controllers\\\\Interface\\\\Forms\\\\Observation\\\\ObservationController\\:

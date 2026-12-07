@@ -56,11 +56,10 @@ class ScopeConstraintEnforcementWiringIsolatedTest extends TestCase
     public function testExportRequiresUnconstrainedScopes(): void
     {
         $source = self::source('src/RestControllers/FHIR/Operations/FhirOperationExportRestController.php');
-        $this->assertStringNotContainsString(
-            '->requestHasScope(',
-            $source,
+        $this->assertSame(
+            2,
+            substr_count($source, '->requestHasUnconstrainedScopeEntity('),
             'bulk export cannot filter by constraint; use requestHasUnconstrainedScopeEntity()'
         );
-        $this->assertSame(2, substr_count($source, '->requestHasUnconstrainedScopeEntity('));
     }
 }

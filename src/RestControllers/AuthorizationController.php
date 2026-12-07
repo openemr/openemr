@@ -2195,16 +2195,6 @@ class AuthorizationController implements LoggerAwareInterface
     }
 
     /**
-     * Returns the authentication server token Url endpoint
-     * @deprecated Use ServerConfig::getTokenUrl()
-     * @return string
-     */
-    public function getTokenUrl(): string
-    {
-        return $this->authBaseFullUrl . self::getTokenPath();
-    }
-
-    /**
      * Returns the path prefix that the token authorization endpoint is on.
      * @return string
      */
@@ -2232,16 +2222,6 @@ class AuthorizationController implements LoggerAwareInterface
     }
 
     /**
-     * Returns the authentication server authorization url to use for oauth authentication
-     * @deprecated Use ServerConfig::getAuthorizeUrl()
-     * @return string
-     */
-    public function getAuthorizeUrl(): string
-    {
-        return $this->authBaseFullUrl . self::getAuthorizePath();
-    }
-
-    /**
      * Returns the path prefix that the authorization endpoint is on.
      * @return string
      */
@@ -2251,32 +2231,12 @@ class AuthorizationController implements LoggerAwareInterface
     }
 
     /**
-     * Returns the authentication server registration url to use for client app / api registration
-     * @deprecated Use ServerConfig::getIntrospectionUrl()
-     * @return string
-     */
-    public function getRegistrationUrl(): string
-    {
-        return $this->authBaseFullUrl . self::getRegistrationPath();
-    }
-
-    /**
      * Returns the path prefix that the registration endpoint is on.
      * @return string
      */
     public static function getRegistrationPath(): string
     {
         return "/registration";
-    }
-
-    /**
-     * Returns the authentication server introspection url to use for checking tokens
-     * @deprecated Use ServerConfig::getIntrospectionUrl()
-     * @return string
-     */
-    public function getIntrospectionUrl(): string
-    {
-        return $this->authBaseFullUrl . self::getIntrospectionPath();
     }
 
     /**
