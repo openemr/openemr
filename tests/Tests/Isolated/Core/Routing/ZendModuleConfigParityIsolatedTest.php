@@ -44,6 +44,18 @@ class ZendModuleConfigParityIsolatedTest extends TestCase
         $this->assertSame(self::normalize($config), self::normalize($seam->config));
     }
 
+    public function testRepeatedModuleNameMatchesLaminas(): void
+    {
+        // ModuleManager skips a module it already loaded. Merging Application
+        // twice would repeat its numeric-keyed lists, such as
+        // template_path_stack.
+        [$laminas, $seam] = $this->loadBoth(['Application']);
+
+        $config = $laminas->get('config');
+        $this->assertIsArray($config);
+        $this->assertSame(self::normalize($config), self::normalize($seam->config));
+    }
+
     public function testServiceScopesMatchLaminas(): void
     {
         [$laminas, $seam] = $this->loadBoth();
@@ -85,9 +97,10 @@ class ZendModuleConfigParityIsolatedTest extends TestCase
     }
 
     /**
+     * @param list<string> $repeated module names to list a second time, last
      * @return array{ServiceManager, ZendModuleConfig}
      */
-    private function loadBoth(): array
+    private function loadBoth(array $repeated = []): array
     {
         $moduleDir = dirname(__DIR__, 5) . '/interface/modules/zend_modules/module';
         $inTree = [];
@@ -101,7 +114,7 @@ class ZendModuleConfigParityIsolatedTest extends TestCase
         // module name application.config.php would list.
         $this->assertContains('Acl', $inTree);
         $applicationConfig = [
-            'modules' => [...self::CORE_MODULES, ...$inTree],
+            'modules' => [...self::CORE_MODULES, ...$inTree, ...$repeated],
             'module_listener_options' => [
                 'config_glob_paths' => [dirname(__DIR__, 5) . '/interface/modules/zend_modules/config/autoload/{,*.}{global,local}.php'],
                 'module_paths' => [$moduleDir],

@@ -13,8 +13,9 @@
  * Controllers come from a container built from the modules' merged config
  * (ZendModuleConfigLoader, ZendModuleContainerFactory), so their existing
  * factories run without laminas-mvc's Application. It loads that config only
- * for a request it handles. It takes the Laminas view renderer as a
- * dependency so ViewModel results render identically during migration.
+ * for a request it handles. It takes a ViewModel render callback, backed by
+ * the Laminas view renderer, so ViewModel results render identically during
+ * migration and the renderer is fetched only when a result needs it.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -28,7 +29,6 @@ declare(strict_types=1);
 namespace OpenEMR\Core\Routing;
 
 use Laminas\View\Model\ViewModel;
-use Laminas\View\Renderer\RendererInterface;
 use OpenEMR\Core\OEHttpKernel;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -54,7 +54,10 @@ final readonly class ZendModuleApplication
      *
      * The canary (Application IndexController::indexAction -> JsonModel([])) uses
      * none of that context. Routes graduate onto this list as each controller is
-     * migrated (Plan 3).
+     * migrated (Plan 3). The seam does not yet fire `dispatch`, so module init()
+     * listeners do not run. For Acl, Carecoordination, Ccr, and Immunization
+     * those listeners are the access checks, so their routes stay off this
+     * list until the seam runs them.
      *
      * @var list<string>
      */
@@ -66,12 +69,13 @@ final readonly class ZendModuleApplication
 
     /**
      * @param array<array-key, mixed> $applicationConfig application.config.php as loaded
+     * @param \Closure(ViewModel): string $renderView
      */
     public function __construct(
         private array $applicationConfig,
         private ZendModuleConfigLoader $configLoader,
         private ZendModuleContainerFactory $containerFactory,
-        private RendererInterface $viewRenderer,
+        private \Closure $renderView,
         private EventDispatcherInterface $eventDispatcher,
         ZendModuleRouteLoader $routeLoader,
     ) {
@@ -128,8 +132,7 @@ final readonly class ZendModuleApplication
         $moduleConfig = $this->configLoader->load($this->applicationConfig);
         $services = $this->containerFactory->create($moduleConfig, $this->eventDispatcher);
         $locator = new ServiceManagerControllerLocator($services->controllers);
-        $renderer = $this->viewRenderer;
-        $responder = new ZendModelResponder(static fn(ViewModel $model): string => $renderer->render($model));
+        $responder = new ZendModelResponder($this->renderView);
 
         return new ZendModuleControllerResolver($locator, $responder);
     }

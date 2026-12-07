@@ -10,6 +10,12 @@
  * output, then merge the config_glob_paths files last. It does not call
  * init() or onBootstrap(); the legacy ModulesApplication still runs those.
  *
+ * Each load builds new Module instances, and the seam builds its container
+ * from them, apart from the legacy one. Both share the kernel's event
+ * dispatcher. No in-tree controller fetches a service that onBootstrap()
+ * wires, such as the subscribers it adds to that dispatcher, so nothing
+ * relies on sharing instances with the legacy container.
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Michael A. Smith <michael@opencoreemr.com>
@@ -22,6 +28,7 @@ declare(strict_types=1);
 namespace OpenEMR\Core\Routing;
 
 use Laminas\Loader\AutoloaderFactory;
+use Laminas\Loader\Exception\ExceptionInterface as LoaderException;
 use Laminas\Stdlib\ArrayUtils;
 use Laminas\Stdlib\Glob;
 
@@ -29,7 +36,7 @@ final readonly class ZendModuleConfigLoader
 {
     /**
      * @param array<array-key, mixed> $applicationConfig application.config.php as loaded
-     * @throws \UnexpectedValueException when a module does not resolve or returns non-array config
+     * @throws \UnexpectedValueException when a module does not resolve, returns non-array config, or has autoloader config that does not load
      */
     public function load(array $applicationConfig): ZendModuleConfig
     {
@@ -45,7 +52,7 @@ final readonly class ZendModuleConfigLoader
             $module = $this->resolveModule($moduleName, $modulePaths);
 
             if (method_exists($module, 'getAutoloaderConfig')) {
-                AutoloaderFactory::factory(self::toArray($module->getAutoloaderConfig(), $moduleName));
+                self::registerAutoloaders(self::toArray($module->getAutoloaderConfig(), $moduleName), $moduleName);
             }
             if (method_exists($module, 'getConfig')) {
                 $config = ArrayUtils::merge($config, self::toArray($module->getConfig(), $moduleName));
@@ -90,14 +97,28 @@ final readonly class ZendModuleConfigLoader
 
     /**
      * The enabled module names, in load order, read without loading any
-     * module.
+     * module. A repeated name keeps its first place, since ModuleManager
+     * skips a module it has already loaded.
      *
      * @param array<array-key, mixed> $applicationConfig application.config.php as loaded
      * @return list<string>
      */
     public function moduleNames(array $applicationConfig): array
     {
-        return self::stringList($applicationConfig['modules'] ?? null);
+        return array_values(array_unique(self::stringList($applicationConfig['modules'] ?? null)));
+    }
+
+    /**
+     * @param array<array-key, mixed> $autoloaderConfig
+     * @throws \UnexpectedValueException when AutoloaderFactory rejects the config
+     */
+    private static function registerAutoloaders(array $autoloaderConfig, string $moduleName): void
+    {
+        try {
+            AutoloaderFactory::factory($autoloaderConfig);
+        } catch (LoaderException $e) {
+            throw new \UnexpectedValueException(sprintf('Zend module "%s" autoloader config did not load', $moduleName), 0, $e);
+        }
     }
 
     /**

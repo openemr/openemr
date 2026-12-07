@@ -132,6 +132,16 @@ class ZendModuleConfigLoaderIsolatedTest extends TestCase
         ]);
     }
 
+    public function testAutoloaderConfigThatDoesNotLoadThrows(): void
+    {
+        // AutoloaderFactory throws an \InvalidArgumentException, which the
+        // front controller's fallback would not catch.
+        $this->expectException(\UnexpectedValueException::class);
+        (new ZendModuleConfigLoader())->load([
+            'modules' => [self::FIXTURE_NAMESPACE . 'BadAutoloaderModule'],
+        ]);
+    }
+
     public function testNonArrayGlobConfigThrows(): void
     {
         $this->expectException(\UnexpectedValueException::class);

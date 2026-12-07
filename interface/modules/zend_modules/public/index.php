@@ -18,6 +18,7 @@
  * to the application root now.
  */
 
+use Laminas\View\Model\ViewModel;
 use Laminas\View\Renderer\RendererInterface;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Http\CurrentRequest;
@@ -28,6 +29,7 @@ use OpenEMR\Core\Routing\ZendModuleApplication;
 use OpenEMR\Core\Routing\ZendModuleConfigLoader;
 use OpenEMR\Core\Routing\ZendModuleContainerFactory;
 use OpenEMR\Core\Routing\ZendModuleRouteLoader;
+use Psr\Container\ContainerExceptionInterface;
 
 require_once(__DIR__ . "/../../../globals.php");
 require_once(__DIR__ . "/../../../../library/options.inc.php");
@@ -54,18 +56,24 @@ if (!$modulesApplication instanceof ModulesApplication) {
 // runtime rather than aborting the request. handle() builds the full Response
 // before sending, so a throw cannot leave a partially-sent response behind.
 if (OEEnvBag::getInstance()->getBoolean('OPENEMR__ZEND_SYMFONY_SEAM')) {
-    try {
-        // Rendering still borrows the legacy ViewRenderer until the seam has
-        // its own PhpRenderer.
-        $viewRenderer = $modulesApplication->getServiceManager()->get('ViewRenderer');
+    // Rendering still borrows the legacy ViewRenderer until the seam has its
+    // own PhpRenderer. Fetch it only when a seam result renders, so requests
+    // the seam does not serve never build it.
+    $legacyServices = $modulesApplication->getServiceManager();
+    $renderView = static function (ViewModel $model) use ($legacyServices): string {
+        $viewRenderer = $legacyServices->get('ViewRenderer');
         if (!$viewRenderer instanceof RendererInterface) {
             throw new \RuntimeException('Module ServiceManager did not provide a Laminas ViewRenderer');
         }
+
+        return $viewRenderer->render($model);
+    };
+    try {
         $seam = new ZendModuleApplication(
             $modulesApplication->getApplicationConfig(),
             new ZendModuleConfigLoader(),
             new ZendModuleContainerFactory(),
-            $viewRenderer,
+            $renderView,
             OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher(),
             new ZendModuleRouteLoader(__DIR__ . '/..'),
         );
@@ -75,10 +83,12 @@ if (OEEnvBag::getInstance()->getBoolean('OPENEMR__ZEND_SYMFONY_SEAM')) {
             $seam->handle($request)->send();
             return;
         }
-    } catch (\RuntimeException $seamException) {
+    } catch (\RuntimeException | ContainerExceptionInterface $seamException) {
         // Recoverable seam failures fall back to the legacy runtime. The seam's
         // own guards plus the Symfony routing / HttpKernel exceptions all extend
-        // \RuntimeException; \Error and \ErrorException are intentionally NOT
+        // \RuntimeException. ServiceManager errors, such as a missing service,
+        // implement ContainerExceptionInterface but are not all runtime
+        // exceptions. \Error and \ErrorException are intentionally NOT
         // caught — those are programmer bugs that should propagate to the global
         // handler, not be masked by a fallback.
         ServiceContainer::getLogger()->error(

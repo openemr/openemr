@@ -40,7 +40,8 @@ final readonly class ZendModuleContainerFactory
     /**
      * ServiceManager keys no in-tree module uses. The seam rejects them rather
      * than pass config it has not checked; the legacy runtime still serves
-     * any module that needs them.
+     * any module that needs them. For the same reason, `services` entries
+     * must be objects or arrays, though laminas-servicemanager takes any value.
      */
     private const UNSUPPORTED_KEYS = ['delegators', 'initializers', 'lazy_services'];
 

@@ -13,8 +13,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Core\Routing;
 
-use Laminas\View\Renderer\RendererInterface;
-use Laminas\View\Resolver\ResolverInterface;
+use Laminas\View\Model\ViewModel;
 use OpenEMR\Core\Routing\ZendModuleApplication;
 use OpenEMR\Core\Routing\ZendModuleConfigLoader;
 use OpenEMR\Core\Routing\ZendModuleContainerFactory;
@@ -50,7 +49,7 @@ class ZendModuleApplicationIsolatedTest extends TestCase
             ],
             new ZendModuleConfigLoader(),
             new ZendModuleContainerFactory(),
-            $this->stubRenderer(),
+            static fn(ViewModel $model): string => '<unused/>',
             new EventDispatcher(),
             $this->routeLoader(),
         );
@@ -114,28 +113,5 @@ class ZendModuleApplicationIsolatedTest extends TestCase
         $this->assertInstanceOf(JsonResponse::class, $response);
         $this->assertSame(200, $response->getStatusCode());
         $this->assertSame('[]', $response->getContent());
-    }
-
-    private function stubRenderer(): RendererInterface
-    {
-        return new class implements RendererInterface {
-            public function getEngine(): self
-            {
-                return $this;
-            }
-
-            public function setResolver(ResolverInterface $resolver): self
-            {
-                return $this;
-            }
-
-            /**
-             * @param mixed $values
-             */
-            public function render($nameOrModel, $values = null): string
-            {
-                return '<unused/>';
-            }
-        };
     }
 }

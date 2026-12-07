@@ -32,7 +32,9 @@ final class ZendControllerManager extends AbstractPluginManager
 
     /**
      * Legacy controllers extend Laminas's AbstractActionController and
-     * migrated ones will not, so this accepts any object.
+     * migrated ones will not, so this accepts any object. Until the seam has
+     * its own base controller, ServiceManagerControllerLocator still admits
+     * only AbstractActionController.
      *
      * @throws InvalidServiceException when the factory returned a non-object
      */
