@@ -757,6 +757,8 @@ final class StatementEnvelopeTest extends TestCase
         $env = new StatementEnvelope(StatementEnvelope::PROFILE_CUSTOM, $custom);
         $this->assertNotNull($env->geometry());
         $this->assertFalse($env->textWindowFits());
+        $short = $env->textAddressBlock('Clinic', '9 Clinic St', 'Town, ND 11111', ['Pat Patient']);
+        $this->assertStringNotContainsString('Pat Patient', $short['text']);
     }
 
     public function testWindowedChargeHeadingUsesTheDetailColumns(): void
@@ -825,6 +827,13 @@ final class StatementEnvelopeTest extends TestCase
 
         $this->assertNotNull($env->geometry());
         $this->assertFalse($env->textWindowFits());
+        $short = $env->textAddressBlock('Clinic', '9 Clinic St', 'Town, ND 11111', ['Pat Patient']);
+        $this->assertStringNotContainsString('Pat Patient', $short['text']);
+        $tallerCarton = $custom;
+        $tallerCarton['to_height'] = '0.55';
+        $taller = new StatementEnvelope(StatementEnvelope::PROFILE_CUSTOM, $tallerCarton);
+        $fitted = $taller->textAddressBlock('Clinic', '9 Clinic St', 'Town, ND 11111', ['Pat Patient']);
+        $this->assertStringContainsString('Pat Patient', $fitted['text']);
     }
 
     public function testAOneLineWindowIsNotADeliveryAddress(): void
@@ -995,6 +1004,22 @@ final class StatementEnvelopeTest extends TestCase
         $stock = StatementEnvelope::markTextPage("Clinic\n", false);
         $this->assertFalse(StatementEnvelope::textPageWindowed($stock));
         $this->assertNull(StatementEnvelope::textPageWindowed("Clinic\n"));
+        $batch = $page . "\014" . $stock . "\014";
+        $visible = StatementEnvelope::stripTextBatchMarks($batch);
+        $this->assertStringNotContainsString("\x1e", $visible);
+        $this->assertStringContainsString("Clinic\n", $visible);
+        $this->assertStringEndsWith("\014", $visible);
+    }
+
+    public function testAnIndentedRemitLineKeepsTheCity(): void
+    {
+        $line = str_repeat(' ', 38) . 'Fargo, ND 58102';
+        $fitted = StatementEnvelope::fitPlainTextLine($line, 20);
+        $this->assertSame(str_repeat(' ', 5) . 'Fargo, ND 58102', $fitted);
+        $this->assertLessThanOrEqual(20, strlen($fitted));
+        $this->assertSame($line, StatementEnvelope::fitPlainTextLine($line, 80));
+        $amount = str_repeat(' ', 38) . '12.50';
+        $this->assertSame($amount, StatementEnvelope::fitPlainTextLine($amount, 20));
     }
 
     /**

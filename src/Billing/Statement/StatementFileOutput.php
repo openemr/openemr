@@ -43,7 +43,12 @@ final readonly class StatementFileOutput implements StatementOutput
 
     public function download(string $batchFile): never
     {
-        self::send($batchFile);
+        if ($this->htmlStatements) {
+            self::send($batchFile);
+        }
+        $raw = file_get_contents($batchFile);
+        $body = StatementEnvelope::stripTextBatchMarks(is_string($raw) ? $raw : '');
+        self::sendContents($body, basename($batchFile));
     }
 
     public function downloadPdf(string $batchFile, ?array $onlyPatient): never
@@ -79,12 +84,30 @@ final readonly class StatementFileOutput implements StatementOutput
             $this->logger->error('Statements not printed: no print command is set (OPENEMR_PRINT_COMMAND in the site\'s config.php)');
             return false;
         }
-        $process = new Process([...$words, $batchFile]);
+        $printFile = $batchFile;
+        $remove = null;
+        if (!$this->htmlStatements) {
+            $raw = is_file($batchFile) ? file_get_contents($batchFile) : false;
+            if (is_string($raw) && str_contains($raw, "\x1e")) {
+                $dir = $this->temporaryDir !== '' ? $this->temporaryDir : sys_get_temp_dir();
+                $remove = $dir . '/stmt-print-' . bin2hex(random_bytes(4)) . '.txt';
+                if (file_put_contents($remove, StatementEnvelope::stripTextBatchMarks($raw)) === false) {
+                    $this->logger->error('Statements not printed: the print copy could not be written');
+                    return false;
+                }
+                $printFile = $remove;
+            }
+        }
+        $process = new Process([...$words, $printFile]);
         try {
             $process->run();
         } catch (ProcessException $e) {
             $this->logger->error('Statements not printed: the print command could not run', ['command' => $words[0], 'exception' => $e]);
             return false;
+        } finally {
+            if (is_string($remove) && is_file($remove)) {
+                unlink($remove);
+            }
         }
         if ($process->isSuccessful()) {
             return true;
@@ -157,11 +180,13 @@ final readonly class StatementFileOutput implements StatementOutput
             }
             $lines = preg_split('/(?<=\n)/', $page);
             $lines = $lines === false ? [] : $lines;
+            if ($lines !== [] && $lines[array_key_last($lines)] === '') {
+                array_pop($lines);
+            }
             foreach ($lines as $line) {
                 $plain = rtrim(str_replace("\014", '', $line), "\r\n");
-                $keepsAmount = preg_match('/\d+\.\d{2}$/', $plain) === 1;
-                if ($columns > 0 && strlen($plain) > $columns && !$keepsAmount) {
-                    $plain = substr($plain, 0, $columns);
+                if ($windowed) {
+                    $plain = StatementEnvelope::fitPlainTextLine($plain, $columns);
                 }
                 $bold = stristr($plain, 'REMIT TO') !== false
                     || stristr($plain, 'Visit Date') !== false
@@ -249,6 +274,7 @@ final readonly class StatementFileOutput implements StatementOutput
             'LEGAL' => 'Legal',
             'A4' => 'A4',
             'A5' => 'A5',
+            'EXECUTIVE' => 'EXECUTIVE',
             default => 'Letter',
         };
     }
@@ -258,8 +284,11 @@ final readonly class StatementFileOutput implements StatementOutput
         $html = '';
         $lines = preg_split("/\r\n|\n|\r/", $page);
         $lines = $lines === false ? [] : $lines;
+        if ($lines !== [] && $lines[array_key_last($lines)] === '') {
+            array_pop($lines);
+        }
         foreach ($lines as $line) {
-            $escaped = htmlspecialchars($line, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $escaped = str_replace(' ', '&#160;', htmlspecialchars($line, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
             $bold = stristr($line, 'REMIT TO') !== false
                 || stristr($line, 'Visit Date') !== false
                 || stristr($line, 'Future Appointments') !== false
@@ -291,17 +320,30 @@ final readonly class StatementFileOutput implements StatementOutput
         return max(0.0, $width - $left - $right);
     }
 
+    private static function sendContents(string $body, string $filename): never
+    {
+        self::sendHeaders(strlen($body), $filename);
+        echo $body;
+        flush();
+        exit;
+    }
+
     private static function send(string $file): never
+    {
+        self::sendHeaders((int) filesize($file), basename($file));
+        readfile($file);
+        flush();
+        exit;
+    }
+
+    private static function sendHeaders(int $length, string $filename): void
     {
         header('Pragma: public');
         header('Expires: 0');
         header('Cache-Control: must-revalidate, post-check=0, pre-check=0');
         header('Content-Type: application/force-download');
-        header('Content-Length: ' . filesize($file));
-        header('Content-Disposition: attachment; filename=' . basename($file));
+        header('Content-Length: ' . $length);
+        header('Content-Disposition: attachment; filename=' . $filename);
         header('Content-Description: File Transfer');
-        readfile($file);
-        flush();
-        exit();
     }
 }

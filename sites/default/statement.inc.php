@@ -714,8 +714,8 @@ function create_statement($stmt, bool $forPortal = false): string
     $remit_name = StatementEnvelope::stmtString($row, 'name');
     [$remit_addr, $remit_csz] = StatementEnvelope::remitLines($row, $windowed);
     if ($windowed && !$env->remitFits($remit_name, $remit_addr, $remit_csz)) {
+        // The window is too small. The stock payment block keeps the mailing address.
         $windowed = false;
-        [$remit_addr, $remit_csz] = StatementEnvelope::remitLines($row, false);
     }
 
 
@@ -792,6 +792,9 @@ function create_statement($stmt, bool $forPortal = false): string
             if ($ln !== '') {
                 $toLines[] = $ln;
             }
+        }
+        if (!$env->recipientFits($toLines)) {
+            throw new \OpenEMR\Billing\Statement\StatementAddressException('The address does not fit the envelope window');
         }
         $block = $env->textAddressBlock($remit_name, $remit_addr, $remit_csz, $toLines);
         $out = $block['text'];
