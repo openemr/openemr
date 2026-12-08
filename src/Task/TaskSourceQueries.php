@@ -54,4 +54,12 @@ interface TaskSourceQueries
      * @return list<array{uuid: string, status: TaskStatus, reason: TaskAutoReason}>
      */
     public function resolvedSourceTasks(TaskSourceKind $kind, int $limit): array;
+
+    /**
+     * Open routine result tasks whose result now has an abnormal value: a lab's rows arrive one by
+     * one, so the task may have been opened before the abnormal one was saved.
+     *
+     * @return list<string> task uuids
+     */
+    public function abnormalRoutineResultTasks(int $limit): array;
 }

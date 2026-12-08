@@ -108,7 +108,7 @@ final class TaskSweepTest extends TestCase
                 return false;
             });
 
-        self::assertSame(['escalated' => 1, 'repeated' => 0, 'opened' => 0, 'closed' => 0], $this->sweep->run());
+        self::assertSame(['escalated' => 1, 'repeated' => 0, 'opened' => 0, 'closed' => 0, 'raised' => 0], $this->sweep->run());
         self::assertCount(1, $this->events);
         self::assertSame([self::LATE, null, false], [$this->events[0]->taskUuid, $this->events[0]->actorUserId, $this->events[0]->statusChanged()]);
     }
@@ -126,6 +126,6 @@ final class TaskSweepTest extends TestCase
         $this->tasks->expects(self::once())->method('update')->with(self::LATE, ['recurrence' => null], null, 3)->willReturn(true);
         $this->tasks->expects(self::once())->method('insert')->willReturn(self::MOVED);
 
-        self::assertSame(['escalated' => 0, 'repeated' => 1, 'opened' => 0, 'closed' => 0], $this->sweep->run());
+        self::assertSame(['escalated' => 0, 'repeated' => 1, 'opened' => 0, 'closed' => 0, 'raised' => 0], $this->sweep->run());
     }
 }

@@ -73,6 +73,28 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
         SQL;
 
     /** Open result tasks whose result has been marked reviewed. */
+    private const ABNORMAL_ROUTINE_RESULTS = <<<'SQL'
+        SELECT t.uuid
+        FROM task AS t
+        INNER JOIN
+            procedure_report AS pr
+            ON CAST(SUBSTRING(t.source, 8) AS UNSIGNED) = pr.procedure_report_id
+        WHERE
+            t.source LIKE 'result:%'
+            AND t.status IN (
+                'requested', 'received', 'accepted', 'ready', 'in-progress', 'on-hold'
+            )
+            AND COALESCE(t.priority, 'routine') = 'routine'
+            AND EXISTS (
+                SELECT 1
+                FROM procedure_result AS r
+                WHERE
+                    r.procedure_report_id = pr.procedure_report_id
+                    AND r.abnormal NOT IN ('', 'no')
+            )
+        ORDER BY t.id
+        SQL;
+
     private const REVIEWED_RESULTS = <<<'SQL'
         SELECT
             t.uuid,
@@ -93,7 +115,7 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
                     t.owner_type = 'Practitioner'
                     AND EXISTS (
                         SELECT 1 FROM users AS su
-                        WHERE su.uuid = t.owner_uuid
+                        WHERE su.uuid = t.owner_uuid AND su.username <> ''
                     )
                 )
             )
@@ -121,7 +143,7 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
                     t.owner_type = 'Practitioner'
                     AND EXISTS (
                         SELECT 1 FROM users AS su
-                        WHERE su.uuid = t.owner_uuid
+                        WHERE su.uuid = t.owner_uuid AND su.username <> ''
                     )
                 )
             )
@@ -219,6 +241,18 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
     public function taskForSource(string $key): ?string
     {
         return $this->list->taskForSource($key);
+    }
+
+    /** Open tasks of a kind whose source was dealt with, and how each ends. */
+    public function abnormalRoutineResultTasks(int $limit): array
+    {
+        $uuids = [];
+        foreach (QueryUtils::fetchRecords(self::ABNORMAL_ROUTINE_RESULTS . ' LIMIT ' . max(1, $limit)) as $record) {
+            if (is_string($record['uuid'] ?? null) && $record['uuid'] !== '') {
+                $uuids[] = UuidRegistry::uuidToString($record['uuid']);
+            }
+        }
+        return $uuids;
     }
 
     /** Open tasks of a kind whose source was dealt with, and how each ends. */

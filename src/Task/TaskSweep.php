@@ -63,7 +63,7 @@ final readonly class TaskSweep
     /**
      * Runs once, and says how many tasks it escalated, repeated, opened and closed.
      *
-     * @return array{escalated: int, repeated: int, opened: int, closed: int}
+     * @return array{escalated: int, repeated: int, opened: int, closed: int, raised: int}
      */
     public function run(): array
     {

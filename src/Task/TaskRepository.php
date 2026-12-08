@@ -91,9 +91,16 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
             t.status,
             t.priority,
             t.queue,
-            s.escalate_to
+            eq.option_id AS escalate_to
         FROM task AS t
         INNER JOIN task_queue_setting AS s ON t.queue = s.queue
+        -- A queue retired since it was chosen is no queue to move to.
+        LEFT JOIN
+            list_options AS eq
+            ON
+                eq.list_id = 'task_queue'
+                AND s.escalate_to = eq.option_id
+                AND eq.activity = 1
         WHERE
             t.status IN ('requested', 'received', 'accepted', 'ready', 'in-progress')
             AND (
@@ -102,7 +109,7 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
                     t.owner_type = 'Practitioner'
                     AND EXISTS (
                         SELECT 1 FROM users AS su
-                        WHERE su.uuid = t.owner_uuid
+                        WHERE su.uuid = t.owner_uuid AND su.username <> ''
                     )
                 )
             )
@@ -116,7 +123,7 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
             <= ?
             AND NOT (
                 COALESCE(t.priority, '') = 'stat'
-                AND (s.escalate_to IS NULL OR s.escalate_to = t.queue)
+                AND (eq.option_id IS NULL OR eq.option_id = t.queue)
             )
         ORDER BY t.due_date, t.id
         SQL;

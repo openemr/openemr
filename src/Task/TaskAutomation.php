@@ -40,10 +40,11 @@ final readonly class TaskAutomation
     }
 
     /**
-     * Opens tasks for what arrived for each source turned on, and closes those whose source was
-     * dealt with; says how many of each.
+     * Opens tasks for what arrived for each source turned on, closes those whose source was dealt
+     * with, and makes urgent a result's routine task once an abnormal value arrives for it; says
+     * how many of each.
      *
-     * @return array{opened: int, closed: int}
+     * @return array{opened: int, closed: int, raised: int}
      */
     public function run(): array
     {
@@ -58,7 +59,11 @@ final readonly class TaskAutomation
                 $closed += $this->manager->closeFor($resolved['uuid'], $resolved['status'], $resolved['reason']) ? 1 : 0;
             }
         }
-        return ['opened' => $opened, 'closed' => $closed];
+        $raised = 0;
+        foreach ($this->sources->abnormalRoutineResultTasks(self::BATCH) as $uuid) {
+            $raised += $this->manager->raiseFor($uuid, TaskPriority::Urgent, TaskAutoReason::AbnormalResult) ? 1 : 0;
+        }
+        return ['opened' => $opened, 'closed' => $closed, 'raised' => $raised];
     }
 
     /**
