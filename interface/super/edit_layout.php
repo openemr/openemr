@@ -31,6 +31,7 @@ use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Configuration\ConfigurationChangeNotifier;
 
 // Indicates if deactivated layouts are included in the dropdown.
 $form_inactive = !empty($_REQUEST['form_inactive']);
@@ -445,6 +446,8 @@ $lbfonly = str_starts_with(attr($layout_id), 'LBF') ? "" : "style='display:none;
 
 // Handle the Form actions
 
+// The layouts this request changed, for LayoutSavedEvent once the actions are done.
+$savedLayoutIds = [];
 $saveError = null;
 if (!empty($_POST['formaction']) && ($_POST['formaction'] == "save") && $layout_id) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
@@ -546,6 +549,7 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "save") && $layout_
             // End of AI/Claude Code changes
 
               setLayoutTimestamp($layout_id);
+            $savedLayoutIds[$layout_id] = true;
         }
     }
 } elseif (!empty($_POST['formaction']) && ($_POST['formaction'] == "addfield") && $layout_id) {
@@ -586,6 +590,7 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "save") && $layout_
     // End of AI/Claude Code changes
     addOrDeleteColumn($layout_id, trim((string) $_POST['newid']), true);
     setLayoutTimestamp($layout_id);
+    $savedLayoutIds[$layout_id] = true;
 } elseif (!empty($_POST['formaction']) && ($_POST['formaction'] == "movefields") && $layout_id) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
     // Move field(s) to a new group in the layout
@@ -602,6 +607,7 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "save") && $layout_
     );
     // End of AI/Claude Code changes
     setLayoutTimestamp($layout_id);
+    $savedLayoutIds[$layout_id] = true;
 } elseif (($_POST['formaction'] ?? '') == "copytolayout" && $layout_id && !empty($_POST['targetlayout'])) {
     // Copy field(s) to the specified group in another layout.
     // It's important to skip any duplicate field names.
@@ -638,6 +644,9 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "save") && $layout_
         sqlStatement($qstr, $qarr);
         addOrDeleteColumn($tlayout, $onefield, true);
         setLayoutTimestamp($tlayout);
+        if (is_string($tlayout)) {
+            $savedLayoutIds[$tlayout] = true;
+        }
     }
 } elseif (!empty($_POST['formaction']) && ($_POST['formaction'] == "deletefields") && $layout_id) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
@@ -660,6 +669,7 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "save") && $layout_
             addOrDeleteColumn($layout_id, $onefield, false);
         }
         setLayoutTimestamp($layout_id);
+        $savedLayoutIds[$layout_id] = true;
     }
     // End of AI/Claude Code changes
 } elseif (!empty($_POST['formaction']) && ($_POST['formaction'] == "addgroup") && $layout_id) {
@@ -674,6 +684,7 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "save") && $layout_
         [$layout_id, $newgroupid, $_POST['newgroupname']]
     );
     setLayoutTimestamp($layout_id);
+    $savedLayoutIds[$layout_id] = true;
 } elseif (!empty($_POST['formaction']) && $_POST['formaction'] == "deletegroup" && $layout_id) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
     // drop the fields from the related table (this is critical)
@@ -697,6 +708,7 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "save") && $layout_
         [$_POST['layout_id'], $_POST['deletegroupid']]
     );
     setLayoutTimestamp($layout_id);
+    $savedLayoutIds[$layout_id] = true;
 } elseif (!empty($_POST['formaction']) && ($_POST['formaction'] == "movegroup") && $layout_id) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
     // Note that in some cases below the swapGroups() call will do nothing.
@@ -723,6 +735,7 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "save") && $layout_
         $id1 = $id2;
     }
     setLayoutTimestamp($layout_id);
+    $savedLayoutIds[$layout_id] = true;
 } elseif (!empty($_POST['formaction']) && ($_POST['formaction'] == "renamegroup") && $layout_id) {
     // Renaming a group. This might include moving to a different parent group.
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
@@ -743,6 +756,14 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "save") && $layout_
     "grp_group_id = ?, grp_title = ? " .
     "WHERE grp_form_id = ? AND grp_group_id = ?";
     sqlStatement($query, [$newid, $_POST['renamegroupname'], $layout_id, $oldid]);
+    $savedLayoutIds[$layout_id] = true;
+}
+
+if ($savedLayoutIds !== []) {
+    $configurationNotifier = ConfigurationChangeNotifier::forLegacyRequest($session);
+    foreach (array_keys($savedLayoutIds) as $savedLayoutId) {
+        $configurationNotifier->layoutSaved((string) $savedLayoutId);
+    }
 }
 
 // global counter for field numbers

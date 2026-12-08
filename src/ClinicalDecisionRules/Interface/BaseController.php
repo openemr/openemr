@@ -16,6 +16,8 @@ namespace OpenEMR\ClinicalDecisionRules\Interface;
 
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\CodeManager;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleManager;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Services\Configuration\ConfigurationChangeNotifier;
 
 /**
  * Description of OpenEMR\ClinicalDecisionRules\Interface\BaseController
@@ -27,6 +29,7 @@ abstract class BaseController
     public $viewBean;
     public $ruleManager;
     public $codeManager;
+    private ?ConfigurationChangeNotifier $configurationNotifier = null;
 
     public function __construct()
     {
@@ -101,6 +104,35 @@ abstract class BaseController
         }
 
         return $this->codeManager;
+    }
+
+    /**
+     * Use the given notifier for configuration-saved events instead of one built
+     * from the request's session.
+     */
+    public function setConfigurationNotifier(ConfigurationChangeNotifier $notifier): void
+    {
+        $this->configurationNotifier = $notifier;
+    }
+
+    /**
+     * Tell listeners that a rule was changed: dispatches ClinicalRuleSavedEvent
+     * attributed to the signed-in user. Call it after the write has completed.
+     */
+    protected function notifyRuleSaved(string $ruleId): void
+    {
+        $this->getConfigurationNotifier()->clinicalRuleSaved($ruleId);
+    }
+
+    /**
+     * The notifier for configuration-saved events: the one set, or one built from
+     * the request's session.
+     */
+    protected function getConfigurationNotifier(): ConfigurationChangeNotifier
+    {
+        return $this->configurationNotifier ??= ConfigurationChangeNotifier::forLegacyRequest(
+            SessionWrapperFactory::getInstance()->getActiveSession()
+        );
     }
 
     public function addHelper($helper)

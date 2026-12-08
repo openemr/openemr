@@ -1,26 +1,24 @@
 <?php
 
-// Copyright (C) 2011 Ensoftek, Inc
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
-//
-// A copy of the GNU General Public License is included along with this program:
-// openemr/interface/login/GnuGPL.html
-// For more information write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
-//
+/**
+ * Clinical decision rules alerts manager: sets each rule's active, passive and
+ * patient reminder flags and access control.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Ensoftek, Inc
+ * @author    Jerry Padgett
+ * @copyright Copyright (C) 2011 Ensoftek, Inc
+ * @copyright Copyright (c) 2026 Jerry Padgett
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\ClinicalDecisionRules\Interface\Controller;
 
 use OpenEMR\ClinicalDecisionRules\Interface\BaseController;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\CdrAlertManager;
+use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\CdrResults;
+use OpenEMR\Events\Configuration\ClinicalRuleSavedEvent;
 
 class ControllerAlerts extends BaseController
 {
@@ -39,6 +37,10 @@ class ControllerAlerts extends BaseController
     }
 
 
+    /**
+     * Save every rule's alert flags and access control from the alerts manager, then
+     * show the list again. Listeners are told about each rule whose settings changed.
+     */
     public function _action_submitactmgr()
     {
 
@@ -82,9 +84,40 @@ class ControllerAlerts extends BaseController
 
         // Reflect the changes to the database.
         $c = new CdrAlertManager();
+        $listening = $this->getConfigurationNotifier()->isListening(ClinicalRuleSavedEvent::EVENT_NAME);
+        $settingsBefore = $listening ? $this->alertSettingsByRule($c->populate()) : [];
         $c->update($ids, $actives_final, $passives_final, $reminders_final, $access_controls);
+        if ($listening) {
+            foreach ($this->alertSettingsByRule($c->populate()) as $ruleId => $settings) {
+                if (($settingsBefore[$ruleId] ?? null) !== $settings) {
+                    $this->notifyRuleSaved($ruleId);
+                }
+            }
+        }
         $this->viewBean ??= new \stdClass();
 
         $this->forward("listactmgr");
+    }
+
+    /**
+     * Each rule's alert flags and access control as strings, keyed by rule id.
+     *
+     * @param CdrResults[] $rules
+     * @return array<string, list<string>>
+     */
+    private function alertSettingsByRule(array $rules): array
+    {
+        $settings = [];
+        foreach ($rules as $rule) {
+            $values = [];
+            foreach ([$rule->active_flag, $rule->passive_flag, $rule->reminder_flag, $rule->access_control] as $value) {
+                $values[] = is_scalar($value) ? (string) $value : '';
+            }
+            $id = $rule->id;
+            if (is_string($id) || is_int($id)) {
+                $settings[(string) $id] = $values;
+            }
+        }
+        return $settings;
     }
 }
