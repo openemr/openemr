@@ -493,6 +493,74 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
         return QueryUtils::fetchSingleValue('SELECT 1 AS found FROM transactions WHERE uuid = ?', 'found', [UuidRegistry::uuidToBytes($serviceRequestUuid)]) !== null;
     }
 
+    /**
+     * What the sweep's escalation changed on a task, as it was before, read from its history: each
+     * run of escalation changes to a field since the last change a person or the API made to it
+     * gives the value before the run. An owner is given as a user here who signs in, or null.
+     */
+    public function beforeEscalation(string $uuid): array
+    {
+        if (!UuidRegistry::isValidStringUUID($uuid)) {
+            return [];
+        }
+        $records = QueryUtils::fetchRecords(
+            <<<'SQL'
+                SELECT
+                    n.kind,
+                    n.old_value,
+                    n.text
+                FROM task_note AS n
+                INNER JOIN task AS t ON n.task_id = t.id
+                WHERE t.uuid = ? AND n.kind IN ('priority', 'queue', 'owner')
+                ORDER BY n.id
+                SQL,
+            [UuidRegistry::uuidToBytes($uuid)]
+        );
+        $before = [];
+        foreach ($records as $record) {
+            $kind = $record['kind'] ?? null;
+            if (!is_string($kind)) {
+                continue;
+            }
+            if (($record['text'] ?? null) !== TaskAutoReason::Escalated->value) {
+                // Someone set it since: what they set is the series' value.
+                unset($before[$kind]);
+            } elseif (!array_key_exists($kind, $before)) {
+                $old = $record['old_value'] ?? null;
+                $before[$kind] = is_string($old) && $old !== '' ? $old : null;
+            }
+        }
+        $values = [];
+        if (array_key_exists('priority', $before)) {
+            $values['priority'] = $before['priority'];
+        }
+        if (array_key_exists('queue', $before)) {
+            $values['queue'] = $before['queue'];
+        }
+        if (array_key_exists('owner', $before)) {
+            $values['ownerUserId'] = $this->staffUserId($before['owner']);
+        }
+        return $values;
+    }
+
+    /** The user here, one who signs in, that an owner reference such as Practitioner/{uuid} names; null for anyone else. */
+    private function staffUserId(?string $reference): ?int
+    {
+        if ($reference === null || !str_starts_with($reference, 'Practitioner/')) {
+            return null;
+        }
+        $uuid = substr($reference, strlen('Practitioner/'));
+        if (!UuidRegistry::isValidStringUUID($uuid)) {
+            return null;
+        }
+        $id = QueryUtils::fetchSingleValue(
+            "SELECT id FROM users WHERE uuid = ? AND username IS NOT NULL AND username <> ''",
+            'id',
+            [UuidRegistry::uuidToBytes($uuid)]
+        );
+        return is_numeric($id) ? (int)$id : null;
+    }
+
     /** The task opened for a source key, by uuid; task.source is unique and case-sensitive. */
     public function taskForSource(string $source): ?string
     {

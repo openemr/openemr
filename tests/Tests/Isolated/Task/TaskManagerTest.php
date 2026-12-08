@@ -481,6 +481,33 @@ final class TaskManagerTest extends TestCase
         $this->manager->repeatClosed(self::TASK);
     }
 
+    /** One late occurrence's escalation isn't copied: the next one has the priority, queue and owner from before it. */
+    #[Test]
+    public function theNextCopyLeavesThisOnesEscalationBehind(): void
+    {
+        $escalated = new TaskSummary(
+            self::TASK, 'Call the patient', null, TaskStatus::Completed, TaskPriority::Stat, new \DateTimeImmutable('2026-12-01 23:59:59'), 7, 'Lovelace, Ada', 'T001',
+            null, null, null, 'front_desk', 'Front Desk', null, null, 'Admin', null, null, 3, TaskRecurrence::Weekly,
+        );
+        $this->list->method('task')->willReturn($escalated);
+        $this->list->method('beforeEscalation')->with(self::TASK)->willReturn(['priority' => 'routine', 'queue' => 'Nursing', 'ownerUserId' => 2]);
+        $this->tasks->method('update')->willReturn(true);
+        $this->tasks->expects(self::once())->method('insert')
+            ->with(
+                self::callback(static function (array $fields): bool {
+                    self::assertSame('routine', $fields['priority']);
+                    self::assertSame('nursing', $fields['queue']);
+                    self::assertSame(['Practitioner', self::NURSE], [$fields['owner_type'], $fields['owner_uuid']]);
+                    return true;
+                }),
+                7,
+                null
+            )
+            ->willReturn('2c0bd9f1-4f53-4c55-9a3c-6a7f1e8d2b10');
+
+        self::assertTrue($this->manager->repeatClosed(self::TASK));
+    }
+
     /** A copy made before, by a run that failed to take the repeat off, is found rather than made again. */
     #[Test]
     public function aCopyMadeBeforeIsNotMadeAgain(): void

@@ -21,6 +21,7 @@ use OpenEMR\Services\TaskService;
 use OpenEMR\Task\TaskAccess;
 use OpenEMR\Task\TaskAccessLevel;
 use OpenEMR\Task\TaskActor;
+use OpenEMR\Task\TaskAutoReason;
 use OpenEMR\Task\TaskDueFilter;
 use OpenEMR\Task\TaskEscalation;
 use OpenEMR\Task\TaskFilter;
@@ -396,6 +397,27 @@ final class TaskRepositoryTest extends TestCase
         $this->task(['status' => 'rejected', 'recurrence' => 'weekly']);
 
         self::assertSame([$closed, $cancelled], array_values(array_intersect($this->repository->closedRepeating(500), $this->tasks)));
+    }
+
+    /** Escalation's changes are undone for the series; a change a person made since stands. */
+    #[Test]
+    public function theValuesBeforeEscalationAreReadFromTheHistory(): void
+    {
+        $uuid = $this->task(['owner_type' => 'Practitioner', 'owner_uuid' => $this->admin->uuid]);
+        $escalated = TaskAutoReason::Escalated->value;
+        self::assertSame([], $this->repository->beforeEscalation($uuid), 'never escalated');
+
+        self::assertTrue($this->service->update($uuid, ['priority' => 'urgent'], null, null, null, null, $escalated));
+        self::assertTrue($this->service->update($uuid, ['priority' => 'stat'], null, null, null, null, $escalated));
+        self::assertTrue($this->service->update($uuid, ['queue' => 'test_task_repo_esc', 'owner_type' => null, 'owner_uuid' => null, 'status' => 'requested'], null, null, null, null, $escalated));
+        self::assertSame(
+            ['priority' => 'routine', 'queue' => self::QUEUE, 'ownerUserId' => $this->admin->userId],
+            $this->repository->beforeEscalation($uuid)
+        );
+
+        // Someone lowers it again: the series takes what they set.
+        self::assertTrue($this->service->update($uuid, ['priority' => 'asap'], $this->admin->userId));
+        self::assertSame(['queue' => self::QUEUE, 'ownerUserId' => $this->admin->userId], $this->repository->beforeEscalation($uuid));
     }
 
     /** Two queues that escalate to each other would move a task back and forth: the second is refused. */
