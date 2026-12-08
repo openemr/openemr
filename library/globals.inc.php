@@ -347,6 +347,13 @@ $GLOBALS_METADATA = [
             xl('Number of patients to display per page in the patient list.')
         ],
 
+        'gbl_pt_open_new_window' => [
+            xl('Allow Opening Patients in a New Window'),
+            'bool',                           // data type
+            '1',                              // default = true
+            xl('Show the patient bar\'s menu to open the patient in a new window or tab, and the Patient Finder\'s Open in New Browser Tab checkbox. Turn off to hide both.')
+        ],
+
         'gbl_pt_list_new_window' => [
             xl('Patient List New Window'),
             'bool',                           // data type

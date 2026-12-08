@@ -1413,10 +1413,16 @@ class TwigTemplateRenderTest extends TestCase
         foreach (PatientNameDisplay::cases() as $display) {
             yield 'interface/main/tabs/patient_name ' . $display->value => [
                 'interface/main/tabs/patient_name.html.twig',
-                ['display' => $display],
+                ['display' => $display, 'openNewWindow' => true],
                 $fixtureDir . '/patient-name-' . $display->value . '.html',
             ];
         }
+
+        yield 'interface/main/tabs/patient_name without opening in a new window' => [
+            'interface/main/tabs/patient_name.html.twig',
+            ['display' => PatientNameDisplay::LargeText, 'openNewWindow' => false],
+            $fixtureDir . '/patient-name-no-new-window.html',
+        ];
 
         yield 'interface/main/messages/fax_attachment_link with a viewer' => [
             'interface/main/messages/fax_attachment_link.html.twig',
