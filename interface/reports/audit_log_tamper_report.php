@@ -21,6 +21,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Crypto\KeyVersion;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Logging\Audit\AuditChain;
 use OpenEMR\Common\Logging\Audit\AuditChainFailure;
 use OpenEMR\Common\Logging\Audit\AuditChainReader;
 use OpenEMR\Common\Logging\EventAuditLogger;
@@ -250,14 +251,40 @@ $check_sum = isset($_GET['check_sum']);
                 // for backward compatibility (for log checksums created in the sha1 days)
                 $checkSumNew = sha1($iter['date'] . $iter['event'] . $iter['user'] . $iter['groupname'] . $iter['comments'] . $iter['patient_id'] . $iter['success'] . $iter['checksum'] . $iter['crt_user']);
             } else {
-                $checkSumNew = hash('sha3-512', $iter['date'] . $iter['event'] . $iter['category'] . $iter['user'] . $iter['groupname'] . $iter['comments'] . $iter['user_notes'] . $iter['patient_id'] . $iter['success'] . $iter['crt_user'] . $iter['log_from'] . $iter['menu_item_id'] . $iter['ccda_doc_id']);
+                $checkSumNew = AuditChain::acceptsStored((string) $checkSumOld, [
+                    $iter['date'],
+                    $iter['event'],
+                    $iter['category'],
+                    $iter['user'],
+                    $iter['groupname'],
+                    $iter['comments'],
+                    $iter['user_notes'],
+                    $iter['patient_id'],
+                    $iter['success'],
+                    $iter['crt_user'],
+                    $iter['log_from'],
+                    $iter['menu_item_id'],
+                    $iter['ccda_doc_id'],
+                ]) ? $checkSumOld : '';
             }
 
             $checkSumOldApi = $iter['checksum_api'];
             $checkSumNewApi = '';
             if (!empty($checkSumOldApi)) {
                 $apiClientId = $iter['client_id'] ?? null;
-                $checkSumNewApi = hash('sha3-512', $iter['log_id_api'] . $iter['user_id'] . (is_string($apiClientId) ? $apiClientId : '') . $iter['patient_id_api'] . $iter['ip_address'] . $iter['method'] . $iter['request'] . $iter['request_url'] . $iter['request_body'] . $iter['response'] . $iter['created_time']);
+                $checkSumNewApi = AuditChain::acceptsStored((string) $checkSumOldApi, [
+                    $iter['log_id_api'],
+                    $iter['user_id'],
+                    is_string($apiClientId) ? $apiClientId : '',
+                    $iter['patient_id_api'],
+                    $iter['ip_address'],
+                    $iter['method'],
+                    $iter['request'],
+                    $iter['request_url'],
+                    $iter['request_body'],
+                    $iter['response'],
+                    $iter['created_time'],
+                ]) ? $checkSumOldApi : '';
             }
 
             $dispCheck = false;
@@ -353,6 +380,7 @@ $check_sum = isset($_GET['check_sum']);
         $chainId = $chainFailure->id;
         $chainText = match ($chainFailure->kind) {
             AuditChainFailure::Break => xl('Audit log') . ' ' . $chainId . ' ' . xl('does not continue the chain.'),
+            AuditChainFailure::Content => xl('Audit log') . ' ' . $chainId . ' ' . xl('does not match its stored row.'),
             AuditChainFailure::Missing => xl('Audit log') . ' ' . $chainId . ' ' . xl('has no chain value.'),
             AuditChainFailure::Anchor => xl('The newest audit record does not match the chain anchor. A later record may have been deleted.'),
             AuditChainFailure::Upgrade => xl('Run the database upgrade before checking the audit chain.'),
