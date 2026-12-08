@@ -32,7 +32,7 @@ final class EncounterSensitivityGuardTest extends TestCase
     {
         $encounters = $this->createStub(EncounterSensitivityLookupInterface::class);
         $encounters->method('getSensitivity')->willReturnCallback(
-            static fn(mixed $pid, mixed $encounter): ?string => $pid === 7 && is_int($encounter) ? ($sensitivities[$encounter] ?? null) : null,
+            static fn(int $pid, int $encounter): ?string => $pid === 7 ? ($sensitivities[$encounter] ?? null) : null,
         );
         return new EncounterSensitivityGuard($encounters, static fn(string $sensitivity): bool => $sensitivity === 'normal');
     }
