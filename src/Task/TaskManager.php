@@ -180,10 +180,16 @@ final readonly class TaskManager implements TaskCommands
         if ($text === null || mb_strlen($text) > FhirTaskWriteRules::MAX_TEXT) {
             return TaskWriteOutcome::NotAllowed;
         }
-        if (!$this->tasks->addNote($uuid, $text, $actor->userId)) {
+        $status = $this->tasks->addNote($uuid, $text, $actor->userId);
+        if ($status === null) {
             return TaskWriteOutcome::NotFound;
         }
-        $this->changed($task, $task->status->value, $actor);
+        // A note changes no status; the event gives the one the task had as the note was saved,
+        // which someone may have changed since this read it.
+        $this->dispatcher->dispatch(
+            new TaskChangedEvent($task->uuid, $task->patientId, $status, $status, $actor->userId),
+            TaskChangedEvent::EVENT_NAME
+        );
         return TaskWriteOutcome::Done;
     }
 

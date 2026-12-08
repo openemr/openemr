@@ -36,6 +36,6 @@ interface TaskStore
      */
     public function update(string $uuid, array $fields, ?int $userId, ?int $expectedVersion = null, ?array $inputs = null, ?array $outputs = null, ?string $reason = null): bool;
 
-    /** Adds a note to a task (FHIR Task.note). False when there is no such task. */
-    public function addNote(string $uuid, string $text, ?int $userId): bool;
+    /** Adds a note to a task (FHIR Task.note), returning the task's status as the note was saved; null when there is no such task. */
+    public function addNote(string $uuid, string $text, ?int $userId): ?string;
 }

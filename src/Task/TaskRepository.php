@@ -51,6 +51,7 @@ final class TaskRepository implements TaskList
             ou.fname AS owner_fname,
             ou.lname AS owner_lname,
             ou.organization AS owner_organization,
+            q.option_id AS queue_option_id,
             q.title AS queue_title,
             cu.fname AS creator_fname,
             cu.lname AS creator_lname,
@@ -157,6 +158,22 @@ final class TaskRepository implements TaskList
         ];
     }
 
+    /**
+     * The active queues' ids as Lists has them, keyed by the id in lower case, as the database's
+     * joins match a stored id to its queue.
+     *
+     * @return array<string, string>
+     */
+    private function activeQueueIds(): array
+    {
+        $active = [];
+        // Ids come back from array_keys() as integers when they look like one, such as 123.
+        foreach (array_keys($this->queues()) as $id) {
+            $active[mb_strtolower((string)$id)] = (string)$id;
+        }
+        return $active;
+    }
+
     /** The active Task Queues list options, by option_id. */
     public function queues(): array
     {
@@ -187,10 +204,7 @@ final class TaskRepository implements TaskList
      */
     public function queuesOf(int $userId): array
     {
-        $active = [];
-        foreach (array_keys($this->queues()) as $id) {
-            $active[mb_strtolower((string)$id)] = (string)$id;
-        }
+        $active = $this->activeQueueIds();
         $queues = [];
         foreach (QueryUtils::fetchRecords('SELECT queue FROM task_queue_member WHERE user_id = ? ORDER BY queue', [$userId]) as $record) {
             $queue = is_string($record['queue'] ?? null) ? ($active[mb_strtolower($record['queue'])] ?? null) : null;
@@ -201,12 +215,17 @@ final class TaskRepository implements TaskList
         return $queues;
     }
 
-    /** Replaces the queues a user works, keeping only active queues, in one transaction. */
+    /**
+     * Replaces the queues a user works, keeping only active queues, in one transaction. Each is
+     * matched without case, so a form opened before Lab was renamed lab still keeps it.
+     */
     public function setQueuesOf(int $userId, array $queues): void
     {
-        // Looked up as keys: PHP keeps an id such as '123' as the integer 123.
-        $known = $this->queues();
-        $queues = array_values(array_unique(array_filter($queues, static fn(string $queue): bool => array_key_exists($queue, $known))));
+        $active = $this->activeQueueIds();
+        $queues = array_values(array_unique(array_filter(array_map(
+            static fn(string $queue): ?string => $active[mb_strtolower($queue)] ?? null,
+            $queues
+        ), is_string(...))));
         QueryUtils::inTransaction(static function () use ($userId, $queues): void {
             QueryUtils::sqlStatementThrowException('DELETE FROM task_queue_member WHERE user_id = ?', [$userId]);
             foreach ($queues as $queue) {
@@ -385,7 +404,9 @@ final class TaskRepository implements TaskList
             $ownerType,
             $ownerUserId,
             $ownerName,
-            $text('queue'),
+            // The queue's id as Lists has it now, which the join matched without case: after Lab is
+            // renamed lab the reassignment form still selects it. A queue since deleted keeps its stored id.
+            $text('queue_option_id') ?? $text('queue'),
             $text('queue_title'),
             $text('focus_type'),
             $focusUuid === null ? null : UuidRegistry::uuidToString($focusUuid),

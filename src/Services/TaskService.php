@@ -261,24 +261,26 @@ class TaskService extends BaseService implements TaskStore
     }
 
     /**
-     * Adds a note to a task (FHIR Task.note). False when there is no such task.
+     * Adds a note to a task (FHIR Task.note), returning the task's status as the note was saved;
+     * null when there is no such task.
      */
-    public function addNote(string $uuid, string $text, ?int $userId): bool
+    public function addNote(string $uuid, string $text, ?int $userId): ?string
     {
         if (!UuidRegistry::isValidStringUUID($uuid)) {
-            return false;
+            return null;
         }
         $bytes = UuidRegistry::uuidToBytes($uuid);
         // The note changes what Task.note returns, so the task's version and last_modified move with
         // it, for ETag and _lastUpdated readers; together, so a failed insert moves neither.
-        return QueryUtils::inTransaction(static function () use ($bytes, $text, $userId): bool {
-            $taskId = QueryUtils::fetchSingleValue('SELECT id FROM task WHERE uuid = ? FOR UPDATE', 'id', [$bytes]);
-            if (!is_numeric($taskId)) {
-                return false;
+        // The status is read under the same lock, so it is the one the task had when the note went on.
+        return QueryUtils::inTransaction(static function () use ($bytes, $text, $userId): ?string {
+            $row = QueryUtils::querySingleRow('SELECT id, status FROM task WHERE uuid = ? FOR UPDATE', [$bytes]);
+            if (!is_array($row) || !is_numeric($row['id'] ?? null) || !is_string($row['status'] ?? null)) {
+                return null;
             }
-            QueryUtils::sqlStatementThrowException('UPDATE task SET version = version + 1, updated_by = ? WHERE id = ?', [$userId, (int)$taskId]);
-            self::insertNote((int)$taskId, $userId, 'note', null, null, $text);
-            return true;
+            QueryUtils::sqlStatementThrowException('UPDATE task SET version = version + 1, updated_by = ? WHERE id = ?', [$userId, (int)$row['id']]);
+            self::insertNote((int)$row['id'], $userId, 'note', null, null, $text);
+            return $row['status'];
         });
     }
 

@@ -214,6 +214,15 @@ final class TaskRepositoryTest extends TestCase
         );
         self::assertContains(self::QUEUE, $this->repository->queuesOf($this->admin->userId));
         self::assertNotContains(mb_strtoupper(self::QUEUE), $this->repository->queuesOf($this->admin->userId));
+
+        // A form opened before the rename posts the old id; the save keeps the queue by its new one.
+        $this->repository->setQueuesOf($this->admin->userId, [mb_strtoupper(self::QUEUE), 'no_such_queue']);
+        self::assertSame([self::QUEUE], $this->repository->queuesOf($this->admin->userId));
+        $this->repository->setQueuesOf($this->admin->userId, []);
+
+        // A task stored with the old id is read with the new one, so the reassignment form selects it.
+        $uuid = $this->task(['queue' => mb_strtoupper(self::QUEUE)]);
+        self::assertSame(self::QUEUE, $this->repository->task($uuid)?->queue);
     }
 
     /** A ServiceRequest focus is a referral only when it is a transactions row; a lab order's isn't. */
@@ -277,7 +286,7 @@ final class TaskRepositoryTest extends TestCase
             'owner_uuid' => $other->uuid,
             'queue' => null,
         ], $this->admin->userId, 1, null, null, 'Handing it to Nora'));
-        self::assertTrue($this->service->addNote($uuid, 'Left a voicemail', $this->admin->userId));
+        self::assertSame('accepted', $this->service->addNote($uuid, 'Left a voicemail', $this->admin->userId));
         self::assertFalse($this->service->update($uuid, ['status' => 'completed'], $this->admin->userId, 1), 'the page saw version 1; it is 2 now');
 
         $history = $this->repository->history($uuid);

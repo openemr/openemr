@@ -278,7 +278,7 @@ final class TaskManagerTest extends TestCase
     {
         $this->tasks->expects(self::never())->method('update');
         $this->list->method('task')->willReturn($this->stored());
-        $this->tasks->expects(self::once())->method('addNote')->willReturn(true);
+        $this->tasks->expects(self::once())->method('addNote')->willReturn('requested');
         $view = new TaskAccess(TaskAccessLevel::View, TaskAccessLevel::View);
         $add = new TaskAccess(TaskAccessLevel::Add, TaskAccessLevel::Add);
 
@@ -328,12 +328,14 @@ final class TaskManagerTest extends TestCase
     public function aNoteIsKeptAndToldToListeners(): void
     {
         $this->list->method('task')->willReturn($this->stored(TaskStatus::OnHold));
-        $this->tasks->expects(self::once())->method('addNote')->with(self::TASK, 'Left a voicemail', 1)->willReturn(true);
+        $this->tasks->expects(self::once())->method('addNote')->with(self::TASK, 'Left a voicemail', 1)->willReturn('in-progress');
 
         self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->note(self::TASK, '   ', $this->me, self::everything()));
         self::assertSame(TaskWriteOutcome::Done, $this->manager->note(self::TASK, ' Left a voicemail ', $this->me, self::everything()));
         self::assertCount(1, $this->events);
         self::assertInstanceOf(TaskChangedEvent::class, $this->events[0]);
         self::assertFalse($this->events[0]->statusChanged());
+        // Started by someone else after the read: the event gives the status the note was saved on.
+        self::assertSame(['in-progress', 'in-progress'], [$this->events[0]->oldStatus, $this->events[0]->newStatus]);
     }
 }
