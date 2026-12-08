@@ -1,0 +1,165 @@
+<?php
+
+/**
+ * The session's encounter, and the encounter a form loader shows, must be one whose sensitivity
+ * the user holds.
+ *
+ * Encounter forms show the session's encounter, so a user without `sensitivities|high` may not
+ * make a high-sensitivity encounter the session's: not from an encounter link
+ * (encounter_top.php) and not from a Billing Manager link (Misc Billing Options). The form loader
+ * (load_form.php) checks every encounter the form may show, including one named in the request,
+ * and refuses a form id the form would read as a different row. The same user still opens a
+ * normal encounter, and an administrator opens the high one, so the refusals are not blanket.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Tests\WebUi;
+
+use GuzzleHttp\Client;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\ResponseInterface;
+
+final class EncounterSessionSensitivityTest extends TestCase
+{
+    use SensitiveEncounterFixtureTrait;
+
+    private const LOAD_FORM = '/interface/patient_file/encounter/load_form.php';
+    private const VIEW_FORM = '/interface/patient_file/encounter/view_form.php';
+    private const CLINICAL_NOTES = '/interface/forms/clinical_notes/view.php';
+
+    private static string $pid = '';
+    private static string $normalEncounter = '';
+    private static string $normalNote = '';
+    private static string $highEncounter = '';
+    private static string $highNote = '';
+    private static string $clinician = '';
+
+    protected function setUp(): void
+    {
+        $this->requireWebserver();
+        if (self::$pid === '') {
+            $this->addFixtures();
+        }
+    }
+
+    private function addFixtures(): void
+    {
+        [$admin, $token] = $this->signIn('admin', 'pass');
+        self::$pid = $this->addPatient($admin, $token);
+        self::$normalEncounter = $this->addEncounter($admin, $token, 'normal');
+        self::$normalNote = $this->addNote($admin, $token);
+        self::$highEncounter = $this->addEncounter($admin, $token, 'high');
+        self::$highNote = $this->addNote($admin, $token);
+        self::$clinician = $this->addClinician($admin, $token);
+    }
+
+    /**
+     * Signs in as the Clinicians-group user with the normal encounter open.
+     *
+     * @return array{Client, string}
+     */
+    private function clinicianInNormalEncounter(): array
+    {
+        [$http, $token] = $this->signIn(self::$clinician, self::CLINICIAN_PASSWORD);
+        $this->assertSame(200, $this->openEncounter($http, $token, self::$pid, self::$normalEncounter)->getStatusCode());
+        return [$http, $token];
+    }
+
+    /**
+     * @param array<string, string> $query
+     */
+    private function loadNote(Client $http, array $query = []): ResponseInterface
+    {
+        return $http->get($this->baseUrl . self::LOAD_FORM, ['query' => ['formname' => 'clinical_notes'] + $query]);
+    }
+
+    #[Test]
+    public function aUserWithoutHighSensitivityCannotOpenAHighSensitivityEncounter(): void
+    {
+        [$http, $token] = $this->clinicianInNormalEncounter();
+
+        $this->assertRefused($this->openEncounter($http, $token, self::$pid, self::$highEncounter), 403, self::$highNote, 'opening the encounter');
+
+        // The session still names the normal encounter, so its forms show that one.
+        $notes = (string)$http->get($this->baseUrl . self::CLINICAL_NOTES)->getBody();
+        $this->assertStringNotContainsString(self::$highNote, $notes, 'clinical notes after the refused switch');
+        $this->assertStringContainsString(self::$normalNote, $notes, 'clinical notes of the session encounter');
+    }
+
+    #[Test]
+    public function aBillingLinkCannotOpenAHighSensitivityEncounter(): void
+    {
+        [$http, $token] = $this->clinicianInNormalEncounter();
+
+        $response = $http->get($this->baseUrl . '/interface/forms/misc_billing_options/new.php', ['query' => [
+            'isBilling' => '1', 'pid' => self::$pid, 'enc' => self::$highEncounter, 'csrf_token_form' => $token,
+        ]]);
+
+        $this->assertRefused($response, 403, self::$highNote, 'Misc Billing Options for the encounter');
+        $notes = (string)$http->get($this->baseUrl . self::CLINICAL_NOTES)->getBody();
+        $this->assertStringNotContainsString(self::$highNote, $notes, 'clinical notes after the refused billing link');
+    }
+
+    #[Test]
+    public function theFormLoaderChecksAnEncounterNamedInTheRequest(): void
+    {
+        [$http] = $this->clinicianInNormalEncounter();
+
+        $response = $this->loadNote($http, ['pid' => self::$pid, 'encounter' => self::$highEncounter]);
+
+        $this->assertRefused($response, 403, self::$highNote, 'clinical notes naming the encounter');
+    }
+
+    #[Test]
+    public function theFormLoaderStillChecksTheSessionEncounterWhenTheRequestNamesAnother(): void
+    {
+        [$admin, $adminToken] = $this->signIn('admin', 'pass');
+        $this->openEncounter($admin, $adminToken, self::$pid, self::$normalEncounter);
+        $reclassified = $this->addEncounter($admin, $adminToken, 'normal');
+        $note = $this->addNote($admin, $adminToken);
+        [$http, $token] = $this->signIn(self::$clinician, self::CLINICIAN_PASSWORD);
+        $this->assertSame(200, $this->openEncounter($http, $token, self::$pid, $reclassified)->getStatusCode());
+
+        // The encounter becomes high-sensitivity while the clinician has it open.
+        $this->setSensitivity($admin, $adminToken, self::$pid, $reclassified, 'high');
+        $response = $this->loadNote($http, ['pid' => self::$pid, 'encounter' => self::$normalEncounter]);
+
+        $this->assertRefused($response, 403, $note, 'clinical notes of the session encounter, naming a normal one');
+    }
+
+    #[Test]
+    public function theFormLoadersRefuseAFormIdTheFormWouldReadDifferently(): void
+    {
+        [$http] = $this->clinicianInNormalEncounter();
+
+        $this->assertSame(404, $this->loadNote($http, ['id' => '01'])->getStatusCode(), 'load_form.php with id 01');
+        $this->assertSame(404, $this->loadNote($http, ['id' => '1abc'])->getStatusCode(), 'load_form.php with id 1abc');
+        $viewed = $http->get($this->baseUrl . self::VIEW_FORM, ['query' => ['formname' => 'clinical_notes', 'id' => '1abc']]);
+        $this->assertSame(404, $viewed->getStatusCode(), 'view_form.php with id 1abc');
+    }
+
+    #[Test]
+    public function aUserWithoutHighSensitivityOpensANormalEncounter(): void
+    {
+        [$http] = $this->clinicianInNormalEncounter();
+
+        $this->assertShows($this->loadNote($http), self::$normalNote, 'clinical notes of the normal encounter');
+    }
+
+    #[Test]
+    public function anAdministratorOpensTheHighSensitivityEncounter(): void
+    {
+        [$http, $token] = $this->signIn('admin', 'pass');
+
+        $this->assertSame(200, $this->openEncounter($http, $token, self::$pid, self::$highEncounter)->getStatusCode());
+        $this->assertShows($this->loadNote($http), self::$highNote, 'clinical notes of the high-sensitivity encounter');
+    }
+}
