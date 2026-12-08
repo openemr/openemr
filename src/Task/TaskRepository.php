@@ -96,7 +96,16 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
         INNER JOIN task_queue_setting AS s ON t.queue = s.queue
         WHERE
             t.status IN ('requested', 'received', 'accepted', 'ready', 'in-progress')
-            AND (t.owner_type IS NULL OR t.owner_type = 'Practitioner')
+            AND (
+                t.owner_type IS NULL
+                OR (
+                    t.owner_type = 'Practitioner'
+                    AND EXISTS (
+                        SELECT 1 FROM users AS su
+                        WHERE su.uuid = t.owner_uuid
+                    )
+                )
+            )
             AND t.due_date IS NOT NULL
             AND s.escalate_after_hours IS NOT NULL
             AND TIMESTAMPADD(
@@ -106,7 +115,7 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
             )
             <= ?
             AND NOT (
-                t.priority = 'stat'
+                COALESCE(t.priority, '') = 'stat'
                 AND (s.escalate_to IS NULL OR s.escalate_to = t.queue)
             )
         ORDER BY t.due_date, t.id
@@ -291,6 +300,8 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
         }
         $setups = [];
         foreach ($this->queues() as $queue => $title) {
+            // PHP keeps an id such as '123' as an integer key.
+            $queue = (string)$queue;
             $hours = $settings[$queue]['escalate_after_hours'] ?? null;
             $to = $settings[$queue]['escalate_to'] ?? null;
             try {
@@ -309,6 +320,28 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
         return $setups;
     }
 
+    /**
+     * Whether a task escalated from $from would, queue by queue, come back to $to: following each
+     * queue that escalates (has a wait and a queue to move to), as the sweep would.
+     */
+    private function escalatesTo(string $from, string $to): bool
+    {
+        $next = [];
+        foreach (QueryUtils::fetchRecords('SELECT queue, escalate_to FROM task_queue_setting WHERE escalate_after_hours IS NOT NULL AND escalate_to IS NOT NULL') as $record) {
+            if (is_string($record['queue'] ?? null) && is_string($record['escalate_to'] ?? null)) {
+                $next[$record['queue']] = $record['escalate_to'];
+            }
+        }
+        $seen = [];
+        for ($queue = $from; $queue !== null && !isset($seen[$queue]); $queue = $next[$queue] ?? null) {
+            if ($queue === $to) {
+                return true;
+            }
+            $seen[$queue] = true;
+        }
+        return false;
+    }
+
     /** Replaces a queue's members and escalation in one transaction, keeping only active users. */
     public function saveQueueSetup(TaskQueueSetup $setup): void
     {
@@ -318,6 +351,9 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
         }
         if ($setup->escalateTo !== null && !array_key_exists($setup->escalateTo, $queues)) {
             throw new \DomainException('There is no task queue ' . $setup->escalateTo);
+        }
+        if ($setup->escalateAfterHours !== null && $setup->escalateTo !== null && $this->escalatesTo($setup->escalateTo, $setup->queue)) {
+            throw new \DomainException('A queue does not escalate to a queue that escalates back to it');
         }
         $members = array_values(array_intersect(array_unique($setup->members), array_keys($this->owners())));
         QueryUtils::inTransaction(static function () use ($setup, $members): void {
@@ -362,11 +398,9 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
     /** Closed tasks whose next copy hasn't been made. */
     public function closedRepeating(int $limit): array
     {
-        $open = TaskStatus::openValues();
+        // Done or cancelled only: a draft, a refusal or a failure doesn't make the next copy.
         $records = QueryUtils::fetchRecords(
-            'SELECT uuid FROM task WHERE recurrence IS NOT NULL AND status NOT IN (' . implode(', ', array_fill(0, count($open), '?')) . ')'
-                . ' ORDER BY id LIMIT ' . max(1, $limit),
-            $open
+            "SELECT uuid FROM task WHERE recurrence IS NOT NULL AND status IN ('completed', 'cancelled') ORDER BY id LIMIT " . max(1, $limit)
         );
         $uuids = [];
         foreach ($records as $record) {
@@ -412,6 +446,13 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
             return false;
         }
         return QueryUtils::fetchSingleValue('SELECT 1 AS found FROM transactions WHERE uuid = ?', 'found', [UuidRegistry::uuidToBytes($serviceRequestUuid)]) !== null;
+    }
+
+    /** The task opened for a source key, by uuid; task.source is unique and case-sensitive. */
+    public function taskForSource(string $source): ?string
+    {
+        $uuid = QueryUtils::fetchSingleValue('SELECT uuid FROM task WHERE source = ?', 'uuid', [$source]);
+        return is_string($uuid) && $uuid !== '' ? UuidRegistry::uuidToString($uuid) : null;
     }
 
     /** An active user as a task actor, giving them a users.uuid first if they have none. */

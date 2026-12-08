@@ -240,7 +240,7 @@ INSERT INTO `background_services` (`name`, `title`, `active`, `running`, `next_r
 #EndIf
 
 #IfMissingColumn task source
-ALTER TABLE `task` ADD `source` varchar(127) DEFAULT NULL COMMENT 'what made the task when OpenEMR or a module did, such as result:{procedure_report_id} or a module''s own key; one task per source';
+ALTER TABLE `task` ADD `source` varbinary(127) DEFAULT NULL COMMENT 'what made the task when OpenEMR or a module did, such as result:{procedure_report_id} or a module''s own key; one task per source';
 #EndIf
 
 #IfNotIndex task source

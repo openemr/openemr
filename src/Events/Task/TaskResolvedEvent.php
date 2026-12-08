@@ -19,6 +19,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Events\Task;
 
+use OpenEMR\Services\FHIR\FhirTaskWriteRules;
 use OpenEMR\Task\TaskStatus;
 use Symfony\Contracts\EventDispatcher\Event;
 
@@ -31,14 +32,15 @@ final class TaskResolvedEvent extends Event
 
     /**
      * @param string     $key    the key the module asked for the task with
-     * @param TaskStatus $status how the work ended: completed, cancelled or failed
-     * @throws \DomainException for a status that leaves the task open
+     * @param TaskStatus $status how the work ended: completed, cancelled or failed (or rejected,
+     *                           or entered in error); a draft is not an end
+     * @throws \DomainException for a status that isn't a final one
      */
     public function __construct(
         public readonly string $key,
         public readonly TaskStatus $status = TaskStatus::Completed,
     ) {
-        if ($status->isOpen()) {
+        if (!in_array($status->value, FhirTaskWriteRules::FINAL_STATUSES, true)) {
             throw new \DomainException('A resolved task is closed: completed, cancelled or failed');
         }
     }

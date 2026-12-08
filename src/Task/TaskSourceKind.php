@@ -36,9 +36,12 @@ enum TaskSourceKind: string
         };
     }
 
-    /** Whether a task.source key is one of OpenEMR's own, which modules may not use. */
+    /** Whether a task.source key is one of OpenEMR's own, which modules may not use: a source's, or a repeat's. */
     public static function isCoreKey(string $key): bool
     {
+        if (str_starts_with($key, TaskManager::REPEAT_PREFIX)) {
+            return true;
+        }
         foreach (self::cases() as $kind) {
             foreach ($kind->prefixes() as $prefix) {
                 if (str_starts_with($key, $prefix)) {

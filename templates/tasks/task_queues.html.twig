@@ -26,7 +26,7 @@
 {% if notice == 'saved' %}
     <div class="alert alert-success" role="status">{{ 'Saved.'|xlt }}</div>
 {% elseif notice == 'invalid' %}
-    <div class="alert alert-danger" role="alert">{{ 'The queue could not be saved: the wait is 1 to %s hours, and a queue escalates to another queue.'|xlt|format(maxHours) }}</div>
+    <div class="alert alert-danger" role="alert">{{ 'That could not be saved. A wait is 1 to %s hours; a queue escalates to another queue, and not to one that escalates back to it; and automatic tasks that are on need a queue.'|xlt|format(maxHours) }}</div>
 {% elseif notice == 'not-allowed' %}
     <div class="alert alert-warning" role="alert">{{ 'Only administrators can set up the queues.'|xlt }}</div>
 {% endif %}

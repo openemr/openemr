@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Task;
 
+use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Events\Task\TaskChangedEvent;
 use OpenEMR\Events\Task\TaskCreatedEvent;
 use OpenEMR\Task\NewTask;
@@ -371,14 +372,20 @@ final class TaskManagerTest extends TestCase
         self::assertSame(TaskWriteOutcome::Done, $this->manager->schedule(self::TASK, TaskPriority::Stat, null, TaskRecurrence::Weekly, $this->me, self::everything(), 3));
     }
 
-    /** Done with a weekly task: the repeat moves to a new copy for the same person and queue, due a week on. */
+    /**
+     * Closing a repeating task makes the next copy, keyed to it, then takes the repeat off it at
+     * the version the close left.
+     */
     #[Test]
     public function closingARepeatingTaskMakesTheNextOne(): void
     {
         $this->list->method('task')->willReturn($this->stored(TaskStatus::InProgress, 'Practitioner', 2, recurrence: TaskRecurrence::Weekly));
-        $this->tasks->expects(self::once())->method('update')
-            ->with(self::TASK, ['status' => 'completed', 'status_reason' => null, 'recurrence' => null], 1, 3, null, null, null)
-            ->willReturn(true);
+        $written = [];
+        $this->tasks->expects(self::exactly(2))->method('update')
+            ->willReturnCallback(static function (string $uuid, array $fields, ?int $userId, ?int $version) use (&$written): bool {
+                $written[] = [$fields, $userId, $version];
+                return true;
+            });
         $this->tasks->expects(self::once())->method('insert')
             ->with(
                 self::callback(static function (array $fields): bool {
@@ -386,6 +393,7 @@ final class TaskManagerTest extends TestCase
                     self::assertSame(['Practitioner', self::NURSE], [$fields['owner_type'], $fields['owner_uuid']]);
                     self::assertSame('nursing', $fields['queue']);
                     self::assertSame('weekly', $fields['recurrence']);
+                    self::assertSame('repeat:' . self::TASK, $fields['source']);
                     // Due 2026-12-01, closed on the 6th: the next one is due on the 8th, not one already overdue.
                     self::assertSame('2026-12-08 23:59:59', $fields['due_date']);
                     return true;
@@ -396,16 +404,33 @@ final class TaskManagerTest extends TestCase
             ->willReturn('2c0bd9f1-4f53-4c55-9a3c-6a7f1e8d2b10');
 
         self::assertSame(TaskWriteOutcome::Done, $this->manager->act(self::TASK, TaskAction::Complete, $this->me, self::everything(), 3, null));
+        self::assertSame([
+            [['status' => 'completed', 'status_reason' => null], 1, 3],
+            [['recurrence' => null], null, 4],
+        ], $written);
+    }
+
+    /** When the next copy can't be made, the close is still saved and the task keeps its repeat for the sweep. */
+    #[Test]
+    public function aCloseIsSavedWhenTheNextCopyCannotBeMade(): void
+    {
+        $this->list->method('task')->willReturn($this->stored(TaskStatus::Accepted, 'Practitioner', 1, patientId: 99, recurrence: TaskRecurrence::Weekly));
+        $this->tasks->expects(self::once())->method('update')
+            ->with(self::TASK, ['status' => 'completed', 'status_reason' => null], 1, 3, null, null, null)
+            ->willReturn(true);
+        $this->tasks->expects(self::never())->method('insert');
+
+        self::assertSame(TaskWriteOutcome::Done, $this->manager->act(self::TASK, TaskAction::Complete, $this->me, self::everything(), 3, null));
     }
 
     /** A repeating task closed through the API is repeated by the sweep, with no one as its requester. */
     #[Test]
-    public function aRepeatingTaskClosedElsewhereIsRepeatedOnce(): void
+    public function aRepeatingTaskClosedElsewhereIsRepeated(): void
     {
         $this->list->method('task')->willReturn($this->stored(TaskStatus::Cancelled, recurrence: TaskRecurrence::Daily));
-        $this->tasks->expects(self::exactly(2))->method('update')
+        $this->tasks->expects(self::once())->method('update')
             ->with(self::TASK, ['recurrence' => null], null, 3)
-            ->willReturnOnConsecutiveCalls(true, false);
+            ->willReturn(true);
         $this->tasks->expects(self::once())->method('insert')
             ->with(
                 self::callback(static function (array $fields): bool {
@@ -420,7 +445,35 @@ final class TaskManagerTest extends TestCase
             ->willReturn('2c0bd9f1-4f53-4c55-9a3c-6a7f1e8d2b10');
 
         self::assertTrue($this->manager->repeatClosed(self::TASK));
-        self::assertFalse($this->manager->repeatClosed(self::TASK), 'another run got to it first');
+    }
+
+    /** A copy made before, by a run that failed to take the repeat off, is found rather than made again. */
+    #[Test]
+    public function aCopyMadeBeforeIsNotMadeAgain(): void
+    {
+        $this->list->method('task')->willReturn($this->stored(TaskStatus::Completed, recurrence: TaskRecurrence::Daily));
+        $this->tasks->method('insert')->willThrowException(new SqlQueryException('INSERT INTO task', 'Duplicate entry'));
+        $this->list->method('taskForSource')->with('repeat:' . self::TASK)->willReturn('2c0bd9f1-4f53-4c55-9a3c-6a7f1e8d2b10');
+        $this->tasks->expects(self::once())->method('update')->with(self::TASK, ['recurrence' => null], null, 3)->willReturn(true);
+
+        self::assertTrue($this->manager->repeatClosed(self::TASK));
+    }
+
+    /** Only done or cancelled repeats: a draft, a refusal or a failure doesn't. */
+    #[Test]
+    public function onlyADoneOrCancelledTaskRepeats(): void
+    {
+        $this->tasks->expects(self::never())->method('insert');
+        $this->tasks->expects(self::never())->method('update');
+        $this->list->method('task')->willReturnOnConsecutiveCalls(
+            $this->stored(TaskStatus::Draft, recurrence: TaskRecurrence::Daily),
+            $this->stored(TaskStatus::Rejected, recurrence: TaskRecurrence::Daily),
+            $this->stored(TaskStatus::Failed, recurrence: TaskRecurrence::Daily),
+        );
+
+        self::assertFalse($this->manager->repeatClosed(self::TASK));
+        self::assertFalse($this->manager->repeatClosed(self::TASK));
+        self::assertFalse($this->manager->repeatClosed(self::TASK));
     }
 
     #[Test]

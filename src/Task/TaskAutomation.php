@@ -69,7 +69,8 @@ final readonly class TaskAutomation
     public function request(string $key, NewTask $task): string
     {
         self::checkModuleKey($key);
-        return $this->sources->taskForSource($key) ?? $this->manager->createFor($task, $key);
+        // createFor() finds the key's task, or the one a request alongside this one just stored.
+        return $this->manager->createFor($task, $key);
     }
 
     /**
@@ -96,17 +97,15 @@ final readonly class TaskAutomation
                 continue;
             }
             try {
-                $this->manager->createFor(new NewTask(
-                    $record->description,
-                    $record->patientId,
-                    $record->priority,
-                    null,
-                    $record->ownerUserId,
-                    // For someone in particular, it's theirs; otherwise it waits in the queue.
-                    $record->ownerUserId === null ? $setup->queue : null,
-                    $record->focusType,
-                    $record->focusUuid,
-                ), $record->key);
+                try {
+                    $this->manager->createFor($this->newTask($record, $record->ownerUserId, $setup), $record->key);
+                } catch (\DomainException $e) {
+                    if ($record->ownerUserId === null) {
+                        throw $e;
+                    }
+                    // Its provider left since it was read: it waits in the queue instead.
+                    $this->manager->createFor($this->newTask($record, null, $setup), $record->key);
+                }
                 $opened++;
             } catch (\DomainException $e) {
                 // Its patient is gone or its queue retired since: it is skipped, not retried forever.
@@ -117,6 +116,25 @@ final readonly class TaskAutomation
             $this->sources->advanceSource($setup->kind, $lastId);
         }
         return $opened;
+    }
+
+    /**
+     * The task for a record: for someone in particular, theirs; otherwise it waits in the source's queue.
+     *
+     * @throws \DomainException for a task that can't be stored as given
+     */
+    private function newTask(TaskSourceRecord $record, ?int $ownerUserId, TaskSourceSetup $setup): NewTask
+    {
+        return new NewTask(
+            $record->description,
+            $record->patientId,
+            $record->priority,
+            null,
+            $ownerUserId,
+            $ownerUserId === null ? $setup->queue : null,
+            $record->focusType,
+            $record->focusUuid,
+        );
     }
 
     /** @throws \DomainException for a key that isn't a module's */

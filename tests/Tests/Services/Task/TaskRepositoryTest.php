@@ -371,29 +371,61 @@ final class TaskRepositoryTest extends TestCase
         $this->task(['due_date' => $at('-30 hours'), 'status' => 'completed']);
         $this->task(['due_date' => $at('-30 hours'), 'escalated_at' => $at('-1 hour')]);
         $this->task(['due_date' => $at('-30 hours'), 'priority' => 'stat']);
+        // Made through the API without a priority: routine, so it can go up.
+        $noPriority = $this->task(['due_date' => $at('-30 hours'), 'priority' => null]);
+        // Owned outside the practice: not the practice's to escalate.
+        $this->task(['due_date' => $at('-30 hours'), 'owner_type' => 'Organization', 'owner_uuid' => $this->admin->uuid]);
 
         $found = array_values(array_filter(
             $this->repository->dueForEscalation($this->now, 500),
             fn(TaskEscalation $e): bool => in_array($e->uuid, $this->tasks, true)
         ));
-        self::assertSame([$late], array_map(static fn(TaskEscalation $e): string => $e->uuid, $found), 'on hold, done, escalated an hour ago and STAT with nowhere to go are left');
+        self::assertSame([$late, $noPriority], array_map(static fn(TaskEscalation $e): string => $e->uuid, $found), 'on hold, done, escalated an hour ago, STAT with nowhere to go, and one owned by another organization, are left');
         self::assertSame([self::QUEUE, null, $this->pid], [$found[0]->queue, $found[0]->escalateTo, $found[0]->patientId]);
 
         $this->repository->saveQueueSetup(new TaskQueueSetup(self::QUEUE, '', [], 24, 'nursing'));
-        self::assertCount(2, array_filter(
+        self::assertCount(3, array_filter(
             $this->repository->dueForEscalation($this->now, 500),
             fn(TaskEscalation $e): bool => in_array($e->uuid, $this->tasks, true)
         ), 'a STAT task can move on once the queue escalates somewhere');
     }
 
-    /** A closed task still marked as repeating is one whose next copy wasn't made. */
+    /** A done or cancelled task still marked as repeating is one whose next copy wasn't made; a draft or a refusal isn't. */
     #[Test]
     public function closedRepeatingTasksAreFound(): void
     {
         $closed = $this->task(['status' => 'completed', 'recurrence' => 'weekly']);
+        $cancelled = $this->task(['status' => 'cancelled', 'recurrence' => 'weekly']);
         $this->task(['recurrence' => 'weekly']);
         $this->task(['status' => 'completed']);
+        $this->task(['status' => 'draft', 'recurrence' => 'weekly']);
+        $this->task(['status' => 'rejected', 'recurrence' => 'weekly']);
 
-        self::assertSame([$closed], array_values(array_intersect($this->repository->closedRepeating(500), $this->tasks)));
+        self::assertSame([$closed, $cancelled], array_values(array_intersect($this->repository->closedRepeating(500), $this->tasks)));
+    }
+
+    /** Two queues that escalate to each other would move a task back and forth: the second is refused. */
+    #[Test]
+    public function aQueueCantEscalateToOneThatEscalatesBack(): void
+    {
+        $other = self::QUEUE . '_2';
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO list_options (list_id, option_id, title, seq, activity) VALUES ('task_queue', ?, 'Test queue 2', 99, 1)",
+            [$other]
+        );
+        try {
+            $this->repository->saveQueueSetup(new TaskQueueSetup(self::QUEUE, '', [], 4, $other));
+            $this->repository->saveQueueSetup(new TaskQueueSetup($other, '', [], null, self::QUEUE));
+            try {
+                $this->repository->saveQueueSetup(new TaskQueueSetup($other, '', [], 4, self::QUEUE));
+                self::fail('a queue that escalates back is refused');
+            } catch (\DomainException) {
+                $this->addToAssertionCount(1);
+            }
+        } finally {
+            QueryUtils::sqlStatementThrowException('DELETE FROM task_queue_setting WHERE queue = ?', [$other]);
+            QueryUtils::sqlStatementThrowException('DELETE FROM task_queue_member WHERE queue = ?', [$other]);
+            QueryUtils::sqlStatementThrowException("DELETE FROM list_options WHERE list_id = 'task_queue' AND option_id = ?", [$other]);
+        }
     }
 }

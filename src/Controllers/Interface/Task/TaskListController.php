@@ -79,7 +79,12 @@ final readonly class TaskListController
         if (!$this->enabled) {
             return new Response($this->twig->render(self::OFF_TEMPLATE), Response::HTTP_NOT_FOUND, ['Content-Type' => 'text/html; charset=utf-8']);
         }
-        if (!$this->access->any()) {
+        // An administrator without task access may still set up the queues, and nothing else here.
+        $queuesOnly = !$this->access->any() && $this->access->manageQueues;
+        $forQueues = $request->isMethod(Request::METHOD_POST)
+            ? in_array($request->request->getString('action'), ['queue_setup', 'source_setup'], true)
+            : $request->query->getString('view') === 'queues';
+        if (!$this->access->any() && !($queuesOnly && $forQueues)) {
             return AccessDeniedHelper::createDeniedResponse('ACL check failed for patients/med and patients/notes: Tasks', xl('Tasks'));
         }
         $actor = $this->actor();
