@@ -66,9 +66,6 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
         parent::__construct();
     }
 
-    /**
-     * @return mixed
-     */
     public function getCredentials(): mixed
     {
         $credentials = AppDispatch::getSetup();
@@ -851,7 +848,6 @@ SQL;
     /**
      * @param $jobId
      * @param $id
-     * @return mixed
      */
     public function fetchFaxFromQueue($jobId, $id = null): mixed
     {

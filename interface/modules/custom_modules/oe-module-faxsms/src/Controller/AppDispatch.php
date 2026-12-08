@@ -421,9 +421,6 @@ abstract class AppDispatch
         );
     }
 
-    /**
-     * @return mixed
-     */
     public static function getModuleType(): mixed
     {
         if (empty(self::$_apiModule)) {

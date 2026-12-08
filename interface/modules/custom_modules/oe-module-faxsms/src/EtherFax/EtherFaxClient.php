@@ -69,8 +69,6 @@ class EtherFaxClient
 
     /**
      * Returns the current set httpCode.
-     *
-     * @return mixed
      */
     public function getHttpCode(): mixed
     {
