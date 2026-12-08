@@ -270,11 +270,13 @@ function checkBackgroundServices(): void
         $globalsBefore = [];
         $globalsAfter = [];
 
-        // Both snapshots are read inside the transaction, so another admin's save
-        // can't change what this request reports; the event is sent after commit.
+        // Both snapshots are read inside the transaction, and the first one locks the
+        // settings, so a competing save waits for this one and then sees what it
+        // committed: each request reports only its own changes. The event is sent
+        // after commit.
         QueryUtils::inTransaction(function () use ($GLOBALS_METADATA, $old_globals, $cryptoGen, $postedGlobals, $globalsSavesListened, $configurationSnapshots, &$globalsBefore, &$globalsAfter): void {
             if ($globalsSavesListened) {
-                $globalsBefore = $configurationSnapshots->globals();
+                $globalsBefore = $configurationSnapshots->globals(lockForSave: true);
             }
             $i = 0;
             foreach ($GLOBALS_METADATA as $grparr) {
