@@ -17,6 +17,7 @@ namespace OpenEMR\Tests\Unit\Forms\EyeMag;
 use GdImage;
 use Mpdf\Mpdf;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Forms\EyeMag\ReportRenderer;
 use PHPUnit\Framework\Attributes\Test;
@@ -73,6 +74,10 @@ final class EyeMagDatabaseWorkflowsTest extends TestCase
     /** @var array<string, array{present: bool, value: mixed}> */
     private array $savedGlobals = [];
 
+    private bool $hadAuthUser = false;
+
+    private mixed $savedAuthUser = null;
+
     protected function setUp(): void
     {
         $this->tempDir = sys_get_temp_dir() . '/eye-db-unit-' . bin2hex(random_bytes(5));
@@ -89,6 +94,13 @@ final class EyeMagDatabaseWorkflowsTest extends TestCase
         $bag->set('OE_SITE_DIR', $this->tempDir . '/sites/default');
         $bag->set('OE_SITE_WEBROOT', '/openemr/sites/default');
         $bag->set('temporary_files_dir', $this->tempDir);
+
+        // Authenticate as the admin superuser so ACL-gated lookups (handout
+        // category aco_spec) evaluate as they do for a signed-in clinician.
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        $this->hadAuthUser = $session->has('authUser');
+        $this->savedAuthUser = $session->get('authUser');
+        $session->set('authUser', 'admin');
 
         // Save and replace seeded Eye lookup lists so tests are hermetic.
         foreach (['Eye_Dilation_Meds', 'Eye_IOP_Methods', 'Eye_Motility_Display'] as $listId) {
@@ -118,6 +130,12 @@ final class EyeMagDatabaseWorkflowsTest extends TestCase
             }
             $this->cleanupTestRows();
         } finally {
+            $session = SessionWrapperFactory::getInstance()->getActiveSession();
+            if ($this->hadAuthUser) {
+                $session->set('authUser', $this->savedAuthUser);
+            } else {
+                $session->remove('authUser');
+            }
             $bag = OEGlobalsBag::getInstance();
             foreach ($this->savedGlobals as $key => $state) {
                 if ($state['present']) {
@@ -161,6 +179,15 @@ final class EyeMagDatabaseWorkflowsTest extends TestCase
         $this->assertContains('Cycloplegic Refraction', $labels);
         $this->assertContains('Contact Lens', $labels);
         $this->assertSame('2 BI', $sections[0]['od']['prism']);
+
+        // Real Eye Forms always have a forms row; the prior lookup joins
+        // forms to exclude deleted forms, so fixture rows need them too.
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO forms (date, encounter, form_name, form_id, pid, user, groupname, authorized, deleted, formdir)
+             VALUES (NOW(), ?, 'Eye Exam', ?, ?, 'admin', 'Default', 1, 0, 'eye_mag'),
+                    (NOW(), ?, 'Eye Exam', ?, ?, 'admin', 'Default', 1, 0, 'eye_mag')",
+            [self::TEST_ENCOUNTER, self::PRIOR_FORM_ID, self::TEST_PID, self::TEST_ENCOUNTER, self::CURRENT_FORM_ID, self::TEST_PID]
+        );
 
         $priors = eye_mag_prior_refractions(self::TEST_PID, self::CURRENT_FORM_ID, 3);
         $this->assertCount(1, $priors);
