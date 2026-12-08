@@ -91,11 +91,12 @@ final class TaskManagerTest extends TestCase
         ?int $ownerUserId = null,
         ?int $patientId = 7,
         ?TaskRecurrence $recurrence = null,
+        string $queue = 'nursing',
     ): TaskSummary {
         $due = $recurrence === null ? null : new \DateTimeImmutable('2026-12-01 23:59:59');
         return new TaskSummary(
             self::TASK, 'Call the patient', null, $status, TaskPriority::Routine, $due, $patientId, 'Lovelace, Ada', 'T001',
-            $ownerType, $ownerUserId, null, 'nursing', 'Nursing', null, null, 'Admin', null, null, 3, $recurrence,
+            $ownerType, $ownerUserId, null, $queue, 'Nursing', null, null, 'Admin', null, null, 3, $recurrence,
         );
     }
 
@@ -445,6 +446,27 @@ final class TaskManagerTest extends TestCase
             ->willReturn('2c0bd9f1-4f53-4c55-9a3c-6a7f1e8d2b10');
 
         self::assertTrue($this->manager->repeatClosed(self::TASK));
+    }
+
+    /** A task stored in NURSING, the queue Lists now has as nursing, puts its next copy in nursing; a retired queue, in none. */
+    #[Test]
+    public function theNextCopyGoesToItsQueueAsListsHasItNow(): void
+    {
+        $this->list->method('task')->willReturnOnConsecutiveCalls(
+            $this->stored(TaskStatus::Completed, recurrence: TaskRecurrence::Daily, queue: 'NURSING'),
+            $this->stored(TaskStatus::Completed, recurrence: TaskRecurrence::Daily, queue: 'retired'),
+        );
+        $this->tasks->method('update')->willReturn(true);
+        $queues = [];
+        $this->tasks->expects(self::exactly(2))->method('insert')
+            ->willReturnCallback(static function (array $fields) use (&$queues): string {
+                $queues[] = $fields['queue'];
+                return '2c0bd9f1-4f53-4c55-9a3c-6a7f1e8d2b10';
+            });
+
+        self::assertTrue($this->manager->repeatClosed(self::TASK));
+        self::assertTrue($this->manager->repeatClosed(self::TASK));
+        self::assertSame(['nursing', null], $queues);
     }
 
     /** A copy made before, by a run that failed to take the repeat off, is found rather than made again. */
