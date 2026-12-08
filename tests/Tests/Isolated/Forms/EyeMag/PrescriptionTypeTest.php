@@ -167,15 +167,17 @@ class PrescriptionTypeTest extends TestCase
     }
 
     /**
-     * A wearing prescription is copied out of `form_eye_mag_wearing`, whose
-     * columns are unprefixed, so it is the one method with no prefix.
+     * Wearing and Over Refraction prescriptions are read out of
+     * `form_eye_mag_wearing`, whose columns are unprefixed (OR is a delta
+     * over a wearing row), so they are the two methods with no prefix.
      */
     public function testOnlyWearingPrescriptionsLackAColumnPrefix(): void
     {
         $this->assertNull(RefType::W->columnPrefix());
+        $this->assertNull(RefType::OR->columnPrefix());
 
         foreach (RefType::cases() as $refType) {
-            if ($refType !== RefType::W) {
+            if ($refType !== RefType::W && $refType !== RefType::OR) {
                 $this->assertNotNull($refType->columnPrefix(), "{$refType->value} reads prefixed columns");
             }
         }

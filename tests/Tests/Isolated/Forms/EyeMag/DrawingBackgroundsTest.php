@@ -189,7 +189,6 @@ final class DrawingBackgroundsTest extends TestCase
         $pngFile = $this->tempImageFile('png', 80, 60);
         $uploaded = new UploadedFile($pngFile, 'lattice.png', 'image/png', null, true);
         [$decoded, $width, $height] = eye_mag_drawing_background_uploaded_image($uploaded);
-        imagedestroy($decoded);
         $this->assertSame(80, $width);
         $this->assertSame(60, $height);
 
@@ -271,7 +270,6 @@ final class DrawingBackgroundsTest extends TestCase
         } else {
             imagejpeg($image, $path, 90);
         }
-        imagedestroy($image);
         return $path;
     }
 

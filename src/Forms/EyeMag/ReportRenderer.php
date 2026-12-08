@@ -302,12 +302,6 @@ class ReportRenderer
         $drawing = @imagecreatefromstring($drawingData);
         $base = @imagecreatefromjpeg($baseFile);
         if (!$drawing || !$base || imagesx($drawing) !== imagesx($base) || imagesy($drawing) !== imagesy($base)) {
-            if ($drawing) {
-                imagedestroy($drawing);
-            }
-            if ($base) {
-                imagedestroy($base);
-            }
             return false;
         }
         $width = imagesx($drawing);
@@ -320,14 +314,10 @@ class ReportRenderer
                 + abs((($drawingColor >> 8) & 255) - (($baseColor >> 8) & 255))
                 + abs(($drawingColor & 255) - ($baseColor & 255));
                 if ($difference > 40) {
-                    imagedestroy($drawing);
-                    imagedestroy($base);
                     return false;
                 }
             }
         }
-        imagedestroy($drawing);
-        imagedestroy($base);
         return true;
     }
 

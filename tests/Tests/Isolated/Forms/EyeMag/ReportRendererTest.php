@@ -180,7 +180,6 @@ final class ReportRendererTest extends TestCase
         $basePath = $this->tempDir . '/interface/forms/eye_mag/images/OU_RETINA_BASE.jpg';
         $baseImage = $this->solidImage(40, 30, 245, 245, 245);
         imagejpeg($baseImage, $basePath, 95);
-        imagedestroy($baseImage);
 
         $baseBytes = (string) file_get_contents($basePath);
         $this->assertTrue($renderer->drawingIsUntouchedBase($baseBytes, 'RETINA'));
@@ -189,7 +188,6 @@ final class ReportRendererTest extends TestCase
         // Mismatched dimensions return false cleanly.
         $wrongSize = $this->solidImage(20, 20, 245, 245, 245);
         $this->assertFalse($renderer->drawingIsUntouchedBase($this->encodePng($wrongSize), 'RETINA'));
-        imagedestroy($wrongSize);
 
         // A high-contrast clinical stroke exceeds the 40-channel-sum threshold and returns false.
         $marked = imagecreatefromjpeg($basePath);
@@ -198,7 +196,6 @@ final class ReportRendererTest extends TestCase
         $this->assertIsInt($red);
         imagesetpixel($marked, 10, 10, $red);
         $this->assertFalse($renderer->drawingIsUntouchedBase($this->encodePng($marked), 'RETINA'));
-        imagedestroy($marked);
     }
 
     #[Test]

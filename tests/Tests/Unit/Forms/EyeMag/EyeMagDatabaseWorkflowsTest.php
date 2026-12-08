@@ -277,7 +277,6 @@ final class EyeMagDatabaseWorkflowsTest extends TestCase
         $this->assertInstanceOf(GdImage::class, $octImage);
         $octPath = $handoutDir . '/oct.png';
         imagepng($octImage, $octPath);
-        imagedestroy($octImage);
 
         QueryUtils::sqlStatementThrowException(
             "INSERT INTO documents (id, type, size, date, url, mimetype, foreign_id, docdate, hash, list_id, name, encounter_id, deleted, revision)
