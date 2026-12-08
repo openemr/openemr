@@ -459,7 +459,6 @@ class FacilityService extends BaseService
      * Listeners hear about the facility after the commit.
      *
      * @param array<string, mixed> $data
-     * @return int
      */
     public function insertFacility(array $data): int
     {

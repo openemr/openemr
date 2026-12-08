@@ -42,9 +42,6 @@ class ClientRepository implements ClientRepositoryInterface
         return $this->cryptoGen;
     }
 
-    /**
-     * @return ClientRepository
-     */
     public function setCryptoGen(CryptoInterface $cryptoGen): ClientRepository
     {
         $this->cryptoGen = $cryptoGen;
@@ -286,7 +283,6 @@ class ClientRepository implements ClientRepositoryInterface
 
     /**
      * @param $client_record
-     * @return ClientEntity
      */
     private function hydrateClientEntityFromArray($client_record): ClientEntity
     {

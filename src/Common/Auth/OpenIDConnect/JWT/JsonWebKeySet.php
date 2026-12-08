@@ -267,7 +267,6 @@ class JsonWebKeySet implements Key
         return $this->content;
     }
 
-    /** @return string */
     public function passphrase(): string
     {
         return $this->passphrase;

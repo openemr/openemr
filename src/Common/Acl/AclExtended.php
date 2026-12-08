@@ -1133,7 +1133,6 @@ class AclExtended
      * Test if the logged-in user has all of the permissions of the specified user.
      *
      * @param  string  $username              Name of user
-     * @return bool
      */
     public static function iHavePermissionsOf($username): bool
     {
@@ -1158,7 +1157,6 @@ class AclExtended
      * Test if the logged-in user has all of the permissions of the specified group.
      *
      * @param  string  $group_name            Name of group
-     * @return bool
      */
     public static function iHaveGroupPermissions($group_name): bool
     {

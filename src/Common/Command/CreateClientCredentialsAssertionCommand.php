@@ -32,7 +32,6 @@ class CreateClientCredentialsAssertionCommand implements IOpenEMRCommand
     /**
      * Returns the summary description of this command.
      * @param CommandContext $context
-     * @return string
      */
     public function getDescription(CommandContext $context): string
     {

@@ -66,7 +66,6 @@ class CustomAuthCodeGrant extends AuthCodeGrant
 
     /**
      * @param ServerRequestInterface $request
-     * @return AuthorizationRequest
      * @throws OAuthServerException
      */
     public function validateAuthorizationRequest(ServerRequestInterface $request): AuthorizationRequest

@@ -200,7 +200,6 @@ class CodeTypesService
 
     /**
      * @param $code
-     * @return array
      */
     public function parseCode($code): array
     {
@@ -262,7 +261,6 @@ class CodeTypesService
     /**
      * Returns the most appropriate code type for a given system URL.
      * @param string $system
-     * @return string|null
      */
     public function getCodeTypeForSystemUrl(string $system): ?string
     {
@@ -544,7 +542,6 @@ class CodeTypesService
      *
      * @param  string       $category       category of code types('diagnosis', 'procedure', 'clinical_term', 'active' or 'medical_problem')
      * @param  string       $return_format  format or returned code types ('array' or 'csv')
-     * @return string|array
      */
     public function collectCodeTypes($category, $return_format = "array"): string|array
     {
@@ -666,7 +663,6 @@ class CodeTypesService
      * Given a system URL and code, return the first valid OpenEMR formatted code with type prefix if applicable.
      * @param string|null $system
      * @param float|bool|int|string $code
-     * @return string
      */
     public function getOpenEMRCodeForSystemAndCode(?string $system, float|bool|int|string $code): string
     {

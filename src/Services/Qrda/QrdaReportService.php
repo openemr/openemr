@@ -44,7 +44,6 @@ class QrdaReportService
 
     /**
      * @param $scope
-     * @return array
      */
     public function fetchCurrentMeasures($scope = 'active'): array
     {
@@ -61,7 +60,6 @@ class QrdaReportService
 
     /**
      * @param  $measures
-     * @return array
      */
     public function resolveMeasuresPath($measures): array
     {
@@ -92,7 +90,6 @@ class QrdaReportService
     /**
      * @param       $pid
      * @param array $measures
-     * @return string
      */
     public function generateCategoryIXml($pid, $measures = []): string
     {
@@ -111,7 +108,6 @@ class QrdaReportService
     /**
      * @param $pid
      * @param $measures
-     * @return bool
      */
     public function qualifyPatientMeasure($pid, $measures): bool
     {
@@ -131,7 +127,6 @@ class QrdaReportService
     /**
      * @param $pid
      * @param $measures
-     * @return string
      */
     public function generateCategoryIIIXml($pid, $measures): string
     {
@@ -182,7 +177,6 @@ class QrdaReportService
      * Get the filename for consolidated QRDA III download
      *
      * @param string $reportingPeriod
-     * @return string
      */
     public function getConsolidatedFilename($reportingPeriod = null): string
     {

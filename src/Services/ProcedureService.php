@@ -1236,7 +1236,6 @@ class ProcedureService extends BaseService
 
     /**
      * @param $data
-     * @return array
      */
     public function addDiagnosis($data): array
     {

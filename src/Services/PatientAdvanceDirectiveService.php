@@ -105,7 +105,6 @@ class PatientAdvanceDirectiveService extends BaseService
     /**
      * @param $openEMRSearchParameters
      * @param $isAndCondition
-     * @return ProcessingResult
      */
     public function search($openEMRSearchParameters, $isAndCondition = true): ProcessingResult
     {
@@ -345,7 +344,6 @@ class PatientAdvanceDirectiveService extends BaseService
      *
      * @param int $pid Patient ID
      * @param string $type Document type to check
-     * @return bool
      */
     public function hasAdvanceDirectiveType($pid, $type): bool
     {

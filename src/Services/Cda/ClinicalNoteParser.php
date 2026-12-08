@@ -40,7 +40,6 @@ class ClinicalNoteParser
      * Parse the clinical note section with templateId OID.
      *
      * @param \DOMNode $node
-     * @return string
      */
     private function innerXML($node): string
     {
@@ -193,7 +192,6 @@ class ClinicalNoteParser
      *
      * @param DOMXPath    $xpath
      * @param \DOMElement $entry
-     * @return array
      */
     private function extractAuthorDetails(DOMXPath $xpath, $entry): array
     {

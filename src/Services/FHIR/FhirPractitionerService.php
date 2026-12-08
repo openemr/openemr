@@ -342,7 +342,6 @@ class FhirPractitionerService extends FhirServiceBase implements IFhirExportable
      * logic needed.
      *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {
