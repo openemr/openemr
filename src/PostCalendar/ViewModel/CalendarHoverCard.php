@@ -31,7 +31,7 @@ use OpenEMR\Appointment\VisitList\VisitListEntry;
  * @phpstan-import-type AppointmentStatus from VisitListDayColumn
  * @phpstan-type RescheduleOption array{label: string, date: string, dateText: string}
  * @phpstan-type RescheduleOffer array{eid: int, from: string, options: list<RescheduleOption>}
- * @phpstan-type ChangeValues array{order?: string, stop?: string, time: string, provider: string, facility: string, category?: string, status?: string, comment?: string}
+ * @phpstan-type ChangeValues array{order?: string, stop?: string, time: string, provider: string, facility: string, category?: string, status?: string, comment?: string, duration?: string}
  * @phpstan-type HoverCardData array{
  *     kind: 'patient'|'group'|'event'|'block',
  *     heading: string,
@@ -252,7 +252,8 @@ final readonly class CalendarHoverCard
      */
     /**
      * The values of the lines the box can change (see AppointmentChange), as it posts them.
-     * The time is '' when it can't be changed: a Visit List patient's or an all-day one's.
+     * The time is '' when it can't be changed: a Visit List patient's or an all-day one's. The
+     * duration (seconds) lets a drag's Undo give a timed appointment put on a list its length back.
      *
      * @param array<array-key, mixed> $event
      * @return ChangeValues
@@ -270,6 +271,7 @@ final readonly class CalendarHoverCard
             'status' => self::string($event['apptstatus'] ?? null),
             // As stored, so a save can tell whether someone else changed it meanwhile.
             'comment' => self::string($event['comment_raw'] ?? null),
+            'duration' => (string) max(0, self::int($event['duration'] ?? null)),
         ];
     }
 
