@@ -22,6 +22,8 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -122,6 +124,18 @@ final class EncounterFormAccess
         $raw = $query->all()[$key] ?? null;
         if ($raw === null || $raw === '') {
             return 0;
+        }
+        return self::canonicalId($raw);
+    }
+
+    /**
+     * The id a non-negative int or canonical decimal string (`42`, not `042`, `4.2` or `1e3`)
+     * stands for, or null for anything else. Reads database ids as well as request ones.
+     */
+    public static function canonicalId(mixed $raw): ?int
+    {
+        if (is_int($raw)) {
+            return $raw >= 0 ? $raw : null;
         }
         if (!is_string($raw) || !ctype_digit($raw)) {
             return null;
