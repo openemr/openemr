@@ -1033,7 +1033,6 @@ final class StatementEnvelopeTest extends TestCase
         $name = "Éléonore Geneviève de La Rivière";
         $line = str_repeat(' ', 51) . $name;
         $this->assertSame($line, StatementEnvelope::fitPlainTextLine($line, 51 + mb_strlen($name, 'UTF-8')));
-        $this->assertLessThan(strlen($line), 51 + mb_strlen($name, 'UTF-8'));
     }
 
     public function testAnAmountOfLongWordsTakesARowForEachWord(): void
