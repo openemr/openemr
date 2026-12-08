@@ -7,9 +7,13 @@
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
+
+declare(strict_types=1);
 
 namespace OpenEMR\Common\Command;
 
@@ -17,9 +21,14 @@ use Lcobucci\JWT\Signer\Key\InMemory;
 use OpenEMR\Common\Auth\OpenIDConnect\Grant\CustomClientCredentialsGrant;
 use OpenEMR\Common\Command\Runner\CommandContext;
 use OpenEMR\Tools\OAuth2\ClientCredentialsAssertionGenerator;
+use Symfony\Component\Filesystem\Filesystem;
 
 class CreateClientCredentialsAssertionCommand implements IOpenEMRCommand
 {
+    public function __construct(private readonly Filesystem $filesystem = new Filesystem())
+    {
+    }
+
     /**
      * Returns the summary description of this command.
      * @param CommandContext $context
@@ -34,7 +43,7 @@ class CreateClientCredentialsAssertionCommand implements IOpenEMRCommand
      * Prints out how to use this command.
      * @param CommandContext $context
      */
-    public function printUsage(CommandContext $context)
+    public function printUsage(CommandContext $context): void
     {
         echo "Command Usage: " . $context->getScriptName() . " -c CreateClientCredentialsAssertion -i <JWT_Issuer> "
             . " -a <OpenEMR_OAUTH2_Token_URL>\n";
@@ -49,7 +58,7 @@ class CreateClientCredentialsAssertionCommand implements IOpenEMRCommand
      * @param CommandContext $context
      * @throws \Exception
      */
-    public function execute(CommandContext $context)
+    public function execute(CommandContext $context): void
     {
         echo "Executing command 'CreateClientCredentialsAssertion'\n";
         $opts = getopt('c:i:a:hk');
@@ -58,8 +67,8 @@ class CreateClientCredentialsAssertionCommand implements IOpenEMRCommand
             . "data" . DIRECTORY_SEPARATOR . "Unit" . DIRECTORY_SEPARATOR . "Common" . DIRECTORY_SEPARATOR . "Auth"
             . DIRECTORY_SEPARATOR . "Grant" . DIRECTORY_SEPARATOR;
 
+        $jwks = $this->filesystem->readFile($keyLocation . 'jwk-public-valid.json');
         if (isset($opts['k'])) {
-            $jwks = file_get_contents($keyLocation . "jwk-public-valid.json");
             echo "JSON Web Key Set (Public Key)\n";
             echo "WARNING - THIS IS FOR TESTING PURPOSES ONLY!\n";
             echo "DO NOT USE THIS IN PRODUCTION AS THE PRIVATE KEYS FOR THIS JWKS IS COMMITTED TO THE SOURCE CODE\n\n";
@@ -78,7 +87,8 @@ class CreateClientCredentialsAssertionCommand implements IOpenEMRCommand
             InMemory::file($keyLocation . 'openemr-rsa384-private.key'),
             InMemory::file($keyLocation . 'openemr-rsa384-public.pem'),
             $oauthTokenUrl,
-            $clientId
+            $clientId,
+            ClientCredentialsAssertionGenerator::firstKid($jwks),
         );
         echo "Generated Client Credentials Assertion\n";
         echo $assertion . "\n";

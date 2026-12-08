@@ -61,13 +61,14 @@ return RectorConfig::configure()
         __DIR__ . '/tools/release/src',
         __DIR__ . '/version.php',
     ])
-    // oe-module-claimrev-connect is a Composer dependency
-    // (claimrevolution/oe-module-claimrev-connect), relocated into this path by
-    // the oe-module-installer-plugin during `composer install`. It is
-    // third-party code, not maintained in this repo, so skip it the same way
-    // vendor/ is skipped.
+    // oe-module-claimrev-connect and oe-module-dorn are Composer dependencies
+    // (claimrevolution/oe-module-claimrev-connect, claimrevolution/oe-module-dorn),
+    // relocated into these paths by the oe-module-installer-plugin during
+    // `composer install`. They are third-party code, not maintained in this
+    // repo, so skip them the same way vendor/ is skipped.
     ->withSkip([
         __DIR__ . '/interface/modules/custom_modules/oe-module-claimrev-connect',
+        __DIR__ . '/interface/modules/custom_modules/oe-module-dorn',
         // The Firehed container compiler inlines closure source code into the
         // compiled container; first-class callables have no closure body to
         // extract, so this rule breaks container compilation for definitions

@@ -11,6 +11,8 @@ Documentation/EHI_Export/**/*.css
 Documentation/EHI_Export/**/*.scss
 interface/modules/custom_modules/oe-module-claimrev-connect/**/*.css
 interface/modules/custom_modules/oe-module-claimrev-connect/**/*.scss
+interface/modules/custom_modules/oe-module-dorn/**/*.css
+interface/modules/custom_modules/oe-module-dorn/**/*.scss
 vendor/**/*.css
 vendor/**/*.scss
 

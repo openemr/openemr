@@ -233,9 +233,9 @@ function toencounter(rawdata) {
     var datestr = parts[1];
 
     top.restoreSession();
-    parent.left_nav.setEncounter(datestr, enc, window.name);
+    parent.left_nav.setEncounter(datestr, enc, parent.encounterTabFromList(window.name));
     const params = new URLSearchParams({set_encounter: enc, csrf_token_form: top.csrf_token_js});
-    parent.left_nav.loadFrame('enc2', window.name, 'patient_file/encounter/encounter_top.php?' + params);
+    parent.left_nav.loadFrame('enc2', parent.encounterTabFromList(window.name), 'patient_file/encounter/encounter_top.php?' + params);
 }
 
 function todocument(docid) {

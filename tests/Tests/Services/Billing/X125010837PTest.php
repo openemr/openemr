@@ -642,6 +642,24 @@ class X125010837PTest extends TestCase
         );
     }
 
+    /**
+     * A Misc Billing Options form with the hospitalization's from and to dates.
+     */
+    private function fileHospitalizationDates(string $from, string $to): void
+    {
+        $formId = QueryUtils::sqlInsert(
+            'INSERT INTO form_misc_billing_options (date, pid, user, groupname, authorized, activity, ' .
+            'hospitalization_date_from, hospitalization_date_to) ' .
+            "VALUES (NOW(), ?, 'admin', 'Default', 1, 1, ?, ?)",
+            [self::PID, $from, $to]
+        );
+        QueryUtils::sqlStatementThrowException(
+            'INSERT INTO forms (date, encounter, form_name, form_id, pid, user, groupname, authorized, deleted, formdir) '
+            . "VALUES (NOW(), ?, 'Misc Billing Options', ?, ?, 'admin', 'Default', 1, 0, 'misc_billing_options')",
+            [self::ENC, $formId, self::PID]
+        );
+    }
+
     private function markTheEncounterEmploymentRelated(): void
     {
         $formId = QueryUtils::sqlInsert(
@@ -716,6 +734,36 @@ class X125010837PTest extends TestCase
 
         $this->assertTransactionIsWellFormed($segments, $edicount);
         $this->assertStringStartsWith('SE*', $segments[$this->position($segments, 'NM1*DK*') + 1]);
+    }
+
+    public function testAnInpatientStaySendsItsAdmissionAndDischargeDates(): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE form_encounter SET pos_code = 21 WHERE pid = ? AND encounter = ?',
+            [self::PID, self::ENC]
+        );
+        $this->fileHospitalizationDates('2026-08-28', '2026-09-02');
+
+        [$segments, $edicount] = $this->generate();
+
+        $this->assertTransactionIsWellFormed($segments, $edicount);
+        $this->assertSame([['DTP', '435', 'D8', '20260828']], $this->elements($segments, 'DTP*435'));
+        // DTP01 is a three-character qualifier: 096, not 96.
+        $this->assertSame([['DTP', '096', 'D8', '20260902']], $this->elements($segments, 'DTP*096'));
+        $this->assertSame([], array_filter($segments, static fn(string $s): bool => str_starts_with($s, 'DTP*96*')));
+    }
+
+    public function testAnOfficeVisitSendsNoHospitalizationDates(): void
+    {
+        $this->fileHospitalizationDates('2026-08-28', '2026-09-02');
+
+        [$segments, $edicount] = $this->generate();
+
+        $this->assertTransactionIsWellFormed($segments, $edicount);
+        $this->assertSame([], array_filter(
+            $segments,
+            static fn(string $s): bool => str_starts_with($s, 'DTP*435*') || str_starts_with($s, 'DTP*096*')
+        ));
     }
 
     /**
