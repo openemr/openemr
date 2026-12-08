@@ -97,6 +97,10 @@ final readonly class StatementRun
                 continue;
             }
 
+            if ($delivery === StatementDelivery::Email) {
+                // An email is read on screen. The statement uses the stock layout.
+                $stmt['screen_copy'] = true;
+            }
             try {
                 $statement = $this->steps->buildStatement($stmt);
             } catch (StatementAddressException) {

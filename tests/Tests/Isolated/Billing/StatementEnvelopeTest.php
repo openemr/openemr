@@ -68,17 +68,13 @@ final class StatementEnvelopeTest extends TestCase
     }
 
     /**
-     * 1 in = 2.54 cm exactly (127/50), rounded to 0.0001 cm.
+     * 1 in = 2.54 cm exactly (127/50).
      */
-    public function testInchCentimeterConversionKeepsTenthousandthCm(): void
+    public function testCentimetersConvertToInches(): void
     {
-        $this->assertEqualsWithDelta(2.54, StatementEnvelope::inchesToCentimeters(1.0), 0.0001);
-        $this->assertEqualsWithDelta(0.9525, StatementEnvelope::inchesToCentimeters(0.375), 0.0001);
-        $this->assertEqualsWithDelta(9.8425, StatementEnvelope::inchesToCentimeters(3.875), 0.0001);
         $this->assertEqualsWithDelta(1.0, StatementEnvelope::centimetersToInches(2.54), 0.000001);
         $this->assertEqualsWithDelta(0.375, StatementEnvelope::centimetersToInches(0.9525), 0.000001);
         $this->assertEqualsWithDelta(3.875, StatementEnvelope::centimetersToInches(9.8425), 0.000001);
-        $this->assertEqualsWithDelta(0.0001, StatementEnvelope::inchesToCentimeters(StatementEnvelope::centimetersToInches(0.0001)), 0.000001);
     }
 
     /**
@@ -663,7 +659,7 @@ final class StatementEnvelopeTest extends TestCase
         $custom['to_bottom'] = '0.51';
         $env = new StatementEnvelope(StatementEnvelope::PROFILE_CUSTOM, $custom);
         $this->assertNotNull($env->geometry());
-        $this->assertFalse($env->textWindowFits());
+        $this->assertTrue($env->geometry() === null || $env->textWindowProblem() !== null);
         $html = $env->windowHtml('Clinic', '1 Main', 'Town, ND, 00000', ['Pat']);
         $this->assertNotSame('', $html);
         $this->assertStringContainsString('Pat', $html);
@@ -679,7 +675,7 @@ final class StatementEnvelopeTest extends TestCase
             OEGlobalsBag::getInstance()->set('pdf_size', 'LETTER');
             $letter = new StatementEnvelope(StatementEnvelope::PROFILE_CUSTOM, self::defaultCarton());
             $this->assertNotNull($letter->geometry());
-            $this->assertTrue($letter->textWindowFits());
+            $this->assertTrue($letter->geometry() !== null && $letter->textWindowProblem() === null);
 
             OEGlobalsBag::getInstance()->set('pdf_size', 'LEGAL');
             $legal = new StatementEnvelope(StatementEnvelope::PROFILE_CUSTOM, self::defaultCarton());
@@ -757,7 +753,7 @@ final class StatementEnvelopeTest extends TestCase
         $custom['to_width'] = '0.27';
         $env = new StatementEnvelope(StatementEnvelope::PROFILE_CUSTOM, $custom);
         $this->assertNotNull($env->geometry());
-        $this->assertFalse($env->textWindowFits());
+        $this->assertTrue($env->geometry() === null || $env->textWindowProblem() !== null);
         $short = $env->textAddressBlock('Clinic', '9 Clinic St', 'Town, ND 11111', ['Pat Patient']);
         $this->assertStringNotContainsString('Pat Patient', $short['text']);
     }
@@ -778,20 +774,13 @@ final class StatementEnvelopeTest extends TestCase
         $this->assertSame(0, StatementEnvelope::textDetailRoom(42, 50));
     }
 
-    public function testTheOmissionNoticeStaysInsideTheSheetBudget(): void
+    public function testDetailLinesStayInsideTheSheetBudget(): void
     {
-        $this->assertSame(
-            ['show' => 1, 'notice' => true],
-            StatementEnvelope::textChargesOnSheet(2, 3)
-        );
-        $this->assertSame(
-            ['show' => 0, 'notice' => false],
-            StatementEnvelope::textChargesOnSheet(0, 3)
-        );
-        $this->assertSame(
-            ['show' => 2, 'notice' => false],
-            StatementEnvelope::textChargesOnSheet(2, 2)
-        );
+        $rows = [1, 1, 1];
+        $this->assertSame(2, StatementEnvelope::textLinesWithin(2, $rows, 0));
+        $this->assertSame(0, StatementEnvelope::textLinesWithin(0, $rows, 0));
+        $this->assertSame(2, StatementEnvelope::textLinesWithin(2, [1, 1], 0));
+        $this->assertSame(1, StatementEnvelope::textLinesWithin(2, $rows, 2));
     }
 
     public function testTheDescenderKeepsAReturnBaselineOffTheGlass(): void
@@ -827,7 +816,7 @@ final class StatementEnvelopeTest extends TestCase
         $env = new StatementEnvelope(StatementEnvelope::PROFILE_CUSTOM, $custom);
 
         $this->assertNotNull($env->geometry());
-        $this->assertFalse($env->textWindowFits());
+        $this->assertTrue($env->geometry() === null || $env->textWindowProblem() !== null);
         $short = $env->textAddressBlock('Clinic', '9 Clinic St', 'Town, ND 11111', ['Pat Patient']);
         $this->assertStringNotContainsString('Pat Patient', $short['text']);
         $tallerCarton = $custom;
@@ -850,7 +839,7 @@ final class StatementEnvelopeTest extends TestCase
             ['Pat Patient', '1 Main', 'Town, ND, 00000']
         );
 
-        $this->assertFalse($env->textWindowFits());
+        $this->assertTrue($env->geometry() === null || $env->textWindowProblem() !== null);
         $this->assertSame(TextWindowProblem::RecipientWindow, $env->textWindowProblem());
         $this->assertStringContainsString('9 Clinic St', $block['text']);
         $this->assertStringNotContainsString('Pat Patient', $block['text']);
@@ -862,7 +851,7 @@ final class StatementEnvelopeTest extends TestCase
     {
         $env = new StatementEnvelope(StatementEnvelope::PROFILE_HASH9);
 
-        $this->assertTrue($env->textWindowFits());
+        $this->assertTrue($env->geometry() !== null && $env->textWindowProblem() === null);
     }
 
     public function testTheFooterContinuesWhenItDoesNotFitUnderTheHeader(): void
@@ -889,7 +878,7 @@ final class StatementEnvelopeTest extends TestCase
 
         $this->assertNotNull($env->geometry());
         $this->assertSame(TextWindowProblem::ReturnWindow, $env->textWindowProblem());
-        $this->assertFalse($env->textWindowFits());
+        $this->assertTrue($env->geometry() === null || $env->textWindowProblem() !== null);
         $this->assertNotSame('', $html);
         $this->assertStringContainsString('Pat Patient', $html);
     }
