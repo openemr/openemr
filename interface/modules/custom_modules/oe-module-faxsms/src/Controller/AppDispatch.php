@@ -200,7 +200,6 @@ abstract class AppDispatch
      * is a 404, so internal helpers are never HTTP-reachable. State-changing
      * actions additionally require a valid CSRF token.
      *
-     * @param string $action
      * @return void
      */
     private function routeAction(string $action): void
@@ -266,7 +265,6 @@ abstract class AppDispatch
     }
 
     /**
-     * @param string|null $param
      * @param mixed|null  $default
      * @return mixed|null
      */
@@ -293,8 +291,6 @@ abstract class AppDispatch
     }
 
     /**
-     * @param $param
-     * @param $default
      * @return mixed|null
      */
     public function getQuery($param = null, $default = null): mixed
@@ -307,7 +303,6 @@ abstract class AppDispatch
     }
 
     /**
-     * @param $content
      * @return void
      */
     public function setResponse($content): void
@@ -316,7 +311,6 @@ abstract class AppDispatch
     }
 
     /**
-     * @param $params
      * @return $this
      */
     public function setHeader($params): static
@@ -353,7 +347,6 @@ abstract class AppDispatch
     /**
      * This is where we decide which Api to use.
      *
-     * @param string $type
      * @return EtherFaxActions|TwilioSMSClient|RCFaxClient|ClickatellSMSClient|EmailClient|SignalWireClient|void|null
      */
     public static function getApiService(string $type)
@@ -370,7 +363,6 @@ abstract class AppDispatch
     /**
      * This is where we decide which Api to use.
      *
-     * @param string $type
      * @return void
      */
     public static function setApiService(string $type): void
@@ -384,7 +376,6 @@ abstract class AppDispatch
     }
 
     /**
-     * @param $type
      * @return void
      */
     public static function setModuleType($type): void
@@ -447,8 +438,6 @@ abstract class AppDispatch
     }
 
     /**
-     * @param $param
-     * @param $default
      * @return mixed|null
      */
     public function getPost($param = null, $default = null): mixed
@@ -461,8 +450,6 @@ abstract class AppDispatch
     }
 
     /**
-     * @param $param
-     * @param $default
      * @return mixed|null
      */
     public function getServer($param = null, $default = null): mixed
@@ -475,7 +462,6 @@ abstract class AppDispatch
     }
 
     /**
-     * @param string $key
      * @param mixed  $value
      * @return $this
      */
@@ -500,7 +486,6 @@ abstract class AppDispatch
      *    lets an explicit editingUser override. The email vendor used the
      *    simpler id-or-shared resolution only; pass false for that path.
      *
-     * @param bool $resolvePrimaryAndEditing
      * @return int
      */
     private function resolveCredentialOwner(bool $resolvePrimaryAndEditing = true): int
@@ -521,7 +506,6 @@ abstract class AppDispatch
     }
 
     /**
-     * @param array $setup
      * @return string
      */
     protected function saveSetup(array $setup = []): string
@@ -621,8 +605,6 @@ abstract class AppDispatch
     }
 
     /**
-     * @param $param
-     * @param $default
      * @return mixed|null
      */
     public function getRequest($param = null, $default = null): mixed
@@ -696,7 +678,6 @@ abstract class AppDispatch
 
     /**
      *
-     * @param $email
      * @return bool
      */
     public function validEmail($email): bool
@@ -708,9 +689,6 @@ abstract class AppDispatch
      * This is available to all services
      * regardless if EmailClient is enabled.
      *
-     * @param        $email
-     * @param        $from_name
-     * @param        $body
      * @param string $subject
      * @param string $htmlContent
      * @return string
@@ -752,9 +730,6 @@ abstract class AppDispatch
     }
 
     /**
-     * @param $sect
-     * @param $v
-     * @param $u
      * @return bool
      */
     public function verifyAcl($sect = 'patients', $v = 'demo', $u = ''): bool

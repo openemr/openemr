@@ -19,7 +19,6 @@ class CalendarUtils
 {
     /**
      * Checks if the given date is within the two hour safe range for a TeleHealth appointment
-     * @param \DateTime $dateTime
      * @return bool
      * @throws \Exception
      */

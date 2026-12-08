@@ -151,7 +151,6 @@ class NotificationEventListener implements EventSubscriberInterface
     /**
      * Send a onetime link to SMS and/or email.
      *
-     * @param SendNotificationEvent $event
      * @return string
      * @throws \Exception
      */
@@ -240,7 +239,6 @@ class NotificationEventListener implements EventSubscriberInterface
      * // Dispatch the event. In this case, the onetime is created and emailed to the recipient.
      * OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch(new SendNotificationEvent($e_pid, $data), SendNotificationEvent::SEND_NOTIFICATION_SERVICE_UNIVERSAL_ONETIME);
      *
-     * @param SendNotificationEvent $event
      * @return string
      * @throws \Exception
      */
@@ -332,7 +330,6 @@ class NotificationEventListener implements EventSubscriberInterface
     /**
      * Use for SMS send and email
      *
-     * @param SendNotificationEvent $event
      * @return string
      */
     public function onNotifySendEvent(SendNotificationEvent $event): string
@@ -367,9 +364,6 @@ class NotificationEventListener implements EventSubscriberInterface
     }
 
     /**
-     * @param $email
-     * @param $body
-     * @param $file
      * @return string
      */
     public function emailNotification($email, $content, $file = null): string
@@ -410,7 +404,6 @@ class NotificationEventListener implements EventSubscriberInterface
     }
 
     /**
-     * @param SendNotificationEvent $notificationEvent
      * @return void
      */
     public function notificationButton(SendNotificationEvent $notificationEvent): void
@@ -434,7 +427,6 @@ class NotificationEventListener implements EventSubscriberInterface
     /**
      * Available button to use.
      *
-     * @param SendNotificationEvent $notificationEvent
      * @return void
      */
     public function universalSubmitButton(SendNotificationEvent $notificationEvent): void
@@ -448,7 +440,6 @@ class NotificationEventListener implements EventSubscriberInterface
     <?php }
 
     /**
-     * @param SendNotificationEvent $event
      * @return void
      */
     public function notificationDialogFunction(SendNotificationEvent $event): void
