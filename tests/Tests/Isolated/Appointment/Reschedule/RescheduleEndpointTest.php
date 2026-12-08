@@ -273,6 +273,22 @@ final class RescheduleEndpointTest extends TestCase
         $this->assertSame(['timed 60 2026-03-09 09:30 7>2026-03-10 11:15 8'], $this->store->moves);
     }
 
+    public function testADragOfAnAppointmentLongerThanADayIsSaved(): void
+    {
+        // The appointment editor lets a timed appointment run 25 hours; the length it showed
+        // still goes with the drag.
+        $this->store = FakeRescheduleStore::single(duration: 90000);
+        $response = $this->endpoint()->respond(self::post([
+            'csrf_token_form' => 'good-token', 'pc_move' => '1', 'eid' => '60',
+            'from' => '2026-03-09', 'from_time' => '09:30', 'from_provider' => '7', 'from_duration' => '90000',
+            'to' => '2026-03-10', 'time' => '11:15', 'provider' => '8', 'position' => '',
+        ]));
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(['saved' => true], self::json((string) $response->getContent()));
+        $this->assertSame(['timed 60 2026-03-09 09:30 7>2026-03-10 11:15 8'], $this->store->moves);
+    }
+
     public function testADragOrAMoveWithCheckIsOnlyChecked(): void
     {
         $drag = $this->endpoint()->respond(self::post([
@@ -405,9 +421,9 @@ final class RescheduleEndpointTest extends TestCase
             'a place that is a word' => [['position' => 'first'] + $good, 400, 'request'],
             'a length of 0' => [['duration' => '0'] + $good, 400, 'request'],
             'a length that is no number' => [['duration' => '1h'] + $good, 400, 'request'],
-            'a length of more than a day' => [['duration' => '86401'] + $good, 400, 'request'],
+            'a length of more than a MySQL TIME holds' => [['duration' => '3020400'] + $good, 400, 'request'],
             'a length too big for an integer' => [['duration' => '9223372036854775808'] + $good, 400, 'request'],
-            'a shown length of more than a day' => [['from_duration' => '86401'] + $good, 400, 'request'],
+            'a shown length of more than a MySQL TIME holds' => [['from_duration' => '3020400'] + $good, 400, 'request'],
             'a shown length that is no number' => [['from_duration' => '-1'] + $good, 400, 'request'],
             'a date that is not real' => [['to' => '2026-02-30'] + $good, 400, 'request'],
             'moved since' => [['from_time' => '09:00'] + $good, 409, 'changed'],

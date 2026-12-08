@@ -21,7 +21,7 @@
  * on, `last` for after its last patient as the list is when it is saved, or '' for the grid),
  * answered as a move is. An optional `from_duration` (seconds) is the length the calendar showed,
  * refused as changed when the appointment no longer has it; an optional `duration` (1 second to
- * a day) is the length a Visit List patient gets on the grid: the Undo of a timed appointment
+ * 838:59:59) is the length a Visit List patient gets on the grid: the Undo of a timed appointment
  * put on a list sends the length it had.
  *
  * A move or a drag with `check=1` is only checked, not saved: {"saved": false, "allowed": true}
@@ -219,7 +219,7 @@ final readonly class RescheduleEndpoint
 
     /**
      * A slot of the grid from a posted date, time (H:i, or '' for none), provider and length
-     * (seconds up to a day, or '' for none), or null.
+     * (seconds up to CalendarSlot::LONGEST_DURATION, or '' for none), or null.
      */
     private static function slot(mixed $date, mixed $time, mixed $provider, mixed $duration = ''): ?CalendarSlot
     {
@@ -228,7 +228,7 @@ final readonly class RescheduleEndpoint
         if ($day === null || $providerId === null || !is_string($time) || ($time !== '' && preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $time) !== 1)) {
             return null;
         }
-        if (!is_string($duration) || ($duration !== '' && (!ctype_digit($duration) || strlen($duration) > 6))) {
+        if (!is_string($duration) || ($duration !== '' && (!ctype_digit($duration) || strlen($duration) > 7))) {
             return null;
         }
         $seconds = $duration === '' ? null : (int) $duration;

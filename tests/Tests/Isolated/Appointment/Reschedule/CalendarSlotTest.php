@@ -24,13 +24,14 @@ use PHPUnit\Framework\TestCase;
 
 final class CalendarSlotTest extends TestCase
 {
-    public function testALengthFromNoneToOneDayIsKept(): void
+    public function testALengthFromNoneToTheLongestIsKept(): void
     {
         $day = new DateTimeImmutable('2026-03-09');
 
         $this->assertNull((new CalendarSlot($day, '09:30', 7))->duration);
         $this->assertSame(0, (new CalendarSlot($day, '', 7, 0))->duration);
-        $this->assertSame(CalendarSlot::LONGEST_DURATION, (new CalendarSlot($day, '09:30', 7, 86400))->duration);
+        $this->assertSame(CalendarSlot::LONGEST_DURATION, (new CalendarSlot($day, '09:30', 7, 3020399))->duration);
+        $this->assertSame(90000, (new CalendarSlot($day, '09:30', 7, 90000))->duration);
     }
 
     /**
@@ -38,16 +39,16 @@ final class CalendarSlotTest extends TestCase
      *
      * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
-    public static function lengthOutsideADayProvider(): array
+    public static function lengthOutOfRangeProvider(): array
     {
         return [
             'negative' => [-1],
-            'more than a day' => [86401],
+            'more than a MySQL TIME holds' => [3020400],
         ];
     }
 
-    #[DataProvider('lengthOutsideADayProvider')]
-    public function testALengthOutsideADayIsRefused(int $duration): void
+    #[DataProvider('lengthOutOfRangeProvider')]
+    public function testALengthOutOfRangeIsRefused(int $duration): void
     {
         $this->expectException(DomainException::class);
 
