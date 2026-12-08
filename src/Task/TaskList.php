@@ -72,4 +72,7 @@ interface TaskList
 
     /** Whether a ServiceRequest uuid is a referral (a transactions row), not a lab order. */
     public function isReferral(string $serviceRequestUuid): bool;
+
+    /** The uuid of the task OpenEMR or a module opened for a source key (task.source), or null for none. */
+    public function taskForSource(string $source): ?string;
 }

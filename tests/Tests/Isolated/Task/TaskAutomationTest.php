@@ -125,6 +125,21 @@ final class TaskAutomationTest extends TestCase
         self::assertSame(['opened' => 1, 'closed' => 0], $this->automation->run());
     }
 
+    /** A provider who left after the result was read: the task waits in the source's queue instead of being dropped. */
+    #[Test]
+    public function aResultWhoseProviderLeftWaitsInTheQueue(): void
+    {
+        $this->sources->method('sourceSetups')->willReturn([new TaskSourceSetup(TaskSourceKind::Result, true, 'providers')]);
+        $this->sources->method('newSourceRecords')->willReturn([new TaskSourceRecord(15, 'result:15', 7, 5, 'TSH')]);
+        $this->sources->method('resolvedSourceTasks')->willReturn([]);
+        $this->sources->expects(self::once())->method('advanceSource')->with(TaskSourceKind::Result, 15);
+        $this->tasks->expects(self::once())->method('insert')
+            ->with(self::callback(static fn(array $fields): bool => $fields['owner_uuid'] === null && $fields['queue'] === 'providers'), 7, null)
+            ->willReturn(self::TASK);
+
+        self::assertSame(['opened' => 1, 'closed' => 0], $this->automation->run());
+    }
+
     /** A reviewed result's task is completed by OpenEMR, with why; one closed meanwhile isn't touched. */
     #[Test]
     public function aTaskClosesOnceItsSourceIsDealtWith(): void
@@ -151,9 +166,11 @@ final class TaskAutomationTest extends TestCase
     public function aModuleOpensAndClosesItsOwnTaskThroughEvents(): void
     {
         $known = null;
-        $this->sources->method('taskForSource')->willReturnCallback(function (string $key) use (&$known): ?string {
+        $lookup = function (string $key) use (&$known): ?string {
             return $key === 'weno:refill:8812' ? $known : null;
-        });
+        };
+        $this->sources->method('taskForSource')->willReturnCallback($lookup);
+        $this->list->method('taskForSource')->willReturnCallback($lookup);
         $this->tasks->expects(self::once())->method('insert')
             ->with(self::callback(static fn(array $fields): bool => $fields['source'] === 'weno:refill:8812' && $fields['queue'] === 'records'), 7, null)
             ->willReturnCallback(function () use (&$known): string {
@@ -192,5 +209,13 @@ final class TaskAutomationTest extends TestCase
     {
         $this->expectException(\DomainException::class);
         new TaskResolvedEvent('weno:refill:8812', TaskStatus::InProgress);
+    }
+
+    /** A draft isn't an end either: it would leave the task neither open nor done. */
+    #[Test]
+    public function aDraftIsNotAResolution(): void
+    {
+        $this->expectException(\DomainException::class);
+        new TaskResolvedEvent('weno:refill:8812', TaskStatus::Draft);
     }
 }

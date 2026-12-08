@@ -93,10 +93,10 @@ final class TaskSourceRepositoryTest extends TestCase
         $this->fixtures->removePatientFixtures();
     }
 
-    /** A result for the patient, ordered by the admin, with one value; its report id. */
-    private function newResult(string $abnormal): int
+    /** A result for the patient, ordered by the admin unless another provider is named, with one value; its report id. */
+    private function newResult(string $abnormal, int $providerId = 1): int
     {
-        $order = QueryUtils::sqlInsert('INSERT INTO procedure_order (provider_id, patient_id) VALUES (1, ?)', [$this->pid]);
+        $order = QueryUtils::sqlInsert('INSERT INTO procedure_order (provider_id, patient_id) VALUES (?, ?)', [$providerId, $this->pid]);
         $this->orders[] = $order;
         QueryUtils::sqlStatementThrowException(
             "INSERT INTO procedure_order_code (procedure_order_id, procedure_order_seq, procedure_code, procedure_name) VALUES (?, 1, '58410-2', 'CBC panel')",
@@ -118,10 +118,14 @@ final class TaskSourceRepositoryTest extends TestCase
         return $id;
     }
 
-    /** A task for a source key, as TaskManager::createFor() leaves it. */
-    private function taskFor(string $key): string
+    /**
+     * A task for a source key, as TaskManager::createFor() leaves it.
+     *
+     * @param array<string, ?string> $fields
+     */
+    private function taskFor(string $key, array $fields = []): string
     {
-        $uuid = (new TaskService())->insert(['status' => 'requested', 'intent' => 'order', 'description' => 'Review', 'source' => $key], $this->pid, null);
+        $uuid = (new TaskService())->insert($fields + ['status' => 'requested', 'intent' => 'order', 'description' => 'Review', 'source' => $key], $this->pid, null);
         $this->tasks[] = $uuid;
         return $uuid;
     }
@@ -203,5 +207,44 @@ final class TaskSourceRepositoryTest extends TestCase
             ['uuid' => $appTask, 'status' => TaskStatus::Completed, 'reason' => TaskAutoReason::RequestDecided],
             ['uuid' => $portalTask, 'status' => TaskStatus::Cancelled, 'reason' => TaskAutoReason::RequestCancelled],
         ], $resolved);
+    }
+
+    /** An address book entry is an active users row no one signs in as: its result waits in the queue. */
+    #[Test]
+    public function aResultOrderedByAnAddressBookEntryHasNoOwner(): void
+    {
+        QueryUtils::sqlStatementThrowException("INSERT INTO users (username, fname, lname, active, abook_type) VALUES ('', 'Outside', 'Doctor', 1, 'spe')");
+        $entry = QueryUtils::fetchSingleValue("SELECT id FROM users WHERE username = '' AND lname = 'Doctor' AND fname = 'Outside' ORDER BY id DESC", 'id');
+        self::assertIsNumeric($entry);
+        try {
+            $this->sources->saveSourceSetup(new TaskSourceSetup(TaskSourceKind::Result, false, 'providers'));
+            $this->sources->saveSourceSetup(new TaskSourceSetup(TaskSourceKind::Result, true, 'providers'));
+            $report = $this->newResult('', (int)$entry);
+            $found = $this->mine($this->sources->newSourceRecords(TaskSourceKind::Result, 500), 'result:', $report);
+            self::assertCount(1, $found);
+            self::assertNull($found[0]->ownerUserId);
+        } finally {
+            QueryUtils::sqlStatementThrowException('DELETE FROM users WHERE id = ?', [(int)$entry]);
+        }
+    }
+
+    /** Turned on, a source needs a queue for the tasks no one in particular gets. */
+    #[Test]
+    public function aSourceTurnedOnNeedsAQueue(): void
+    {
+        $this->expectException(\DomainException::class);
+        $this->sources->saveSourceSetup(new TaskSourceSetup(TaskSourceKind::PatientRequest, true, null));
+    }
+
+    /** A task owned outside the practice isn't OpenEMR's to close, so it doesn't take up the batch. */
+    #[Test]
+    public function tasksOwnedOutsideThePracticeAreNotOfferedToClose(): void
+    {
+        $report = $this->newResult('');
+        $outside = $this->taskFor("result:$report", ['owner_type' => 'Organization', 'owner_uuid' => '95e8d830-3068-48cf-930a-2fefb18c2bcf']);
+        QueryUtils::sqlStatementThrowException("UPDATE procedure_report SET review_status = 'reviewed' WHERE procedure_report_id = ?", [$report]);
+
+        $uuids = array_column($this->sources->resolvedSourceTasks(TaskSourceKind::Result, 500), 'uuid');
+        self::assertNotContains($outside, $uuids);
     }
 }

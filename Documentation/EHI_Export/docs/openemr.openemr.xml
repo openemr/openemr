@@ -8190,6 +8190,9 @@
          <column autoUpdated="false" defaultValue="1" digits="0" id="22" name="version" nullable="false" remarks="FHIR meta.versionId: 1 on create, raised by each update (If-Match)" size="10" type="INT" typeCode="4"/>
          <column autoUpdated="false" defaultValue="NULL" digits="0" id="23" name="due_date" nullable="true" remarks="FHIR Task.restriction.period.end: when the work is due" size="19" type="DATETIME" typeCode="93"/>
          <column autoUpdated="false" defaultValue="NULL" digits="0" id="24" name="queue" nullable="true" remarks="list_options.option_id in list task_queue: the work queue the task waits in; its owner, when set, is who took it" size="63" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="25" name="recurrence" nullable="true" remarks="how often the work repeats: daily, weekly, every-2-weeks, monthly, quarterly or yearly; closing the task makes the next one" size="15" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="26" name="escalated_at" nullable="true" remarks="when OpenEMR last escalated the task for being overdue; the next step waits its queue's wait from then" size="19" type="DATETIME" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="27" name="source" nullable="true" remarks="what made the task when OpenEMR or a module did, such as result:{procedure_report_id} or a module's own key; one task per source" size="127" type="VARBINARY" typeCode="-3"/>
          <primaryKey column="id" sequenceNumberInPK="1"/>
          <index name="PRIMARY" unique="true">
             <column ascending="true" name="id"/>
@@ -8218,6 +8221,9 @@
          <index name="queue" unique="false">
             <column ascending="true" name="queue"/>
             <column ascending="true" name="status"/>
+         </index>
+         <index name="source" unique="true">
+            <column ascending="true" name="source"/>
          </index>
       </table>
       <table catalog="openemr" name="task_input" numRows="0" remarks="FHIR Task.input: what the task needs, one row per input" type="TABLE">

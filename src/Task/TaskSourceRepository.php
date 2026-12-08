@@ -49,7 +49,13 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
             ON
                 pr.procedure_order_id = poc.procedure_order_id
                 AND pr.procedure_order_seq = poc.procedure_order_seq
-        LEFT JOIN users AS pu ON po.provider_id = pu.id AND pu.active = 1
+        LEFT JOIN
+            users AS pu
+            ON
+                po.provider_id = pu.id
+                AND pu.active = 1
+                AND pu.username IS NOT NULL
+                AND pu.username <> ''
         WHERE pr.procedure_report_id > ? AND pr.review_status = 'received'
         ORDER BY pr.procedure_report_id
         SQL;
@@ -81,6 +87,16 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
                 'requested', 'received', 'accepted', 'ready', 'in-progress', 'on-hold'
             )
             AND pr.review_status = 'reviewed'
+            AND (
+                t.owner_type IS NULL
+                OR (
+                    t.owner_type = 'Practitioner'
+                    AND EXISTS (
+                        SELECT 1 FROM users AS su
+                        WHERE su.uuid = t.owner_uuid
+                    )
+                )
+            )
         ORDER BY t.id
         SQL;
 
@@ -99,6 +115,16 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
                 'requested', 'received', 'accepted', 'ready', 'in-progress', 'on-hold'
             )
             AND rr.status NOT IN ('pending', 'awaiting_payment')
+            AND (
+                t.owner_type IS NULL
+                OR (
+                    t.owner_type = 'Practitioner'
+                    AND EXISTS (
+                        SELECT 1 FROM users AS su
+                        WHERE su.uuid = t.owner_uuid
+                    )
+                )
+            )
         ORDER BY t.id
         SQL;
 
@@ -130,6 +156,10 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
     /** Stores a source's setup; turning it on starts its cursor at the newest row now. */
     public function saveSourceSetup(TaskSourceSetup $setup): void
     {
+        // A task no one in particular gets waits in the queue; with none, it would reach no inbox.
+        if ($setup->enabled && $setup->queue === null) {
+            throw new \DomainException('A task source that is on needs a queue');
+        }
         if ($setup->queue !== null && !array_key_exists($setup->queue, $this->list->queues())) {
             throw new \DomainException('There is no task queue ' . $setup->queue);
         }
@@ -188,8 +218,7 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
     /** The task a source key already has, or null. */
     public function taskForSource(string $key): ?string
     {
-        $uuid = QueryUtils::fetchSingleValue('SELECT uuid FROM task WHERE source = ?', 'uuid', [$key]);
-        return is_string($uuid) && $uuid !== '' ? UuidRegistry::uuidToString($uuid) : null;
+        return $this->list->taskForSource($key);
     }
 
     /** Open tasks of a kind whose source was dealt with, and how each ends. */

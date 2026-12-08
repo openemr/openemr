@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Task;
 
+use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Events\Task\TaskChangedEvent;
 use OpenEMR\Events\Task\TaskCreatedEvent;
 use OpenEMR\Services\FHIR\FhirTaskWriteRules;
@@ -27,6 +28,9 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 final readonly class TaskManager implements TaskCommands
 {
     private const DB_FORMAT = 'Y-m-d H:i:s';
+
+    /** task.source of a repeating task's next copy: repeat:{the closed task's uuid}. */
+    public const REPEAT_PREFIX = 'repeat:';
 
     public function __construct(
         private TaskStore $tasks,
@@ -76,27 +80,29 @@ final readonly class TaskManager implements TaskCommands
             $fields['owner_type'] = 'Practitioner';
             $fields['owner_uuid'] = $actor->uuid;
         }
-        // Closing a repeating task hands the repeat on to the next one.
-        $repeats = $task->recurrence !== null && !$action->target()->isOpen();
-        if ($repeats) {
-            $fields['recurrence'] = null;
-        }
         $outcome = $this->update($task, $fields, $actor, $version, $reason);
-        if ($repeats && $outcome === TaskWriteOutcome::Done) {
-            $this->next($task, $actor);
+        // Done or cancelled, a repeating task hands the repeat on to the next copy. The close is
+        // saved either way: if the copy can't be made now, the task keeps its repeat and the
+        // background sweep makes the copy (repeatClosed()).
+        if ($outcome === TaskWriteOutcome::Done && self::repeatsWhen($action->target())) {
+            try {
+                $this->repeat($task, $version + 1, $actor);
+            } catch (\DomainException) {
+                // Left for the sweep, which logs why if it still can't.
+            }
         }
         return $outcome;
     }
 
     /**
      * Opens a task OpenEMR or a module asked for, keyed by what it is for (task.source) so it gets
-     * one task. It has no requester. TaskAutomation checks first that the key has none yet.
+     * one task, or finds the one the key has. It has no requester.
      *
      * @throws \DomainException when the patient, owner or queue named doesn't exist
      */
     public function createFor(NewTask $task, string $source): string
     {
-        return $this->insert($task, null, $source);
+        return $this->list->taskForSource($source) ?? $this->insertOnce($task, null, $source);
     }
 
     /**
@@ -109,37 +115,40 @@ final readonly class TaskManager implements TaskCommands
         if ($task === null || !$task->status->isOpen() || !$task->isStaffTask() || $status->isOpen()) {
             return false;
         }
-        $fields = ['status' => $status->value];
-        $repeats = $task->recurrence !== null;
-        if ($repeats) {
-            $fields['recurrence'] = null;
-        }
-        if (!$this->tasks->update($task->uuid, $fields, null, $task->version, null, null, $reason->value)) {
+        if (!$this->tasks->update($task->uuid, ['status' => $status->value], null, $task->version, null, null, $reason->value)) {
             return false;
         }
         $this->changed($task, $status->value, null);
-        if ($repeats) {
-            $this->next($task, null);
+        if (self::repeatsWhen($status)) {
+            try {
+                $this->repeat($task, $task->version + 1, null);
+            } catch (\DomainException) {
+                // Left for the sweep, as in act().
+            }
         }
         return true;
     }
 
     /**
-     * Makes the next copy of a repeating task that was closed somewhere other than the task list,
-     * such as through the FHIR API. False when it isn't closed and repeating, or another run got
-     * to it first.
+     * Makes the next copy of a repeating task that was done or cancelled somewhere other than the
+     * task list, such as through the FHIR API, or whose copy couldn't be made when it closed. False
+     * when it isn't one, or changed meanwhile.
+     *
+     * @throws \DomainException when there is no copy to make, as for a patient who is gone; the
+     *   task's repeat is taken off so the sweep doesn't try again
      */
     public function repeatClosed(string $uuid): bool
     {
         $task = $this->list->task($uuid);
-        if ($task === null || $task->recurrence === null || $task->status->isOpen()) {
+        if ($task === null || $task->recurrence === null || !self::repeatsWhen($task->status)) {
             return false;
         }
-        if (!$this->tasks->update($task->uuid, ['recurrence' => null], null, $task->version)) {
-            return false;
+        try {
+            return $this->repeat($task, $task->version, null);
+        } catch (\DomainException $e) {
+            $this->tasks->update($task->uuid, ['recurrence' => null], null, $task->version);
+            throw $e;
         }
-        $this->next($task, null);
-        return true;
     }
 
     /**
@@ -240,6 +249,7 @@ final readonly class TaskManager implements TaskCommands
      *
      * @param ?string $source what it was opened for, when OpenEMR or a module opened it
      * @throws \DomainException when the patient, owner or queue named doesn't exist
+     * @throws SqlQueryException when the database refuses it, as for a source that has its task already
      */
     private function insert(NewTask $task, ?TaskActor $actor, ?string $source = null): string
     {
@@ -306,9 +316,47 @@ final readonly class TaskManager implements TaskCommands
         );
     }
 
+    /** Whether a task closed in this status makes its next copy: done or cancelled, not a draft or a refusal. */
+    private static function repeatsWhen(TaskStatus $status): bool
+    {
+        return $status === TaskStatus::Completed || $status === TaskStatus::Cancelled;
+    }
+
+    /**
+     * Makes the next copy of a closed repeating task, then takes the repeat off it, at the version
+     * it has after closing. The copy is keyed to it (task.source repeat:{uuid}), so a second try
+     * after a failure finds the copy rather than making another. False when it changed meanwhile.
+     *
+     * @throws \DomainException when the copy can't be made, as for a patient who is gone
+     */
+    private function repeat(TaskSummary $closed, int $version, ?TaskActor $actor): bool
+    {
+        if ($closed->recurrence === null) {
+            return false;
+        }
+        $this->next($closed, $actor);
+        return $this->tasks->update($closed->uuid, ['recurrence' => null], null, $version);
+    }
+
+    /**
+     * Inserts a task keyed by its source; when another request stored the same key first, the
+     * unique task.source refuses this one, and the task already there is the answer.
+     *
+     * @throws \DomainException when the patient, owner or queue named doesn't exist
+     */
+    private function insertOnce(NewTask $task, ?TaskActor $actor, string $source): string
+    {
+        try {
+            return $this->insert($task, $actor, $source);
+        } catch (SqlQueryException $e) {
+            return $this->list->taskForSource($source) ?? throw $e;
+        }
+    }
+
     /**
      * The next copy of a repeating task just closed: the same work for the same patient, person
-     * and queue, due one interval on. A task made through the API without a description isn't repeated.
+     * and queue, due one interval on, keyed to the closed one so it is made once. A task made
+     * through the API without a description isn't repeated.
      */
     private function next(TaskSummary $closed, ?TaskActor $actor): void
     {
@@ -316,7 +364,7 @@ final readonly class TaskManager implements TaskCommands
             return;
         }
         $owner = $closed->ownerUserId === null ? null : $this->list->actor($closed->ownerUserId);
-        $this->insert(new NewTask(
+        $this->insertOnce(new NewTask(
             $closed->description,
             $closed->patientId,
             $closed->priority,
@@ -325,7 +373,7 @@ final readonly class TaskManager implements TaskCommands
             $owner?->userId,
             $closed->queue !== null && array_key_exists($closed->queue, $this->list->queues()) ? $closed->queue : null,
             recurrence: $closed->recurrence,
-        ), $actor);
+        ), $actor, self::REPEAT_PREFIX . $closed->uuid);
     }
 
     /** Text as the person typed it, trimmed, or null for none. */

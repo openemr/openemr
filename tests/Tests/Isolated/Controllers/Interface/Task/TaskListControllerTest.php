@@ -300,10 +300,20 @@ final class TaskListControllerTest extends TestCase
     {
         $this->sources->expects(self::once())->method('saveSourceSetup')
             ->with(new TaskSourceSetup(TaskSourceKind::PatientRequest, true, 'records'));
-        $admin = $this->controller(new TaskAccess(true, true, true));
+        $admin = $this->controller(TaskAccess::everything());
 
         self::assertSame('saved', $admin->change(new InputBag(['action' => 'source_setup', 'source' => 'patient-request', 'enabled' => '1', 'queue' => 'records']), $this->me));
         self::assertSame('not-allowed', $admin->change(new InputBag(['action' => 'source_setup', 'source' => 'faxes', 'enabled' => '1']), $this->me));
-        self::assertSame('not-allowed', $this->controller()->change(new InputBag(['action' => 'source_setup', 'source' => 'result', 'enabled' => '1']), $this->me));
+        self::assertSame('not-allowed', $this->controller(new TaskAccess(TaskAccessLevel::Change, TaskAccessLevel::Change))->change(new InputBag(['action' => 'source_setup', 'source' => 'result', 'enabled' => '1']), $this->me));
+    }
+
+    /** An administrator with no task access reaches the queues page. (The denial elsewhere logs to the database, so isn't run here.) */
+    #[Test]
+    public function anAdministratorWithoutTaskAccessSetsUpOnlyTheQueues(): void
+    {
+        $this->queueAdmin->method('queueSetups')->willReturn([]);
+        $admin = $this->controller(new TaskAccess(TaskAccessLevel::None, TaskAccessLevel::None, true));
+
+        self::assertSame(Response::HTTP_OK, $admin->dispatchAction(Request::create('/interface/main/tasks/tasks.php?view=queues'))->getStatusCode());
     }
 }
