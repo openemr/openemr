@@ -179,7 +179,6 @@ function csvEscape($text): string
 }
 
 /**
- *
  * references: https://stackoverflow.com/questions/3426090/how-do-you-make-strings-xml-safe
  *             https://www.php.net/htmlspecialchars
  *             https://www.php.net/XMLWriter

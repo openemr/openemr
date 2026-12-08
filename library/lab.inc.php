@@ -148,7 +148,6 @@ function getBarId($lab_id, $pid): bool|array|string|null
 }
 
 /**
- *
  * @param mixed $facilityID
  * @return mixed the result set, false if the input is malformed
  */

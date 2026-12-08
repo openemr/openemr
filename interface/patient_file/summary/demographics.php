@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * Patient summary screen.
  *
  * @package   OpenEMR
