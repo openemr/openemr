@@ -811,19 +811,76 @@ body { margin: 0; padding: 0; }
     /**
      * Rows the text PDF paints for one source line.
      *
-     * A line that ends with an amount wraps. Any other line that is
-     * wider than the sheet is clipped, so it stays one row.
+     * A line that ends with an amount wraps on spaces. Any other line
+     * that is wider than the sheet is clipped, so it stays one row.
      */
     public static function textRows(string $line, int $columns): int
     {
-        if ($columns < 1 || strlen($line) <= $columns) {
+        if ($columns < 1 || self::displayColumns($line) <= $columns) {
             return 1;
         }
         if (preg_match('/\d+\.\d{2}$/', $line) !== 1) {
             return 1;
         }
 
-        return (int) ceil(strlen($line) / $columns);
+        return self::wrappedAmountRows($line, $columns);
+    }
+
+    /**
+     * Courier columns in $text. A combining mark still takes a column.
+     */
+    private static function displayColumns(string $text): int
+    {
+        $width = 0;
+        foreach (mb_str_split($text, 1, 'UTF-8') as $ch) {
+            $w = mb_strwidth($ch, 'UTF-8');
+            $width += $w < 1 ? 1 : $w;
+        }
+
+        return $width;
+    }
+
+    /**
+     * Rows an amount line paints when the writer breaks on a space.
+     *
+     * A word that cannot share the current row starts the next one.
+     * A word wider than the sheet takes more than one row.
+     */
+    private static function wrappedAmountRows(string $line, int $columns): int
+    {
+        $words = preg_split('/\s+/u', trim($line));
+        if ($words === false) {
+            return 1;
+        }
+        $rows = 1;
+        $used = 0;
+        foreach ($words as $word) {
+            if ($word === '') {
+                continue;
+            }
+            $width = self::displayColumns($word);
+            if ($width > $columns) {
+                if ($used > 0) {
+                    $rows++;
+                    $used = 0;
+                }
+                $rows += intdiv($width - 1, $columns);
+                $used = $width % $columns;
+                if ($used === 0) {
+                    $used = $columns;
+                }
+                continue;
+            }
+            $need = $used === 0 ? $width : $used + 1 + $width;
+            if ($need > $columns) {
+                $rows++;
+                $used = $width;
+                continue;
+            }
+            $used = $need;
+        }
+
+        return $rows;
     }
 
     public static function fitColumns(string $text, int $columns): string
@@ -1431,19 +1488,20 @@ body { margin: 0; padding: 0; }
         if ($pieces === false) {
             return $batch;
         }
+        $ends = str_ends_with($batch, "\014");
+        if ($ends && $pieces !== []) {
+            array_pop($pieces);
+        }
+        if ($pieces === []) {
+            return '';
+        }
         $pages = [];
         foreach ($pieces as $piece) {
-            if ($piece === '') {
-                continue;
-            }
             $pages[] = self::stripTextPageMark($piece);
-        }
-        if ($pages === []) {
-            return '';
         }
         $joined = implode("\014", $pages);
 
-        return str_ends_with($batch, "\014") ? $joined . "\014" : $joined;
+        return $ends ? $joined . "\014" : $joined;
     }
 
     /**
@@ -1454,20 +1512,43 @@ body { margin: 0; padding: 0; }
      */
     public static function fitPlainTextLine(string $line, int $columns): string
     {
-        if ($columns < 1 || strlen($line) <= $columns) {
+        if ($columns < 1 || self::displayColumns($line) <= $columns) {
             return $line;
         }
         if (preg_match('/\d+\.\d{2}$/', $line) === 1) {
             return $line;
         }
         $text = ltrim($line);
-        if (strlen($text) >= $columns) {
-            return substr($text, 0, $columns);
+        $textWidth = self::displayColumns($text);
+        if ($textWidth >= $columns) {
+            return self::clipDisplay($text, $columns);
         }
-        $indent = strlen($line) - strlen($text);
-        $keep = min($indent, $columns - strlen($text));
+        $indent = self::displayColumns($line) - $textWidth;
+        $keep = min($indent, $columns - $textWidth);
 
         return str_repeat(' ', $keep) . $text;
+    }
+
+    /**
+     * The leading characters of $text that fit in $columns.
+     */
+    private static function clipDisplay(string $text, int $columns): string
+    {
+        $out = '';
+        $width = 0;
+        foreach (mb_str_split($text, 1, 'UTF-8') as $ch) {
+            $w = mb_strwidth($ch, 'UTF-8');
+            if ($w < 1) {
+                $w = 1;
+            }
+            if ($width + $w > $columns) {
+                break;
+            }
+            $out .= $ch;
+            $width += $w;
+        }
+
+        return $out;
     }
 
     /**

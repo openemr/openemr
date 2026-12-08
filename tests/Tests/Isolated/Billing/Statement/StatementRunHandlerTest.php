@@ -117,6 +117,21 @@ final class StatementRunHandlerTest extends TestCase
         ], $this->output->calls);
     }
 
+    public function testAPartialDownloadNamesTheAddressThatDidNotFit(): void
+    {
+        $this->steps->addressFailsFor = [1];
+
+        $message = $this->handle([self::invoice(1, 11), self::invoice(2, 21)], StatementDelivery::Download);
+
+        $this->assertSame(
+            'The statements are in ' . $this->batchFile
+            . '. No statement for Ann Patient1: the address does not fit the envelope window.',
+            $message,
+        );
+        $this->assertSame([], $this->output->calls);
+        $this->assertSame('statement 2|', file_get_contents($this->batchFile));
+    }
+
     public function testAPrintRunNamesThePatientsLeftWithNothingDue(): void
     {
         $this->steps->owed = [101 => -5.0];

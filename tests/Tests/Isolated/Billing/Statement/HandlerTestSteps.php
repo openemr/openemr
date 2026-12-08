@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Billing\Statement;
 
+use OpenEMR\Billing\Statement\StatementAddressException;
 use OpenEMR\Billing\Statement\StatementDelivery;
 use OpenEMR\Billing\Statement\StatementRunSteps;
 use OpenEMR\Billing\Statement\StatementVisit;
@@ -31,6 +32,8 @@ final class HandlerTestSteps implements StatementRunSteps
     public bool $portalFails = false;
     /** @var list<int> pids whose statement the print rules leave empty */
     public array $emptyFor = [];
+    /** @var list<int> pids whose address does not fit the window */
+    public array $addressFailsFor = [];
     /** @var list<list<int>> */
     public array $recorded = [];
 
@@ -48,6 +51,9 @@ final class HandlerTestSteps implements StatementRunSteps
     public function buildStatement(array $stmt): string
     {
         $pid = is_numeric($stmt['pid'] ?? null) ? (int) $stmt['pid'] : 0;
+        if (in_array($pid, $this->addressFailsFor, true)) {
+            throw new StatementAddressException('The address does not fit the envelope window');
+        }
         return in_array($pid, $this->emptyFor, true) ? '' : 'statement ' . $pid . '|';
     }
 
