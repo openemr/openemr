@@ -80,6 +80,7 @@
     {%- elseif code == 'openemr:request-decided' -%}{{ "The patient's request was approved or denied"|xlt }}
     {%- elseif code == 'openemr:request-cancelled' -%}{{ "The patient's request was withdrawn"|xlt }}
     {%- elseif code == 'openemr:source-resolved' -%}{{ 'Dealt with where it came from'|xlt }}
+    {%- elseif code == 'openemr:abnormal-result' -%}{{ 'A value in the result came back abnormal'|xlt }}
     {%- else -%}{{ code|text }}
     {%- endif -%}
 {% endmacro %}
@@ -216,10 +217,13 @@
                 <label class="sr-only" for="schedule-due-{{ row.uuid|attr }}">{{ 'Due'|xlt }}</label>
                 <input type="date" class="form-control form-control-sm mr-1 mb-1" name="due" id="schedule-due-{{ row.uuid|attr }}"
                     value="{{ row.due is not null ? row.due|date('Y-m-d')|attr : '' }}" />
+                {# A task without a description has nothing to copy, so it can't repeat. #}
+                {% if row.description is not null %}
                 <label class="sr-only" for="schedule-recurrence-{{ row.uuid|attr }}">{{ 'Repeats'|xlt }}</label>
                 <select class="form-control form-control-sm mr-1 mb-1" name="recurrence" id="schedule-recurrence-{{ row.uuid|attr }}">
                     {{ _self.recurrenceOptions(row.recurrence is not null ? row.recurrence.value : '') }}
                 </select>
+                {% endif %}
                 <button type="submit" class="btn btn-sm btn-outline-primary mb-1">{{ 'Reschedule'|xlt }}</button>
             </form>
         {% elseif row.status.isOpen and row.followsReferral %}

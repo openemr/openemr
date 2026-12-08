@@ -242,6 +242,8 @@ final readonly class TaskListController
                 'queues' => $this->list->queues(),
                 'owners' => $this->list->owners(),
                 'maxHours' => TaskQueueSetup::MAX_HOURS,
+                // An administrator without task access came from the Admin menu: there's no list to go back to.
+                'canSeeTasks' => $this->access->any(),
                 'notice' => in_array($notice, self::NOTICES, true) ? $notice : '',
                 'csrfToken' => CsrfUtils::collectCsrfToken($this->session),
             ]),

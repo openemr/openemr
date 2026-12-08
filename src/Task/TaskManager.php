@@ -87,8 +87,8 @@ final readonly class TaskManager implements TaskCommands
         if ($outcome === TaskWriteOutcome::Done && self::repeatsWhen($action->target())) {
             try {
                 $this->repeat($task, $version + 1, $actor);
-            } catch (\DomainException) {
-                // Left for the sweep, which logs why if it still can't.
+            } catch (\DomainException | SqlQueryException) {
+                // The close is saved; the copy is left for the sweep, which logs why if it still can't.
             }
         }
         return $outcome;
@@ -122,10 +122,27 @@ final readonly class TaskManager implements TaskCommands
         if (self::repeatsWhen($status)) {
             try {
                 $this->repeat($task, $task->version + 1, null);
-            } catch (\DomainException) {
+            } catch (\DomainException | SqlQueryException) {
                 // Left for the sweep, as in act().
             }
         }
+        return true;
+    }
+
+    /**
+     * Raises an open staff task's priority, as OpenEMR, keeping why. False when it is closed, isn't
+     * the practice's, is already as pressing, or changed meanwhile.
+     */
+    public function raiseFor(string $uuid, TaskPriority $priority, TaskAutoReason $reason): bool
+    {
+        $task = $this->list->task($uuid);
+        if ($task === null || !$task->status->isOpen() || !$task->isStaffTask() || $task->priority->rank() <= $priority->rank()) {
+            return false;
+        }
+        if (!$this->tasks->update($task->uuid, ['priority' => $priority->value], null, $task->version, null, null, $reason->value)) {
+            return false;
+        }
+        $this->changed($task, $task->status->value, null);
         return true;
     }
 
@@ -200,7 +217,13 @@ final readonly class TaskManager implements TaskCommands
         if ($task === null) {
             return TaskWriteOutcome::NotFound;
         }
-        if (!$access->mayChange($task->patientId) || !$task->isStaffTask() || !$task->status->isOpen()) {
+        if (
+            !$access->mayChange($task->patientId)
+            || !$task->isStaffTask()
+            || !$task->status->isOpen()
+            // A task without a description (one an API client made) has nothing to copy.
+            || ($recurrence !== null && $task->description === null)
+        ) {
             return TaskWriteOutcome::NotAllowed;
         }
         if ($version !== $task->version) {
@@ -328,6 +351,7 @@ final readonly class TaskManager implements TaskCommands
      * after a failure finds the copy rather than making another. False when it changed meanwhile.
      *
      * @throws \DomainException when the copy can't be made, as for a patient who is gone
+     * @throws SqlQueryException when the database refuses the copy for another reason
      */
     private function repeat(TaskSummary $closed, int $version, ?TaskActor $actor): bool
     {
@@ -343,6 +367,7 @@ final readonly class TaskManager implements TaskCommands
      * unique task.source refuses this one, and the task already there is the answer.
      *
      * @throws \DomainException when the patient, owner or queue named doesn't exist
+     * @throws SqlQueryException when the database refuses it and no task holds the source
      */
     private function insertOnce(NewTask $task, ?TaskActor $actor, string $source): string
     {
@@ -357,6 +382,9 @@ final readonly class TaskManager implements TaskCommands
      * The next copy of a repeating task just closed: the same work for the same patient, person
      * and queue, due one interval on, keyed to the closed one so it is made once. A task made
      * through the API without a description isn't repeated.
+     *
+     * @throws \DomainException when the copy can't be made, as for a patient who is gone
+     * @throws SqlQueryException when the database refuses the copy
      */
     private function next(TaskSummary $closed, ?TaskActor $actor): void
     {
@@ -372,6 +400,9 @@ final readonly class TaskManager implements TaskCommands
             // Someone who has left can't be given the next one, nor can a queue since retired.
             $owner?->userId,
             $closed->queue !== null && array_key_exists($closed->queue, $this->list->queues()) ? $closed->queue : null,
+            // The record it follows up on, such as a result, goes with it.
+            $closed->focusType !== null && $closed->focusUuid !== null ? $closed->focusType : null,
+            $closed->focusType !== null && $closed->focusUuid !== null ? $closed->focusUuid : null,
             recurrence: $closed->recurrence,
         ), $actor, self::REPEAT_PREFIX . $closed->uuid);
     }

@@ -490,4 +490,18 @@ final class TaskManagerTest extends TestCase
         // Started by someone else after the read: the event gives the status the note was saved on.
         self::assertSame(['in-progress', 'in-progress'], [$this->events[0]->oldStatus, $this->events[0]->newStatus]);
     }
+
+    /** A task an API client made without a description has nothing to copy, so it can't be set to repeat. */
+    #[Test]
+    public function aTaskWithoutADescriptionCantRepeat(): void
+    {
+        $this->list->method('task')->willReturn(new TaskSummary(
+            self::TASK, null, null, TaskStatus::Requested, TaskPriority::Routine, null, 7, 'Lovelace, Ada', 'T001',
+            null, null, null, 'nursing', 'Nursing', null, null, null, null, null, 3,
+        ));
+        $this->tasks->expects(self::once())->method('update')->willReturn(true);
+
+        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->schedule(self::TASK, TaskPriority::Stat, null, TaskRecurrence::Monthly, $this->me, self::everything(), 3));
+        self::assertSame(TaskWriteOutcome::Done, $this->manager->schedule(self::TASK, TaskPriority::Stat, null, null, $this->me, self::everything(), 3), 'its priority still changes');
+    }
 }

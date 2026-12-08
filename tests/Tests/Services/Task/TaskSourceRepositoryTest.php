@@ -247,4 +247,17 @@ final class TaskSourceRepositoryTest extends TestCase
         $uuids = array_column($this->sources->resolvedSourceTasks(TaskSourceKind::Result, 500), 'uuid');
         self::assertNotContains($outside, $uuids);
     }
+
+    /** A routine result task is found once its result has an abnormal value, which may arrive after the task. */
+    #[Test]
+    public function aRoutineResultTaskIsFoundOnceAnAbnormalValueArrives(): void
+    {
+        $report = $this->newResult('');
+        $uuid = $this->taskFor("result:$report", ['priority' => 'routine']);
+        $found = fn(): bool => in_array($uuid, $this->sources->abnormalRoutineResultTasks(500), true);
+
+        self::assertFalse($found());
+        QueryUtils::sqlStatementThrowException("INSERT INTO procedure_result (procedure_report_id, abnormal) VALUES (?, 'high')", [$report]);
+        self::assertTrue($found());
+    }
 }

@@ -428,4 +428,28 @@ final class TaskRepositoryTest extends TestCase
             QueryUtils::sqlStatementThrowException("DELETE FROM list_options WHERE list_id = 'task_queue' AND option_id = ?", [$other]);
         }
     }
+
+    /** A queue retired since it was chosen to escalate to is no queue to move to: a STAT task stays. */
+    #[Test]
+    public function aRetiredEscalationQueueIsNoneToMoveTo(): void
+    {
+        $other = self::QUEUE . '_3';
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO list_options (list_id, option_id, title, seq, activity) VALUES ('task_queue', ?, 'Test queue 3', 99, 1)",
+            [$other]
+        );
+        try {
+            $this->repository->saveQueueSetup(new TaskQueueSetup(self::QUEUE, '', [], 24, $other));
+            $stat = $this->task(['due_date' => $this->now->modify('-30 hours')->format('Y-m-d H:i:s'), 'priority' => 'stat']);
+            $due = fn(): array => array_values(array_filter(
+                $this->repository->dueForEscalation($this->now, 500),
+                static fn(TaskEscalation $e): bool => $e->uuid === $stat
+            ));
+            self::assertCount(1, $due());
+            QueryUtils::sqlStatementThrowException("UPDATE list_options SET activity = 0 WHERE list_id = 'task_queue' AND option_id = ?", [$other]);
+            self::assertSame([], $due(), 'with nowhere to go, it is left where it is');
+        } finally {
+            QueryUtils::sqlStatementThrowException("DELETE FROM list_options WHERE list_id = 'task_queue' AND option_id = ?", [$other]);
+        }
+    }
 }

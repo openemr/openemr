@@ -1235,6 +1235,18 @@
                 ]
             },
             {
+                "label": "Task Queues",
+                "menu_id": "tsq0",
+                "target": "adm",
+                "url": "/interface/main/tasks/tasks.php?view=queues",
+                "children": [],
+                "requirement": 0,
+                "acl_req": [
+                    "admin",
+                    "users"
+                ]
+            },
+            {
                 "label": "Address Book",
                 "menu_id": "adb0",
                 "target": "adm",

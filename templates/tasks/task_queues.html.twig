@@ -20,7 +20,9 @@
 {% block content %}
 <div class="d-flex align-items-center flex-wrap mt-3 mb-2">
     <h2 class="mb-0 mr-3">{{ 'Task queues'|xlt }}</h2>
-    <a class="btn btn-link btn-sm ml-auto" href="tasks.php">{{ 'Back to tasks'|xlt }}</a>
+    {% if canSeeTasks %}
+        <a class="btn btn-link btn-sm ml-auto" href="tasks.php">{{ 'Back to tasks'|xlt }}</a>
+    {% endif %}
 </div>
 
 {% if notice == 'saved' %}

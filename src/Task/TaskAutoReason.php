@@ -31,4 +31,7 @@ enum TaskAutoReason: string
 
     /** The module that asked for it says its work is dealt with. */
     case SourceResolved = 'openemr:source-resolved';
+
+    /** A value in the result it was opened for came back abnormal after the task was. */
+    case AbnormalResult = 'openemr:abnormal-result';
 }

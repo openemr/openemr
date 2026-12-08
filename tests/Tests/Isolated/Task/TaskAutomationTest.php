@@ -122,7 +122,7 @@ final class TaskAutomationTest extends TestCase
             )
             ->willReturn(self::TASK);
 
-        self::assertSame(['opened' => 1, 'closed' => 0], $this->automation->run());
+        self::assertSame(['opened' => 1, 'closed' => 0, 'raised' => 0], $this->automation->run());
     }
 
     /** A provider who left after the result was read: the task waits in the source's queue instead of being dropped. */
@@ -137,7 +137,7 @@ final class TaskAutomationTest extends TestCase
             ->with(self::callback(static fn(array $fields): bool => $fields['owner_uuid'] === null && $fields['queue'] === 'providers'), 7, null)
             ->willReturn(self::TASK);
 
-        self::assertSame(['opened' => 1, 'closed' => 0], $this->automation->run());
+        self::assertSame(['opened' => 1, 'closed' => 0, 'raised' => 0], $this->automation->run());
     }
 
     /** A reviewed result's task is completed by OpenEMR, with why; one closed meanwhile isn't touched. */
@@ -154,8 +154,8 @@ final class TaskAutomationTest extends TestCase
             ->with(self::TASK, ['status' => 'completed'], null, 2, null, null, 'openemr:result-reviewed')
             ->willReturn(true);
 
-        self::assertSame(['opened' => 0, 'closed' => 1], $this->automation->run());
-        self::assertSame(['opened' => 0, 'closed' => 0], $this->automation->run());
+        self::assertSame(['opened' => 0, 'closed' => 1, 'raised' => 0], $this->automation->run());
+        self::assertSame(['opened' => 0, 'closed' => 0, 'raised' => 0], $this->automation->run());
     }
 
     /**
@@ -217,5 +217,24 @@ final class TaskAutomationTest extends TestCase
     {
         $this->expectException(\DomainException::class);
         new TaskResolvedEvent('weno:refill:8812', TaskStatus::Draft);
+    }
+
+    /** A result's routine task becomes urgent, as OpenEMR, once an abnormal value arrives for it; one already urgent is left. */
+    #[Test]
+    public function aRoutineResultTaskIsRaisedWhenAnAbnormalValueArrives(): void
+    {
+        $this->sources->method('sourceSetups')->willReturn([]);
+        $this->sources->method('abnormalRoutineResultTasks')->willReturn([self::TASK]);
+        $urgent = new TaskSummary(
+            self::TASK, 'CBC', null, TaskStatus::Requested, TaskPriority::Urgent, null, 7, null, null,
+            'Practitioner', 4, null, null, null, 'DiagnosticReport', self::REPORT, null, null, null, 3, null, 'result:12',
+        );
+        $this->list->method('task')->willReturnOnConsecutiveCalls(self::open(), $urgent);
+        $this->tasks->expects(self::once())->method('update')
+            ->with(self::TASK, ['priority' => 'urgent'], null, 2, null, null, 'openemr:abnormal-result')
+            ->willReturn(true);
+
+        self::assertSame(['opened' => 0, 'closed' => 0, 'raised' => 1], $this->automation->run());
+        self::assertSame(['opened' => 0, 'closed' => 0, 'raised' => 0], $this->automation->run());
     }
 }
