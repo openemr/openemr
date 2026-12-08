@@ -1,8 +1,6 @@
 <?php
 
 /**
- * Isolated collectIpAddresses() Test
- *
  * Pins which address per-IP login throttles key on.
  *
  * @package   OpenEMR
