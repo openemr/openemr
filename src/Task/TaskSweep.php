@@ -21,6 +21,7 @@ declare(strict_types=1);
 namespace OpenEMR\Task;
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Task\TaskChangedEvent;
 use OpenEMR\Services\TaskService;
@@ -103,7 +104,7 @@ final readonly class TaskSweep
         foreach ($this->queries->closedRepeating(self::BATCH) as $uuid) {
             try {
                 $count += $this->manager->repeatClosed($uuid) ? 1 : 0;
-            } catch (\DomainException $e) {
+            } catch (\DomainException | SqlQueryException $e) {
                 // Its patient is gone, so there is no one to repeat it for.
                 $this->logger->warning('Task sweep: a repeating task could not be repeated', ['task' => $uuid, 'exception' => $e]);
             }

@@ -30,7 +30,7 @@ final readonly class TaskAutomation
     public const BATCH = 200;
 
     /** A module's key: its own name, a colon, then its id for the work. */
-    public const MODULE_KEY = '/^[a-z0-9][a-z0-9_.-]{0,30}:[A-Za-z0-9_.:\-]{1,95}$/';
+    public const MODULE_KEY = '/^[a-z0-9][a-z0-9_.-]{0,30}:[A-Za-z0-9_.:\-]{1,95}\z/';
 
     public function __construct(
         private TaskManager $manager,
@@ -51,7 +51,10 @@ final readonly class TaskAutomation
         $opened = 0;
         $closed = 0;
         foreach ($this->sources->sourceSetups() as $setup) {
-            if ($setup->enabled) {
+            if ($setup->enabled && $setup->queue !== null && !$this->sources->queueIsActive($setup->queue)) {
+                // Its queue was retired: what arrives waits, unread, until an administrator picks another.
+                $this->logger->warning('Tasks: an automatic task source waits for a queue', ['source' => $setup->kind->value, 'queue' => $setup->queue]);
+            } elseif ($setup->enabled) {
                 $opened += $this->open($setup);
             }
             // Tasks opened before a source was turned off still close when their work is done.

@@ -359,10 +359,29 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
         if ($setup->escalateTo !== null && !array_key_exists($setup->escalateTo, $queues)) {
             throw new \DomainException('There is no task queue ' . $setup->escalateTo);
         }
-        if ($setup->escalateAfterHours !== null && $setup->escalateTo !== null && $this->escalatesTo($setup->escalateTo, $setup->queue)) {
-            throw new \DomainException('A queue does not escalate to a queue that escalates back to it');
-        }
         $members = array_values(array_intersect(array_unique($setup->members), array_keys($this->owners())));
+        // One administrator's save at a time: two saving A to B and B to A at once would each pass
+        // the loop check against the other's old setting.
+        if (!in_array(QueryUtils::fetchSingleValue("SELECT GET_LOCK('openemr.task_queue_setting', 5) AS got", 'got'), [1, '1'], true)) {
+            throw new \DomainException('Another administrator is saving the queues; try again');
+        }
+        try {
+            if ($setup->escalateAfterHours !== null && $setup->escalateTo !== null && $this->escalatesTo($setup->escalateTo, $setup->queue)) {
+                throw new \DomainException('A queue does not escalate to a queue that escalates back to it');
+            }
+            $this->writeQueueSetup($setup, $members);
+        } finally {
+            QueryUtils::fetchSingleValue("SELECT RELEASE_LOCK('openemr.task_queue_setting') AS released", 'released');
+        }
+    }
+
+    /**
+     * Replaces a queue's members and escalation, in one transaction.
+     *
+     * @param list<int> $members
+     */
+    private function writeQueueSetup(TaskQueueSetup $setup, array $members): void
+    {
         QueryUtils::inTransaction(static function () use ($setup, $members): void {
             QueryUtils::sqlStatementThrowException('DELETE FROM task_queue_member WHERE queue = ?', [$setup->queue]);
             foreach ($members as $userId) {

@@ -64,6 +64,8 @@ final class TaskAutomationTest extends TestCase
         $this->list->method('patientName')->willReturnCallback(static fn(int $pid): ?string => $pid === 7 ? 'Lovelace, Ada' : null);
         $this->list->method('actor')->willReturnCallback(static fn(int $id): ?TaskActor => $id === 4 ? new TaskActor(4, self::DOCTOR) : null);
         $this->sources = $this->createMock(TaskSourceQueries::class);
+        // Every queue is active except one called retired.
+        $this->sources->method('queueIsActive')->willReturnCallback(static fn(string $queue): bool => $queue !== 'retired');
         $clock = new class implements ClockInterface {
             public function now(): \DateTimeImmutable
             {
@@ -151,7 +153,7 @@ final class TaskAutomationTest extends TestCase
         ]);
         $this->list->method('task')->willReturnOnConsecutiveCalls(self::open(), self::open(TaskStatus::Completed));
         $this->tasks->expects(self::once())->method('update')
-            ->with(self::TASK, ['status' => 'completed'], null, 2, null, null, 'openemr:result-reviewed')
+            ->with(self::TASK, ['status' => 'completed', 'status_reason' => null], null, 2, null, null, 'openemr:result-reviewed')
             ->willReturn(true);
 
         self::assertSame(['opened' => 0, 'closed' => 1, 'raised' => 0], $this->automation->run());
@@ -182,7 +184,7 @@ final class TaskAutomationTest extends TestCase
             null, null, null, 'records', null, null, null, null, null, null, 1, null, 'weno:refill:8812',
         ));
         $this->tasks->expects(self::once())->method('update')
-            ->with(self::TASK, ['status' => 'completed'], null, 1, null, null, 'openemr:source-resolved')
+            ->with(self::TASK, ['status' => 'completed', 'status_reason' => null], null, 1, null, null, 'openemr:source-resolved')
             ->willReturn(true);
         $dispatcher = new EventDispatcher();
         $dispatcher->addSubscriber(new TaskRequestSubscriber(fn(): TaskAutomation => $this->automation));
@@ -236,5 +238,26 @@ final class TaskAutomationTest extends TestCase
 
         self::assertSame(['opened' => 0, 'closed' => 0, 'raised' => 1], $this->automation->run());
         self::assertSame(['opened' => 0, 'closed' => 0, 'raised' => 0], $this->automation->run());
+    }
+
+    /** A source whose queue was retired opens nothing and leaves its cursor, so what arrived waits for a new queue. */
+    #[Test]
+    public function aSourceWhoseQueueWasRetiredWaits(): void
+    {
+        $this->sources->method('sourceSetups')->willReturn([new TaskSourceSetup(TaskSourceKind::PatientRequest, true, 'retired')]);
+        $this->sources->expects(self::never())->method('newSourceRecords');
+        $this->sources->expects(self::never())->method('advanceSource');
+        $this->sources->method('resolvedSourceTasks')->willReturn([]);
+
+        self::assertSame(['opened' => 0, 'closed' => 0, 'raised' => 0], $this->automation->run());
+    }
+
+    /** A key with a trailing newline isn't the same key: it is refused. */
+    #[Test]
+    public function aModuleKeyWithATrailingNewlineIsRefused(): void
+    {
+        $this->expectException(\DomainException::class);
+        $this->automation->request("weno:refill:8812
+", new NewTask('Refill request', 7, queue: 'records'));
     }
 }
