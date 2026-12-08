@@ -702,7 +702,7 @@ class FhirOperationExportRestController
      * Return the array hashmap of resources to Fhir resource services that can export resources
      * @return IFhirExportableResourceService[]
      */
-    private function getExportServiceRegistry()
+    private function getExportServiceRegistry(): array
     {
         if ($this->resourceRegistry !== []) {
             return $this->resourceRegistry;

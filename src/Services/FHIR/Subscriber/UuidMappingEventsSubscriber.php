@@ -170,7 +170,7 @@ class UuidMappingEventsSubscriber implements EventSubscriberInterface
         return $this->fhirVitalObservationResourcePaths;
     }
 
-    private function getFhirPatientObservationResourcePaths()
+    private function getFhirPatientObservationResourcePaths(): array
     {
         if (empty($this->fhirPatientDataObservationResourcePaths)) {
             $resourcePaths = [];
