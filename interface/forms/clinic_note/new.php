@@ -16,12 +16,20 @@
 
 require_once("../../globals.php");
 
+use ESign\Api;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Forms\FormAclGuard;
+use OpenEMR\Common\Forms\FormLockGuard;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+
+FormAclGuard::assertCanView('clinic_note');
 
 // Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
 $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
@@ -36,14 +44,19 @@ if (! $encounter) { // comes from globals.php
     die("Internal error: we do not seem to be in an encounter!");
 }
 
-$formid = $_GET['id'] ?? null;
+// A new note posts back with an empty id.
+$formid = ValidationUtils::parsePositiveInt(CurrentRequest::get()->query->getString('id')) ?? 0;
+EncounterFormAccess::assertFormBelongsToSessionPatient($formid, 'clinic_note');
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 // If Save was clicked, save the info.
 //
 if (!empty($_POST['bn_save'])) {
+    FormAclGuard::assertCanSave('clinic_note', $formid);
     $fu_timing = $_POST['fu_timing'];
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+    require_once $srcdir . '/ESign/Api.php';
+    (new FormLockGuard(new Api()))->assertNotLocked($formid, 'clinic_note');
 
  // If updating an existing form...
  //
@@ -85,7 +98,7 @@ if ($formid) {
 
 <body bgcolor="#dddddd" topmargin="0" rightmargin="0" leftmargin="2"
  bottommargin="0" marginwidth="2" marginheight="0">
-<form method="post" action="<?php echo $rootdir ?>/forms/clinic_note/new.php?id=<?php echo attr_url($formid) ?>"
+<form method="post" action="<?php echo $rootdir ?>/forms/clinic_note/new.php?id=<?php echo attr_url((string) $formid) ?>"
  onsubmit="return top.restoreSession()">
 <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 
