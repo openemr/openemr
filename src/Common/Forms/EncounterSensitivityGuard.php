@@ -7,7 +7,7 @@
  * An encounter's sensitivity (`form_encounter.sensitivity`, such as `high`) is a permission the
  * user must hold to see anything recorded in it, as the encounter screens check it. Form scripts
  * that can be reached directly, without the encounter screen in front of them, take the check
- * through this class, so they refuse the same encounters the encounter screens do.
+ * through this class. It also refuses an encounter the patient does not have.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
