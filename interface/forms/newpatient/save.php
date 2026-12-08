@@ -18,7 +18,10 @@
 $sessionAllowWrite = true;
 require_once(__DIR__ . "/../../globals.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Forms\EncounterSensitivityGuard;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -31,6 +34,7 @@ use OpenEMR\Services\ListService;
 use OpenEMR\Services\PatientIssuesService;
 use OpenEMR\Services\PatientService;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 // Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
 $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
@@ -176,18 +180,18 @@ if ($mode == 'new') {
 } elseif ($mode == 'update') {
     $id = $_POST["id"];
     // Get encounter UUID
-    $encResult = sqlQuery('SELECT uuid, pid, encounter FROM form_encounter WHERE id = ?', [$id]);
-    if (empty($encResult)) {
-        die("Encounter not found");
+    $encResult = QueryUtils::querySingleRow('SELECT `uuid`, `pid`, `encounter` FROM `form_encounter` WHERE `id` = ?', [$id]);
+    if (!is_array($encResult)) {
+        AccessDeniedHelper::deny('newpatient/save.php: encounter not found', 'security-access', Response::HTTP_NOT_FOUND);
     }
     // The saved encounter becomes the session's below, so the user must hold its sensitivity,
     // which also keeps them from lowering it.
-    $encPid = $encResult['pid'] ?? null;
-    $encNumber = $encResult['encounter'] ?? null;
-    if (!is_numeric($encPid) || !is_numeric($encNumber)) {
-        die('Encounter not found');
+    $encPid = EncounterFormAccess::canonicalId($encResult['pid'] ?? null);
+    $encNumber = EncounterFormAccess::canonicalId($encResult['encounter'] ?? null);
+    if ($encPid === null || $encNumber === null) {
+        AccessDeniedHelper::deny('newpatient/save.php: encounter not found', 'security-access', Response::HTTP_NOT_FOUND);
     }
-    (new EncounterSensitivityGuard())->requireMayOpen((int) $encPid, (int) $encNumber);
+    (new EncounterSensitivityGuard())->requireMayOpen($encPid, $encNumber);
     $euuid = UuidRegistry::uuidToString($encResult['uuid']);
 
     $result = $encounterService->updateEncounter($puuid, $euuid, $encounterData);
