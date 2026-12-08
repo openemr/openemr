@@ -3,8 +3,8 @@
 /**
  * A statement run: one statement per patient, credits netted, nothing-due
  * patients skipped on Due Pt, statements the print rules leave empty skipped
- * and logged, counts recorded only when the run records, and
- * the email and portal paths.
+ * and logged, counts recorded and each invoice logged only when the run
+ * records, and the email and portal paths.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -21,6 +21,7 @@ use OpenEMR\Billing\Statement\StatementDelivery;
 use OpenEMR\Billing\Statement\StatementRun;
 use OpenEMR\Billing\Statement\StatementRunResult;
 use OpenEMR\Billing\Statement\StatementRunSteps;
+use OpenEMR\Billing\Statement\StatementVisit;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 
@@ -63,6 +64,40 @@ class StatementRunTest extends TestCase
         $this->assertSame([[11, 12], [21]], $this->steps->recorded);
     }
 
+    public function testEachInvoiceIsLoggedWithItsOwnBalanceAndTheSavedDocument(): void
+    {
+        // Ann's statement covers two visits (30.00 and 20.00) and nets a 12.50 credit; Bob's covers one.
+        $this->steps->owed = [101 => 30.0, 102 => 20.0, 109 => -12.5, 201 => 50.0];
+        $this->steps->credits = [1 => [['encounter' => 109, 'date' => '2026-01-01 00:00:00', 'stmt_count' => 0]]];
+
+        $this->runStatements([self::invoice(1, 11, 101, '2026-03-04'), self::invoice(1, 12, 102, '2026-02-01'), self::invoice(2, 21, 201, '2026-05-01', 'Bob', 'Owes')]);
+
+        // One row per visit on the statement, not one per statement; the credit's encounter isn't one of them.
+        $this->assertSame([
+            [1, 'Print', [[11, 101, '30.00'], [12, 102, '20.00']], 500],
+            [2, 'Print', [[21, 201, '50.00']], 501],
+        ], $this->steps->logged);
+    }
+
+    public function testAPortalStatementIsLoggedWithNoDocument(): void
+    {
+        $this->steps->owed = [101 => 30.0, 102 => 20.0];
+
+        $this->runStatements([self::invoice(1, 11, 101, '2026-03-04'), self::invoice(1, 12, 102, '2026-04-01')], StatementDelivery::Portal);
+
+        $this->assertSame([[1, 'Portal', [[11, 101, '30.00'], [12, 102, '20.00']], null]], $this->steps->logged);
+    }
+
+    public function testAnEmailedStatementIsLoggedOnlyWhenItWentOut(): void
+    {
+        $this->steps->owed = [101 => 30.0, 201 => 50.0];
+        $this->steps->emailFailsFor = [1 => 'Patient email address is invalid'];
+
+        $this->runStatements([self::invoice(1, 11, 101, '2026-03-04'), self::invoice(2, 21, 201, '2026-05-01', 'Bob', 'Owes')], StatementDelivery::Email);
+
+        $this->assertSame([[2, 'Email', [[21, 201, '50.00']], 500]], $this->steps->logged);
+    }
+
     public function testDuePtSkipsAPatientTheCreditsLeaveNothingDue(): void
     {
         $this->steps->owed = [101 => 10.07, 102 => 20.0, 109 => -42.59, 201 => 50.0];
@@ -97,6 +132,7 @@ class StatementRunTest extends TestCase
 
         $this->assertSame(1, $result->statementsWritten);
         $this->assertSame([], $this->steps->recorded);
+        $this->assertSame([], $this->steps->logged);
         $this->assertSame([[1, 'statement 1|']], $this->steps->saved);
     }
 
@@ -293,8 +329,11 @@ final class FakeStatementRunSteps implements StatementRunSteps
     public array $emailed = [];
     /** @var list<array{int, int, string, string}> pid, invoices sent, statement, invoice id */
     public array $portal = [];
-    /** @var list<list<int>> */
+    /** @var list<list<int>> form_encounter.id of the invoices each recorded statement counted */
     public array $recorded = [];
+    /** @var list<array{int, string, list<array{int, int, string}>, ?int}> pid, delivery, visits, document id */
+    public array $logged = [];
+    private int $nextDocumentId = 500;
 
     public function appendInvoice(array &$stmt, int $pid, int $encounter, string $serviceDate, int $notice): void
     {
@@ -318,9 +357,10 @@ final class FakeStatementRunSteps implements StatementRunSteps
         return in_array($pid, $this->emptyFor, true) ? '' : 'statement ' . $pid . '|';
     }
 
-    public function saveDocument(int $pid, string $statement): void
+    public function saveDocument(int $pid, string $statement): int
     {
         $this->saved[] = [$pid, $statement];
+        return $this->nextDocumentId++;
     }
 
     public function email(int $pid, string $statement): void
@@ -342,9 +382,15 @@ final class FakeStatementRunSteps implements StatementRunSteps
         return !$this->portalFails;
     }
 
-    public function recordStatementRun(array $encounterIds): void
+    public function recordStatement(int $pid, StatementDelivery $delivery, array $visits, ?int $documentId): void
     {
-        $this->recorded[] = $encounterIds;
+        $this->recorded[] = array_map(static fn(StatementVisit $visit): int => $visit->invoiceId, $visits);
+        $this->logged[] = [
+            $pid,
+            $delivery->name,
+            array_map(static fn(StatementVisit $visit): array => [$visit->invoiceId, $visit->encounter, $visit->amount], $visits),
+            $documentId,
+        ];
     }
 }
 

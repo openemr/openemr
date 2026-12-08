@@ -1200,6 +1200,7 @@
             <child catalog="openemr" column="document_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="clinical_notes_documents"/>
             <child catalog="openemr" column="export_document_id" foreignKey="FK_task_ehi_export_document_id" implied="false" onDeleteCascade="false" table="ehi_export_job_tasks"/>
             <child catalog="openemr" column="foreign_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="notes"/>
+            <child catalog="openemr" column="document_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_statements"/>
             <child catalog="openemr" column="document_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="procedure_result"/>
          </column>
          <column autoUpdated="false" defaultValue="NULL" digits="0" id="1" name="uuid" nullable="true" remarks="Binary of Unique User Identifier that is for both external reference to this entity and for future offline use." size="16" type="BINARY" typeCode="-2"/>
@@ -2377,6 +2378,7 @@
             <child catalog="openemr" column="encounter" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="issue_encounter"/>
             <child catalog="openemr" column="encounter" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="onsite_documents"/>
             <child catalog="openemr" column="encounter" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="onsite_signatures"/>
+            <child catalog="openemr" column="encounter" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_statements"/>
             <child catalog="openemr" column="encounter" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_tracker"/>
             <child catalog="openemr" column="encounter_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="procedure_order"/>
             <child catalog="openemr" column="encounter" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="questionnaire_response"/>
@@ -6502,6 +6504,7 @@
             <child catalog="openemr" column="pid" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_history"/>
             <child catalog="openemr" column="pid" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_reminders"/>
             <child catalog="openemr" column="pid" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_review_request"/>
+            <child catalog="openemr" column="pid" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_statements"/>
             <child catalog="openemr" column="pid" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_tracker"/>
             <child catalog="openemr" column="patient_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_treatment_intervention_preferences"/>
             <child catalog="openemr" column="pid" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="pnotes"/>
@@ -6792,6 +6795,37 @@
          <index name="PRIMARY" unique="true">
             <column ascending="true" name="setting_patient"/>
             <column ascending="true" name="setting_label"/>
+         </index>
+      </table>
+      <table catalog="openemr" name="patient_statements" numRows="0" remarks="Patient statements sent: one row for each visit on each statement" type="TABLE">
+         <column autoUpdated="true" defaultValue="null" digits="0" id="0" name="id" nullable="false" remarks="Surrogate id of the statement log row" size="20" type="BIGINT UNSIGNED" typeCode="-5"/>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="1" name="pid" nullable="false" remarks="The patient the statement went to" size="19" type="BIGINT" typeCode="-5">
+            <parent catalog="openemr" column="pid" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_data"/>
+         </column>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="2" name="encounter" nullable="true" remarks="The visit (invoice) on the statement" size="19" type="BIGINT" typeCode="-5">
+            <parent catalog="openemr" column="encounter" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="form_encounter"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="3" name="statement_date" nullable="false" remarks="Day the statement was sent; the visit's form_encounter.last_stmt_date" size="10" type="DATE" typeCode="91"/>
+         <column autoUpdated="false" defaultValue="'mail'" digits="0" id="4" name="method" nullable="false" remarks="How it went out: mail (printed, downloaded or PDF), email or portal" size="6" type="ENUM" typeCode="1"/>
+         <column autoUpdated="false" defaultValue="0.00" digits="2" id="5" name="amount" nullable="false" remarks="Balance of the visit shown on the statement" size="12" type="DECIMAL" typeCode="3"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="6" name="document_id" nullable="true" remarks="The statement saved to the patient's documents, shared by the statement's visits; NULL for the portal" size="20" type="BIGINT UNSIGNED" typeCode="-5">
+            <parent catalog="openemr" column="id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="documents"/>
+         </column>
+         <column autoUpdated="false" defaultValue="null" digits="0" id="7" name="created_by" nullable="false" remarks="The user who ran the statements" size="19" type="BIGINT" typeCode="-5">
+            <parent catalog="openemr" column="id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="users"/>
+         </column>
+         <column autoUpdated="false" defaultValue="current_timestamp()" digits="0" id="8" name="created_date" nullable="false" remarks="When the row was written" size="19" type="DATETIME" typeCode="93"/>
+         <primaryKey column="id" sequenceNumberInPK="1"/>
+         <index name="PRIMARY" unique="true">
+            <column ascending="true" name="id"/>
+         </index>
+         <index name="idx_pid_date" unique="false">
+            <column ascending="true" name="pid"/>
+            <column ascending="true" name="statement_date"/>
+         </index>
+         <index name="idx_pid_encounter" unique="false">
+            <column ascending="true" name="pid"/>
+            <column ascending="true" name="encounter"/>
          </index>
       </table>
       <table catalog="openemr" name="patient_tracker" numRows="47" remarks="Patient appointment events that occur in the system. Used in the patient flowboard and for patient data reporting" type="TABLE">
@@ -8422,6 +8456,7 @@
             <child catalog="openemr" column="updated_by" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_data"/>
             <child catalog="openemr" column="created_by" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_history"/>
             <child catalog="openemr" column="reviewed_by" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_review_request"/>
+            <child catalog="openemr" column="created_by" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="patient_statements"/>
             <child catalog="openemr" column="created_by" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="person"/>
             <child catalog="openemr" column="updated_by" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="person"/>
             <child catalog="openemr" column="linked_by" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="person_patient_link"/>

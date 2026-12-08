@@ -26,8 +26,9 @@ use Psr\Log\LoggerInterface;
  * and listed in the result. Statements go to the portal, by email, or into one
  * batch to print or download, each also saved to the patient's documents; an
  * email that can't be sent is listed in the result and the statement goes
- * nowhere. Invoices are counted as statemented only for statements that went
- * out, and only when the run records (not Without Update).
+ * nowhere. Invoices are counted as statemented, and logged one row per
+ * invoice in the statement log, only for statements that went out, and only
+ * when the run records (not Without Update).
  */
 final readonly class StatementRun
 {
@@ -60,7 +61,7 @@ final readonly class StatementRun
         $emailFailures = [];
 
         foreach (self::byPatient($invoices) as $pid => $patientInvoices) {
-            [$stmt, $encounterIds, $snapshots] = $this->buildPatientStatement(
+            [$stmt, $visits, $snapshots] = $this->buildPatientStatement(
                 $pid,
                 $patientInvoices,
                 $checkedIds,
@@ -68,7 +69,7 @@ final readonly class StatementRun
                 $delivery === StatementDelivery::Portal
             );
             $patient = is_string($stmt['patient'] ?? null) ? $stmt['patient'] : '';
-            $toRecord = $recordRun ? $encounterIds : [];
+            $toRecord = $recordRun ? $visits : [];
 
             if ($delivery === StatementDelivery::Portal) {
                 if (!$this->steps->isPortalAuthorized($pid)) {
@@ -81,7 +82,7 @@ final readonly class StatementRun
                 }
                 // Count the invoices as statemented only once the portal has the statement.
                 if ($toRecord !== []) {
-                    $this->steps->recordStatementRun($toRecord);
+                    $this->steps->recordStatement($pid, $delivery, $toRecord, null);
                 }
                 continue;
             }
@@ -102,7 +103,7 @@ final readonly class StatementRun
                 $belowMinimum[] = $patient;
                 $this->logger->warning('Statement not sent: the print rules leave it empty', [
                     'pid' => $pid,
-                    'encounters' => $encounterIds,
+                    'encounters' => array_map(static fn(StatementVisit $visit): int => $visit->invoiceId, $visits),
                     'amount' => $amountDue,
                     'delivery' => $delivery->name,
                 ]);
@@ -118,12 +119,12 @@ final readonly class StatementRun
                     continue;
                 }
             }
-            if ($toRecord !== []) {
-                $this->steps->recordStatementRun($toRecord);
-            }
             $output .= $statement;
             $written++;
-            $this->steps->saveDocument($pid, $statement);
+            $documentId = $this->steps->saveDocument($pid, $statement);
+            if ($toRecord !== []) {
+                $this->steps->recordStatement($pid, $delivery, $toRecord, $documentId);
+            }
         }
 
         return $this->result($output, $written, $skipped, $belowMinimum, $emailFailures, null, $invoices);
@@ -135,13 +136,14 @@ final readonly class StatementRun
      *
      * @param non-empty-list<array<string, mixed>> $invoices
      * @param list<int> $checkedIds
-     * @return array{array<string, mixed>, list<int>, list<array<string, mixed>>} the statement, the
-     *     invoices it covers (form_encounter.id) and, for the portal, the statement after each invoice
+     * @return array{array<string, mixed>, list<StatementVisit>, list<array<string, mixed>>} the
+     *     statement, the invoices it covers with the balance each adds and, for the portal, the statement
+     *     after each invoice
      */
     private function buildPatientStatement(int $pid, array $invoices, array $checkedIds, string $today, bool $keepSnapshots): array
     {
         $stmt = [];
-        $encounterIds = [];
+        $visits = [];
         $snapshots = [];
         $last = count($invoices) - 1;
         foreach ($invoices as $i => $invoice) {
@@ -174,8 +176,13 @@ final readonly class StatementRun
             }
             $stmt['age'] = round((strtotime($today) - strtotime(self::string($stmt, 'duedate'))) / (24 * 60 * 60));
 
+            $before = self::amount($stmt);
             $this->steps->appendInvoice($stmt, $pid, self::int($invoice, 'encounter'), $serviceDate, self::int($invoice, 'stmt_count') + 1);
-            $encounterIds[] = self::int($invoice, 'id');
+            $visits[] = new StatementVisit(
+                self::int($invoice, 'id'),
+                self::int($invoice, 'encounter'),
+                sprintf('%.2f', self::amount($stmt) - $before)
+            );
 
             if ($i === $last) {
                 // The patient's other encounters that hold a credit (overpaid, never
@@ -190,7 +197,7 @@ final readonly class StatementRun
                 $snapshots[] = $stmt;
             }
         }
-        return [$stmt, $encounterIds, $snapshots];
+        return [$stmt, $visits, $snapshots];
     }
 
     /**
@@ -223,6 +230,16 @@ final readonly class StatementRun
             $onlyPatient = ['firstName' => self::string($invoices[0], 'fname'), 'pid' => self::int($invoices[0], 'pid')];
         }
         return new StatementRunResult($output, $written, $skipped, $belowMinimum, $emailFailures, $portalError, $onlyPatient);
+    }
+
+    /**
+     * The statement's amount due so far.
+     *
+     * @param array<string, mixed> $stmt
+     */
+    private static function amount(array $stmt): float
+    {
+        return is_numeric($stmt['amount'] ?? null) ? (float) $stmt['amount'] : 0.0;
     }
 
     /**
