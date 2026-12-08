@@ -50,17 +50,12 @@ final readonly class StatementFileOutput implements StatementOutput
         if (!is_string($raw) || !str_contains($raw, "\x1e")) {
             self::send($batchFile);
         }
-        $dir = $this->temporaryDir !== '' ? $this->temporaryDir : sys_get_temp_dir();
-        $copy = $dir . '/stmt-download-' . bin2hex(random_bytes(4)) . '.txt';
-        if (file_put_contents($copy, StatementEnvelope::stripTextBatchMarks($raw)) === false) {
+        $copy = $this->writeCleanCopy(StatementEnvelope::stripTextBatchMarks($raw), 'stmt-download-');
+        if ($copy === null) {
             $this->logger->error('Statement download kept the batch file: the copy could not be written');
-            self::send($batchFile);
+            http_response_code(500);
+            exit;
         }
-        register_shutdown_function(static function () use ($copy): void {
-            if (is_file($copy)) {
-                unlink($copy);
-            }
-        });
         self::send($copy, basename($batchFile));
     }
 
@@ -102,9 +97,8 @@ final readonly class StatementFileOutput implements StatementOutput
         if (!$this->htmlStatements) {
             $raw = is_file($batchFile) ? file_get_contents($batchFile) : false;
             if (is_string($raw) && str_contains($raw, "\x1e")) {
-                $dir = $this->temporaryDir !== '' ? $this->temporaryDir : sys_get_temp_dir();
-                $remove = $dir . '/stmt-print-' . bin2hex(random_bytes(4)) . '.txt';
-                if (file_put_contents($remove, StatementEnvelope::stripTextBatchMarks($raw)) === false) {
+                $remove = $this->writeCleanCopy(StatementEnvelope::stripTextBatchMarks($raw), 'stmt-print-');
+                if ($remove === null) {
                     $this->logger->error('Statements not printed: the print copy could not be written');
                     return false;
                 }
@@ -288,6 +282,7 @@ final readonly class StatementFileOutput implements StatementOutput
             'A4' => 'A4',
             'A5' => 'A5',
             'EXECUTIVE' => 'EXECUTIVE',
+            'B5' => 'B5',
             default => 'Letter',
         };
     }
@@ -309,7 +304,7 @@ final readonly class StatementFileOutput implements StatementOutput
             $html .= ($bold ? '<b>' . $escaped . '</b>' : $escaped) . '<br />';
         }
 
-        return '<div style="font-family: courier; font-size: 12pt; line-height: 12pt;">' . $html . '</div>';
+        return '<div style="font-family: ccourier; font-size: 12pt; line-height: 12pt;">' . $html . '</div>';
     }
 
     /**
@@ -331,6 +326,41 @@ final readonly class StatementFileOutput implements StatementOutput
         $right = is_array($page) && is_numeric($page['rightMargin'] ?? null) ? (float) $page['rightMargin'] : 0.0;
 
         return max(0.0, $width - $left - $right);
+    }
+
+    /**
+     * A cleaned copy of the batch. The original file stays marked.
+     *
+     * The site temporary directory is tried first. The process temporary
+     * directory is the fallback. A failed write is removed, including a
+     * partial file, and is not returned.
+     */
+    private function writeCleanCopy(string $cleaned, string $prefix): ?string
+    {
+        $dirs = [];
+        if ($this->temporaryDir !== '') {
+            $dirs[] = $this->temporaryDir;
+        }
+        $fallback = sys_get_temp_dir();
+        if (!in_array($fallback, $dirs, true)) {
+            $dirs[] = $fallback;
+        }
+        foreach ($dirs as $dir) {
+            $copy = $dir . '/' . $prefix . bin2hex(random_bytes(4)) . '.txt';
+            register_shutdown_function(static function () use ($copy): void {
+                if (is_file($copy)) {
+                    unlink($copy);
+                }
+            });
+            if (file_put_contents($copy, $cleaned) !== false) {
+                return $copy;
+            }
+            if (is_file($copy)) {
+                unlink($copy);
+            }
+        }
+
+        return null;
     }
 
     private static function send(string $file, ?string $downloadName = null): never
