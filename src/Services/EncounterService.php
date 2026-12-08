@@ -806,6 +806,8 @@ class EncounterService extends BaseService
     /**
      * Returns the sensitivity level for the encounter matching the patient and encounter identifier.
      * Returns null when no matching encounter row exists.
+     *
+     * @throws \RuntimeException when the lookup fails, so access checks fail closed
      */
     public function getSensitivity(mixed $pid, mixed $encounter_id): ?string
     {
@@ -815,6 +817,11 @@ class EncounterService extends BaseService
             ['pid' => is_int($pid) ? (string) $pid : $pid, 'eid' => is_int($encounter_id) ? (string) $encounter_id : $encounter_id],
             options: ['limit' => 1],
         );
+        // search() turns a failed query into an error result with no data, which would otherwise
+        // read as an encounter with no sensitivity.
+        if ($encounterResult->hasErrors()) {
+            throw new \RuntimeException('Encounter sensitivity lookup failed');
+        }
         if (!$encounterResult->hasData()) {
             return null;
         }
