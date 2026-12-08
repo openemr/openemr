@@ -16,6 +16,7 @@
 
 require_once("../../globals.php");
 
+use ESign\Api;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Forms\FormAclGuard;
@@ -24,6 +25,7 @@ use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -43,8 +45,7 @@ if (! $encounter) { // comes from globals.php
 }
 
 // A new note posts back with an empty id.
-$formid = filter_var(CurrentRequest::get()->query->getString('id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-$formid = is_int($formid) ? $formid : 0;
+$formid = ValidationUtils::parsePositiveInt(CurrentRequest::get()->query->getString('id')) ?? 0;
 EncounterFormAccess::assertFormBelongsToSessionPatient($formid, 'clinic_note');
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -54,7 +55,8 @@ if (!empty($_POST['bn_save'])) {
     FormAclGuard::assertCanSave('clinic_note', $formid);
     $fu_timing = $_POST['fu_timing'];
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
-    FormLockGuard::assertNotLocked($formid, 'clinic_note');
+    require_once $srcdir . '/ESign/Api.php';
+    (new FormLockGuard(new Api()))->assertNotLocked($formid, 'clinic_note');
 
  // If updating an existing form...
  //

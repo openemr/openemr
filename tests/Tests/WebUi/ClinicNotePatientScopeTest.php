@@ -66,15 +66,21 @@ final class ClinicNotePatientScopeTest extends TestCase
     protected function setUp(): void
     {
         if (getenv('OPENEMR_ALLOW_OAUTH_HTTPS_SKIP') === '1') {
+            // @codeCoverageIgnoreStart
+            // Opt-out for local runs without HTTPS; CI never sets it.
             $this->markTestSkipped('Skipping per OPENEMR_ALLOW_OAUTH_HTTPS_SKIP=1');
+            // @codeCoverageIgnoreEnd
         }
         $this->baseUrl = self::baseUrl();
         if (self::client()->get($this->baseUrl . '/')->getHeaderLine('Server') === '') {
+            // @codeCoverageIgnoreStart
+            // Defensive: CI always serves the app through a real webserver.
             $message = 'The clinic note patient scope test needs a real webserver (Apache/nginx)';
             if (getenv('CI') !== false) {
                 self::fail($message . ' — hard failure in CI');
             }
             $this->markTestSkipped($message);
+            // @codeCoverageIgnoreEnd
         }
         if (self::$note === 0) {
             $this->addPatientsAndNote();
@@ -84,7 +90,10 @@ final class ClinicNotePatientScopeTest extends TestCase
     public static function tearDownAfterClass(): void
     {
         if (self::$groups === []) {
+            // @codeCoverageIgnoreStart
+            // Only when the ACL tests did not run; a full CI run always adds groups.
             return;
+            // @codeCoverageIgnoreEnd
         }
         [$admin, $token] = self::signIn(self::baseUrl(), 'admin', 'pass');
         foreach (self::$groups as [$title, $returnValue]) {
@@ -128,8 +137,44 @@ final class ClinicNotePatientScopeTest extends TestCase
                 'new_login_session_management' => '1',
             ],
         ]);
-        self::assertSame(1, preg_match('/var csrf_token_js = "([0-9a-f]+)"/', (string)$main->getBody(), $match), $username . ' signed in');
+        $match = self::capture('/var csrf_token_js = "([0-9a-f]+)"/', (string)$main->getBody(), $username . ' signed in');
         return [$http, $match[1]];
+    }
+
+    /**
+     * Whether the pattern matches the subject; fails the test when the pattern does not compile.
+     */
+    private static function matches(string $pattern, string $subject): bool
+    {
+        $found = preg_match($pattern, $subject);
+        self::assertIsInt($found, 'the pattern compiles: ' . $pattern);
+        return $found === 1;
+    }
+
+    /**
+     * The pattern's first match in the subject; fails the test when there is none.
+     *
+     * @return array<string>
+     */
+    private static function capture(string $pattern, string $subject, string $message): array
+    {
+        $match = [];
+        self::assertSame(1, preg_match($pattern, $subject, $match), $message);
+        return $match;
+    }
+
+    /**
+     * Every value of the pattern's first group in the subject; fails the test when there is none.
+     *
+     * @return array<string>
+     */
+    private static function captureAll(string $pattern, string $subject, string $message): array
+    {
+        $matches = [];
+        $count = preg_match_all($pattern, $subject, $matches);
+        self::assertIsInt($count, 'the pattern compiles: ' . $pattern);
+        self::assertGreaterThan(0, $count, $message);
+        return $matches[1];
     }
 
     private static function marker(): string
@@ -173,7 +218,7 @@ final class ClinicNotePatientScopeTest extends TestCase
         $saved = $this->saveNote($admin, $token, 0, self::$noteText);
         $this->assertSame(200, $saved->getStatusCode(), 'admin saves the note');
         $page = (string)$admin->get($this->baseUrl . '/interface/patient_file/encounter/forms.php')->getBody();
-        $this->assertSame(1, preg_match('/id="clinic_note~(\d+)"/', $page, $id), 'the encounter lists the note');
+        $id = self::capture('/id="clinic_note~(\d+)"/', $page, 'the encounter lists the note');
         self::$note = (int)$id[1];
     }
 
@@ -186,12 +231,12 @@ final class ClinicNotePatientScopeTest extends TestCase
         $formsAdmin = $this->baseUrl . '/interface/forms_admin/forms_admin.php';
         $page = (string)$admin->get($formsAdmin)->getBody();
         $row = '/<span class=.text.>(\d+)<\/span>\s*<\/td>\s*<td>\s*' . preg_quote($title, '/') . '/';
-        if (preg_match($row, $page) !== 1) {
+        if (!self::matches($row, $page)) {
             $page = (string)$admin->get($formsAdmin . '?' . http_build_query([
                 'method' => 'register', 'name' => $directory, 'csrf_token_form' => $token,
             ]))->getBody();
         }
-        $this->assertSame(1, preg_match($row, $page, $id), $title . ' registered');
+        $id = self::capture($row, $page, $title . ' registered');
         if (str_contains($page, 'id=' . $id[1] . '&method=install_db')) {
             $admin->get($formsAdmin . '?' . http_build_query([
                 'id' => $id[1], 'method' => 'install_db', 'csrf_token_form' => $token,
@@ -205,7 +250,7 @@ final class ClinicNotePatientScopeTest extends TestCase
     private function addPatientWithEncounter(Client $admin, string $token): array
     {
         $form = (string)$admin->get($this->baseUrl . '/interface/new/new_comprehensive.php')->getBody();
-        $this->assertSame(1, preg_match('/name="csrf_token_form" value="([^"]+)"/', $form, $formToken), 'the new-patient form prints a token');
+        $formToken = self::capture('/name="csrf_token_form" value="([^"]+)"/', $form, 'the new-patient form prints a token');
         $saved = (string)$admin->post($this->baseUrl . '/interface/new/new_comprehensive_save.php', [
             'allow_redirects' => false,
             'form_params' => [
@@ -216,7 +261,7 @@ final class ClinicNotePatientScopeTest extends TestCase
                 'form_sex' => 'Female',
             ],
         ])->getBody();
-        $this->assertSame(1, preg_match('/set_pid=(\d+)/', $saved, $pid), 'the new-patient save names the new pid');
+        $pid = self::capture('/set_pid=(\d+)/', $saved, 'the new-patient save names the new pid');
         $chart = $admin->get($this->baseUrl . '/interface/patient_file/summary/demographics.php', ['query' => [
             'set_pid' => $pid[1], 'csrf_token_form' => $token,
         ]]);
@@ -229,7 +274,7 @@ final class ClinicNotePatientScopeTest extends TestCase
             'facility_id' => '3',
             'pc_catid' => '5',
         ]])->getBody();
-        $this->assertSame(1, preg_match('/setEncounter\([^,]+,\s*"?(\d+)"?/', $encounter, $id), 'the encounter save names the new encounter');
+        $id = self::capture('/setEncounter\([^,]+,\s*"?(\d+)"?/', $encounter, 'the encounter save names the new encounter');
         return [(int)$pid[1], (int)$id[1]];
     }
 
@@ -300,8 +345,7 @@ final class ClinicNotePatientScopeTest extends TestCase
         $listing = $acl(['control' => 'aco', 'action' => 'list']);
         $ids = [];
         foreach ($permissions as $permission) {
-            $found = preg_match('/<title>' . preg_quote(htmlspecialchars($permission, ENT_XML1), '/') . '<\/title>\s*<id>(\d+)<\/id>/', $listing, $match);
-            $this->assertSame(1, $found, $permission . ' listed');
+            $match = self::capture('/<title>' . preg_quote(htmlspecialchars($permission, ENT_XML1), '/') . '<\/title>\s*<id>(\d+)<\/id>/', $listing, $permission . ' listed');
             $ids[] = $match[1];
         }
         $acl(['control' => 'aco', 'action' => 'add', 'selection' => $ids]);
@@ -345,11 +389,11 @@ final class ClinicNotePatientScopeTest extends TestCase
         $overwrite = self::marker();
 
         $page = $http->get($this->baseUrl . self::CLINIC_NOTE, ['query' => ['id' => self::$note]]);
-        $this->assertSame(404, $page->getStatusCode(), 'opening the other patient\'s note');
+        $this->assertSame(404, $page->getStatusCode(), 'opening a note of another patient');
         $this->assertStringNotContainsString(self::$noteText, (string)$page->getBody(), 'the note is not shown');
 
         $saved = $this->saveNote($http, $token, self::$note, $overwrite);
-        $this->assertSame(404, $saved->getStatusCode(), 'saving over the other patient\'s note');
+        $this->assertSame(404, $saved->getStatusCode(), 'saving over a note of another patient');
 
         $owner = $this->ownerEncounterPage();
         $this->assertStringContainsString(self::$noteText, $owner, 'the note keeps its text');
@@ -374,7 +418,7 @@ final class ClinicNotePatientScopeTest extends TestCase
         $this->openEncounter($admin, $token, self::$patients['owner']);
 
         $page = $admin->get($this->baseUrl . self::CLINIC_NOTE, ['query' => ['id' => self::$note]]);
-        $this->assertSame(200, $page->getStatusCode(), 'opening the patient\'s own note');
+        $this->assertSame(200, $page->getStatusCode(), 'opening a note of the chart patient');
         $this->assertStringContainsString(self::$noteText, (string)$page->getBody(), 'the note is shown');
     }
 
@@ -390,12 +434,8 @@ final class ClinicNotePatientScopeTest extends TestCase
 
         // The newest note has the highest form id and the highest forms.id, which e-sign takes.
         $page = (string)$admin->get($this->baseUrl . '/interface/patient_file/encounter/forms.php')->getBody();
-        preg_match_all('/id="clinic_note~(\d+)"/', $page, $ids);
-        preg_match_all('/data-formdir="clinic_note" data-formid="(\d+)"/', $page, $signable);
-        $notes = array_map(static fn(string $id): int => (int) $id, $ids[1]);
-        $formsIds = array_map(static fn(string $id): int => (int) $id, $signable[1]);
-        $this->assertNotEmpty($notes, 'the encounter lists the notes');
-        $this->assertNotEmpty($formsIds, 'the notes can be signed');
+        $notes = array_map(intval(...), self::captureAll('/id="clinic_note~(\d+)"/', $page, 'the encounter lists the notes'));
+        $formsIds = array_map(intval(...), self::captureAll('/data-formdir="clinic_note" data-formid="(\d+)"/', $page, 'the notes can be signed'));
         $note = max($notes);
         $signed = (string)$admin->post($this->baseUrl . '/interface/esign/index.php', [
             'query' => ['module' => 'form', 'method' => 'esign_form_submit'],
