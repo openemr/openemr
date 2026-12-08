@@ -320,7 +320,6 @@ class Document extends ORDataObject
     }
 
     /**
-     *
      * @return bool true if the document expiration date has expired
      */
     public function has_expired(): bool

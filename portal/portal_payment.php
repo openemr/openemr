@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * namespace OnsitePortal
  *
  * @package   OpenEMR

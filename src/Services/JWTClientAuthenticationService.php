@@ -113,7 +113,6 @@ class JWTClientAuthenticationService
 
     /**
      * Allows the http client that retrieves jwks to be overridden.  Useful for unit testing
-     * @return ClientInterface
      */
     public function getHttpClient(): ClientInterface
     {
@@ -202,7 +201,6 @@ class JWTClientAuthenticationService
      * Check if request contains JWT client assertion
      *
      * @param ServerRequestInterface $request
-     * @return bool
      */
     public function hasJWTClientAssertion(ServerRequestInterface $request): bool
     {

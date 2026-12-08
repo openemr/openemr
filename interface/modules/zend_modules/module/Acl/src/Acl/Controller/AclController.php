@@ -306,7 +306,6 @@ class AclController extends AbstractActionController
     }
 
     /**
-     *
      * Function to Print Components Tree Structure
      * @param String $currentParent Root Node of Tree
      * @param String $currLevel Current Depth of Tree
@@ -350,7 +349,6 @@ class AclController extends AbstractActionController
     }
 
     /**
-     *
      * Function to Print User group Tree Structure
      * @param String $id String to Prepend with <li> Id
      * @param String $visibility <li> Visibility

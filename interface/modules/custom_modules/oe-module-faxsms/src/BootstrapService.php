@@ -132,7 +132,6 @@ class BootstrapService
     }
 
     /**
-     * @param $vendors
      * @return void
      */
     public function saveVendorGlobals($vendors): void
@@ -157,7 +156,6 @@ class BootstrapService
     /**
      * Grab all Laminas Module setup or columns values.
      *
-     * @param        $modId
      * @param string $col
      * @return array
      */
@@ -174,7 +172,6 @@ class BootstrapService
     }
 
     /**
-     * @param $items
      * @return void
      */
     public function saveModuleListenerGlobals($items): void
@@ -188,7 +185,6 @@ class BootstrapService
     }
 
     /**
-     * @param $settings
      * @return array|false|null
      */
     public function persistSetupSettings($settings): array|null|false

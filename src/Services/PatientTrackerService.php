@@ -35,7 +35,6 @@ class PatientTrackerService extends BaseService
      * @param $tracker_from_time
      * @param $tracker_to_time
      * @param bool $allow_sec
-     * @return string
      */
     public static function get_Tracker_Time_Interval($tracker_from_time, $tracker_to_time, $allow_sec = false): string
     {

@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * RM - allow multiple providers to have been chosen
  *
  *

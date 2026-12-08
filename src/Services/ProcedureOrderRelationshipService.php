@@ -156,7 +156,6 @@ class ProcedureOrderRelationshipService
      * @param int    $procedureOrderId
      * @param string $resourceType
      * @param string $resourceUuid
-     * @return bool
      */
     public function relationshipExists($procedureOrderId, $resourceType, $resourceUuid): bool
     {
@@ -180,7 +179,6 @@ class ProcedureOrderRelationshipService
      * Application-level referential integrity check
      *
      * @param int $procedureOrderId
-     * @return bool
      */
     private function procedureOrderExists($procedureOrderId): bool
     {
@@ -357,7 +355,6 @@ class ProcedureOrderRelationshipService
     }
 
     /**
-     * Batch add relationships
      * More efficient than calling addRelationship multiple times
      *
      * @param int   $procedureOrderId

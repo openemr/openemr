@@ -52,8 +52,6 @@ class TwilioSMSClient extends AppDispatch implements SmsChannelInterface
     }
 
     /**
-     * @param $dateFrom
-     * @param $dateTo
      * @return void
      */
     public function fetchSMSFilteredList(string $dateFrom, string $dateTo): void
@@ -61,7 +59,6 @@ class TwilioSMSClient extends AppDispatch implements SmsChannelInterface
     }
 
     /**
-     * @param $uiDateRangeFlag
      * @return false|string|null
      */
     public function fetchSMSList(bool $uiDateRangeFlag = true): false|string|null
@@ -120,7 +117,6 @@ class TwilioSMSClient extends AppDispatch implements SmsChannelInterface
     }
 
     /**
-     * @param array $acl
      * @return int
      */
     public function authenticate(array $acl = ['patients', 'appt']): int

@@ -541,7 +541,6 @@ class FhirCareTeamService extends FhirServiceBase implements IResourceUSCIGProfi
      * Searches for OpenEMR records using OpenEMR search parameters
      *
      * @param array<array-key, mixed> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {

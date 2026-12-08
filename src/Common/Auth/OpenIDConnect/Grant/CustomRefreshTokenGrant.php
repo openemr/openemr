@@ -60,8 +60,6 @@ class CustomRefreshTokenGrant extends RefreshTokenGrant
 
 
     /**
-     * Set the JWT authentication service
-     *
      * @param JWTClientAuthenticationService $jwtAuthService
      */
     public function setJWTAuthenticationService(JWTClientAuthenticationService $jwtAuthService): void
@@ -140,8 +138,6 @@ class CustomRefreshTokenGrant extends RefreshTokenGrant
      * Converts a scopes query array to a string so its in the format we need for the scope repository
      *
      * @param array $scopes
-     *
-     * @return string
      */
     private function convertScopesArrayToQueryString(array $scopes): string
     {

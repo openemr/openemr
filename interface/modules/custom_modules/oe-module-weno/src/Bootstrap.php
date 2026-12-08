@@ -118,7 +118,6 @@ class Bootstrap
     }
 
     /**
-     * @param GlobalsInitializedEvent $event
      * @return void
      */
     public function addGlobalWenoSettings(GlobalsInitializedEvent $event): void
@@ -175,7 +174,6 @@ class Bootstrap
     }
 
     /**
-     * @param pRenderEvent $event
      * @return void
      */
     public function renderWenoSection(pRenderEvent $event): void
@@ -238,7 +236,6 @@ class Bootstrap
     }
 
     /**
-     * @param MenuEvent $event
      * @return MenuEvent
      */
     public function addCustomMenuItem(MenuEvent $event): MenuEvent
@@ -373,7 +370,6 @@ class Bootstrap
     }
 
     /**
-     * @param PatientBeforeCreatedAuxEvent $event
      * @return void
      */
     public function persistPatientWenoPharmacies(PatientBeforeCreatedAuxEvent $event): void
@@ -391,7 +387,6 @@ class Bootstrap
     }
 
     /**
-     * @param PatientUpdatedEventAux $event
      * @return void
      */
     public function updatePatientWenoPharmacies(PatientUpdatedEventAux $event): void

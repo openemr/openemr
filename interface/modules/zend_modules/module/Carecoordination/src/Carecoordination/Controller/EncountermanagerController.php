@@ -307,7 +307,6 @@ class EncountermanagerController extends AbstractActionController
     }
 
     /**
-     * @param $content
      * @return false|string
      */
     public function buildCCDAHtml($content)

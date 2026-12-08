@@ -46,8 +46,6 @@ class CredentialsRepository
      * decrypted credential array, or the empty-default template when no row
      * exists.
      *
-     * @param string|null $vendor
-     * @param int         $authUser
      * @return array<mixed>
      */
     public function loadSetup(?string $vendor, int $authUser): array
@@ -95,8 +93,6 @@ class CredentialsRepository
     /**
      * Persist a service vendor's credentials for the given owner.
      *
-     * @param string|null          $vendor
-     * @param int                  $authUser
      * @param array<mixed> $setup
      * @return string Human-readable status message (translated).
      */
@@ -119,7 +115,6 @@ class CredentialsRepository
      * Load the email-notification credentials for the given owner. Returns the
      * decrypted array, or globals-derived defaults when no row exists.
      *
-     * @param int $authUser
      * @return array<mixed>
      */
     public function loadEmailSetup(int $authUser): array
@@ -163,7 +158,6 @@ class CredentialsRepository
     /**
      * Persist the email-notification credentials for the given owner.
      *
-     * @param int   $authUser
      * @param mixed $credentials
      * @return void
      */

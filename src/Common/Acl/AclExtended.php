@@ -991,7 +991,6 @@ class AclExtended
     }
 
     /**
-     * Update the ACL.
      * It will check to ensure the ACL hasn't already been updated.
      *
      * @param  array   $array_acl_id_number   Array containing hopefully one element, which is an integer, and is identifier of acl to be updated.
@@ -1133,7 +1132,6 @@ class AclExtended
      * Test if the logged-in user has all of the permissions of the specified user.
      *
      * @param  string  $username              Name of user
-     * @return bool
      */
     public static function iHavePermissionsOf($username): bool
     {
@@ -1158,7 +1156,6 @@ class AclExtended
      * Test if the logged-in user has all of the permissions of the specified group.
      *
      * @param  string  $group_name            Name of group
-     * @return bool
      */
     public static function iHaveGroupPermissions($group_name): bool
     {

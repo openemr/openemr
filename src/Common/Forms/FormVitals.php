@@ -30,7 +30,6 @@ use OpenEMR\Core\OEGlobalsBag;
 class FormVitals extends ORDataObject
 {
     /**
-     *
      * @access public
      */
     const TABLE_NAME = "form_vitals";
@@ -43,7 +42,6 @@ class FormVitals extends ORDataObject
     const MEASUREMENT_PERSIST_IN_METRIC = 2;
     const MEASUREMENT_PERSIST_IN_USA = 1;
     /**
-     *
      * static
      */
     public $id;

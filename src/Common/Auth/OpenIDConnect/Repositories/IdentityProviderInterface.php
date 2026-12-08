@@ -28,8 +28,5 @@ use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClaimSetInterface;
 
 interface IdentityProviderInterface extends RepositoryInterface
 {
-    /**
-     * @return UserEntityInterface&ClaimSetInterface
-     */
     public function getUserEntityByIdentifier(string $identifier): UserEntityInterface&ClaimSetInterface;
 }

@@ -685,7 +685,6 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
 
     /**
      * @param string $jobId
-     * @return mixed
      */
     public function fetchFaxFromQueue(string $jobId): mixed
     {

@@ -42,9 +42,6 @@ class SQLUpgradeService implements ISQLUpgradeService
         $this->throwExceptionOnError = false;
     }
 
-    /**
-     * @return bool
-     */
     public function isRenderOutputToScreen(): bool
     {
         return $this->renderOutputToScreen;
@@ -52,7 +49,6 @@ class SQLUpgradeService implements ISQLUpgradeService
 
     /**
      * @param bool $renderOutputToScreen
-     * @return SQLUpgradeService
      */
     public function setRenderOutputToScreen(bool $renderOutputToScreen): SQLUpgradeService
     {
@@ -65,9 +61,6 @@ class SQLUpgradeService implements ISQLUpgradeService
         return $this->outputBuffer;
     }
 
-    /**
-     * @return bool
-     */
     public function isThrowExceptionOnError(): bool
     {
         return $this->throwExceptionOnError;
@@ -75,7 +68,6 @@ class SQLUpgradeService implements ISQLUpgradeService
 
     /**
      * @param bool $throwExceptionOnError
-     * @return SQLUpgradeService
      */
     public function setThrowExceptionOnError(bool $throwExceptionOnError): SQLUpgradeService
     {

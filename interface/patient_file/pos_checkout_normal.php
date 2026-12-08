@@ -100,10 +100,6 @@ $prevsvcdate = '';
 /**
  * Output HTML for an invoice line item.
  *
- * @param string $svcdate
- * @param string $description
- * @param float $amount
- * @param int $quantity
  * @return void
  */
 function receiptDetailLine(string $svcdate, string $description, float $amount, int $quantity): void

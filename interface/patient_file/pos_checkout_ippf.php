@@ -289,16 +289,7 @@ function pull_tax($lineid, &$aTaxes)
 /**
  * Output HTML for a receipt line item.
  *
- * @param string $code_type
- * @param string $code
- * @param string $description
- * @param int $quantity
- * @param float $charge
  * @param string &$aTotals
- * @param string $lineid
- * @param string $billtime
- * @param string $postdate
- * @param string $chargecat
  * @return void
  */
 function ippfReceiptDetailLine(

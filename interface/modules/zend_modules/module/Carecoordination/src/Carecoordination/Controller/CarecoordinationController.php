@@ -1019,8 +1019,6 @@ class CarecoordinationController extends AbstractActionController
      * PHP 7 requires foreach iterables to not be null / undefined.  There's a ton of code in the revandapprove.phtml file that assumes
      * the arrays are not empty... so to skip over the foreach's we are giving them empty values.
      *
-     * @param $audit_master_id
-     * @param $table_name
      * @return array
      */
     private function getRevAndApproveAuditArray($audit_master_id, $table_name)

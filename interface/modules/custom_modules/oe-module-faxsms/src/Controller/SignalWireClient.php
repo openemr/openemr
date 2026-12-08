@@ -90,8 +90,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
 
     /**
      * Get and decrypt credentials
-     *
-     * @return mixed
      */
     public function getCredentials(): mixed
     {
@@ -318,7 +316,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
      * deletes it. Abandoned stagings are swept here on each send.
      *
      * @param string $file Plaintext file path, or raw content when $isDocuments
-     * @param bool   $isDocuments
      * @return string|null Public token URL, or null on failure
      */
     private function uploadFileForFax(string $file, bool $isDocuments = false): ?string
@@ -430,7 +427,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
     /**
      * Validate phone number format
      *
-     * @param string $n
      * @return bool
      */
     public function validatePhone(string $n): bool
