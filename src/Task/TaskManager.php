@@ -115,7 +115,8 @@ final readonly class TaskManager implements TaskCommands
         if ($task === null || !$task->status->isOpen() || !$task->isStaffTask() || $status->isOpen()) {
             return false;
         }
-        if (!$this->tasks->update($task->uuid, ['status' => $status->value], null, $task->version, null, null, $reason->value)) {
+        // A hold's reason no longer applies once it is closed; why it closed is in its history.
+        if (!$this->tasks->update($task->uuid, ['status' => $status->value, 'status_reason' => null], null, $task->version, null, null, $reason->value)) {
             return false;
         }
         $this->changed($task, $status->value, null);
@@ -153,6 +154,7 @@ final readonly class TaskManager implements TaskCommands
      *
      * @throws \DomainException when there is no copy to make, as for a patient who is gone; the
      *   task's repeat is taken off so the sweep doesn't try again
+     * @throws SqlQueryException when the database refuses the copy; the task keeps its repeat for the next run
      */
     public function repeatClosed(string $uuid): bool
     {
@@ -388,8 +390,12 @@ final readonly class TaskManager implements TaskCommands
      */
     private function next(TaskSummary $closed, ?TaskActor $actor): void
     {
-        if ($closed->recurrence === null || $closed->description === null) {
+        if ($closed->recurrence === null) {
             return;
+        }
+        if ($closed->description === null) {
+            // An API client cleared it: there is nothing to copy, and the sweep says so in the log.
+            throw new \DomainException('A repeating task without a description has nothing to copy');
         }
         $owner = $closed->ownerUserId === null ? null : $this->list->actor($closed->ownerUserId);
         $this->insertOnce(new NewTask(

@@ -85,6 +85,16 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
                 'requested', 'received', 'accepted', 'ready', 'in-progress', 'on-hold'
             )
             AND COALESCE(t.priority, 'routine') = 'routine'
+            AND (
+                t.owner_type IS NULL
+                OR (
+                    t.owner_type = 'Practitioner'
+                    AND EXISTS (
+                        SELECT 1 FROM users AS su
+                        WHERE su.uuid = t.owner_uuid AND su.username <> ''
+                    )
+                )
+            )
             AND EXISTS (
                 SELECT 1
                 FROM procedure_result AS r
@@ -244,6 +254,11 @@ final readonly class TaskSourceRepository implements TaskSourceQueries
     }
 
     /** Open tasks of a kind whose source was dealt with, and how each ends. */
+    public function queueIsActive(string $queue): bool
+    {
+        return array_key_exists($queue, $this->list->queues());
+    }
+
     public function abnormalRoutineResultTasks(int $limit): array
     {
         $uuids = [];

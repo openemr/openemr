@@ -504,4 +504,19 @@ final class TaskManagerTest extends TestCase
         self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->schedule(self::TASK, TaskPriority::Stat, null, TaskRecurrence::Monthly, $this->me, self::everything(), 3));
         self::assertSame(TaskWriteOutcome::Done, $this->manager->schedule(self::TASK, TaskPriority::Stat, null, null, $this->me, self::everything(), 3), 'its priority still changes');
     }
+
+    /** A repeating task whose description an API client cleared has nothing to copy: the sweep takes the repeat off and says why. */
+    #[Test]
+    public function aRepeatWithNothingToCopyIsTakenOffAndSaysWhy(): void
+    {
+        $this->list->method('task')->willReturn(new TaskSummary(
+            self::TASK, null, null, TaskStatus::Completed, TaskPriority::Routine, null, 7, 'Lovelace, Ada', 'T001',
+            null, null, null, 'nursing', 'Nursing', null, null, null, null, null, 3, TaskRecurrence::Weekly,
+        ));
+        $this->tasks->expects(self::never())->method('insert');
+        $this->tasks->expects(self::once())->method('update')->with(self::TASK, ['recurrence' => null], null, 3)->willReturn(true);
+
+        $this->expectException(\DomainException::class);
+        $this->manager->repeatClosed(self::TASK);
+    }
 }

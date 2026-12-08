@@ -62,4 +62,7 @@ interface TaskSourceQueries
      * @return list<string> task uuids
      */
     public function abnormalRoutineResultTasks(int $limit): array;
+
+    /** Whether a queue is an active one in the Task Queues list. */
+    public function queueIsActive(string $queue): bool;
 }
