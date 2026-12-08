@@ -609,6 +609,7 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "save") && $layout_
     setLayoutTimestamp($layout_id);
     $savedLayoutIds[$layout_id] = true;
 } elseif (($_POST['formaction'] ?? '') == "copytolayout" && $layout_id && !empty($_POST['targetlayout'])) {
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
     // Copy field(s) to the specified group in another layout.
     // It's important to skip any duplicate field names.
     $tlayout = $_POST['targetlayout'];
