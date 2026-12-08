@@ -56,6 +56,25 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
         /**
          * A line break inside one finding is not a sentence boundary.
          */
+        public function testACompleteFindingStaysWholeAfterSaveAndReopen(): void
+        {
+            $applier = new StatementApplier();
+            $first = $applier->apply(
+                ['note' => ''],
+                [['sentence' => 'Stable. Review advised.']],
+                'append',
+                'note'
+            );
+            $this->assertSame('Stable. Review advised.', $first['note']);
+            $again = $applier->apply(
+                $first,
+                [['sentence' => 'Stable. Review advised.']],
+                'append',
+                'note'
+            );
+            $this->assertSame('Stable. Review advised.', $again['note']);
+        }
+
         public function testAppendKeepsAMultilineFindingTogether(): void
         {
             $applier = new StatementApplier();
