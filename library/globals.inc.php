@@ -2244,6 +2244,13 @@ $GLOBALS_METADATA = [
             xl('Time (seconds) to Reset Maximum Failed Login Attempts Counter From IP Address (0 for no reset).')
         ],
 
+        'trusted_proxies' => [
+            xl('Trusted Reverse Proxies'),
+            'text',                           // data type
+            '',                               // default: trust no proxy
+            xl('Comma-separated IP addresses or CIDR ranges of the reverse proxies or load balancers in front of OpenEMR, or PRIVATE_SUBNETS for all private ranges. The failed-login limits per IP address use the client address from the X-Forwarded-For header only when a request comes from one of these. Leave blank when OpenEMR is not behind a proxy. When it is, list the proxy here; otherwise every user shares the address of the proxy, and one IP block locks everyone out.')
+        ],
+
         'clear_ip_counter_on_auth_success' => [
             xl('Clear IP Failed-Login Counter on Successful Authentication'),
             'bool',                           // data type
