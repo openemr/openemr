@@ -18,6 +18,7 @@
 
 require_once("../../globals.php");
 
+use Lcobucci\Clock\FrozenClock;
 use OpenEMR\Appointment\Reschedule\AppointmentChange;
 use OpenEMR\Appointment\Reschedule\AppointmentMove;
 use OpenEMR\Appointment\Reschedule\AppointmentReschedule;
@@ -56,6 +57,11 @@ if (array_intersect(['pc_reschedule', 'pc_change', 'pc_move'], CurrentRequest::g
     $globals = OEGlobalsBag::getInstance();
     $rescheduleUser = $session->get('authUserID');
     $rescheduleUserName = $session->get('authUser');
+    // One instant for the whole request: whether a block's date has passed is asked before the
+    // save (the confirmation) and again when its patients move, and both must give one answer,
+    // even when the request runs across midnight.
+    $requestClock = new FrozenClock(ServiceContainer::getClock()->now());
+    $visitLists = new VisitListService(clock: $requestClock);
     $rescheduleStore = new LegacyRescheduleStore(
         is_scalar($rescheduleUser) ? (string) $rescheduleUser : '',
         new LegacyStatusTracker(
@@ -64,7 +70,7 @@ if (array_intersect(['pc_reschedule', 'pc_change', 'pc_move'], CurrentRequest::g
             ServiceContainer::getClock(),
             new PatientTrackerService()
         ),
-        new VisitListService()
+        $visitLists
     );
     $scheduleCheck = new LegacyScheduleCheck(
         HolidayService::createForLegacyContext(),
@@ -84,9 +90,9 @@ if (array_intersect(['pc_reschedule', 'pc_change', 'pc_move'], CurrentRequest::g
         new VisitListService()
     );
     (new RescheduleEndpoint(
-        new AppointmentReschedule($rescheduleStore, $scheduleCheck, $appointmentSet),
-        new AppointmentChange($rescheduleStore, $changeChoices, $scheduleCheck, $appointmentSet),
-        new AppointmentMove($rescheduleStore, $scheduleCheck, $appointmentSet, $changeChoices),
+        new AppointmentReschedule($rescheduleStore, $scheduleCheck, $appointmentSet, $requestClock),
+        new AppointmentChange($rescheduleStore, $changeChoices, $scheduleCheck, $appointmentSet, $requestClock),
+        new AppointmentMove($rescheduleStore, $scheduleCheck, $appointmentSet, $changeChoices, $requestClock),
         static fn(string $token): bool => CsrfUtils::verifyCsrfToken($token, $session),
         AclMain::aclCheckCore('patients', 'appt', '', 'write')
     ))->respond(CurrentRequest::get())->send();
