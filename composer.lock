@@ -2960,16 +2960,16 @@
         },
         {
             "name": "knplabs/knp-snappy",
-            "version": "v1.7.3",
+            "version": "v1.7.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/KnpLabs/snappy.git",
-                "reference": "f749a7d2e0f1260f4a0f96925323e34ede898f1f"
+                "reference": "0a043eb02a6e127b5b3856b1f97581205e1ee03e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/KnpLabs/snappy/zipball/f749a7d2e0f1260f4a0f96925323e34ede898f1f",
-                "reference": "f749a7d2e0f1260f4a0f96925323e34ede898f1f",
+                "url": "https://api.github.com/repos/KnpLabs/snappy/zipball/0a043eb02a6e127b5b3856b1f97581205e1ee03e",
+                "reference": "0a043eb02a6e127b5b3856b1f97581205e1ee03e",
                 "shasum": ""
             },
             "require": {
@@ -3021,9 +3021,9 @@
             ],
             "support": {
                 "issues": "https://github.com/KnpLabs/snappy/issues",
-                "source": "https://github.com/KnpLabs/snappy/tree/v1.7.3"
+                "source": "https://github.com/KnpLabs/snappy/tree/v1.7.4"
             },
-            "time": "2026-07-29T11:03:07+00:00"
+            "time": "2026-11-30T13:47:30+00:00"
         },
         {
             "name": "laminas/laminas-code",
