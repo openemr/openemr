@@ -43,6 +43,14 @@ final class AuditChainChecker
     }
 
     /**
+     * The stored checksum does not match the log or api_log columns.
+     */
+    public function rejectContent(string $logId): void
+    {
+        $this->note(AuditChainFailure::Content, $logId);
+    }
+
+    /**
      * The anchor names the newest chained row. A missing or different row
      * means that newest record was removed or rewritten.
      */

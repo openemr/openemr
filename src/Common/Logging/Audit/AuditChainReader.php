@@ -23,6 +23,12 @@ use OpenEMR\Core\OEGlobalsBag;
 
 final class AuditChainReader
 {
+    private const string ROW_COLUMNS = 'c.log_id, c.checksum, c.checksum_api, c.chain'
+        . ', l.date, l.event, l.category, l.user, l.groupname, l.comments, l.user_notes'
+        . ', l.patient_id, l.success, l.crt_user, l.log_from, l.menu_item_id, l.ccda_doc_id'
+        . ', a.log_id AS api_log_id, a.user_id, a.client_id, a.patient_id AS api_patient_id'
+        . ', a.ip_address, a.method, a.request, a.request_url, a.request_body, a.response, a.created_time';
+
     /**
      * @return list<AuditChainFailureItem>
      */
@@ -90,8 +96,10 @@ final class AuditChainReader
             }
 
             $rows = QueryUtils::fetchRecordsNoLog(
-                'SELECT c.log_id, c.checksum, c.checksum_api, c.chain'
+                'SELECT ' . self::ROW_COLUMNS
                 . ' FROM log_comment_encrypt c'
+                . ' INNER JOIN log l ON l.id = c.log_id'
+                . ' LEFT JOIN api_log a ON a.log_id = c.log_id'
                 . ' WHERE c.chain IS NOT NULL AND c.chain != \'\''
                 . ' AND c.log_id >= ? AND c.log_id <= ?'
                 . ' ORDER BY c.log_id ASC',
@@ -101,7 +109,10 @@ final class AuditChainReader
                 self::addRow($checker, $row);
             }
             $next = QueryUtils::querySingleRow(
-                'SELECT c.log_id, c.checksum, c.checksum_api, c.chain FROM log_comment_encrypt c'
+                'SELECT ' . self::ROW_COLUMNS
+                . ' FROM log_comment_encrypt c'
+                . ' INNER JOIN log l ON l.id = c.log_id'
+                . ' LEFT JOIN api_log a ON a.log_id = c.log_id'
                 . " WHERE c.chain IS NOT NULL AND c.chain != '' AND c.log_id > ?"
                 . ' ORDER BY c.log_id ASC LIMIT 1',
                 [$maxId],
@@ -153,12 +164,65 @@ final class AuditChainReader
         $checksum = self::column($row, 'checksum');
         $chain = self::column($row, 'chain');
         $checksumApi = self::column($row, 'checksum_api');
+        $logId = self::scalar(self::column($row, 'log_id'));
+        $stored = is_string($checksum) ? $checksum : '';
+        if ($stored !== '' && !AuditChain::acceptsStored($stored, self::logValues($row))) {
+            $checker->rejectContent($logId);
+        }
+        $storedApi = is_string($checksumApi) ? $checksumApi : '';
+        if ($storedApi !== '' && !AuditChain::acceptsStored($storedApi, self::apiValues($row))) {
+            $checker->rejectContent($logId);
+        }
         $checker->add(
-            self::scalar(self::column($row, 'log_id')),
-            is_string($checksum) ? $checksum : '',
+            $logId,
+            $stored,
             is_string($chain) ? $chain : null,
-            is_string($checksumApi) ? $checksumApi : '',
+            $storedApi,
         );
+    }
+
+    /**
+     * @param array<mixed> $row
+     * @return list<mixed>
+     */
+    private static function logValues(array $row): array
+    {
+        return [
+            self::column($row, 'date'),
+            self::column($row, 'event'),
+            self::column($row, 'category'),
+            self::column($row, 'user'),
+            self::column($row, 'groupname'),
+            self::column($row, 'comments'),
+            self::column($row, 'user_notes'),
+            self::column($row, 'patient_id'),
+            self::column($row, 'success'),
+            self::column($row, 'crt_user'),
+            self::column($row, 'log_from'),
+            self::column($row, 'menu_item_id'),
+            self::column($row, 'ccda_doc_id'),
+        ];
+    }
+
+    /**
+     * @param array<mixed> $row
+     * @return list<mixed>
+     */
+    private static function apiValues(array $row): array
+    {
+        return [
+            self::column($row, 'api_log_id'),
+            self::column($row, 'user_id'),
+            self::column($row, 'client_id'),
+            self::column($row, 'api_patient_id'),
+            self::column($row, 'ip_address'),
+            self::column($row, 'method'),
+            self::column($row, 'request'),
+            self::column($row, 'request_url'),
+            self::column($row, 'request_body'),
+            self::column($row, 'response'),
+            self::column($row, 'created_time'),
+        ];
     }
 
     /**

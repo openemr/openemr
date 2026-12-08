@@ -17,6 +17,7 @@ namespace OpenEMR\Common\Logging\Audit;
 enum AuditChainFailure: string
 {
     case Break = 'break';
+    case Content = 'content';
     case Missing = 'missing';
     case Anchor = 'anchor';
     case Upgrade = 'upgrade';
