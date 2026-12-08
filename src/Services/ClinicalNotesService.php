@@ -619,7 +619,6 @@ class ClinicalNotesService extends BaseService
 
     /**
      * AI Generated
-     * Get document ID from UUID
      * @param string $uuid The document UUID
      * @return int|null The document ID or null if not found
      */
@@ -632,7 +631,6 @@ class ClinicalNotesService extends BaseService
 
     /**
      * AI Generated
-     * Get procedure result ID from UUID
      * @param string $uuid The procedure result UUID
      * @return int|null The procedure result ID or null if not found
      */

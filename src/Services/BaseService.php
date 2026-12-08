@@ -165,7 +165,6 @@ class BaseService implements BaseServiceInterface
     }
 
     /**
-     * queryFields
      * Build SQL Query for Selecting Fields
      *
      * @param array $map
@@ -189,7 +188,6 @@ class BaseService implements BaseServiceInterface
     }
 
     /**
-     * buildInsertColumns
      * Build an insert set and bindings
      *
      * @param array $passed_in
@@ -240,7 +238,6 @@ class BaseService implements BaseServiceInterface
     }
 
     /**
-     * buildUpdateColumns
      * Build an update set and bindings
      *
      * @param array $passed_in

@@ -79,7 +79,6 @@ class Psr17Factory implements RequestFactoryInterface, ResponseFactoryInterface,
     }
 
     /**
-     * Create a stream from a resource
      * @param resource $resource
      * @return StreamInterface
      */

@@ -60,8 +60,6 @@ class CustomClientCredentialsGrant extends ClientCredentialsGrant
     }
 
     /**
-     * Set the JWT authentication service
-     *
      * @param JWTClientAuthenticationService $jwtAuthService
      */
     public function setJWTAuthenticationService(JWTClientAuthenticationService $jwtAuthService): void

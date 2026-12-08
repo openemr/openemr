@@ -479,9 +479,6 @@ class FhirObservationHistorySdohServiceTest extends TestCase
         // AI GENERATED CODE - END
     }
 
-    /**
-     * Test observation metadata and references
-     */
     public function testObservationMetadataAndReferences(): void
     {
         // AI GENERATED CODE - START: Test observation metadata
@@ -547,9 +544,6 @@ class FhirObservationHistorySdohServiceTest extends TestCase
         // AI GENERATED CODE - END
     }
 
-    /**
-     * Test patient context filtering
-     */
     public function testPatientContextFiltering(): void
     {
         // AI GENERATED CODE - START: Test patient context filtering

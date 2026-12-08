@@ -245,9 +245,6 @@ trait FhirConditionTrait
         }
     }
 
-    /**
-     * Compute verification status
-     */
     protected function computeVerificationStatus($dataRecord): string
     {
         // For encounter diagnoses, default to confirmed unless specified otherwise

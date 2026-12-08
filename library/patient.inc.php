@@ -213,7 +213,6 @@ function genFacilityTitle($repname = '', $facid = 0, $logo = ""): string
 }
 
 /**
-GET FACILITIES
 
 returns all facilities or just the id for the first one
 (FACILITY FILTERING (lemonsoftware))

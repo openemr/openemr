@@ -991,7 +991,6 @@ class AclExtended
     }
 
     /**
-     * Update the ACL.
      * It will check to ensure the ACL hasn't already been updated.
      *
      * @param  array   $array_acl_id_number   Array containing hopefully one element, which is an integer, and is identifier of acl to be updated.
