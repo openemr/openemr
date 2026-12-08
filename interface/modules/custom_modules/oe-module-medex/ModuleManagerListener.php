@@ -70,7 +70,7 @@ class ModuleManagerListener extends AbstractModuleActionListener
      */
     private function reset_module(mixed $modId, string $currentActionStatus): string
     {
-        self::startOver();
+        self::startOver(true);
         return $currentActionStatus;
     }
 
@@ -79,13 +79,15 @@ class ModuleManagerListener extends AbstractModuleActionListener
      */
     private function unregister(mixed $modId, string $currentActionStatus): string
     {
-        self::startOver();
+        // Unregistering must not destroy the saved connection or message
+        // history: a later re-register/reinstall reconnects as before.
+        self::startOver(false);
         return $currentActionStatus;
     }
 
-    private static function startOver(): void
+    private static function startOver(bool $dropTables): void
     {
-        if (Schema::legacyMedexRemoved()) {
+        if ($dropTables && Schema::legacyMedexRemoved()) {
             Schema::dropTables();
             return;
         }

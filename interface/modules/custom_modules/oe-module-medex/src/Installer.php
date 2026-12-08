@@ -85,7 +85,10 @@ final readonly class Installer
                     return $this->fail('The package contains an unsafe path. Nothing was installed.');
                 }
             }
-            $zip->extractTo($extractDir);
+            if (!$zip->extractTo($extractDir)) {
+                $zip->close();
+                return $this->fail('The downloaded package could not be extracted. Nothing was installed.');
+            }
             $zip->close();
 
             $source = $this->packageRoot($extractDir);
@@ -93,7 +96,7 @@ final readonly class Installer
                 return $this->fail('The package is not a MedEx module. Nothing was installed.');
             }
             try {
-                $this->copyTree($source, $this->moduleDir);
+                $this->installStaged($source);
             } catch (\RuntimeException $e) {
                 // Details go to the log, not the screen (file paths, permissions).
                 \OpenEMR\BC\ServiceContainer::getLogger()->error('MedEx onboarding: install copy failed', ['exception' => $e]);
@@ -117,6 +120,40 @@ final readonly class Installer
             return $dir . '/' . $entries[0];
         }
         return null;
+    }
+
+    /**
+     * Install the verified package by swapping directories: copy to a staging
+     * sibling first, then rename the live module aside and the staging dir
+     * into its place, so a failed copy never leaves a half-replaced module.
+     * Falls back to a direct copy when the parent folder is not writable
+     * enough for the swap (the live folder itself is).
+     */
+    private function installStaged(string $source): void
+    {
+        $parent = dirname($this->moduleDir);
+        $suffix = str_replace('.', '', uniqid('', true));
+        $staging = $parent . '/.oe-module-medex-staging-' . $suffix;
+        $backup = $parent . '/.oe-module-medex-backup-' . $suffix;
+        try {
+            $this->copyTree($source, $staging);
+        } catch (\RuntimeException) {
+            $this->removeTree($staging);
+            $this->copyTree($source, $this->moduleDir);
+            return;
+        }
+        if (!rename($this->moduleDir, $backup)) {
+            $this->removeTree($staging);
+            $this->copyTree($source, $this->moduleDir);
+            return;
+        }
+        if (!rename($staging, $this->moduleDir)) {
+            rename($backup, $this->moduleDir);
+            $this->removeTree($staging);
+            $this->copyTree($source, $this->moduleDir);
+            return;
+        }
+        $this->removeTree($backup);
     }
 
     private function copyTree(string $src, string $dst): void
