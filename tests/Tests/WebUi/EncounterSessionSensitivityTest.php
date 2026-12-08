@@ -8,7 +8,7 @@
  * make a high-sensitivity encounter the session's: not from an encounter link
  * (encounter_top.php), not from a Billing Manager link (Misc Billing Options), not by saving the
  * encounter form, and not from a chart link (demographics.php), which opens the chart without that
- * encounter. The form loader
+ * encounter. Naming another patient with the encounter does not get past the check. The form loader
  * (load_form.php) checks every encounter the form may show, including one named in the request,
  * and refuses a form id the form would read as a different row. The same user still opens a
  * normal encounter, and an administrator opens the high one, so the refusals are not blanket.
@@ -119,6 +119,23 @@ final class EncounterSessionSensitivityTest extends TestCase
         $this->assertRefused($response, 403, self::$highNote, 'Misc Billing Options for the encounter');
         $notes = (string)$http->get($this->baseUrl . self::CLINICAL_NOTES)->getBody();
         $this->assertStringNotContainsString(self::$highNote, $notes, 'clinical notes after the refused billing link');
+    }
+
+    #[Test]
+    public function aLinkCannotPairAHighSensitivityEncounterWithAnotherPatient(): void
+    {
+        [$admin, $adminToken] = $this->signIn('admin', 'pass');
+        $otherPid = $this->addPatient($admin, $adminToken);
+        [$http, $token] = $this->clinicianInNormalEncounter();
+
+        $this->assertRefused($this->openEncounter($http, $token, $otherPid, self::$highEncounter), 403, self::$highNote, 'an encounter link naming another patient');
+        $billing = $http->get($this->baseUrl . '/interface/forms/misc_billing_options/new.php', ['query' => [
+            'isBilling' => '1', 'pid' => $otherPid, 'enc' => self::$highEncounter, 'csrf_token_form' => $token,
+        ]]);
+        $this->assertRefused($billing, 403, self::$highNote, 'a billing link naming another patient');
+
+        $notes = (string)$http->get($this->baseUrl . self::CLINICAL_NOTES)->getBody();
+        $this->assertStringNotContainsString(self::$highNote, $notes, 'clinical notes after the refused links');
     }
 
     #[Test]
