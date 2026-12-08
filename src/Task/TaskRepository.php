@@ -508,7 +508,8 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
                 SELECT
                     n.kind,
                     n.old_value,
-                    n.text
+                    n.text,
+                    n.author_id
                 FROM task_note AS n
                 INNER JOIN task AS t ON n.task_id = t.id
                 WHERE t.uuid = ? AND n.kind IN ('priority', 'queue', 'owner')
@@ -522,7 +523,9 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
             if (!is_string($kind)) {
                 continue;
             }
-            if (($record['text'] ?? null) !== TaskAutoReason::Escalated->value) {
+            // The sweep writes as no one; a person who gave the same words as their reason still set it.
+            $bySweep = ($record['text'] ?? null) === TaskAutoReason::Escalated->value && ($record['author_id'] ?? null) === null;
+            if (!$bySweep) {
                 // Someone set it since: what they set is the series' value.
                 unset($before[$kind]);
             } elseif (!array_key_exists($kind, $before)) {
