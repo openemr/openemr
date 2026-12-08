@@ -208,9 +208,6 @@ class FhirConditionHealthConcernService extends FhirServiceBase implements IPati
         return $results;
     }
 
-    /**
-     * Compute verification status
-     */
     private function computeVerificationStatus($dataRecord): string
     {
         if (!empty($dataRecord['verification'])) {

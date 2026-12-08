@@ -497,9 +497,6 @@ trait FhirObservationTrait
         }
     }
 
-    /**
-     * Set optional fields
-     */
     protected function setOptionalFields(FHIRObservation $observation, array $dataRecord): void
     {
         // Set encounter

@@ -355,7 +355,6 @@ class ProcedureOrderRelationshipService
     }
 
     /**
-     * Batch add relationships
      * More efficient than calling addRelationship multiple times
      *
      * @param int   $procedureOrderId

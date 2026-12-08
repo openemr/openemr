@@ -402,8 +402,6 @@ class PatientAdvanceDirectiveService extends BaseService
     }
 
     /**
-     * Get LOINC code for document type
-     *
      * @param string $docType Document type
      * @return array LOINC code information
      */

@@ -55,8 +55,6 @@ class CustomAuthCodeGrant extends AuthCodeGrant
 
 
     /**
-     * Set the JWT authentication service
-     *
      * @param JWTClientAuthenticationService $jwtAuthService
      */
     public function setJWTAuthenticationService(JWTClientAuthenticationService $jwtAuthService): void
