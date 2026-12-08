@@ -251,7 +251,7 @@ $check_sum = isset($_GET['check_sum']);
                 // for backward compatibility (for log checksums created in the sha1 days)
                 $checkSumNew = sha1($iter['date'] . $iter['event'] . $iter['user'] . $iter['groupname'] . $iter['comments'] . $iter['patient_id'] . $iter['success'] . $iter['checksum'] . $iter['crt_user']);
             } else {
-                $checkSumNew = AuditChain::acceptsStored((string) $checkSumOld, [
+                $checkSumNew = (is_string($checkSumOld) && AuditChain::acceptsStored($checkSumOld, [
                     $iter['date'],
                     $iter['event'],
                     $iter['category'],
@@ -265,14 +265,14 @@ $check_sum = isset($_GET['check_sum']);
                     $iter['log_from'],
                     $iter['menu_item_id'],
                     $iter['ccda_doc_id'],
-                ]) ? $checkSumOld : '';
+                ])) ? $checkSumOld : '';
             }
 
             $checkSumOldApi = $iter['checksum_api'];
             $checkSumNewApi = '';
             if (!empty($checkSumOldApi)) {
                 $apiClientId = $iter['client_id'] ?? null;
-                $checkSumNewApi = AuditChain::acceptsStored((string) $checkSumOldApi, [
+                $checkSumNewApi = (is_string($checkSumOldApi) && AuditChain::acceptsStored($checkSumOldApi, [
                     $iter['log_id_api'],
                     $iter['user_id'],
                     is_string($apiClientId) ? $apiClientId : '',
@@ -284,7 +284,7 @@ $check_sum = isset($_GET['check_sum']);
                     $iter['request_body'],
                     $iter['response'],
                     $iter['created_time'],
-                ]) ? $checkSumOldApi : '';
+                ])) ? $checkSumOldApi : '';
             }
 
             $dispCheck = false;
