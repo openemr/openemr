@@ -48,9 +48,15 @@ final class TaskChanges
             }
         }
         if (array_key_exists('owner_type', $fields) || array_key_exists('owner_uuid', $fields)) {
+            $storedType = self::text($before['owner_type'] ?? null);
             $storedUuid = self::text($before['owner_uuid'] ?? null);
-            $old = self::reference(self::text($before['owner_type'] ?? null), $storedUuid === null ? null : UuidRegistry::uuidToString($storedUuid));
-            $new = self::reference(self::text($fields['owner_type'] ?? null), self::text($fields['owner_uuid'] ?? null));
+            $storedUuid = $storedUuid === null ? null : UuidRegistry::uuidToString($storedUuid);
+            $old = self::reference($storedType, $storedUuid);
+            // A field the update leaves out keeps its stored value; one it sends as null clears it.
+            $new = self::reference(
+                array_key_exists('owner_type', $fields) ? self::text($fields['owner_type']) : $storedType,
+                array_key_exists('owner_uuid', $fields) ? self::text($fields['owner_uuid']) : $storedUuid,
+            );
             if ($old === null ? $new !== null : ($new === null || strcasecmp($old, $new) !== 0)) {
                 $changes['owner'] = [$old, $new];
             }

@@ -15,16 +15,32 @@ declare(strict_types=1);
 
 namespace OpenEMR\Patient\Cards;
 
-use OpenEMR\BC\ServiceContainer;
-use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Events\Patient\Summary\Card\SectionEvent;
-use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Task\TaskAccess;
-use OpenEMR\Task\TaskRepository;
+use OpenEMR\Task\TaskList;
+use Psr\Clock\ClockInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
-final class TasksCardSubscriber implements EventSubscriberInterface
+final readonly class TasksCardSubscriber implements EventSubscriberInterface
 {
+    /**
+     * The session, access and settings are read when a card is drawn, not when the subscriber is
+     * registered, which happens before anyone has signed in.
+     *
+     * @param \Closure(): SessionInterface $session the signed-in user's session
+     * @param \Closure(): TaskAccess $access the signed-in user's task access
+     * @param \Closure(string): mixed $userSetting one of the signed-in user's settings, by name
+     */
+    public function __construct(
+        private TaskList $list,
+        private ClockInterface $clock,
+        private \Closure $session,
+        private \Closure $access,
+        private \Closure $userSetting,
+    ) {
+    }
+
     /**
      * @return array<string, string>
      */
@@ -39,22 +55,21 @@ final class TasksCardSubscriber implements EventSubscriberInterface
         if ($event->getSection() !== 'secondary') {
             return;
         }
-        $access = TaskAccess::forCurrentUser();
+        $access = ($this->access)();
         if (!$access->patientTasks) {
             return;
         }
-        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        $session = ($this->session)();
         $pid = $session->get('pid');
         $userId = $session->get('authUserID');
         $pid = is_numeric($pid) ? (int)$pid : 0;
         $userId = is_numeric($userId) ? (int)$userId : 0;
-        $list = new TaskRepository();
-        $actor = $pid > 0 ? $list->actor($userId) : null;
+        $actor = $pid > 0 ? $this->list->actor($userId) : null;
         if ($actor === null) {
             return;
         }
         // The secondary section's cards keep their expanded state as {card id}_expand.
-        $expanded = UserSettingsService::getUserSetting(TasksCard::CARD_ID . '_expand');
-        $event->addCard(new TasksCard($pid, $list, $actor, $access, ServiceContainer::getClock(), $expanded === '0'));
+        $expanded = ($this->userSetting)(TasksCard::CARD_ID . '_expand');
+        $event->addCard(new TasksCard($pid, $this->list, $actor, $access, $this->clock, $expanded === '0'));
     }
 }

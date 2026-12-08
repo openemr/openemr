@@ -62,8 +62,10 @@ export async function loadHistory(body, uuid, win) {
         if (!response.ok) {
             throw new Error('history ' + response.status);
         }
-        // The fragment is rendered and escaped by the server (task_history.html.twig).
-        body.innerHTML = await response.text();
+        // The fragment is rendered and escaped by the server (task_history.html.twig). Parsed, not
+        // assigned as HTML: DOMParser runs no scripts and builds the nodes off the page.
+        const parsed = new win.DOMParser().parseFromString(await response.text(), 'text/html');
+        body.replaceChildren(...parsed.body.childNodes);
     } catch {
         body.dataset.loaded = '';
         body.textContent = body.dataset.error || 'The history could not be loaded.';
@@ -148,7 +150,8 @@ export function initTaskList(doc, win) {
         };
         choose.addEventListener('click', () => {
             if (typeof win.dlgopen === 'function') {
-                win.dlgopen(webroot + '/interface/main/calendar/find_patient_popup.php', '_blank', 650, 400);
+                // pflag=0: choose a patient only; the popup's "add a new patient" needs a form this page doesn't have.
+                win.dlgopen(webroot + '/interface/main/calendar/find_patient_popup.php?pflag=0', '_blank', 650, 400);
             }
         });
     }

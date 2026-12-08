@@ -268,12 +268,18 @@ class TaskService extends BaseService implements TaskStore
         if (!UuidRegistry::isValidStringUUID($uuid)) {
             return false;
         }
-        $taskId = QueryUtils::fetchSingleValue('SELECT id FROM task WHERE uuid = ?', 'id', [UuidRegistry::uuidToBytes($uuid)]);
-        if (!is_numeric($taskId)) {
-            return false;
-        }
-        self::insertNote((int)$taskId, $userId, 'note', null, null, $text);
-        return true;
+        $bytes = UuidRegistry::uuidToBytes($uuid);
+        // The note changes what Task.note returns, so the task's version and last_modified move with
+        // it, for ETag and _lastUpdated readers; together, so a failed insert moves neither.
+        return QueryUtils::inTransaction(static function () use ($bytes, $text, $userId): bool {
+            $taskId = QueryUtils::fetchSingleValue('SELECT id FROM task WHERE uuid = ? FOR UPDATE', 'id', [$bytes]);
+            if (!is_numeric($taskId)) {
+                return false;
+            }
+            QueryUtils::sqlStatementThrowException('UPDATE task SET version = version + 1, updated_by = ? WHERE id = ?', [$userId, (int)$taskId]);
+            self::insertNote((int)$taskId, $userId, 'note', null, null, $text);
+            return true;
+        });
     }
 
     /**

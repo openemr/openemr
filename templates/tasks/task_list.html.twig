@@ -30,9 +30,11 @@
     {% if counts.overdue > 0 %}
         <span class="mr-3">{{ 'Overdue'|xlt }}: <span class="badge badge-danger">{{ counts.overdue|text }}</span></span>
     {% endif %}
-    <button type="button" class="btn btn-primary btn-sm ml-auto" data-toggle="collapse" data-target="#task-new" aria-expanded="false" aria-controls="task-new">
-        <i class="fa fa-plus" aria-hidden="true"></i> {{ 'New task'|xlt }}
-    </button>
+    {% if canPatientTasks or canOfficeTasks %}
+        <button type="button" class="btn btn-primary btn-sm ml-auto" data-toggle="collapse" data-target="#task-new" aria-expanded="false" aria-controls="task-new">
+            <i class="fa fa-plus" aria-hidden="true"></i> {{ 'New task'|xlt }}
+        </button>
+    {% endif %}
 </div>
 
 {% if notice == 'created' %}
@@ -49,7 +51,8 @@
     <div class="alert alert-danger" role="alert">{{ 'The task could not be saved: check the description, patient, due date and who it is for.'|xlt }}</div>
 {% endif %}
 
-{# The new task form. A patient's task needs patients/med; a task for no patient, patients/notes. #}
+{# The new task form. A patient's task needs patients/med; a task for no patient, patients/notes; either at addonly or write. #}
+{% if canPatientTasks or canOfficeTasks %}
 <div class="collapse{% if openNew or (rows is empty and filter.patientId is not null) %} show{% endif %}" id="task-new">
     <form method="post" action="tasks.php?{{ selfQuery|attr }}" class="card card-body mb-3" data-task-form="create">
         <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
@@ -89,9 +92,10 @@
             <div class="form-group col-md-2">
                 <label for="task-owner">{{ 'Assign to'|xlt }}</label>
                 <select class="form-control" id="task-owner" name="owner">
-                    <option value="">{{ 'No one: the queue'|xlt }}</option>
+                    {# Left blank, the task goes to the queue chosen, or with none, to whoever creates it. #}
+                    <option value="" selected>{{ 'Me, or the queue'|xlt }}</option>
                     {% for id, name in owners %}
-                        <option value="{{ id|attr }}"{% if id == actorUserId %} selected{% endif %}>{{ name|text }}</option>
+                        <option value="{{ id|attr }}">{{ name|text }}</option>
                     {% endfor %}
                 </select>
             </div>
@@ -111,6 +115,7 @@
         </div>
     </form>
 </div>
+{% endif %}
 
 {# Whose tasks, then which. #}
 <ul class="nav nav-tabs mb-2">
@@ -222,7 +227,7 @@
                 {% if row.statusReason is not null %}<br /><small class="text-muted">{{ row.statusReason|text }}</small>{% endif %}
             </td>
             <td class="text-nowrap">
-                {% for action in row.actions %}
+                {% for action in access.mayChange(row.patientId) ? row.actions : [] %}
                     {% if not action.needsReason %}
                         <form method="post" action="tasks.php?{{ selfQuery|attr }}" class="d-inline">
                             <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
@@ -239,7 +244,7 @@
         </tr>
         <tr class="collapse" id="task-detail-{{ loop.index|attr }}">
             <td colspan="7" class="bg-light">
-                {{ task.detail(row, selfQuery, csrfToken, owners, queues, today) }}
+                {{ task.detail(row, selfQuery, csrfToken, owners, queues, today, access) }}
             </td>
         </tr>
     {% endfor %}

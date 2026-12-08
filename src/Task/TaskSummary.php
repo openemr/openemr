@@ -69,6 +69,16 @@ final readonly class TaskSummary
     }
 
     /**
+     * Whether the task is the one a referral (a ServiceRequest) keeps for its recipient: its owner
+     * changes only from the referral's Refer To. Its subtasks look the same here, so they are
+     * treated alike.
+     */
+    public function isReferralTask(): bool
+    {
+        return $this->code === 'fulfill' && $this->focusType === 'ServiceRequest' && $this->focusUuid !== null;
+    }
+
+    /**
      * What the person can do to the task from the list.
      *
      * @return list<TaskAction>

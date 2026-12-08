@@ -183,8 +183,9 @@ final class TaskRepository implements TaskList
     /** Replaces the queues a user works, keeping only active queues, in one transaction. */
     public function setQueuesOf(int $userId, array $queues): void
     {
-        $known = array_keys($this->queues());
-        $queues = array_values(array_unique(array_filter($queues, static fn(string $queue): bool => in_array($queue, $known, true))));
+        // Looked up as keys: PHP keeps an id such as '123' as the integer 123.
+        $known = $this->queues();
+        $queues = array_values(array_unique(array_filter($queues, static fn(string $queue): bool => array_key_exists($queue, $known))));
         QueryUtils::inTransaction(static function () use ($userId, $queues): void {
             QueryUtils::sqlStatementThrowException('DELETE FROM task_queue_member WHERE user_id = ?', [$userId]);
             foreach ($queues as $queue) {
@@ -227,7 +228,8 @@ final class TaskRepository implements TaskList
         if ($userId <= 0) {
             return null;
         }
-        $uuid = QueryUtils::querySingleRow('SELECT uuid FROM users WHERE id = ? AND active = 1', [$userId]);
+        // An address book entry is an active users row too, but one no one signs in as.
+        $uuid = QueryUtils::querySingleRow("SELECT uuid FROM users WHERE id = ? AND active = 1 AND username IS NOT NULL AND username <> ''", [$userId]);
         if (!is_array($uuid)) {
             return null;
         }

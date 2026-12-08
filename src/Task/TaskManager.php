@@ -82,7 +82,8 @@ final readonly class TaskManager implements TaskCommands
         }
         $reason = self::text($reason);
         if (
-            !$task->isStaffTask()
+            !$access->mayChange($task->patientId)
+            || !$task->isStaffTask()
             || !$action->allowedFrom($task->status)
             || ($action->needsReason() && $reason === null)
             || ($reason !== null && mb_strlen($reason) > FhirTaskWriteRules::MAX_SYSTEM)
@@ -104,7 +105,11 @@ final readonly class TaskManager implements TaskCommands
         return $this->update($task, $fields, $actor, $version, $reason);
     }
 
-    /** Gives an open staff task to a user, or puts it in a queue; back in a queue, a taken task waits to be taken again. */
+    /**
+     * Gives an open staff task to a user, or puts it in a queue; back in a queue, a taken task waits
+     * to be taken again. A referral's own task keeps its recipient: it is sent elsewhere from the
+     * referral's Refer To.
+     */
     public function assign(string $uuid, ?int $ownerUserId, ?string $queue, TaskActor $actor, TaskAccess $access, int $version, ?string $reason): TaskWriteOutcome
     {
         $task = $this->visible($uuid, $access);
@@ -113,7 +118,9 @@ final readonly class TaskManager implements TaskCommands
         }
         $owner = $ownerUserId === null ? null : $this->list->actor($ownerUserId);
         if (
-            !$task->isStaffTask()
+            !$access->mayChange($task->patientId)
+            || !$task->isStaffTask()
+            || ($task->ownerType !== null && $task->isReferralTask())
             || !$task->status->isOpen()
             || ($ownerUserId === null && $queue === null)
             || ($ownerUserId !== null && $owner === null)
@@ -129,25 +136,32 @@ final readonly class TaskManager implements TaskCommands
             'owner_uuid' => $owner?->uuid,
             'queue' => $queue,
         ];
-        // Back in the queue, a task someone had taken waits to be taken again.
-        if ($owner === null && $task->status === TaskStatus::Accepted) {
+        // Back in the queue, a task someone had taken, started or put on hold waits to be taken again.
+        if ($owner === null && in_array($task->status, [TaskStatus::Accepted, TaskStatus::InProgress, TaskStatus::OnHold], true)) {
             $fields['status'] = TaskStatus::Requested->value;
+            $fields['status_reason'] = null;
         }
         return $this->update($task, $fields, $actor, $version, self::text($reason));
     }
 
-    /** Sets an open staff task's priority and due date at the version the person saw. */
+    /**
+     * Sets an open staff task's priority and due date at the version the person saw. The form
+     * picks a day, so a due date on the day the task already has keeps its time.
+     */
     public function schedule(string $uuid, TaskPriority $priority, ?\DateTimeImmutable $due, TaskActor $actor, TaskAccess $access, int $version): TaskWriteOutcome
     {
         $task = $this->visible($uuid, $access);
         if ($task === null) {
             return TaskWriteOutcome::NotFound;
         }
-        if (!$task->isStaffTask() || !$task->status->isOpen()) {
+        if (!$access->mayChange($task->patientId) || !$task->isStaffTask() || !$task->status->isOpen()) {
             return TaskWriteOutcome::NotAllowed;
         }
         if ($version !== $task->version) {
             return TaskWriteOutcome::Conflict;
+        }
+        if ($due !== null && $task->due !== null && $due->format('Y-m-d') === $task->due->format('Y-m-d')) {
+            $due = $task->due;
         }
         return $this->update($task, ['priority' => $priority->value, 'due_date' => $due?->format(self::DB_FORMAT)], $actor, $version, null);
     }
@@ -160,6 +174,9 @@ final readonly class TaskManager implements TaskCommands
             return TaskWriteOutcome::NotFound;
         }
         $text = self::text($text);
+        if (!$access->mayAdd($task->patientId)) {
+            return TaskWriteOutcome::NotAllowed;
+        }
         if ($text === null || mb_strlen($text) > FhirTaskWriteRules::MAX_TEXT) {
             return TaskWriteOutcome::NotAllowed;
         }

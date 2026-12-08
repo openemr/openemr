@@ -210,8 +210,12 @@ final class FhirTaskWriteRules
         }
 
         // When the work is due: Task.restriction.period.end. A date alone means by the end of that day.
-        $fields['due_date'] = null;
+        // A body without Task.restriction leaves the due date as it is, so a client that doesn't know
+        // the element doesn't erase the date staff set; a restriction without an end clears it.
         $restriction = $json['restriction'] ?? null;
+        if ($restriction !== null) {
+            $fields['due_date'] = null;
+        }
         $period = is_array($restriction) ? ($restriction['period'] ?? null) : null;
         $end = is_array($period) ? ($period['end'] ?? null) : null;
         if ($end !== null) {

@@ -19,6 +19,7 @@ use OpenEMR\Events\Task\TaskChangedEvent;
 use OpenEMR\Events\Task\TaskCreatedEvent;
 use OpenEMR\Task\NewTask;
 use OpenEMR\Task\TaskAccess;
+use OpenEMR\Task\TaskAccessLevel;
 use OpenEMR\Task\TaskAction;
 use OpenEMR\Task\TaskActor;
 use OpenEMR\Task\TaskList;
@@ -92,7 +93,7 @@ final class TaskManagerTest extends TestCase
 
     private static function everything(): TaskAccess
     {
-        return new TaskAccess(true, true);
+        return TaskAccess::everything();
     }
 
     #[Test]
@@ -216,8 +217,8 @@ final class TaskManagerTest extends TestCase
         $this->tasks->expects(self::never())->method('update');
         $this->tasks->expects(self::never())->method('addNote');
         $this->list->method('task')->willReturnOnConsecutiveCalls($this->stored(), $this->stored(patientId: null), null);
-        $officeOnly = new TaskAccess(false, true);
-        $patientOnly = new TaskAccess(true, false);
+        $officeOnly = new TaskAccess(TaskAccessLevel::None, TaskAccessLevel::Change);
+        $patientOnly = new TaskAccess(TaskAccessLevel::Change, TaskAccessLevel::None);
 
         self::assertSame(TaskWriteOutcome::NotFound, $this->manager->note(self::TASK, 'Hello', $this->me, $officeOnly));
         self::assertSame(TaskWriteOutcome::NotFound, $this->manager->note(self::TASK, 'Hello', $this->me, $patientOnly));
@@ -229,12 +230,81 @@ final class TaskManagerTest extends TestCase
     {
         $this->list->method('task')->willReturn($this->stored(TaskStatus::Accepted, 'Practitioner', 1));
         $this->tasks->expects(self::once())->method('update')
-            ->with(self::TASK, ['owner_type' => null, 'owner_uuid' => null, 'queue' => 'front_desk', 'status' => 'requested'], 1, 3, null, null, 'Out this afternoon')
+            ->with(self::TASK, ['owner_type' => null, 'owner_uuid' => null, 'queue' => 'front_desk', 'status' => 'requested', 'status_reason' => null], 1, 3, null, null, 'Out this afternoon')
             ->willReturn(true);
 
         self::assertSame(TaskWriteOutcome::Done, $this->manager->assign(self::TASK, null, 'front_desk', $this->me, self::everything(), 3, 'Out this afternoon'));
         self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->assign(self::TASK, null, null, $this->me, self::everything(), 3, null), 'someone or a queue');
         self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->assign(self::TASK, 99, null, $this->me, self::everything(), 3, null), 'no such user');
+    }
+
+    /** Started or on hold, a task put back in a queue is requested again, so a queue member can take it. */
+    #[Test]
+    public function aStartedOrHeldTaskPutBackInTheQueueCanBeTakenAgain(): void
+    {
+        $this->list->method('task')->willReturnOnConsecutiveCalls(
+            $this->stored(TaskStatus::InProgress, 'Practitioner', 1),
+            $this->stored(TaskStatus::OnHold, 'Practitioner', 1),
+        );
+        $written = [];
+        $this->tasks->method('update')->willReturnCallback(static function (string $uuid, array $fields) use (&$written): bool {
+            $written[] = [$fields['status'] ?? null, array_key_exists('status_reason', $fields) ? $fields['status_reason'] : 'kept'];
+            return true;
+        });
+
+        $this->manager->assign(self::TASK, null, 'nursing', $this->me, self::everything(), 3, null);
+        $this->manager->assign(self::TASK, null, 'nursing', $this->me, self::everything(), 3, null);
+        self::assertSame([['requested', null], ['requested', null]], $written);
+    }
+
+    /** A referral's own task keeps its recipient; it is sent elsewhere from the referral. */
+    #[Test]
+    public function aReferralsTaskIsNotReassignedFromTheList(): void
+    {
+        $this->tasks->expects(self::never())->method('update');
+        $this->list->method('task')->willReturn(new TaskSummary(
+            self::TASK, 'Cardiology referral', 'fulfill', TaskStatus::Accepted, TaskPriority::Routine, null, 7, 'Lovelace, Ada', 'T001',
+            'Practitioner', 1, null, null, null, 'ServiceRequest', '96b2c3d4-e5f6-4a71-9b8c-0d1e2f3a4b5d', 'Admin', null, null, 3,
+        ));
+
+        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->assign(self::TASK, 2, null, $this->me, self::everything(), 3, null));
+    }
+
+    /** A view grant lists tasks; addonly adds notes; only write changes a task. */
+    #[Test]
+    public function changingATaskNeedsWriteAccess(): void
+    {
+        $this->tasks->expects(self::never())->method('update');
+        $this->list->method('task')->willReturn($this->stored());
+        $this->tasks->expects(self::once())->method('addNote')->willReturn(true);
+        $view = new TaskAccess(TaskAccessLevel::View, TaskAccessLevel::View);
+        $add = new TaskAccess(TaskAccessLevel::Add, TaskAccessLevel::Add);
+
+        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->act(self::TASK, TaskAction::Accept, $this->me, $view, 3, null));
+        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->assign(self::TASK, 2, null, $this->me, $view, 3, null));
+        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->schedule(self::TASK, TaskPriority::Stat, null, $this->me, $view, 3));
+        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->note(self::TASK, 'Hello', $this->me, $view));
+        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->act(self::TASK, TaskAction::Accept, $this->me, $add, 3, null));
+        self::assertSame(TaskWriteOutcome::Done, $this->manager->note(self::TASK, 'Hello', $this->me, $add));
+    }
+
+    /** The form picks a day: the same day keeps the time the task has, as an API client may have set one. */
+    #[Test]
+    public function reschedulingToTheSameDayKeepsItsTime(): void
+    {
+        $this->list->method('task')->willReturn(new TaskSummary(
+            self::TASK, 'Call the patient', null, TaskStatus::Requested, TaskPriority::Routine, new \DateTimeImmutable('2026-12-08 09:00:00'), 7, 'Lovelace, Ada', 'T001',
+            null, null, null, 'nursing', 'Nursing', null, null, 'Admin', null, null, 3,
+        ));
+        $this->tasks->expects(self::exactly(2))->method('update')
+            ->with(self::TASK, self::logicalOr(
+                ['priority' => 'urgent', 'due_date' => '2026-12-08 09:00:00'],
+                ['priority' => 'urgent', 'due_date' => '2026-12-09 23:59:59'],
+            ), 1, 3, null, null, null)
+            ->willReturn(true);
+
+        self::assertSame(TaskWriteOutcome::Done, $this->manager->schedule(self::TASK, TaskPriority::Urgent, new \DateTimeImmutable('2026-12-08 23:59:59'), $this->me, self::everything(), 3));
+        self::assertSame(TaskWriteOutcome::Done, $this->manager->schedule(self::TASK, TaskPriority::Urgent, new \DateTimeImmutable('2026-12-09 23:59:59'), $this->me, self::everything(), 3));
     }
 
     #[Test]

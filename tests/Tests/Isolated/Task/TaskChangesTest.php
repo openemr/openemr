@@ -86,4 +86,15 @@ final class TaskChangesTest extends TestCase
             'taken from the queue'
         );
     }
+
+    /** An update that sends one owner field keeps the other as stored, as the UPDATE does. */
+    #[Test]
+    public function anOwnerFieldLeftOutKeepsItsStoredValue(): void
+    {
+        self::assertSame(
+            ['owner' => ['Practitioner/' . self::USER, 'Practitioner/' . self::OTHER]],
+            TaskChanges::between(self::stored(), ['owner_uuid' => self::OTHER])
+        );
+        self::assertSame([], TaskChanges::between(self::stored(), ['owner_type' => 'Practitioner']), 'the same owner');
+    }
 }

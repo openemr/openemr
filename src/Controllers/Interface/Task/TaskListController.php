@@ -148,7 +148,8 @@ final readonly class TaskListController
         $now = $this->clock->now();
         $page = $this->list->tasks($filter, $actor, $this->access, $now, self::LIMIT);
         $notice = $request->query->getString('notice');
-        $patientName = $filter->patientId === null ? null : $this->list->patientName($filter->patientId);
+        // Only someone who sees patients' tasks learns whose the pid is.
+        $patientName = $filter->patientId === null || !$this->access->patientTasks ? null : $this->list->patientName($filter->patientId);
 
         return new Response(
             $this->twig->render(self::TEMPLATE, [
@@ -166,8 +167,9 @@ final readonly class TaskListController
                 // The dashboard card's "New task" link opens the form ready to fill in.
                 'openNew' => $request->query->getString('new') === '1',
                 // A new task is for the patient the list is filtered to; without patient access, for none.
-                'canPatientTasks' => $this->access->patientTasks,
-                'canOfficeTasks' => $this->access->officeTasks,
+                'canPatientTasks' => $this->access->patient->adds(),
+                'canOfficeTasks' => $this->access->office->adds(),
+                'access' => $this->access,
                 'now' => $now,
                 'today' => $now->format('Y-m-d'),
                 'notice' => in_array($notice, self::NOTICES, true) ? $notice : '',
@@ -201,7 +203,7 @@ final readonly class TaskListController
     private function create(InputBag $post, TaskActor $actor): TaskWriteOutcome
     {
         $patientId = self::positiveInt($post->getString('pid'));
-        if (!$this->access->allows($patientId)) {
+        if (!$this->access->mayAdd($patientId)) {
             return TaskWriteOutcome::NotAllowed;
         }
         $owner = self::positiveInt($post->getString('owner'));

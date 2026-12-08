@@ -18,6 +18,7 @@ require_once(__DIR__ . "/../../interface/globals.php");
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Session\SessionTracker;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Task\TaskAccess;
@@ -52,10 +53,15 @@ $activeMessages = getPnotesByUser("1", "no", $session->get('authUser'), true);
 // Below for Message Button count display.
 $totalNumber = $dueReminders + $activeMessages;
 $total_counts['reminderText'] = ($totalNumber > 0 ? text((string)$totalNumber) : '');
-// The Tasks button: open tasks in the user's inbox, and whether any is overdue.
+// The Tasks button: open tasks in the user's inbox, and whether any is overdue. A failure here (a
+// database not yet upgraded to the task tables, say) leaves out only the Tasks count.
 $authUserId = $session->get('authUserID');
-$total_counts += (new TaskBadge(new TaskRepository(), ServiceContainer::getClock()))
-    ->forUser(is_numeric($authUserId) ? (int)$authUserId : 0, TaskAccess::forCurrentUser());
+try {
+    $total_counts += (new TaskBadge(new TaskRepository(), ServiceContainer::getClock()))
+        ->forUser(is_numeric($authUserId) ? (int)$authUserId : 0, TaskAccess::forCurrentUser());
+} catch (SqlQueryException $e) {
+    ServiceContainer::getLogger()->error('Tasks: the task count could not be read', ['exception' => $e]);
+}
 
 // Background repeater requests include skip_timeout_reset=1, so this read does
 // not extend the session. An unavailable tracker value is deliberately omitted

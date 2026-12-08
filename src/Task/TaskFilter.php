@@ -18,8 +18,8 @@ use Symfony\Component\HttpFoundation\InputBag;
 
 final readonly class TaskFilter
 {
-    /** A task_queue option_id as list_options keeps one. */
-    private const QUEUE_PATTERN = '/^[A-Za-z0-9_.\-]{1,63}$/';
+    /** The longest queue id task.queue keeps. */
+    private const QUEUE_MAX = 63;
 
     public function __construct(
         public TaskScope $scope = TaskScope::Inbox,
@@ -38,14 +38,18 @@ final readonly class TaskFilter
      */
     public static function fromQuery(InputBag $query): self
     {
-        $queue = $query->getString('queue');
-        $pid = $query->getInt('pid');
+        // Read whole: InputBag's getters throw on an array (?queue[]=x) or a pid that isn't a number.
+        $values = $query->all();
+        $text = static fn(string $key): string => is_string($values[$key] ?? null) ? trim($values[$key]) : '';
+        $queue = $text('queue');
+        $pid = $text('pid');
         return new self(
-            TaskScope::tryFrom($query->getString('scope')) ?? TaskScope::Inbox,
-            TaskStatusFilter::tryFrom($query->getString('status')) ?? TaskStatusFilter::Open,
-            TaskDueFilter::tryFrom($query->getString('due')) ?? TaskDueFilter::Any,
-            preg_match(self::QUEUE_PATTERN, $queue) === 1 ? $queue : null,
-            $pid > 0 ? $pid : null,
+            TaskScope::tryFrom($text('scope')) ?? TaskScope::Inbox,
+            TaskStatusFilter::tryFrom($text('status')) ?? TaskStatusFilter::Open,
+            TaskDueFilter::tryFrom($text('due')) ?? TaskDueFilter::Any,
+            // Any id the Task Queues list has, spaces and digits included; the query binds it.
+            $queue !== '' && mb_strlen($queue) <= self::QUEUE_MAX ? $queue : null,
+            ctype_digit($pid) && (int)$pid > 0 ? (int)$pid : null,
         );
     }
 

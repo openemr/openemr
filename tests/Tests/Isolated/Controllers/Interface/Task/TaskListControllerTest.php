@@ -19,6 +19,7 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Controllers\Interface\Task\TaskListController;
 use OpenEMR\Task\NewTask;
 use OpenEMR\Task\TaskAccess;
+use OpenEMR\Task\TaskAccessLevel;
 use OpenEMR\Task\TaskAction;
 use OpenEMR\Task\TaskActor;
 use OpenEMR\Task\TaskCommands;
@@ -76,8 +77,9 @@ final class TaskListControllerTest extends TestCase
         $this->session->set('authUserID', '7');
     }
 
-    private function controller(TaskAccess $access = new TaskAccess(true, true)): TaskListController
+    private function controller(?TaskAccess $access = null): TaskListController
     {
+        $access ??= TaskAccess::everything();
         $twig = new Environment(new ArrayLoader([
             TaskListController::TEMPLATE => '{{ rows|length }}/{{ total }}/{{ limit }}|{{ selfQuery|raw }}|{{ counts.open }},{{ counts.overdue }}'
                 . '|{{ myQueues|join(",") }}|{{ patientName }}|{{ notice }}|{{ openNew ? "new" : "" }}|{{ today }}|{{ csrfToken is empty ? "" : "token" }}',
@@ -112,6 +114,17 @@ final class TaskListControllerTest extends TestCase
 
         self::assertSame('1/1/500|scope=all&due=overdue&pid=3|3,1|nursing|Lovelace, Ada|saved|new|2026-12-06|token', $response->getContent());
         self::assertSame('text/html; charset=utf-8', $response->headers->get('Content-Type'));
+    }
+
+    /** Someone who sees only office tasks doesn't learn whose a pid is. */
+    #[Test]
+    public function thePatientsNameNeedsPatientAccess(): void
+    {
+        $this->list->method('tasks')->willReturn(new TaskPage([], 0));
+        $this->list->expects(self::never())->method('patientName');
+        $response = $this->controller(new TaskAccess(TaskAccessLevel::None, TaskAccessLevel::Change))
+            ->dispatchAction(Request::create('/interface/main/tasks/tasks.php?pid=3'));
+        self::assertStringContainsString('|nursing||', (string)$response->getContent());
     }
 
     #[Test]
@@ -178,8 +191,9 @@ final class TaskListControllerTest extends TestCase
     public function aPatientsTaskNeedsPatientAccessAndOfficeWorkNeedsNotesAccess(): void
     {
         $this->commands->expects(self::never())->method('create');
-        self::assertSame('not-allowed', $this->controller(new TaskAccess(false, true))->change(new InputBag(['action' => 'create', 'description' => 'Call', 'pid' => '3']), $this->me));
-        self::assertSame('not-allowed', $this->controller(new TaskAccess(true, false))->change(new InputBag(['action' => 'create', 'description' => 'Restock']), $this->me));
+        self::assertSame('not-allowed', $this->controller(new TaskAccess(TaskAccessLevel::None, TaskAccessLevel::Change))->change(new InputBag(['action' => 'create', 'description' => 'Call', 'pid' => '3']), $this->me));
+        self::assertSame('not-allowed', $this->controller(new TaskAccess(TaskAccessLevel::Change, TaskAccessLevel::None))->change(new InputBag(['action' => 'create', 'description' => 'Restock']), $this->me));
+        self::assertSame('not-allowed', $this->controller(new TaskAccess(TaskAccessLevel::View, TaskAccessLevel::View))->change(new InputBag(['action' => 'create', 'description' => 'Restock']), $this->me), 'view only');
     }
 
     #[Test]
@@ -211,7 +225,7 @@ final class TaskListControllerTest extends TestCase
         $shown = $this->controller()->dispatchAction(Request::create('/interface/main/tasks/tasks.php?view=history&uuid=' . self::TASK));
         self::assertSame(self::TASK . ':creatednote', $shown->getContent());
 
-        $hidden = $this->controller(new TaskAccess(false, true))->history(self::TASK);
+        $hidden = $this->controller(new TaskAccess(TaskAccessLevel::None, TaskAccessLevel::Change))->history(self::TASK);
         self::assertSame(404, $hidden->getStatusCode());
         self::assertSame('', $hidden->getContent());
     }

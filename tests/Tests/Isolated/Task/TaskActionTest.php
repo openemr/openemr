@@ -70,6 +70,24 @@ final class TaskActionTest extends TestCase
         }
     }
 
+    /** Each action's own status, so a change to one fails here even where the FHIR rules allow it. */
+    #[Test]
+    public function eachActionMovesATaskToItsOwnStatus(): void
+    {
+        $targets = [];
+        foreach (TaskAction::cases() as $action) {
+            $targets[$action->value] = $action->target();
+        }
+        self::assertSame([
+            'accept' => TaskStatus::Accepted,
+            'start' => TaskStatus::InProgress,
+            'hold' => TaskStatus::OnHold,
+            'resume' => TaskStatus::InProgress,
+            'complete' => TaskStatus::Completed,
+            'cancel' => TaskStatus::Cancelled,
+        ], $targets);
+    }
+
     #[Test]
     public function aHoldOrCancellationNeedsAReasonAndTakingOrStartingClaimsTheTask(): void
     {

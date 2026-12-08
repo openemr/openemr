@@ -19,6 +19,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Services\TaskService;
 use OpenEMR\Task\TaskAccess;
+use OpenEMR\Task\TaskAccessLevel;
 use OpenEMR\Task\TaskActor;
 use OpenEMR\Task\TaskDueFilter;
 use OpenEMR\Task\TaskFilter;
@@ -51,6 +52,9 @@ final class TaskRepositoryTest extends TestCase
     /** @var list<string> */
     private array $tasks = [];
 
+    /** @var list<string> the queues the admin worked before the test, put back after */
+    private array $adminQueues = [];
+
     private \DateTimeImmutable $now;
 
     protected function setUp(): void
@@ -79,10 +83,11 @@ final class TaskRepositoryTest extends TestCase
         $admin = $this->repository->actor(1);
         self::assertNotNull($admin, 'the admin user is a task actor, given a uuid if needed');
         $this->admin = $admin;
+        $this->adminQueues = $this->repository->queuesOf($admin->userId);
         $this->now = new \DateTimeImmutable();
     }
 
-    /** Removes the tasks, their notes, the test queue and user, and the patient fixtures. */
+    /** Removes the tasks, their notes, the test queue and user, and the patient fixtures; puts back the admin's queues. */
     protected function tearDown(): void
     {
         foreach ($this->tasks as $uuid) {
@@ -92,6 +97,11 @@ final class TaskRepositoryTest extends TestCase
             QueryUtils::sqlStatementThrowException("DELETE FROM uuid_registry WHERE table_name = 'task' AND uuid = ?", [$bytes]);
         }
         QueryUtils::sqlStatementThrowException('DELETE FROM task_queue_member WHERE queue = ?', [self::QUEUE]);
+        // setQueuesOf() replaces all of a user's queues; the admin gets back what they had.
+        QueryUtils::sqlStatementThrowException('DELETE FROM task_queue_member WHERE user_id = ?', [$this->admin->userId]);
+        foreach ($this->adminQueues as $queue) {
+            QueryUtils::sqlStatementThrowException('INSERT INTO task_queue_member (queue, user_id) VALUES (?, ?)', [$queue, $this->admin->userId]);
+        }
         QueryUtils::sqlStatementThrowException("DELETE FROM list_options WHERE list_id = 'task_queue' AND option_id = ?", [self::QUEUE]);
         QueryUtils::sqlStatementThrowException("DELETE FROM users WHERE username = 'task-repo-test'");
         $this->fixtures->removePatientFixtures();
@@ -122,7 +132,7 @@ final class TaskRepositoryTest extends TestCase
      */
     private function shown(TaskFilter $filter, ?TaskAccess $access = null): array
     {
-        $page = $this->repository->tasks($filter, $this->admin, $access ?? new TaskAccess(true, true), $this->now, 100);
+        $page = $this->repository->tasks($filter, $this->admin, $access ?? TaskAccess::everything(), $this->now, 100);
         return array_values(array_filter(
             array_map(static fn($row): string => $row->uuid, $page->rows),
             fn(string $uuid): bool => in_array($uuid, $this->tasks, true)
@@ -177,8 +187,8 @@ final class TaskRepositoryTest extends TestCase
         $all = new TaskFilter(TaskScope::All, queue: self::QUEUE);
 
         self::assertEqualsCanonicalizing([$patientTask, $officeTask], $this->shown($all));
-        self::assertSame([$officeTask], $this->shown($all, new TaskAccess(false, true)));
-        self::assertSame([$patientTask], $this->shown($all, new TaskAccess(true, false)));
+        self::assertSame([$officeTask], $this->shown($all, new TaskAccess(TaskAccessLevel::None, TaskAccessLevel::Change)));
+        self::assertSame([$patientTask], $this->shown($all, new TaskAccess(TaskAccessLevel::Change, TaskAccessLevel::None)));
     }
 
     #[Test]
@@ -214,12 +224,12 @@ final class TaskRepositoryTest extends TestCase
     #[Test]
     public function theBadgeCountsTheInboxAndItsOverdueTasks(): void
     {
-        $before = $this->repository->inboxCounts($this->admin, new TaskAccess(true, true), $this->now);
+        $before = $this->repository->inboxCounts($this->admin, TaskAccess::everything(), $this->now);
         $this->task(['owner_type' => 'Practitioner', 'owner_uuid' => $this->admin->uuid, 'due_date' => $this->now->modify('-1 hour')->format('Y-m-d H:i:s')]);
         $this->task(['owner_type' => 'Practitioner', 'owner_uuid' => $this->admin->uuid]);
         $this->task(['owner_type' => 'Practitioner', 'owner_uuid' => $this->admin->uuid, 'status' => 'completed']);
 
-        $after = $this->repository->inboxCounts($this->admin, new TaskAccess(true, true), $this->now);
+        $after = $this->repository->inboxCounts($this->admin, TaskAccess::everything(), $this->now);
         self::assertSame(['open' => $before['open'] + 2, 'overdue' => $before['overdue'] + 1], $after);
     }
 }

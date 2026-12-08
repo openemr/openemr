@@ -29,6 +29,7 @@ function fakeWindow(top = {}) {
         location: { href: '' },
         fetch: jest.fn(),
         dlgopen: jest.fn(),
+        DOMParser: window.DOMParser,
     };
     win.top = Object.assign({ restoreSession: jest.fn() }, top);
     return win;
@@ -105,7 +106,7 @@ describe('task list', () => {
         expect(loadFrame).toHaveBeenCalledWith('pat2', 'pat', chartPath('12', 'tok'));
 
         document.querySelector('[data-task-choose-patient]').click();
-        expect(win.dlgopen).toHaveBeenCalledWith('/openemr/interface/main/calendar/find_patient_popup.php', '_blank', 650, 400);
+        expect(win.dlgopen).toHaveBeenCalledWith('/openemr/interface/main/calendar/find_patient_popup.php?pflag=0', '_blank', 650, 400);
         win.setpatient('12', 'Lovelace', 'Ada', '1960-12-10');
         expect(document.getElementById('task-pid').value).toBe('12');
         expect(document.getElementById('task-patient-name').value).toBe('Lovelace, Ada');

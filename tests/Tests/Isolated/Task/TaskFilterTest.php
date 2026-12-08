@@ -55,10 +55,30 @@ final class TaskFilterTest extends TestCase
             'scope' => 'everyone-else',
             'status' => 'sort-of',
             'due' => 'yesterday',
-            'queue' => "front desk'; --",
+            'queue' => str_repeat('q', 64),
             'pid' => '-3',
         ]));
         self::assertEquals(new TaskFilter(), $filter);
+        self::assertEquals(new TaskFilter(), TaskFilter::fromQuery(new InputBag(['pid' => 'abc'])), 'a pid that is not a number');
+    }
+
+    /** A stale or hand-edited link with arrays in it lists the defaults rather than failing. */
+    #[Test]
+    public function arraysInTheQueryAreLeftAtTheDefault(): void
+    {
+        $query = new InputBag();
+        $query->set('queue', ['x']);
+        $query->set('pid', ['3']);
+        $query->set('scope', ['all']);
+        self::assertEquals(new TaskFilter(), TaskFilter::fromQuery($query));
+    }
+
+    /** Any id the Task Queues list can hold is a queue to filter by. */
+    #[Test]
+    public function queueIdsWithSpacesAndDigitsAreKept(): void
+    {
+        self::assertSame('Front Desk', TaskFilter::fromQuery(new InputBag(['queue' => 'Front Desk']))->queue);
+        self::assertSame('123', TaskFilter::fromQuery(new InputBag(['queue' => '123']))->queue);
     }
 
     /**

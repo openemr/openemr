@@ -3,7 +3,8 @@
 /**
  * Which tasks the signed-in user may see and work: a patient's tasks are part of the patient's
  * record (patients/med, as the FHIR Task API requires), and tasks for no patient are office work
- * (patients/notes, as Messages requires).
+ * (patients/notes, as Messages requires). A view grant lists them; addonly also adds tasks and
+ * notes; write is needed to change one, as for PUT /fhir/Task.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -20,17 +21,28 @@ use OpenEMR\Common\Acl\AclMain;
 
 final readonly class TaskAccess
 {
-    public function __construct(public bool $patientTasks, public bool $officeTasks)
+    /** Whether the user sees patients' tasks. */
+    public bool $patientTasks;
+
+    /** Whether the user sees tasks for no patient. */
+    public bool $officeTasks;
+
+    public function __construct(public TaskAccessLevel $patient, public TaskAccessLevel $office)
     {
+        $this->patientTasks = $patient->sees();
+        $this->officeTasks = $office->sees();
+    }
+
+    /** Full access to both kinds, as an administrator has. */
+    public static function everything(): self
+    {
+        return new self(TaskAccessLevel::Change, TaskAccessLevel::Change);
     }
 
     /** The signed-in user's access, from their ACL. */
     public static function forCurrentUser(): self
     {
-        return new self(
-            AclMain::aclCheckCore('patients', 'med'),
-            AclMain::aclCheckCore('patients', 'notes'),
-        );
+        return new self(self::level('med'), self::level('notes'));
     }
 
     /** Whether the user may see any task at all. */
@@ -39,9 +51,38 @@ final readonly class TaskAccess
         return $this->patientTasks || $this->officeTasks;
     }
 
-    /** Whether the user may see and work a task for this patient, or for none. */
+    /** Whether the user may see a task for this patient, or for none. */
     public function allows(?int $patientId): bool
     {
-        return $patientId === null ? $this->officeTasks : $this->patientTasks;
+        return $this->levelFor($patientId)->sees();
+    }
+
+    /** Whether the user may add a task, or a note to one, for this patient or for none. */
+    public function mayAdd(?int $patientId): bool
+    {
+        return $this->levelFor($patientId)->adds();
+    }
+
+    /** Whether the user may take, move along, hand off or reschedule a task for this patient or for none. */
+    public function mayChange(?int $patientId): bool
+    {
+        return $this->levelFor($patientId)->changes();
+    }
+
+    /** The level that governs a task for this patient, or for none. */
+    private function levelFor(?int $patientId): TaskAccessLevel
+    {
+        return $patientId === null ? $this->office : $this->patient;
+    }
+
+    /** The user's level for patients/{value}: write, then addonly, then any grant at all. */
+    private static function level(string $value): TaskAccessLevel
+    {
+        return match (true) {
+            AclMain::aclCheckCore('patients', $value, '', 'write') => TaskAccessLevel::Change,
+            AclMain::aclCheckCore('patients', $value, '', 'addonly') => TaskAccessLevel::Add,
+            AclMain::aclCheckCore('patients', $value) => TaskAccessLevel::View,
+            default => TaskAccessLevel::None,
+        };
     }
 }

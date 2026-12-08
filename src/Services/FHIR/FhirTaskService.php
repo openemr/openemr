@@ -83,6 +83,9 @@ class FhirTaskService extends FhirServiceBase implements IPatientCompartmentReso
     /** The only owner whose tasks can be read or updated (restrictToOwner()), or null for any. */
     private ?string $ownerOnly = null;
 
+    /** Whether Task.note carries the task list's notes; staff write them for each other. */
+    private bool $staffNotes = true;
+
     /** How far up a parent chain the loop check walks; deeper chains aren't a workflow anyone builds. */
     private const MAX_PARENT_DEPTH = 100;
 
@@ -130,6 +133,16 @@ class FhirTaskService extends FhirServiceBase implements IPatientCompartmentReso
     public function restrictToOwner(string $ownerUuid): void
     {
         $this->ownerOnly = strtolower($ownerUuid);
+    }
+
+    /**
+     * Leaves the task list's notes out of Task.note, for a client that isn't the practice's own
+     * staff: a patient's app, or one limited to an address book entry. Staff write those notes
+     * for each other.
+     */
+    public function withoutStaffNotes(): void
+    {
+        $this->staffNotes = false;
     }
 
     /**
@@ -317,8 +330,8 @@ class FhirTaskService extends FhirServiceBase implements IPatientCompartmentReso
             $restriction->setPeriod($period);
             $task->setRestriction($restriction);
         }
-        // Task.note: the task's notes; the history of its changes stays OpenEMR's own.
-        $notes = $dataRecord['notes'] ?? null;
+        // Task.note: the task's notes, for staff only; the history of its changes stays OpenEMR's own.
+        $notes = $this->staffNotes ? ($dataRecord['notes'] ?? null) : null;
         foreach (is_array($notes) ? $notes : [] as $note) {
             if (!is_array($note) || ($note['kind'] ?? null) !== 'note' || !is_string($note['text'] ?? null)) {
                 continue;
@@ -782,10 +795,11 @@ class FhirTaskService extends FhirServiceBase implements IPatientCompartmentReso
         return is_string($value) && trim($value) !== '' ? $value : null;
     }
 
-    /** A local date and time from the database, as FHIR's UTC form. */
+    /** A local date and time from the database, as a FHIR dateTime with the offset it had on that date. */
     private static function utc(string $localDateTime): string
     {
-        return UtilsService::getLocalDateAsUTC($localDateTime);
+        // In the server's named time zone, so a July date keeps July's offset in December.
+        return (new \DateTimeImmutable($localDateTime))->format(DATE_ATOM);
     }
 
     /**

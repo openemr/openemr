@@ -190,11 +190,27 @@ CREATE TABLE `task_queue_member` (
 ) ENGINE=InnoDB COMMENT='Who works each task queue: their task list shows the queue''s tasks';
 #EndIf
 
+-- Each option on its own, so an upgrade stopped part way adds the rest when run again.
 #IfNotRow2D list_options list_id lists option_id task_queue
 INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('lists', 'task_queue', 'Task Queues', 0, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id task_queue option_id front_desk
 INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('task_queue', 'front_desk', 'Front Desk', 10, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id task_queue option_id nursing
 INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('task_queue', 'nursing', 'Nursing', 20, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id task_queue option_id providers
 INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('task_queue', 'providers', 'Providers', 30, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id task_queue option_id records
 INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('task_queue', 'records', 'Medical Records', 40, 0, 1);
+#EndIf
+
+#IfNotRow2D list_options list_id task_queue option_id billing
 INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`, `activity`) VALUES ('task_queue', 'billing', 'Billing', 50, 0, 1);
 #EndIf
