@@ -120,7 +120,7 @@ final readonly class TaskManager implements TaskCommands
         if (
             !$access->mayChange($task->patientId)
             || !$task->isStaffTask()
-            || ($task->ownerType !== null && $task->isReferralTask())
+            || ($task->ownerType !== null && $task->isReferralTask() && $task->focusUuid !== null && $this->list->isReferral($task->focusUuid))
             || !$task->status->isOpen()
             || ($ownerUserId === null && $queue === null)
             || ($ownerUserId !== null && $owner === null)

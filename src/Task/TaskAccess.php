@@ -75,14 +75,17 @@ final readonly class TaskAccess
         return $patientId === null ? $this->office : $this->patient;
     }
 
-    /** The user's level for patients/{value}: write, then addonly, then any grant at all. */
+    /**
+     * The user's level for patients/{value}: none unless the plain check passes, so a denial in any
+     * group wins as it always has; then write, then addonly, then view.
+     */
     private static function level(string $value): TaskAccessLevel
     {
         return match (true) {
+            !AclMain::aclCheckCore('patients', $value) => TaskAccessLevel::None,
             AclMain::aclCheckCore('patients', $value, '', 'write') => TaskAccessLevel::Change,
             AclMain::aclCheckCore('patients', $value, '', 'addonly') => TaskAccessLevel::Add,
-            AclMain::aclCheckCore('patients', $value) => TaskAccessLevel::View,
-            default => TaskAccessLevel::None,
+            default => TaskAccessLevel::View,
         };
     }
 }

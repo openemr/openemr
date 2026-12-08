@@ -137,8 +137,6 @@
                     </form>
                 {% endif %}
             {% endfor %}
-            {# A referral's own task is sent elsewhere from the referral's Refer To. #}
-            {% if row.ownerType is null or not row.isReferralTask %}
             <form method="post" action="tasks.php?{{ selfQuery|attr }}" class="form-inline mb-2">
                 <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
                 <input type="hidden" name="action" value="assign" />
@@ -161,7 +159,6 @@
                 <input type="text" class="form-control form-control-sm mr-1 mb-1" name="reason" maxlength="255" aria-label="{{ 'Note for the handoff'|xla }}" placeholder="{{ 'Note for the handoff'|xla }}" />
                 <button type="submit" class="btn btn-sm btn-outline-primary mb-1">{{ 'Reassign'|xlt }}</button>
             </form>
-            {% endif %}
             <form method="post" action="tasks.php?{{ selfQuery|attr }}" class="form-inline">
                 <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
                 <input type="hidden" name="action" value="schedule" />

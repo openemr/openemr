@@ -69,9 +69,9 @@ final readonly class TaskSummary
     }
 
     /**
-     * Whether the task is the one a referral (a ServiceRequest) keeps for its recipient: its owner
-     * changes only from the referral's Refer To. Its subtasks look the same here, so they are
-     * treated alike.
+     * Whether the task has the shape of the one a referral (a ServiceRequest) keeps for its
+     * recipient, whose owner changes only from the referral's Refer To. A lab order's task has the
+     * same shape, so TaskList::isReferral() says which its focus is.
      */
     public function isReferralTask(): bool
     {

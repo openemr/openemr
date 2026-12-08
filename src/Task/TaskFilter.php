@@ -49,7 +49,7 @@ final readonly class TaskFilter
             TaskDueFilter::tryFrom($text('due')) ?? TaskDueFilter::Any,
             // Any id the Task Queues list has, spaces and digits included; the query binds it.
             $queue !== '' && mb_strlen($queue) <= self::QUEUE_MAX ? $queue : null,
-            ctype_digit($pid) && (int)$pid > 0 ? (int)$pid : null,
+            self::positiveId($pid),
         );
     }
 
@@ -68,5 +68,12 @@ final readonly class TaskFilter
             'queue' => $this->queue ?? '',
             'pid' => $this->patientId === null ? '' : (string)$this->patientId,
         ], static fn(string $value): bool => $value !== '');
+    }
+
+    /** A positive id that fits an int, or null: a value past PHP_INT_MAX isn't clamped to a different patient. */
+    private static function positiveId(string $value): ?int
+    {
+        $id = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        return is_int($id) ? $id : null;
     }
 }

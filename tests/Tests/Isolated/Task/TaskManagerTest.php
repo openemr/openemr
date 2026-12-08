@@ -257,17 +257,19 @@ final class TaskManagerTest extends TestCase
         self::assertSame([['requested', null], ['requested', null]], $written);
     }
 
-    /** A referral's own task keeps its recipient; it is sent elsewhere from the referral. */
+    /** A referral's own task keeps its recipient; a lab order's task of the same shape can be handed on. */
     #[Test]
     public function aReferralsTaskIsNotReassignedFromTheList(): void
     {
-        $this->tasks->expects(self::never())->method('update');
         $this->list->method('task')->willReturn(new TaskSummary(
             self::TASK, 'Cardiology referral', 'fulfill', TaskStatus::Accepted, TaskPriority::Routine, null, 7, 'Lovelace, Ada', 'T001',
             'Practitioner', 1, null, null, null, 'ServiceRequest', '96b2c3d4-e5f6-4a71-9b8c-0d1e2f3a4b5d', 'Admin', null, null, 3,
         ));
+        $this->list->method('isReferral')->with('96b2c3d4-e5f6-4a71-9b8c-0d1e2f3a4b5d')->willReturnOnConsecutiveCalls(true, false);
+        $this->tasks->expects(self::once())->method('update')->willReturn(true);
 
-        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->assign(self::TASK, 2, null, $this->me, self::everything(), 3, null));
+        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->assign(self::TASK, 2, null, $this->me, self::everything(), 3, null), 'a referral');
+        self::assertSame(TaskWriteOutcome::Done, $this->manager->assign(self::TASK, 2, null, $this->me, self::everything(), 3, null), 'a lab order');
     }
 
     /** A view grant lists tasks; addonly adds notes; only write changes a task. */

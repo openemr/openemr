@@ -69,4 +69,7 @@ interface TaskList
 
     /** The user as a task actor, giving them a uuid if they have none yet; null for no such active user. */
     public function actor(int $userId): ?TaskActor;
+
+    /** Whether a ServiceRequest uuid is a referral (a transactions row), not a lab order. */
+    public function isReferral(string $serviceRequestUuid): bool;
 }

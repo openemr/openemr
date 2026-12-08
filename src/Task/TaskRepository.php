@@ -222,6 +222,15 @@ final class TaskRepository implements TaskList
         return is_array($record) ? (self::name($record['fname'] ?? null, $record['lname'] ?? null, true) ?? ('#' . $patientId)) : null;
     }
 
+    /** Whether a ServiceRequest uuid is a referral's: referrals are transactions rows, lab orders procedure_order rows. */
+    public function isReferral(string $serviceRequestUuid): bool
+    {
+        if (!UuidRegistry::isValidStringUUID($serviceRequestUuid)) {
+            return false;
+        }
+        return QueryUtils::fetchSingleValue('SELECT 1 AS found FROM transactions WHERE uuid = ?', 'found', [UuidRegistry::uuidToBytes($serviceRequestUuid)]) !== null;
+    }
+
     /** An active user as a task actor, giving them a users.uuid first if they have none. */
     public function actor(int $userId): ?TaskActor
     {

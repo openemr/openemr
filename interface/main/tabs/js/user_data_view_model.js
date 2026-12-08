@@ -93,8 +93,11 @@ function viewMessages()
 function showUserWorkCounts(user, data)
 {
     user.messages(data.reminderText);
-    user.tasks(data.taskCount || '');
-    user.tasksOverdue(!!data.taskOverdue);
+    // A poll whose task count failed leaves it out: the button keeps what it showed.
+    if ('taskCount' in data) {
+        user.tasks(data.taskCount || '');
+        user.tasksOverdue(!!data.taskOverdue);
+    }
 }
 
 function viewTasks()
