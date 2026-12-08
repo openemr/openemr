@@ -34,6 +34,7 @@ final class EncounterListIssueTitleTest extends TestCase
 
     private static ?string $clinician = null;
     private static ?string $frontOffice = null;
+    private static ?string $accounting = null;
     private static int $patient = 0;
     private static int $otherPatient = 0;
     private static int $issue = 0;
@@ -107,8 +108,8 @@ final class EncounterListIssueTitleTest extends TestCase
     }
 
     /**
-     * Two patients, a Clinicians user, a Front Office user, and one issue of the first patient
-     * that the Clinicians user adds through the form. Made once per run.
+     * Two patients, a Clinicians user, a Front Office user, an Accounting user, and one issue of
+     * the first patient that the Clinicians user adds through the form. Made once per run.
      */
     private function createFixtures(): void
     {
@@ -120,6 +121,7 @@ final class EncounterListIssueTitleTest extends TestCase
         self::$otherPatient = $this->createPatient($admin);
         self::$clinician = $this->createUser($admin, $token, 'Clinicians');
         self::$frontOffice = $this->createUser($admin, $token, 'Front Office');
+        self::$accounting = $this->createUser($admin, $token, 'Accounting');
 
         [$clinician, $clinicianToken] = $this->signInWithPatient(self::$clinician, self::$patient);
         self::$title = 'Fixture issue ' . bin2hex(random_bytes(4));
@@ -230,6 +232,21 @@ final class EncounterListIssueTitleTest extends TestCase
         $response = $this->encounterList(self::$frontOffice, $ownPatient ? self::$patient : self::$otherPatient);
 
         $this->assertStringContainsString('Encounters not authorized', (string)$response->getBody());
+        $this->assertStringNotContainsString(self::$title, (string)$response->getBody());
+    }
+
+    /**
+     * Accounting may see the encounter list (encounter coding) but not medical problems, so the
+     * list opens for the issue's own patient with a heading that doesn't name the issue.
+     */
+    #[Test]
+    public function aUserWhoMayNotSeeTheIssueTypeGetsTheListWithoutTheTitle(): void
+    {
+        $response = $this->encounterList(self::$accounting, self::$patient);
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertStringNotContainsString('Encounters not authorized', (string)$response->getBody());
+        $this->assertStringContainsString('Past Encounters for', (string)$response->getBody(), 'the list opens');
         $this->assertStringNotContainsString(self::$title, (string)$response->getBody());
     }
 }
