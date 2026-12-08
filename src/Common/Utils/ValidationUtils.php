@@ -108,6 +108,29 @@ class ValidationUtils
     }
 
     /**
+     * Parses a positive integer id: an int above zero, or a string of decimal
+     * digits with no sign, whitespace, or leading zero.
+     *
+     * Returns null for everything else, including a string past PHP_INT_MAX,
+     * so callers branch on a single null check.
+     *
+     * @param mixed $value The raw value to parse, typically request input or a database column
+     * @return ?int The parsed integer, or null if it is not a positive integer
+     */
+    public static function parsePositiveInt(mixed $value): ?int
+    {
+        if (is_int($value)) {
+            return $value > 0 ? $value : null;
+        }
+        if (!is_string($value) || !ctype_digit($value) || $value[0] === '0') {
+            return null;
+        }
+        $int = (int) $value;
+
+        return (string) $int === $value ? $int : null;
+    }
+
+    /**
      * Validates a National Provider Identifier (NPI).
      *
      * NPIs are 10-digit numbers that must pass the Luhn algorithm check
