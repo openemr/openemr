@@ -18,11 +18,15 @@ require_once("../../globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Forms\FormAclGuard;
+use OpenEMR\Common\Forms\FormLockGuard;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+
+FormAclGuard::assertCanView('clinic_note');
 
 // Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
 $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
@@ -47,8 +51,10 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 // If Save was clicked, save the info.
 //
 if (!empty($_POST['bn_save'])) {
+    FormAclGuard::assertCanWrite('clinic_note');
     $fu_timing = $_POST['fu_timing'];
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+    FormLockGuard::assertNotLocked($formid, 'clinic_note');
 
  // If updating an existing form...
  //
