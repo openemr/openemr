@@ -42,4 +42,67 @@ final class AuditChain
             $key,
         );
     }
+
+    /**
+     * Checksum of one log or api_log row.
+     *
+     * Version 5 rows separate each field with a length prefix, so shifting
+     * a character from one field into the next changes the checksum. Rows
+     * written before that still verify when their stored checksum matches
+     * the older concatenation.
+     *
+     * @param list<mixed> $values
+     */
+    public static function boundedChecksum(array $values): string
+    {
+        $packed = '';
+        foreach ($values as $value) {
+            $text = self::checksumText($value);
+            $packed .= pack('N', strlen($text)) . $text;
+        }
+
+        return hash('sha3-512', $packed);
+    }
+
+    /**
+     * The checksum written before field boundaries were marked.
+     *
+     * @param list<mixed> $values
+     */
+    public static function legacyChecksum(array $values): string
+    {
+        $text = '';
+        foreach ($values as $value) {
+            $text .= self::checksumText($value);
+        }
+
+        return hash('sha3-512', $text);
+    }
+
+    /**
+     * True when the stored checksum is the bounded form or the older concatenation.
+     *
+     * @param list<mixed> $values
+     */
+    public static function acceptsStored(string $stored, array $values): bool
+    {
+        if ($stored === '') {
+            return false;
+        }
+        $bounded = self::boundedChecksum($values);
+        if (hash_equals($bounded, $stored)) {
+            return true;
+        }
+
+        return hash_equals(self::legacyChecksum($values), $stored);
+    }
+
+    private static function checksumText(mixed $value): string
+    {
+        if (is_int($value) || is_float($value) || is_string($value)) {
+            return (string) $value;
+        }
+
+        return '';
+    }
 }
