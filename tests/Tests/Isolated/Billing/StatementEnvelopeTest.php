@@ -1022,6 +1022,27 @@ final class StatementEnvelopeTest extends TestCase
         $this->assertSame($amount, StatementEnvelope::fitPlainTextLine($amount, 20));
     }
 
+    public function testABlankFormFeedStaysInTheDownload(): void
+    {
+        $batch = "First\f\fThird\f";
+        $this->assertSame("First\f\fThird\f", StatementEnvelope::stripTextBatchMarks($batch));
+    }
+
+    public function testAnAccentedNameKeepsTheIndentTheWindowAccepted(): void
+    {
+        $name = "Éléonore Geneviève de La Rivière";
+        $line = str_repeat(' ', 51) . $name;
+        $this->assertSame($line, StatementEnvelope::fitPlainTextLine($line, 51 + mb_strlen($name, 'UTF-8')));
+        $this->assertLessThan(strlen($line), 51 + mb_strlen($name, 'UTF-8'));
+    }
+
+    public function testAnAmountOfLongWordsTakesARowForEachWord(): void
+    {
+        $word = str_repeat('A', 34);
+        $line = $word . ' ' . $word . ' ' . $word . ' 12.34';
+        $this->assertSame(3, StatementEnvelope::textRows($line, 55));
+    }
+
     /**
      * Put pdf_size back, including the global array when the key was absent.
      */

@@ -27,8 +27,9 @@ final readonly class StatementRunHandler
     }
 
     /**
-     * A download hands the file to the browser and ends the request; otherwise
-     * this returns the message for the biller ('' for none).
+     * A complete download hands the file to the browser and ends the request.
+     * A partial run names who was left out and where the written file is.
+     * Otherwise this returns the message for the biller ('' for none).
      *
      * @param list<array<string, mixed>> $invoices StatementInvoices::forRun() for the checked invoices
      * @param bool $withoutUpdate don't count the invoices as statemented
@@ -78,6 +79,10 @@ final readonly class StatementRunHandler
         if ($result->statementsWritten === 0 && $skipped !== '') {
             // Every checked patient was skipped: say so rather than hand back an empty file.
             return $skipped;
+        }
+        if ($skipped !== '' && ($delivery === StatementDelivery::Download || $delivery === StatementDelivery::Pdf)) {
+            // The batch is already written. Say who was left out before a download starts.
+            return self::join(xl('The statements are in') . ' ' . $this->batchFile . '.', $skipped);
         }
         return match ($delivery) {
             StatementDelivery::Download => $this->output->download($this->batchFile),

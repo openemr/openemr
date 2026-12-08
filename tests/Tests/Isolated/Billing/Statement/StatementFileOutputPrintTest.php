@@ -137,6 +137,32 @@ class StatementFileOutputPrintTest extends TestCase
         $html = (new \ReflectionMethod(StatementFileOutput::class, 'textPageHtml'))->invoke(null, "  City   ST\n");
         $this->assertIsString($html);
         $this->assertStringContainsString('&#160;&#160;City&#160;&#160;&#160;ST', $html);
+        $this->assertStringContainsString('font-family: ccourier', $html);
+    }
+
+    public function testAWindowedB5PageKeepsB5BesideAStockLetterPage(): void
+    {
+        $had = array_key_exists('pdf_size', $GLOBALS);
+        $previous = $had ? $GLOBALS['pdf_size'] : null;
+        try {
+            OEGlobalsBag::getInstance()->set('pdf_size', 'B5');
+            $batch = StatementEnvelope::markTextPage("Windowed clinic\n", true)
+                . "\014"
+                . StatementEnvelope::markTextPage("Stock clinic street\n", false)
+                . "\014";
+            $pdf = (new \ReflectionMethod(StatementFileOutput::class, 'textPdf'))->invoke(null, $batch);
+            $this->assertIsString($pdf);
+            $this->assertMatchesRegularExpression('/MediaBox \[0 0 498\.900 708\.660\]/', $pdf);
+            $this->assertMatchesRegularExpression('/MediaBox \[0 0 612\.000 792\.000\]/', $pdf);
+        } finally {
+            $bag = OEGlobalsBag::getInstance();
+            if (!$had) {
+                $bag->remove('pdf_size');
+                unset($GLOBALS['pdf_size']);
+            } else {
+                $bag->set('pdf_size', $previous);
+            }
+        }
     }
 
     private function fileOutput(string $printCommand): StatementFileOutput
