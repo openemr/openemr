@@ -3,7 +3,7 @@
 /**
  * The EHI export walks the relations in its schema files. The statement log names a patient, so its rows have to
  * be reachable from the patient, and none of its relations may lead from a shared record (the user who ran the
- * statements) to other patients' rows.
+ * statements) or a record that can change patient (the statement document) to other patients' rows.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -68,13 +68,28 @@ namespace OpenEMR\Tests\Isolated\Modules\EhiExporter {
             $this->assertNotContains('form_encounter', EhiExporter::PARENT_FK_TABLES_TRAVERSAL);
         }
 
+        /**
+         * documents is followed both ways, and a statement document can be moved to another patient while its
+         * rows keep the patient it was sent to. A relation through the document would put those rows, and that
+         * patient, in the new owner's export.
+         */
+        #[Test]
+        public function theStatementDocumentIsNotARelation(): void
+        {
+            $this->assertContains('documents', EhiExporter::PARENT_FK_TABLES_TRAVERSAL);
+            $this->assertSame([], $this->nodes(
+                self::SCHEMA,
+                "//table[@name='documents']/column/child[@table='patient_statements'] | //table[@name='patient_statements']/column/parent[@table='documents']"
+            ));
+            $this->assertSame([], $this->nodes(self::META, "//table[@name='patient_statements']/column/foreignKey[@table='documents']"));
+        }
+
         #[Test]
         public function theMetaFileDefinesTheSameRelations(): void
         {
             $relations = [
                 ['pid', 'patient_data', 'pid'],
                 ['encounter', 'form_encounter', 'encounter'],
-                ['document_id', 'documents', 'id'],
                 ['created_by', 'users', 'id'],
             ];
             foreach ($relations as [$column, $parentTable, $parentColumn]) {

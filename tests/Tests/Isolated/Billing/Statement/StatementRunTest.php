@@ -98,6 +98,36 @@ class StatementRunTest extends TestCase
         $this->assertSame([[2, 'Email', [[21, 201, '50.00']], 500]], $this->steps->logged);
     }
 
+    public function testAStatementThatWentOutIsRecordedWhenSavingItsCopyFails(): void
+    {
+        $this->steps->owed = [101 => 30.0, 201 => 50.0];
+        $this->steps->saveFails = true;
+
+        try {
+            $this->runStatements([self::invoice(1, 11, 101, '2026-03-04'), self::invoice(2, 21, 201, '2026-05-01', 'Bob', 'Owes')], StatementDelivery::Email);
+            $this->fail('the save failure stops the run');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('cache directory not writable', $e->getMessage());
+        }
+
+        // Ann's email went out: her invoice is counted and logged with no document; Bob's run never started.
+        $this->assertSame([[1, 'statement 1|']], $this->steps->emailed);
+        $this->assertSame([[1, 'Email', [[11, 101, '30.00']], null]], $this->steps->logged);
+    }
+
+    public function testWithoutUpdateRecordsNothingWhenSavingFails(): void
+    {
+        $this->steps->owed = [101 => 30.0];
+        $this->steps->saveFails = true;
+
+        $this->expectException(\RuntimeException::class);
+        try {
+            $this->runStatements([self::invoice(1, 11, 101, '2026-03-04')], recordRun: false);
+        } finally {
+            $this->assertSame([], $this->steps->logged);
+        }
+    }
+
     public function testDuePtSkipsAPatientTheCreditsLeaveNothingDue(): void
     {
         $this->steps->owed = [101 => 10.07, 102 => 20.0, 109 => -42.59, 201 => 50.0];
@@ -334,6 +364,7 @@ final class FakeStatementRunSteps implements StatementRunSteps
     /** @var list<array{int, string, list<array{int, int, string}>, ?int}> pid, delivery, visits, document id */
     public array $logged = [];
     private int $nextDocumentId = 500;
+    public bool $saveFails = false;
 
     public function appendInvoice(array &$stmt, int $pid, int $encounter, string $serviceDate, int $notice): void
     {
@@ -359,6 +390,9 @@ final class FakeStatementRunSteps implements StatementRunSteps
 
     public function saveDocument(int $pid, string $statement): int
     {
+        if ($this->saveFails) {
+            throw new \RuntimeException('cache directory not writable');
+        }
         $this->saved[] = [$pid, $statement];
         return $this->nextDocumentId++;
     }

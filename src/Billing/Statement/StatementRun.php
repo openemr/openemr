@@ -121,7 +121,16 @@ final readonly class StatementRun
             }
             $output .= $statement;
             $written++;
-            $documentId = $this->steps->saveDocument($pid, $statement);
+            try {
+                $documentId = $this->steps->saveDocument($pid, $statement);
+            } catch (\Throwable $e) {
+                // The statement already went out (an email was sent): count and log it
+                // without a document before the failure stops the run.
+                if ($toRecord !== []) {
+                    $this->steps->recordStatement($pid, $delivery, $toRecord, null);
+                }
+                throw $e;
+            }
             if ($toRecord !== []) {
                 $this->steps->recordStatement($pid, $delivery, $toRecord, $documentId);
             }
