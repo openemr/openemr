@@ -69,9 +69,6 @@ class CustomClientCredentialsGrant extends ClientCredentialsGrant
         $this->jwtAuthService = $jwtAuthService;
     }
 
-    /**
-     * @return UserService
-     */
     public function getUserService(): UserService
     {
         return $this->userService;
@@ -143,8 +140,6 @@ class CustomClientCredentialsGrant extends ClientCredentialsGrant
      * the Http Basic Authorization header
      *
      * @param ServerRequestInterface $request
-     *
-     * @return array
      */
     protected function getClientCredentials(ServerRequestInterface $request): array
     {

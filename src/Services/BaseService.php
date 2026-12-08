@@ -102,8 +102,6 @@ class BaseService implements BaseServiceInterface
 
     /**
      * Get the fields/column-names on the database table
-     *
-     * @return array
      */
     public function getFields(): array
     {
@@ -114,7 +112,6 @@ class BaseService implements BaseServiceInterface
      * Return the fields that should be used in a standard select clause.  Can be overwritten by inheriting classes
      * @param string $alias if the field should be prefixed with a table alias
      * @param string $columnPrefix prefix to add to each field, used if there is a possibility of column name conflicts in select statement, prefix's can only be ascii alphabetic and the underscore characters
-     * @return array
      */
     public function getSelectFields(string $tableAlias = '', string $columnPrefix = ""): array
     {
@@ -156,8 +153,6 @@ class BaseService implements BaseServiceInterface
      * An example of a join on the users table joining against list_options like so:
      * ['table' => 'list_options', 'alias' => 'abook', 'type' => 'LEFT JOIN',
      *     'column' => 'abook_type', 'join_column' => 'option_id']
-     *
-     * @return array
      */
     public function getSelectJoinTables(): array
     {
@@ -341,7 +336,6 @@ class BaseService implements BaseServiceInterface
      * Validate Date and Time
      *
      * @param $dateString              - The Date string which is to be verified
-     * @return bool
      */
     public static function isValidDate($dateString): bool
     {

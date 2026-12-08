@@ -110,7 +110,6 @@ class FhirConditionProblemListItemService extends FhirServiceBase implements IPa
      * This handles problem list items and health concerns (NOT linked to specific encounters)
      *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {

@@ -476,7 +476,6 @@ class ServerScopeListEntity
     /**
      * @param $resource
      * @param $context
-     * @return string
      */
     public function lookupDescriptionForResourceScope($resource, $context): string
     {

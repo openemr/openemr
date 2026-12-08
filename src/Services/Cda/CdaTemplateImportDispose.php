@@ -241,7 +241,6 @@ class CdaTemplateImportDispose
      * @param                       $pid
      * @param CarecoordinationTable $carecoordinationTable
      * @param                       $revapprove
-     * @return void
      */
     public function InsertCarePlan($care_plan_array, $pid, CarecoordinationTable $carecoordinationTable, $revapprove = 1): void
     {
@@ -318,7 +317,6 @@ class CdaTemplateImportDispose
      * @param                       $pid
      * @param CarecoordinationTable $carecoordinationTable
      * @param                       $revapprove
-     * @return void
      */
     public function InsertClinicalNote($clinical_note_array, $pid, CarecoordinationTable $carecoordinationTable, $revapprove = 1): void
     {
@@ -372,7 +370,6 @@ class CdaTemplateImportDispose
      * @param                       $pid
      * @param CarecoordinationTable $carecoordinationTable
      * @param                       $revapprove
-     * @return void
      */
     public function InsertProcedures($proc_array, $pid, CarecoordinationTable $carecoordinationTable, $revapprove = 1): void
     {
@@ -2426,7 +2423,6 @@ class CdaTemplateImportDispose
      * @param $arr_file
      * @param $pid
      * @param $revapprove
-     * @return void
      */
     public function InsertImportedFiles($arr_file, $pid, $revapprove = 1): void
     {

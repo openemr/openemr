@@ -117,7 +117,6 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
      *
      * @param array $dataRecord The source OpenEMR data record
      * @param bool $encode Indicates if the returned resource is encoded into a string. Defaults to false.
-     * @return FHIRMedicationRequest|string
      */
     public function parseOpenEMRRecord($dataRecord = [], $encode = false): FHIRMedicationRequest|string
     {
@@ -195,7 +194,6 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
      * Searches for OpenEMR records using OpenEMR search parameters
      *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {
@@ -386,7 +384,6 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
      * Inserts a prescriptions row from a parsed FHIR MedicationRequest.
      *
      * @param mixed $openEmrRecord The parsed record from parseFhirResource()
-     * @return ProcessingResult
      */
     protected function insertOpenEMRRecord($openEmrRecord): ProcessingResult
     {
@@ -428,7 +425,6 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
      *
      * @param string $fhirResourceId The OpenEMR record's FHIR Resource ID (uuid)
      * @param array<array-key, mixed> $updatedOpenEMRRecord
-     * @return ProcessingResult
      */
     protected function updateOpenEMRRecord($fhirResourceId, $updatedOpenEMRRecord): ProcessingResult
     {
@@ -474,7 +470,6 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
      * null on success.
      *
      * @param array<array-key, mixed> $record (mutated in place)
-     * @return ProcessingResult|null
      */
     private function resolveReferences(array &$record): ?ProcessingResult
     {
@@ -905,9 +900,6 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
         $this->codeTypesService = $codeTypesService;
     }
 
-    /**
-     * @return PrescriptionService
-     */
     public function getPrescriptionService(): PrescriptionService
     {
         $this->prescriptionService ??= new PrescriptionService();
