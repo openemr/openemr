@@ -16,7 +16,9 @@
  *     );
  *
  * A setting with several values (a multiple-choice setting) is given as its values
- * joined with commas in stored order. An encrypted setting that changed is listed
+ * joined with commas in stored order. Changes are found by comparing the stored
+ * rows, so one value 'x,y' becoming two values 'x' and 'y' is reported even though
+ * old and new read the same. An encrypted setting that changed is listed
  * with null old and new values, so its secret never reaches a listener. A null old
  * value can also mean the setting had no stored row before the save.
  *

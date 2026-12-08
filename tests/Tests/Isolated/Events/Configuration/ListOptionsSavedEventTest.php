@@ -25,8 +25,8 @@ final class ListOptionsSavedEventTest extends TestCase
      */
     public function testConstructorKeepsValues(): void
     {
-        $before = ['a' => ['option_id' => 'a', 'title' => 'Alpha', 'notes' => null]];
-        $after = ['a' => ['option_id' => 'a', 'title' => 'Alpha 2', 'notes' => null]];
+        $before = [['option_id' => 'a', 'title' => 'Alpha', 'notes' => null]];
+        $after = [['option_id' => 'a', 'title' => 'Alpha 2', 'notes' => null]];
 
         $event = new ListOptionsSavedEvent('yesno', $before, $after, 7);
 
@@ -34,6 +34,25 @@ final class ListOptionsSavedEventTest extends TestCase
         $this->assertSame($before, $event->before);
         $this->assertSame($after, $event->after);
         $this->assertSame(7, $event->userId);
+    }
+
+    /**
+     * optionBefore() and optionAfter() find an option by its option_id, a numeric
+     * one included, and return null when the option is not there.
+     */
+    public function testOptionLookup(): void
+    {
+        $one = ['option_id' => '45', 'title' => 'Forty-five'];
+        $oneRenamed = ['option_id' => '45', 'title' => 'Forty five'];
+        $added = ['option_id' => 'new', 'title' => 'New'];
+
+        $event = new ListOptionsSavedEvent('immunizations', [$one], [$added, $oneRenamed], 1);
+
+        $this->assertSame($one, $event->optionBefore('45'));
+        $this->assertSame($oneRenamed, $event->optionAfter('45'));
+        $this->assertNull($event->optionBefore('new'));
+        $this->assertSame($added, $event->optionAfter('new'));
+        $this->assertSame(['45', 'new'], $event->changedOptionIds());
     }
 
     /**
@@ -51,9 +70,9 @@ final class ListOptionsSavedEventTest extends TestCase
      * changedOptionIds() lists added, removed and changed options, sorted, and leaves
      * out unchanged ones.
      *
-     * @param array<string, array<string, ?string>> $before
-     * @param array<string, array<string, ?string>> $after
-     * @param list<string>                          $expected
+     * @param list<array<string, ?string>> $before
+     * @param list<array<string, ?string>> $after
+     * @param list<string>                 $expected
      */
     #[DataProvider('changedOptionIdsProvider')]
     public function testChangedOptionIds(array $before, array $after, array $expected): void
@@ -64,7 +83,7 @@ final class ListOptionsSavedEventTest extends TestCase
     }
 
     /**
-     * @return array<string, array{array<string, array<string, ?string>>, array<string, array<string, ?string>>, list<string>}>
+     * @return array<string, array{list<array<string, ?string>>, list<array<string, ?string>>, list<string>}>
      *
      * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
@@ -76,63 +95,45 @@ final class ListOptionsSavedEventTest extends TestCase
 
         return [
             'nothing changed' => [
-                self::keyed([$alpha, $beta]),
-                self::keyed([$beta, $alpha]),
+                [$alpha, $beta],
+                [$beta, $alpha],
                 [],
             ],
             'option added' => [
-                self::keyed([$alpha]),
-                self::keyed([$alpha, $beta]),
+                [$alpha],
+                [$alpha, $beta],
                 ['beta'],
             ],
             'option removed' => [
-                self::keyed([$alpha, $beta]),
-                self::keyed([$alpha]),
+                [$alpha, $beta],
+                [$alpha],
                 ['beta'],
             ],
             'column changed' => [
-                self::keyed([$alpha, $beta]),
-                self::keyed([$alpha, ['seq' => '25'] + $beta]),
+                [$alpha, $beta],
+                [$alpha, ['seq' => '25'] + $beta],
                 ['beta'],
             ],
             'null and empty string differ' => [
-                self::keyed([$beta]),
-                self::keyed([['notes' => null] + $beta]),
+                [$beta],
+                [['notes' => null] + $beta],
                 ['beta'],
             ],
             'column order does not matter' => [
-                self::keyed([$alpha]),
-                self::keyed([array_reverse($alpha, true)]),
+                [$alpha],
+                [array_reverse($alpha, true)],
                 [],
             ],
             'sorted, numeric option ids included' => [
-                self::keyed([$beta]),
-                self::keyed([$alpha, $numeric]),
+                [$beta],
+                [$alpha, $numeric],
                 ['1', 'alpha', 'beta'],
             ],
             'whole list removed' => [
-                self::keyed([$alpha, $beta]),
+                [$alpha, $beta],
                 [],
                 ['alpha', 'beta'],
             ],
         ];
-    }
-
-    /**
-     * Rows keyed by option_id, the way the list editor's snapshot keys them (a numeric
-     * option_id becomes an integer key at runtime).
-     *
-     * @param list<array<string, ?string>> $rows
-     * @return array<string, array<string, ?string>>
-     *
-     * @codeCoverageIgnore Called only from the data provider, before coverage instrumentation starts.
-     */
-    private static function keyed(array $rows): array
-    {
-        $keyed = [];
-        foreach ($rows as $row) {
-            $keyed[$row['option_id'] ?? ''] = $row;
-        }
-        return $keyed;
     }
 }

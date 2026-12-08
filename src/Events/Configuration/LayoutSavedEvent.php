@@ -1,12 +1,13 @@
 <?php
 
 /**
- * Dispatched after an administrator changes a layout in the layout editor
+ * Dispatched after an administrator saves a layout in the layout editor
  * (interface/super/edit_layout.php or its properties dialog,
  * interface/super/edit_layout_props.php): saving fields, adding, moving, copying or
  * deleting fields, and adding, moving, renaming or deleting groups or changing the
- * layout's or a group's properties. One event per changed layout per request, after
- * the write.
+ * layout's or a group's properties. One event per layout written to per request,
+ * after the write. It is sent for every save, so the layout may be unchanged (Save
+ * clicked with no edits); a listener that needs to know compares the layout itself.
  *
  *     $dispatcher->addListener(
  *         LayoutSavedEvent::EVENT_NAME,

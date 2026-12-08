@@ -21,6 +21,8 @@ use OpenEMR\Events\Configuration\ListOptionsSavedEvent;
 use OpenEMR\Services\Configuration\ConfigurationChangeNotifier;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\AbstractLogger;
+use Psr\Log\NullLogger;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 
 final class ConfigurationChangeNotifierTest extends TestCase
@@ -30,7 +32,7 @@ final class ConfigurationChangeNotifierTest extends TestCase
      */
     public function testNoListener(): void
     {
-        $notifier = new ConfigurationChangeNotifier(new EventDispatcher(), 4);
+        $notifier = new ConfigurationChangeNotifier(new EventDispatcher(), 4, new NullLogger());
 
         $this->assertFalse($notifier->isListening(LayoutSavedEvent::EVENT_NAME));
         $notifier->layoutSaved('DEM');
@@ -45,7 +47,7 @@ final class ConfigurationChangeNotifierTest extends TestCase
      */
     public function testNoDispatcher(): void
     {
-        $notifier = new ConfigurationChangeNotifier(null, 4);
+        $notifier = new ConfigurationChangeNotifier(null, 4, new NullLogger());
 
         $this->assertFalse($notifier->isListening(LayoutSavedEvent::EVENT_NAME));
         $notifier->layoutSaved('DEM');
@@ -70,8 +72,8 @@ final class ConfigurationChangeNotifierTest extends TestCase
                 $received[] = $event;
             });
         }
-        $notifier = new ConfigurationChangeNotifier($dispatcher, 12);
-        $before = ['a' => ['option_id' => 'a', 'title' => 'A']];
+        $notifier = new ConfigurationChangeNotifier($dispatcher, 12, new NullLogger());
+        $before = [['option_id' => 'a', 'title' => 'A']];
 
         $this->assertTrue($notifier->isListening(LayoutSavedEvent::EVENT_NAME));
         $notifier->listOptionsSaved('yesno', $before, []);
@@ -108,9 +110,57 @@ final class ConfigurationChangeNotifierTest extends TestCase
             ++$count;
         });
 
-        (new ConfigurationChangeNotifier($dispatcher, 1))->globalsSaved([]);
+        (new ConfigurationChangeNotifier($dispatcher, 1, new NullLogger()))->globalsSaved([]);
 
         $this->assertSame(0, $count);
+    }
+
+    /**
+     * A listener that fails at run time after the save was written is logged, and
+     * the save carries on.
+     */
+    public function testListenerRuntimeFailureIsLogged(): void
+    {
+        $dispatcher = new EventDispatcher();
+        $dispatcher->addListener(LayoutSavedEvent::EVENT_NAME, static function (): void {
+            throw new \RuntimeException('listener failed');
+        });
+        $logger = new class extends AbstractLogger {
+            /** @var list<array{mixed, string, array<mixed>}> */
+            public array $records = [];
+
+            /**
+             * Keep the record.
+             *
+             * @param array<mixed> $context
+             */
+            public function log($level, string|\Stringable $message, array $context = []): void
+            {
+                $this->records[] = [$level, (string) $message, $context];
+            }
+        };
+
+        (new ConfigurationChangeNotifier($dispatcher, 1, $logger))->layoutSaved('LBFvitals');
+
+        $this->assertCount(1, $logger->records);
+        [$level, , $context] = $logger->records[0];
+        $this->assertSame('error', $level);
+        $this->assertSame(LayoutSavedEvent::EVENT_NAME, $context['event'] ?? null);
+        $this->assertInstanceOf(\RuntimeException::class, $context['exception'] ?? null);
+    }
+
+    /**
+     * A defect in a listener (here a LogicException) is not swallowed.
+     */
+    public function testListenerDefectPropagates(): void
+    {
+        $dispatcher = new EventDispatcher();
+        $dispatcher->addListener(LayoutSavedEvent::EVENT_NAME, static function (): void {
+            throw new \LogicException('listener bug');
+        });
+
+        $this->expectException(\LogicException::class);
+        (new ConfigurationChangeNotifier($dispatcher, 1, new NullLogger()))->layoutSaved('LBFvitals');
     }
 
     /**

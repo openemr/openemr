@@ -4,14 +4,18 @@
  * Dispatched after an administrator saves a pick list in the list editor
  * (interface/super/edit_list.php): one event per list per save request, after the
  * rows are written. A listener sees the list's list_options rows as they were just
- * before the save and as they are after it, keyed by option_id, and who saved it.
+ * before the save and as they are after it, and who saved it. Each row holds the
+ * columns the list editor sets (not the timestamp columns), every value a string
+ * or null. The rows are lists ordered by option_id, not maps, because PHP turns a
+ * numeric option_id key into an integer; look an option up with optionBefore()
+ * and optionAfter().
  *
  *     $dispatcher->addListener(
  *         ListOptionsSavedEvent::EVENT_NAME,
  *         function (ListOptionsSavedEvent $event): void {
  *             foreach ($event->changedOptionIds() as $optionId) {
- *                 $old = $event->before[$optionId]['title'] ?? null;
- *                 $new = $event->after[$optionId]['title'] ?? null;
+ *                 $old = $event->optionBefore($optionId)['title'] ?? null;
+ *                 $new = $event->optionAfter($optionId)['title'] ?? null;
  *             }
  *         }
  *     );
@@ -38,10 +42,10 @@ final class ListOptionsSavedEvent extends Event
     public const EVENT_NAME = 'configuration.list_options_saved';
 
     /**
-     * @param string                               $listId the list_options.list_id that was saved
-     * @param array<string, array<string, ?string>> $before the list's rows before the save, keyed by option_id
-     * @param array<string, array<string, ?string>> $after  the list's rows after the save, keyed by option_id
-     * @param ?int                                 $userId users.id of who saved, null when unknown
+     * @param string                       $listId the list_options.list_id that was saved
+     * @param list<array<string, ?string>> $before the list's rows before the save, ordered by option_id
+     * @param list<array<string, ?string>> $after  the list's rows after the save, ordered by option_id
+     * @param ?int                         $userId users.id of who saved, null when unknown
      */
     public function __construct(
         public readonly string $listId,
@@ -52,23 +56,80 @@ final class ListOptionsSavedEvent extends Event
     }
 
     /**
+     * The option's row before the save, or null when it did not exist.
+     *
+     * @return ?array<string, ?string>
+     */
+    public function optionBefore(string $optionId): ?array
+    {
+        return self::find($this->before, $optionId);
+    }
+
+    /**
+     * The option's row after the save, or null when it no longer exists.
+     *
+     * @return ?array<string, ?string>
+     */
+    public function optionAfter(string $optionId): ?array
+    {
+        return self::find($this->after, $optionId);
+    }
+
+    /**
      * The option_ids that were added, removed, or had any column change, sorted.
      *
      * @return list<string>
      */
     public function changedOptionIds(): array
     {
+        $before = self::byOptionId($this->before);
+        $after = self::byOptionId($this->after);
         $changed = [];
-        foreach (array_unique([...array_keys($this->before), ...array_keys($this->after)]) as $optionId) {
-            $optionId = (string) $optionId;
-            $old = $this->before[$optionId] ?? null;
-            $new = $this->after[$optionId] ?? null;
+        foreach ($before + $after as $row) {
+            $optionId = $row['option_id'] ?? '';
+            $key = self::key($optionId);
+            $old = $before[$key] ?? null;
+            $new = $after[$key] ?? null;
             if ($old === null || $new === null || !self::sameRow($old, $new)) {
                 $changed[] = $optionId;
             }
         }
         sort($changed, SORT_STRING);
         return $changed;
+    }
+
+    /**
+     * @param list<array<string, ?string>> $rows
+     * @return ?array<string, ?string>
+     */
+    private static function find(array $rows, string $optionId): ?array
+    {
+        foreach ($rows as $row) {
+            if (($row['option_id'] ?? '') === $optionId) {
+                return $row;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The rows keyed by a prefixed option_id, so a numeric option_id stays a string key.
+     *
+     * @param list<array<string, ?string>> $rows
+     * @return array<string, array<string, ?string>>
+     */
+    private static function byOptionId(array $rows): array
+    {
+        $keyed = [];
+        foreach ($rows as $row) {
+            $keyed[self::key($row['option_id'] ?? '')] = $row;
+        }
+        return $keyed;
+    }
+
+    private static function key(?string $optionId): string
+    {
+        return 'o:' . ($optionId ?? '');
     }
 
     /**

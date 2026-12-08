@@ -107,196 +107,208 @@ $listSavesListened = $configurationNotifier->isListening(ListOptionsSavedEvent::
 
 // If we are saving, then save.
 if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg == '') {
-    $listRowsBefore = $listSavesListened ? $configurationSnapshots->listOptions($list_id) : [];
-    $opt = $_POST['opt'];
-    if ($list_id == 'feesheet') {
-        // special case for the feesheet list
-        sqlStatement("DELETE FROM fee_sheet_options");
-        for ($lino = 1; isset($opt["$lino"]['category']); ++$lino) {
-            $iter = $opt["$lino"];
-            $category = trim((string) $iter['category']);
-            $option = trim((string) $iter['option']);
-            $codes = trim((string) $iter['codes']);
-            if (strlen($category) > 0 && strlen($option) > 0) {
-                sqlStatement("INSERT INTO fee_sheet_options ( " .
-                    "fs_category, fs_option, fs_codes " .
-                    ") VALUES ( ?,?,? )", [$category, $option, $codes]);
+    $listRowsBefore = [];
+    $listRowsAfter = [];
+    // The rows are read and written in one transaction, and the first read locks
+    // the list's rows, so a competing save of the list waits for this one and each
+    // request reports only its own changes. The event is sent after commit.
+    QueryUtils::inTransaction(function () use ($list_id, $listSavesListened, $configurationSnapshots, &$listRowsBefore, &$listRowsAfter): void {
+        if ($listSavesListened) {
+            $listRowsBefore = $configurationSnapshots->listOptions($list_id, lockForSave: true);
+        }
+        $opt = $_POST['opt'];
+        if ($list_id == 'feesheet') {
+            // special case for the feesheet list
+            sqlStatement("DELETE FROM fee_sheet_options");
+            for ($lino = 1; isset($opt["$lino"]['category']); ++$lino) {
+                $iter = $opt["$lino"];
+                $category = trim((string) $iter['category']);
+                $option = trim((string) $iter['option']);
+                $codes = trim((string) $iter['codes']);
+                if (strlen($category) > 0 && strlen($option) > 0) {
+                    sqlStatement("INSERT INTO fee_sheet_options ( " .
+                        "fs_category, fs_option, fs_codes " .
+                        ") VALUES ( ?,?,? )", [$category, $option, $codes]);
+                }
             }
-        }
-    } elseif ($list_id == 'code_types') {
-        // special case for code types
-        sqlStatement("DELETE FROM code_types");
-        for ($lino = 1; isset($opt["$lino"]['ct_key']); ++$lino) {
-            $iter = $opt["$lino"];
-            $ct_key = trim((string) $iter['ct_key']);
-            $ct_id = (int)trim((string) $iter['ct_id']);
-            $ct_seq = (int)trim((string) $iter['ct_seq']);
-            $ct_mod = (int)trim((string) $iter['ct_mod']);
-            $ct_just = trim((string) $iter['ct_just']);
-            $ct_mask = trim((string) $iter['ct_mask']);
-            $ct_fee = empty($iter['ct_fee']) ? 0 : 1;
-            $ct_rel = empty($iter['ct_rel']) ? 0 : 1;
-            $ct_nofs = empty($iter['ct_nofs']) ? 0 : 1;
-            $ct_diag = empty($iter['ct_diag']) ? 0 : 1;
-            $ct_active = empty($iter['ct_active']) ? 0 : 1;
-            $ct_label = trim((string) $iter['ct_label']);
-            $ct_external = (int)trim((string) $iter['ct_external']);
-            $ct_claim = empty($iter['ct_claim']) ? 0 : 1;
-            $ct_proc = empty($iter['ct_proc']) ? 0 : 1;
-            $ct_term = empty($iter['ct_term']) ? 0 : 1;
-            $ct_problem = empty($iter['ct_problem']) ? 0 : 1;
-            $ct_drug = empty($iter['ct_drug']) ? 0 : 1;
-            if (strlen($ct_key) > 0 && $ct_id > 0) {
-                sqlStatement(
-                    "INSERT INTO code_types ( " .
-                    "ct_key, ct_id, ct_seq, ct_mod, ct_just, ct_mask, ct_fee, ct_rel, ct_nofs, ct_diag, ct_active, ct_label, ct_external, ct_claim, ct_proc, ct_term, ct_problem, ct_drug " .
-                    ") VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                    [
-                        $ct_key,
-                        $ct_id,
-                        $ct_seq,
-                        $ct_mod,
-                        $ct_just,
-                        $ct_mask,
-                        $ct_fee,
-                        $ct_rel,
-                        $ct_nofs,
-                        $ct_diag,
-                        $ct_active,
-                        $ct_label,
-                        $ct_external,
-                        $ct_claim,
-                        $ct_proc,
-                        $ct_term,
-                        $ct_problem,
-                        $ct_drug
-                    ]
-                );
+        } elseif ($list_id == 'code_types') {
+            // special case for code types
+            sqlStatement("DELETE FROM code_types");
+            for ($lino = 1; isset($opt["$lino"]['ct_key']); ++$lino) {
+                $iter = $opt["$lino"];
+                $ct_key = trim((string) $iter['ct_key']);
+                $ct_id = (int)trim((string) $iter['ct_id']);
+                $ct_seq = (int)trim((string) $iter['ct_seq']);
+                $ct_mod = (int)trim((string) $iter['ct_mod']);
+                $ct_just = trim((string) $iter['ct_just']);
+                $ct_mask = trim((string) $iter['ct_mask']);
+                $ct_fee = empty($iter['ct_fee']) ? 0 : 1;
+                $ct_rel = empty($iter['ct_rel']) ? 0 : 1;
+                $ct_nofs = empty($iter['ct_nofs']) ? 0 : 1;
+                $ct_diag = empty($iter['ct_diag']) ? 0 : 1;
+                $ct_active = empty($iter['ct_active']) ? 0 : 1;
+                $ct_label = trim((string) $iter['ct_label']);
+                $ct_external = (int)trim((string) $iter['ct_external']);
+                $ct_claim = empty($iter['ct_claim']) ? 0 : 1;
+                $ct_proc = empty($iter['ct_proc']) ? 0 : 1;
+                $ct_term = empty($iter['ct_term']) ? 0 : 1;
+                $ct_problem = empty($iter['ct_problem']) ? 0 : 1;
+                $ct_drug = empty($iter['ct_drug']) ? 0 : 1;
+                if (strlen($ct_key) > 0 && $ct_id > 0) {
+                    sqlStatement(
+                        "INSERT INTO code_types ( " .
+                        "ct_key, ct_id, ct_seq, ct_mod, ct_just, ct_mask, ct_fee, ct_rel, ct_nofs, ct_diag, ct_active, ct_label, ct_external, ct_claim, ct_proc, ct_term, ct_problem, ct_drug " .
+                        ") VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        [
+                            $ct_key,
+                            $ct_id,
+                            $ct_seq,
+                            $ct_mod,
+                            $ct_just,
+                            $ct_mask,
+                            $ct_fee,
+                            $ct_rel,
+                            $ct_nofs,
+                            $ct_diag,
+                            $ct_active,
+                            $ct_label,
+                            $ct_external,
+                            $ct_claim,
+                            $ct_proc,
+                            $ct_term,
+                            $ct_problem,
+                            $ct_drug
+                        ]
+                    );
+                }
             }
-        }
-    } elseif ($list_id == 'issue_types') {
-        // special case for issue_types
-        sqlStatement("DELETE FROM issue_types");
-        for ($lino = 1; isset($opt["$lino"]['category']); ++$lino) {
-            $iter = $opt["$lino"];
-            $it_category = trim((string) $iter['category']);
-            $it_type = trim((string) $iter['type']);
-            if ((strlen($it_category) > 0) && (strlen($it_type) > 0)) {
-                sqlStatement("INSERT INTO issue_types (" .
-                    "`active`,`category`,`ordering`, `type`, `plural`, `singular`, `abbreviation`, `style`, " .
-                    "`force_show`, `aco_spec`) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [
-                    trim((string) $iter['active']),
-                    $it_category,
-                    trim((string) $iter['ordering']),
-                    $it_type,
-                    trim((string) $iter['plural']),
-                    trim((string) $iter['singular']),
-                    trim((string) $iter['abbreviation']),
-                    trim((string) $iter['style']),
-                    trim((string) $iter['force_show']),
-                    trim((string) $iter['aco_spec']),
-                ]);
+        } elseif ($list_id == 'issue_types') {
+            // special case for issue_types
+            sqlStatement("DELETE FROM issue_types");
+            for ($lino = 1; isset($opt["$lino"]['category']); ++$lino) {
+                $iter = $opt["$lino"];
+                $it_category = trim((string) $iter['category']);
+                $it_type = trim((string) $iter['type']);
+                if ((strlen($it_category) > 0) && (strlen($it_type) > 0)) {
+                    sqlStatement("INSERT INTO issue_types (" .
+                        "`active`,`category`,`ordering`, `type`, `plural`, `singular`, `abbreviation`, `style`, " .
+                        "`force_show`, `aco_spec`) VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [
+                        trim((string) $iter['active']),
+                        $it_category,
+                        trim((string) $iter['ordering']),
+                        $it_type,
+                        trim((string) $iter['plural']),
+                        trim((string) $iter['singular']),
+                        trim((string) $iter['abbreviation']),
+                        trim((string) $iter['style']),
+                        trim((string) $iter['force_show']),
+                        trim((string) $iter['aco_spec']),
+                    ]);
+                }
             }
-        }
-    } else {
-        // all other lists
-        //
-        // collect the option toggle if using the 'immunizations' list
-        $ok_map_cvx_codes = 0;
-        if ($list_id == 'immunizations') {
-            $ok_map_cvx_codes = $_POST['ok_map_cvx_codes'] ?? 0;
-        }
+        } else {
+            // all other lists
+            //
+            // collect the option toggle if using the 'immunizations' list
+            $ok_map_cvx_codes = 0;
+            if ($list_id == 'immunizations') {
+                $ok_map_cvx_codes = $_POST['ok_map_cvx_codes'] ?? 0;
+            }
 
-        for ($lino = 1; isset($opt["$lino"]['id']); ++$lino) {
-            $iter = $opt["$lino"];
-            $value = empty($iter['value']) ? 0 : (trim((string) $iter['value']));
-            $id = trim((string) $iter['id']);
-            $real_id = trim((string) $iter['real_id']);
+            for ($lino = 1; isset($opt["$lino"]['id']); ++$lino) {
+                $iter = $opt["$lino"];
+                $value = empty($iter['value']) ? 0 : (trim((string) $iter['value']));
+                $id = trim((string) $iter['id']);
+                $real_id = trim((string) $iter['real_id']);
 
-            if (strlen($real_id) > 0 || strlen($id) > 0) {
-                // Special processing for the immunizations list
-                // Map the entered cvx codes into the immunizations table cvx_code
-                // Ensure the following conditions are met to do this:
-                //   $list_id == 'immunizations'
-                //   $value is an integer and greater than 0
-                //   $id is set, not empty and not equal to 0
-                //    (note that all these filters are important. Not allowing $id
-                //     of zero here is extremely important; never remove this conditional
-                //     or you risk corrupting your current immunizations database entries)
-                //   $ok_map_cvx_codes is equal to 1
-                if (
-                    $list_id == 'immunizations' &&
-                    is_int($value) &&
-                    $value > 0 &&
-                    isset($id) &&
-                    !empty($id) &&
-                    $id != 0 &&
-                    $ok_map_cvx_codes == 1
-                ) {
-                    sqlStatement("UPDATE `immunizations` " .
-                        "SET `cvx_code`= ? " .
-                        "WHERE `immunization_id`= ? ", [$value, $id]);
-                }
-
-                // Force List Based Form names to start with LBF.
-                if ($list_id == 'lbfnames' && !str_starts_with($id, 'LBF')) {
-                    $id = "LBF$id";
-                    $real_id = "LBF$real_id";
-                }
-
-                // Force Transaction Form names to start with LBT.
-                if ($list_id == 'transactions' && !str_starts_with($id, 'LBT')) {
-                    $id = "LBT$id";
-                    $real_id = "LBT$real_id";
-                }
-
-                if ($list_id == 'apptstat' || $list_id == 'groupstat') {
-                    $notes = trim((string) $iter['apptstat_color']) . '|' . trim((string) $iter['apptstat_timealert']);
-                } else {
-                    $notes = trim($iter['notes'] ?? '');
-                }
-
-                if (preg_match("/Eye_QP_/", $list_id)) {
-                    if (preg_match("/^[BLR]/", $id)) {
-                        $stuff = explode("_", $id)[0];
-                        $iter['mapping'] = substr($stuff, 1);
-                        $iter['subtype'] = substr($stuff, 0, 1);
-                    } else {
-                        $stuff = explode("_", $id)[0];
-                        $iter['mapping'] = substr($stuff, 2);
-                        $iter['subtype'] = substr($stuff, 0, 2);
+                if (strlen($real_id) > 0 || strlen($id) > 0) {
+                    // Special processing for the immunizations list
+                    // Map the entered cvx codes into the immunizations table cvx_code
+                    // Ensure the following conditions are met to do this:
+                    //   $list_id == 'immunizations'
+                    //   $value is an integer and greater than 0
+                    //   $id is set, not empty and not equal to 0
+                    //    (note that all these filters are important. Not allowing $id
+                    //     of zero here is extremely important; never remove this conditional
+                    //     or you risk corrupting your current immunizations database entries)
+                    //   $ok_map_cvx_codes is equal to 1
+                    if (
+                        $list_id == 'immunizations' &&
+                        is_int($value) &&
+                        $value > 0 &&
+                        isset($id) &&
+                        !empty($id) &&
+                        $id != 0 &&
+                        $ok_map_cvx_codes == 1
+                    ) {
+                        sqlStatement("UPDATE `immunizations` " .
+                            "SET `cvx_code`= ? " .
+                            "WHERE `immunization_id`= ? ", [$value, $id]);
                     }
-                }
 
-                // Delete the list item
-                sqlStatement("DELETE FROM list_options WHERE list_id = ? AND option_id = ?", [$list_id, $real_id]);
-                if (strlen($id) <= 0 && strlen(trim((string) $iter['title'])) <= 0 && empty($id) && empty($iter['title'])) {
-                    continue;
+                    // Force List Based Form names to start with LBF.
+                    if ($list_id == 'lbfnames' && !str_starts_with($id, 'LBF')) {
+                        $id = "LBF$id";
+                        $real_id = "LBF$real_id";
+                    }
+
+                    // Force Transaction Form names to start with LBT.
+                    if ($list_id == 'transactions' && !str_starts_with($id, 'LBT')) {
+                        $id = "LBT$id";
+                        $real_id = "LBT$real_id";
+                    }
+
+                    if ($list_id == 'apptstat' || $list_id == 'groupstat') {
+                        $notes = trim((string) $iter['apptstat_color']) . '|' . trim((string) $iter['apptstat_timealert']);
+                    } else {
+                        $notes = trim($iter['notes'] ?? '');
+                    }
+
+                    if (preg_match("/Eye_QP_/", $list_id)) {
+                        if (preg_match("/^[BLR]/", $id)) {
+                            $stuff = explode("_", $id)[0];
+                            $iter['mapping'] = substr($stuff, 1);
+                            $iter['subtype'] = substr($stuff, 0, 1);
+                        } else {
+                            $stuff = explode("_", $id)[0];
+                            $iter['mapping'] = substr($stuff, 2);
+                            $iter['subtype'] = substr($stuff, 0, 2);
+                        }
+                    }
+
+                    // Delete the list item
+                    sqlStatement("DELETE FROM list_options WHERE list_id = ? AND option_id = ?", [$list_id, $real_id]);
+                    if (strlen($id) <= 0 && strlen(trim((string) $iter['title'])) <= 0 && empty($id) && empty($iter['title'])) {
+                        continue;
+                    }
+                    // Insert the list item
+                    sqlStatement(
+                        "INSERT INTO list_options ( " .
+                        "list_id, option_id, title, seq, is_default, option_value, mapping, notes, codes, toggle_setting_1, toggle_setting_2, activity, subtype " .
+                        ") VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        [
+                            $list_id,
+                            $id,
+                            trim((string) $iter['title']),
+                            trim((string) $iter['seq']),
+                            trim($iter['default'] ?? 0),
+                            $value,
+                            trim($iter['mapping'] ?? ''),
+                            $notes,
+                            trim((string) $iter['codes']),
+                            trim($iter['toggle_setting_1'] ?? 0),
+                            trim($iter['toggle_setting_2'] ?? 0),
+                            trim($iter['activity'] ?? 0),
+                            trim($iter['subtype'] ?? '')
+                        ]
+                    );
                 }
-                // Insert the list item
-                sqlStatement(
-                    "INSERT INTO list_options ( " .
-                    "list_id, option_id, title, seq, is_default, option_value, mapping, notes, codes, toggle_setting_1, toggle_setting_2, activity, subtype " .
-                    ") VALUES ( ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                    [
-                        $list_id,
-                        $id,
-                        trim((string) $iter['title']),
-                        trim((string) $iter['seq']),
-                        trim($iter['default'] ?? 0),
-                        $value,
-                        trim($iter['mapping'] ?? ''),
-                        $notes,
-                        trim((string) $iter['codes']),
-                        trim($iter['toggle_setting_1'] ?? 0),
-                        trim($iter['toggle_setting_2'] ?? 0),
-                        trim($iter['activity'] ?? 0),
-                        trim($iter['subtype'] ?? '')
-                    ]
-                );
             }
         }
-    }
+        if ($listSavesListened) {
+            $listRowsAfter = $configurationSnapshots->listOptions($list_id);
+        }
+    });
     EventAuditLogger::getInstance()->newEvent(
         "edit_list",
         $session->get('authUser'),
@@ -305,7 +317,7 @@ if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg == '') {
         "List = $list_id"
     );
     if ($listSavesListened) {
-        $configurationNotifier->listOptionsSaved($list_id, $listRowsBefore, $configurationSnapshots->listOptions($list_id));
+        $configurationNotifier->listOptionsSaved($list_id, $listRowsBefore, $listRowsAfter);
     }
 } elseif (!empty($_POST['formaction']) && ($_POST['formaction'] == 'addlist')) {
     // make a new list ID from the new list name
@@ -318,13 +330,20 @@ if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg == '') {
     $listRowsBefore = [];
     $listRowsAfter = null;
     if ((int)$dup_cnt === 0) {
-        $listRowsBefore = $listSavesListened ? $configurationSnapshots->listOptions('lists') : [];
-        // add the new list to the list-of-lists
-        sqlStatement("INSERT INTO list_options ( " .
-            "list_id, option_id, title, seq, is_default, option_value " .
-            ") VALUES ( 'lists', ?, ?, ?, '1', '0')", [$newlistID, $_POST['newlistname'], ($row['maxseq'] + 1)]);
+        // add the new list to the list-of-lists, reading the list of lists around
+        // the insert in the same transaction (see the save above)
+        QueryUtils::inTransaction(function () use ($newlistID, $row, $listSavesListened, $configurationSnapshots, &$listRowsBefore, &$listRowsAfter): void {
+            if ($listSavesListened) {
+                $listRowsBefore = $configurationSnapshots->listOptions('lists', lockForSave: true);
+            }
+            sqlStatement("INSERT INTO list_options ( " .
+                "list_id, option_id, title, seq, is_default, option_value " .
+                ") VALUES ( 'lists', ?, ?, ?, '1', '0')", [$newlistID, $_POST['newlistname'], ($row['maxseq'] + 1)]);
+            if ($listSavesListened) {
+                $listRowsAfter = $configurationSnapshots->listOptions('lists');
+            }
+        });
         $list_id = $newlistID;
-        $listRowsAfter = $listSavesListened ? $configurationSnapshots->listOptions('lists') : null;
     } else {
         // send error and continue.
         $rawNewListName = $_POST['newlistname'] ?? null;
@@ -344,12 +363,23 @@ if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg == '') {
     }
 } elseif (!empty($_POST['formaction']) && ($_POST['formaction'] == 'deletelist')) {
     $deletedListId = CurrentRequest::get()->request->getString('list_id');
-    $deletedListRowsBefore = $listSavesListened ? $configurationSnapshots->listOptions($deletedListId) : [];
-    $listsRowsBefore = $listSavesListened ? $configurationSnapshots->listOptions('lists') : [];
-    // delete the lists options
-    sqlStatement("DELETE FROM list_options WHERE list_id = ?", [$_POST['list_id']]);
-    // delete the list from the master list-of-lists
-    sqlStatement("DELETE FROM list_options WHERE list_id = 'lists' AND option_id=?", [$_POST['list_id']]);
+    $deletedListRowsBefore = [];
+    $listsRowsBefore = [];
+    $listsRowsAfter = [];
+    // read and delete in one transaction (see the save above)
+    QueryUtils::inTransaction(function () use ($deletedListId, $listSavesListened, $configurationSnapshots, &$deletedListRowsBefore, &$listsRowsBefore, &$listsRowsAfter): void {
+        if ($listSavesListened) {
+            $listsRowsBefore = $configurationSnapshots->listOptions('lists', lockForSave: true);
+            $deletedListRowsBefore = $configurationSnapshots->listOptions($deletedListId, lockForSave: true);
+        }
+        // delete the lists options
+        sqlStatement("DELETE FROM list_options WHERE list_id = ?", [$_POST['list_id']]);
+        // delete the list from the master list-of-lists
+        sqlStatement("DELETE FROM list_options WHERE list_id = 'lists' AND option_id=?", [$_POST['list_id']]);
+        if ($listSavesListened) {
+            $listsRowsAfter = $configurationSnapshots->listOptions('lists');
+        }
+    });
     EventAuditLogger::getInstance()->newEvent(
         "delete_list",
         $session->get('authUser'),
@@ -359,7 +389,7 @@ if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg == '') {
     );
     if ($listSavesListened) {
         $configurationNotifier->listOptionsSaved($deletedListId, $deletedListRowsBefore, []);
-        $configurationNotifier->listOptionsSaved('lists', $listsRowsBefore, $configurationSnapshots->listOptions('lists'));
+        $configurationNotifier->listOptionsSaved('lists', $listsRowsBefore, $listsRowsAfter);
     }
 }
 

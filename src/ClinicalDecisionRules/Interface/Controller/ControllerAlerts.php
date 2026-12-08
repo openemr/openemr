@@ -18,6 +18,7 @@ namespace OpenEMR\ClinicalDecisionRules\Interface\Controller;
 use OpenEMR\ClinicalDecisionRules\Interface\BaseController;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\CdrAlertManager;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\CdrResults;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Events\Configuration\ClinicalRuleSavedEvent;
 
 class ControllerAlerts extends BaseController
@@ -85,13 +86,24 @@ class ControllerAlerts extends BaseController
         // Reflect the changes to the database.
         $c = new CdrAlertManager();
         $listening = $this->getConfigurationNotifier()->isListening(ClinicalRuleSavedEvent::EVENT_NAME);
-        $settingsBefore = $listening ? $this->alertSettingsByRule($c->populate()) : [];
-        $c->update($ids, $actives_final, $passives_final, $reminders_final, $access_controls);
-        if ($listening) {
-            foreach ($this->alertSettingsByRule($c->populate()) as $ruleId => $settings) {
-                if (($settingsBefore[$ruleId] ?? null) !== $settings) {
-                    $this->notifyRuleSaved($ruleId);
-                }
+        $settingsBefore = [];
+        $settingsAfter = [];
+        // Read, write and read again in one transaction. The first read locks the
+        // rules' rows, so a competing save waits for this one and each request
+        // reports only the rules it changed. The events are sent after commit.
+        QueryUtils::inTransaction(function () use ($c, $listening, $ids, $actives_final, $passives_final, $reminders_final, $access_controls, &$settingsBefore, &$settingsAfter): void {
+            if ($listening) {
+                QueryUtils::fetchRecordsNoLog('SELECT `id` FROM `clinical_rules` WHERE `pid` = 0 FOR UPDATE');
+                $settingsBefore = $this->alertSettingsByRule($c->populate());
+            }
+            $c->update($ids, $actives_final, $passives_final, $reminders_final, $access_controls);
+            if ($listening) {
+                $settingsAfter = $this->alertSettingsByRule($c->populate());
+            }
+        });
+        foreach ($settingsAfter as $ruleId => $settings) {
+            if (($settingsBefore[$ruleId] ?? null) !== $settings) {
+                $this->notifyRuleSaved($ruleId);
             }
         }
         $this->viewBean ??= new \stdClass();

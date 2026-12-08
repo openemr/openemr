@@ -356,8 +356,13 @@ class ControllerEdit extends BaseController
         if (is_string($ruleId)) {
             // An action's reminder link, message and custom flag (rule_action_item) are
             // shared by every rule with the same category and item, so each of them changed.
+            // A malformed request can post them as arrays; then only this rule is reported.
             $ruleIds = [$ruleId];
-            if ($this->getConfigurationNotifier()->isListening(ClinicalRuleSavedEvent::EVENT_NAME)) {
+            if (
+                is_string($category)
+                && is_string($item)
+                && $this->getConfigurationNotifier()->isListening(ClinicalRuleSavedEvent::EVENT_NAME)
+            ) {
                 $sharing = QueryUtils::fetchRecords(
                     'SELECT DISTINCT `id` FROM `rule_action` WHERE `category` = ? AND `item` = ?',
                     [$category, $item],
