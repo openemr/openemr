@@ -186,7 +186,7 @@ if (!empty($_POST['form_submit']) && !$alertmsg) {
                 "grp_form_id = ? AND grp_group_id = ''",
                 [$form_form_id]
             );
-            if (empty($row)) {
+            if (empty($tmp)) {
                 $sqlvars[] = $form_form_id;
                 sqlStatement(
                     "INSERT INTO layout_group_properties " .
