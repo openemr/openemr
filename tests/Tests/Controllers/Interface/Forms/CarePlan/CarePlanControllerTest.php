@@ -70,7 +70,7 @@ class CarePlanControllerTest extends TestCase
             '/openemr',
             'http://localhost',
             sensitivityGuard: $sensitivityGuard ?? new EncounterSensitivityGuard(
-                $this->createStub(EncounterSensitivityLookupInterface::class),
+                self::createConfiguredStub(EncounterSensitivityLookupInterface::class, ['getSensitivity' => '']),
                 static fn(string $sensitivity): bool => true,
             ),
         );
