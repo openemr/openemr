@@ -410,12 +410,27 @@ final readonly class TaskManager implements TaskCommands
             $closed->recurrence->nextDue($closed->due, $this->clock->now()),
             // Someone who has left can't be given the next one, nor can a queue since retired.
             $owner?->userId,
-            $closed->queue !== null && array_key_exists($closed->queue, $this->list->queues()) ? $closed->queue : null,
+            $closed->queue === null ? null : $this->activeQueue($closed->queue),
             // The record it follows up on, such as a result, goes with it.
             $closed->focusType !== null && $closed->focusUuid !== null ? $closed->focusType : null,
             $closed->focusType !== null && $closed->focusUuid !== null ? $closed->focusUuid : null,
             recurrence: $closed->recurrence,
         ), $actor, self::REPEAT_PREFIX . $closed->uuid);
+    }
+
+    /**
+     * A stored queue id as Lists has it now, matched without case as the inbox's join matches it,
+     * so a task in Lab still has its queue after Lab is renamed lab; null for a queue since retired.
+     */
+    private function activeQueue(string $queue): ?string
+    {
+        foreach (array_keys($this->list->queues()) as $id) {
+            $id = (string)$id;
+            if (mb_strtolower($id) === mb_strtolower($queue)) {
+                return $id;
+            }
+        }
+        return null;
     }
 
     /** Text as the person typed it, trimmed, or null for none. */
