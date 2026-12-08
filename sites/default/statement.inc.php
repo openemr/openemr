@@ -190,7 +190,8 @@ function create_HTML_statement($stmt)
     $row = sqlFetchArray($service_query);
     $remit_name = StatementEnvelope::stmtString($row, 'name');
     $env = StatementEnvelope::fromGlobals();
-    $windowed = $env->isWindowed();
+    $screenCopy = is_array($stmt) && ($stmt['screen_copy'] ?? false) === true;
+    $windowed = $env->isWindowed() && !$screenCopy;
     [$remit_addr, $remit_csz] = StatementEnvelope::remitLines($row, $windowed);
     ob_start();
     $find_provider = sqlQuery("SELECT * FROM form_encounter " .
@@ -710,7 +711,8 @@ function create_statement($stmt, bool $forPortal = false): string
     $service_query = sqlStatement("SELECT * FROM `form_encounter` fe join facility f on fe.billing_facility = f.id where fe.id = ?", [$stmt['fid']]);
     $row = sqlFetchArray($service_query);
     $env = StatementEnvelope::fromGlobals();
-    $windowed = $env->usesWindowedText($forPortal);
+    $onScreen = $forPortal || (is_array($stmt) && ($stmt['screen_copy'] ?? false) === true);
+    $windowed = $env->usesWindowedText($onScreen);
     $remit_name = StatementEnvelope::stmtString($row, 'name');
     [$remit_addr, $remit_csz] = StatementEnvelope::remitLines($row, $windowed);
     if ($windowed && !$env->remitFits($remit_name, $remit_addr, $remit_csz)) {
@@ -998,8 +1000,7 @@ function create_statement($stmt, bool $forPortal = false): string
     // This generates the detail lines.  Again, note that the values must
     // be specified in the order used.
     //
-    // A windowed sheet keeps the footer on this page. Charges that do not
-    // fit are named once and are not moved onto a second sheet.
+    // Charges that do not fit this sheet continue on the next one.
     $windowedLines = [];
     foreach ($chargeLines as $line) {
         if (!is_array($line)) {
@@ -1057,34 +1058,36 @@ function create_statement($stmt, bool $forPortal = false): string
         }
     }
     if ($windowed) {
-        $room = $pageLines > 0
-            ? StatementEnvelope::textDetailRoom($padTo, $count)
-            : count($windowedLines);
         $rowCounts = [];
         foreach ($windowedLines as $windowedLine) {
             $rowCounts[] = StatementEnvelope::textRows(rtrim($windowedLine, "\r\n"), $columns);
         }
-        $placed = StatementEnvelope::textChargeLinesOnSheet($room, $rowCounts);
-        for ($shown = 0; $shown < $placed['show']; ++$shown) {
-            $out .= $windowedLines[$shown];
-            $count += $rowCounts[$shown];
-        }
-        if ($placed['notice']) {
-            $out .= xl('Further charges are not on this page.') . "\n";
-            ++$count;
-        }
-    }
-
-    if ($windowed && StatementEnvelope::textFooterContinues($count, $footerRows)) {
-        $out .= "\014";
+        $heading = StatementEnvelope::textChargeHeading(
+            $label_visit,
+            $label_desc,
+            $label_amt,
+            $columns
+        );
+        $out = StatementEnvelope::windowedDetail(
+            $out,
+            $count,
+            $windowedLines,
+            $rowCounts,
+            $padTo,
+            $pageLines,
+            $footerRows,
+            $footer,
+            $heading,
+            xl('Continued'),
+            $columns
+        );
     } else {
         while ($count < $padTo) {
             $out .= "\n";
             ++$count;
         }
+        $out .= $footer;
     }
-
-    $out .= $footer;
     $out .= "\014"; // this is a form feed
 
     $pages = explode("\014", $out);
@@ -1098,6 +1101,7 @@ function create_statement($stmt, bool $forPortal = false): string
 
     return implode("\014", $marked) . "\014";
 }
+
 
 /**
  * Portal HTML statement. Read on screen, so it keeps the stock layout

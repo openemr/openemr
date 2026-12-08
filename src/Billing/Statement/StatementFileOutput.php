@@ -199,7 +199,9 @@ final readonly class StatementFileOutput implements StatementOutput
                     || stristr($plain, 'Visit Date') !== false
                     || stristr($plain, 'Future Appointments') !== false
                     || stristr($plain, 'Current') !== false;
-                $pdf->ezText($bold ? '<b>' . $plain . '</b>' : $plain, 12, ['justification' => 'left', 'leading' => 12]);
+                // A windowed sheet is 6 lines an inch. None keeps the stock leading.
+                $leading = $windowed ? 12 : 6;
+                $pdf->ezText($bold ? '<b>' . $plain . '</b>' : $plain, 12, ['justification' => 'left', 'leading' => $leading]);
             }
         }
 
@@ -219,7 +221,7 @@ final readonly class StatementFileOutput implements StatementOutput
             if ($index > 0) {
                 $pdf->AddPageByArray(self::textMpdfPage($useWindow));
             }
-            $pdf->WriteHTML(self::textPageHtml($page));
+            $pdf->WriteHTML(self::textPageHtml($page, $useWindow));
         }
         $binary = $pdf->Output('', 'S');
         if (!is_string($binary)) {
@@ -287,7 +289,7 @@ final readonly class StatementFileOutput implements StatementOutput
         };
     }
 
-    private static function textPageHtml(string $page): string
+    private static function textPageHtml(string $page, bool $windowed): string
     {
         $html = '';
         $lines = preg_split("/\r\n|\n|\r/", $page);
@@ -304,7 +306,9 @@ final readonly class StatementFileOutput implements StatementOutput
             $html .= ($bold ? '<b>' . $escaped . '</b>' : $escaped) . '<br />';
         }
 
-        return '<div style="font-family: ccourier; font-size: 12pt; line-height: 12pt;">' . $html . '</div>';
+        $leading = $windowed ? '12pt' : '6pt';
+
+        return '<div style="font-family: ccourier; font-size: 12pt; line-height: ' . $leading . ';">' . $html . '</div>';
     }
 
     /**

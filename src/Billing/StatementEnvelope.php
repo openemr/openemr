@@ -123,6 +123,18 @@ final readonly class StatementEnvelope
     }
 
     /**
+     * The #9 or #10 choice, when that preset is selected.
+     */
+    public function selectedPreset(): ?string
+    {
+        if ($this->profile === self::PROFILE_HASH9 || $this->profile === self::PROFILE_HASH10) {
+            return $this->profile;
+        }
+
+        return null;
+    }
+
+    /**
      * Billing-facility mailing address, or physical address if mailing is incomplete.
      *
      * @return array{0: string, 1: string}
@@ -366,11 +378,6 @@ final readonly class StatementEnvelope
         $rows = self::textRowsInWindow($geometry['to']['top'], $geometry['to']['h']);
 
         return $wrapped !== [] && count($wrapped) <= $rows;
-    }
-
-    public function textWindowFits(): bool
-    {
-        return $this->geometry() !== null && $this->textWindowProblem() === null;
     }
 
     /**
@@ -761,14 +768,6 @@ body { margin: 0; padding: 0; }
 
     /**
      * 1 in = 2.54 cm exactly (127/50).
-     */
-    public static function inchesToCentimeters(float $inches): float
-    {
-        return round($inches * 127.0 / 50.0, 4);
-    }
-
-    /**
-     * Inverse of inchesToCentimeters. 1 in = 2.54 cm exactly (127/50).
      */
     public static function centimetersToInches(float $cm): float
     {
@@ -1396,23 +1395,29 @@ body { margin: 0; padding: 0; }
     }
 
     /**
-     * Charge rows that fit on this sheet, and whether the last row is the omission notice.
+     * How many detail lines from $start fit in $room painted rows.
+     * A line is never split. Zero means the next line does not fit.
      *
-     * A notice is printed only when a row inside the same budget is free.
-     * When the sheet has no free row, the footer stays and the notice is left off.
-     *
-     * @return array{show: int, notice: bool}
+     * @param list<int> $lineRows
      */
-    public static function textChargesOnSheet(int $room, int $charges): array
+    public static function textLinesWithin(int $room, array $lineRows, int $start): int
     {
-        if ($charges < 1 || $room < 1) {
-            return ['show' => 0, 'notice' => false];
+        $total = count($lineRows);
+        if ($room < 1 || $start < 0 || $start >= $total) {
+            return 0;
         }
-        if ($charges <= $room) {
-            return ['show' => $charges, 'notice' => false];
+        $used = 0;
+        $show = 0;
+        for ($index = $start; $index < $total; ++$index) {
+            $rows = max(1, $lineRows[$index]);
+            if ($used + $rows > $room) {
+                break;
+            }
+            $used += $rows;
+            ++$show;
         }
 
-        return ['show' => $room - 1, 'notice' => true];
+        return $show;
     }
 
     /**
@@ -1444,6 +1449,88 @@ body { margin: 0; padding: 0; }
         }
 
         return ['show' => $show, 'notice' => $used < $room];
+    }
+
+    /**
+     * Windowed plain text. A short statement keeps the footer on the first sheet.
+     * The remaining charges continue on the next sheet, and the footer follows
+     * the last charge.
+     *
+     * @param list<string> $lines
+     * @param list<int> $rowCounts
+     */
+    public static function windowedDetail(
+        string $out,
+        int $count,
+        array $lines,
+        array $rowCounts,
+        int $padTo,
+        int $pageLines,
+        int $footerRows,
+        string $footer,
+        string $heading,
+        string $continued,
+        int $columns
+    ): string {
+        $total = count($lines);
+        $reserved = $pageLines > 0 ? StatementEnvelope::textDetailRoom($padTo, $count) : $total;
+        if (StatementEnvelope::textLinesWithin($reserved, $rowCounts, 0) >= $total) {
+            for ($shown = 0; $shown < $total; ++$shown) {
+                $out .= $lines[$shown];
+                $count += $rowCounts[$shown];
+            }
+            if (StatementEnvelope::textFooterContinues($count, $footerRows)) {
+                $out .= "\014";
+            } else {
+                while ($count < $padTo) {
+                    $out .= "\n";
+                    ++$count;
+                }
+            }
+
+            return $out . $footer;
+        }
+
+        $index = 0;
+        $guard = 0;
+        while ($index < $total && $guard < $total + 2) {
+            ++$guard;
+            if ($index > 0) {
+                $out .= "\014";
+                $banner = $continued . "\n\n" . $heading . "\n\n";
+                $out .= $banner;
+                $pieces = explode("\n", $banner);
+                if ($pieces[array_key_last($pieces)] === '') {
+                    array_pop($pieces);
+                }
+                $count = 0;
+                foreach ($pieces as $piece) {
+                    $count += $piece === '' ? 1 : StatementEnvelope::textRows($piece, $columns);
+                }
+            }
+            $room = $pageLines > $count ? $pageLines - $count : 0;
+            if ($index > 0) {
+                $withFooter = $room > $footerRows ? $room - $footerRows : 0;
+                if ($index + StatementEnvelope::textLinesWithin($withFooter, $rowCounts, $index) >= $total) {
+                    $room = $withFooter;
+                }
+            }
+            $fit = StatementEnvelope::textLinesWithin($room, $rowCounts, $index);
+            if ($fit < 1) {
+                $fit = 1;
+            }
+            $fit = min($fit, $total - $index);
+            for ($shown = 0; $shown < $fit; ++$shown) {
+                $out .= $lines[$index + $shown];
+                $count += $rowCounts[$index + $shown];
+            }
+            $index += $fit;
+        }
+        if (StatementEnvelope::textFooterContinues($count, $footerRows)) {
+            $out .= "\014";
+        }
+
+        return $out . $footer;
     }
 
     /**

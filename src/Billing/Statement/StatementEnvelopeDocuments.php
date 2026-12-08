@@ -88,7 +88,11 @@ final class StatementEnvelopeDocuments
             return xl('The paper size in Globals is not a size this site can print. No statements were printed.');
         }
         if ($env->isMisconfigured()) {
-            return xl('The custom envelope measurements are blank or do not fit the page. No statements were printed.');
+            return match ($env->selectedPreset()) {
+                StatementEnvelope::PROFILE_HASH9 => xl('The paper is too tall for a US #9 envelope. No statements were printed.'),
+                StatementEnvelope::PROFILE_HASH10 => xl('The paper is too tall for a US #10 envelope. No statements were printed.'),
+                default => xl('The custom envelope measurements are blank or do not fit the page. No statements were printed.'),
+            };
         }
         if (self::printsTextStatement()) {
             $problem = $env->textWindowProblem();

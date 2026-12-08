@@ -134,10 +134,15 @@ class StatementFileOutputPrintTest extends TestCase
 
     public function testAMixedTextPageKeepsSpaceRuns(): void
     {
-        $html = (new \ReflectionMethod(StatementFileOutput::class, 'textPageHtml'))->invoke(null, "  City   ST\n");
+        $method = new \ReflectionMethod(StatementFileOutput::class, 'textPageHtml');
+        $html = $method->invoke(null, "  City   ST\n", false);
         $this->assertIsString($html);
         $this->assertStringContainsString('&#160;&#160;City&#160;&#160;&#160;ST', $html);
         $this->assertStringContainsString('font-family: ccourier', $html);
+        $this->assertStringContainsString('line-height: 6pt', $html);
+        $windowed = $method->invoke(null, "  City   ST\n", true);
+        $this->assertIsString($windowed);
+        $this->assertStringContainsString('line-height: 12pt', $windowed);
     }
 
     public function testAWindowedB5PageKeepsB5BesideAStockLetterPage(): void
