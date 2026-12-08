@@ -48,9 +48,13 @@ class ClaimHoldTest extends TestCase
 
     private mixed $globalBefore = null;
 
+    private bool $translationWas;
+
     protected function setUp(): void
     {
         parent::setUp();
+        $this->translationWas = OEGlobalsBag::getInstance()->getBoolean('disable_translation');
+        OEGlobalsBag::getInstance()->set('disable_translation', true);
         $factory = SessionWrapperFactory::getInstance();
         if ($factory->isSessionActive()) {
             $this->priorSession = $factory->getActiveSession();
@@ -84,6 +88,7 @@ class ClaimHoldTest extends TestCase
             $sessionProperty->setValue($factory, $this->priorSession);
             $storageProperty->setValue($factory, $this->priorStorage);
         }
+        OEGlobalsBag::getInstance()->set('disable_translation', $this->translationWas);
         parent::tearDown();
     }
 
@@ -94,10 +99,8 @@ class ClaimHoldTest extends TestCase
         $claims = $probe->prepared(BillingProcessor::NORMAL);
 
         self::assertSame([self::KEPT_ID], $this->ids($claims));
-        self::assertSame(
-            FacilityZipDenial::BILLING_ZIP_LOG . "\n" . self::DENYING_ID,
-            $probe->screen()[0],
-        );
+        self::assertSame([self::heldLine()], $probe->screen());
+        self::assertSame(self::heldLine() . "\n", $probe->log());
     }
 
     public function testADenyingClaimIsProcessedWhenTheHoldIsOff(): void
@@ -117,7 +120,8 @@ class ClaimHoldTest extends TestCase
         $claims = $probe->prepared(BillingProcessor::VALIDATE_ONLY);
 
         self::assertSame([self::DENYING_ID, self::KEPT_ID], $this->ids($claims));
-        self::assertSame([], $probe->screen());
+        self::assertSame([self::heldLine()], $probe->screen());
+        self::assertSame(self::heldLine() . "\n", $probe->log());
     }
 
     public function testAnInstitutionalBatchIsNotThisHold(): void
@@ -128,6 +132,12 @@ class ClaimHoldTest extends TestCase
 
         self::assertSame([self::DENYING_ID, self::KEPT_ID], $this->ids($claims));
         self::assertSame([], $probe->screen());
+    }
+
+
+    private static function heldLine(): string
+    {
+        return 'Claim held ' . self::DENYING_ID . ': ' . FacilityZipDenial::BILLING_ZIP_LOG;
     }
 
     /**
@@ -188,6 +198,13 @@ class ClaimHoldTest extends TestCase
                 $info = $this->logger->bill_info();
 
                 return is_array($info) ? $info : [];
+            }
+
+            public function log(): string
+            {
+                $log = $this->logger->hlog();
+
+                return is_string($log) ? $log : '';
             }
 
             /**
@@ -292,4 +309,6 @@ interface PreparedClaimProbe
      * @return array<mixed>
      */
     public function screen(): array;
+
+    public function log(): string;
 }
