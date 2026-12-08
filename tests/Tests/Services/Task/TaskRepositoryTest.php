@@ -418,6 +418,12 @@ final class TaskRepositoryTest extends TestCase
         // Someone lowers it again: the series takes what they set.
         self::assertTrue($this->service->update($uuid, ['priority' => 'asap'], $this->admin->userId));
         self::assertSame(['queue' => self::QUEUE, 'ownerUserId' => $this->admin->userId], $this->repository->beforeEscalation($uuid));
+
+        // A person who hands it on with the sweep's words as their reason still sets the queue and owner.
+        $other = $this->repository->actor($this->otherUserId);
+        self::assertNotNull($other);
+        self::assertTrue($this->service->update($uuid, ['queue' => self::QUEUE, 'owner_type' => 'Practitioner', 'owner_uuid' => $other->uuid], $this->admin->userId, null, null, null, $escalated));
+        self::assertSame([], $this->repository->beforeEscalation($uuid));
     }
 
     /** Two queues that escalate to each other would move a task back and forth: the second is refused. */
