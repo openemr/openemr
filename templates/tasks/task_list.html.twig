@@ -169,7 +169,7 @@
         <div class="mb-2">
             {% for id, title in queues %}
                 <div class="form-check form-check-inline">
-                    <input class="form-check-input" type="checkbox" name="queues[]" id="my-queue-{{ id|attr }}" value="{{ id|attr }}"{% if id in myQueues %} checked{% endif %} />
+                    <input class="form-check-input" type="checkbox" name="queues[]" id="my-queue-{{ id|attr }}" value="{{ id|attr }}"{% if myQueues|filter(q => q is same as(id ~ ''))|length > 0 %} checked{% endif %} />
                     <label class="form-check-label" for="my-queue-{{ id|attr }}">{{ title|text }}</label>
                 </div>
             {% endfor %}

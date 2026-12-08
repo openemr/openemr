@@ -97,10 +97,13 @@ final class TaskRepositoryTest extends TestCase
             QueryUtils::sqlStatementThrowException("DELETE FROM uuid_registry WHERE table_name = 'task' AND uuid = ?", [$bytes]);
         }
         QueryUtils::sqlStatementThrowException('DELETE FROM task_queue_member WHERE queue = ?', [self::QUEUE]);
-        // setQueuesOf() replaces all of a user's queues; the admin gets back what they had.
-        QueryUtils::sqlStatementThrowException('DELETE FROM task_queue_member WHERE user_id = ?', [$this->admin->userId]);
-        foreach ($this->adminQueues as $queue) {
-            QueryUtils::sqlStatementThrowException('INSERT INTO task_queue_member (queue, user_id) VALUES (?, ?)', [$queue, $this->admin->userId]);
+        // setQueuesOf() replaces all of a user's queues; the admin gets back what they had, once
+        // setUp() got far enough to save them. The rest of the cleanup runs either way.
+        if (isset($this->admin)) {
+            QueryUtils::sqlStatementThrowException('DELETE FROM task_queue_member WHERE user_id = ?', [$this->admin->userId]);
+            foreach ($this->adminQueues as $queue) {
+                QueryUtils::sqlStatementThrowException('INSERT INTO task_queue_member (queue, user_id) VALUES (?, ?)', [$queue, $this->admin->userId]);
+            }
         }
         QueryUtils::sqlStatementThrowException("DELETE FROM list_options WHERE list_id = 'task_queue' AND option_id = ?", [self::QUEUE]);
         // actor() gave the test user a uuid; its registry row goes with it.
