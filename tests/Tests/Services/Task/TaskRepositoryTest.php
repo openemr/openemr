@@ -57,6 +57,10 @@ final class TaskRepositoryTest extends TestCase
 
     private \DateTimeImmutable $now;
 
+    /** A referral (a transactions row) a test made, removed after. */
+    private ?string $referralUuid = null;
+
+    /** The patient fixtures, a test queue, a second user, and the admin as a task actor with their queues as stored. */
     protected function setUp(): void
     {
         $this->fixtures = new FixtureManager();
@@ -84,7 +88,12 @@ final class TaskRepositoryTest extends TestCase
         self::assertNotNull($admin, 'the admin user is a task actor, given a uuid if needed');
         // Their queues first: teardown restores them only once $admin is set, so a failed read here
         // can't leave the admin with none.
-        $this->adminQueues = $this->repository->queuesOf($admin->userId);
+        // Read as stored, retired queues too, since teardown writes them back as they were.
+        $this->adminQueues = [];
+        foreach (QueryUtils::fetchRecords('SELECT queue FROM task_queue_member WHERE user_id = ?', [$admin->userId]) as $record) {
+            self::assertIsString($record['queue'] ?? null);
+            $this->adminQueues[] = $record['queue'];
+        }
         $this->admin = $admin;
         $this->now = new \DateTimeImmutable();
     }
@@ -97,6 +106,9 @@ final class TaskRepositoryTest extends TestCase
             QueryUtils::sqlStatementThrowException('DELETE n FROM task_note AS n JOIN task AS t ON t.id = n.task_id WHERE t.uuid = ?', [$bytes]);
             QueryUtils::sqlStatementThrowException('DELETE FROM task WHERE uuid = ?', [$bytes]);
             QueryUtils::sqlStatementThrowException("DELETE FROM uuid_registry WHERE table_name = 'task' AND uuid = ?", [$bytes]);
+        }
+        if ($this->referralUuid !== null) {
+            QueryUtils::sqlStatementThrowException('DELETE FROM transactions WHERE uuid = ?', [UuidRegistry::uuidToBytes($this->referralUuid)]);
         }
         QueryUtils::sqlStatementThrowException('DELETE FROM task_queue_member WHERE queue = ?', [self::QUEUE]);
         // setQueuesOf() replaces all of a user's queues; the admin gets back what they had, once
@@ -190,6 +202,34 @@ final class TaskRepositoryTest extends TestCase
         self::assertEqualsCanonicalizing([$mine, $waiting, $theirs], $this->shown(new TaskFilter(TaskScope::Requested)), 'the admin asked for all three');
         self::assertEqualsCanonicalizing([$mine, $waiting, $theirs], $this->shown(new TaskFilter(TaskScope::All, queue: self::QUEUE)));
         $this->repository->setQueuesOf($this->admin->userId, []);
+    }
+
+    /** A membership saved as Lab still counts once Lists has the queue as lab, so saving the form keeps it. */
+    #[Test]
+    public function aMembershipIsShownByTheQueuesIdAsListsHasItNow(): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            'INSERT INTO task_queue_member (queue, user_id) VALUES (?, ?)',
+            [mb_strtoupper(self::QUEUE), $this->admin->userId]
+        );
+        self::assertContains(self::QUEUE, $this->repository->queuesOf($this->admin->userId));
+        self::assertNotContains(mb_strtoupper(self::QUEUE), $this->repository->queuesOf($this->admin->userId));
+    }
+
+    /** A ServiceRequest focus is a referral only when it is a transactions row; a lab order's isn't. */
+    #[Test]
+    public function onlyAReferralsTaskIsMarkedAReferral(): void
+    {
+        $this->referralUuid = UuidRegistry::uuidToString(random_bytes(16));
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO transactions (date, title, pid, uuid) VALUES (NOW(), 'LBTref', ?, ?)",
+            [$this->pid, UuidRegistry::uuidToBytes($this->referralUuid)]
+        );
+        $referral = $this->task(['focus_type' => 'ServiceRequest', 'focus_uuid' => $this->referralUuid]);
+        $order = $this->task(['focus_type' => 'ServiceRequest', 'focus_uuid' => UuidRegistry::uuidToString(random_bytes(16))]);
+
+        self::assertTrue($this->repository->task($referral)?->focusIsReferral);
+        self::assertFalse($this->repository->task($order)?->focusIsReferral);
     }
 
     #[Test]

@@ -74,11 +74,11 @@
     {%- elseif row.code == 'complete-questionnaire' -%}
         {{ 'Complete a questionnaire'|xlt }}
     {%- elseif row.focusType == 'ServiceRequest' -%}
-        {{ 'Referral'|xlt }}
+        {{ row.focusIsReferral ? 'Referral'|xlt : 'Order'|xlt }}
     {%- else -%}
         <span class="text-muted">{{ 'No description'|xlt }}</span>
     {%- endif -%}
-    {%- if row.focusType == 'ServiceRequest' -%} <span class="badge badge-light">{{ 'Referral'|xlt }}</span>{%- endif -%}
+    {%- if row.focusIsReferral -%} <span class="badge badge-light">{{ 'Referral'|xlt }}</span>{%- endif -%}
 {% endmacro %}
 
 {# Who has a task: a user, an outside organization, the patient, or a queue waiting for someone. #}

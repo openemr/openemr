@@ -27,6 +27,7 @@ final readonly class TaskSummary
      * @param ?string $queueTitle   that queue's title
      * @param ?string $focusType    what the task is about, by FHIR type
      * @param ?string $createdBy    the name of the user who made it
+     * @param bool    $focusIsReferral whether the focus is a referral (a transactions row), not a lab or imaging order
      */
     public function __construct(
         public string $uuid,
@@ -49,6 +50,7 @@ final readonly class TaskSummary
         public ?\DateTimeImmutable $authoredOn,
         public ?string $statusReason,
         public int $version,
+        public bool $focusIsReferral = false,
     ) {
     }
 

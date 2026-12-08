@@ -44,7 +44,7 @@ interface TaskList
     public function queues(): array;
 
     /**
-     * The queues a user works.
+     * The active queues a user works, by their option_ids as Lists has them now.
      *
      * @return list<string>
      */
