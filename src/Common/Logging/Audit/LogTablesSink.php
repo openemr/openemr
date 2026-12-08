@@ -225,7 +225,7 @@ readonly class LogTablesSink implements SinkInterface
             $anchor = $this->conn->fetchAssociative(
                 'SELECT chain FROM log_chain_anchor WHERE id = 1',
             );
-        } catch (\Throwable) {
+        } catch (DbalException) {
             return null;
         }
         if (!is_array($anchor)) {
