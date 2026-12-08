@@ -43,12 +43,15 @@ final class ConfigurationSnapshotRepository
      * The stored global settings by gl_name. A setting with several rows (a
      * multiple-choice setting) is its values joined with commas in gl_index order.
      *
+     * @param bool $lockForSave read with FOR UPDATE, inside a transaction, so a
+     *                          competing save waits until this one commits and
+     *                          then reads what it committed
      * @return array<string, string>
      */
-    public function globals(): array
+    public function globals(bool $lockForSave = false): array
     {
         $rows = QueryUtils::fetchRecordsNoLog(
-            'SELECT `gl_name`, `gl_value` FROM `globals` ORDER BY `gl_name`, `gl_index`'
+            'SELECT `gl_name`, `gl_value` FROM `globals` ORDER BY `gl_name`, `gl_index`' . ($lockForSave ? ' FOR UPDATE' : '')
         );
         $values = [];
         foreach ($rows as $row) {
