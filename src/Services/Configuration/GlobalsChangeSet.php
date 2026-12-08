@@ -33,11 +33,13 @@ final readonly class GlobalsChangeSet
     }
 
     /**
-     * The settings whose value differs between the two snapshots.
+     * The settings whose value differs between the two snapshots. Values are
+     * compared as the list of stored rows, so ['x,y'] and ['x', 'y'] differ; the
+     * result joins a multiple-choice setting's values with commas.
      *
-     * @param array<string, string> $before         stored value by gl_name before the save
-     * @param array<string, string> $after          stored value by gl_name after the save
-     * @param list<string>          $encryptedNames gl_names of settings stored encrypted
+     * @param array<string, list<string>> $before         stored values by gl_name before the save
+     * @param array<string, list<string>> $after          stored values by gl_name after the save
+     * @param list<string>                $encryptedNames gl_names of settings stored encrypted
      * @return array<string, array{old: ?string, new: ?string}> sorted by gl_name
      */
     public function between(array $before, array $after, array $encryptedNames): array
@@ -49,18 +51,28 @@ final readonly class GlobalsChangeSet
             $old = $before[$name] ?? null;
             $new = $after[$name] ?? null;
             if (isset($encrypted[$name])) {
-                if ($this->sameSecret($old, $new)) {
+                if ($this->sameSecret(self::joined($old), self::joined($new))) {
                     continue;
                 }
                 $changes[$name] = ['old' => null, 'new' => null];
                 continue;
             }
             if ($old !== $new) {
-                $changes[$name] = ['old' => $old, 'new' => $new];
+                $changes[$name] = ['old' => self::joined($old), 'new' => self::joined($new)];
             }
         }
         ksort($changes, SORT_STRING);
         return $changes;
+    }
+
+    /**
+     * A setting's stored values joined with commas, or null when it has none.
+     *
+     * @param ?list<string> $values
+     */
+    private static function joined(?array $values): ?string
+    {
+        return $values === null ? null : implode(',', $values);
     }
 
     /**

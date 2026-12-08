@@ -21,32 +21,49 @@ use OpenEMR\Common\Database\QueryUtils;
 final class ConfigurationSnapshotRepository
 {
     /**
-     * The list's list_options rows keyed by option_id, each column as a string or null.
+     * The list's list_options rows ordered by option_id: the columns the list
+     * editor sets, each as a string or null. The timestamp columns are left out,
+     * because the editor rewrites every row on save and they would change each time.
      *
-     * @return array<string, array<string, ?string>>
+     * @param bool $lockForSave read with FOR UPDATE, inside a transaction, so a
+     *                          competing save of the list waits until this one
+     *                          commits and then reads what it committed
+     * @return list<array<string, ?string>>
      */
-    public function listOptions(string $listId): array
+    public function listOptions(string $listId, bool $lockForSave = false): array
     {
-        $rows = QueryUtils::fetchRecordsNoLog(
-            'SELECT * FROM `list_options` WHERE `list_id` = ? ORDER BY `option_id`',
-            [$listId]
-        );
-        $options = [];
-        foreach ($rows as $row) {
-            $normalized = self::normalizeRow($row);
-            $options[$normalized['option_id'] ?? ''] = $normalized;
-        }
-        return $options;
+        $sql = <<<'SQL'
+            SELECT
+                `list_id`,
+                `option_id`,
+                `title`,
+                `seq`,
+                `is_default`,
+                `option_value`,
+                `mapping`,
+                `notes`,
+                `codes`,
+                `toggle_setting_1`,
+                `toggle_setting_2`,
+                `activity`,
+                `subtype`,
+                `edit_options`
+            FROM `list_options`
+            WHERE `list_id` = ?
+            ORDER BY `option_id`
+            SQL;
+        $rows = QueryUtils::fetchRecordsNoLog($sql . ($lockForSave ? ' FOR UPDATE' : ''), [$listId]);
+        return array_map(self::normalizeRow(...), $rows);
     }
 
     /**
-     * The stored global settings by gl_name. A setting with several rows (a
-     * multiple-choice setting) is its values joined with commas in gl_index order.
+     * The stored global settings by gl_name, each as its list of stored values in
+     * gl_index order (a multiple-choice setting has one row per value).
      *
      * @param bool $lockForSave read with FOR UPDATE, inside a transaction, so a
      *                          competing save waits until this one commits and
      *                          then reads what it committed
-     * @return array<string, string>
+     * @return array<string, list<string>>
      */
     public function globals(bool $lockForSave = false): array
     {
@@ -56,9 +73,7 @@ final class ConfigurationSnapshotRepository
         $values = [];
         foreach ($rows as $row) {
             $normalized = self::normalizeRow($row);
-            $name = $normalized['gl_name'] ?? '';
-            $value = $normalized['gl_value'] ?? '';
-            $values[$name] = isset($values[$name]) ? $values[$name] . ',' . $value : $value;
+            $values[$normalized['gl_name'] ?? ''][] = $normalized['gl_value'] ?? '';
         }
         return $values;
     }

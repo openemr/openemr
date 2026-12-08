@@ -1,12 +1,14 @@
 <?php
 
 /**
- * Dispatched after an administrator changes a clinical decision rule: in the rules
+ * Dispatched after an administrator saves a clinical decision rule: in the rules
  * editor (Administration > Rules: summary, reminder intervals, filter and target
  * criteria, actions) or in the alerts manager, where a rule's active, passive and
- * patient reminder flags and access control are set. One event per changed rule per
- * request, after the write. The alerts manager dispatches only for rules whose
- * settings it changed.
+ * patient reminder flags and access control are set. One event per rule saved per
+ * request, after the write. The rules editor sends it for every save, so the rule
+ * may be unchanged (a summary submitted as it was, or a delete that matched no
+ * row); a listener that needs to know compares the rule itself. The alerts manager
+ * sends it only for rules whose settings it changed.
  *
  *     $dispatcher->addListener(
  *         ClinicalRuleSavedEvent::EVENT_NAME,

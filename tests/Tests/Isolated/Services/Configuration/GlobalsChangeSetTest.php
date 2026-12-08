@@ -26,8 +26,8 @@ final class GlobalsChangeSetTest extends TestCase
      * between() reports only the settings whose value differs, sorted by name, and
      * withholds the values of encrypted settings.
      *
-     * @param array<string, string>                            $before
-     * @param array<string, string>                            $after
+     * @param array<string, list<string>>                      $before
+     * @param array<string, list<string>>                      $after
      * @param list<string>                                     $encrypted
      * @param array<string, array{old: ?string, new: ?string}> $expected
      */
@@ -38,7 +38,7 @@ final class GlobalsChangeSetTest extends TestCase
     }
 
     /**
-     * @return array<string, array{array<string, string>, array<string, string>, list<string>, array<string, array{old: ?string, new: ?string}>}>
+     * @return array<string, array{array<string, list<string>>, array<string, list<string>>, list<string>, array<string, array{old: ?string, new: ?string}>}>
      *
      * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
@@ -46,62 +46,80 @@ final class GlobalsChangeSetTest extends TestCase
     {
         return [
             'nothing changed' => [
-                ['a' => '1', 'b' => 'x'],
-                ['b' => 'x', 'a' => '1'],
+                ['a' => ['1'], 'b' => ['x']],
+                ['b' => ['x'], 'a' => ['1']],
                 [],
                 [],
             ],
             'changed values, sorted' => [
-                ['zeta' => '1', 'alpha' => 'x', 'same' => 's'],
-                ['zeta' => '0', 'alpha' => 'y', 'same' => 's'],
+                ['zeta' => ['1'], 'alpha' => ['x'], 'same' => ['s']],
+                ['zeta' => ['0'], 'alpha' => ['y'], 'same' => ['s']],
                 [],
                 ['alpha' => ['old' => 'x', 'new' => 'y'], 'zeta' => ['old' => '1', 'new' => '0']],
             ],
             'setting added and removed' => [
-                ['gone' => 'g'],
-                ['added' => 'a'],
+                ['gone' => ['g']],
+                ['added' => ['a']],
                 [],
                 ['added' => ['old' => null, 'new' => 'a'], 'gone' => ['old' => 'g', 'new' => null]],
             ],
             'empty string to value' => [
-                ['a' => ''],
-                ['a' => '0'],
+                ['a' => ['']],
+                ['a' => ['0']],
                 [],
                 ['a' => ['old' => '', 'new' => '0']],
             ],
+            'multiple choice, value split into two rows' => [
+                ['multi' => ['x,y']],
+                ['multi' => ['x', 'y']],
+                [],
+                ['multi' => ['old' => 'x,y', 'new' => 'x,y']],
+            ],
+            'multiple choice, value added' => [
+                ['multi' => ['x']],
+                ['multi' => ['x', 'y']],
+                [],
+                ['multi' => ['old' => 'x', 'new' => 'x,y']],
+            ],
+            'multiple choice unchanged' => [
+                ['multi' => ['x', 'y']],
+                ['multi' => ['x', 'y']],
+                [],
+                [],
+            ],
             'encrypted, new ciphertext for the same secret' => [
-                ['secret' => 'enc1:pw'],
-                ['secret' => 'enc2:pw'],
+                ['secret' => ['enc1:pw']],
+                ['secret' => ['enc2:pw']],
                 ['secret'],
                 [],
             ],
             'encrypted secret changed, values withheld' => [
-                ['secret' => 'enc1:pw'],
-                ['secret' => 'enc2:other'],
+                ['secret' => ['enc1:pw']],
+                ['secret' => ['enc2:other']],
                 ['secret'],
                 ['secret' => ['old' => null, 'new' => null]],
             ],
             'encrypted secret cleared' => [
-                ['secret' => 'enc1:pw'],
-                ['secret' => ''],
+                ['secret' => ['enc1:pw']],
+                ['secret' => ['']],
                 ['secret'],
                 ['secret' => ['old' => null, 'new' => null]],
             ],
             'encrypted, empty both times' => [
-                ['secret' => ''],
+                ['secret' => ['']],
                 [],
                 ['secret'],
                 [],
             ],
             'encrypted, undecryptable values that differ' => [
-                ['secret' => 'garbage1'],
-                ['secret' => 'garbage2'],
+                ['secret' => ['garbage1']],
+                ['secret' => ['garbage2']],
                 ['secret'],
                 ['secret' => ['old' => null, 'new' => null]],
             ],
             'encrypted, undecryptable value kept as stored' => [
-                ['secret' => 'garbage1'],
-                ['secret' => 'garbage1'],
+                ['secret' => ['garbage1']],
+                ['secret' => ['garbage1']],
                 ['secret'],
                 [],
             ],
