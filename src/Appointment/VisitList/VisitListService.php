@@ -361,8 +361,10 @@ final readonly class VisitListService
         }
         ksort($keys);
         // Their blocks first, shared (a block save holds its block before its patients), then
-        // the patients.
-        $categoryId = $keys === [] ? null : $this->categoryId();
+        // the patients. Every read here is a locking read, the category's too: a plain read
+        // would fix the transaction's snapshot before a lock wait, and a block save's later
+        // plain reads (blockSave()) would then miss a patient placed while it waited.
+        $categoryId = $keys === [] ? null : $this->categoryIdLocked();
         if ($categoryId !== null) {
             foreach ($keys as [$providerId, $date]) {
                 ($this->fetchRecords)(
@@ -1139,6 +1141,19 @@ final readonly class VisitListService
     {
         $rows = ($this->fetchRecords)(
             'SELECT `pc_catid` FROM `openemr_postcalendar_categories` WHERE `pc_constant_id` = ?',
+            [self::CATEGORY_CONSTANT_ID]
+        );
+        return self::positiveInt($rows[0]['pc_catid'] ?? null);
+    }
+
+    /**
+     * As categoryId(), with a shared lock: a locking read takes no snapshot, so it can come
+     * before a transaction's lock waits.
+     */
+    private function categoryIdLocked(): ?int
+    {
+        $rows = ($this->fetchRecords)(
+            'SELECT `pc_catid` FROM `openemr_postcalendar_categories` WHERE `pc_constant_id` = ? LOCK IN SHARE MODE',
             [self::CATEGORY_CONSTANT_ID]
         );
         return self::positiveInt($rows[0]['pc_catid'] ?? null);

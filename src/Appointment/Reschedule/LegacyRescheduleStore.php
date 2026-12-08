@@ -398,6 +398,8 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
      * Before that row, the lists it leaves and lands on, with their blocks held for update
      * (lockLists()): two saves of different blocks on one provider's day then take their
      * blocks in one order, rather than each holding its own and waiting for the other's.
+     * Those are all locking reads, so the patients blockSave() reads are the ones there after
+     * the waits, a patient placed while it waited included.
      *
      * @param callable(): bool          $write   the block's own change; false when nothing changed
      * @param bool                      $newDate a move to another date, which a seen patient stops

@@ -876,6 +876,27 @@ class VisitListServiceTest extends TestCase
         $this->assertStringEndsWith('ORDER BY `pc_eid` FOR UPDATE', $queries[1], 'its blocks, before its own block\'s row');
     }
 
+    public function testHoldingListsTakesNoSnapshotBeforeItsLockWaits(): void
+    {
+        $queries = [];
+        $service = new VisitListService(
+            static function (string $sql, array $binds) use (&$queries): array {
+                $queries[] = $sql;
+                return str_contains($sql, 'openemr_postcalendar_categories') ? [['pc_catid' => (string) self::CATEGORY_ID]] : [];
+            },
+            static fn (string $from, string $to, string $where, array $binds): array => [],
+        );
+
+        $service->lockLists([[7, '2026-03-10'], [8, '2026-03-10']], true);
+
+        // A plain read would fix the snapshot before a wait, and a block save's later reads
+        // would miss a patient placed while it waited.
+        $this->assertCount(5, $queries);
+        foreach ($queries as $sql) {
+            $this->assertMatchesRegularExpression('/(FOR UPDATE|LOCK IN SHARE MODE)$/', $sql);
+        }
+    }
+
     public function testListOfAnAppointmentThatIsNotAVisitListPatientIsNull(): void
     {
         $statements = [];
