@@ -47,6 +47,12 @@ final class TaskRecurrenceTest extends TestCase
             'quarterly from November 30' => [TaskRecurrence::Quarterly, '2026-11-30 23:59:59', '2027-02-28 23:59:59'],
             'yearly from a leap day' => [TaskRecurrence::Yearly, '2028-02-29 23:59:59', '2029-02-28 23:59:59'],
             'yearly into a leap year keeps the month end' => [TaskRecurrence::Yearly, '2027-02-28 23:59:59', '2028-02-29 23:59:59'],
+            'daily, due a thousand years ago' => [TaskRecurrence::Daily, '1000-01-01 23:59:59', '2026-12-06 23:59:59'],
+            'weekly, due long ago, keeps its weekday' => [TaskRecurrence::Weekly, '2000-01-01 09:00:00', '2026-12-12 09:00:00'],
+            'every two weeks, due long ago, keeps its cycle' => [TaskRecurrence::EveryTwoWeeks, '2000-01-01 09:00:00', '2026-12-12 09:00:00'],
+            'monthly, due long ago on a month end' => [TaskRecurrence::Monthly, '1900-01-31 23:59:59', '2026-12-31 23:59:59'],
+            'quarterly, due long ago' => [TaskRecurrence::Quarterly, '1900-02-15 08:00:00', '2027-02-15 08:00:00'],
+            'yearly, due long ago' => [TaskRecurrence::Yearly, '1900-12-06 09:00:00', '2027-12-06 09:00:00'],
         ];
     }
 

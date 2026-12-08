@@ -165,10 +165,11 @@ final readonly class TaskManager implements TaskCommands
         try {
             return $this->repeat($task, $task->version, null);
         } catch (\DomainException $e) {
-            // Only a lasting refusal ends the series: nothing to copy, or no patient to copy it for.
+            // Only a lasting refusal ends the series: nothing to copy, no patient to copy it for, or a
+            // task now owned outside the practice.
             // A queue or owner gone since it was read is left for the next run, which routes around it.
             $patientGone = $task->patientId !== null && $this->list->patientName($task->patientId) === null;
-            if ($task->description === null || $patientGone) {
+            if ($task->description === null || $patientGone || !$task->isStaffTask()) {
                 $this->tasks->update($task->uuid, ['recurrence' => null], null, $task->version);
             }
             throw $e;
@@ -378,6 +379,11 @@ final readonly class TaskManager implements TaskCommands
      */
     private function insertOnce(NewTask $task, ?TaskActor $actor, string $source): string
     {
+        // Made by an earlier run that then failed to take the repeat off: found, not inserted again.
+        $existing = $this->list->taskForSource($source);
+        if ($existing !== null) {
+            return $existing;
+        }
         try {
             return $this->insert($task, $actor, $source);
         } catch (SqlQueryException $e) {
@@ -401,6 +407,11 @@ final readonly class TaskManager implements TaskCommands
         if ($closed->description === null) {
             // An API client cleared it: there is nothing to copy, and the sweep says so in the log.
             throw new \DomainException('A repeating task without a description has nothing to copy');
+        }
+        if (!$closed->isStaffTask()) {
+            // Handed outside the practice, to the patient or an outside organization, through the
+            // API: a copy with no owner would turn their task into staff work, so the series ends.
+            throw new \DomainException('A repeating task owned outside the practice is not copied');
         }
         $owner = $closed->ownerUserId === null ? null : $this->list->actor($closed->ownerUserId);
         $this->insertOnce(new NewTask(

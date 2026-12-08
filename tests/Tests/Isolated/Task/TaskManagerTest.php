@@ -469,13 +469,38 @@ final class TaskManagerTest extends TestCase
         self::assertSame(['nursing', null], $queues);
     }
 
+    /** A repeating task handed to the patient through the API ends its series rather than becoming staff work. */
+    #[Test]
+    public function aRepeatOwnedOutsideThePracticeEndsItsSeries(): void
+    {
+        $this->list->method('task')->willReturn($this->stored(TaskStatus::Completed, 'Patient', null, recurrence: TaskRecurrence::Weekly));
+        $this->tasks->expects(self::never())->method('insert');
+        $this->tasks->expects(self::once())->method('update')->with(self::TASK, ['recurrence' => null], null, 3)->willReturn(true);
+
+        $this->expectException(\DomainException::class);
+        $this->manager->repeatClosed(self::TASK);
+    }
+
     /** A copy made before, by a run that failed to take the repeat off, is found rather than made again. */
     #[Test]
     public function aCopyMadeBeforeIsNotMadeAgain(): void
     {
         $this->list->method('task')->willReturn($this->stored(TaskStatus::Completed, recurrence: TaskRecurrence::Daily));
-        $this->tasks->method('insert')->willThrowException(new SqlQueryException('INSERT INTO task', 'Duplicate entry'));
         $this->list->method('taskForSource')->with('repeat:' . self::TASK)->willReturn('2c0bd9f1-4f53-4c55-9a3c-6a7f1e8d2b10');
+        // Looked up first, so no insert is tried and no uuid is registered for it.
+        $this->tasks->expects(self::never())->method('insert');
+        $this->tasks->expects(self::once())->method('update')->with(self::TASK, ['recurrence' => null], null, 3)->willReturn(true);
+
+        self::assertTrue($this->manager->repeatClosed(self::TASK));
+    }
+
+    /** Two runs making the first copy at once: the one the unique source refuses finds the other's copy. */
+    #[Test]
+    public function aCopyMadeAtTheSameTimeIsFoundAfterTheRefusal(): void
+    {
+        $this->list->method('task')->willReturn($this->stored(TaskStatus::Completed, recurrence: TaskRecurrence::Daily));
+        $this->list->method('taskForSource')->willReturnOnConsecutiveCalls(null, '2c0bd9f1-4f53-4c55-9a3c-6a7f1e8d2b10');
+        $this->tasks->expects(self::once())->method('insert')->willThrowException(new SqlQueryException('INSERT INTO task', 'Duplicate entry'));
         $this->tasks->expects(self::once())->method('update')->with(self::TASK, ['recurrence' => null], null, 3)->willReturn(true);
 
         self::assertTrue($this->manager->repeatClosed(self::TASK));

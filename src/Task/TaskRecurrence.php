@@ -35,12 +35,37 @@ enum TaskRecurrence: string
     public function nextDue(?\DateTimeImmutable $due, \DateTimeImmutable $now): \DateTimeImmutable
     {
         $from = $due ?? $now;
-        for ($steps = 1;; $steps++) {
+        // A due date long past (the form takes any date) is jumped to within an interval of now
+        // rather than stepped through one repeat at a time; the loop then finds the first after now.
+        for ($steps = $this->stepsBefore($from, $now);; $steps++) {
             $next = $this->after($from, $steps);
             if ($next > $now) {
                 return $next;
             }
         }
+    }
+
+    /**
+     * A number of repeats from $from that still falls on or before $now, close to the last one that
+     * does: at least 1, and at most a few short of the first repeat after $now.
+     */
+    private function stepsBefore(\DateTimeImmutable $from, \DateTimeImmutable $now): int
+    {
+        if ($from >= $now) {
+            return 1;
+        }
+        $days = $from->diff($now)->days;
+        $months = ((int)$now->format('Y') - (int)$from->format('Y')) * 12 + (int)$now->format('n') - (int)$from->format('n');
+        $estimate = match ($this) {
+            self::Daily => $days,
+            self::Weekly => intdiv($days, 7),
+            self::EveryTwoWeeks => intdiv($days, 14),
+            self::Monthly => $months,
+            self::Quarterly => intdiv($months, 3),
+            self::Yearly => intdiv($months, 12),
+        };
+        // One short, so a daylight saving hour or a month-end clamp can't put the start past now.
+        return max(1, $estimate - 1);
     }
 
     /** The date this many repeats after $from. */
