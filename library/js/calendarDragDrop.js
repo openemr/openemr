@@ -309,8 +309,10 @@ function pcDragIsHome(source, target) {
  *   view: 'day', 'week' or 'month'; slotHeight: px of one time slot;
  *   confirm: 'never', 'date_or_provider' or 'always' (see pcDragAsks);
  *   twelveHour: show times as 9:15am rather than 09:15;
- *   move(request), reschedule(request): post it (request.check: only check it), resolving to
- *     {saved, reason, confirm} ({allowed: true} for a check that would save);
+ *   move(request), reschedule(request): post it (request.check: only check it; request.anyway:
+ *     save despite a warning; request.sure: the answer to a Visit List block on a past date
+ *     moving to another date or provider), resolving to {saved, reason, confirm}
+ *     ({allowed: true} for a check that would save);
  *   moved(): redraw the calendar after a save (may return a promise);
  *   hideHover(): close the hover box;
  *   text: {toList, ask, move, moving, moved, undo, undoMove, undone, anyway, cancel, close,
@@ -540,10 +542,10 @@ function pcSetUpDragDrop(root, config) {
         return messages[reason] || fallback;
     };
 
-    // Posts a request; a promise of the answer. A post that throws is a failed request, so it
-    // can't leave dragging held back.
-    var post = function (request, anyway, check) {
-        var flags = {anyway: !!anyway, check: !!check};
+    // Posts a request with the answers given so far ({anyway, sure}); a promise of the answer.
+    // A post that throws is a failed request, so it can't leave dragging held back.
+    var post = function (request, answers, check) {
+        var flags = {anyway: !!answers.anyway, sure: !!answers.sure, check: !!check};
         return new Promise(function (resolve) {
             resolve(request.move
                 ? config.move(Object.assign({}, request.move, flags))
@@ -560,13 +562,16 @@ function pcSetUpDragDrop(root, config) {
     };
 
     // What a save or a check answered, when it didn't save: a warning asks whether to save
-    // anyway (after question, when the drop was asking already), a refusal says why.
-    var refused = function (answer, request, fallback, messages, done, question) {
+    // anyway (after question, when the drop was asking already), a refusal says why. A yes to
+    // a past block's question (sure) is its own answer: it doesn't pass the other warnings.
+    var refused = function (answer, request, fallback, messages, done, answers, question) {
         if (answer && answer.confirm) {
             release();
             var warning = reasonText(answer, fallback, messages);
+            var next = {anyway: answers.anyway, sure: answers.sure};
+            next[answer.reason === 'past_block' || answer.reason === 'past_block_provider' ? 'sure' : 'anyway'] = true;
             ask(question ? question + ' ' + warning : warning, [
-                {label: text.anyway || 'Use it anyway', primary: true, action: function () { save(request, fallback, messages, done, true); }},
+                {label: text.anyway || 'Use it anyway', primary: true, action: function () { save(request, fallback, messages, done, next); }},
                 {label: text.cancel || 'Cancel', action: closeToast}
             ], 'warning');
             return null;
@@ -579,17 +584,17 @@ function pcSetUpDragDrop(root, config) {
     // Saves a request. done() follows a save. messages are the texts of the reasons a save is
     // refused. No other drag starts until the save and the redraw after it are over; a
     // question doesn't hold one back.
-    var save = function (request, fallback, messages, done, anyway) {
+    var save = function (request, fallback, messages, done, answers) {
         busy = true;
         say(text.moving || 'Moving...', [], 0, 'working');
-        return post(request, anyway, false).then(function (answer) {
+        return post(request, answers, false).then(function (answer) {
             if (answer && answer.saved) {
                 return redraw().then(function () {
                     release();
                     done();
                 }, release);
             }
-            return refused(answer, request, fallback, messages, done);
+            return refused(answer, request, fallback, messages, done, answers);
         }, function () {
             release();
             say(fallback, [], 0, 'failed');
@@ -603,16 +608,16 @@ function pcSetUpDragDrop(root, config) {
         // save while it runs.
         closeToast();
         busy = true;
-        return post(request, false, true).then(function (answer) {
+        return post(request, {anyway: false, sure: false}, true).then(function (answer) {
             if (answer && answer.allowed) {
                 release();
                 ask(question, [
-                    {label: text.move || 'Move', primary: true, action: function () { save(request, fallback, messages, done, false); }},
+                    {label: text.move || 'Move', primary: true, action: function () { save(request, fallback, messages, done, {anyway: false, sure: false}); }},
                     {label: text.cancel || 'Cancel', action: closeToast}
                 ]);
                 return null;
             }
-            return refused(answer, request, fallback, messages, done, question);
+            return refused(answer, request, fallback, messages, done, {anyway: false, sure: false}, question);
         }, function () {
             release();
             say(fallback, [], 0, 'failed');
@@ -631,16 +636,17 @@ function pcSetUpDragDrop(root, config) {
             say((text.moved || 'Moved to %s.').replace('%s', label), [{
                 label: clearsStatus ? (text.undoMove || 'Undo (the status is not put back)') : (text.undo || 'Undo'),
                 action: function () {
-                    // Back where it was, which needs no asking (the server lets only users who
-                    // may save despite a warning do so).
+                    // Back where it was, which needs no asking about the schedule (the server
+                    // lets only users who may save despite a warning do so); a block on a past
+                    // date is still asked about.
                     save(requests.undo, text.failedUndo || 'The move was not undone.', messages, function () {
                         say(text.undone || 'Move undone.', [], PC_DRAG_UNDONE_MS);
-                    }, true);
+                    }, {anyway: true, sure: false});
                 }
             }]);
         };
         if (!pcDragAsks(config.confirm, source, target)) {
-            save(requests.request, fallback, messages, done, false);
+            save(requests.request, fallback, messages, done, {anyway: false, sure: false});
             return;
         }
         var question = (text.ask || 'Move to %s?').replace('%s', label);

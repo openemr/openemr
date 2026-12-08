@@ -92,6 +92,19 @@ final class VisitListMatcher
         return $found;
     }
 
+    /**
+     * The patients in list order: by Order #, then Stop # (either missing last), then stored
+     * start, then pc_eid.
+     *
+     * @param list<VisitListEntry> $entries
+     * @return list<VisitListEntry>
+     */
+    public static function inListOrder(array $entries): array
+    {
+        usort($entries, self::compareEntries(...));
+        return $entries;
+    }
+
     private static function compareBlocks(VisitListBlock $a, VisitListBlock $b): int
     {
         return [$a->providerId, $a->start, $a->eventId] <=> [$b->providerId, $b->start, $b->eventId];

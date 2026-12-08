@@ -22,6 +22,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Appointment\Reschedule;
 
+use Psr\Clock\ClockInterface;
+
 final readonly class AppointmentMove
 {
     /** How long an appointment taken off a Visit List is when its category gives no length. */
@@ -32,6 +34,7 @@ final readonly class AppointmentMove
         private ScheduleCheck $schedule,
         private AppointmentSetNotice $notice,
         private ChangeChoices $choices,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -46,8 +49,11 @@ final readonly class AppointmentMove
      *                               on the grid
      * @param bool         $anyway   move even on a holiday, or when the provider isn't available
      * @param bool         $save     false to only check: Allowed when it would be saved
+     * @param bool         $sure     move a Visit List block on a past date to another date or
+     *                               provider, its patients staying where they are (the user
+     *                               was asked)
      */
-    public function move(int $eventId, CalendarSlot $from, CalendarSlot $to, ?int $position, bool $anyway = false, bool $save = true): RescheduleResult
+    public function move(int $eventId, CalendarSlot $from, CalendarSlot $to, ?int $position, bool $anyway = false, bool $save = true, bool $sure = false): RescheduleResult
     {
         $appointment = $this->store->find($eventId);
         $refusal = $this->refusal($appointment, $from, $to, $position);
@@ -58,6 +64,17 @@ final readonly class AppointmentMove
         // Only a provider the hover box offers, whatever the schedule says (see AppointmentChange).
         if ($to->providerId !== $appointment->providerId && !$this->offersProvider($appointment, $to->providerId)) {
             return RescheduleResult::UnknownChoice;
+        }
+
+        // A past block's patients are history and stay where they are, off any list: ask first,
+        // as the hover box does. A new time alone they follow.
+        if (!$sure && $appointment->isPastBlock($this->clock->now())) {
+            if (!$to->sameDate($appointment->date)) {
+                return RescheduleResult::PastBlockDate;
+            }
+            if ($to->providerId !== $appointment->providerId) {
+                return RescheduleResult::PastBlockProvider;
+            }
         }
 
         $toList = $position !== null;

@@ -33,6 +33,8 @@ final class RescheduleEndpointTest extends TestCase
 
     private bool $mayOverride = true;
 
+    private string $today = FakeScheduleCheck::TODAY;
+
     protected function setUp(): void
     {
         $this->store = FakeRescheduleStore::single();
@@ -41,7 +43,8 @@ final class RescheduleEndpointTest extends TestCase
 
     private function endpoint(): RescheduleEndpoint
     {
-        [$reschedule, $change, $move] = $this->schedule->services($this->store);
+        $announced = [];
+        [$reschedule, $change, $move] = $this->schedule->services($this->store, $announced, $this->today);
         return new RescheduleEndpoint($reschedule, $change, $move, static fn(string $token): bool => $token === 'good-token', $this->mayOverride);
     }
 
@@ -164,6 +167,73 @@ final class RescheduleEndpointTest extends TestCase
         $this->assertSame(['saved' => false, 'reason' => 'seen'], self::json((string) $response->getContent()));
     }
 
+    public function testAPastVisitListBlockAsksAnyUserBeforeItMoves(): void
+    {
+        $this->store = FakeRescheduleStore::single(patientId: 0, isBlock: true);
+        $this->today = '2026-03-10';
+        $this->mayOverride = false;
+        $move = ['csrf_token_form' => 'good-token', 'eid' => '60', 'from' => '2026-03-09', 'to' => '2026-03-16'];
+
+        $asked = $this->endpoint()->respond(self::post($move));
+
+        $this->assertSame(409, $asked->getStatusCode());
+        $this->assertSame(['saved' => false, 'reason' => 'past_block', 'confirm' => true], self::json((string) $asked->getContent()));
+        $this->assertSame([], $this->store->moves);
+
+        // Even a user who may not save over the calendar's warnings may answer yes.
+        $saved = $this->endpoint()->respond(self::post($move + ['sure' => '1']));
+
+        $this->assertSame(['saved' => true], self::json((string) $saved->getContent()));
+        $this->assertSame(['block 60 2026-03-09>2026-03-16'], $this->store->moves);
+    }
+
+    public function testAYesToMovingAPastBlockStillAsksAboutAHoliday(): void
+    {
+        $this->store = FakeRescheduleStore::single(patientId: 0, isBlock: true);
+        $this->schedule = new FakeScheduleCheck(ScheduleWarning::Holiday);
+        $this->today = '2026-03-10';
+        $move = ['csrf_token_form' => 'good-token', 'eid' => '60', 'from' => '2026-03-09', 'to' => '2026-03-16'];
+
+        // anyway=1 answers the calendar's warnings, not the past block's question.
+        $asked = $this->endpoint()->respond(self::post($move + ['anyway' => '1']));
+        $this->assertSame(['saved' => false, 'reason' => 'past_block', 'confirm' => true], self::json((string) $asked->getContent()));
+
+        $warned = $this->endpoint()->respond(self::post($move + ['sure' => '1']));
+        $this->assertSame(['saved' => false, 'reason' => 'holiday', 'confirm' => true], self::json((string) $warned->getContent()));
+        $this->assertSame([], $this->store->moves);
+
+        $saved = $this->endpoint()->respond(self::post($move + ['sure' => '1', 'anyway' => '1']));
+        $this->assertSame(['saved' => true], self::json((string) $saved->getContent()));
+        $this->assertSame(['block 60 2026-03-09>2026-03-16'], $this->store->moves);
+    }
+
+    public function testAPastBlocksNewProviderAsksAnyUserInTheBoxAndInADrag(): void
+    {
+        $this->store = FakeRescheduleStore::single(patientId: 0, isBlock: true);
+        $this->today = '2026-03-10';
+        $this->mayOverride = false;
+        $line = ['field' => 'provider', 'expect' => '7', 'value' => '8'];
+        $drag = [
+            'csrf_token_form' => 'good-token', 'pc_move' => '1', 'eid' => '60',
+            'from' => '2026-03-09', 'from_time' => '09:30', 'from_provider' => '7',
+            'to' => '2026-03-09', 'time' => '09:30', 'provider' => '8', 'position' => '',
+        ];
+
+        $asked = $this->endpoint()->respond(self::postChange($line));
+        $this->assertSame(409, $asked->getStatusCode());
+        $this->assertSame(['saved' => false, 'reason' => 'past_block_provider', 'confirm' => true], self::json((string) $asked->getContent()));
+        $dragAsked = $this->endpoint()->respond(self::post($drag));
+        $this->assertSame(['saved' => false, 'reason' => 'past_block_provider', 'confirm' => true], self::json((string) $dragAsked->getContent()));
+        $this->assertSame([], $this->store->moves);
+
+        // Even a user who may not save over the calendar's warnings may answer yes.
+        $saved = $this->endpoint()->respond(self::postChange($line + ['sure' => '1']));
+        $this->assertSame(['saved' => true], self::json((string) $saved->getContent()));
+        $dragged = $this->endpoint()->respond(self::post($drag + ['sure' => '1']));
+        $this->assertSame(['saved' => true], self::json((string) $dragged->getContent()));
+        $this->assertSame(['block provider 60 7>8', 'blockTo 60 2026-03-09 09:30 7>2026-03-09 09:30 8'], $this->store->moves);
+    }
+
     /**
      * @param array<string, mixed> $body
      */
@@ -195,6 +265,27 @@ final class RescheduleEndpointTest extends TestCase
 
         $this->assertSame(200, $response->getStatusCode());
         $this->assertSame(['comment 60 Call first>'], $this->store->moves);
+    }
+
+    public function testAStopNumberCanBeSetAndCleared(): void
+    {
+        $this->store = FakeRescheduleStore::single(onVisitList: true);
+        $set = $this->endpoint()->respond(self::postChange(['field' => 'stop', 'expect' => '', 'value' => '1']));
+        $this->store = FakeRescheduleStore::single(onVisitList: true, stop: 1);
+        $cleared = $this->endpoint()->respond(self::postChange(['field' => 'stop', 'expect' => '1', 'value' => '']));
+
+        $this->assertSame(200, $set->getStatusCode());
+        $this->assertSame(200, $cleared->getStatusCode());
+        $this->assertSame(['stop 60 1> visitList'], $this->store->moves);
+    }
+
+    public function testAPatientTheListHasNotNumberedGetsAPlace(): void
+    {
+        $this->store = FakeRescheduleStore::single(onVisitList: true);
+        $response = $this->endpoint()->respond(self::postChange(['field' => 'order', 'expect' => '', 'value' => '1']));
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(['order 60 >1 visitList'], $this->store->moves);
     }
 
     public function testATooLongCommentIsRefused(): void
@@ -232,6 +323,9 @@ final class RescheduleEndpointTest extends TestCase
             'a line array' => [['field' => ['provider'], 'expect' => '7', 'value' => '8'], 400, 'request'],
             'no value' => [['field' => 'provider', 'expect' => '7'], 400, 'request'],
             'an empty value' => [['field' => 'provider', 'expect' => '7', 'value' => ''], 400, 'request'],
+            'an empty expected provider' => [['field' => 'provider', 'expect' => '', 'value' => '8'], 400, 'request'],
+            'an Order # with no place to go to' => [['field' => 'order', 'expect' => '', 'value' => ''], 400, 'request'],
+            'an Order # taken away' => [['field' => 'order', 'expect' => '2', 'value' => ''], 400, 'request'],
             'changed since' => [['field' => 'provider', 'expect' => '8', 'value' => '7'], 409, 'changed'],
             'the same value' => [['field' => 'category', 'expect' => '5', 'value' => '5'], 400, 'unchanged'],
             'a value not offered' => [['field' => 'category', 'expect' => '5', 'value' => '99'], 400, 'unknown_choice'],
