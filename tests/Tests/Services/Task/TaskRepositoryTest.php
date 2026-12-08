@@ -82,8 +82,10 @@ final class TaskRepositoryTest extends TestCase
         $this->service = new TaskService();
         $admin = $this->repository->actor(1);
         self::assertNotNull($admin, 'the admin user is a task actor, given a uuid if needed');
-        $this->admin = $admin;
+        // Their queues first: teardown restores them only once $admin is set, so a failed read here
+        // can't leave the admin with none.
         $this->adminQueues = $this->repository->queuesOf($admin->userId);
+        $this->admin = $admin;
         $this->now = new \DateTimeImmutable();
     }
 
