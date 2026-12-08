@@ -6,7 +6,9 @@
  *
  * Encounter forms show the session's encounter, so a user without `sensitivities|high` may not
  * make a high-sensitivity encounter the session's: not from an encounter link
- * (encounter_top.php) and not from a Billing Manager link (Misc Billing Options). The form loader
+ * (encounter_top.php), not from a Billing Manager link (Misc Billing Options), not by saving the
+ * encounter form, and not from a chart link (demographics.php), which opens the chart without that
+ * encounter. The form loader
  * (load_form.php) checks every encounter the form may show, including one named in the request,
  * and refuses a form id the form would read as a different row. The same user still opens a
  * normal encounter, and an administrator opens the high one, so the refusals are not blanket.
@@ -34,6 +36,7 @@ final class EncounterSessionSensitivityTest extends TestCase
     private const LOAD_FORM = '/interface/patient_file/encounter/load_form.php';
     private const VIEW_FORM = '/interface/patient_file/encounter/view_form.php';
     private const CLINICAL_NOTES = '/interface/forms/clinical_notes/view.php';
+    private const DEMOGRAPHICS = '/interface/patient_file/summary/demographics.php';
 
     private static string $pid = '';
     private static string $normalEncounter = '';
@@ -79,6 +82,16 @@ final class EncounterSessionSensitivityTest extends TestCase
     private function loadNote(Client $http, array $query = []): ResponseInterface
     {
         return $http->get($this->baseUrl . self::LOAD_FORM, ['query' => ['formname' => 'clinical_notes'] + $query]);
+    }
+
+    /**
+     * Opens the patient's chart from a link that also names an encounter.
+     */
+    private function openChart(Client $http, string $token, string $encounter): ResponseInterface
+    {
+        return $http->get($this->baseUrl . self::DEMOGRAPHICS, ['query' => [
+            'set_pid' => self::$pid, 'set_encounterid' => $encounter, 'csrf_token_form' => $token,
+        ]]);
     }
 
     #[Test]
@@ -161,5 +174,43 @@ final class EncounterSessionSensitivityTest extends TestCase
 
         $this->assertSame(200, $this->openEncounter($http, $token, self::$pid, self::$highEncounter)->getStatusCode());
         $this->assertShows($this->loadNote($http), self::$highNote, 'clinical notes of the high-sensitivity encounter');
+    }
+
+    #[Test]
+    public function aChartLinkOpensTheChartWithoutAHighSensitivityEncounter(): void
+    {
+        [$http, $token] = $this->clinicianInNormalEncounter();
+
+        $this->assertSame(200, $this->openChart($http, $token, self::$highEncounter)->getStatusCode(), 'the chart opens');
+
+        $notes = (string)$http->get($this->baseUrl . self::CLINICAL_NOTES)->getBody();
+        $this->assertStringNotContainsString(self::$highNote, $notes, 'clinical notes after the chart link');
+        $this->assertStringContainsString(self::$normalNote, $notes, 'clinical notes of the session encounter');
+    }
+
+    #[Test]
+    public function aChartLinkOpensAnEncounterTheUserMayOpen(): void
+    {
+        [$http, $token] = $this->signIn('admin', 'pass');
+        $this->openEncounter($http, $token, self::$pid, self::$normalEncounter);
+
+        $this->assertSame(200, $this->openChart($http, $token, self::$highEncounter)->getStatusCode(), 'the chart opens');
+
+        $this->assertShows($this->loadNote($http), self::$highNote, 'clinical notes of the linked encounter');
+    }
+
+    #[Test]
+    public function aUserWithoutHighSensitivityCannotSaveAHighSensitivityEncounter(): void
+    {
+        [$admin, $adminToken] = $this->signIn('admin', 'pass');
+        $this->openEncounter($admin, $adminToken, self::$pid, self::$normalEncounter);
+        $encounter = $this->addEncounter($admin, $adminToken, 'high');
+        $id = $this->encounterFormId($admin, $adminToken, self::$pid, $encounter);
+        [$http, $token] = $this->clinicianInNormalEncounter();
+
+        $this->assertRefused($this->saveEncounter($http, $token, $id, 'normal'), 403, 'Fixture normal encounter', 'saving the encounter');
+
+        // The encounter kept its sensitivity, so the clinician still cannot open it.
+        $this->assertSame(403, $this->openEncounter($http, $token, self::$pid, $encounter)->getStatusCode(), 'opening the encounter after the refused save');
     }
 }
