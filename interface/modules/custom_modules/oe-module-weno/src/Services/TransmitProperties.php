@@ -44,7 +44,6 @@ class TransmitProperties
     public mixed $wenoLocation;
 
     /**
-     * @param mixed $wenoLocation
      * @return TransmitProperties
      */
     public function setWenoLocation(mixed $wenoLocation): TransmitProperties
@@ -53,9 +52,6 @@ class TransmitProperties
         return $this;
     }
 
-    /**
-     * @return mixed
-     */
     public function getWenoLocation(): mixed
     {
         return $this->wenoLocation;
@@ -264,9 +260,6 @@ class TransmitProperties
         return json_encode($wenObj);
     }
 
-    /**
-     * @return mixed
-     */
     private function getResponsibleParty(): mixed
     {
         $guardian = <<<SQL
@@ -388,9 +381,6 @@ class TransmitProperties
         return sqlQuery("SELECT * from facility where weno_id = ? limit 1", [$this->wenoLocation]);
     }
 
-    /**
-     * @return mixed
-     */
     private function getPatientInfo(): mixed
     {
         // Get patient data if in an encounter
@@ -476,9 +466,6 @@ class TransmitProperties
     }
 
 
-    /**
-     * @return mixed
-     */
     public function getProviderPassword(): mixed
     {
         if (!empty(OEGlobalsBag::getInstance()->get('weno_provider_password'))) {
@@ -517,9 +504,6 @@ class TransmitProperties
         return $vitals;
     }
 
-    /**
-     * @return mixed
-     */
     private function getSubscriber(): mixed
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();

@@ -15,7 +15,6 @@
 /**
  * @param $pid
  * @param $encounter
- * @return mixed
  */
 function fetchProcedureId($pid, $encounter): mixed
 {

@@ -90,8 +90,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
 
     /**
      * Get and decrypt credentials
-     *
-     * @return mixed
      */
     public function getCredentials(): mixed
     {
