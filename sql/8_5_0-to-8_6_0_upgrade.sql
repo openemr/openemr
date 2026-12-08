@@ -752,3 +752,13 @@ UNION ALL SELECT `id`, 'oxygen_saturation', CAST(`oxygen_saturation` AS char) FR
 #IfRow2D background_services name WenoExchange require_once /library/weno_log_sync.php
 DELETE FROM `background_services` WHERE `name` = 'WenoExchange' AND `require_once` = '/library/weno_log_sync.php';
 #EndIf
+
+-- v_database 593: the address-book NPI flag. Master took 592 to stop seeding a core WenoExchange service.
+-- Address Book NPI requirement. NPI is US-only (CMS/NPPES). New installs use
+-- the globals.inc.php default of on. Upgrades insert the flag off and leave
+-- it off. Units for Visit Forms is not a country, so this upgrade does not
+-- turn the setting on. A site that wants it enables it explicitly. The insert
+-- stays inside #IfNotRow so a later run does not add the row again.
+#IfNotRow globals gl_name addrbook_require_npi
+INSERT INTO `globals` (`gl_name`, `gl_index`, `gl_value`) VALUES ('addrbook_require_npi', 0, '0');
+#EndIf

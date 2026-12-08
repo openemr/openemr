@@ -117,3 +117,9 @@
 -- 248153007 is Male (finding), 248152002 is Female (finding); the seed had them reversed.
 
 -- Lookups by encounter alone, and questionnaire answers by response_id, read the whole table without these (#14863).
+
+-- An upgrade that starts at 8.6.0 does not run the earlier file.
+-- The flag stays off. A site that already has a value keeps it.
+#IfNotRow globals gl_name addrbook_require_npi
+INSERT INTO `globals` (`gl_name`, `gl_index`, `gl_value`) VALUES ('addrbook_require_npi', 0, '0');
+#EndIf
