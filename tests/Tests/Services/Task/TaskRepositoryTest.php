@@ -413,8 +413,9 @@ final class TaskRepositoryTest extends TestCase
             try {
                 $this->repository->saveQueueSetup(new TaskQueueSetup($other, '', [], 4, self::QUEUE));
                 self::fail('a queue that escalates back is refused');
-            } catch (\DomainException) {
-                $this->addToAssertionCount(1);
+            } catch (\DomainException $e) {
+                // The cycle, not a lock timeout or a missing queue, is what refused it.
+                self::assertSame('A queue does not escalate to a queue that escalates back to it', $e->getMessage());
             }
         } finally {
             QueryUtils::sqlStatementThrowException('DELETE FROM task_queue_setting WHERE queue = ?', [$other]);
