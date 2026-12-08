@@ -160,7 +160,6 @@ trait AuthenticateTrait
     }
 
     /**
-     * @param $platform
      * @return void
      */
     private function cacheAuthData($platform): void

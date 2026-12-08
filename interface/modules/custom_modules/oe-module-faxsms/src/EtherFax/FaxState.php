@@ -34,7 +34,6 @@ class FaxState
     const Disconnecting = 8;
 
     /**
-     * @param $result
      * @return int|string|null
      */
     public static function getFaxState($result): int|string|null

@@ -111,7 +111,6 @@ class ClickatellSMSClient extends AppDispatch implements SmsChannelInterface
     }
 
     /**
-     * @param $uiDateRangeFlag
      * @return false|string|null
      */
     public function fetchSMSList($uiDateRangeFlag = true): false|string|null
@@ -128,7 +127,6 @@ class ClickatellSMSClient extends AppDispatch implements SmsChannelInterface
     }
 
     /**
-     * @param $acl
      * @return int
      */
     public function authenticate($acl = ['patients', 'appt']): int

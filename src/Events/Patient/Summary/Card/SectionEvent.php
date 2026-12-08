@@ -64,7 +64,6 @@ class SectionEvent extends Event
     /**
      * Add a new Card to the Card Array.
      *
-     * @param CardInterface $card
      * @param ?int $position Define a specific position in array. Null to append, 0 to prepend
      * @return void
      */
