@@ -165,7 +165,12 @@ final readonly class TaskManager implements TaskCommands
         try {
             return $this->repeat($task, $task->version, null);
         } catch (\DomainException $e) {
-            $this->tasks->update($task->uuid, ['recurrence' => null], null, $task->version);
+            // Only a lasting refusal ends the series: nothing to copy, or no patient to copy it for.
+            // A queue or owner gone since it was read is left for the next run, which routes around it.
+            $patientGone = $task->patientId !== null && $this->list->patientName($task->patientId) === null;
+            if ($task->description === null || $patientGone) {
+                $this->tasks->update($task->uuid, ['recurrence' => null], null, $task->version);
+            }
             throw $e;
         }
     }

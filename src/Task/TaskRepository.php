@@ -333,15 +333,18 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
      */
     private function escalatesTo(string $from, string $to): bool
     {
+        // Compared without case, as the sweep's join does on the installer's collation, so a queue
+        // renamed from Lab to lab is still the same queue here.
+        $key = static fn(string $queue): string => mb_strtolower($queue);
         $next = [];
         foreach (QueryUtils::fetchRecords('SELECT queue, escalate_to FROM task_queue_setting WHERE escalate_after_hours IS NOT NULL AND escalate_to IS NOT NULL') as $record) {
             if (is_string($record['queue'] ?? null) && is_string($record['escalate_to'] ?? null)) {
-                $next[$record['queue']] = $record['escalate_to'];
+                $next[$key($record['queue'])] = $key($record['escalate_to']);
             }
         }
         $seen = [];
-        for ($queue = $from; $queue !== null && !isset($seen[$queue]); $queue = $next[$queue] ?? null) {
-            if ($queue === $to) {
+        for ($queue = $key($from); $queue !== null && !isset($seen[$queue]); $queue = $next[$queue] ?? null) {
+            if ($queue === $key($to)) {
                 return true;
             }
             $seen[$queue] = true;
