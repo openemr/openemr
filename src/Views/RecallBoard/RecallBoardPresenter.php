@@ -174,11 +174,21 @@ class RecallBoardPresenter
 
     private function parseDate(mixed $value, string $default): string
     {
-        if (is_string($value) && $value !== '') {
-            $parsed = date_create($value);
-            if ($parsed) {
-                return date_format($parsed, 'Y-m-d');
-            }
+        if (!is_string($value) || $value === '') {
+            return $default;
+        }
+        // The datepicker submits in the user's configured short-date format
+        // (0 = MM/DD/YYYY, 1 = DD/MM/YYYY, 2 = YYYY-MM-DD); parse it as such
+        // first so DD/MM sites are not silently swapped by date_create().
+        $formatBySetting = [0 => 'm/d/Y', 1 => 'd/m/Y', 2 => 'Y-m-d'];
+        $format = $formatBySetting[OEGlobalsBag::getInstance()->getInt('date_display_format', 0)] ?? 'm/d/Y';
+        $parsed = \DateTimeImmutable::createFromFormat('!' . $format, trim($value));
+        if ($parsed !== false && $parsed->getLastErrors() === ['warning_count' => 0, 'error_count' => 0]) {
+            return $parsed->format('Y-m-d');
+        }
+        $fallback = date_create($value);
+        if ($fallback) {
+            return date_format($fallback, 'Y-m-d');
         }
         return $default;
     }

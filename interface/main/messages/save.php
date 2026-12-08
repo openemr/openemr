@@ -299,6 +299,24 @@ if ($_REQUEST['action'] == 'delete_Recall') {
     exit;
 }
 
+if (($_REQUEST['action'] ?? '') == 'save_postcard_template') {
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+    if (!AclMain::aclCheckCore('patients', 'appt', '', ['write', 'wsome'])) {
+        http_response_code(403);
+        echo json_encode(['error' => xl('Access denied')]);
+        exit;
+    }
+    $val = CurrentRequest::get()->request->getString('postcard_top');
+    $existing = QueryUtils::fetchRecords("SELECT gl_value FROM globals WHERE gl_name = 'recall_board_postcard_top' LIMIT 1");
+    if ($existing !== []) {
+        QueryUtils::sqlStatementThrowException("UPDATE globals SET gl_value = ? WHERE gl_name = 'recall_board_postcard_top'", [$val]);
+    } else {
+        QueryUtils::sqlStatementThrowException("INSERT INTO globals (gl_name, gl_value) VALUES ('recall_board_postcard_top', ?)", [$val]);
+    }
+    echo json_encode(['success' => true]);
+    exit;
+}
+
 // Clear the pidList session whenever this page is loaded.
 // session 'pidList' will hold array of patient ids
 // which is then used to print 'postcards' and 'Address Labels'
