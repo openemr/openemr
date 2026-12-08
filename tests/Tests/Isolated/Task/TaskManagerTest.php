@@ -519,4 +519,26 @@ final class TaskManagerTest extends TestCase
         $this->expectException(\DomainException::class);
         $this->manager->repeatClosed(self::TASK);
     }
+
+    /** An owner who leaves between the copy's checks keeps the repeat: the next run routes around them. */
+    #[Test]
+    public function aRoutingRaceKeepsTheRepeatForTheNextRun(): void
+    {
+        $list = $this->createMock(TaskList::class);
+        $list->method('task')->willReturn($this->stored(TaskStatus::Completed, 'Practitioner', 2, recurrence: TaskRecurrence::Weekly));
+        $list->method('queues')->willReturn(['nursing' => 'Nursing']);
+        $list->method('patientName')->willReturn('Lovelace, Ada');
+        $list->method('actor')->willReturnOnConsecutiveCalls(new TaskActor(2, self::NURSE), null);
+        $this->tasks->expects(self::never())->method('insert');
+        $this->tasks->expects(self::never())->method('update');
+        $manager = new TaskManager($this->tasks, $list, new EventDispatcher(), new class implements ClockInterface {
+            public function now(): \DateTimeImmutable
+            {
+                return new \DateTimeImmutable('2026-12-06 09:30:00');
+            }
+        });
+
+        $this->expectException(\DomainException::class);
+        $manager->repeatClosed(self::TASK);
+    }
 }
