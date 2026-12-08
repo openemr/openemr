@@ -413,15 +413,21 @@ final readonly class TaskManager implements TaskCommands
             // API: a copy with no owner would turn their task into staff work, so the series ends.
             throw new \DomainException('A repeating task owned outside the practice is not copied');
         }
-        $owner = $closed->ownerUserId === null ? null : $this->list->actor($closed->ownerUserId);
+        // The sweep's escalation describes this occurrence's lateness, not the series: the copy gets
+        // the priority, queue and owner the task had before it, and keeps any a person set.
+        $base = $this->list->beforeEscalation($closed->uuid);
+        $priority = array_key_exists('priority', $base) ? (TaskPriority::tryFrom($base['priority'] ?? '') ?? $closed->priority) : $closed->priority;
+        $queue = array_key_exists('queue', $base) ? $base['queue'] : $closed->queue;
+        $ownerUserId = array_key_exists('ownerUserId', $base) ? $base['ownerUserId'] : $closed->ownerUserId;
+        $owner = $ownerUserId === null ? null : $this->list->actor($ownerUserId);
         $this->insertOnce(new NewTask(
             $closed->description,
             $closed->patientId,
-            $closed->priority,
+            $priority,
             $closed->recurrence->nextDue($closed->due, $this->clock->now()),
             // Someone who has left can't be given the next one, nor can a queue since retired.
             $owner?->userId,
-            $closed->queue === null ? null : $this->activeQueue($closed->queue),
+            $queue === null ? null : $this->activeQueue($queue),
             // The record it follows up on, such as a result, goes with it.
             $closed->focusType !== null && $closed->focusUuid !== null ? $closed->focusType : null,
             $closed->focusType !== null && $closed->focusUuid !== null ? $closed->focusUuid : null,

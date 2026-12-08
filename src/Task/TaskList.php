@@ -75,4 +75,13 @@ interface TaskList
 
     /** The uuid of the task OpenEMR or a module opened for a source key (task.source), or null for none. */
     public function taskForSource(string $source): ?string;
+
+    /**
+     * What the sweep's escalation changed on a task, as it was before: for each of priority, queue
+     * and owner whose latest changes were escalations, the value before the first of them. A change
+     * a person made since leaves that one out, so the task's own value stands.
+     *
+     * @return array{priority?: ?string, queue?: ?string, ownerUserId?: ?int}
+     */
+    public function beforeEscalation(string $uuid): array;
 }
