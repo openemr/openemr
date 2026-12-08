@@ -52,7 +52,7 @@ class UuidMappingEventsSubscriber implements EventSubscriberInterface
      */
     private array $fhirPatientDataObservationResourcePaths = [];
 
-    public static function getSubscribedEvents()
+    public static function getSubscribedEvents(): array
     {
         return [
             ServiceSaveEvent::EVENT_POST_SAVE => 'onServicePostSaveEvent',

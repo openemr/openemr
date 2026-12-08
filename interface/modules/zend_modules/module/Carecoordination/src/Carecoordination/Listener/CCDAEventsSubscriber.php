@@ -38,7 +38,7 @@ class CCDAEventsSubscriber implements EventSubscriberInterface
         $this->viewCcdaUrl = OEGlobalsBag::getInstance()->getWebRoot() . "/interface/modules/zend_modules/public/encountermanager/previewDocument";
     }
 
-    public static function getSubscribedEvents()
+    public static function getSubscribedEvents(): array
     {
         return [
             PatientDocumentCreateCCDAEvent::EVENT_NAME_CCDA_CREATE => 'onCCDACreateEvent',
