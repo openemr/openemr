@@ -16,6 +16,7 @@
 
 require_once("../../globals.php");
 
+use ESign\Api;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Forms\FormAclGuard;
@@ -54,7 +55,8 @@ if (!empty($_POST['bn_save'])) {
     FormAclGuard::assertCanSave('clinic_note', $formid);
     $fu_timing = $_POST['fu_timing'];
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
-    FormLockGuard::assertNotLocked($formid, 'clinic_note');
+    require_once $srcdir . '/ESign/Api.php';
+    (new FormLockGuard(new Api()))->assertNotLocked($formid, 'clinic_note');
 
  // If updating an existing form...
  //
