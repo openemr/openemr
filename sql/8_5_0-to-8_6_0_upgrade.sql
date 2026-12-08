@@ -360,6 +360,7 @@ CREATE TABLE `referral_notice` (
 -- so it took that field for one of its match fields.
 #IfRow3D layout_options form_id DEM field_id interpreter_needed edit_options interpreter_needed
 UPDATE `layout_options` SET `edit_options` = '' WHERE `form_id` = 'DEM' AND `field_id` = 'interpreter_needed' AND `edit_options` = 'interpreter_needed';
+#EndIf
 
 -- Eye Form drawing, refraction and practice display settings.
 #IfNotTable form_eye_dotphrases
@@ -564,11 +565,11 @@ SET @glasses_rx_imaging_id = (SELECT `id` FROM `categories` WHERE `name` = 'Imag
 SET @glasses_rx_lft = (SELECT `lft` FROM `categories` WHERE `name` = 'Glasses Rx - Eye' AND `parent` = @glasses_rx_imaging_id ORDER BY `id` LIMIT 1);
 SET @glasses_rx_rght = (SELECT `rght` FROM `categories` WHERE `name` = 'Glasses Rx - Eye' AND `parent` = @glasses_rx_imaging_id ORDER BY `id` LIMIT 1);
 SET @glasses_rx_width = @glasses_rx_rght - @glasses_rx_lft + 1;
-UPDATE `categories` SET `lft` = `lft` - @glasses_rx_width WHERE `lft` > @glasses_rx_rght;
-UPDATE `categories` SET `rght` = `rght` - @glasses_rx_width WHERE `rght` > @glasses_rx_rght;
+UPDATE `categories` SET `lft` = `lft` - @glasses_rx_width WHERE `lft` > @glasses_rx_rght AND @glasses_rx_lft IS NOT NULL;
+UPDATE `categories` SET `rght` = `rght` - @glasses_rx_width WHERE `rght` > @glasses_rx_rght AND @glasses_rx_lft IS NOT NULL;
 SET @glasses_rx_new_rght = (SELECT `rght` FROM `categories` WHERE `id` = @glasses_rx_parent_id);
-UPDATE `categories` SET `lft` = `lft` + @glasses_rx_width WHERE `lft` >= @glasses_rx_new_rght;
-UPDATE `categories` SET `rght` = `rght` + @glasses_rx_width WHERE `rght` >= @glasses_rx_new_rght;
+UPDATE `categories` SET `lft` = `lft` + @glasses_rx_width WHERE `lft` >= @glasses_rx_new_rght AND @glasses_rx_lft IS NOT NULL;
+UPDATE `categories` SET `rght` = `rght` + @glasses_rx_width WHERE `rght` >= @glasses_rx_new_rght AND @glasses_rx_lft IS NOT NULL;
 SET @glasses_rx_shift = @glasses_rx_new_rght - (SELECT `lft` FROM `categories` WHERE `name` = 'Glasses Rx - Eye' ORDER BY `id` LIMIT 1);
 UPDATE `categories` SET `parent` = @glasses_rx_parent_id, `value` = 'RX',
   `lft` = `lft` + @glasses_rx_shift, `rght` = `rght` + @glasses_rx_shift
