@@ -375,7 +375,7 @@ class ResultsCalculator
          */
     }
 
-    private function filter_null_values(array $arr)
+    private function filter_null_values(array $arr): array
     {
         return array_filter('isset', $arr);
     }

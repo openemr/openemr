@@ -517,7 +517,7 @@ class FhirOperationExportRestController
         return $this->fhirExportJobService->updateJob($processedJob);
     }
 
-    private function createErrorResultForOutcomeOperation(ExportJob $job, FHIROperationOutcome $errorOutcome)
+    private function createErrorResultForOutcomeOperation(ExportJob $job, FHIROperationOutcome $errorOutcome): array
     {
         $jobUuidString = $job->getUuidString();
         $resource = $errorOutcome->get_fhirElementName();
@@ -527,7 +527,7 @@ class FhirOperationExportRestController
         return $this->getResultForResourceDocument($resource, $document);
     }
 
-    private function createOutputResultForData(ExportJob $job, $resource, &$data)
+    private function createOutputResultForData(ExportJob $job, $resource, &$data): array
     {
         $jobUuidString = $job->getUuidString();
         $fileName = $resource . "-" . $jobUuidString . ".ndjson";
@@ -726,7 +726,7 @@ class FhirOperationExportRestController
         return $service;
     }
 
-    private function getExportTimeoutExportError()
+    private function getExportTimeoutExportError(): FHIROperationOutcome
     {
         return $this->createOperationOutcomeError(xlt("Export process timed out"));
     }

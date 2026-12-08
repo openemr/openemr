@@ -192,7 +192,7 @@ class FhirCareTeamService extends FhirServiceBase implements IResourceUSCIGProfi
      * Create role CodeableConcept for a provider participant
      * Uses SNOMED CT codes per US Core 8.0 requirements
      */
-    private function createRoleCodeableConcept($dataRecordProvider, $codeTypesService)
+    private function createRoleCodeableConcept($dataRecordProvider, $codeTypesService): \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
     {
         // Map common roles to SNOMED CT codes for USCDI v5 compliance
         $roleMapping = $this->getRoleMappings();
@@ -245,7 +245,7 @@ class FhirCareTeamService extends FhirServiceBase implements IResourceUSCIGProfi
     /**
      * Create role CodeableConcept for an organization participant
      */
-    private function createOrganizationRoleCodeableConcept($dataRecordFacility, $codeTypesService)
+    private function createOrganizationRoleCodeableConcept($dataRecordFacility, $codeTypesService): \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
     {
         // Default to healthcare facility code - ensure no prefix
         $defaultCode = '43741000'; // Healthcare facility (general)

@@ -473,7 +473,7 @@ XML;
         return htmlspecialchars((string) $content, ENT_XML1 | ENT_COMPAT, 'UTF-8');
     }
 
-    private function do_calculation($patients, $measures)
+    private function do_calculation($patients, $measures): array
     {
         return $this->CqmExecutionCalcExecute($patients, $measures);
         /**

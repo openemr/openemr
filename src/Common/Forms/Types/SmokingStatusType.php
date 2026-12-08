@@ -378,7 +378,7 @@ class SmokingStatusType implements IOptionFormType {
         return in_array($restype, ["never" . $field_id, "not_applicable" . $field_id]);
     }
 
-    private function buildFormViewSmokerPacksPerDay(string $defaultDisplayClassname, int $smokingQuantity, string $field_id, ?string $smallform, string $lbfonchange, string $disabled)
+    private function buildFormViewSmokerPacksPerDay(string $defaultDisplayClassname, int $smokingQuantity, string $field_id, ?string $smallform, string $lbfonchange, string $disabled): string|false
     {
         ob_start();
         ?>
