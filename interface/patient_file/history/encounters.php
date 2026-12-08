@@ -288,10 +288,16 @@ window.onload = function() {
         if ($issue) {
             echo xlt('Past Encounters for') . ' ';
             // The title of the open patient's issue, for a user who may see issues of its type.
+            // aclCheckIssue() allows a type it doesn't know, so the type must also be an active one.
             $issueRow = sqlQuery("SELECT title, type FROM lists WHERE id = ? AND pid = ?", [$issue, $pid]);
             $issueTitle = is_array($issueRow) ? ($issueRow['title'] ?? null) : null;
             $issueType = is_array($issueRow) ? ($issueRow['type'] ?? null) : null;
-            if (is_string($issueTitle) && is_string($issueType) && AclMain::aclCheckIssue($issueType)) {
+            if (
+                is_string($issueTitle)
+                && is_string($issueType)
+                && isset($ISSUE_TYPES[$issueType])
+                && AclMain::aclCheckIssue($issueType)
+            ) {
                 echo text($issueTitle);
             }
         } else {
