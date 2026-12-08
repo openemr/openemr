@@ -109,6 +109,28 @@ final class EncounterFormAccess
     }
 
     /**
+     * Parse a request id the way a guard must read it. Returns 0 when absent or empty, the id
+     * when it is a canonical decimal, and null for anything else (`00042`, `42abc`, an array)
+     * that a later `(int)` cast or SQL comparison would read as a different row than the guard
+     * checked.
+     *
+     * @param InputBag<string> $query
+     */
+    public static function requestId(InputBag $query, string $key): ?int
+    {
+        // Read the raw value: getInt() reads `42abc` as 0 and getString() throws on an array.
+        $raw = $query->all()[$key] ?? null;
+        if ($raw === null || $raw === '') {
+            return 0;
+        }
+        if (!is_string($raw) || !ctype_digit($raw)) {
+            return null;
+        }
+        $id = (int) $raw;
+        return (string) $id === $raw ? $id : null;
+    }
+
+    /**
      * Pure predicate: is the given value a positive integer form id?
      *
      * @phpstan-assert-if-true int $formId

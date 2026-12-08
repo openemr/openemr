@@ -17,11 +17,12 @@ require_once("../../globals.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Forms\EncounterSensitivityGuard;
 use OpenEMR\Common\Forms\FormLocator;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\Services\EncounterService;
 use OpenEMR\Telemetry\TelemetryService;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -30,11 +31,27 @@ use Symfony\Component\HttpFoundation\Response;
  */
 $incdir ??= "";
 
+$requestQuery = CurrentRequest::get()->query;
+$sessionPid = PatientSessionUtil::getPid();
+// Each [pid, encounter] pair the included form may render must pass the sensitivity check
+// below: always the session's, plus the request's when it overrides them, since some forms
+// still render the session pair.
+$sensitivityChecks = [[$sessionPid, EncounterSessionUtil::getEncounter()]];
+
 $pageName = "new.php";
 if (!str_starts_with((string) $_GET["formname"], 'LBF')) {
-    if ((!empty($_GET['pid'])) && ($_GET['pid'] > 0)) {
-        $pid = $_GET['pid'];
-        $encounter = $_GET['encounter'];
+    $requestPid = EncounterFormAccess::requestId($requestQuery, 'pid');
+    if ($requestPid === null) {
+        AccessDeniedHelper::deny('load_form.php: malformed pid', 'security-access', Response::HTTP_NOT_FOUND);
+    }
+    if ($requestPid > 0) {
+        $requestEncounter = EncounterFormAccess::requestId($requestQuery, 'encounter');
+        if ($requestEncounter === null) {
+            AccessDeniedHelper::deny('load_form.php: malformed encounter', 'security-access', Response::HTTP_NOT_FOUND);
+        }
+        $pid = $requestPid;
+        $encounter = $requestEncounter;
+        $sensitivityChecks[] = [$requestPid, $requestEncounter];
     }
 
     // ensure the path variable has no illegal characters
@@ -47,31 +64,30 @@ if (!str_starts_with((string) $_GET["formname"], 'LBF')) {
         AccessDeniedHelper::denyWithTemplate("ACL check failed for form: " . $formLabel, $formLabel);
     }
 }
-$formIdInput = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
-$formId = is_int($formIdInput) && $formIdInput > 0 ? $formIdInput : 0;
-$formnameInput = filter_input(INPUT_GET, 'formname', FILTER_UNSAFE_RAW);
-$formDir = is_string($formnameInput) ? $formnameInput : '';
-
-$sessionPid = PatientSessionUtil::getPid();
-$sensitivityEncounterId = EncounterSessionUtil::getEncounter();
+// Deny an id the included form would read differently from this guard
+// (`00042`, `42abc`, `id[]=`), so the ownership check covers that form.
+$formId = EncounterFormAccess::requestId($requestQuery, 'id');
+if ($formId === null) {
+    AccessDeniedHelper::deny('load_form.php: malformed form id', 'security-access', Response::HTTP_NOT_FOUND);
+}
+$formDir = $requestQuery->getString('formname');
 
 if ($formId > 0) {
     $formOwner = EncounterFormAccess::fetchFormOwner($formId, $formDir);
-    if (!EncounterFormAccess::isFormOwnedBySession($formOwner['pid'] ?? null, $sessionPid)) {
+    if ($formOwner === null || !EncounterFormAccess::isFormOwnedBySession($formOwner['pid'], $sessionPid)) {
         AccessDeniedHelper::deny(
             sprintf('Form %d/%s not accessible by session pid %d', $formId, $formDir, $sessionPid),
             'security-access',
             Response::HTTP_NOT_FOUND,
         );
     }
-    $sensitivityEncounterId = $formOwner['encounter'];
+    // The form may render both its own encounter and the request's, so check both.
+    $sensitivityChecks[] = [$formOwner['pid'], $formOwner['encounter']];
 }
 
-if ($sensitivityEncounterId > 0) {
-    $sensitivity = (new EncounterService())->getSensitivity($sessionPid, $sensitivityEncounterId);
-    if ($sensitivity !== null && $sensitivity !== '' && !AclMain::aclCheckCore('sensitivities', $sensitivity)) {
-        AccessDeniedHelper::denyWithTemplate('Not authorized to view encounter form.', 'Not authorized');
-    }
+$sensitivityGuard = new EncounterSensitivityGuard();
+foreach ($sensitivityChecks as [$checkPid, $checkEncounter]) {
+    $sensitivityGuard->requireMayOpen($checkPid, $checkEncounter);
 }
 
 $formLocator = new FormLocator();
