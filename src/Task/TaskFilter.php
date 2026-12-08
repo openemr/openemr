@@ -70,10 +70,16 @@ final readonly class TaskFilter
         ], static fn(string $value): bool => $value !== '');
     }
 
-    /** A positive id that fits an int, or null: a value past PHP_INT_MAX isn't clamped to a different patient. */
+    /**
+     * Digits naming a positive id that fits an int (leading zeros allowed: 007 is 7), or null: a
+     * value past PHP_INT_MAX isn't clamped to a different patient.
+     */
     private static function positiveId(string $value): ?int
     {
-        $id = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if (!ctype_digit($value)) {
+            return null;
+        }
+        $id = filter_var(ltrim($value, '0'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         return is_int($id) ? $id : null;
     }
 }

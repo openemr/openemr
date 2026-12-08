@@ -61,6 +61,8 @@ final class TaskFilterTest extends TestCase
         self::assertEquals(new TaskFilter(), $filter);
         self::assertEquals(new TaskFilter(), TaskFilter::fromQuery(new InputBag(['pid' => 'abc'])), 'a pid that is not a number');
         self::assertEquals(new TaskFilter(), TaskFilter::fromQuery(new InputBag(['pid' => '9223372036854775808'])), 'a pid past the largest int');
+        self::assertEquals(new TaskFilter(), TaskFilter::fromQuery(new InputBag(['pid' => '000'])), 'zero, however written');
+        self::assertSame(7, TaskFilter::fromQuery(new InputBag(['pid' => '007']))->patientId, 'leading zeros');
     }
 
     /** A stale or hand-edited link with arrays in it lists the defaults rather than failing. */
