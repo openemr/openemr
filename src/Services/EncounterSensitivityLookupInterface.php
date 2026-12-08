@@ -21,5 +21,5 @@ interface EncounterSensitivityLookupInterface
      *
      * @throws \RuntimeException when the lookup fails, so access checks fail closed
      */
-    public function getSensitivity(mixed $pid, mixed $encounter_id): ?string;
+    public function getSensitivity(int $pid, int $encounter_id): ?string;
 }
