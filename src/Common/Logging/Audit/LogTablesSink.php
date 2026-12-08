@@ -9,7 +9,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Eric Stern <erics@opencoreemr.com>
+ * @author    Simon Quigley <squigley@altispeed.com>
  * @copyright Copyright (c) 2026 Eric Stern
+ * @copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -67,22 +69,22 @@ readonly class LogTablesSink implements SinkInterface
             return;
         }
         $chainKey = $this->resolvedChainKey();
+        $previous = '';
+        $anchorUpdated = false;
 
         try {
             $this->conn->beginTransaction();
-            $this->conn->executeStatement(
-                'INSERT INTO log_chain_anchor (id, log_id, chain) VALUES (1, 0, ?) ON DUPLICATE KEY UPDATE id = id',
-                [AuditChain::genesis()],
-            );
-            $anchor = $this->conn->fetchAssociative(
-                'SELECT chain FROM log_chain_anchor WHERE id = 1 FOR UPDATE',
-            );
-            $previous = AuditChain::genesis();
-            if (is_array($anchor)) {
-                $stored = $anchor['chain'] ?? null;
-                if (is_string($stored) && $stored !== '') {
-                    $previous = $stored;
+            $previous = $this->anchorChain() ?? '';
+            if ($previous === '') {
+                if ($this->ledgerAlreadyChained()) {
+                    throw new \RuntimeException('The audit chain anchor is missing');
                 }
+                $this->conn->executeStatement(
+                    'INSERT INTO log_chain_anchor (id, log_id, chain) VALUES (1, 0, ?)'
+                    . ' ON DUPLICATE KEY UPDATE id = id',
+                    [AuditChain::genesis()],
+                );
+                $previous = $this->anchorChain() ?? AuditChain::genesis();
             }
             foreach ($events as $event) {
                 $this->conn->executeStatement('SAVEPOINT audit_event');
@@ -103,9 +105,19 @@ readonly class LogTablesSink implements SinkInterface
                 'UPDATE log_chain_anchor SET log_id = ?, chain = ? WHERE id = 1',
                 [$this->buffer->lastLogId, $previous],
             );
+            $anchorUpdated = true;
             $this->conn->commit();
             $this->buffer->drain();
         } catch (\Throwable $failure) {
+            $committed = $anchorUpdated ? $this->committedBatch($previous) : false;
+            if ($committed !== false) {
+                if ($committed === null) {
+                    $this->logUnclearCommit($failure);
+                }
+                $this->buffer->drain();
+
+                return;
+            }
             try {
                 if ($this->conn->isTransactionActive()) {
                     $this->conn->rollBack();
@@ -182,6 +194,64 @@ readonly class LogTablesSink implements SinkInterface
     }
 
     /**
+     * The anchor link, or null when the row is missing or blank.
+     */
+    private function anchorChain(): ?string
+    {
+        $anchor = $this->conn->fetchAssociative(
+            'SELECT chain FROM log_chain_anchor WHERE id = 1 FOR UPDATE',
+        );
+        if (!is_array($anchor)) {
+            return null;
+        }
+        $stored = $anchor['chain'] ?? null;
+        if (!is_string($stored) || $stored === '') {
+            return null;
+        }
+
+        return $stored;
+    }
+
+    /**
+     * True when this chain is the anchor, false when it is not, null when
+     * the connection cannot say. A null result must not be written again.
+     */
+    private function committedBatch(string $expectedChain): ?bool
+    {
+        try {
+            if ($this->conn->isTransactionActive()) {
+                return false;
+            }
+            $anchor = $this->conn->fetchAssociative(
+                'SELECT chain FROM log_chain_anchor WHERE id = 1',
+            );
+        } catch (\Throwable) {
+            return null;
+        }
+        if (!is_array($anchor)) {
+            return false;
+        }
+        $stored = $anchor['chain'] ?? null;
+        if (!is_string($stored) || $stored === '') {
+            return false;
+        }
+
+        return hash_equals($expectedChain, $stored);
+    }
+
+    /**
+     * The commit result could not be read. The batch is dropped so a later
+     * flush does not append a second copy.
+     */
+    private function logUnclearCommit(\Throwable $failure): void
+    {
+        $logger = $this->logger ?? ServiceContainer::getLogger();
+        $logger->error('An audit batch was not written again after an unclear commit', [
+            'exception' => $failure,
+        ]);
+    }
+
+    /**
      * A chain that already has links cannot be extended with a new key.
      */
     private function ledgerAlreadyChained(): bool
@@ -224,7 +294,7 @@ readonly class LogTablesSink implements SinkInterface
         $lastLogId = $this->conn->lastInsertId();
         $this->buffer->lastLogId = (string) $lastLogId;
 
-        $checksum = hash('sha3-512', implode('', array_values($logData)));
+        $checksum = AuditChain::boundedChecksum(array_values($logData));
 
         if ($api === null) {
             $checksumGenerateApi = '';
@@ -247,7 +317,7 @@ readonly class LogTablesSink implements SinkInterface
                 'response' => $api['response'],
                 'created_time' => $event->current_datetime,
             ];
-            $checksumGenerateApi = hash('sha3-512', implode('', array_values($apiLogData)));
+            $checksumGenerateApi = AuditChain::boundedChecksum(array_values($apiLogData));
         }
 
         $chain = AuditChain::link($previous, $this->buffer->lastLogId, $checksum, $chainKey, $checksumGenerateApi);
