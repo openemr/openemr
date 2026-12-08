@@ -528,7 +528,7 @@ function &postcalendar_userapi_getCategories(): array
         $durationInt = is_numeric($duration) ? (int) $duration : 0;
         $categories[$i]['event_duration'] = $durationInt;
         $categories[$i]['event_durationh'] = intdiv($durationInt, 3600);    //seconds divided by 60 seconds * 60 minutes;
-        $categories[$i]['event_durationm'] = intdiv($durationInt % 3600, 60);
+        $categories[$i]['event_durationm'] = ($durationInt % 3600) / 60;
         $categories[$i]['end_date_flag'] = $end_date_flag;
         $categories[$i]['end_date_type'] = $end_date_type;
         $categories[$i]['end_date_freq'] = $end_date_freq;
