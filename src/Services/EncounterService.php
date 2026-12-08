@@ -804,8 +804,9 @@ class EncounterService extends BaseService implements EncounterSensitivityLookup
     }
 
     /**
-     * Returns the sensitivity level for the encounter matching the patient and encounter identifier.
-     * Returns null when no matching encounter row exists.
+     * Returns the sensitivity level for the encounter matching the patient and encounter identifier:
+     * an empty string when the encounter has none, and null only when no matching encounter row
+     * exists, so a caller can tell an unknown patient and encounter pair from an unrestricted one.
      *
      * @throws \RuntimeException when the lookup fails, so access checks fail closed
      */
@@ -826,7 +827,7 @@ class EncounterService extends BaseService implements EncounterSensitivityLookup
             return null;
         }
         $sensitivity = $encounterResult->getData()[0]['sensitivity'] ?? null;
-        return is_string($sensitivity) ? $sensitivity : null;
+        return is_string($sensitivity) ? $sensitivity : '';
     }
 
     /**

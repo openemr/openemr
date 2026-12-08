@@ -17,7 +17,8 @@ namespace OpenEMR\Services;
 interface EncounterSensitivityLookupInterface
 {
     /**
-     * The sensitivity of the patient's encounter, or null when the patient has no such encounter.
+     * The sensitivity of the patient's encounter: an empty string when it has none, and null only
+     * when the patient has no such encounter.
      *
      * @throws \RuntimeException when the lookup fails, so access checks fail closed
      */
