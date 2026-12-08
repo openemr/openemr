@@ -202,7 +202,10 @@ $focus = "document.theform.search_term.select();";
                         while ($row = sqlFetchArray($res)) { // Display normal search
                             $itercode = $row['code'];
                             $itertext = ucfirst(strtolower(trim((string) $row['code_text'])));
-                            $dynCodeType = $form_code_type ?: $codetype;
+                            // In a multi-code-set search the row identifies its own code type;
+                            // the request's codetype is the whole search list and may include
+                            // VALUESET even when this row came from ICD10, SNOMED, etc.
+                            $dynCodeType = $row['code_type_name'] ?? ($form_code_type ?: $codetype);
                             if (stripos((string) $dynCodeType, 'VALUESET') !== false) {
                                 $dynCodeType = $row['valueset_code_type'] ?? 'VALUESET';
                             }

@@ -3,7 +3,7 @@
 --
 -- Keep v_database in sync with $v_database in version.php.
 -- CI will fail if they don't match.
--- v_database: 592
+-- v_database: 593
 --
 
 --
@@ -306,7 +306,7 @@ CREATE TABLE `categories` (
 -- Inserting data for table `categories`
 --
 
-INSERT INTO `categories` VALUES (1, 'Categories', '', 0, 0, 67, 'patients|docs', '');
+INSERT INTO `categories` VALUES (1, 'Categories', '', 0, 0, 69, 'patients|docs', '');
 INSERT INTO `categories` VALUES (2, 'Lab Report', '', 1, 1, 2, 'patients|docs', '');
 INSERT INTO `categories` VALUES (3, 'Medical Record', '', 1, 3, 4, 'patients|docs', '');
 INSERT INTO `categories` VALUES (4, 'Patient Information', '', 1, 5, 10, 'patients|demo', '');
@@ -319,27 +319,28 @@ INSERT INTO `categories` VALUES (10, 'Patient Photograph', '', 4, 8, 9, 'patient
 INSERT INTO `categories` VALUES (11, 'CCR', '', 1, 19, 20, 'patients|docs', '');
 INSERT INTO `categories` VALUES (12, 'CCD', '', 1, 21, 22, 'patients|docs', 'LOINC:34133-9');
 INSERT INTO `categories` VALUES (13, 'CCDA', '', 1, 23, 24, 'patients|docs', '');
-INSERT INTO `categories` VALUES (14, 'Eye Module', '', 1, 25, 56, 'patients|docs', '');
+INSERT INTO `categories` VALUES (14, 'Eye Module', '', 1, 25, 58, 'patients|docs', '');
 INSERT INTO `categories` VALUES (15, 'Communication - Eye', '', 14, 26, 27, 'patients|docs', '');
-INSERT INTO `categories` VALUES (16, 'Encounters - Eye', '', 14, 28, 29, 'patients|docs','');
-INSERT INTO `categories` VALUES (17, 'Imaging - Eye', '', 14, 30, 49, 'patients|docs','');
-INSERT INTO `categories` VALUES (18, 'OCT - Eye', 'POSTSEG', 17, 31, 32, 'patients|docs','');
-INSERT INTO `categories` VALUES (19, 'FA/ICG - Eye', 'POSTSEG', 17, 33, 34, 'patients|docs','');
-INSERT INTO `categories` VALUES (20, 'External Photos - Eye', 'EXT', 17, 35, 36, 'patients|docs','');
-INSERT INTO `categories` VALUES (21, 'AntSeg Photos - Eye', 'ANTSEG', 17, 37, 38, 'patients|docs','');
-INSERT INTO `categories` VALUES (22, 'Optic Disc - Eye', 'POSTSEG', 17, 39, 40, 'patients|docs','');
-INSERT INTO `categories` VALUES (23, 'Fundus - Eye', 'POSTSEG', 17, 41, 42, 'patients|docs','');
-INSERT INTO `categories` VALUES (24, 'Radiology - Eye', 'NEURO', 17, 43, 44, 'patients|docs','');
-INSERT INTO `categories` VALUES (25, 'VF - Eye', 'NEURO', 17, 45, 46, 'patients|docs','');
-INSERT INTO `categories` VALUES (26, 'Drawings - Eye', '', 17, 47, 48, 'patients|docs','');
-INSERT INTO `categories` VALUES (27, 'Onsite Portal', '', 1, 57, 62, 'patients|docs','');
-INSERT INTO `categories` VALUES (28, 'Patient', '', 27, 58, 59, 'patients|docs','');
-INSERT INTO `categories` VALUES (29, 'Reviewed', '', 27, 60, 61, 'patients|docs','LOINC:LP173394-0');
-INSERT INTO `categories` VALUES (30, 'FHIR Export Document', '', 1, 63, 64, 'admin|super','LOINC:LP173421-1');
-INSERT INTO `categories` VALUES (31, 'Invoices', '', 1, 65, 66, 'encounters|coding', '');
-INSERT INTO `categories` VALUES (32, 'AntSeg Laser - Eye', '', 14, 50, 51, 'patients|docs', '');
-INSERT INTO `categories` VALUES (33, 'Retina Laser - Eye', '', 14, 52, 53, 'patients|docs', '');
-INSERT INTO `categories` VALUES (34, 'Injections - Eye', '', 14, 54, 55, 'patients|docs', '');
+INSERT INTO `categories` VALUES (16, 'Encounters - Eye', '', 14, 28, 31, 'patients|docs','');
+INSERT INTO `categories` VALUES (17, 'Imaging - Eye', '', 14, 32, 51, 'patients|docs','');
+INSERT INTO `categories` VALUES (18, 'OCT - Eye', 'POSTSEG', 17, 33, 34, 'patients|docs','');
+INSERT INTO `categories` VALUES (19, 'FA/ICG - Eye', 'POSTSEG', 17, 35, 36, 'patients|docs','');
+INSERT INTO `categories` VALUES (20, 'External Photos - Eye', 'EXT', 17, 37, 38, 'patients|docs','');
+INSERT INTO `categories` VALUES (21, 'AntSeg Photos - Eye', 'ANTSEG', 17, 39, 40, 'patients|docs','');
+INSERT INTO `categories` VALUES (22, 'Optic Disc - Eye', 'RETINA', 17, 41, 42, 'patients|docs','');
+INSERT INTO `categories` VALUES (23, 'Fundus - Eye', 'RETINA', 17, 43, 44, 'patients|docs','');
+INSERT INTO `categories` VALUES (24, 'Radiology - Eye', 'NEURO', 17, 45, 46, 'patients|docs','');
+INSERT INTO `categories` VALUES (25, 'VF - Eye', 'NEURO', 17, 47, 48, 'patients|docs','');
+INSERT INTO `categories` VALUES (26, 'Drawings - Eye', '', 17, 49, 50, 'patients|docs','');
+INSERT INTO `categories` VALUES (27, 'Onsite Portal', '', 1, 59, 64, 'patients|docs','');
+INSERT INTO `categories` VALUES (28, 'Patient', '', 27, 60, 61, 'patients|docs','');
+INSERT INTO `categories` VALUES (29, 'Reviewed', '', 27, 62, 63, 'patients|docs','LOINC:LP173394-0');
+INSERT INTO `categories` VALUES (30, 'FHIR Export Document', '', 1, 65, 66, 'admin|super','LOINC:LP173421-1');
+INSERT INTO `categories` VALUES (31, 'Invoices', '', 1, 67, 68, 'encounters|coding', '');
+INSERT INTO `categories` VALUES (32, 'AntSeg Laser - Eye', '', 14, 52, 53, 'patients|docs', '');
+INSERT INTO `categories` VALUES (33, 'Retina Laser - Eye', '', 14, 54, 55, 'patients|docs', '');
+INSERT INTO `categories` VALUES (34, 'Injections - Eye', '', 14, 56, 57, 'patients|docs', '');
+INSERT INTO `categories` VALUES (35, 'Glasses Rx - Eye', 'RX', 16, 29, 30, 'patients|docs', '');
 
 -- --------------------------------------------------------
 
@@ -357,7 +358,7 @@ CREATE TABLE `categories_seq` (
 -- Inserting data for table `categories_seq`
 --
 
-INSERT INTO `categories_seq` VALUES (34);
+INSERT INTO `categories_seq` VALUES (35);
 
 -- --------------------------------------------------------
 
@@ -3953,6 +3954,23 @@ CREATE TABLE `list_options` (
 -- Inserting data for table `list_options`
 --
 
+-- Eye Form practice display lists (seeded here so fresh installs
+-- match upgrades that insert the same rows from the upgrade files).
+INSERT INTO list_options (list_id, option_id, title, seq, is_default, activity) VALUES ('lists', 'Eye_Dilation_Meds', 'Eye Dilation Medications', 0, 1, 0);
+INSERT INTO list_options (list_id, option_id, title, seq, notes, activity) VALUES ('Eye_Dilation_Meds', 'CYCLOMYDRIL', 'CycloMydril', 10, 'Cyclomydril', 1);
+INSERT INTO list_options (list_id, option_id, title, seq, notes, activity) VALUES ('Eye_Dilation_Meds', 'TROPICAMIDE', 'Tropic 1%', 20, 'Tropicamide 1%', 1);
+INSERT INTO list_options (list_id, option_id, title, seq, notes, activity) VALUES ('Eye_Dilation_Meds', 'NEO25', 'Neo 2.5%', 30, 'Neosynephrine 2.5%', 1);
+INSERT INTO list_options (list_id, option_id, title, seq, notes, activity) VALUES ('Eye_Dilation_Meds', 'NEO10', 'Neo 10%', 40, 'Neosynephrine 10%', 1);
+INSERT INTO list_options (list_id, option_id, title, seq, notes, activity) VALUES ('Eye_Dilation_Meds', 'CYCLOGYL', 'Cyclo 1%', 50, 'Cyclopentolate 1%', 1);
+INSERT INTO list_options (list_id, option_id, title, seq, notes, activity) VALUES ('Eye_Dilation_Meds', 'ATROPINE', 'Atropine 1%', 60, 'Atropine 1%', 1);
+INSERT INTO list_options (list_id, option_id, title, seq, notes, is_default, activity) VALUES ('lists', 'Eye_IOP_Methods', 'Eye IOP Measurement Types', 0, '', 1, 0);
+INSERT INTO list_options (list_id, option_id, title, seq, notes, is_default, activity) VALUES ('Eye_IOP_Methods', 'AP', 'AP', 10, 'Applanation', 0, 1);
+INSERT INTO list_options (list_id, option_id, title, seq, notes, is_default, activity) VALUES ('Eye_IOP_Methods', 'TPN', 'TP', 20, 'Tonopen or other handheld tonometer', 0, 1);
+INSERT INTO list_options (list_id, option_id, title, seq, notes, is_default, activity) VALUES ('Eye_IOP_Methods', 'FT', 'FT', 30, 'Finger tension', 0, 1);
+INSERT INTO list_options (list_id, option_id, title, seq, notes, is_default, activity) VALUES ('Eye_IOP_Methods', 'POST', 'Dil', 40, 'Dilated IOP', 0, 1);
+INSERT INTO list_options (list_id, option_id, title, seq, notes, is_default, activity) VALUES ('lists', 'Eye_Motility_Display', 'Eye Motility Display', 0, '', 1, 0);
+INSERT INTO list_options (list_id, option_id, title, seq, notes, is_default, activity) VALUES ('Eye_Motility_Display', 'X', 'X', 10, 'Eight-position spoke chart', 1, 1);
+INSERT INTO list_options (list_id, option_id, title, seq, notes, is_default, activity) VALUES ('Eye_Motility_Display', 'H', 'H', 20, 'Six cardinal positions', 0, 1);
 INSERT INTO list_options ( list_id, option_id, title, seq, is_default, notes ) VALUES ('yesno', 'NO', 'NO', 1, 0, 'N');
 INSERT INTO list_options ( list_id, option_id, title, seq, is_default, notes ) VALUES ('yesno', 'YES', 'YES', 2, 0, 'Y');
 INSERT INTO list_options ( list_id, option_id, title, seq, is_default ) VALUES ('titles', 'Mr.', 'Mr.', 1, 0);
@@ -13269,6 +13287,8 @@ CREATE TABLE `form_eye_mag_dispense` (
   `OSBC` varchar(50) DEFAULT NULL,
   `RXCOMMENTS` text,
   `COMMENTS` text,
+  `ODPRISM` varchar(255) NOT NULL DEFAULT '',
+  `OSPRISM` varchar(255) NOT NULL DEFAULT '',
   PRIMARY KEY (`id`),
   UNIQUE KEY `pid` (`pid`,`encounter`,`id`)
 ) ENGINE=InnoDB;
@@ -13391,6 +13411,50 @@ CREATE TABLE `form_eye_mag_impplan` (
 --
 
 DROP TABLE IF EXISTS `form_eye_mag_wearing`;
+CREATE TABLE `form_eye_dotphrases` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `phrase_key` varchar(128) NOT NULL,
+  `name` varchar(128) NOT NULL,
+  `owner_uid` int(11) NOT NULL,
+  `visibility` enum('private','shared') NOT NULL DEFAULT 'private',
+  `active` tinyint(1) NOT NULL DEFAULT 1,
+  `content_type` enum('text','object') NOT NULL DEFAULT 'text',
+  `content` text NOT NULL,
+  `zones` varchar(64) NOT NULL DEFAULT '',
+  `improvement_of` int(11) DEFAULT NULL,
+  `created_at` datetime DEFAULT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `owner_uid` (`owner_uid`),
+  KEY `phrase_key` (`phrase_key`),
+  KEY `visible` (`visibility`,`active`)
+) ENGINE=InnoDB;
+
+CREATE TABLE `form_eye_mag_drawing_overlays` (
+  `form_id` bigint(20) NOT NULL,
+  `pid` bigint(20) NOT NULL,
+  `zone` varchar(24) NOT NULL,
+  `overlay_json` longtext NOT NULL,
+  `background_key` varchar(32) NOT NULL DEFAULT '',
+  `raster_base` longblob DEFAULT NULL,
+  `raster_legacy` tinyint(1) NOT NULL DEFAULT 0,
+  `updated_at` datetime NOT NULL,
+  PRIMARY KEY (`form_id`,`zone`),
+  KEY `pid` (`pid`)
+) ENGINE=InnoDB;
+
+CREATE TABLE `form_eye_mag_materials` (
+  `form_id` bigint(20) NOT NULL,
+  `pid` bigint(20) NOT NULL,
+  `content` longtext NOT NULL,
+  `include_text` tinyint(1) NOT NULL DEFAULT 0,
+  `handout_document_id` bigint(20) DEFAULT NULL,
+  `handout_document_ids` longtext DEFAULT NULL COMMENT 'JSON list; NULL keeps the legacy single selection, [] means none',
+  `report_document_ids` longtext DEFAULT NULL COMMENT 'JSON list of encounter documents selected for the Eye report',
+  `updated_at` datetime NOT NULL,
+  PRIMARY KEY (`form_id`)
+) ENGINE=InnoDB;
+
 CREATE TABLE `form_eye_mag_wearing` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `ENCOUNTER` int(11) NOT NULL,
@@ -13433,6 +13497,25 @@ CREATE TABLE `form_eye_mag_wearing` (
   `LENS_TREATMENTS` varchar(100) DEFAULT NULL,
   `RX_TYPE` varchar(25) DEFAULT NULL,
   `COMMENTS` text,
+  `ODPRISM` varchar(255) NOT NULL DEFAULT '',
+  `OSPRISM` varchar(255) NOT NULL DEFAULT '',
+  `ORODSPH` varchar(10) DEFAULT NULL,
+  `ORODCYL` varchar(10) DEFAULT NULL,
+  `ORODAXIS` varchar(10) DEFAULT NULL,
+  `ORODADD` varchar(10) DEFAULT NULL,
+  `ORODMIDADD` varchar(10) DEFAULT NULL,
+  `ORODPRISM` varchar(255) NOT NULL DEFAULT '',
+  `ORODVA` varchar(10) DEFAULT NULL,
+  `ORODNEARVA` varchar(10) DEFAULT NULL,
+  `OROSSPH` varchar(10) DEFAULT NULL,
+  `OROSCYL` varchar(10) DEFAULT NULL,
+  `OROSAXIS` varchar(10) DEFAULT NULL,
+  `OROSADD` varchar(10) DEFAULT NULL,
+  `OROSMIDADD` varchar(10) DEFAULT NULL,
+  `OROSPRISM` varchar(255) NOT NULL DEFAULT '',
+  `OROSVA` varchar(10) DEFAULT NULL,
+  `OROSNEARVA` varchar(10) DEFAULT NULL,
+  `ORCOMMENTS` text,
   UNIQUE KEY `id` (`id`),
   UNIQUE KEY `FORM_ID` (`FORM_ID`,`ENCOUNTER`,`PID`,`RX_NUMBER`)
 ) ENGINE=InnoDB;
@@ -13891,7 +13974,8 @@ CREATE TABLE `form_eye_vitals` (
   `OSVF2`       tinyint(1)  DEFAULT NULL,
   `OSVF3`       tinyint(1)  DEFAULT NULL,
   `OSVF4`       tinyint(1)  DEFAULT NULL,
-  PRIMARY KEY (`id`),
+  `VF_UNABLE` tinyint(1) NOT NULL DEFAULT 0,
+PRIMARY KEY (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
   )
   ENGINE = InnoDB;
@@ -14011,7 +14095,9 @@ CREATE TABLE `form_eye_refraction` (
   `CTLOSADD`          varchar(25)  DEFAULT NULL,
   `NVOCHECKED`        varchar(25)  DEFAULT NULL,
   `ADDCHECKED`        varchar(25)  DEFAULT NULL,
-  PRIMARY KEY (`id`),
+  `CRODPRISM` varchar(255) NOT NULL DEFAULT '',
+  `CROSPRISM` varchar(255) NOT NULL DEFAULT '',
+PRIMARY KEY (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
   )
   ENGINE = InnoDB;
@@ -14042,7 +14128,8 @@ CREATE TABLE `form_eye_biometrics` (
   `OSW2W`         varchar (20) DEFAULT NULL,
   `ODLT`          varchar (20) DEFAULT NULL,
   `OSLT`          varchar (20) DEFAULT NULL,
-  PRIMARY KEY (`id`),
+  `BPDD` varchar(20) NOT NULL DEFAULT '',
+PRIMARY KEY (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
 )
   ENGINE = InnoDB;
@@ -14176,7 +14263,8 @@ CREATE TABLE `form_eye_postseg` (
   `TROPICAMIDE`     varchar(25) NOT NULL,
   `CYCLOGYL`        varchar(25) NOT NULL,
   `NEO25`           varchar(25) NOT NULL,
-  PRIMARY KEY (`id`),
+  `NEO10`           varchar(25) NOT NULL DEFAULT '',
+PRIMARY KEY (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
  )
   ENGINE = InnoDB;
@@ -14271,7 +14359,26 @@ CREATE TABLE `form_eye_neuro` (
   `OSCOINS` text,
   `ODREDDESAT` varchar (20) DEFAULT NULL,
   `OSREDDESAT` varchar (20) DEFAULT NULL,
-  PRIMARY KEY (`id`),
+  `MOTILITY_RRSO_OVER` tinyint(1) NOT NULL DEFAULT 0,
+  `MOTILITY_RLSO_OVER` tinyint(1) NOT NULL DEFAULT 0,
+  `MOTILITY_RRIO_OVER` tinyint(1) NOT NULL DEFAULT 0,
+  `MOTILITY_RLIO_OVER` tinyint(1) NOT NULL DEFAULT 0,
+  `MOTILITY_LRSO_OVER` tinyint(1) NOT NULL DEFAULT 0,
+  `MOTILITY_LLSO_OVER` tinyint(1) NOT NULL DEFAULT 0,
+  `MOTILITY_LRIO_OVER` tinyint(1) NOT NULL DEFAULT 0,
+  `MOTILITY_LLIO_OVER` tinyint(1) NOT NULL DEFAULT 0,
+  `NEURO_DRAWING_JSON` longtext DEFAULT NULL,
+  `STEREO_FLY` varchar(3) DEFAULT NULL,
+  `STEREO_ANIMALS` varchar(5) DEFAULT NULL,
+  `STEREO_CIRCLES` varchar(5) DEFAULT NULL,
+  `STEREO_FIXATION_PREF` varchar(3) DEFAULT NULL,
+  `SPCT_SCDIST` text DEFAULT NULL,
+  `SPCT_CCDIST` text DEFAULT NULL,
+  `SPCT_SCNEAR` text DEFAULT NULL,
+  `SPCT_CCNEAR` text DEFAULT NULL,
+  `CPT_92060_SELECTED` tinyint(1) DEFAULT NULL COMMENT 'NULL uses the automatic suggestion; 0 or 1 records the clinician choice',
+  `CPT_92060_REMOVED_IDS` text DEFAULT NULL COMMENT 'Unbilled charge rows disabled by this form selection',
+PRIMARY KEY (`id`),
   UNIQUE KEY `id_pid` (`id`,`pid`)
  )
   ENGINE = InnoDB;

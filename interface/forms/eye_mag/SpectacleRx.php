@@ -16,6 +16,7 @@
 
 require_once(__DIR__ . "/../../globals.php");
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
@@ -26,16 +27,24 @@ use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Forms\EyeMag\EyeFormData;
+use OpenEMR\Forms\EyeMag\ProviderSignature;
 use OpenEMR\Forms\EyeMag\RefType;
 use OpenEMR\Forms\EyeMag\RxType;
+use OpenEMR\Pdf\Config_Mpdf;
 use OpenEMR\Services\FacilityService;
+use Mpdf\Mpdf;
 use Symfony\Component\HttpFoundation\Response;
 
 $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
 require_once($srcdir . "/options.inc.php");
 require_once($srcdir . "/report.inc.php");
+require_once($srcdir . "/patient.inc.php");
+require_once($srcdir . "/forms.inc.php");
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
+$authUserId = EyeFormData::integer($session->get('authUserID') ?? 0);
+$canEditLogo = AclMain::aclCheckCore('admin', 'super');
 $facilityService = new FacilityService();
 
 if (!AclMain::aclCheckCore('patients', 'med')) {
@@ -46,17 +55,48 @@ $form_name = "Eye Form";
 $form_folder = "eye_mag";
 require_once("php/" . $form_folder . "_functions.php");
 
+
 $RX_expir = "+1 years";
 $CTL_expir = "+6 months";
+/** Prefer the combined prism description, falling back to legacy horizontal and vertical components. */
+$dispensePrismText = static function ($combined, $horizontalPower, $horizontalBase, $verticalPower, $verticalBase): string {
+    $combined = trim(EyeFormData::text($combined));
+    if ($combined !== '') {
+        return $combined;
+    }
 
-// pid comes from the session (patient context), not the request. The prior
-// fallback chain (request pid -> request id -> session) is collapsed here into
-// a single session-driven read so every query below scopes to the opened patient.
+    $parts = [];
+    $horizontalPower = trim(EyeFormData::text($horizontalPower));
+    $verticalPower = trim(EyeFormData::text($verticalPower));
+    if ($horizontalPower !== '') {
+        $parts[] = trim($horizontalPower . ' ' . trim(EyeFormData::text($horizontalBase)));
+    }
+    if ($verticalPower !== '') {
+        $parts[] = trim($verticalPower . ' ' . trim(EyeFormData::text($verticalBase)));
+    }
+    return implode(' ', $parts);
+};
+
+// pid comes from the session (patient context), not the request. For
+// save_pdf/print_view POST/GET flows the session patient context may not be
+// refreshed yet, so allow the explicit request pid for those read-only
+// print/save paths. Mutations (mode=update, dispensed, RXTYPE) still require
+// the session pid.
+$isPdfOrPrintRequest = (
+    (string) (CurrentRequest::get()->request->get('save_pdf', CurrentRequest::get()->query->get('save_pdf')) ?? '') === '1'
+    || (string) (CurrentRequest::get()->request->get('print_view', CurrentRequest::get()->query->get('print_view')) ?? '') === '1'
+);
 $pid = PatientSessionUtil::getPid();
+if ($pid <= 0 && $isPdfOrPrintRequest) {
+    // Read-only print/save path: fall back to the explicit request pid so the
+    // PDF can be generated and the print view rendered even when the session
+    // patient context hasn't been refreshed.
+    $pid = EyeFormData::integer(CurrentRequest::get()->request->get('pid', CurrentRequest::get()->query->get('pid')) ?? 0);
+}
 if ($pid <= 0) {
     (new RequestTerminator())->error(Response::HTTP_BAD_REQUEST, xlt('Missing PID.'));
 }
-$form_id = $_REQUEST['form_id'] ?? null;
+$form_id = CurrentRequest::get()->request->get('form_id', CurrentRequest::get()->query->get('form_id')) ?? null;
 
 $query = "select  *,form_encounter.date as encounter_date
                from forms,form_encounter,form_eye_base,
@@ -80,19 +120,42 @@ $query = "select  *,form_encounter.date as encounter_date
                     forms.form_id=form_eye_postseg.id and
                     forms.form_id=form_eye_neuro.id and
                     forms.form_id=form_eye_locking.id and
+                    forms.form_id=? and
                     forms.encounter=? and
                     forms.pid=? ";
 
-    $data = QueryUtils::querySingleRow($query, [$_REQUEST['encounter'] ?? '', $pid]) ?: [];
+    $data = QueryUtils::querySingleRow($query, [$form_id, CurrentRequest::get()->request->get('encounter', CurrentRequest::get()->query->get('encounter')) ?? '', $pid]) ?: [];
     $data['ODMPDD'] = $data['ODPDMeasured'] ?? null;
     $data['OSMPDD'] = $data['OSPDMeasured'] ?? null;
-    $data['BPDD']   = (int) $data['ODMPDD'] + (int) $data['OSMPDD'];
+    $data['BPDD']   = trim(EyeFormData::text($data['BPDD'] ?? ''));
+if ($data['BPDD'] === '' && is_numeric($data['ODMPDD']) && is_numeric($data['OSMPDD'])) {
+    $data['BPDD'] = rtrim(rtrim(number_format(EyeFormData::number($data['ODMPDD']) + EyeFormData::number($data['OSMPDD']), 2, '.', ''), '0'), '.');
+}
+$pdCandidates = [];
+// Binocular PD candidates only: recorded binocular values and matching
+// right/left monocular pairs (summed below). A single monocular PD is
+// never a binocular distance.
+foreach (['BPDD','BPDN','ARBPDD','MRBPDD','CRBPDD','CTLBPDD'] as $pdKey) {
+    $v = trim(EyeFormData::text($data[$pdKey] ?? ''));
+    if ($v !== '' && is_numeric($v)) { $pdCandidates[] = (float)$v; }
+}
+foreach ([['ODMPDD','OSMPDD'],['ODMPDN','OSMPDN'],['ODPDMeasured','OSPDMeasured']] as $pair) {
+    $a = trim(EyeFormData::text($data[$pair[0]] ?? '')); $b = trim(EyeFormData::text($data[$pair[1]] ?? ''));
+    if ($a !== '' && $b !== '' && is_numeric($a) && is_numeric($b)) { $pdCandidates[] = (float)$a + (float)$b; }
+}
+$pdCandidates = array_values(array_unique($pdCandidates));
+$pdHighestRecorded = count($pdCandidates) > 1;
+if ($pdCandidates !== []) {
+    $bestPd = max($pdCandidates);
+    $data['BPDD'] = rtrim(rtrim(number_format($bestPd, 2, '.', ''), '0'), '.');
+}
     @extract($data);
 
     // Defaults for the form columns extracted from the joined form_eye_*
     // tables above. The query always returns a row for the encounter, but
     // individual columns can be NULL when never populated in the UI; PHPStan
     // can't see through @extract() so declare every read up-front.
+    $encounter = CurrentRequest::get()->request->get('encounter', CurrentRequest::get()->query->get('encounter')) ?? $session->get('encounter');
     $ODPDMeasured ??= '';
     $OSPDMeasured ??= '';
     $ODHPD ??= '';
@@ -112,32 +175,118 @@ $query = "select  *,form_encounter.date as encounter_date
     $BPDN ??= '';
     $LENS_MATERIAL ??= '';
     $LENS_TREATMENTS ??= '';
+    // Prefill lens material/treatments from the Wear section (same encounter)
+    // so the dispense form opens with the patient's current picks, changeable.
+    // A value already set above (edit path) always wins over the wear default.
+if ($LENS_MATERIAL === '' || $LENS_TREATMENTS === '') {
+    $wearLens = QueryUtils::querySingleRow(
+        "SELECT LENS_MATERIAL, LENS_TREATMENTS FROM form_eye_mag_wearing WHERE PID=? AND FORM_ID=? AND ENCOUNTER=? ORDER BY RX_NUMBER LIMIT 1",
+        [$pid, $form_id ?? null, $encounter ?? null]
+    );
+    if ((bool) ($wearLens)) {
+        if ($LENS_MATERIAL === '' && (bool) ($wearLens['LENS_MATERIAL'] ?? null)) {
+            $LENS_MATERIAL = $wearLens['LENS_MATERIAL'];
+        }
+        if ($LENS_TREATMENTS === '' && (bool) ($wearLens['LENS_TREATMENTS'] ?? null)) {
+            $LENS_TREATMENTS = $wearLens['LENS_TREATMENTS'];
+        }
+    }
+}
+// POSTed dispense values (including save_pdf print flow) should override defaults.
+$postedLensMaterial = CurrentRequest::get()->request->get('LENS_MATERIAL', CurrentRequest::get()->query->get('LENS_MATERIAL'));
+$hasPostedLensMaterial = is_string($postedLensMaterial) && $postedLensMaterial !== '';
+if ($hasPostedLensMaterial) {
+    $LENS_MATERIAL = $postedLensMaterial;
+}
+$postedTreatPicked = [];
+foreach (CurrentRequest::get()->request->all() as $pKey => $pVal) {
+    $pKey = EyeFormData::text($pKey);
+    if (str_starts_with($pKey, 'LENS_TREATMENTS_') && is_array($pVal)) {
+        foreach ($pVal as $one) {
+            $one = trim(EyeFormData::text($one));
+            if ($one !== '' && !in_array($one, $postedTreatPicked, true)) {
+                $postedTreatPicked[] = $one;
+            }
+        }
+    }
+}
+if ($postedTreatPicked !== []) {
+    $LENS_TREATMENTS = implode('|', $postedTreatPicked);
+} elseif (CurrentRequest::get()->request->has('LENS_TREATMENTS') || CurrentRequest::get()->request->get('save_pdf')) {
+    // Hidden LENS_TREATMENTS is always posted; if no checkboxes selected, clear.
+    $postedTreatments = CurrentRequest::get()->request->get('LENS_TREATMENTS', null);
+    if (is_string($postedTreatments)) {
+        $LENS_TREATMENTS = trim($postedTreatments);
+    } elseif ($postedTreatPicked === []) {
+        // save_pdf with no selected treatment checkboxes means none selected.
+        $hasTreatField = false;
+        foreach (array_keys(CurrentRequest::get()->request->all()) as $k) {
+            if (str_starts_with(EyeFormData::text($k), 'LENS_TREATMENTS_')) { $hasTreatField = true; break; }
+        }
+        if ($hasTreatField) { $LENS_TREATMENTS = ''; }
+    }
+}
+$hasPostedLensTreatments = $postedTreatPicked !== [] || CurrentRequest::get()->request->has('LENS_TREATMENTS');
+// Pull PD values from Wear Rx rows so non-Wear dispense (MR/CR/AR/CTL etc.)
+// can use the highest recorded PD, including Wear-only PDs.
+$wearPdRows = QueryUtils::fetchRecords(
+    "SELECT BPDD,BPDN,ODMPDD,OSMPDD,ODMPDN,OSMPDN FROM form_eye_mag_wearing WHERE PID=? AND FORM_ID=? AND ENCOUNTER=?",
+    [$pid, $form_id ?? null, $encounter ?? null]
+);
+foreach ($wearPdRows as $wearPdRow) {
+    foreach (['BPDD','BPDN'] as $pdKey) {
+        $v = trim(EyeFormData::text($wearPdRow[$pdKey] ?? ''));
+        if ($v !== '' && is_numeric($v)) { $pdCandidates[] = (float)$v; }
+    }
+    foreach ([['ODMPDD','OSMPDD'],['ODMPDN','OSMPDN']] as $pair) {
+        $a = trim(EyeFormData::text($wearPdRow[$pair[0]] ?? '')); $b = trim(EyeFormData::text($wearPdRow[$pair[1]] ?? ''));
+        if ($a !== '' && $b !== '' && is_numeric($a) && is_numeric($b)) { $pdCandidates[] = (float)$a + (float)$b; }
+    }
+}
+$pdCandidates = array_values(array_unique($pdCandidates));
+$pdHighestRecorded = count($pdCandidates) > 1;
+if ($pdCandidates !== []) {
+    $bestPd = max($pdCandidates);
+    $data['BPDD'] = rtrim(rtrim(number_format($bestPd, 2, '.', ''), '0'), '.');
+    $BPDD = $data['BPDD'];
+}
     $CTL_COMMENTS ??= '';
     $CTLODQUANTITY ??= '';
     $CTLOSQUANTITY ??= '';
 
-    $ODMPDD     = $ODPDMeasured;
-    $OSMPDD     = $OSPDMeasured;
-    $BPDD       = (int) $ODMPDD + (int) $OSMPDD;
+    if (!isset($refType) || !in_array($refType, [RefType::W, RefType::OR], true)) {
+        $ODMPDD = $ODPDMeasured;
+        $OSMPDD = $OSPDMeasured;
+    }
+    $BPDD = trim(EyeFormData::text($data['BPDD']));
+if ($BPDD === '' && is_numeric($data['ODMPDD'] ?? null) && is_numeric($data['OSMPDD'] ?? null)) {
+    $BPDD = rtrim(rtrim(number_format(EyeFormData::number($data['ODMPDD']) + EyeFormData::number($data['OSMPDD']), 2, '.', ''), '0'), '.');
+}
 
     // Mutation branches below (mode=update/remove, RXTYPE=..., dispensed=1)
     // do not send an encounter, so the querySingleRow above returns [] and
     // these lookups run with missing keys. Fall back to null rather than
     // emit undefined-array-key warnings on every mutation request.
     $query      = "SELECT * FROM users where id = ?";
-    $prov_data  = sqlQuery($query, [$data['provider_id'] ?? null]);
+    $prov_data = EyeFormData::row(QueryUtils::querySingleRow($query, [$data['provider_id'] ?? null]));
 
     $query      = "SELECT * FROM patient_data where pid=?";
-    $pat_data   = sqlQuery($query, [$data['pid'] ?? null]);
+    $pat_data   = QueryUtils::querySingleRow($query, [$data['pid'] ?? null]);
+
+    // For save_pdf requests, populate patient data from the request if the
+    // session/form data wasn't loaded (no form data query ran).
+    if (!$pat_data) {
+        $pat_data = QueryUtils::querySingleRow("SELECT * FROM patient_data where pid=?", [$pid]) ?: [];
+    }
+    $encounter = EyeFormData::integer(CurrentRequest::get()->request->get('encounter', CurrentRequest::get()->query->get('encounter')) ?? $encounter ?? 0);
 
     $practice_data = $facilityService->getPrimaryBusinessEntity();
 
     $visit_date = oeFormatShortDate($data['encounter_date'] ?? null);
 
 $RXTYPE ??= '';
-$encounter ??= '';
 
-if (($_REQUEST['mode'] ?? '') == "update") {  //store any changed fields in dispense table
+if ((CurrentRequest::get()->request->get('mode', CurrentRequest::get()->query->get('mode')) ?? '') == "update") {  //store any changed fields in dispense table
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
     $table_name = "form_eye_mag_dispense";
     // Confirm the target dispense row belongs to the session patient before
@@ -157,11 +306,11 @@ if (($_REQUEST['mode'] ?? '') == "update") {  //store any changed fields in disp
         AccessDeniedHelper::deny('SpectacleRx dispense update: row does not belong to session pid');
     }
     $query = "show columns from " . $table_name;
-    $dispense_fields = sqlStatement($query);
+    $dispense_fields = QueryUtils::sqlStatementThrowException($query);
     $fields = [];
 
     if (sqlNumRows($dispense_fields) > 0) {
-        while ($row = sqlFetchArray($dispense_fields)) {
+        while ($row = QueryUtils::fetchArrayFromResultSet($dispense_fields)) {
             //exclude critical columns/fields, define below as needed
             if (
                 in_array($row['Field'], ['id', 'pid', 'user', 'groupname', 'authorized', 'activity', 'date'])
@@ -169,32 +318,53 @@ if (($_REQUEST['mode'] ?? '') == "update") {  //store any changed fields in disp
                 continue;
             }
 
-            if (isset($_POST[$row['Field']])) {
-                $fields[$row['Field']] = $_POST[$row['Field']];
+            if (isset(CurrentRequest::get()->request->all()[$row['Field']])) {
+                $fields[$row['Field']] = CurrentRequest::get()->request->all()[$row['Field']];
             }
+        }
+        // Lens treatments post as LENS_TREATMENTS_<W>[] (one checkbox group per
+        // Rx block), never as the bare column name — so the loop above never
+        // sees them. Merge every posted group pipe-joined (the read side
+        // explodes on "|") so picks are actually retained.
+        $treatPicked = [];
+        foreach (CurrentRequest::get()->request->all() as $pKey => $pVal) {
+            if (str_starts_with(EyeFormData::text($pKey), 'LENS_TREATMENTS_') && is_array($pVal)) {
+                foreach ($pVal as $one) {
+                    $one = trim(EyeFormData::text($one));
+                    if ($one !== '' && !in_array($one, $treatPicked, true)) {
+                        $treatPicked[] = $one;
+                    }
+                }
+            }
+        }
+        if ((bool) ($treatPicked)) {
+            $fields['LENS_TREATMENTS'] = implode('|', $treatPicked);
         }
         $fields['RXTYPE'] = $RXTYPE;
         $insert_this_id = formUpdate($table_name, $fields, $updateId, $session->get('userauthorized'));
     }
 
     exit;
-} elseif (($_REQUEST['mode'] ?? '') == "remove") {
+} elseif ((CurrentRequest::get()->request->get('mode', CurrentRequest::get()->query->get('mode')) ?? '') == "remove") {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
     // Scope the dispense mutation to the session patient so the request-supplied
     // delete_id cannot reach dispense rows outside the opened chart.
     $query = "DELETE FROM form_eye_mag_dispense where id=? AND pid=?";
-    sqlStatement($query, [$_REQUEST['delete_id'], $pid]);
+    QueryUtils::sqlStatementThrowException($query, [CurrentRequest::get()->request->get('delete_id', CurrentRequest::get()->query->get('delete_id')), $pid]);
     echo xlt('Prescription successfully removed.');
     exit;
-} elseif ($_REQUEST['RXTYPE'] ?? '') {  //store any changed fields
+} elseif ((CurrentRequest::get()->request->get('RXTYPE', CurrentRequest::get()->query->get('RXTYPE')) ?? '') && (CurrentRequest::get()->request->get('save_pdf', CurrentRequest::get()->query->get('save_pdf')) ?? '') !== '1') {  //store any changed fields
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
     // Scope the dispense mutation to the session patient (see remove branch above).
     $query = "UPDATE form_eye_mag_dispense set RXTYPE=? where id=? AND pid=?";
-    sqlStatement($query, [$_REQUEST['RXTYPE'], $_REQUEST['id'], $pid]);
+    QueryUtils::sqlStatementThrowException($query, [CurrentRequest::get()->request->get('RXTYPE', CurrentRequest::get()->query->get('RXTYPE')), CurrentRequest::get()->request->get('id', CurrentRequest::get()->query->get('id')), $pid]);
     exit;
 }
 
-    formHeader("OpenEMR Eye: " . text($prov_data['facility']));
+    $isPdfRequest = (string) (CurrentRequest::get()->request->get('save_pdf', CurrentRequest::get()->query->get('save_pdf')) ?? '') === '1';
+    if (!$isPdfRequest) {
+        formHeader("OpenEMR Eye: " . text($prov_data['facility']));
+    }
 
 // Pre-initialize variables that the REFTYPE branches below populate selectively.
 // Each REFTYPE (W / AR / MR / CR / CTL) sets a different subset, but the form
@@ -225,6 +395,8 @@ $OSMIDADD = '';
 $OSBC = '';
 $OSDIAM = '';
 $OSVA = '';
+$ODMPDD = '';
+$OSMPDD = '';
 $COMMENTS = '';
 $CTLBRANDOD = '';
 $CTLBRANDOS = '';
@@ -232,12 +404,15 @@ $CTLMANUFACTUREROD = '';
 $CTLMANUFACTUREROS = '';
 $CTLSUPPLIEROD = '';
 $CTLSUPPLIEROS = '';
+$rxTypeLabel = '';
 $insert_this_id = null;
+// The print/save-PDF pass renders a plain-text copy of the lens options below;
+// the interactive dialog keeps its editable selects and checkboxes.
 
 // Parsed once here; $REFTYPE stays a string because the form posts it back verbatim.
 // Anything that is not a string (REFTYPE[]=W) is treated as absent rather than
 // flowing on to be echoed into the form markup.
-$requestedRefType = $_REQUEST['REFTYPE'] ?? '';
+$requestedRefType = CurrentRequest::get()->request->get('REFTYPE', CurrentRequest::get()->query->get('REFTYPE')) ?? '';
 if (!is_string($requestedRefType)) {
     $requestedRefType = '';
 }
@@ -249,21 +424,38 @@ $refType = RefType::tryFrom($requestedRefType);
 if ($refType !== null) {
     $REFTYPE = $refType->value;
 
-    // Map the rx_type numeric code passed from view.php to a display string and
-    // set the corresponding checkbox state. Default to Single (0) if the value
-    // is missing or not one of the four expected codes.
-    $requestedRxType = $_REQUEST['rx_type'] ?? '';
-    $rxType = is_string($requestedRxType) ? RxType::tryFrom($requestedRxType) ?? RxType::DEFAULT : RxType::DEFAULT;
+    // Map the lens type to a display string and set the corresponding checkbox
+    // state. The dialog opens with the numeric rx_type code from the Eye Form,
+    // but its own radios (and the print/save-PDF POST) carry the case name in
+    // RXTYPE. The posted label is the provider's current choice, so it wins over
+    // the code in the query string; otherwise printing would revert the Rx to
+    // whatever the Eye Form held when the dialog opened.
+    $requestedRxType = CurrentRequest::get()->request->get('rx_type', CurrentRequest::get()->query->get('rx_type')) ?? '';
+    $rxType = is_string($requestedRxType) ? RxType::tryFrom($requestedRxType) : null;
+    $postedRxTypeLabel = CurrentRequest::get()->request->get('RXTYPE');
+    if (is_string($postedRxTypeLabel)) {
+        $rxType = RxType::fromLabel($postedRxTypeLabel) ?? $rxType;
+    }
+
+    $rxType ??= RxType::DEFAULT;
     $RXTYPE = $rxType->name;
 
     $Single = RxType::Single->checkedAttribute($rxType);
     $Bifocal = RxType::Bifocal->checkedAttribute($rxType);
     $Trifocal = RxType::Trifocal->checkedAttribute($rxType);
     $Progressive = RxType::Progressive->checkedAttribute($rxType);
+    // mPDF cannot show which radio is checked; the printed Rx needs the
+    // selected lens type as plain text.
+    $rxTypeLabel = match ($rxType) {
+        RxType::Single => xlt('Single'),
+        RxType::Bifocal => xlt('Bifocal'),
+        RxType::Trifocal => xlt('Trifocal'),
+        RxType::Progressive => xlt('Prog.{{Progressive lenses}}'),
+    };
 
-    $id = $_REQUEST['id'] ?? null;
+    $id = CurrentRequest::get()->request->get('id', CurrentRequest::get()->query->get('id')) ?? null;
     $table_name = "form_eye_mag";
-    $encounter = !($_REQUEST['encounter'] ?? '') ? $session->get('encounter') : $_REQUEST['encounter'];
+    $encounter = !(CurrentRequest::get()->request->get('encounter', CurrentRequest::get()->query->get('encounter')) ?? '') ? $session->get('encounter') : CurrentRequest::get()->request->get('encounter', CurrentRequest::get()->query->get('encounter'));
 
 
 
@@ -282,25 +474,258 @@ if ($refType !== null) {
                 AND PID = ?
                 AND RX_NUMBER = ?
             SQL,
-            [$encounter, $_REQUEST['form_id'], $pid, $_REQUEST['rx_number']],
+            [$encounter, CurrentRequest::get()->request->get('form_id', CurrentRequest::get()->query->get('form_id')), $pid, CurrentRequest::get()->request->get('rx_number', CurrentRequest::get()->query->get('rx_number'))],
         );
 
         // A field the wearing prescription does not carry reads null, so the
         // dispense insert below leaves it out rather than recording it blank.
-        $wearing = is_array($wearingRow) ? $wearingRow : [];
+        $wearing = EyeFormData::textRow(EyeFormData::row($wearingRow));
         $ODSPH = $wearing['ODSPH'] ?? null;
         $ODAXIS = $wearing['ODAXIS'] ?? null;
         $ODCYL = $wearing['ODCYL'] ?? null;
         $OSSPH = $wearing['OSSPH'] ?? null;
         $OSCYL = $wearing['OSCYL'] ?? null;
         $OSAXIS = $wearing['OSAXIS'] ?? null;
-        $COMMENTS = $wearing[$refType->commentsColumn()] ?? null;
+        $COMMENTS = $wearing[$refType->commentsColumn()] ?? ($wearing['COMMENTS'] ?? null);
         $ODMIDADD = $wearing['ODMIDADD'] ?? null;
         $ODADD2 = $wearing['ODADD'] ?? null;
         $OSMIDADD = $wearing['OSMIDADD'] ?? null;
         $OSADD2 = $wearing['OSADD'] ?? null;
 
-        //do LT and Lens materials
+        // Over Refraction (OR) is attached to a specific Wear Rx: add OR delta to the W values.
+        $orAxisChangeOD = false;
+        $orAxisChangeOS = false;
+        if ($refType === RefType::OR) {
+            $round025 = static function (float $n): float {
+                return round($n / 0.25) * 0.25;
+            };
+            $fmtVal = static function (float $n) use ($round025): string {
+                $n = $round025($n);
+                if (abs($n) < 0.00001) { $n = 0.0; }
+                $s = number_format(abs($n), 2, '.', '');
+                if ($n > 0) { return '+' . $s; }
+                if ($n < 0) { return '-' . $s; }
+                return '0.00';
+            };
+            $orAdd = static function ($base, $delta) use ($fmtVal): ?string {
+                $b = trim(EyeFormData::text($base));
+                $d = trim(EyeFormData::text($delta));
+                if ($d === '' || !is_numeric($d)) { return $b === '' ? null : $b; }
+                $bv = ($b === '' || !is_numeric($b)) ? 0.0 : (float)$b;
+                return $fmtVal($bv + (float)$d);
+            };
+            $orParsePrism = static function ($v): array {
+                $h = 0.0; $vt = 0.0; $has = false;
+                $s = strtoupper(trim(EyeFormData::text($v)));
+                if ($s === '') { return ['h' => 0.0, 'v' => 0.0, 'has' => false]; }
+                if (preg_match_all('/([+-]?\d+(?:\.\d+)?)\s*(BI|BO|BU|BD)/', $s, $m, PREG_SET_ORDER)) {
+                    foreach ($m as $p) {
+                        $amt = (float)$p[1];
+                        $base = $p[2];
+                        $has = true;
+                        if ($base === 'BI') { $h += $amt; }
+                        elseif ($base === 'BO') { $h -= $amt; }
+                        elseif ($base === 'BU') { $vt += $amt; }
+                        elseif ($base === 'BD') { $vt -= $amt; }
+                    }
+                } elseif (is_numeric($s)) {
+                    $has = true; $h = (float)$s;
+                }
+                return ['h' => $h, 'v' => $vt, 'has' => $has];
+            };
+            $orFmtPrismAmt = static function (float $n): string {
+                $a = round(abs($n) * 100) / 100;
+                $out = number_format($a, 2, '.', '');
+                $out = (string) preg_replace('/\.00$/', '', $out);
+                $out = (string) preg_replace('/(\.\d)0$/', '$1', $out);
+                return $out;
+            };
+            $orAddPrism = static function ($base, $delta) use ($orParsePrism, $orFmtPrismAmt): string {
+                $d = $orParsePrism($delta);
+                $b = trim(EyeFormData::text($base));
+                if (!$d['has']) { return $b; }
+                $bp = $orParsePrism($b);
+                $h = $bp['h'] + $d['h'];
+                $vt = $bp['v'] + $d['v'];
+                $parts = [];
+                if (abs($h) > 0.00001) { $parts[] = $orFmtPrismAmt($h) . ' ' . ($h > 0 ? 'BI' : 'BO'); }
+                if (abs($vt) > 0.00001) { $parts[] = $orFmtPrismAmt($vt) . ' ' . ($vt > 0 ? 'BU' : 'BD'); }
+                return implode(' ', $parts);
+            };
+            $orSphCyl = static function ($sph, $cyl, $axis, $dSph, $dCyl, $dAxis) use ($round025): array {
+                $sphRaw = trim(EyeFormData::text($sph));
+                $cylRaw = trim(EyeFormData::text($cyl));
+                $dSphRaw = trim(EyeFormData::text($dSph));
+                $dCylRaw = trim(EyeFormData::text($dCyl));
+                $dAxisRaw = trim(EyeFormData::text($dAxis));
+                $axisRaw = trim(EyeFormData::text($axis));
+                if ($sphRaw === '' && $cylRaw === '' && $dSphRaw === '' && $dCylRaw === '' && $dAxisRaw === '') {
+                    return ['', '', '', false];
+                }
+                $dCylIsDelta = ($dCylRaw !== '' && is_numeric($dCylRaw));
+                if (($dSphRaw === '' || !is_numeric($dSphRaw)) && !$dCylIsDelta) {
+                    // No sphere or cylinder change: axis/prism/add-only over-refractions
+                    // keep the wear refraction instead of perturbing the cylinder vector.
+                    return [$sphRaw, $cylRaw, $axisRaw, false];
+                }
+                $sph = is_numeric($sphRaw) ? (float)$sphRaw : 0.0;
+                $cyl = is_numeric($cylRaw) ? (float)$cylRaw : 0.0;
+                $axis = is_numeric($axisRaw) ? (float)$axisRaw : 0.0;
+                // A blank OR sphere means no sphere delta; cylinder/axis-only
+                // over-refractions still process against the wear values.
+                $dSph = ($dSphRaw === '') ? 0.0 : (float)$dSphRaw;
+                $dCyl = is_numeric($dCylRaw) ? (float)$dCylRaw : 0.0;
+                $dAxis = is_numeric($dAxisRaw) ? (float)$dAxisRaw : $axis;
+                $sameAxis = (abs(fmod(abs($axis - $dAxis), 180.0)) < 0.00001);
+                $axisChanged = false;
+                if ($sameAxis) {
+                    $S = $round025($sph + $dSph);
+                    $C = $round025($cyl + $dCyl);
+                    $A = $axis;
+                } else {
+                    $toVec = static function (float $S, float $C, float $A): array {
+                        $r = deg2rad($A);
+                        return [$S + $C/2, -($C/2)*cos(2*$r), -($C/2)*sin(2*$r)];
+                    };
+                    [$M1,$J01,$J451] = $toVec($sph,$cyl,$axis);
+                    [$M2,$J02,$J452] = $toVec($dSph,$dCyl,$dAxis);
+                    $M=$M1+$M2; $J0=$J01+$J02; $J45=$J451+$J452;
+                    $Craw = -2 * sqrt($J0*$J0 + $J45*$J45);
+                    $Sraw = $M - $Craw/2;
+                    $Araw = (abs($Craw) < 0.00001) ? $axis : rad2deg(atan2($J45, $J0) / 2);
+                    if ($Araw < 0) { $Araw += 180; }
+                    if ($Araw >= 180) { $Araw -= 180; }
+                    $C = $round025($Craw);
+                    $S = $round025($Sraw);
+                    $A = (int)round($Araw);
+                    if (abs($C - $round025($cyl)) < 0.00001 && abs($round025($dCyl)) > 0.00001) {
+                        $C = $round025($cyl);
+                        $S = $round025($sph + $dSph);
+                    }
+                    $axisChanged = ((int)round($axis) !== (int)round($A)) || (abs($C - $round025($cyl)) > 0.00001);
+                }
+                if (abs($C) < 0.00001) { $C = 0.0; $A = 0; $axisChanged = false; }
+                // Preserve wear/preferred cylinder sign convention.
+                $prefSign = 0;
+                if (abs($cyl) > 0.00001) { $prefSign = ($cyl > 0) ? 1 : -1; }
+                elseif (abs($dCyl) > 0.00001) { $prefSign = ($dCyl > 0) ? 1 : -1; }
+                if ($prefSign !== 0 && abs($C) > 0.00001 && (($C > 0) ? 1 : -1) !== $prefSign) {
+                    $S = $round025($S + $C);
+                    $C = $round025(-$C);
+                    $A = (int)round($A + 90);
+                    if ($A >= 180) { $A -= 180; }
+                    if ($A < 0) { $A += 180; }
+                    $axisChanged = true;
+                }
+                $fmt = static function (float $n) use ($round025): string {
+                    $n = $round025($n);
+                    if (abs($n) < 0.00001) { $n = 0.0; }
+                    $s = number_format(abs($n), 2, '.', '');
+                    if ($n > 0) { return '+' . $s; }
+                    if ($n < 0) { return '-' . $s; }
+                    return '0.00';
+                };
+                $cStr = '';
+                $aStr = '';
+                if (abs($C) > 0.00001) {
+                    $cStr = $fmt($C);
+                    $aStr = $A > 0 ? str_pad((string)((int)round($A)), 3, '0', STR_PAD_LEFT) : '';
+                } elseif (!is_numeric($cylRaw)) {
+                    // Plano cylinder written as SPH on the wearing Rx stays SPH in the final.
+                    $cStr = $cylRaw;
+                }
+                return [$fmt($S), $cStr, $aStr, $axisChanged];
+            };
+            $orHasAny = static function (string $side) use ($wearing): bool {
+                foreach (['SPH','CYL','AXIS','ADD','MIDADD','PRISM','VA','NEARVA'] as $suffix) {
+                    if (trim((string)($wearing['OR' . $side . $suffix] ?? '')) !== '') {
+                        return true;
+                    }
+                }
+                return false;
+            };
+            $orOdHas = $orHasAny('OD');
+            $orOsHas = $orHasAny('OS');
+            [$ODSPH,$ODCYL,$ODAXIS,$orAxisChangeOD] = $orSphCyl($ODSPH,$ODCYL,$ODAXIS,$wearing['ORODSPH']??'',$wearing['ORODCYL']??'',$wearing['ORODAXIS']??'');
+            [$OSSPH,$OSCYL,$OSAXIS,$orAxisChangeOS] = $orSphCyl($OSSPH,$OSCYL,$OSAXIS,$wearing['OROSSPH']??'',$wearing['OROSCYL']??'',$wearing['OROSAXIS']??'');
+            if ($orOdHas) {
+                $ODADD2 = $orAdd($ODADD2, $wearing['ORODADD'] ?? '');
+                $ODMIDADD = $orAdd($ODMIDADD, $wearing['ORODMIDADD'] ?? '');
+            }
+            if ($orOsHas) {
+                $OSADD2 = $orAdd($OSADD2, $wearing['OROSADD'] ?? '');
+                $OSMIDADD = $orAdd($OSMIDADD, $wearing['OROSMIDADD'] ?? '');
+            }
+            $COMMENTS = trim((string)($wearing['ORCOMMENTS'] ?? '')) !== '' ? $wearing['ORCOMMENTS'] : $COMMENTS;
+        }
+
+        // The extended Wear view's prism, monocular PDs and binocular PD
+        // (distance/near) travel with the duplicate dispense so the
+        // printed Rx carries the same lens data as the original.
+        $ODHPD  = $wearing['ODHPD'] ?? '';
+        $ODHBASE = $wearing['ODHBASE'] ?? '';
+        $ODVPD  = $wearing['ODVPD'] ?? '';
+        $ODVBASE = $wearing['ODVBASE'] ?? '';
+        $OSHPD  = $wearing['OSHPD'] ?? '';
+        $OSHBASE = $wearing['OSHBASE'] ?? '';
+        $OSVPD  = $wearing['OSVPD'] ?? '';
+        $OSVBASE = $wearing['OSVBASE'] ?? '';
+        $ODPRISM = trim(EyeFormData::text($wearing['ODPRISM'] ?? '')) ?: trim(trim($ODHPD . ' ' . $ODHBASE) . ' ' . trim($ODVPD . ' ' . $ODVBASE));
+        $OSPRISM = trim(EyeFormData::text($wearing['OSPRISM'] ?? '')) ?: trim(trim($OSHPD . ' ' . $OSHBASE) . ' ' . trim($OSVPD . ' ' . $OSVBASE));
+        if ($refType === RefType::OR) {
+            $orOdPrism = trim((string)($wearing['ORODPRISM'] ?? ''));
+            $orOsPrism = trim((string)($wearing['OROSPRISM'] ?? ''));
+            if ($orOdHas && $orOdPrism !== '') {
+                $ODPRISM = $orAddPrism($ODPRISM, $orOdPrism);
+                if ($ODPRISM === '') {
+                    // Explicit zero after the delta: clear the legacy
+                    // components so the display fallback cannot resurrect
+                    // the pre-delta prism.
+                    $ODHPD = $ODHBASE = $ODVPD = $ODVBASE = '';
+                }
+            }
+            if ($orOsHas && $orOsPrism !== '') {
+                $OSPRISM = $orAddPrism($OSPRISM, $orOsPrism);
+                if ($OSPRISM === '') {
+                    $OSHPD = $OSHBASE = $OSVPD = $OSVBASE = '';
+                }
+            }
+        }
+        $ODMPDD = $wearing['ODMPDD'] ?? '';
+        $ODMPDN = $wearing['ODMPDN'] ?? '';
+        $OSMPDD = $wearing['OSMPDD'] ?? '';
+        $OSMPDN = $wearing['OSMPDN'] ?? '';
+        $BPDD   = $wearing['BPDD'] ?? '';
+        $BPDN   = $wearing['BPDN'] ?? '';
+        // Include selected Wear Rx PD values in candidate/highest logic.
+        foreach (['BPDD','BPDN'] as $pdKey) {
+            $v = trim((string)($wearing[$pdKey] ?? ''));
+            if ($v !== '' && is_numeric($v)) { $pdCandidates[] = (float)$v; }
+        }
+        foreach ([['ODMPDD','OSMPDD'],['ODMPDN','OSMPDN']] as $pair) {
+            $a = trim(EyeFormData::text($wearing[$pair[0]] ?? '')); $b = trim(EyeFormData::text($wearing[$pair[1]] ?? ''));
+            if ($a !== '' && $b !== '' && is_numeric($a) && is_numeric($b)) { $pdCandidates[] = (float)$a + (float)$b; }
+        }
+        $pdCandidates = array_values(array_unique($pdCandidates));
+        $pdHighestRecorded = count($pdCandidates) > 1;
+        if ($pdCandidates !== []) {
+            $bestPd = max($pdCandidates);
+            $BPDD = rtrim(rtrim(number_format($bestPd, 2, '.', ''), '0'), '.');
+            $data['BPDD'] = $BPDD;
+        }
+
+        // Lens material/treatments travel with the duplicate dispense from the
+        // SAME wear row (selected by rx_number above) — never row 1. The
+        // generic Wear fallback earlier only covers non-W paths. Values picked
+        // in this dialog and posted with the print request must win over the
+        // stored wear row, or the saved PDF loses the selections.
+        if (!$hasPostedLensMaterial) {
+            $LENS_MATERIAL = $wearing['LENS_MATERIAL'] ?? '';
+        }
+        if (!$hasPostedLensTreatments) {
+            $LENS_TREATMENTS = $wearing['LENS_TREATMENTS'] ?? '';
+        }
+
     } else {
         // Every refraction stores the same eight measurements on the joined
         // record under its own column prefix, so the method picks the columns
@@ -314,6 +739,10 @@ if ($refType !== null) {
         $OSAXIS     = $data[$prefix . 'OSAXIS'];
         $OSPRISM    = $data[$prefix . 'OSPRISM'];
         $COMMENTS   = $data[$refType->commentsColumn()];
+        $ODHPD = $ODPRISM ?? '';
+        $OSHPD = $OSPRISM ?? '';
+        $ODHBASE = $data[$prefix . 'ODBASE'] ?? '';
+        $OSHBASE = $data[$prefix . 'OSBASE'] ?? '';
 
         if ($refType->hasAddPower()) {
             $ODADD2 = $data[$prefix . 'ODADD'];
@@ -333,21 +762,28 @@ if ($refType !== null) {
             $OSADD      = $data[$prefix . 'OSADD'];
             $OSVA       = $data[$prefix . 'OSVA'];
 
-            $CTLMANUFACTUREROD  = getListItemTitle('CTLManufacturer', $data[$prefix . 'MANUFACTUREROD']);
-            $CTLMANUFACTUREROS  = getListItemTitle('CTLManufacturer', $data[$prefix . 'MANUFACTUREROS']);
-            $CTLSUPPLIEROD      = getListItemTitle('CTLManufacturer', $data[$prefix . 'SUPPLIEROD']);
-            $CTLSUPPLIEROS      = getListItemTitle('CTLManufacturer', $data[$prefix . 'SUPPLIEROS']);
-            $CTLBRANDOD         = getListItemTitle('CTLManufacturer', $data[$prefix . 'BRANDOD']);
-            $CTLBRANDOS         = getListItemTitle('CTLManufacturer', $data[$prefix . 'BRANDOS']);
+            $CTLMANUFACTUREROD  = $data[$prefix . 'MANUFACTUREROD'] ?? '';
+            $CTLMANUFACTUREROS  = $data[$prefix . 'MANUFACTUREROS'] ?? '';
+            $CTLSUPPLIEROD      = $data[$prefix . 'SUPPLIEROD'] ?? '';
+            $CTLSUPPLIEROS      = $data[$prefix . 'SUPPLIEROS'] ?? '';
+            $CTLBRANDOD         = $data[$prefix . 'BRANDOD'] ?? '';
+            $CTLBRANDOS         = $data[$prefix . 'BRANDOS'] ?? '';
         }
     }
 
-    //Since we selected the Print Icon, we must be dispensing this - add to dispensed table now
-    $table_name      = "form_eye_mag_dispense";
-    $dispense_fields = QueryUtils::listTableFields($table_name);
-    $fields          = [];
+    //Since we selected the Print Icon, we must be dispensing this - add to dispensed table now.
+    // Skip for save_pdf: that only renders/saves the PDF and doesn't dispense.
+    // Skip for render_only refreshes (asset editor reloads): keep the
+    // original dispense row instead of inserting a duplicate per refresh.
+    $isRenderOnlyRefresh = (string) (CurrentRequest::get()->request->get('render_only', CurrentRequest::get()->query->get('render_only')) ?? '') === '1';
+    if ($isRenderOnlyRefresh) {
+        $insert_this_id = EyeFormData::integer($id ?? 0) ?: null;
+    } elseif (!$isPdfRequest) {
+        $table_name      = "form_eye_mag_dispense";
+        $dispense_fields = QueryUtils::listTableFields($table_name);
+        $fields          = [];
 
-    if (count($dispense_fields) > 0) {
+        if (count($dispense_fields) > 0) {
         //exclude critical columns/fields, define below as needed
         $reserved = ['id', 'pid', 'user', 'groupname', 'authorized', 'activity', 'RXTYPE', 'REFDATE', 'date'];
         foreach ($dispense_fields as $dispense_field) {
@@ -362,10 +798,11 @@ if ($refType !== null) {
         $fields['RXTYPE'] = $RXTYPE;
         $fields['REFDATE'] = $data['date'];
         $insert_this_id = formSubmit($table_name, $fields, $form_id, $session->get('userauthorized'));
+        }
     }
 }
 
-if ($_REQUEST['dispensed'] ?? '') {
+if (CurrentRequest::get()->request->get('dispensed', CurrentRequest::get()->query->get('dispensed')) ?? '') {
     $dispensed = QueryUtils::fetchRecords(
         'SELECT * FROM form_eye_mag_dispense WHERE pid = ? ORDER BY date DESC',
         [$pid],
@@ -377,6 +814,93 @@ if ($_REQUEST['dispensed'] ?? '') {
         <?php Header::setupHeader(['opener', 'pure', 'jscolor']); ?>
 
         <link rel="stylesheet" href="../../forms/<?php echo $form_folder; ?>/css/style.css?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>" type="text/css">
+
+    <style>
+        @page { size: letter; margin: 0.35in; }
+        .rx-form-wrap { text-align: center; }
+        .rx-form-wrap > table { margin: 0 auto !important; width: auto !important; }
+        .rx-prescription-panel {
+            width: auto !important;
+            max-width: 95%;
+            margin: 0 auto !important;
+            display: table;
+            background: #fff;
+            border: 1px solid #cfcfcf;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            padding: 22px 26px;
+        }
+        .rx-options-block {
+            display: inline-block;
+            text-align: left !important;
+            margin: 0 auto;
+        }
+        .rx-options-block,
+        .rx-options-block label,
+        .rx-options-block div,
+        .rx-options-block span {
+            text-align: left !important;
+        }
+        /* Print-only rows are hidden on the interactive screen; shown on print/PDF. */
+        .rx-print-only { display: none; }
+        .rx-print-only-cell { display: none; }
+        /* Screen-only controls stay visible on screen, hidden on print/PDF. */
+        .rx-screen-only { display: table-row; }
+        /* Screen breathing room: the panel sat tight against its border,
+           especially at the top header row and the lens controls at the
+           bottom. Print rules override these with !important. */
+        #SpectacleRx tr:first-child td, #CTLRx tr:first-child td { padding-top: 6px; }
+        #SpectacleRx tr.rx-screen-only td, #CTLRx tr.rx-screen-only td { padding-top: 6px; padding-bottom: 6px; }
+        @media print {
+            html, body { background: #fff !important; color: #000 !important; font-size: 11px !important; font-family: 'Liberation Sans', Arial, Helvetica, sans-serif !important; }
+            .rx-form-wrap, .rx-form-wrap > table { text-align: center !important; width: 100% !important; margin: 14px auto 0 !important; }
+            .eye-report-header { width: 5.2in !important; max-width: 96% !important; margin: 14px auto 0 !important; }
+            .rx-print-only { display: table-row !important; }
+            .rx-print-only td { text-align: center !important; }
+            .rx-print-only-cell { display: table-cell !important; }
+            #SpectacleRx { table-layout: auto !important; }
+            #SpectacleRx tr.rx-colhead td { width: auto !important; }
+            .rx-screen-only { display: none !important; }
+            #SpectacleRx td.rx-print-hide-col, #CTLRx td.rx-print-hide-col, #SpectacleRx td.rx-pd-cell { display: none !important; }
+            #SpectacleRx td.rx-prism-col { display: table-cell !important; }
+            #rxPrintPdVal { display: inline-block; border: 1px solid #999999 !important; border-radius: 6px !important; padding: 2px 12px !important; background-color: #ffffff !important; }
+            #rxPrintMaterialVal { display: block; text-align: left; }
+            #SpectacleRx .rx-type-title { text-align: right !important; text-decoration: none !important; }
+            .rx-print-treat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; text-align: left; }
+            .no-print, .btn-print, .btn { display: none !important; }
+            .borderShadow, .bordershadow, .rx-prescription-panel {
+                box-shadow: none !important;
+                border: 1px solid #555 !important;
+                background: #fff !important;
+                width: 5.2in !important;
+                max-width: 96% !important;
+                padding: 22px 30px 26px !important;
+                border-radius: 14px !important;
+                margin: 0 auto !important;
+                display: table !important;
+            }
+            #SpectacleRx hr, #CTLRx hr { display: none !important; }
+            input[type="text"], textarea, select {
+                border: 1px solid #999999 !important;
+                border-radius: 6px !important;
+                box-shadow: none !important;
+                background-color: #ffffff !important;
+                resize: none !important;
+                color: #000 !important;
+                font-size: 11px !important;
+            }
+            input[type="radio"], input[type="checkbox"] { color: #000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .dispense-treatment-list { display: grid !important; text-align: left !important; }
+            select { background: #fff !important; color: #000 !important; font-size: 11px !important; }
+            .btn, .btn-print { border: 1px solid #000 !important; background: #fff !important; color: #000 !important; }
+            a { color: #000 !important; text-decoration: none !important; }
+            table { padding: 2px !important; }
+            .refraction td { font-size: 13px !important; padding: 5px 6px !important; }
+            #SpectacleRx tr:first-child td, #CTLRx tr:first-child td { font-size: 15pt !important; font-weight: bold; padding-top: 10pt !important; }
+            #Spectacle { page-break-inside: avoid; }
+            br { line-height: 0.8; }
+        }
+    </style>
 
         <style>
             .title {
@@ -453,6 +977,9 @@ if ($_REQUEST['dispensed'] ?? '') {
             input[type="radio"] {
                 width: 15px;
             }
+        input[type="checkbox"] {
+            width: 20px;
+        }
             .underline {
                 text-decoration:underline !important
             }
@@ -484,7 +1011,7 @@ if ($_REQUEST['dispensed'] ?? '') {
 
         </script>
     </head>
-    <?php echo report_header((string) $pid, "web"); ?>
+    <?php echo report_header(EyeFormData::text($pid), "web"); ?>
     <div class="row">
         <div class="col-sm-8 offset-sm-2 text-center m-3">
             <table>
@@ -511,11 +1038,11 @@ if ($_REQUEST['dispensed'] ?? '') {
 
                 $rowRefType = is_string($row['REFTYPE']) ? RefType::tryFrom($row['REFTYPE']) : null;
 
-                $row['date'] = oeFormatShortDate(date('Y-m-d', strtotime((string) $row['date'])));
+                $row['date'] = oeFormatShortDate(date('Y-m-d', strtotime(EyeFormData::text($row['date']))));
                 if ($rowRefType?->isContactLens()) {
-                    $expir = date("Y-m-d", strtotime($CTL_expir, strtotime((string) $row['REFDATE'])));
+                    $expir = date("Y-m-d", strtotime($CTL_expir, strtotime(EyeFormData::text($row['REFDATE']))));
                 } else {
-                    $expir = date("Y-m-d", strtotime($RX_expir, strtotime((string) $row['REFDATE'])));
+                    $expir = date("Y-m-d", strtotime($RX_expir, strtotime(EyeFormData::text($row['REFDATE']))));
                 }
                 $expir_date = oeFormatShortDate($expir);
                 $row['REFDATE'] = oeFormatShortDate($row['REFDATE']);
@@ -523,7 +1050,7 @@ if ($_REQUEST['dispensed'] ?? '') {
                 ?>
                     <div class="position-relative text-center mt-2 mb-2 mx-auto" id="RXID_<?php echo attr($row['id']); ?>">
                         <i class="float-right fas fa-times"
-                           onclick="delete_me(<?php echo attr(js_escape((string) $row['id'])); ?>);"
+                           onclick="delete_me(<?php echo attr(js_escape(EyeFormData::text($row['id']))); ?>);"
                            title="<?php echo xla('Remove this Prescription from the list of RXs dispensed'); ?>"></i>
                         <div class="table-responsive">
                             <table class="table mt-1 mb-1 mx-auto">
@@ -553,9 +1080,54 @@ if ($_REQUEST['dispensed'] ?? '') {
                                         <input type="hidden" name="REFTYPE" value="<?php echo attr($row['REFTYPE']); ?>"/>
                                     </td>
                                 </tr>
+                                <?php
+                                $matValue = trim(EyeFormData::text($row['LENS_MATERIAL'] ?? ''));
+                                if ($matValue !== '') {
+                                    // Resolve stock option_ids to human titles; fall back to
+                                    // the raw value for anything custom-typed.
+                                    $matTitle = $matValue;
+                                    $matRow = QueryUtils::querySingleRow(
+                                        "SELECT title FROM list_options WHERE list_id = 'Eye_Lens_Material' AND option_id = ? AND activity = '1' LIMIT 1",
+                                        [$matTitle]
+                                    );
+                                    if ((bool) ($matRow['title'] ?? null)) {
+                                        $matTitle = EyeFormData::text($matRow['title']);
+                                    }
+                                    ?>
+                                <tr>
+                                    <td class="text-right align-middle font-weight-bold">
+                                        <?php echo xlt('Lens Material'); ?>:
+                                    </td>
+                                    <td>&nbsp;&nbsp;<?php echo text($matTitle); ?></td>
+                                </tr>
+                                <?php }
+                                $treatShown = [];
+                                foreach (explode('|', EyeFormData::text($row['LENS_TREATMENTS'] ?? '')) as $treatOne) {
+                                    $treatOne = trim($treatOne);
+                                    if ($treatOne === '') {
+                                        continue;
+                                    }
+                                    $treatRow = QueryUtils::querySingleRow(
+                                        "SELECT title FROM list_options WHERE list_id = 'Eye_Lens_Treatments' AND option_id = ? AND activity = '1' LIMIT 1",
+                                        [$treatOne]
+                                    );
+                                    $treatShown[] = (bool) ($treatRow['title'] ?? null) ? EyeFormData::text($treatRow['title']) : $treatOne;
+                                }
+                                if ((bool) ($treatShown)) { ?>
+                                <tr>
+                                    <td class="text-right align-middle font-weight-bold">
+                                        <?php echo xlt('Lens Treatments'); ?>:
+                                    </td>
+                                    <td>&nbsp;&nbsp;<?php echo text(implode(', ', $treatShown)); ?></td>
+                                </tr>
+                                <?php } ?>
                                 <tr>
                                     <td colspan="2" class="text-center"> <?php
-                                    if (!$rowRefType?->isContactLens()) { ?>
+                                    if (!$rowRefType?->isContactLens()) {
+                                        $rowOdPrismTxt = $dispensePrismText($row['ODPRISM'] ?? '', $row['ODHPD'] ?? '', $row['ODHBASE'] ?? '', $row['ODVPD'] ?? '', $row['ODVBASE'] ?? '');
+                                        $rowOsPrismTxt = $dispensePrismText($row['OSPRISM'] ?? '', $row['OSHPD'] ?? '', $row['OSHBASE'] ?? '', $row['OSVPD'] ?? '', $row['OSVBASE'] ?? '');
+                                        $rowHasPrism = $rowOdPrismTxt !== '' || $rowOsPrismTxt !== '';
+                                        ?>
                                                 <table id="SpectacleRx" name="SpectacleRx" class="refraction" style="top:0px;">
                                                     <tr class="font-weight-bold">
                                                         <td></td>
@@ -563,17 +1135,20 @@ if ($_REQUEST['dispensed'] ?? '') {
                                                         <td class="center font-weight-bold underline"><?php echo xlt('Sph{{Sphere}}'); ?></td>
                                                         <td class="center font-weight-bold underline"><?php echo xlt('Cyl{{Cylinder}}'); ?></td>
                                                         <td class="center font-weight-bold underline"><?php echo xlt('Axis{{Axis in a glasses prescription}}'); ?></td>
+                                                        <?php if ($rowHasPrism) { ?>
+                                                        <td class="center font-weight-bold underline"><?php echo xlt('Prisms'); ?></td>
+                                                        <?php } ?>
                                                         <td rowspan="5" class="text-right align-middle font-weight-bold underline" colspan="2"
                                                             style="min-width:100px;">
                                                             <?php echo xlt('Rx Type'); ?><br/><br/>
                                                             <?php echo xlt('Single'); ?>
-                                                            <input type="radio" disabled <?php echo text($Single); ?>><br/>
+                                                            <input type="radio" disabled <?php echo attr($Single); ?>><br/>
                                                             <?php echo xlt('Bifocal'); ?>
-                                                            <input type="radio" disabled <?php echo text($Bifocal); ?>><br/>
+                                                            <input type="radio" disabled <?php echo attr($Bifocal); ?>><br/>
                                                             <?php echo xlt('Trifocal'); ?>
-                                                            <input type="radio" disabled <?php echo text($Trifocal); ?>><br/>
+                                                            <input type="radio" disabled <?php echo attr($Trifocal); ?>><br/>
                                                             <?php echo xlt('Prog.{{Progressive lenses}}'); ?>
-                                                            <input type="radio" disabled <?php echo text($Progressive); ?>><br/>
+                                                            <input type="radio" disabled <?php echo attr($Progressive); ?>><br/>
                                                         </td>
                                                     </tr>
                                                     <tr>
@@ -582,14 +1157,18 @@ if ($_REQUEST['dispensed'] ?? '') {
                                                         <td><?php echo text($row['ODSPH']); ?></td>
                                                         <td><?php echo text($row['ODCYL']); ?></td>
                                                         <td><?php echo text($row['ODAXIS']); ?></td>
-                                                        <td><?php echo text($row['ODPRISM']); ?></td>
+                                                        <?php if ($rowHasPrism) { ?>
+                                                        <td><?php echo text($rowOdPrismTxt); ?></td>
+                                                        <?php } ?>
                                                     </tr>
                                                     <tr>
                                                         <td class="font-weight-bold"><?php echo xlt('OS{{left eye}}'); ?></td>
                                                         <td><?php echo text($row['OSSPH']); ?></td>
                                                         <td><?php echo text($row['OSCYL']); ?></td>
                                                         <td><?php echo text($row['OSAXIS']); ?></td>
-                                                        <td><?php echo text($row['OSPRISM']); ?></td>
+                                                        <?php if ($rowHasPrism) { ?>
+                                                        <td><?php echo text($rowOsPrismTxt); ?></td>
+                                                        <?php } ?>
                                                     </tr>
                                                     <tr class="NEAR">
                                                         <td class="text-nowrap" rowspan="2"><span class="font-weight-bold text-decoration-none"><?php echo xlt('ADD'); ?>
@@ -613,10 +1192,19 @@ if ($_REQUEST['dispensed'] ?? '') {
                                                         <?php echo text($row['CRCOMMENTS']); ?>
                                                         </td>
                                                     </tr>
+                                                    <?php if ((bool) ($row['BPDD'] ?? null) || (bool) ($row['BPDN'] ?? null)) { ?>
+                                                    <tr>
+                                                        <td colspan="2" class="text-right font-weight-bold"><?php echo xlt('PD{{pupillary distance}}'); ?>:</td>
+                                                        <td colspan="4" class="text-left"><?php
+                                                            echo text($row['BPDD']);
+                                                            echo (bool) ($row['BPDN'] ?? null) ? ' (' . xlt('Near') . ' ' . text($row['BPDN']) . ')' : ''; ?>
+                                                        </td>
+                                                    </tr>
+                                                    <?php } ?>
                                                 </table>
                                                 <?php
                                     } else {
-                                        $adds = !empty($row['ODADD']) || !empty($row['OSADD']) ? 1 : '';
+                                        $adds = (bool) ($row['ODADD'] ?? null) || (bool) ($row['OSADD'] ?? null) ? 1 : '';
                                         ?>
                                                 <table id="CTLRx" name="CTLRx" class="refraction">
                                                     <tr>
@@ -658,14 +1246,14 @@ if ($_REQUEST['dispensed'] ?? '') {
                                                             <?php echo xlt('Quantity'); ?>: <br />
                                                             <?php echo xlt('Supplier'); ?>: </td>
                                                         <td colspan="5" class="text-left align-middle align-middle align-top" style="padding-left:10px;">
-                                                            <?php echo text($row['CTLBRANDOD']); ?>
+                                                            <?php echo text(getListItemTitle('CTLBrand', $row['CTLBRANDOD'] ?? null) ?: ($row['CTLBRANDOD'] ?? '')); ?>
                                                             <?php
-                                                            if (!empty($row['CTLMANUFACTUREROD'])) {
-                                                                echo "(" . text($row['CTLMANUFACTUREROD']) . ")";
+                                                            if (isset($row['CTLMANUFACTUREROD']) && (bool) $row['CTLMANUFACTUREROD']) {
+                                                                echo "(" . text(getListItemTitle('CTLManufacturer', $row['CTLMANUFACTUREROD']) ?: $row['CTLMANUFACTUREROD']) . ")";
                                                             } ?>
                                                             <br />
                                                             <?php echo text($row['CTLODQUANTITY']); ?><br />
-                                                            <?php echo text($row['CTLSUPPLIEROD']); ?>
+                                                            <?php echo text(getListItemTitle('CTLSupplier', $row['CTLSUPPLIEROD'] ?? null) ?: ($row['CTLSUPPLIEROD'] ?? '')); ?>
                                                         </td>
                                                     </tr>
                                                     <tr>
@@ -712,17 +1300,17 @@ if ($_REQUEST['dispensed'] ?? '') {
                                                             <?php echo xlt('Brand'); ?>: <br />
                                                             <?php echo xlt('Quantity'); ?>: <br />
                                                             <?php echo xlt('Supplier'); ?>: </td>
-                                                        <td colspan="5" class="text-left align-middle align-top" style="padding-left:10px;"><?php echo text($row['CTLBRANDOS']); ?>
+                                                        <td colspan="5" class="text-left align-middle align-top" style="padding-left:10px;"><?php echo text(getListItemTitle('CTLBrand', $row['CTLBRANDOS'] ?? null) ?: ($row['CTLBRANDOS'] ?? '')); ?>
                                                             <?php
-                                                            if (!empty($row['CTLMANUFACTUREROS'])) {
-                                                                echo "(" . text($row['CTLMANUFACTUREROS']) . ")";
+                                                            if (isset($row['CTLMANUFACTUREROS']) && (bool) $row['CTLMANUFACTUREROS']) {
+                                                                echo "(" . text(getListItemTitle('CTLManufacturer', $row['CTLMANUFACTUREROS']) ?: $row['CTLMANUFACTUREROS']) . ")";
                                                             } ?>
                                                             <br />
                                                             <?php echo text($row['CTLOSQUANTITY']); ?><br />
-                                                            <?php echo text($row['CTLSUPPLIEROS']); ?>
+                                                            <?php echo text(getListItemTitle('CTLSupplier', $row['CTLSUPPLIEROS'] ?? null) ?: ($row['CTLSUPPLIEROS'] ?? '')); ?>
                                                         </td>
                                                     </tr>
-                                                    <?php if (!empty($row['COMMENTS'])) { ?>
+                                                    <?php if ((bool) ($row['COMMENTS'] ?? null)) { ?>
                                                         <tr><td colspan="7"><hr /></td></tr>
                                                         <tr>
                                                             <td colspan="3" class="font-weight-bold text-right align-middle"><?php echo xlt('Comments'); ?>:
@@ -753,6 +1341,21 @@ if ($_REQUEST['dispensed'] ?? '') {
         exit;
 }
 
+    if ($isPdfRequest) {
+        // The saved reprint must show the prescription exactly as the modal
+        // sends it (the clinician may have edited fields since the dialog
+        // opened). The browser print uses the live DOM; mirror that here by
+        // letting the posted snapshot win over the stored exam/Wear values.
+        foreach (['ODSPH','ODCYL','ODAXIS','OSSPH','OSCYL','OSAXIS','ODADD','OSADD','ODADD2','OSADD2','ODMIDADD','OSMIDADD','ODPRISM','OSPRISM','ODHPD','ODHBASE','ODVPD','ODVBASE','OSHPD','OSHBASE','OSVPD','OSVBASE','ODVA','OSVA','BPDD','BPDN','COMMENTS'] as $rxSnapshotField) {
+            if (CurrentRequest::get()->request->has($rxSnapshotField)) {
+                $rxPostedValue = CurrentRequest::get()->request->get($rxSnapshotField);
+                if (is_string($rxPostedValue) || is_numeric($rxPostedValue)) {
+                    ${$rxSnapshotField} = EyeFormData::text($rxPostedValue);
+                }
+            }
+        }
+    }
+
     ob_start();
 ?>
 <html>
@@ -777,7 +1380,7 @@ if ($_REQUEST['dispensed'] ?? '') {
         .refraction td {
             text-align:center;
             font-size:12px;
-            padding:5;
+            padding: 4px 8px;
             width:0.35in;
             vertical-align: text-middle;
             text-decoration: unset;
@@ -837,6 +1440,157 @@ if ($_REQUEST['dispensed'] ?? '') {
         input[type="radio"] {
             width: 15px;
         }
+        input[type="checkbox"] {
+            width: 20px;
+        }
+        .rx-form-wrap {
+            margin: 0 auto;
+            max-width: 100%;
+            width: auto;
+        }
+        /* Refraction-panel shape: a content-width vertical card whose height
+           follows its content, with a fixed aligned column grid (like the
+           Eye Form refraction panels at ~4.3in wide). */
+        /* Spacing matches the Eye Form refraction panels (.borderShadow
+           padding 6px 10px, .refraction width 4.3in, th padding 2px 8px):
+           words sit ~20px from the border, not tight and not sprawling. */
+        #SpectacleRx {
+            table-layout: fixed;
+            width: 4.3in;
+            padding: 18px 24px 22px;
+            border-radius: 14px;
+        }
+        #SpectacleRx.rx-cols-7 { width: 5.6in; }
+        #CTLRx { padding: 18px 24px 22px; border-radius: 14px; }
+        #SpectacleRx.rx-cols-6 tr.rx-colhead td:nth-child(1) { width: 62px; }
+        #SpectacleRx.rx-cols-6 tr.rx-colhead td:nth-child(2) { width: 40px; }
+        #SpectacleRx.rx-cols-6 tr.rx-colhead td:nth-child(3) { width: 77px; }
+        #SpectacleRx.rx-cols-6 tr.rx-colhead td:nth-child(4) { width: 77px; }
+        #SpectacleRx.rx-cols-6 tr.rx-colhead td:nth-child(5) { width: 77px; }
+        #SpectacleRx.rx-cols-6 tr.rx-colhead td:nth-child(6) { width: 80px; }
+        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(1) { width: 50px; }
+        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(2) { width: 50px; }
+        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(3) { width: 72px; }
+        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(4) { width: 72px; }
+        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(5) { width: 72px; }
+        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(6) { width: 72px; }
+        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(7) { width: 124px; }
+        #SpectacleRx.rx-cols-7 tr.rx-colhead td:nth-child(8) { width: 76px; }
+        #printbutton { color: #fff !important; background-color: #0d6efd !important; border-color: #0d6efd !important; }
+        #printbutton:hover, #printbutton:focus, #printbutton:active, #printbutton:visited { color: #fff !important; background-color: #0b5ed7 !important; border-color: #0a58ca !important; }
+        #SpectacleRx input[type="text"].dispense-prism-input {
+            box-sizing: border-box;
+            min-width: 112px;
+            width: 112px;
+        }
+        #SpectacleRx input[type="text"].dispense-pd-input {
+            min-width: 75px;
+            width: 75px;
+        }
+        .dispense-pd-values {
+            align-items: center;
+            display: flex;
+            gap: 18px;
+            justify-content: flex-start;
+        }
+        .dispense-pd-values strong {
+            margin-right: 4px;
+        }
+        .dispense-treatment-list {
+            align-items: start;
+            display: grid;
+            gap: 8px 32px;
+            grid-template-columns: repeat(2, minmax(150px, 1fr));
+            justify-content: start;
+            margin: 0;
+            max-width: 460px;
+            text-align: left !important;
+            width: max-content;
+        }
+        .dispense-treatment-list .treat-row {
+            align-items: center;
+            display: flex;
+            gap: 8px;
+            justify-content: flex-start;
+            margin: 0;
+            min-width: 0;
+            text-align: left !important;
+        }
+        /* Centered, bordered Rx panel (screen, browser print, and saved PDF). */
+        .rx-prescription-panel {
+            width: auto !important;
+            max-width: 95%;
+            margin: 0 auto !important;
+            display: table;
+            background: #fff;
+            border: 1px solid #cfcfcf;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            padding: 22px 26px;
+        }
+        .rx-options-block {
+            display: inline-block;
+            text-align: left !important;
+            margin: 0 auto;
+        }
+        /* Print-only rows are hidden on the interactive screen; shown on print/PDF. */
+        .rx-print-only { display: none; }
+        .rx-print-only-cell { display: none; }
+        /* Screen-only controls stay visible on screen, hidden when printing. */
+        .rx-screen-only { display: table-row; }
+        /* Screen breathing room: the panel sat tight against its border,
+           especially at the top header row and the lens controls at the
+           bottom. Print rules override these with !important. */
+        #SpectacleRx tr:first-child td, #CTLRx tr:first-child td { padding-top: 6px; }
+        #SpectacleRx tr.rx-screen-only td, #CTLRx tr.rx-screen-only td { padding-top: 6px; padding-bottom: 6px; }
+        @page { margin: 0.35in; }
+        @media print {
+            html, body { background: #fff !important; color: #000 !important; font-size: 11px !important; font-family: 'Liberation Sans', Arial, Helvetica, sans-serif !important; }
+            .rx-form-wrap, .rx-form-wrap > table { text-align: center !important; width: 100% !important; margin: 14px auto 0 !important; }
+            .eye-report-header { width: 5.2in !important; max-width: 96% !important; margin: 14px auto 0 !important; }
+            .rx-print-only { display: table-row !important; }
+            .rx-print-only td { text-align: center !important; }
+            .rx-print-only-cell { display: table-cell !important; }
+            #SpectacleRx { table-layout: auto !important; }
+            #SpectacleRx tr.rx-colhead td { width: auto !important; }
+            .rx-screen-only { display: none !important; }
+            #SpectacleRx td.rx-print-hide-col, #CTLRx td.rx-print-hide-col, #SpectacleRx td.rx-pd-cell { display: none !important; }
+            #SpectacleRx td.rx-prism-col { display: table-cell !important; }
+            #rxPrintPdVal { display: inline-block; border: 1px solid #999999 !important; border-radius: 6px !important; padding: 2px 12px !important; background-color: #ffffff !important; }
+            #rxPrintMaterialVal { display: block; text-align: left; }
+            #SpectacleRx .rx-type-title { text-align: right !important; text-decoration: none !important; }
+            .rx-print-treat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; text-align: left; }
+            .no-print, .btn-print, .btn { display: none !important; }
+            .borderShadow, .bordershadow, .rx-prescription-panel {
+                box-shadow: none !important;
+                border: 1px solid #555 !important;
+                background: #fff !important;
+                width: 5.2in !important;
+                max-width: 96% !important;
+                padding: 22px 30px 26px !important;
+                border-radius: 14px !important;
+                margin: 0 auto !important;
+                display: table !important;
+            }
+            #SpectacleRx hr, #CTLRx hr { display: none !important; }
+            input[type="text"], textarea, select {
+                border: 1px solid #999999 !important;
+                border-radius: 6px !important;
+                box-shadow: none !important;
+                background-color: #ffffff !important;
+                resize: none !important;
+                color: #000 !important;
+                font-size: 11px !important;
+            }
+            input[type="radio"], input[type="checkbox"] { color: #000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .dispense-treatment-list { display: grid !important; text-align: left !important; }
+            select { background: #fff !important; color: #000 !important; font-size: 11px !important; }
+            table { padding: 2px !important; }
+            .refraction td { font-size: 13px !important; padding: 5px 6px !important; }
+            #SpectacleRx tr:first-child td, #CTLRx tr:first-child td { font-size: 15pt !important; font-weight: bold; padding-top: 10pt !important; }
+            #Spectacle { page-break-inside: avoid; }
+            br { line-height: 0.8; }
+        }
         .underline {
             text-decoration:underline !important
         }
@@ -855,7 +1609,7 @@ if ($_REQUEST['dispensed'] ?? '') {
         /* specifically include & exclude from printing */
         @media print {
                 .no-print {
-                    display: none;
+                    display: none !important;
                 }
         }
 
@@ -881,14 +1635,14 @@ if ($_REQUEST['dispensed'] ?? '') {
                 $("[name$='MIDADD']").show();
                 $("[name$='ADD2']").show();
             } else if (rxtype == 'Bifocal') {
-                $("[name$='MIDADD']").hide().val('');
+                $("[name$='MIDADD']").hide();
                 $("[name$='ADD2']").show();
             } else if (rxtype == 'Progressive') {
-                $("[name$='MIDADD']").hide().val('');
+                $("[name$='MIDADD']").hide();
                 $("[name$='ADD2']").show();
             } else if (rxtype == "Single") {
-                $("[name$='MIDADD']").hide().val('');
-                $("[name$='ADD2']").hide().val('');
+                $("[name$='MIDADD']").hide();
+                $("[name$='ADD2']").hide();
             }
         }
 
@@ -902,6 +1656,13 @@ if ($_REQUEST['dispensed'] ?? '') {
                        data: formData
                    });
         }
+
+        // Prism base directions act the same as they do on the form: all caps on blur (bi -> BI)
+        $("input[name$='PRISM'],input[class^='prism']").on("blur", function() {
+            var str = $(this).val();
+            str = str.toUpperCase();
+            $(this).val(str);
+        });
 
         //add sph and cyl, flip cyl sign, rotate axis 90.
         function reverse_cylinder() {
@@ -965,23 +1726,296 @@ if ($_REQUEST['dispensed'] ?? '') {
             }
         }
         $(function () {
-            var win = top.printLogSetup ? top : opener.top;
-            win.printLogSetup(document.getElementById('printbutton'));
+            var win = null;
+            try {
+                if (typeof top !== 'undefined' && top && typeof top.printLogSetup === 'function') {
+                    win = top;
+                } else if (typeof opener !== 'undefined' && opener && opener.top && typeof opener.top.printLogSetup === 'function') {
+                    win = opener.top;
+                }
+            } catch (e) { win = null; }
+            var printButton = document.getElementById('printbutton');
+            var rxPdfTitle = (function () {
+                var d = new Date();
+                function pad(n) { return String(n).padStart(2, '0'); }
+                var ptName = <?php echo js_escape((string) preg_replace('/[^A-Za-z0-9_-]+/', '_', trim(EyeFormData::text($pat_data['fname'] ?? '') . '_' . EyeFormData::text($pat_data['lname'] ?? '')))); ?>;
+                var ptId = <?php echo js_escape((string) preg_replace('/[^A-Za-z0-9_-]+/', '_', EyeFormData::text($pat_data['pubpid'] ?? $pid))); ?>;
+                var ref = <?php echo js_escape((string) preg_replace('/[^A-Za-z0-9_-]+/', '_', EyeFormData::text($REFTYPE))); ?>;
+                var base = 'Glasses_Rx_' + (ptName ? ptName + '_' : '') + ptId + '_' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '_' + ref;
+                return base;
+            })();
+            var rxRefType = <?php echo js_escape(EyeFormData::text($REFTYPE)); ?>;
+            var rxNumber = <?php echo js_escape(EyeFormData::text(CurrentRequest::get()->request->get('rx_number', CurrentRequest::get()->query->get('rx_number')) ?? '')); ?>;
+            var rxPrintedNotified = false;
+            function notifyPrintedToEyeForm() {
+                var info = { refType: rxRefType, rx: rxNumber };
+                var targets = [];
+                [window.parent, top, (window.opener && window.opener.top) || null].forEach(function (w) {
+                    if (w && targets.indexOf(w) === -1) { targets.push(w); }
+                });
+                targets.forEach(function (w) {
+                    try {
+                        if (typeof w.eyeMagShowPrintedNote === 'function') { w.eyeMagShowPrintedNote(info); }
+                    } catch (e) {}
+                });
+                rxPrintedNotified = true;
+            }
+            window.addEventListener('pagehide', function () {
+                if (rxPrintedNotified) { notifyPrintedToEyeForm(); }
+            });
+            var originalTitle = document.title;
+            var topTitle = null;
+            try { topTitle = top.document.title; } catch (e) {}
+            var setRxPrintTitle = function () {
+                document.title = rxPdfTitle;
+                try { top.document.title = rxPdfTitle; } catch (e) {}
+            };
+            var printPending = false;
+            var printAfterFired = false;
+            var printMediaDownFirst = false;
+            var printSeq = [];
+            var rxPrintLog = function (ev) {
+                printSeq.push(ev);
+                try { console.info('[RxPrint]', printSeq.join(' -> ')); } catch (e) {}
+            };
+            window.addEventListener('focus', function () {
+                if (printPending && !printAfterFired) { rxPrintLog('focus-before-afterprint'); }
+            });
+            try {
+                window.matchMedia('print').addEventListener('change', function (e) {
+                    if (!e.matches && printPending && !printAfterFired) {
+                        printMediaDownFirst = true;
+                        rxPrintLog('media-down-before-afterprint');
+                    } else if (e.matches && printPending) {
+                        rxPrintLog('media-up');
+                    }
+                });
+            } catch (e) {}
+            var rxPdfSaveFailed = false;
+            var restoreRxPrintTitle = function () {
+                document.title = originalTitle;
+                try { if (topTitle !== null) top.document.title = topTitle; } catch (e) {}
+                var wasPending = printPending;
+                printPending = false;
+                printAfterFired = true;
+                rxPrintLog('afterprint');
+                if (!wasPending) { return; }
+                // Browsers fire afterprint for BOTH Print and Cancel, with no
+                // direct signal which happened. In Chrome, cancelling reverts
+                // the print media query BEFORE afterprint; a completed print
+                // fires afterprint first. (Focus returns in both cases, so it
+                // is logged for diagnosis but not used as the cancel signal,
+                // and document.hasFocus() must not gate closing either: it is
+                // true again by decision time on either path in Chrome.)
+                setTimeout(function () {
+                    var cancelled = printMediaDownFirst;
+                    printMediaDownFirst = false;
+                    rxPrintLog(cancelled ? 'decision=cancel' : 'decision=printed');
+                    if (rxPdfSaveFailed) {
+                        rxPdfSaveFailed = false;
+                        alert(<?php echo xlj('The prescription PDF could not be saved to Documents. Your printed copy is unaffected.'); ?>);
+                    }
+                    if (cancelled) { return; }
+                    notifyPrintedToEyeForm();
+                    try {
+                        if (window.opener && !window.opener.closed) { window.close(); return; }
+                    } catch (e) {}
+                    try { if (typeof dlgclose === 'function') { dlgclose(); } } catch (e) {}
+                }, 400);
+            };
+            window.addEventListener('beforeprint', function () {
+                printPending = true;
+                printAfterFired = false;
+                printMediaDownFirst = false;
+                printSeq = [];
+                rxPrintLog('beforeprint');
+                setRxPrintTitle();
+            });
+            window.addEventListener('afterprint', restoreRxPrintTitle);
+            var nativePrint = window.print.bind(window);
+            window.print = function () {
+                setRxPrintTitle();
+                return nativePrint();
+            };
+            // Keep the print-only Lens Material/Treatments rows in sync with the
+            // live selections. The rows are rendered server-side from saved values,
+            // which are usually blank; without this sync, choosing a material or
+            // treatment in the dialog would never reach the printed Rx (the
+            // editable rows are hidden by the print CSS).
+            var updateRxPrintRows = function () {
+                var syncRow = function (rowId, valId, value) {
+                    var row = document.getElementById(rowId);
+                    var val = document.getElementById(valId);
+                    if (!row || !val) { return; }
+                    value = String(value || '').trim();
+                    val.textContent = value;
+                    if (value) {
+                        row.style.removeProperty('display');
+                    } else {
+                        row.style.setProperty('display', 'none', 'important');
+                    }
+                };
+                var matSel = document.querySelector('select[name="LENS_MATERIAL"]');
+                var matText = '';
+                if (matSel && matSel.selectedIndex >= 0 && matSel.options[matSel.selectedIndex]) {
+                    matText = matSel.options[matSel.selectedIndex].text;
+                }
+                syncRow('rxPrintMaterialRow', 'rxPrintMaterialVal', matText);
+                var treatTitles = [];
+                document.querySelectorAll('input[name^="LENS_TREATMENTS_"]:checked').forEach(function (box) {
+                    var label = document.querySelector('label[for="' + box.id + '"]');
+                    var title = label ? label.textContent.trim() : String(box.value || '').trim();
+                    if (title) { treatTitles.push(title); }
+                });
+                var treatGrid = document.getElementById('rxPrintTreatmentsVal');
+                if (treatGrid) {
+                    while (treatGrid.firstChild) { treatGrid.removeChild(treatGrid.firstChild); }
+                    treatTitles.forEach(function (title) {
+                        var item = document.createElement('span');
+                        item.textContent = title;
+                        treatGrid.appendChild(item);
+                    });
+                }
+                var treatRow = document.getElementById('rxPrintTreatmentsRow');
+                if (treatRow) {
+                    if (treatTitles.length) {
+                        treatRow.style.removeProperty('display');
+                    } else {
+                        treatRow.style.setProperty('display', 'none', 'important');
+                    }
+                }
+                var pdInput = document.getElementById('BPDD');
+                if (pdInput) { syncRow('rxPrintPdRow', 'rxPrintPdVal', pdInput.value); }
+            };
+            $('#Spectacle').on('change', 'select[name="LENS_MATERIAL"], input[name^="LENS_TREATMENTS_"], input[name="ODPRISM"], input[name="OSPRISM"]', updateRxPrintRows);
+            updateRxPrintRows();
+            if (win && printButton) {
+                // Pass the title as logdata so print logging stays enabled (and
+                // the button is not hidden) when gbl_print_log_option hides
+                // buttons that have no logdata. printLogSetup also wires
+                // btn.onclick -> printLogPrint -> window.print(); clear that
+                // handler because the click listener below prints explicitly
+                // via printLogPrint. Leaving both in place opened the print
+                // dialogue twice per click.
+                win.printLogSetup(printButton, rxPdfTitle);
+                printButton.onclick = null;
+            }
+            if (printButton) printButton.addEventListener('click', function (event) {
+                var pd = document.getElementById('BPDD');
+                if (pd && !String(pd.value || '').trim()) {
+                    event.preventDefault();
+                    event.stopImmediatePropagation();
+                    alert(<?php echo xlj('Binocular PD is required before printing this prescription.'); ?>);
+                    pd.focus();
+                    return;
+                }
+                document.title = rxPdfTitle;
+                updateRxPrintRows();
+                // Save the PDF to Documents in the background (independent of
+                // whether the patient is dispensed). Dispatched first so it runs
+                // while the user is in the print dialogue; do not block the print.
+                if (typeof top.restoreSession === 'function') top.restoreSession();
+                var form = document.getElementById('Spectacle');
+                var formData = new FormData(form);
+                formData.append('save_pdf', '1');
+                formData.append('pid', <?php echo js_escape(EyeFormData::text($pid)); ?>);
+                formData.append('encounter', <?php echo js_escape(EyeFormData::text($encounter)); ?>);
+                fetch(window.location.href, {method: 'POST', body: formData, credentials: 'same-origin'})
+                    .then(function (response) { return response.json(); })
+                    .then(function (result) {
+                        if (!result || result.success !== true) { rxPdfSaveFailed = true; }
+                    })
+                    .catch(function (error) {
+                        rxPdfSaveFailed = true;
+                        console.warn('PDF save to Documents failed:', error.message || error);
+                    });
+                // Print this same modal page so the print dialogue opens
+                // immediately. The @media print CSS hides controls and shows
+                // static Lens Material / Lens Treatments rows on the paper Rx.
+                // Go through printLogPrint (print + optional print logging)
+                // exactly once; fall back to window.print() when the print-log
+                // helper is unavailable in the host window.
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                window.focus();
+                if (win && typeof win.printLogPrint === 'function') {
+                    win.printLogPrint(printButton);
+                } else {
+                    window.print();
+                }
+            }, true);
+
+            var savePdfButton = document.getElementById('savePdfButton');
+            if (savePdfButton) {
+                savePdfButton.addEventListener('click', function (event) {
+                    event.preventDefault();
+                    if (typeof top.restoreSession === 'function') top.restoreSession();
+                    var formData = new FormData(document.getElementById('Spectacle'));
+                    formData.append('save_pdf', '1');
+                    formData.append('pid', <?php echo js_escape(EyeFormData::text($pid)); ?>);
+                    formData.append('encounter', <?php echo js_escape(EyeFormData::text($encounter)); ?>);
+                    fetch(window.location.href, {method: 'POST', body: formData})
+                        .then(function (response) { return response.json(); })
+                        .then(function (result) {
+                            if (!result.success) throw new Error(result.error || <?php echo xlj('Save failed.'); ?>);
+                            alert(result.message || <?php echo xlj('Saved.'); ?>);
+                        })
+                        .catch(function (error) { alert(error.message || <?php echo xlj('Save failed.'); ?>); });
+                });
+            }
+            // Dispense field-state tracking: mark fields the user edits so the
+            // "changed" (light blue) style applies. Matches the eye form's
+            // focus/change color pattern.
+            $('#SpectacleRx').on('change', 'input[type="text"], textarea, select', function () {
+                $(this).attr('data-changed', '1');
+            });
         });
+    </script>
+    <script>
+        /** Open the signature or practice-logo editor and refresh the prescription after it closes. */
+        function openEyeAssetEditor(asset, providerId) {
+            const params = new URLSearchParams({asset: asset});
+            if (providerId) params.set('provider_id', String(providerId));
+            const url = <?php echo js_escape(OEGlobalsBag::getInstance()->getWebRoot() . '/interface/forms/eye_mag/asset_manager.php'); ?> + '?' + params.toString();
+            top.restoreSession();
+            const editor = dlgopen(
+                url,
+                asset === 'signature' ? 'eye_signature' : 'eye_practice_logo',
+                asset === 'signature' ? 780 : 720,
+                asset === 'signature' ? 720 : 470,
+                '',
+                asset === 'signature' ? <?php echo xlj('My Signature'); ?> : <?php echo xlj('Practice Logo'); ?>
+            );
+            if (editor && typeof editor.then === 'function') {
+                editor.then(function () {
+                    var refreshUrl = new URL(window.location.href);
+                    refreshUrl.searchParams.set('render_only', '1');
+                    var existingId = document.getElementById('id');
+                    if (existingId && existingId.value) refreshUrl.searchParams.set('id', existingId.value);
+                    window.location.replace(refreshUrl.toString());
+                });
+            }
+        }
     </script>
 </head>
 <body>
-<?php echo report_header((string) $pid, "web");  ?>
-<br/><br/>
+<?php
+    // The saved PDF is rendered from this same HTML. Use the file-backed,
+    // physically sized header on the print pass: a data-URI logo would inline
+    // the full image into mPDF's input and can exceed pcre.backtrack_limit.
+    echo report_header(EyeFormData::text($pid), $isPdfRequest ? 'PDF' : 'web', $canEditLogo);
+?>
+<div style="height:4px;" class="no-print"></div>
 <?php
 if ($refType?->isContactLens()) {
-    $expir = date("Y-m-d", strtotime($CTL_expir, strtotime((string) $data['date'])));
+    $expir = date("Y-m-d", strtotime($CTL_expir, strtotime(EyeFormData::text($data['date']))));
 } else {
-    $expir = date("Y-m-d", strtotime($RX_expir, strtotime((string) $data['date'])));
+    $expir = date("Y-m-d", strtotime($RX_expir, strtotime(EyeFormData::text($data['date']))));
 }
     $expir_date = oeFormatShortDate($expir);
 ?>
-<p><span class="font-weight-bold"><?php echo xlt('Expiration Date'); ?>: </span>
+<div style="text-align:center;">
+<p style="text-align:center;font-size:16px;margin-top:50px;"><span class="font-weight-bold"><?php echo xlt('Expiration Date'); ?>: </span>
     &nbsp;&nbsp;     <?php echo text($expir_date); ?>
 </p>
 
@@ -992,46 +2026,59 @@ if ($refType?->isContactLens()) {
     <input type="hidden" name="REFDATE" id="REFDATE" value="<?php echo attr($data['date']); ?>">
     <input type="hidden" name="RXTYPE" id="RXTYPE" value="<?php echo attr($RXTYPE); ?>">
     <input type="hidden" name="REFTYPE" value="<?php echo attr($REFTYPE); ?>"/>
-    <input type="hidden" name="pid" id="pid" value="<?php echo attr((string) $pid); ?>">
+    <input type="hidden" name="pid" id="pid" value="<?php echo attr(EyeFormData::text($pid)); ?>">
     <input type="hidden" name="id" id="id" value="<?php echo attr($insert_this_id); ?>">
     <input type="hidden" name="encounter" id="encounter" value="<?php echo attr($encounter); ?>">
 
-    <div style="width: 650px;">
+    <div class="rx-form-wrap">
         <table class="mx-auto">
             <tr>
                 <td>
                     <?php
-                    if (!$refType?->isContactLens()) { ?>
-                            <table id="SpectacleRx" name="SpectacleRx" class="refraction bordershadow"
-                                   style="min-width:610px;top:0px;">
-                                <tr class="font-weight-bold text-center">
-                                    <td><i name="reverse" id="reverse" class="fa fa-gamepad fa-2x"></i></td>
-                                    <td></td>
+                    if (!$refType?->isContactLens()) {
+                        // Prefer the combined prism fields and retain the legacy
+                        // components as a fallback for older prescriptions.
+                        $odPrismTxt = $dispensePrismText($ODPRISM ?? '', $ODHPD, $ODHBASE, $ODVPD, $ODVBASE);
+                        $osPrismTxt = $dispensePrismText($OSPRISM ?? '', $OSHPD, $OSHBASE, $OSVPD, $OSVBASE);
+                        $hasPrism = $odPrismTxt !== '' || $osPrismTxt !== '';
+                        $spectacleCols = 7;
+                        $nearSpacerCols = $hasPrism ? 2 : 1;
+                        ?>
+                                                        <table id="SpectacleRx" name="SpectacleRx" class="refraction bordershadow rx-prescription-panel rx-cols-7"
+                                   style="top:0px;margin:0 auto;">
+                                <tr class="font-weight-bold text-center rx-colhead">
+                                    <td class="rx-print-only-cell"></td>
+                                    <td><i name="reverse" id="reverse" class="fa fa-gamepad fa-2x no-print"></i></td>
                                     <td><?php echo xlt('Sph{{Sphere}}'); ?></td>
                                     <td><?php echo xlt('Cyl{{Cylinder}}'); ?></td>
                                     <td><?php echo xlt('Axis{{Axis of a glasses prescription}}'); ?></td>
-                                    <td rowspan="5" class="text-right align-middle font-weight-bold" colspan="1" >
-                                        <span class="font-weight-bold underline"><?php echo xlt('Rx Type'); ?></span>
+                                    <td class="rx-print-hide-col"><?php echo xlt('Acuity'); ?></td>
+                                    <td class="rx-prism-col"><?php echo xlt('Prism'); ?></td>
+                                    <td rowspan="5" class="text-right align-middle font-weight-bold rx-type-cell" colspan="1" >
+                                        <span class="rx-type-title"><?php echo xlt('Rx Type'); ?></span>
                                         <br/><br/>
+                                        <?php if ($isPdfRequest) { ?>
+                                            <?php echo text($rxTypeLabel); ?>
+                                        <?php } else { ?>
                                         <span id="SingleVision_span" name="SingleVision_span">
                                             <label for="RXTYPE_Single"><?php echo xlt('Single'); ?></label>
-                                            <input type="radio" disabled
-                                                   onclick="pick_rxType('Single',<?php echo attr_js($insert_this_id); ?>);"
+                                            <input type="radio"
+                                                   onclick="pick_rxType('Single',<?php echo attr_js($insert_this_id); ?>); $('#RXTYPE').val('Single');"
                                                    value="Single" id="RXTYPE_Single" name="RXTYPE"
                                                    <?php echo attr($Single); ?> />
                                         </span>
                                         <br/>
                                         <span id="Bifocal_span" name="Bifocal_span">
                                             <label for="RXTYPE_Bifocal"><?php echo xlt('Bifocal'); ?></label>
-                                            <input type="radio" disabled
-                                                   onclick="pick_rxType('Bifocal',<?php echo attr_js($insert_this_id); ?>);"
+                                            <input type="radio"
+                                                   onclick="pick_rxType('Bifocal',<?php echo attr_js($insert_this_id); ?>); $('#RXTYPE').val('Bifocal');"
                                                    value="Bifocal" id="RXTYPE_Bifocal" name="RXTYPE" <?php echo attr($Bifocal); ?> />
                                         </span>
                                         <br/>
                                         <span id="Trifocal_span" name="Trifocal_span">
                                             <label for="RXTYPE_Trifocal"><?php echo xlt('Trifocal'); ?></label>
-                                            <input type="radio" disabled
-                                                   onclick="pick_rxType('Trifocal',<?php echo attr_js($insert_this_id); ?>);"
+                                            <input type="radio"
+                                                   onclick="pick_rxType('Trifocal',<?php echo attr_js($insert_this_id); ?>); $('#RXTYPE').val('Trifocal');"
                                                    value="Trifocal" id="RXTYPE_Trifocal"
                                                    name="RXTYPE" <?php echo attr($Trifocal); ?>>
                                         </span>
@@ -1040,198 +2087,213 @@ if ($refType?->isContactLens()) {
                                             <label for="RXTYPE_Progressive">
                                                 <?php echo xlt('Prog.{{Progressive lenses}}'); ?>
                                             </label>
-                                            <input type="radio" disabled
-                                                   onclick="pick_rxType('Progressive',<?php echo attr_js($insert_this_id); ?>);"
+                                            <input type="radio"
+                                                   onclick="pick_rxType('Progressive',<?php echo attr_js($insert_this_id); ?>); $('#RXTYPE').val('Progressive');"
                                                    value="Progressive" id="RXTYPE_Progressive"
                                                    name="RXTYPE" <?php echo attr($Progressive); ?>>
                                         </span>
                                         <br/>
+                                        <?php } ?>
                                     </td>
+                                </tr>
+                                <tr>
+                                    <td rowspan="2" class="rx-print-only-cell text-right font-weight-bold">Distance:</td>
+                                    <td><b><?php echo xlt('OD{{right eye}}'); ?>:</b></td>
+                                    <td><input type="text" id="ODSPH" name="ODSPH" value="<?php echo attr($ODSPH); ?>"></td>
+                                    <td><input type="text" id="ODCYL" name="ODCYL" value="<?php echo attr($ODCYL); ?>"></td>
+                                    <td><input type="text" id="ODAXIS" name="ODAXIS" value="<?php echo attr($ODAXIS); ?>"></td>
+                                    <td class="rx-print-hide-col"><input type="text" id="ODVA" name="ODVA" value="<?php echo attr(EyeFormData::text($ODVA)); ?>"></td>
+                                    <td class="rx-prism-col">
+                                        <input type="text" class="prism dispense-prism-input" id="ODPRISM" name="ODPRISM"
+                                               value="<?php echo attr($odPrismTxt); ?>">
+                                        <input type="hidden" id="ODHPD" name="ODHPD" value="<?php echo attr($ODHPD); ?>">
+                                        <input type="hidden" id="ODHBASE" name="ODHBASE" value="<?php echo attr($ODHBASE); ?>">
+                                        <input type="hidden" id="ODVPD" name="ODVPD" value="<?php echo attr($ODVPD); ?>">
+                                        <input type="hidden" id="ODVBASE" name="ODVBASE" value="<?php echo attr($ODVBASE); ?>">
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><b><?php echo xlt('OS{{left eye}}'); ?>:</b></td>
+                                    <td><input type="text" id="OSSPH" name="OSSPH" value="<?php echo attr($OSSPH); ?>"></td>
+                                    <td><input type="text" id="OSCYL" name="OSCYL" value="<?php echo attr($OSCYL); ?>"></td>
+                                    <td><input type="text" id="OSAXIS" name="OSAXIS" value="<?php echo attr($OSAXIS); ?>"></td>
+                                    <td class="rx-print-hide-col"><input type="text" id="OSVA" name="OSVA" value="<?php echo attr(EyeFormData::text($OSVA)); ?>"></td>
+                                    <td class="rx-prism-col">
+                                        <input type="text" class="prism dispense-prism-input" id="OSPRISM" name="OSPRISM"
+                                               value="<?php echo attr($osPrismTxt); ?>">
+                                        <input type="hidden" id="OSHPD" name="OSHPD" value="<?php echo attr($OSHPD); ?>">
+                                        <input type="hidden" id="OSHBASE" name="OSHBASE" value="<?php echo attr($OSHBASE); ?>">
+                                        <input type="hidden" id="OSVBASE" name="OSVBASE" value="<?php echo attr($OSVBASE); ?>">
+                                        <input type="hidden" id="OSVPD" name="OSVPD" value="<?php echo attr($OSVPD); ?>">
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td rowspan="2" class="rx-print-only-cell text-right font-weight-bold"><?php echo xlt('ADD'); ?>:<br/><?php echo xlt("Mid{{Middle segment in a trifocal glasses prescription}}"); ?> /<?php echo xlt('Near'); ?></td>
+                                    <td><b><?php echo xlt('OD{{right eye}}'); ?>:</b></td>
+                                    <td><input type="text" id="ODMIDADD" name="ODMIDADD"
+                                                              value="<?php echo attr(EyeFormData::text($ODMIDADD)); ?>"></td>
+                                    <td><input type="text" id="ODADD2" name="ODADD2"
+                                                              value="<?php echo attr($ODADD2); ?>"></td>
                                     <td></td>
-                                </tr>
-                                <tr class="center">
-                                    <td rowspan="2" colspan="1" class="text-right align-middle font-weight-bold"><?php echo xlt('Distance'); ?>: </td>
-                                    <td class="text-right align-middle font-weight-bold"><?php echo xlt('OD{{right eye}}'); ?></td>
-                                    <td><input type="text" id="ODSPH" name="ODSPH" disabled value="<?php echo attr($ODSPH); ?>"></td>
-                                    <td><input type="text" id="ODCYL" name="ODCYL" disabled value="<?php echo attr($ODCYL); ?>"></td>
-                                    <td><input type="text" id="ODAXIS" name="ODAXIS" disabled value="<?php echo attr($ODAXIS); ?>">
-                                    </td>
-                                </tr>
-                                <tr class="center">
-                                    <td name="W_wide" class="text-right align-middle font-weight-bold"><?php echo xlt('OS{{left eye}}'); ?></td>
-                                    <td><input type="text" id="OSSPH" name="OSSPH" disabled value="<?php echo attr($OSSPH); ?>"></td>
-                                    <td><input type="text" id="OSCYL" name="OSCYL" disabled value="<?php echo attr($OSCYL); ?>"></td>
-                                    <td><input type="text" id="OSAXIS" name="OSAXIS" disabled value="<?php echo attr($OSAXIS); ?>">
-                                    </td>
-                                </tr>
-                                <tr class="NEAR center">
-                                    <td rowspan="2" colspan="1" class="text-right align-middle font-weight-bold text-nowrap"><?php echo xlt('ADD'); ?>:<br/>
-                                        <?php echo xlt("Mid{{Middle segment in a trifocal glasses prescription}}"); ?>
-                                        /<?php echo xlt("Near"); ?></td>
-                                    <td class="text-right align-middle font-weight-bold"><?php echo xlt('OD{{right eye}}'); ?></td>
-                                    <td name="COLADD1"><input type="text" id="ODMIDADD" name="ODMIDADD" disabled
-                                                              value="<?php echo attr($ODMIDADD); ?>"></td>
-                                    <td class="WAdd2"><input type="text" id="ODADD2" name="ODADD2" disabled
-                                                             value="<?php echo attr($ODADD2); ?>"></td>
-                                </tr>
-                                <tr class="NEAR center">
-                                    <td class="text-right align-middle font-weight-bold"><?php echo xlt('OS{{left eye}}'); ?></td>
-                                    <td name="COLADD1">
-                                        <input type="text" id="OSMIDADD" name="OSMIDADD" disabled value="<?php echo attr($OSMIDADD); ?>"></td>
-                                    <td class="WAdd2">
-                                        <input type="text" id="OSADD2" name="OSADD2" disabled value="<?php echo attr($OSADD2); ?>"></td>
-                                </tr>
-                                <tr>
-                                    <td colspan="2" class="center font-weight-bold"><?php echo xlt('Comments'); ?>: </td>
-                                    <td colspan="4">
-                                    <textarea class="w-100" style="height:3em;" id="CRCOMMENTS" disabled
-                                              name="CRCOMMENTS"><?php echo text($COMMENTS); ?></textarea>
-                                    </td>
-                                </tr>
-                                <!-- start Dispense data -->
-                                <tr class="header closeButton">
-                                    <td colspan="9" class="right">
-                                                <span><?php
-                                                if (
-                                                    $ODHPD || $ODHBASE || $ODVPD || $ODVBASE || $ODSLABOFF || $ODVERTEXDIST ||
-                                                        $OSHPD || $OSHBASE || $OSVPD || $OSVBASE || $OSSLABOFF || $OSVERTEXDIST ||
-                                                        $ODMPDD || $ODMPDN || $OSMPDD || $OSMPDN || $BPDD || $BPDN ||
-                                                        $LENS_MATERIAL || $LENS_TREATMENTS
-                                                ) {
-                                                    $detailed = '1';
-                                                    ?><i class="fa fa-minus-square-o"></i><?php
-                                                } else {
-                                                    $detailed = '0';
-                                                    ?><i class="fa fa-plus-square-o"></i><?php
-                                                }
-                                                ?>
-                                                </span>
+                                    <td class="rx-print-hide-col"></td>
+                                    <td class="rx-pd-cell" style="text-align:center;">
+                                        <span class="font-weight-bold"><?php echo xlt('PD'); ?></span><br/>
+                                        <input type="text" class="dispense-pd-input" id="BPDD" name="BPDD" required
+                                               value="<?php echo attr($BPDD); ?>" onchange="submit_form();">
+                                        <?php if ($pdHighestRecorded) { ?>
+                                            <br/><span style="color:red;font-size:0.85em;">* <?php echo xlt('highest recorded'); ?></span>
+                                        <?php } ?>
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td colspan="7">
-                                        <hr/>
-                                    </td>
-                                </tr>
-                                <tr class="dispense_data" style="font-weight:bold;text-align:center;">
-                                    <td name="W_wide" colspan="1"></td>
-                                    <td name="W_wide"
-                                        title="<?php echo xla('Horizontal Prism Power'); ?>"><?php echo xlt('Horiz Prism{{abbreviation for Horizontal Prism Power}}'); ?></td>
-                                    <td name="W_wide"
-                                        title="<?php echo xla('Horizontal Prism Base'); ?>"><?php echo xlt('Horiz Base{{abbreviation for Horizontal Prism Base}}'); ?></td>
-                                    <td name="W_wide"
-                                        title="<?php echo xla('Vertical Prism Power'); ?>"><?php echo xlt('Vert Prism{{abbreviation for Vertical Prism Power}}'); ?></td>
-                                    <td name="W_wide"
-                                        title="<?php echo xla('Vertical Prism Base'); ?>"><?php echo xlt('Vert Base{{abbreviation for Vertical Prism Base}}'); ?></td>
-                                    <td name="W_wide"
-                                        title="<?php echo xla('Slab Off'); ?>"><?php echo xlt('Slab Off'); ?></td>
-                                    <td name="W_wide"
-                                        title="<?php echo xla('Vertex Distance'); ?>"><?php echo xlt('Vert Distance{{abbreviation for Vertex Distance}}'); ?></td>
-                                </tr>
-                                <tr class="dispense_data">
-                                    <td name="W_wide" style="text-align:right;font-weight:bold;"
-                                        colspan="1"><?php echo xlt('OD{{right eye}}'); ?></td>
-                                    <td name="W_wide"><input type="text" class="prism" id="ODHPD" name="ODHPD"
-                                                             value="<?php echo attr($ODHPD); ?>"></td>
-                                    <td name="W_wide"><input type="text" class="prism" id="ODHBASE" name="ODHBASE"
-                                                             value="<?php echo attr($ODHBASE); ?>"></td>
-                                    <td name="W_wide"><input type="text" class="prism" id="ODVPD" name="ODVPD"
-                                                             value="<?php echo attr($ODVPD); ?>"></td>
-                                    <td name="W_wide"><input type="text" class="prism" id="ODVBASE" name="ODVBASE"
-                                                             value="<?php echo attr($ODVBASE); ?>"></td>
-                                    <td name="W_wide"><input type="text" class="prism" id="ODSLABOFF" name="ODSLABOFF"
-                                                             value="<?php echo attr($ODSLABOFF); ?>"></td>
-                                    <td name="W_wide"><input type="text" class="prism" id="ODVERTEXDIST" name="ODVERTEXDIST"
-                                                             value="<?php echo attr($ODVERTEXDIST); ?>"></td>
-                                </tr>
-                                <tr class="dispense_data">
-                                    <td name="W_wide" style="text-align:right;font-weight:bold;"
-                                        colspan="1"><?php echo xlt('OS{{left eye}}'); ?></td>
-                                    <td name="W_wide"><input type="text" class="prism" id="OSHPD" name="OSHPD"
-                                                             value="<?php echo attr($OSHPD); ?>"></td>
-                                    <td name="W_wide"><input type="text" class="prism" id="OSHBASE" name="OSHBASE"
-                                                             value="<?php echo attr($OSHBASE); ?>"></td>
-                                    <td name="W_wide"><input type="text" class="prism" id="OSVPD" name="OSVPD"
-                                                             value="<?php echo attr($OSVPD); ?>"></td>
-                                    <td name="W_wide"><input type="text" class="prism" id="OSVBASE" name="OSVBASE"
-                                                             value="<?php echo attr($OSVBASE); ?>"></td>
-                                    <td name="W_wide"><input type="text" class="prism" id="OSSLABOFF" name="OSSLABOFF"
-                                                             value="<?php echo attr($OSSLABOFF); ?>"></td>
-                                    <td name="W_wide"><input type="text" class="prism" id="OSVERTEXDIST" name="OSVERTEXDIST"
-                                                             value="<?php echo attr($OSVERTEXDIST); ?>"></td>
-                                </tr>
-                                <tr class="dispense_data">
-                                    <td colspan="7" class="center">
-                                        <hr/>
-                                    </td>
-                                </tr>
-                                <tr class="dispense_data" style="font-weight:bold;text-align:center;">
+                                    <td><b><?php echo xlt('OS{{left eye}}'); ?>:</b></td>
+                                    <td><input type="text" id="OSMIDADD" name="OSMIDADD" value="<?php echo attr(EyeFormData::text($OSMIDADD)); ?>"></td>
+                                    <td><input type="text" id="OSADD2" name="OSADD2" value="<?php echo attr($OSADD2); ?>"></td>
                                     <td></td>
-                                    <td name="W_wide"
-                                        title="<?php echo xla('Monocular Pupillary Diameter - Distance'); ?>"><?php echo xlt('MPD-D{{abbreviation for Monocular Pupillary Diameter - Distance}}'); ?></td>
-                                    <td name="W_wide"
-                                        title="<?php echo xla('Monocular Pupillary Diameter - Near'); ?>"><?php echo xlt('MPD-N{{abbreviation for Monocular Pupillary Diameter - Near}}'); ?></td>
-                                    <td name="W_wide"
-                                        title="<?php echo xla('Binocular Pupillary Diameter - Distance'); ?>"><?php echo xlt('BPD-D{{abbreviation for Binocular Pupillary Diameter - Distance}}'); ?></td>
-                                    <td name="W_wide"
-                                        title="<?php echo xla('Binocular Pupillary Diameter - Near'); ?>"><?php echo xlt('BPD-N{{abbreviation for Binocular Pupillary Diameter - Near}}'); ?></td>
-
-                                    <td colspan="2">Lens Material:</td>
+                                    <td class="rx-print-hide-col"></td>
+                                    <td class="rx-print-hide-col"></td>
                                 </tr>
+                                <?php if ($isPdfRequest) { ?>
                                 <tr>
-                                    <td name="W_wide" style="text-align:right;font-weight:bold;"
-                                        colspan="1"><?php echo xlt('OD{{right eye}}'); ?></td>
-                                    <td name="W_wide"><input type="text" class="prism" id="ODMPDD" name="ODMPDD"
-                                                             value="<?php echo attr($ODMPDD); ?>"></td>
-                                    <td name="W_wide"><input type="text" class="prism" id="ODMPDN" name="ODMPDN"
-                                                             value="<?php echo attr($ODMPDN); ?>"></td>
-                                    <td name="W_wide" rowspan="2" style="vertical-align:middle;"><input type="text"
-                                                                                                        class="prism"
-                                                                                                        id="BPDD"
-                                                                                                        name="BPDD"
-                                                                                                        value="<?php echo attr($BPDD); ?>">
-                                    </td>
-                                    <td name="W_wide" rowspan="2" style="vertical-align:middle;"><input type="text"
-                                                                                                        class="prism"
-                                                                                                        id="BPDN"
-                                                                                                        name="BPDN"
-                                                                                                        value="<?php echo attr($BPDN); ?>">
-                                    </td>
-                                    <td colspan="2">   <?php
-                                        echo generate_select_list("LENS_MATERIAL", "Eye_Lens_Material", "$LENS_MATERIAL", '', ' ', '', 'restoreSession;submit_form();', '', ['style' => 'width:120px']);
-                                    ?>
+                                    <td colspan="2" class="text-right font-weight-bold">Binocular PD:</td>
+                                    <td><span class="rx-pdf-field"><?php echo text($BPDD); ?></span></td>
+                                    <td colspan="2"></td>
+                                </tr>
+                                <?php } else { ?>
+                                <tr class="rx-print-only" id="rxPrintPdRow">
+                                    <td colspan="2" class="text-right font-weight-bold">Binocular PD:</td>
+                                    <td style="text-align:center;"><span id="rxPrintPdVal"><?php echo text($BPDD); ?></span></td>
+                                    <td colspan="4"></td>
+                                </tr>
+                                <?php } ?>
+                                <?php if (($orAxisChangeOD ?? false) || ($orAxisChangeOS ?? false)) { ?>
+                                <tr class="no-print">
+                                    <td colspan="7" style="color:red;font-weight:bold;">
+                                        <span style="color:red;font-weight:bold;">*</span> <?php echo xlt('Values recalculated based on cylinder/axis changes. Confirm before printing.'); ?>
                                     </td>
                                 </tr>
+                                <?php } ?>
                                 <tr>
-                                    <td name="W_wide" style="text-align:right;font-weight:bold;"
-                                        colspan="1"><?php echo xlt('OS{{left eye}}'); ?></td>
-                                    <td name="W_wide"><input type="text" class="prism" id="OSMPDD" name="OSMPDD"
-                                                             value="<?php echo attr($OSMPDD); ?>"></td>
-                                    <td name="W_wide"><input type="text" class="prism" id="OSMPDN" name="OSMPDN"
-                                                             value="<?php echo attr($OSMPDN); ?>"></td>
-                                </tr>
-                                <tr style="font-weight:bold;text-align:center;">
-                                    <td colspan="3"><?php echo xlt('Lens Treatments'); ?>
+                                    <td colspan="2" class="text-right font-weight-bold" style="vertical-align:top;"><?php echo xlt('Comments'); ?>:</td>
+                                    <td colspan="5">
+                                    <?php // Editable before printing. Posted as COMMENTS, the form_eye_mag_dispense
+                                    // column, so the dispensed record keeps what was actually printed. ?>
+                                    <textarea class="w-100" style="height:3em;" id="CRCOMMENTS"
+                                              name="COMMENTS" onchange="submit_form();"><?php echo text($COMMENTS); ?></textarea>
                                     </td>
                                 </tr>
-                                <tr style="text-align:left;vertical-align:top;">
-                                    <td colspan="4" class="bold left">
+                                <?php
+                                // Lens material/treatments sit below the core Rx grid, aligned
+                                // into the same columns (label columns + field starting at Sph).
+                                $matPrint = trim(EyeFormData::text($LENS_MATERIAL)) !== '';
+                                $treatPrint = false;
+                                $treatTitles = [];
+                                foreach (explode('|', EyeFormData::text($LENS_TREATMENTS)) as $treatOne) {
+                                    $treatOne = trim($treatOne);
+                                    if ($treatOne === '') {
+                                        continue;
+                                    }
+                                    $treatPrint = true;
+                                    $treatTitle = EyeFormData::text(getListItemTitle('Eye_Lens_Treatments', $treatOne));
+                                    $treatTitles[] = $treatTitle !== '' ? $treatTitle : $treatOne;
+                                }
+                                $matTitle = EyeFormData::text(getListItemTitle('Eye_Lens_Material', EyeFormData::text($LENS_MATERIAL)));
+                                if ($matTitle === '') {
+                                    $matTitle = EyeFormData::text($LENS_MATERIAL);
+                                }
+                                ?>
+                                <?php if ($isPdfRequest) { ?>
+                                <!-- PDF save: static rows only (no editable controls) -->
+                                <?php if ($matPrint) { ?>
+                                <tr>
+                                    <td colspan="2" class="text-right font-weight-bold">Lens Type:</td>
+                                    <td colspan="5"><span class="rx-pdf-field rx-pdf-field-left"><?php echo text($matTitle); ?></span></td>
+                                </tr>
+                                <?php } ?>
+                                <?php if ($treatPrint) { ?>
+                                <?php $treatPairs = array_chunk($treatTitles, 2); ?>
+                                <?php foreach ($treatPairs as $pairIdx => $pair) { ?>
+                                <tr>
+                                    <?php if ($pairIdx === 0) { ?><td colspan="2" rowspan="<?php echo count($treatPairs); ?>" class="text-right font-weight-bold" style="vertical-align:top;">Lens Treatments:</td><?php } ?>
+                                    <td><?php echo text($pair[0]); ?></td>
+                                    <td colspan="2"><?php echo isset($pair[1]) ? text($pair[1]) : ''; ?></td>
+                                </tr>
+                                <?php } ?>
+                                <?php } ?>
+                                <?php } else { ?>
+                                <!-- Screen / browser print: static rows (shown on print via CSS) + editable rows.
+                                     Always rendered: most wearing records have no lens material/treatments
+                                     saved yet, and the provider picks them in this dialog. The print
+                                     handler syncs these rows from the live selections before printing
+                                     and hides empty ones (see updateRxPrintRows below). -->
+                                <tr class="rx-print-only" id="rxPrintMaterialRow">
+                                    <td colspan="2" class="text-right font-weight-bold">Lens Type:</td>
+                                    <td colspan="5" style="text-align:left;"><span id="rxPrintMaterialVal"><?php echo text($matTitle); ?></span></td>
+                                </tr>
+                                <!-- Screen-only editable Lens Type row, aligned into the grid
+                                     (label in the label columns, control starting at the Sph column) -->
+                                <tr class="dispense_data rx-screen-only">
+                                    <td colspan="2" class="text-right font-weight-bold" style="vertical-align:middle;"><?php echo xlt('Lens Type'); ?>:</td>
+                                    <td colspan="5" style="text-align:left;">
+                                        <div class="rx-options-block"><?php
+                                        echo generate_select_list("LENS_MATERIAL", "Eye_Lens_Material", "$LENS_MATERIAL", '', ' ', '', 'restoreSession;submit_form();', '', ['style' => 'width:150px;height:25px;']);
+                                    ?></div>
+                                    </td>
+                                </tr>
+                                <tr class="rx-print-only" id="rxPrintTreatmentsRow">
+                                    <td colspan="2" class="text-right font-weight-bold" style="vertical-align:top;">Lens Treatments:</td>
+                                    <td colspan="5"><div class="rx-print-treat-grid" id="rxPrintTreatmentsVal"></div></td>
+                                </tr>
+                                <!-- Screen-only editable Lens Treatments row, aligned into the grid
+                                     (label in the label columns, checkboxes starting at the Sph column) -->
+                                <tr class="rx-screen-only">
+                                    <td colspan="2" class="text-right font-weight-bold" style="vertical-align:top;"><?php echo xlt('Lens Treatments'); ?>:</td>
+                                    <td colspan="5" class="bold">
+                                        <div class="dispense-treatment-list">
+                                        <input type="hidden" name="LENS_TREATMENTS" value="">
                                         <?php echo generate_lens_treatments($W ?? '', $LENS_TREATMENTS); ?>
+                                        </div>
                                     </td>
                                 </tr>
-                            </table>&nbsp;<br/><br/><br/>
+                                <?php } ?>
+                                <?php
+                                // Ancillary lab values (slab off / vertex distance) ride along
+                                // below the lens rows when present; no collapse header line.
+                                $showLabValues = trim(EyeFormData::text($ODSLABOFF) . EyeFormData::text($OSSLABOFF) . EyeFormData::text($ODVERTEXDIST) . EyeFormData::text($OSVERTEXDIST)) !== '';
+                                if ($showLabValues) { ?>
+                                <tr class="dispense_data" style="font-weight:bold;text-align:center;">
+                                    <td colspan="2"></td>
+                                    <td colspan="2"><?php echo xlt('Slab Off'); ?></td>
+                                    <td colspan="3"><?php echo xlt('Vert Distance{{abbreviation for Vertex Distance}}'); ?></td>
+                                </tr>
+                                <tr class="dispense_data">
+                                    <td colspan="2" class="font-weight-bold text-right"><?php echo xlt('OD{{right eye}}'); ?></td>
+                                    <td colspan="2"><input type="text" class="prism" id="ODSLABOFF" name="ODSLABOFF" value="<?php echo attr($ODSLABOFF); ?>"></td>
+                                    <td colspan="3"><input type="text" class="prism" id="ODVERTEXDIST" name="ODVERTEXDIST" value="<?php echo attr($ODVERTEXDIST); ?>"></td>
+                                </tr>
+                                <tr class="dispense_data">
+                                    <td colspan="2" class="font-weight-bold text-right"><?php echo xlt('OS{{left eye}}'); ?></td>
+                                    <td colspan="2"><input type="text" class="prism" id="OSSLABOFF" name="OSSLABOFF" value="<?php echo attr($OSSLABOFF); ?>"></td>
+                                    <td colspan="3"><input type="text" class="prism" id="OSVERTEXDIST" name="OSVERTEXDIST" value="<?php echo attr($OSVERTEXDIST); ?>"></td>
+                                </tr>
+                                <?php } ?>
+                            </table>
+                            &nbsp;<br/><br/><br/>
                             <?php
                     } else {
-                        $adds = !empty($ODADD) || !empty($OSADD) ? 1 : '';
+                        $adds = (bool) ($ODADD ?? null) || (bool) ($OSADD ?? null) ? 1 : '';
                         ?>
-                            <table id="CTLRx" name="CTLRx" class="refraction bordershadow">
+                            <table id="CTLRx" name="CTLRx" class="refraction bordershadow rx-prescription-panel" style="margin:0 auto;">
                                 <tr class="bold center">
                                     <td class="right bold underline"><?php echo xlt('Right Lens'); ?></td>
                                 </tr>
                                 <tr>
                                     <td colspan="2" class="right bold text-uppercase"><?php echo xlt('Brand'); ?>:</td>
-                                    <td colspan="4" class="left"><?php echo text($CTLBRANDOD); ?> <?php if ($CTLMANUFACTUREROD) {
-                                        echo "(" . text($CTLMANUFACTUREROD) . ")";} ?></td>
+                                    <td colspan="4" class="left"><?php echo text(getListItemTitle('CTLBrand', $CTLBRANDOD) ?: $CTLBRANDOD); ?><?php
+                                        $ctlManufacturerOdTitle = getListItemTitle('CTLManufacturer', $CTLMANUFACTUREROD) ?: $CTLMANUFACTUREROD;
+                                        if ($ctlManufacturerOdTitle !== '') {
+                                            echo " (" . text($ctlManufacturerOdTitle) . ")";
+                                        } ?></td>
                                 </tr>
                                 <tr class="bold">
                                     <td><?php echo xlt('SPH{{Sphere}}'); ?></td>
@@ -1268,17 +2330,15 @@ if ($refType?->isContactLens()) {
                                     <td colspan="4" class="left"><input id="CTLODQUANTITY" name="CTLODQUANTITY" value="<?php echo attr($CTLODQUANTITY); ?>" type="text" class="left" /></td>
                                 </tr>
                                 <tr>
-                                    <td colspan="7">
-                                        <hr />
-                                    </td>
-                                </tr>
-                                <tr>
                                     <td class="right bold large underline"><?php echo xlt('Left Lens'); ?></td>
                                 </tr>
                                 <tr>
                                     <td colspan="2" class="right bold text-uppercase"><?php echo xlt('Brand'); ?>:</td>
-                                    <td colspan="4" class="left"><?php echo text($CTLBRANDOS); ?> <?php if ($CTLMANUFACTUREROS) {
-                                        echo "(" . text($CTLMANUFACTUREROS) . ")";} ?></td>
+                                    <td colspan="4" class="left"><?php echo text(getListItemTitle('CTLBrand', $CTLBRANDOS) ?: $CTLBRANDOS); ?><?php
+                                        $ctlManufacturerOsTitle = getListItemTitle('CTLManufacturer', $CTLMANUFACTUREROS) ?: $CTLMANUFACTUREROS;
+                                        if ($ctlManufacturerOsTitle !== '') {
+                                            echo " (" . text($ctlManufacturerOsTitle) . ")";
+                                        } ?></td>
                                 </tr>
                                 <tr class="bold" style="line-height:0.3em;font-size:0.6em;">
                                     <td><?php echo xlt('SPH{{Sphere}}'); ?></td>
@@ -1316,11 +2376,6 @@ if ($refType?->isContactLens()) {
 
                                 <?php if ($CTL_COMMENTS > '') { ?>
                                     <tr>
-                                        <td colspan="7">
-                                            <hr />
-                                        </td>
-                                    </tr>
-                                    <tr>
                                         <td class="right bold red" colspan="2"
                                             style="vertical-align:top;"><?php echo xlt('Comments'); ?>:</u></td>
                                         <td colspan="4" class="left">
@@ -1335,14 +2390,27 @@ if ($refType?->isContactLens()) {
             </tr>
             <tr>
                 <?php
-                    $signature = OEGlobalsBag::getInstance()->get("webserver_root") . "/interface/forms/eye_mag/images/sign_" . attr($session->get('authUserID')) . ".jpg";
+                    // The signature belongs to the Rx's rendering provider, not
+                    // whoever happens to be viewing/printing it — otherwise only
+                    // the creator ever sees ink. Fall back to the session user
+                    // when the record carries no provider.
+                    $sigUid = EyeFormData::integer($prov_data['id'] ?? 0);
+                if ($sigUid <= 0) {
+                    $sigUid = EyeFormData::integer($session->get('authUserID'));
+                }
+                    $canEditSignature = $sigUid > 0 && $authUserId === $sigUid;
+                    $providerSignature = ProviderSignature::fromGlobals(OEGlobalsBag::getInstance());
+                    $signature = $providerSignature->path($sigUid);
                 if (file_exists($signature)) {
+                    // Cache-bust so a re-uploaded signature replaces the old
+                    // one in the browser instead of showing the cached copy.
+                    $sigMtime = EyeFormData::integer(@filemtime($signature));
                     ?>
-                <td class="center" style="margin:25px auto;">
-                            <span style="position:relative;padding-left:40px;">
-                                <img src='<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/eye_mag/images/sign_<?php echo attr($session->get('authUserID')); ?>.jpg'
-                                     style="width:240px;height:85px;border-block-end: 1pt solid black;margin:5px;"/>
-                                    </span><br/>
+                <td class="center" style="margin:25px auto;text-align:center;">
+                            <span style="display:inline-block;">
+                                <img src='<?php echo attr($providerSignature->url($sigUid) . '?t=' . $sigMtime); ?>'
+                                     style="width:240px;height:85px;border-block-end: 1pt solid black;margin:5px auto;display:block;"/>
+                            </span><br/>
 
                     <?php
                 } else {
@@ -1361,16 +2429,21 @@ if ($refType?->isContactLens()) {
                         <br/><?php echo xlt('State License Number'); ?>: <?php echo text($prov_data['state_license_number']); ?>
                     <?php } ?>
 
-                    <small><?php echo xlt('e-signed'); ?> <input type="checkbox" checked="checked" disabled></small>
+                    <?php echo xlt('e-signed'); ?> <input type="checkbox" checked="checked" disabled>
+                    <?php if ($canEditSignature) { ?>
+                        <a href="#" class="no-print" style="font-size:.85rem;margin-left:10px;"
+                           onclick="openEyeAssetEditor('signature', <?php echo attr_js(EyeFormData::text($sigUid)); ?>); return false;"><?php echo xlt('Edit'); ?></a>
+                    <?php } ?>
                 </td>
             </tr>
             <tr class="no-print">
                 <td>
                     <div class="text-center">
-                        <div class="btn-group" role="group">
-                            <a href='#' class='btn btn-secondary btn-print mt-3' id='printbutton'>
-                                <?php echo xlt('Print'); ?>
-                            </a>
+                        <a href='#' class='btn btn-primary btn-print mt-3' id='printbutton'>
+                            <?php echo xlt('Print Rx'); ?>
+                        </a>
+                        <div class="no-print mt-1" style="font-size:.85rem;color:#555;">
+                            <?php echo xlt('* Printing also saves a PDF copy in OpenEMR.'); ?>
                         </div>
                     </div>
                 </td>
@@ -1378,6 +2451,7 @@ if ($refType?->isContactLens()) {
         </table>
     </div>
 </form>
+</div>
 
 </body>
 <script>
@@ -1406,39 +2480,36 @@ if ($refType?->isContactLens()) {
             $(this).val(str);
         });
         $('input[name$="SPH"]').blur(function () {
-            var mid = $(this).val();
+            var mid = ($(this).val() || '').trim();
+            mid = mid.replace(/=/g, "+");
+            if (mid === '') {
+                $(this).val('');
+                return;
+            }
             if (mid.match(/PLANO/i)) {
                 $(this).val('PLANO');
                 return;
             }
-            if (mid.match(/^[\+\-]?\d{1}$/)) {
-                mid = mid + ".00";
+            var sign = '';
+            if (/^[\+\-]/.test(mid)) {
+                sign = mid.charAt(0);
+                mid = mid.substring(1);
             }
-            if (mid.match(/\.[27]$/)) {
-                mid = mid + '5';
+            // Bare quarter-diopter values like 25/50/75/100 mean 0.25/0.50/0.75/1.00.
+            if (!mid.match(/\./) && /^(00|25|50|75|\d{1,2}(00|25|50|75))$/.test(mid) && Number(mid) >= 25) {
+                mid = String(Number(mid) / 100);
             }
-            if (mid.match(/\.\d$/)) {
-                mid = mid + '0';
+            // Quarter-diopter shorthand: a single .2/.7 decimal means .25/.75.
+            if (/^\d*\.\d$/.test(mid) && /\.[27]$/.test(mid)) {
+                mid += '5';
             }
-            //if near is +2. make it +2.00
-            if (mid.match(/\.$/)) {
-                mid = mid + '00';
-            }
-            if ((!mid.match(/\./)) && (mid.match(00 | 25 | 50 | 75))) {
-                var front = mid.match(/(\d{0,2})(00|25|50|75)/)[1];
-                var back = mid.match(/(\d{0,2})(00|25|50|75)/)[2];
-                if (front == '') front = '0';
-                mid = front + "." + back;
-            }
-            if (!mid.match(/\./)) {
-                var front = mid.match(/([\+\-]?\d{0,2})(\d{2})/)[1];
-                var back = mid.match(/(\d{0,2})(\d{2})/)[2];
-                if (front == '') front = '0';
-                if (front == '-') front = '-0';
-                mid = front + "." + back;
-            }
-            if (!mid.match(/^(\+|\-){1}/)) {
-                mid = "+" + mid;
+            var num = Number(mid);
+            if (!isNaN(num) && isFinite(num)) {
+                if (sign === '') { sign = '+'; }
+                var fixed = num.toFixed(2);
+                mid = (sign === '-' ? '-' : '+') + fixed;
+            } else if (mid !== '') {
+                mid = (sign || '+') + mid;
             }
             $(this).val(mid);
         });
@@ -1571,7 +2642,341 @@ if ($refType?->isContactLens()) {
 </html>
 
 <?php
-    $content = ob_get_clean();
+    $content = (string) ob_get_clean();
+
+    // mPDF cannot render the interactive screen form (it ignores the print
+    // stylesheet, so inputs arrive as boxed HTML fields, the Print Rx button
+    // prints, and the fixed-width screen wrapper defeats centering). For the
+    // saved PDF only, transform the captured HTML into a static document:
+    // drop scripts/controls/no-print elements, replace inputs with their
+    // values, and lay the panel out with explicit pt widths that mPDF honors.
+    $staticizeRxForPdf = static function (string $html): string {
+        $prevErrors = libxml_use_internal_errors(true);
+        try {
+            $doc = new \DOMDocument();
+            if (!$doc->loadHTML('<?xml encoding="UTF-8"?>' . $html)) {
+                return $html;
+            }
+            $collect = static function (\DOMNodeList $list): array {
+                $nodes = [];
+                foreach ($list as $node) {
+                    $nodes[] = $node;
+                }
+                return $nodes;
+            };
+            $hasClass = static function (\DOMNode $node, string ...$classes): bool {
+                if (!$node instanceof \DOMElement) {
+                    return false;
+                }
+                $tokens = preg_split('/\s+/', trim($node->getAttribute('class'))) ?: [];
+                return array_intersect($tokens, $classes) !== [];
+            };
+            foreach (['script', 'style', 'link', 'iframe', 'button'] as $tag) {
+                foreach ($collect($doc->getElementsByTagName($tag)) as $el) {
+                    if ($el instanceof \DOMNode) {
+                        $el->parentNode?->removeChild($el);
+                    }
+                }
+            }
+            // mPDF ignores display:block on spans, so visible field boxes are
+            // nested one-cell tables (which mPDF does lay out at 100% width).
+            $makeFieldBox = static function (string $text, bool $center = true) use ($doc): \DOMElement {
+                $table = $doc->createElement('table');
+                $table->setAttribute('width', '100%');
+                $table->setAttribute('class', 'rx-field-box');
+                $table->setAttribute('style', 'width:100%;border:1px solid #999999;border-collapse:collapse;background-color:#ffffff;');
+                $row = $doc->createElement('tr');
+                $cell = $doc->createElement('td');
+                $cell->setAttribute('style', 'padding:3pt 5pt;font-size:11pt;' . ($center ? 'text-align:center;' : 'text-align:left;'));
+                foreach (preg_split('/\r\n|\r|\n/', $text) ?: [''] as $i => $line) {
+                    if ($i > 0) {
+                        $cell->appendChild($doc->createElement('br'));
+                    }
+                    $cell->appendChild($doc->createTextNode($line));
+                }
+                $row->appendChild($cell);
+                $table->appendChild($row);
+                return $table;
+            };
+            foreach ($collect($doc->getElementsByTagName('*')) as $el) {
+                if (!$el instanceof \DOMElement || $el->parentNode === null) {
+                    continue;
+                }
+                if ($hasClass($el, 'no-print', 'btn-print', 'rx-print-hide-col', 'rx-pd-cell', 'rx-print-only-cell') || $el->getAttribute('id') === 'printbutton') {
+                    $el->parentNode->removeChild($el);
+                    continue;
+                }
+                if ($hasClass($el, 'rx-pdf-field')) {
+                    $fieldText = trim($el->textContent);
+                    $centerField = !$hasClass($el, 'rx-pdf-field-left');
+                    $el->parentNode->replaceChild($makeFieldBox($fieldText !== '' ? $fieldText : str_repeat("\u{00A0}", 6), $centerField), $el);
+                    continue;
+                }
+                switch (strtolower($el->tagName)) {
+                    case 'input':
+                        $type = strtolower($el->getAttribute('type') ?: 'text');
+                        if (in_array($type, ['hidden', 'checkbox', 'radio', 'submit', 'button', 'file'], true)) {
+                            $el->parentNode->removeChild($el);
+                        } else {
+                            // Keep a visible field box on paper (border + white
+                            // background), matching the browser-printed Rx.
+                            $value = trim($el->getAttribute('value'));
+                            $el->parentNode->replaceChild($makeFieldBox($value !== '' ? $value : str_repeat("\u{00A0}", 6)), $el);
+                        }
+                        break;
+                    case 'textarea':
+                        $parent = $el->parentNode;
+                        $text = trim($el->textContent);
+                        $parent->insertBefore($makeFieldBox($text !== '' ? $text : str_repeat("\u{00A0}", 6), false), $el);
+                        $parent->removeChild($el);
+                        break;
+                    case 'select':
+                        $chosen = '';
+                        foreach ($el->getElementsByTagName('option') as $opt) {
+                            if ($chosen === '') {
+                                $chosen = trim($opt->textContent);
+                            }
+                            if ($opt->hasAttribute('selected')) {
+                                $chosen = trim($opt->textContent);
+                                break;
+                            }
+                        }
+                        $el->parentNode->replaceChild($makeFieldBox($chosen !== '' ? $chosen : str_repeat("\u{00A0}", 6)), $el);
+                        break;
+                    case 'a':
+                    case 'form':
+                        $parent = $el->parentNode;
+                        while ($el->firstChild !== null) {
+                            $parent->insertBefore($el->firstChild, $el);
+                        }
+                        $parent->removeChild($el);
+                        break;
+                }
+            }
+            $head = $doc->getElementsByTagName('head')->item(0);
+            if ($head instanceof \DOMElement) {
+                while ($head->firstChild !== null) {
+                    $head->removeChild($head->firstChild);
+                }
+                $meta = $doc->createElement('meta');
+                $meta->setAttribute('charset', 'UTF-8');
+                $head->appendChild($meta);
+                $style = $doc->createElement('style');
+                $style->appendChild($doc->createTextNode(
+                    'body{font-family:sans-serif;font-size:12pt;color:#000000;}'
+                    . 'table{border-collapse:collapse;}'
+                    . '#SpectacleRx td,#CTLRx td{padding:9pt 12pt;vertical-align:middle;font-size:12.5pt;}'
+                    . '.text-right{text-align:right;}'
+                    . '.text-center,.center{text-align:center;}'
+                    . '.font-weight-bold,.bold{font-weight:bold;}'
+                    . '.underline{text-decoration:underline;}'
+                    . '.text-nowrap{white-space:nowrap;}'
+                    . '.align-middle{vertical-align:middle;}'
+                    . '#SpectacleRx hr,#CTLRx hr{display:none;}'
+                    . '#SpectacleRx tr.center td{text-align:center;}'
+                    . '.rx-field-box{border:1px solid #999999;background-color:#ffffff;}'
+                    . '.rx-title-row td{font-size:15pt;font-weight:bold;padding-top:9pt;}'
+                    . '.rx-treat-grid td{padding:2pt 4pt;font-size:12.5pt;}'
+                    . '.rx-type-title{text-align:right;}'
+                ));
+                $head->appendChild($style);
+            }
+            $body = $doc->getElementsByTagName('body')->item(0);
+            if ($body instanceof \DOMElement) {
+                $body->removeAttribute('background');
+                $body->setAttribute('style', 'margin:0;');
+            }
+            $panelList = (new \DOMXPath($doc))->query("//table[@id='SpectacleRx' or @id='CTLRx']");
+            $panel = $panelList !== false ? $panelList->item(0) : null;
+            if ($panel instanceof \DOMElement) {
+                $panel->setAttribute('align', 'center');
+                $panel->setAttribute('style', 'width:440pt;table-layout:fixed;margin-left:auto;margin-right:auto;border:1px solid #555555;border-radius:14pt;border-collapse:separate;background:#ffffff;');
+                $firstRow = $panel->getElementsByTagName('tr')->item(0);
+                if ($firstRow !== null) {
+                    $firstRow->setAttribute('class', trim($firstRow->getAttribute('class') . ' rx-title-row'));
+                }
+                if ($panel->getAttribute('id') === 'SpectacleRx') {
+                    // Explicit first-row column widths: mPDF otherwise distributes
+                    // the full panel width across the (mostly empty) label columns.
+                    $widths = match ($panel->getElementsByTagName('tr')->item(0)?->getElementsByTagName('td')->length ?? 0) {
+                        5 => ['36pt', '84pt', '84pt', '84pt', '152pt'],
+                        7 => ['40pt', '85pt', '85pt', '85pt', '80pt', '75pt', '70pt'],
+                        6 => ['30pt', '66pt', '66pt', '66pt', '84pt', '128pt'],
+                        default => ['40pt', '60pt', '95pt', '95pt', '95pt', '135pt'],
+                    };
+                    foreach ($panel->getElementsByTagName('tr')->item(0)?->getElementsByTagName('td') ?? [] as $i => $cell) {
+                        if (isset($widths[$i])) {
+                            $cell->setAttribute('style', 'width:' . $widths[$i] . ';');
+                        }
+                    }
+                }
+                $ancestor = $panel->parentNode;
+                while ($ancestor instanceof \DOMElement && strtolower($ancestor->tagName) !== 'body') {
+                    switch (strtolower($ancestor->tagName)) {
+                        case 'td':
+                            $ancestor->setAttribute('align', 'center');
+                            $ancestor->setAttribute('style', 'text-align:center;');
+                            break;
+                        case 'table':
+                            $ancestor->setAttribute('width', '100%');
+                            $ancestor->setAttribute('style', 'width:100%;border-collapse:collapse;');
+                            break;
+                        case 'div':
+                            $isWrap = $hasClass($ancestor, 'rx-form-wrap');
+                            $ancestor->setAttribute('style', 'width:100%;margin:' . ($isWrap ? '14pt' : '0') . ' auto 0 auto;text-align:center;');
+                            break;
+                    }
+                    $ancestor = $ancestor->parentNode;
+                }
+            }
+            // The saved PDF is a server-rendered copy, not a capture of the
+            // browser printout, so mark when it was generated.
+            $bodyEl = $doc->getElementsByTagName('body')->item(0);
+            if ($bodyEl !== null) {
+                $footer = $doc->createElement('p');
+                $footer->setAttribute('style', 'text-align:center;font-size:9pt;color:#666666;margin-top:18pt;');
+                $tzName = OEGlobalsBag::getInstance()->getString('practice_timezone');
+                $savedAt = in_array($tzName, \DateTimeZone::listIdentifiers(), true)
+                    ? new \DateTimeImmutable('now', new \DateTimeZone($tzName))
+                    : new \DateTimeImmutable();
+                $footer->appendChild($doc->createTextNode(xlt('Saved on') . ': ' . $savedAt->format('m/d/Y H:i')));
+                $bodyEl->appendChild($footer);
+            }
+            $out = $doc->saveHTML();
+            if ($out === false) {
+                return $html;
+            }
+            return preg_replace('/^<\?xml[^>]*\?>/', '', $out) ?? $out;
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($prevErrors);
+        }
+    };
+
+    $savePdf = CurrentRequest::get()->request->get('save_pdf', CurrentRequest::get()->query->get('save_pdf')) ?? '';
+    if ($savePdf === '1' || $savePdf === 1 || $savePdf === true) {
+        header('Content-Type: application/json');
+        try {
+            // Filing a document is a write: require the same CSRF-validated
+            // POST the prescription form itself sends, plus document
+            // add/write permission and patient scoping, before any rendering.
+            if (CurrentRequest::get()->getMethod() !== 'POST') {
+                throw new \RuntimeException('Glasses Rx PDF save requires POST');
+            }
+            $csrfToken = CurrentRequest::get()->request->get('csrf_token_form');
+            if (!is_string($csrfToken) || $csrfToken === '' || !CsrfUtils::verifyCsrfToken($csrfToken, $session)) {
+                throw new \RuntimeException('Glasses Rx PDF save CSRF validation failed');
+            }
+            if (!AclMain::aclCheckCore('patients', 'docs', '', ['write', 'addonly'])) {
+                throw new \RuntimeException('Glasses Rx PDF save document permission denied');
+            }
+            $requestedPid = CurrentRequest::get()->request->get('pid', CurrentRequest::get()->query->get('pid'));
+            if ($requestedPid !== null && EyeFormData::integer($requestedPid) !== EyeFormData::integer($pid)) {
+                throw new \RuntimeException('Glasses Rx PDF save patient mismatch');
+            }
+            $requestedEncounter = CurrentRequest::get()->request->get('encounter', CurrentRequest::get()->query->get('encounter'));
+            if ($requestedEncounter !== null && trim(EyeFormData::text($requestedEncounter)) !== '' && EyeFormData::integer($requestedEncounter) !== EyeFormData::integer($encounter)) {
+                throw new \RuntimeException('Glasses Rx PDF save encounter mismatch');
+            }
+            try {
+                $config_mpdf = Config_Mpdf::getConfigMpdf();
+                $pdf = new Mpdf($config_mpdf);
+                if ($session->get('language_direction') === 'rtl') {
+                    $pdf->SetDirectionality('rtl');
+                }
+                $pdf->WriteHTML($staticizeRxForPdf($content));
+                $pdfBytes = EyeFormData::text($pdf->Output('', 'S'));
+            } catch (\Mpdf\MpdfException $e) {
+                // mPDF reports render failures as ErrorException subclasses; re-wrap
+                // them so the ordinary error response below handles the failure.
+                throw new \RuntimeException('Eye Form Rx PDF render failed', 0, $e);
+            }
+
+            // $pid/$encounter stay as validated when the form was resolved
+            // above; mismatches were rejected before rendering. Never
+            // re-read them from the request here, or the PDF of one patient
+            // could be filed in another patient's chart.
+            if (QueryUtils::fetchSingleValue(
+                "SELECT form_id FROM forms WHERE pid = ? AND encounter = ? AND formdir = 'eye_mag' AND deleted = 0",
+                'form_id',
+                [$pid, $encounter]
+            ) === null) {
+                throw new \RuntimeException('Glasses Rx PDF save source form not found');
+            }
+            // Resolve the Glasses Rx category by name; never assume a fixed id
+            // (fresh installs, upgraded installs, and restored backups allocate
+            // category ids differently). Create it under 'Encounters - Eye' on
+            // first use so installs that predate the seed SQL (or never ran the
+            // upgrade) still file the PDF visibly. CategoryTree inserts with a
+            // proper nested-set shift and allocates the id from categories_seq,
+            // mirroring eye_mag_ensure_handout_category().
+            $rxCategory = QueryUtils::querySingleRow(
+                "SELECT id FROM categories WHERE name = 'Glasses Rx - Eye' ORDER BY id LIMIT 1"
+            );
+            $categoryId = EyeFormData::integer($rxCategory['id'] ?? 0);
+            if ($categoryId <= 0) {
+                $lockName = 'eye_mag_glasses_rx_category';
+                $lock = QueryUtils::querySingleRow("SELECT GET_LOCK(?, 5) AS acquired", [$lockName]);
+                if (EyeFormData::integer($lock['acquired'] ?? 0) !== 1) {
+                    throw new \RuntimeException('Glasses Rx category lock unavailable');
+                }
+                try {
+                    $rxCategory = QueryUtils::querySingleRow(
+                        "SELECT id FROM categories WHERE name = 'Glasses Rx - Eye' ORDER BY id LIMIT 1"
+                    );
+                    $categoryId = EyeFormData::integer($rxCategory['id'] ?? 0);
+                    if ($categoryId <= 0) {
+                        $parent = QueryUtils::querySingleRow(
+                            "SELECT id FROM categories WHERE name = 'Encounters - Eye' ORDER BY id LIMIT 1"
+                        );
+                        $parentId = EyeFormData::integer($parent['id'] ?? 0);
+                        if ($parentId <= 0) {
+                            throw new \RuntimeException('Encounters - Eye category not found');
+                        }
+                        require_once($srcdir . '/classes/Tree.class.php');
+                        require_once($srcdir . '/classes/CategoryTree.class.php');
+                        $tree = new CategoryTree(1);
+                        $categoryId = EyeFormData::integer($tree->add_node($parentId, 'Glasses Rx - Eye', 'RX'));
+                    }
+                } finally {
+                    QueryUtils::querySingleRow("SELECT RELEASE_LOCK(?) AS released", [$lockName]);
+                }
+            }
+            if ($categoryId <= 0) {
+                throw new \RuntimeException('Glasses Rx category unavailable');
+            }
+            $rxCategorySpec = QueryUtils::querySingleRow(
+                "SELECT aco_spec FROM categories WHERE id = ?",
+                [$categoryId]
+            );
+            if (!AclMain::aclCheckAcoSpec(EyeFormData::text($rxCategorySpec['aco_spec'] ?? ''))) {
+                throw new \RuntimeException('Glasses Rx PDF save category permission denied');
+            }
+            $ptName = trim(EyeFormData::text($pat_data['fname'] ?? '') . '_' . EyeFormData::text($pat_data['lname'] ?? ''));
+            $ptName = (string) preg_replace('/[^A-Za-z0-9_-]+/', '_', $ptName);
+            $ptName = trim($ptName, '_');
+            $ptId = EyeFormData::text($pat_data['pubpid'] ?? $pid);
+            $ptId = (string) preg_replace('/[^A-Za-z0-9_-]+/', '_', $ptId);
+            $ref = (string) preg_replace('/[^A-Za-z0-9_-]+/', '_', EyeFormData::text($REFTYPE));
+            $name = date('Y-m-d') . '_' . $ptId . '_' . ($ptName !== '' ? $ptName . '_' : '') . $ref . '.pdf';
+
+            $document = new Document();
+            $result = $document->createDocument(
+                (string) $pid, $categoryId, $name, 'application/pdf', $pdfBytes,
+                '', 1, 0, null, null, null, null, EyeFormData::text($encounter)
+            );
+            if ($result !== '') {
+                echo json_encode(['success' => false, 'error' => xlt('The PDF could not be saved.') . ' ' . text($result)]);
+            } else {
+                echo json_encode(['success' => true, 'message' => xlt('Glasses Rx saved as PDF.')]);
+            }
+        } catch (\RuntimeException $e) {
+            ServiceContainer::getLogger()->error('SpectacleRx PDF save failed', ['exception' => $e]);
+            echo json_encode(['success' => false, 'error' => xlt('The PDF could not be generated.')]);
+        }
+        exit;
+    }
+
     echo $content;
     exit;
 ?>

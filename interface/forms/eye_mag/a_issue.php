@@ -19,8 +19,6 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-declare(strict_types=1);
-
 /*
 TODO: Code cleanup */
 
@@ -82,14 +80,14 @@ if (
     AccessDeniedHelper::deny('Adding eye exam issue is not authorized');
 }
 
+PatientSessionUtil::requireCsrfForLinkSwitch(CurrentRequest::get(), $pid, $encounter > 0 ? $encounter : null);
+
 // Align session pid with the URL patient so the wrapping chart header and
 // menu render for the same patient the queries below load. Placed after the
 // ACL check above so an unauthorized caller cannot pollute session pid.
 // Fires on bootstrap (empty session) AND on context switch (bookmark for a
-// different patient while another chart is open). Both need a CSRF token
-// in the link.
+// different patient while another chart is open).
 if ($requestPid > 0 && $requestPid !== PatientSessionUtil::getPid()) {
-    PatientSessionUtil::requireCsrfForLinkSwitch(CurrentRequest::get(), $requestPid);
     setpid($requestPid);
 }
 
@@ -566,7 +564,7 @@ $ROSCOMMENTS   = $rres['ROSCOMMENTS']   ?? '';
     <?php Header::setupHeader(['datetime-picker', 'purecss', 'shortcut', 'opener', 'dialog'  ]); ?>
 
     <link rel="stylesheet" href="<?php echo OEGlobalsBag::getInstance()->getKernel()->getRootDir(); ?>/forms/<?php echo $form_folder; ?>/css/style.css?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>">
-    <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/eye_base.php?enc=<?php echo attr($encounter); ?>&providerID=<?php echo attr($providerID); ?>"></script>
+    <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/eye_base.php?enc=<?php echo attr($encounter); ?>&providerID=<?php echo attr($providerID); ?>&v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>&amp;feedback=13"></script>
 </head>
 
 <body>
