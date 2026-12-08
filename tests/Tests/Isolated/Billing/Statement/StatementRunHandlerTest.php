@@ -121,19 +121,55 @@ class StatementRunHandlerTest extends TestCase
         ], $this->output->calls);
     }
 
-    public function testAPartialDownloadNamesTheAddressThatDidNotFit(): void
+    public function testAPartialDownloadStillSendsTheFile(): void
     {
         $this->steps->addressFailsFor = [1];
 
-        $message = $this->handle([self::invoice(1, 11), self::invoice(2, 21)], StatementDelivery::Download);
+        try {
+            $this->handle([self::invoice(1, 11), self::invoice(2, 21)], StatementDelivery::Download);
+            $this->fail('a download ends the request');
+        } catch (DownloadSent) {
+        }
 
-        $this->assertSame(
-            'The statements are in ' . $this->batchFile
-            . '. No statement for Ann Patient1: the address does not fit the envelope window.',
-            $message,
-        );
-        $this->assertSame([], $this->output->calls);
+        $this->assertSame([['download', $this->batchFile]], $this->output->calls);
         $this->assertSame('statement 2|', file_get_contents($this->batchFile));
+    }
+
+    public function testADuePatientSkipStillDownloadsTheRest(): void
+    {
+        $this->steps->owed = [101 => -5.0];
+
+        try {
+            $this->handle(
+                [self::invoice(1, 11, 101), self::invoice(2, 21)],
+                StatementDelivery::Download,
+                skipNothingDue: true,
+            );
+            $this->fail('a download ends the request');
+        } catch (DownloadSent) {
+        }
+
+        $this->assertSame([['download', $this->batchFile]], $this->output->calls);
+        $this->assertSame('statement 2|', file_get_contents($this->batchFile));
+    }
+
+    public function testAPrintRunNamesAnAddressThatDidNotFit(): void
+    {
+        $this->steps->addressFailsFor = [1];
+
+        $message = $this->handle([self::invoice(1, 11), self::invoice(2, 21)], StatementDelivery::Print);
+
+        $this->assertStringContainsString('Now printing 1', $message);
+        $this->assertStringContainsString('Ann Patient1: the address does not fit the envelope window.', $message);
+    }
+
+    public function testAnEmailRunDoesNotSkipAWindowAddress(): void
+    {
+        $this->steps->addressFailsFor = [1];
+
+        $message = $this->handle([self::invoice(1, 11)], StatementDelivery::Email);
+
+        $this->assertSame('Emailed 1 statements and updating invoices.', $message);
     }
 
     public function testAPrintRunNamesThePatientsLeftWithNothingDue(): void
@@ -259,6 +295,23 @@ class StatementRunHandlerTest extends TestCase
     }
 
     /**
+     * A #9 fold is taller than the envelope on A4, so the message names that preset.
+     */
+    #[RunInSeparateProcess]
+    public function testAHash9EnvelopeOnA4NamesThePaper(): void
+    {
+        require __DIR__ . '/fixtures/StatementSiteTemplate.php';
+        $bag = OEGlobalsBag::getInstance();
+        $bag->set('statement_envelope', 'hash9');
+        $bag->set('pdf_size', 'A4');
+
+        $this->assertSame(
+            'The paper is too tall for a US #9 envelope. No statements were printed.',
+            $this->handle([self::invoice(1, 11)], StatementDelivery::Print)
+        );
+    }
+
+    /**
      * @param list<array<string, mixed>> $invoices
      */
     private function handle(
@@ -320,7 +373,7 @@ final class HandlerTestSteps implements StatementRunSteps
     public function buildStatement(array $stmt): string
     {
         $pid = is_numeric($stmt['pid'] ?? null) ? (int) $stmt['pid'] : 0;
-        if (in_array($pid, $this->addressFailsFor, true)) {
+        if (in_array($pid, $this->addressFailsFor, true) && empty($stmt['screen_copy'])) {
             throw new StatementAddressException('The address does not fit the envelope window');
         }
         return in_array($pid, $this->emptyFor, true) ? '' : 'statement ' . $pid . '|';

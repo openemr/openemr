@@ -213,6 +213,9 @@ class StatementRunTest extends TestCase
 
         $this->assertSame([[1, 'statement 1|'], [2, 'statement 2|']], $this->steps->emailed);
         $this->assertSame(['Ann Credit: Patient email address is invalid'], $result->emailFailures);
+        foreach ($this->steps->built as $built) {
+            $this->assertTrue(($built['screen_copy'] ?? false) === true);
+        }
         // The statement that couldn't be emailed went nowhere: not saved, not counted, not in the batch.
         $this->assertSame(1, $result->statementsWritten);
         $this->assertSame('statement 2|', $result->output);
