@@ -268,12 +268,8 @@ final readonly class VisitListEditor
         }
         $lines[] = '';
         $lines[] = xl('Click Cancel to leave the block where it is.');
-        $providers = $block->providerIds ?? [];
-        $providerId = self::positive(self::number($event['pc_aid'] ?? null));
-        if ($providers === [] && $providerId !== null) {
-            $providers = [$providerId];
-        }
-        sort($providers);
+        // Every provider the block is for, as the dialog selects them, even with no patients.
+        $providers = $this->service->blockProviders($eventId);
         return ['date' => $selectedDate, 'providers' => array_map(strval(...), $providers), 'message' => implode("\n", $lines)];
     }
 

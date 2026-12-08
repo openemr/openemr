@@ -102,11 +102,23 @@ class LegacyRescheduleStoreListLinesTest extends TestCase
         foreach ($this->eids as $name => $eid) {
             $row = QueryUtils::querySingleRow('SELECT pc_visit_seq, pc_visit_stop FROM openemr_postcalendar_events WHERE pc_eid = ?', [$eid]);
             $this->assertIsArray($row);
-            $seq = $row['pc_visit_seq'] ?? null;
-            $stop = $row['pc_visit_stop'] ?? null;
-            $numbers[$name] = [is_int($seq) ? $seq : null, is_int($stop) ? $stop : null];
+            $numbers[$name] = [self::numberOrNull($row['pc_visit_seq'] ?? null), self::numberOrNull($row['pc_visit_stop'] ?? null)];
         }
         return $numbers;
+    }
+
+    /**
+     * A stored number, read as an int whether the driver returns it as one or as a numeric
+     * string; SQL NULL stays null.
+     */
+    private static function numberOrNull(mixed $value): ?int
+    {
+        if ($value === null) {
+            return null;
+        }
+        $number = filter_var($value, FILTER_VALIDATE_INT);
+        self::assertIsInt($number, 'a stored number');
+        return $number;
     }
 
     public function testAFirstOrderNumberNumbersTheWholeList(): void
@@ -118,6 +130,16 @@ class LegacyRescheduleStoreListLinesTest extends TestCase
             $this->numbers(),
             'the patient takes #2 and the one there moves down'
         );
+    }
+
+    public function testAFirstOrderNumberForAStoredZeroNumbersTheWholeList(): void
+    {
+        // An Order # of 0 is none too, as the box shows it.
+        QueryUtils::sqlStatementThrowException('UPDATE openemr_postcalendar_events SET pc_visit_seq = 0 WHERE pc_eid = ?', [$this->eids['unnumbered']]);
+
+        $this->assertTrue($this->store->change($this->found('unnumbered'), ChangeField::Order, '', '1'));
+
+        $this->assertSame(['a' => [2, 1], 'b' => [3, 2], 'unnumbered' => [1, null]], $this->numbers());
     }
 
     public function testAnOrderNumberTheBoxShowedThatIsNoLongerStoredWritesNothing(): void

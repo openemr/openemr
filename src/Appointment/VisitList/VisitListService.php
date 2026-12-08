@@ -345,9 +345,13 @@ final readonly class VisitListService
      * save is changing. Call it inside a transaction, before writing any of those patients:
      * locks taken in one order by every save cannot deadlock each other.
      *
+     * A save that changes a block passes $blocksForUpdate: it holds the lists' blocks for
+     * update rather than shared, before its own block's row, so two block saves on one
+     * provider's day take their blocks in this one order too.
+     *
      * @param list<array{int, string}> $providerDates provider ID and date (Y-m-d) of each list
      */
-    public function lockLists(array $providerDates): void
+    public function lockLists(array $providerDates, bool $blocksForUpdate = false): void
     {
         $keys = [];
         foreach ($providerDates as [$providerId, $date]) {
@@ -365,7 +369,7 @@ final readonly class VisitListService
                     'SELECT `pc_eid` FROM `openemr_postcalendar_events`'
                     . ' WHERE `pc_catid` = ? AND `pc_aid` = ? AND `pc_eventDate` <= ?'
                     . " AND (`pc_eventDate` = ? OR (`pc_recurrtype` > '0' AND `pc_endDate` >= ?))"
-                    . ' ORDER BY `pc_eid` LOCK IN SHARE MODE',
+                    . ' ORDER BY `pc_eid`' . ($blocksForUpdate ? ' FOR UPDATE' : ' LOCK IN SHARE MODE'),
                     [$categoryId, (string) $providerId, $date, $date, $date]
                 );
             }
@@ -513,6 +517,22 @@ final readonly class VisitListService
      *
      * @param string $selectedDate the date the block was opened on (Y-m-d)
      */
+    /**
+     * The providers a block is for (its copies share pc_multiple), sorted, whether or not it
+     * has patients.
+     *
+     * @return list<int>
+     */
+    public function blockProviders(int $eventId): array
+    {
+        $rows = $this->seriesRows(
+            'WHERE `pc_eid` = ? OR (`pc_multiple` > 0 AND `pc_multiple` ='
+            . ' (SELECT `m`.`pc_multiple` FROM `openemr_postcalendar_events` AS `m` WHERE `m`.`pc_eid` = ?))',
+            [$eventId, $eventId]
+        );
+        return self::eventsAndProviders($rows)[1];
+    }
+
     public function blockSave(int $eventId, VisitListRepeatScope $scope, string $selectedDate): ?VisitListBlockSave
     {
         if ($eventId <= 0) {

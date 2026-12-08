@@ -379,12 +379,10 @@ class VisitListServiceDatabaseTest extends TestCase
 
     public function testAPatientOnTheFlowBoardKeepsItsTrackingWhenTheBlockMovesToAnotherTime(): void
     {
-        $tracking = function (string $date, string $time): int {
-            return QueryUtils::sqlInsert(
-                'INSERT INTO patient_tracker (date, apptdate, appttime, eid, pid, original_user) VALUES (NOW(), ?, ?, ?, 1, ?)',
-                [$date, $time, $this->eids['first'], self::MARKER]
-            );
-        };
+        $tracking = (fn(string $date, string $time): int => QueryUtils::sqlInsert(
+            'INSERT INTO patient_tracker (date, apptdate, appttime, eid, pid, original_user) VALUES (NOW(), ?, ?, ?, 1, ?)',
+            [$date, $time, $this->eids['first'], self::MARKER]
+        ));
         $today = $tracking('2031-03-10', '09:00:00');
         // A row for another date (from before the patient was moved there) is not this visit's tracking.
         $otherDay = $tracking('2031-03-03', '09:00:00');

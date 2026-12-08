@@ -495,6 +495,20 @@ class VisitListEditorTest extends TestCase
         $this->assertStringEndsWith("\n\nClick Cancel to leave the block where it is.", $past['message']);
     }
 
+    public function testAPastBlockWithNoPatientsNamesEveryProviderItIsFor(): void
+    {
+        // One block for providers 7 and 8 (copies sharing pc_multiple), with no patients.
+        $copies = [
+            ['pc_multiple' => '5', 'pc_catid' => '21', 'pc_recurrtype' => '0'] + self::appointmentRow(42, 7),
+            ['pc_multiple' => '5', 'pc_catid' => '21', 'pc_recurrtype' => '0'] + self::appointmentRow(43, 8),
+        ];
+
+        $past = $this->untranslated(fn (): VisitListForm => $this->editor($copies, now: '2026-03-10 08:00')->form(1, 42, $copies[0], new ParameterBag(), '2026-03-09'))->pastBlock;
+
+        $this->assertNotSame([], $past);
+        $this->assertSame(['7', '8'], $past['providers'], 'both, as the dialog selects them, so a time change alone does not ask');
+    }
+
     public function testTodaysVisitListBlockAndOneOfAnotherCategoryDoNotAsk(): void
     {
         $block = self::appointmentRow(42, 7) + ['pc_catid' => '21', 'pc_recurrtype' => '0'];

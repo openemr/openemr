@@ -859,6 +859,23 @@ class VisitListServiceTest extends TestCase
         );
     }
 
+    public function testABlockSaveHoldsTheListsBlocksForUpdate(): void
+    {
+        $queries = [];
+        $service = new VisitListService(
+            static function (string $sql, array $binds) use (&$queries): array {
+                $queries[] = $sql;
+                return str_contains($sql, 'openemr_postcalendar_categories') ? [['pc_catid' => (string) self::CATEGORY_ID]] : [];
+            },
+            static fn (string $from, string $to, string $where, array $binds): array => [],
+        );
+
+        $service->lockLists([[7, '2026-03-10']], true);
+
+        $this->assertStringContainsString('`pc_catid` = ?', $queries[1]);
+        $this->assertStringEndsWith('ORDER BY `pc_eid` FOR UPDATE', $queries[1], 'its blocks, before its own block\'s row');
+    }
+
     public function testListOfAnAppointmentThatIsNotAVisitListPatientIsNull(): void
     {
         $statements = [];
