@@ -4,7 +4,6 @@
  * Resolve the client IP address that per-IP login throttles key on.
  *
  * @package   OpenEMR
- *
  * @link      https://www.open-emr.org
  * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
@@ -75,8 +74,8 @@ final readonly class ClientIpResolver
             Request::setTrustedProxies($proxies, $headerSet);
             return;
         }
-        // Symfony's "never configured" value (-1) is not accepted back. An
-        // empty list with no trusted headers trusts nothing, just the same.
+        // setTrustedProxies() rejects Symfony's "never configured" value (-1).
+        // An empty list with no trusted headers trusts nothing, just the same.
         Request::setTrustedProxies([], 0);
     }
 }

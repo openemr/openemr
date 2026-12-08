@@ -1,8 +1,6 @@
 <?php
 
 /**
- * IpThrottleKeyTest
- *
  * A manual IP block must hold whatever X-Forwarded-For says, and the
  * per-IP failed-login counter must honor that header only from a
  * configured trusted proxy. PasswordGrantHardeningTest covers rotation.
@@ -23,6 +21,7 @@ namespace OpenEMR\Tests\Services;
 
 use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\System\EnvironmentVariable;
 use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\TestCase;
 
@@ -116,8 +115,8 @@ class IpThrottleKeyTest extends TestCase
     private function adminPassword(): string
     {
         // Default seed password in the docker test environment.
-        $password = getenv('OE_PASS');
-        return is_string($password) && $password !== '' ? $password : 'pass';
+        $password = EnvironmentVariable::get('OE_PASS');
+        return $password !== null && $password !== '' ? $password : 'pass';
     }
 
     private function readIpCounter(string $ipString): int
