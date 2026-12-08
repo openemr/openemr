@@ -266,17 +266,13 @@ class BillingProcessor
 
     /**
      * Leave the claim out of an 837P batch when the hold is on and the
-     * facility ZIP will deny it. Validate Only still processes the claim,
-     * so the generator log names it. The screen gets the same sentences
-     * the 837 log writes, plus the claim id, because this claim never
-     * reaches the generator.
+     * facility ZIP will deny it. Validate Only still processes the claim
+     * and prints the same line. The line leads with the claim, then the
+     * sentences the 837 log writes, on the screen and in the billing log.
      */
     private function holdDenyingClaim(BillingClaim $billingClaim, mixed $action): bool
     {
         if (!$this->x12ProfessionalSelected()) {
-            return false;
-        }
-        if ($action === self::VALIDATE_ONLY) {
             return false;
         }
         if (!OEGlobalsBag::getInstance()->getBoolean('gbl_hold_claims_that_will_deny')) {
@@ -293,9 +289,11 @@ class BillingProcessor
         if (!is_string($claimId)) {
             $claimId = '';
         }
-        $this->logger->printToScreen($denial->logText() . "\n" . $claimId);
+        $line = xl('Claim held') . ' ' . $claimId . ': ' . $denial->logText();
+        $this->logger->printToScreen($line);
+        $this->logger->appendToLog($line . "\n");
 
-        return true;
+        return $action !== self::VALIDATE_ONLY;
     }
 
     /**
