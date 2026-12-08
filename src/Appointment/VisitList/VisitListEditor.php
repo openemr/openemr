@@ -55,7 +55,9 @@ final readonly class VisitListEditor
      * Order # on that list.
      *
      * An existing Visit List block with patients from today on carries what to ask before it
-     * is deleted or given another category (blockWarning()).
+     * is deleted or given another category (blockWarning()), and one opened on a date that has
+     * passed what to ask before it is saved on another date or with another provider
+     * (pastBlock()).
      *
      * @param ParameterBag $query the editor's query string
      * @param mixed        $event the appointment's row, when it exists
@@ -64,7 +66,11 @@ final readonly class VisitListEditor
     public function form(int $categoryType, ?int $eventId, mixed $event, ParameterBag $query, mixed $date): VisitListForm
     {
         if ($categoryType === self::PROVIDER_CATEGORY_TYPE && $eventId !== null && is_array($event) && is_string($date)) {
-            return new VisitListForm(false, blockWarning: $this->blockWarning($eventId, $event, $date));
+            return new VisitListForm(
+                false,
+                blockWarning: $this->blockWarning($eventId, $event, $date),
+                pastBlock: $this->pastBlock($eventId, $event, $date),
+            );
         }
         if ($categoryType !== self::PATIENT_CATEGORY_TYPE) {
             return VisitListForm::inactive();
@@ -220,6 +226,51 @@ final readonly class VisitListEditor
             'messages' => $messages,
             'deleteText' => xl('Deleting this event cannot be undone. It cannot be recovered once it is gone. Are you sure you wish to delete this event?'),
         ];
+    }
+
+    /**
+     * For a Visit List block opened on a date that has passed: that date and what to ask before
+     * it is saved on another date or for another provider, saying what happens: the block moves,
+     * and its patients stay on that date with their provider (they are history), no longer on a
+     * list; and the providers it is for (sorted), so the dialog can tell a provider change. Empty
+     * for any other event.
+     *
+     * @param array<mixed> $event        the event's row
+     * @param string       $selectedDate the date it was opened on (Y-m-d)
+     * @return array{date: string, providers: list<string>, message: string}|array{}
+     */
+    private function pastBlock(int $eventId, array $event, string $selectedDate): array
+    {
+        $categoryId = $this->service->categoryId();
+        if (
+            $categoryId === null || self::positive(self::number($event['pc_catid'] ?? null)) !== $categoryId
+            || $selectedDate >= $this->service->today()
+        ) {
+            return [];
+        }
+        $date = DateFormatterUtils::oeFormatShortDate($selectedDate);
+        $date = is_string($date) ? $date : $selectedDate;
+        // Its patients that day; a block that repeats moves them only from the date it was opened on.
+        $repeats = self::positive(self::number($event['pc_recurrtype'] ?? null)) !== null;
+        $block = $this->service->blockSave($eventId, $repeats ? VisitListRepeatScope::ThisDate : VisitListRepeatScope::AllDates, $selectedDate);
+        $count = 0;
+        foreach ($block->lists ?? [] as $list) {
+            $count += count($list->entries);
+        }
+
+        $lines = [sprintf(xl('This Visit List is on %s, a date that has passed.'), $date), '', xl('If you click OK:')];
+        $lines[] = '- ' . xl('The Visit List block moves to the new date or provider.');
+        if ($count > 0) {
+            $lines[] = '- ' . sprintf(xl('Its %1$s patients stay on %2$s at their current time, with their current provider. Past appointments are not changed.'), $count, $date);
+            $lines[] = '- ' . xl('They leave this Visit List. Unless another Visit List block covers their time, the calendar shows them as separate appointments at those times, often several at the same time.');
+        } else {
+            $lines[] = '- ' . sprintf(xl('It has no patients on %s.'), $date);
+        }
+        $lines[] = '';
+        $lines[] = xl('Click Cancel to leave the block where it is.');
+        // Every provider the block is for, as the dialog selects them, even with no patients.
+        $providers = $this->service->blockProviders($eventId);
+        return ['date' => $selectedDate, 'providers' => array_map(strval(...), $providers), 'message' => implode("\n", $lines)];
     }
 
     /**
