@@ -23,6 +23,7 @@ namespace OpenEMR\Tests\Controllers\Interface\Forms\CarePlan;
 
 use OpenEMR\Common\Forms\EncounterSensitivityGuard;
 use OpenEMR\Controllers\Interface\Forms\CarePlan\CarePlanController;
+use OpenEMR\Services\EncounterSensitivityLookupInterface;
 use OpenEMR\Services\Forms\CarePlanFormService;
 use OpenEMR\Services\FormService;
 use PHPUnit\Framework\Attributes\Test;
@@ -68,7 +69,10 @@ class CarePlanControllerTest extends TestCase
             $this->logger,
             '/openemr',
             'http://localhost',
-            sensitivityGuard: $sensitivityGuard ?? new EncounterSensitivityGuard(),
+            sensitivityGuard: $sensitivityGuard ?? new EncounterSensitivityGuard(
+                $this->createStub(EncounterSensitivityLookupInterface::class),
+                static fn(string $sensitivity): bool => true,
+            ),
         );
     }
 
@@ -148,12 +152,9 @@ class CarePlanControllerTest extends TestCase
         $this->session->set('pid', $pid);
         $this->session->set('encounter', $encounter);
 
-        return new EncounterSensitivityGuard(
-            static fn(string $sensitivity): bool => $sensitivity !== 'high',
-            function (int $checkedPid, int $checkedEncounter) use ($pid, $encounter): string {
-                $this->assertSame([$pid, $encounter], [$checkedPid, $checkedEncounter]);
-                return 'high';
-            },
-        );
+        $encounters = $this->createMock(EncounterSensitivityLookupInterface::class);
+        $encounters->expects($this->once())->method('getSensitivity')->with($pid, $encounter)->willReturn('high');
+
+        return new EncounterSensitivityGuard($encounters, static fn(string $sensitivity): bool => $sensitivity !== 'high');
     }
 }

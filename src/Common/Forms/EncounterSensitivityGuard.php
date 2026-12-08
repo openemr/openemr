@@ -23,28 +23,27 @@ namespace OpenEMR\Common\Forms;
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Services\EncounterSensitivityLookupInterface;
 use OpenEMR\Services\EncounterService;
 
 final readonly class EncounterSensitivityGuard
 {
+    private EncounterSensitivityLookupInterface $sensitivityLookup;
+
     /** @var \Closure(string): bool */
     private \Closure $allowsSensitivity;
 
-    /** @var \Closure(int, int): ?string */
-    private \Closure $sensitivityOf;
-
     /**
+     * @param ?EncounterSensitivityLookupInterface $sensitivityLookup looks up the encounter's
+     *        sensitivity; by default the EncounterService
      * @param ?\Closure(string): bool $allowsSensitivity whether the user holds this sensitivity;
      *        by default the user's `sensitivities` ACL
-     * @param ?\Closure(int, int): ?string $sensitivityOf the sensitivity of the patient's
-     *        encounter, null when there is no such encounter; must throw when the lookup fails
      */
-    public function __construct(?\Closure $allowsSensitivity = null, ?\Closure $sensitivityOf = null)
+    public function __construct(?EncounterSensitivityLookupInterface $sensitivityLookup = null, ?\Closure $allowsSensitivity = null)
     {
+        $this->sensitivityLookup = $sensitivityLookup ?? new EncounterService();
         $this->allowsSensitivity = $allowsSensitivity
             ?? static fn(string $sensitivity): bool => AclMain::aclCheckCore('sensitivities', $sensitivity);
-        $this->sensitivityOf = $sensitivityOf
-            ?? static fn(int $pid, int $encounter): ?string => (new EncounterService())->getSensitivity($pid, $encounter);
     }
 
     /**
@@ -58,7 +57,7 @@ final readonly class EncounterSensitivityGuard
         if ($encounter <= 0) {
             return true;
         }
-        $sensitivity = ($this->sensitivityOf)($pid, $encounter);
+        $sensitivity = $this->sensitivityLookup->getSensitivity($pid, $encounter);
         return $sensitivity === null || $sensitivity === '' || ($this->allowsSensitivity)($sensitivity);
     }
 

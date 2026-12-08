@@ -59,7 +59,7 @@ $response->send();
 
 // Return to the encounter only after a save; a refusal stays on its own page.
 if ($response->isSuccessful()) {
-    formHeader("Redirecting....");
+    formHeader('Redirecting....');
     formJump();
     formFooter();
 }

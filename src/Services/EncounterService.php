@@ -36,7 +36,7 @@ use OpenEMR\Validators\ProcessingResult;
 use Particle\Validator\Validator;
 use OpenEMR\BC\ServiceContainer;
 
-class EncounterService extends BaseService
+class EncounterService extends BaseService implements EncounterSensitivityLookupInterface
 {
     use ServiceEventTrait;
 
