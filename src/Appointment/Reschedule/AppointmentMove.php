@@ -41,9 +41,10 @@ final readonly class AppointmentMove
     /**
      * @param CalendarSlot $from     where the calendar showed it: the date it was shown on, its
      *                               time ('' for a Visit List patient or an all-day one) and
-     *                               provider
+     *                               provider, and the length it showed when sent
      * @param CalendarSlot $to       where it was dropped; for a place on a Visit List, the
-     *                               time is the block's start
+     *                               time is the block's start; the length a Visit List patient
+     *                               gets on the grid when sent
      * @param ?int         $position the Order # it gets on the Visit List it was dropped on
      *                               (RescheduleStore::LAST_PLACE: last); null when dropped
      *                               on the grid
@@ -80,7 +81,8 @@ final readonly class AppointmentMove
         $toList = $position !== null;
         $duration = $appointment->duration;
         if ($appointment->onVisitList && !$toList) {
-            $duration = $this->store->defaultDuration($appointment->categoryId);
+            // The length it is given (an Undo giving back what it had), or its category's.
+            $duration = $to->duration ?? $this->store->defaultDuration($appointment->categoryId);
             $duration = $duration > 0 ? $duration : self::FALLBACK_DURATION;
         }
         if ($toList && $this->store->listStart($to->providerId, $to->start()) !== $to->time) {
@@ -141,7 +143,11 @@ final readonly class AppointmentMove
         // Where the calendar showed it: a Visit List patient's or an all-day appointment's
         // time is not its own, so the calendar shows none.
         $shownTime = $appointment->onVisitList || $appointment->allDay ? '' : $appointment->startTime;
-        if (!$from->sameDate($appointment->date) || $from->time !== $shownTime || $from->providerId !== $appointment->providerId) {
+        // The length too, when the calendar sent it: its Undo gives that length back.
+        if (
+            !$from->sameDate($appointment->date) || $from->time !== $shownTime || $from->providerId !== $appointment->providerId
+            || ($from->duration !== null && $from->duration !== $appointment->duration)
+        ) {
             return RescheduleResult::Changed;
         }
         // An all-day appointment has no time to drop on; a block holds a list, and isn't on one;

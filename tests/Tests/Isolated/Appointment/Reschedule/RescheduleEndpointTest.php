@@ -358,13 +358,64 @@ final class RescheduleEndpointTest extends TestCase
     {
         $response = $this->endpoint()->respond(self::post([
             'csrf_token_form' => 'good-token', 'pc_move' => '1', 'eid' => '60',
-            'from' => '2026-03-09', 'from_time' => '09:30', 'from_provider' => '7',
+            'from' => '2026-03-09', 'from_time' => '09:30', 'from_provider' => '7', 'from_duration' => '900',
             'to' => '2026-03-10', 'time' => '11:15', 'provider' => '8', 'position' => '',
         ]));
 
         $this->assertSame(200, $response->getStatusCode());
         $this->assertSame(['saved' => true], self::json((string) $response->getContent()));
         $this->assertSame(['timed 60 2026-03-09 09:30 7>2026-03-10 11:15 8'], $this->store->moves);
+    }
+
+    public function testADragOfAnAppointmentLongerThanADayIsSaved(): void
+    {
+        // The appointment editor lets a timed appointment run 25 hours; the length it showed
+        // still goes with the drag.
+        $this->store = FakeRescheduleStore::single(duration: 90000);
+        $response = $this->endpoint()->respond(self::post([
+            'csrf_token_form' => 'good-token', 'pc_move' => '1', 'eid' => '60',
+            'from' => '2026-03-09', 'from_time' => '09:30', 'from_provider' => '7', 'from_duration' => '90000',
+            'to' => '2026-03-10', 'time' => '11:15', 'provider' => '8', 'position' => '',
+        ]));
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(['saved' => true], self::json((string) $response->getContent()));
+        $this->assertSame(['timed 60 2026-03-09 09:30 7>2026-03-10 11:15 8'], $this->store->moves);
+    }
+
+    public function testAnAppointmentLongerThanThirtyDaysCanStillBePutOnAList(): void
+    {
+        // Only a length that is saved is capped at 30 days: a 31-day one the editor saved was
+        // shown, and is only compared.
+        $this->store = FakeRescheduleStore::single(duration: 2678400);
+        $this->store->listStarts['7 2026-03-09 08:00'] = '08:00';
+        $response = $this->endpoint()->respond(self::post([
+            'csrf_token_form' => 'good-token', 'pc_move' => '1', 'eid' => '60',
+            'from' => '2026-03-09', 'from_time' => '09:30', 'from_provider' => '7', 'from_duration' => '2678400',
+            'to' => '2026-03-09', 'time' => '08:00', 'provider' => '7', 'position' => '1',
+        ]));
+
+        $this->assertSame(['saved' => true], self::json((string) $response->getContent()));
+        $this->assertSame(['list 60 2026-03-09 09:30 7>2026-03-09 08:00 7 #1'], $this->store->moves);
+    }
+
+    public function testUndoOfALongAppointmentPastTheScheduleIsRefusedWithAReasonForAUserWhoMayNotOverride(): void
+    {
+        // A 25-hour appointment given back its length runs past the provider's day. Undo sends
+        // anyway=1, but a user who may not save despite a warning is told why, and the patient
+        // stays on the list, as any move of that appointment would.
+        $this->mayOverride = false;
+        $this->schedule = new FakeScheduleCheck(ScheduleWarning::ProviderUnavailable);
+        $this->store = FakeRescheduleStore::single(onVisitList: true, sequence: 2);
+        $response = $this->endpoint()->respond(self::post([
+            'csrf_token_form' => 'good-token', 'pc_move' => '1', 'eid' => '60', 'anyway' => '1',
+            'from' => '2026-03-09', 'from_time' => '', 'from_provider' => '7',
+            'to' => '2026-03-09', 'time' => '09:30', 'provider' => '7', 'position' => '', 'duration' => '90000',
+        ]));
+
+        $this->assertSame(409, $response->getStatusCode());
+        $this->assertSame(['saved' => false, 'reason' => 'provider_unavailable_choose'], self::json((string) $response->getContent()));
+        $this->assertSame([], $this->store->moves);
     }
 
     public function testADragOrAMoveWithCheckIsOnlyChecked(): void
@@ -424,6 +475,55 @@ final class RescheduleEndpointTest extends TestCase
         $this->assertSame(['list 60 2026-03-09 09:30 7>2026-03-09 08:00 7 #3'], $this->store->moves);
     }
 
+    public function testUndoOfADropOnAVisitListGivesBackTheLengthItHad(): void
+    {
+        // The drop: a 60-minute appointment put on the 08:00 list.
+        $this->store->listStarts['7 2026-03-09 08:00'] = '08:00';
+        $this->endpoint()->respond(self::post([
+            'csrf_token_form' => 'good-token', 'pc_move' => '1', 'eid' => '60',
+            'from' => '2026-03-09', 'from_time' => '09:30', 'from_provider' => '7',
+            'to' => '2026-03-09', 'time' => '08:00', 'provider' => '7', 'position' => '2',
+        ]));
+        $this->assertSame(['list 60 2026-03-09 09:30 7>2026-03-09 08:00 7 #2'], $this->store->moves);
+        // Its Undo, sent for it now that it is on the list (from_time ''), with the length it had.
+        $this->store = FakeRescheduleStore::single(onVisitList: true, sequence: 2);
+        $response = $this->endpoint()->respond(self::post([
+            'csrf_token_form' => 'good-token', 'pc_move' => '1', 'eid' => '60', 'anyway' => '1',
+            'from' => '2026-03-09', 'from_time' => '', 'from_provider' => '7',
+            'to' => '2026-03-09', 'time' => '09:30', 'provider' => '7', 'position' => '', 'duration' => '3600',
+        ]));
+
+        $this->assertSame(['saved' => true], self::json((string) $response->getContent()));
+        $this->assertSame(['offList 60 2026-03-09 09:30 7>2026-03-09 09:30 7 3600s'], $this->store->moves);
+    }
+
+    public function testADragOfAnAppointmentWhoseLengthChangedSinceItWasShownIsAConflict(): void
+    {
+        $response = $this->endpoint()->respond(self::post([
+            'csrf_token_form' => 'good-token', 'pc_move' => '1', 'eid' => '60',
+            'from' => '2026-03-09', 'from_time' => '09:30', 'from_provider' => '7', 'from_duration' => '3600',
+            'to' => '2026-03-09', 'time' => '08:00', 'provider' => '7', 'position' => '',
+        ]));
+
+        $this->assertSame(409, $response->getStatusCode());
+        $this->assertSame(['saved' => false, 'reason' => 'changed'], self::json((string) $response->getContent()));
+        $this->assertSame([], $this->store->moves);
+    }
+
+    public function testAVisitListPatientDraggedToTheGridWithNoLengthGetsItsCategorysLength(): void
+    {
+        $this->store = FakeRescheduleStore::single(onVisitList: true, sequence: 2);
+
+        $response = $this->endpoint()->respond(self::post([
+            'csrf_token_form' => 'good-token', 'pc_move' => '1', 'eid' => '60',
+            'from' => '2026-03-09', 'from_time' => '', 'from_provider' => '7',
+            'to' => '2026-03-09', 'time' => '14:00', 'provider' => '7', 'position' => '',
+        ]));
+
+        $this->assertSame(['saved' => true], self::json((string) $response->getContent()));
+        $this->assertSame(['offList 60 2026-03-09 09:30 7>2026-03-09 14:00 7 1800s'], $this->store->moves);
+    }
+
     /**
      * @return array<string, array{array<string, mixed>, int, string}>
      *
@@ -448,7 +548,12 @@ final class RescheduleEndpointTest extends TestCase
             'no place' => [['position' => null] + $good, 400, 'request'],
             'place 0' => [['position' => '0'] + $good, 400, 'request'],
             'a place that is a word' => [['position' => 'first'] + $good, 400, 'request'],
-            'a place that is no number' => [['position' => 'first'] + $good, 400, 'request'],
+            'a length of 0' => [['duration' => '0'] + $good, 400, 'request'],
+            'a length that is no number' => [['duration' => '1h'] + $good, 400, 'request'],
+            'a length of more than 30 days' => [['duration' => '2592001'] + $good, 400, 'request'],
+            'a length too big for an integer' => [['duration' => '9223372036854775808'] + $good, 400, 'request'],
+            'a shown length too big for an integer' => [['from_duration' => '9223372036854775808'] + $good, 400, 'request'],
+            'a shown length that is no number' => [['from_duration' => '-1'] + $good, 400, 'request'],
             'a date that is not real' => [['to' => '2026-02-30'] + $good, 400, 'request'],
             'moved since' => [['from_time' => '09:00'] + $good, 409, 'changed'],
             'no list there' => [['position' => '1'] + $good, 409, 'no_list'],
