@@ -40,6 +40,9 @@ class ControllerEdit extends BaseController
         $this->set_view("summary.php");
     }
 
+    /**
+     * Save a new or existing rule's summary, then go on to its reminder intervals.
+     */
     public function _action_submit_summary()
     {
         $ruleId = Common::post('id');
@@ -78,6 +81,9 @@ class ControllerEdit extends BaseController
         }
         // its a new rule submit
         $ruleId = $this->getRuleManager()->updateSummaryForRule($rule);
+        if (is_string($ruleId) || is_int($ruleId)) {
+            $this->notifyRuleSaved((string) $ruleId);
+        }
         // redirect to the intervals page
         $this->redirect("index.php?action=edit!intervals&id=" . urlencode((string) $ruleId));
     }
@@ -91,6 +97,9 @@ class ControllerEdit extends BaseController
         $this->set_view("intervals.php");
     }
 
+    /**
+     * Save a rule's reminder intervals when any were entered, then show the rule.
+     */
     public function _action_submit_intervals()
     {
         // parse results from response
@@ -118,6 +127,9 @@ class ControllerEdit extends BaseController
 
         if ($change) {
             $this->getRuleManager()->updateIntervals($rule, $intervals);
+            if (is_string($ruleId)) {
+                $this->notifyRuleSaved($ruleId);
+            }
         }
 
         $this->redirect("index.php?action=detail!view&id=" . urlencode($ruleId));
@@ -139,12 +151,16 @@ class ControllerEdit extends BaseController
         $this->set_view($criteria->getView(), "criteria.php");
     }
 
+    /**
+     * Delete one of a rule's filter criteria, then show the rule.
+     */
     public function _action_delete_filter()
     {
         $ruleId = Common::get('id');
         $rule = $this->getRuleManager()->getRule($ruleId);
         $guid = Common::get('guid');
         $this->getRuleManager()->deleteRuleFilter($rule, $guid);
+        $this->notifyRuleSaved($ruleId);
         $this->redirect("index.php?action=detail!view&id=" . urlencode($ruleId));
     }
 
@@ -164,12 +180,16 @@ class ControllerEdit extends BaseController
         $this->set_view($criteria->getView(), "criteria.php");
     }
 
+    /**
+     * Delete one of a rule's target criteria, then show the rule.
+     */
     public function _action_delete_target()
     {
         $ruleId = Common::get('id');
         $rule = $this->getRuleManager()->getRule($ruleId);
         $guid = Common::get('guid');
         $this->getRuleManager()->deleteRuleTarget($rule, $guid);
+        $this->notifyRuleSaved($ruleId);
         $this->redirect("index.php?action=detail!view&id=" . urlencode($ruleId));
     }
 
@@ -214,6 +234,9 @@ class ControllerEdit extends BaseController
         $this->emit_json($columns);
     }
 
+    /**
+     * Save a new or existing filter or target criterion of a rule, then show the rule.
+     */
     public function _action_submit_criteria()
     {
         // parse results from response
@@ -244,6 +267,9 @@ class ControllerEdit extends BaseController
             } else {
                 $this->ruleManager->updateTargetCriteria($rule, $criteria);
             }
+            if (is_string($ruleId)) {
+                $this->notifyRuleSaved($ruleId);
+            }
         }
 
         $this->redirect("index.php?action=detail!view&id=" . urlencode($ruleId));
@@ -261,12 +287,16 @@ class ControllerEdit extends BaseController
         $this->set_view("action.php");
     }
 
+    /**
+     * Delete one of a rule's actions, then show the rule.
+     */
     public function _action_delete_action()
     {
         $ruleId = Common::get('id');
         $rule = $this->getRuleManager()->getRule($ruleId);
         $guid = Common::get('guid');
         $action = $this->getRuleManager()->deleteRuleAction($rule, $guid);
+        $this->notifyRuleSaved($ruleId);
         $this->redirect("index.php?action=detail!view&id=" . urlencode($ruleId));
     }
 
@@ -284,6 +314,9 @@ class ControllerEdit extends BaseController
         $this->set_view("action.php");
     }
 
+    /**
+     * Save a new or existing action of a rule, then show the rule.
+     */
     public function _action_submit_action()
     {
         $ruleId = Common::post('id');
@@ -318,6 +351,9 @@ class ControllerEdit extends BaseController
         $action->targetCriteria = $fld_target_criteria ?? null;
 
         $this->getRuleManager()->updateRuleAction($action);
+        if (is_string($ruleId)) {
+            $this->notifyRuleSaved($ruleId);
+        }
         $this->redirect("index.php?action=detail!view&id=" . urlencode($ruleId));
     }
 

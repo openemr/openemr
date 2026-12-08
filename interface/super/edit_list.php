@@ -26,11 +26,15 @@ use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Events\Configuration\ListOptionsSavedEvent;
+use OpenEMR\Services\Configuration\ConfigurationChangeNotifier;
+use OpenEMR\Services\Configuration\ConfigurationSnapshotRepository;
 use OpenEMR\Services\PatientFinder\PatientFinderColumnList;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -96,8 +100,14 @@ $records_per_page = 40;
 $list_from = (isset($_REQUEST["list_from"]) ? intval($_REQUEST["list_from"]) : 1);
 $list_to = (isset($_REQUEST["list_to"]) ? intval($_REQUEST["list_to"]) : 0);
 
+// Modules may listen for saved lists; the rows are read only when one does.
+$configurationNotifier = ConfigurationChangeNotifier::forLegacyRequest($session);
+$configurationSnapshots = new ConfigurationSnapshotRepository();
+$listSavesListened = $configurationNotifier->isListening(ListOptionsSavedEvent::EVENT_NAME);
+
 // If we are saving, then save.
 if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg == '') {
+    $listRowsBefore = $listSavesListened ? $configurationSnapshots->listOptions($list_id) : [];
     $opt = $_POST['opt'];
     if ($list_id == 'feesheet') {
         // special case for the feesheet list
@@ -294,6 +304,9 @@ if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg == '') {
         1,
         "List = $list_id"
     );
+    if ($listSavesListened) {
+        $configurationNotifier->listOptionsSaved($list_id, $listRowsBefore, $configurationSnapshots->listOptions($list_id));
+    }
 } elseif (!empty($_POST['formaction']) && ($_POST['formaction'] == 'addlist')) {
     // make a new list ID from the new list name
     $newlistID = $_POST['newlistname'];
@@ -303,11 +316,15 @@ if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg == '') {
     $row = sqlQuery("SELECT max(seq) AS maxseq FROM list_options WHERE list_id= 'lists'");
     $dup_cnt = sqlQuery("SELECT count(seq) as validate FROM list_options WHERE list_id= 'lists' AND option_id = ?", [$newlistID])['validate'];
     if ((int)$dup_cnt === 0) {
+        $listRowsBefore = $listSavesListened ? $configurationSnapshots->listOptions('lists') : [];
         // add the new list to the list-of-lists
         sqlStatement("INSERT INTO list_options ( " .
             "list_id, option_id, title, seq, is_default, option_value " .
             ") VALUES ( 'lists', ?, ?, ?, '1', '0')", [$newlistID, $_POST['newlistname'], ($row['maxseq'] + 1)]);
         $list_id = $newlistID;
+        if ($listSavesListened) {
+            $configurationNotifier->listOptionsSaved('lists', $listRowsBefore, $configurationSnapshots->listOptions('lists'));
+        }
     } else {
         // send error and continue.
         $rawNewListName = $_POST['newlistname'] ?? null;
@@ -322,6 +339,9 @@ if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg == '') {
         "List = $newlistID"
     );
 } elseif (!empty($_POST['formaction']) && ($_POST['formaction'] == 'deletelist')) {
+    $deletedListId = CurrentRequest::get()->request->getString('list_id');
+    $deletedListRowsBefore = $listSavesListened ? $configurationSnapshots->listOptions($deletedListId) : [];
+    $listsRowsBefore = $listSavesListened ? $configurationSnapshots->listOptions('lists') : [];
     // delete the lists options
     sqlStatement("DELETE FROM list_options WHERE list_id = ?", [$_POST['list_id']]);
     // delete the list from the master list-of-lists
@@ -333,6 +353,10 @@ if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg == '') {
         1,
         "List = " . $_POST['list_id']
     );
+    if ($listSavesListened) {
+        $configurationNotifier->listOptionsSaved($deletedListId, $deletedListRowsBefore, []);
+        $configurationNotifier->listOptionsSaved('lists', $listsRowsBefore, $configurationSnapshots->listOptions('lists'));
+    }
 }
 
 $opt_line_no = 0;

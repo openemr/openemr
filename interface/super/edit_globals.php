@@ -37,8 +37,12 @@ use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Events\Configuration\GlobalsSavedEvent;
 use OpenEMR\FHIR\Config\ServerConfig;
 use OpenEMR\OeUI\OemrUI;
+use OpenEMR\Services\Configuration\ConfigurationChangeNotifier;
+use OpenEMR\Services\Configuration\ConfigurationSnapshotRepository;
+use OpenEMR\Services\Configuration\GlobalsChangeSet;
 use OpenEMR\Services\Globals\EncryptedGlobalValue;
 use OpenEMR\Services\Globals\GlobalSetting;
 use Ramsey\Uuid\Uuid;
@@ -258,6 +262,13 @@ function checkBackgroundServices(): void
         // Get all the globals from DB
         $old_globals = sqlGetAssoc('SELECT gl_name, gl_index, gl_value FROM `globals` ORDER BY gl_name, gl_index', [], true);
         $postedGlobals = CurrentRequest::get()->request;
+
+        // Modules may listen for changed settings; the settings are read only when one does.
+        $configurationNotifier = ConfigurationChangeNotifier::forLegacyRequest($session);
+        $configurationSnapshots = new ConfigurationSnapshotRepository();
+        $globalsSavesListened = $configurationNotifier->isListening(GlobalsSavedEvent::EVENT_NAME);
+        $globalsBefore = $globalsSavesListened ? $configurationSnapshots->globals() : [];
+
         QueryUtils::inTransaction(function () use ($GLOBALS_METADATA, $old_globals, $cryptoGen, $postedGlobals): void {
             $i = 0;
             foreach ($GLOBALS_METADATA as $grparr) {
@@ -348,6 +359,20 @@ function checkBackgroundServices(): void
         $forceBreakglassLogStatusFieldNew = $forceBreakglassLogStatusNew['gl_value'];
         if ($forceBreakglassLogStatusFieldOld != $forceBreakglassLogStatusFieldNew) {
             EventAuditLogger::getInstance()->auditSQLAuditTamper('gbl_force_log_breakglass', $forceBreakglassLogStatusFieldNew);
+        }
+
+        if ($globalsSavesListened) {
+            $encryptedGlobalNames = [];
+            foreach ($GLOBALS_METADATA as $grparr) {
+                foreach ($grparr as $fldid => $fldarr) {
+                    if (in_array($fldarr[1] ?? null, ['encrypted', 'encrypted_hash'], true)) {
+                        $encryptedGlobalNames[] = $fldid;
+                    }
+                }
+            }
+            $configurationNotifier->globalsSaved(
+                (new GlobalsChangeSet($cryptoGen))->between($globalsBefore, $configurationSnapshots->globals(), $encryptedGlobalNames)
+            );
         }
 
         echo "<script>";
