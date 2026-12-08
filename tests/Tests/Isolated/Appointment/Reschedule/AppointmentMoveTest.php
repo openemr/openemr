@@ -132,6 +132,26 @@ final class AppointmentMoveTest extends TestCase
         $this->assertSame(['blockTo 60 2026-03-09 09:30 7>2026-03-11 13:00 8'], $store->moves);
     }
 
+    public function testAPastBlockDraggedToAnotherDateOrProviderAsksFirst(): void
+    {
+        $store = FakeRescheduleStore::single(patientId: 0, isBlock: true);
+        $move = (new FakeScheduleCheck())->services($store, today: '2026-03-10')[2];
+
+        $this->assertSame(RescheduleResult::PastBlockDate, $move->move(60, self::shown(), self::slot('2026-03-11', '13:00', 8), null));
+        $this->assertSame(RescheduleResult::PastBlockProvider, $move->move(60, self::shown(), self::slot('2026-03-09', '13:00', 8), null));
+        // A check before a drop asks the same question.
+        $this->assertSame(RescheduleResult::PastBlockProvider, $move->move(60, self::shown(), self::slot('2026-03-09', '13:00', 8), null, save: false));
+        $this->assertSame([], $store->moves);
+
+        $this->assertSame(RescheduleResult::Saved, $move->move(60, self::shown(), self::slot('2026-03-09', '13:00', 8), null, sure: true));
+        // Its patients follow a new time on its date, so that is not asked.
+        $this->assertSame(RescheduleResult::Saved, $move->move(60, self::shown(), self::slot('2026-03-09', '11:00'), null));
+        $this->assertSame(
+            ['blockTo 60 2026-03-09 09:30 7>2026-03-09 13:00 8', 'blockTo 60 2026-03-09 09:30 7>2026-03-09 11:00 7'],
+            $store->moves
+        );
+    }
+
     public function testADropOnAListThatIsNotThereIsRefused(): void
     {
         $store = FakeRescheduleStore::single();

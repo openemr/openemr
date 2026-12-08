@@ -387,7 +387,7 @@ describe('pcSetUpDragDrop', () => {
         expect(doc.querySelector('.pc-drop-slot')).toBeNull();
         expect(calls.filter((c) => c[0] === 'move')).toEqual([['move', {
             eid: 60, from: '2026-12-11', fromTime: '08:30', fromProvider: '10',
-            to: '2026-12-11', time: '09:15', provider: '12', position: '', anyway: false, check: false
+            to: '2026-12-11', time: '09:15', provider: '12', position: '', anyway: false, sure: false, check: false
         }]]);
         await flush();
         expect(calls).toContainEqual(['moved']);
@@ -401,7 +401,7 @@ describe('pcSetUpDragDrop', () => {
         await flush();
         expect(calls.filter((c) => c[0] === 'move')[1][1]).toEqual({
             eid: 60, from: '2026-12-11', fromTime: '09:15', fromProvider: '12',
-            to: '2026-12-11', time: '08:30', provider: '10', position: '', anyway: true, check: false
+            to: '2026-12-11', time: '08:30', provider: '10', position: '', anyway: true, sure: false, check: false
         });
         expect(toast().textContent).toContain('Move undone.');
         jest.advanceTimersByTime(10000);
@@ -489,6 +489,25 @@ describe('pcSetUpDragDrop', () => {
         await flush();
         const moves = calls.filter((c) => c[0] === 'move');
         expect(moves[1][1].anyway).toBe(true);
+        expect(calls).toContainEqual(['moved']);
+    });
+
+    test('a past block\'s question is answered with sure, and a warning after it with anyway too', async () => {
+        const $ = grid();
+        const { calls } = setUp([
+            { saved: false, reason: 'past_block_provider', confirm: true },
+            { saved: false, reason: 'slot_taken', confirm: true },
+            { saved: true }
+        ]);
+        drag($('appt'), [110, 145], [250, 200]);
+        await flush();
+        toastButton('Use it anyway').click();
+        await flush();
+        toastButton('Use it anyway').click();
+        await flush();
+        const moves = calls.filter((c) => c[0] === 'move').map((c) => ({ anyway: c[1].anyway, sure: c[1].sure }));
+        // A yes to the past block doesn't also pass the calendar's own warnings.
+        expect(moves).toEqual([{ anyway: false, sure: false }, { anyway: false, sure: true }, { anyway: true, sure: true }]);
         expect(calls).toContainEqual(['moved']);
     });
 
