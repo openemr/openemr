@@ -23,13 +23,13 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Utils\ValidationUtils;
 
-final class FormLockGuard
+final readonly class FormLockGuard
 {
     /**
      * @param Api $esignApi builds the e-sign view of a form; entry scripts load
      *                      library/ESign/Api.php before they construct it
      */
-    public function __construct(private readonly Api $esignApi)
+    public function __construct(private Api $esignApi)
     {
     }
 

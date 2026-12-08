@@ -144,7 +144,7 @@ final class ClinicNotePatientScopeTest extends TestCase
     /**
      * Whether the pattern matches the subject; fails the test when the pattern does not compile.
      */
-    private static function matches(string $pattern, string $subject): bool
+    private static function patternMatches(string $pattern, string $subject): bool
     {
         $found = preg_match($pattern, $subject);
         self::assertIsInt($found, 'the pattern compiles: ' . $pattern);
@@ -166,14 +166,14 @@ final class ClinicNotePatientScopeTest extends TestCase
     /**
      * Every value of the pattern's first group in the subject; fails the test when there is none.
      *
-     * @return array<string>
+     * @return non-empty-list<string>
      */
     private static function captureAll(string $pattern, string $subject, string $message): array
     {
         $matches = [];
         $count = preg_match_all($pattern, $subject, $matches);
         self::assertIsInt($count, 'the pattern compiles: ' . $pattern);
-        self::assertGreaterThan(0, $count, $message);
+        self::assertNotEmpty($matches[1], $message);
         return $matches[1];
     }
 
@@ -231,7 +231,7 @@ final class ClinicNotePatientScopeTest extends TestCase
         $formsAdmin = $this->baseUrl . '/interface/forms_admin/forms_admin.php';
         $page = (string)$admin->get($formsAdmin)->getBody();
         $row = '/<span class=.text.>(\d+)<\/span>\s*<\/td>\s*<td>\s*' . preg_quote($title, '/') . '/';
-        if (!self::matches($row, $page)) {
+        if (!self::patternMatches($row, $page)) {
             $page = (string)$admin->get($formsAdmin . '?' . http_build_query([
                 'method' => 'register', 'name' => $directory, 'csrf_token_form' => $token,
             ]))->getBody();
