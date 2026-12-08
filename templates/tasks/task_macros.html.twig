@@ -153,7 +153,7 @@
                 <select class="form-control form-control-sm mr-1 mb-1" name="queue" id="assign-queue-{{ row.uuid|attr }}">
                     <option value="">{{ 'No queue'|xlt }}</option>
                     {% for id, title in queues %}
-                        <option value="{{ id|attr }}"{% if id == row.queue %} selected{% endif %}>{{ title|text }}</option>
+                        <option value="{{ id|attr }}"{% if (id ~ '') is same as(row.queue) %} selected{% endif %}>{{ title|text }}</option>
                     {% endfor %}
                 </select>
                 <input type="text" class="form-control form-control-sm mr-1 mb-1" name="reason" maxlength="255" aria-label="{{ 'Note for the handoff'|xla }}" placeholder="{{ 'Note for the handoff'|xla }}" />

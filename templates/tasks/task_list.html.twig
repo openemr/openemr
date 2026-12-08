@@ -148,7 +148,7 @@
     <select class="form-control form-control-sm mr-2" id="filter-queue" name="queue">
         <option value="">{{ 'Any'|xlt }}</option>
         {% for id, title in queues %}
-            <option value="{{ id|attr }}"{% if filter.queue == id %} selected{% endif %}>{{ title|text }}</option>
+            <option value="{{ id|attr }}"{% if filter.queue is same as(id ~ '') %} selected{% endif %}>{{ title|text }}</option>
         {% endfor %}
     </select>
     <button type="submit" class="btn btn-secondary btn-sm mr-3">{{ 'Filter'|xlt }}</button>

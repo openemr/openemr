@@ -307,8 +307,11 @@ final class TaskRepository implements TaskList
                 $binds = array_merge($binds, [$now->format(self::DB_FORMAT)], $open);
                 break;
             case TaskDueFilter::Today:
-                $clauses[] = "t.due_date <= ? AND t.status IN ($openList)";
-                $binds = array_merge($binds, [$now->setTime(23, 59, 59)->format(self::DB_FORMAT)], $open);
+                // Due today, whatever its status (so Closed and By today shows today's done work);
+                // or past due and still open.
+                $clauses[] = "(t.due_date BETWEEN ? AND ? OR (t.due_date < ? AND t.status IN ($openList)))";
+                $startOfToday = $now->setTime(0, 0)->format(self::DB_FORMAT);
+                $binds = array_merge($binds, [$startOfToday, $now->setTime(23, 59, 59)->format(self::DB_FORMAT), $startOfToday], $open);
                 break;
             case TaskDueFilter::Any:
                 break;

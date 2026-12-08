@@ -103,6 +103,10 @@ final class TaskRepositoryTest extends TestCase
             QueryUtils::sqlStatementThrowException('INSERT INTO task_queue_member (queue, user_id) VALUES (?, ?)', [$queue, $this->admin->userId]);
         }
         QueryUtils::sqlStatementThrowException("DELETE FROM list_options WHERE list_id = 'task_queue' AND option_id = ?", [self::QUEUE]);
+        // actor() gave the test user a uuid; its registry row goes with it.
+        QueryUtils::sqlStatementThrowException(
+            "DELETE r FROM uuid_registry AS r JOIN users AS u ON u.uuid = r.uuid WHERE r.table_name = 'users' AND u.username = 'task-repo-test'"
+        );
         QueryUtils::sqlStatementThrowException("DELETE FROM users WHERE username = 'task-repo-test'");
         $this->fixtures->removePatientFixtures();
     }
@@ -156,6 +160,10 @@ final class TaskRepositoryTest extends TestCase
             self::assertNull($task->ownerUserId);
             self::assertFalse($task->isStaffTask());
         } finally {
+            QueryUtils::sqlStatementThrowException(
+                "DELETE r FROM uuid_registry AS r JOIN users AS u ON u.uuid = r.uuid WHERE r.table_name = 'users' AND u.id = ?",
+                [(int)$entry]
+            );
             QueryUtils::sqlStatementThrowException('DELETE FROM users WHERE id = ?', [(int)$entry]);
         }
     }
@@ -252,5 +260,21 @@ final class TaskRepositoryTest extends TestCase
 
         $after = $this->repository->inboxCounts($this->admin, TaskAccess::everything(), $this->now);
         self::assertSame(['open' => $before['open'] + 2, 'overdue' => $before['overdue'] + 1], $after);
+    }
+
+    /** By today is what is due today, open or done, and what is past due and still open. */
+    #[Test]
+    public function byTodayIsDueTodayWhateverItsStatusAndOverdueIfOpen(): void
+    {
+        $at = fn(string $modify): string => $this->now->modify($modify)->format('Y-m-d H:i:s');
+        $today = $this->now->setTime(12, 0)->format('Y-m-d H:i:s');
+        $doneToday = $this->task(['due_date' => $today, 'status' => 'completed']);
+        $openToday = $this->task(['due_date' => $today]);
+        $lateOpen = $this->task(['due_date' => $at('-2 days')]);
+        $this->task(['due_date' => $at('-2 days'), 'status' => 'completed']);
+        $this->task(['due_date' => $at('+2 days')]);
+
+        self::assertEqualsCanonicalizing([$doneToday], $this->shown(new TaskFilter(TaskScope::All, TaskStatusFilter::Closed, TaskDueFilter::Today, self::QUEUE)));
+        self::assertEqualsCanonicalizing([$openToday, $lateOpen], $this->shown(new TaskFilter(TaskScope::All, TaskStatusFilter::Open, TaskDueFilter::Today, self::QUEUE)));
     }
 }
