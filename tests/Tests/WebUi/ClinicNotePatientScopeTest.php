@@ -404,6 +404,7 @@ final class ClinicNotePatientScopeTest extends TestCase
                 'formId' => max($formsIds),
                 'formDir' => 'clinic_note',
                 'encounterId' => $encounter,
+                'lock' => 'on',
             ],
         ])->getBody();
         $this->assertStringContainsString('"locked":true', $signed, 'admin signs and locks the note');
