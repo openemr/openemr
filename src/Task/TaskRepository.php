@@ -293,35 +293,51 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
     /** Every active queue, in list order, with its members and escalation. */
     public function queueSetups(): array
     {
+        // Ids are matched without case, as the sweep's joins match them on the installer's
+        // collation, so a queue renamed from Lab to lab keeps its members and wait here too.
+        $key = static fn(string $queue): string => mb_strtolower($queue);
+        // Read together, in one transaction's snapshot, so another administrator's save can't show
+        // its new wait beside the old members.
+        [$memberRows, $settingRows] = QueryUtils::inTransaction(static fn(): array => [
+            QueryUtils::fetchRecords('SELECT queue, user_id FROM task_queue_member ORDER BY queue, user_id'),
+            QueryUtils::fetchRecords('SELECT queue, escalate_after_hours, escalate_to FROM task_queue_setting'),
+        ]);
         $members = [];
-        foreach (QueryUtils::fetchRecords('SELECT queue, user_id FROM task_queue_member ORDER BY queue, user_id') as $record) {
+        foreach ($memberRows as $record) {
             if (is_string($record['queue'] ?? null) && is_numeric($record['user_id'] ?? null)) {
-                $members[$record['queue']][] = (int)$record['user_id'];
+                $members[$key($record['queue'])][] = (int)$record['user_id'];
             }
         }
         $settings = [];
-        foreach (QueryUtils::fetchRecords('SELECT queue, escalate_after_hours, escalate_to FROM task_queue_setting') as $record) {
+        foreach ($settingRows as $record) {
             if (is_string($record['queue'] ?? null)) {
-                $settings[$record['queue']] = $record;
+                $settings[$key($record['queue'])] = $record;
             }
         }
+        $queues = $this->queues();
+        $active = [];
+        foreach (array_keys($queues) as $queue) {
+            $active[$key((string)$queue)] = (string)$queue;
+        }
         $setups = [];
-        foreach ($this->queues() as $queue => $title) {
+        foreach ($queues as $queue => $title) {
             // PHP keeps an id such as '123' as an integer key.
             $queue = (string)$queue;
-            $hours = $settings[$queue]['escalate_after_hours'] ?? null;
-            $to = $settings[$queue]['escalate_to'] ?? null;
+            $hours = $settings[$key($queue)]['escalate_after_hours'] ?? null;
+            $to = $settings[$key($queue)]['escalate_to'] ?? null;
+            // The destination as the list spells it now, so the form selects it after a rename.
+            $to = is_string($to) && $to !== '' ? ($active[$key($to)] ?? $to) : null;
             try {
                 $setups[] = new TaskQueueSetup(
                     $queue,
                     $title,
-                    $members[$queue] ?? [],
+                    $members[$key($queue)] ?? [],
                     is_numeric($hours) ? (int)$hours : null,
-                    is_string($to) && $to !== '' ? $to : null,
+                    $to,
                 );
             } catch (\DomainException) {
                 // A setting edited by hand into one the page can't save shows as no escalation.
-                $setups[] = new TaskQueueSetup($queue, $title, $members[$queue] ?? []);
+                $setups[] = new TaskQueueSetup($queue, $title, $members[$key($queue)] ?? []);
             }
         }
         return $setups;

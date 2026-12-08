@@ -446,4 +446,16 @@ final class TaskRepositoryTest extends TestCase
             QueryUtils::sqlStatementThrowException("DELETE FROM list_options WHERE list_id = 'task_queue' AND option_id = ?", [$other]);
         }
     }
+
+    /** A queue renamed only in case keeps its members and wait on the queues page, as it does in the sweep. */
+    #[Test]
+    public function aCaseOnlyRenameKeepsTheQueuesSetup(): void
+    {
+        $this->repository->saveQueueSetup(new TaskQueueSetup(self::QUEUE, '', [$this->admin->userId], 24, 'nursing'));
+        QueryUtils::sqlStatementThrowException("UPDATE list_options SET option_id = ? WHERE list_id = 'task_queue' AND option_id = ?", [strtoupper(self::QUEUE), self::QUEUE]);
+
+        $setup = array_values(array_filter($this->repository->queueSetups(), static fn(TaskQueueSetup $s): bool => $s->queue === strtoupper(self::QUEUE)))[0] ?? null;
+        self::assertNotNull($setup);
+        self::assertSame([[$this->admin->userId], 24, 'nursing'], [$setup->members, $setup->escalateAfterHours, $setup->escalateTo]);
+    }
 }
