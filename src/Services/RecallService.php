@@ -329,7 +329,7 @@ class RecallService extends BaseService
         $city        = $data['new_city'] ?? null;
         $state       = $data['new_state'] ?? null;
 
-        if ($phone_home || $phone_cell || $email || $address || $city || $state || $postal_code) {
+        if ($phone_home || $phone_cell || $email || $address || $city || $state || $postal_code || $email_allow !== null || $voice !== null || $allowsms !== null) {
             QueryUtils::sqlStatementThrowException(
                 "UPDATE patient_data
                  SET phone_home = COALESCE(?, phone_home),

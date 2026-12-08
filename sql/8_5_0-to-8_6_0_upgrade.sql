@@ -751,6 +751,7 @@ UNION ALL SELECT `id`, 'oxygen_saturation', CAST(`oxygen_saturation` AS char) FR
 -- WenoExchange row (scripts/weno_log_sync.php, downloadWenoPrescriptionLog) when it is installed.
 #IfRow2D background_services name WenoExchange require_once /library/weno_log_sync.php
 DELETE FROM `background_services` WHERE `name` = 'WenoExchange' AND `require_once` = '/library/weno_log_sync.php';
+#EndIf
 
 -- v_database 593: the recall list is OpenEMR's own, not a vendor's: medex_recalls becomes patient_recalls (same columns).
 #IfNotTable patient_recalls

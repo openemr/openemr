@@ -38,7 +38,7 @@ if (!is_numeric($authUserId) || (int) $authUserId <= 0) {
     exit;
 }
 
-if (!AclMain::aclCheckCore('patients', 'appt')) {
+if (!AclMain::aclCheckCore('patients', 'appt', '', ['write', 'wsome'])) {
     (new JsonResponse(['success' => false, 'message' => xl('Permission denied')], Response::HTTP_FORBIDDEN))->send();
     exit;
 }
