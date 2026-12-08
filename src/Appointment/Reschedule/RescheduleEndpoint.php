@@ -21,7 +21,7 @@
  * on, `last` for after its last patient as the list is when it is saved, or '' for the grid),
  * answered as a move is. An optional `from_duration` (seconds) is the length the calendar showed,
  * refused as changed when the appointment no longer has it; an optional `duration` (1 second to
- * 838:59:59) is the length a Visit List patient gets on the grid: the Undo of a timed appointment
+ * 30 days) is the length a Visit List patient gets on the grid: the Undo of a timed appointment
  * put on a list sends the length it had.
  *
  * A move or a drag with `check=1` is only checked, not saved: {"saved": false, "allowed": true}

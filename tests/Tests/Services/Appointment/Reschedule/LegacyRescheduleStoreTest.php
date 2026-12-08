@@ -212,6 +212,14 @@ class LegacyRescheduleStoreTest extends TestCase
         $this->assertSame([$this->eids['a'] => 1, $this->eids['c'] => 2], $this->listAt($this->providerId, '09:00'));
     }
 
+    public function testTheLongestLengthFromTheLatestStartStillHasItsRightEndTime(): void
+    {
+        $this->assertTrue($this->store->takeOffList($this->found('b'), $this->slot('23:59'), CalendarSlot::LONGEST_DURATION));
+
+        $row = $this->row('b');
+        $this->assertSame(['23:59:00', '743:59:00'], [$row['pc_startTime'], $row['pc_endTime']]);
+    }
+
     public function testAnAppointmentMovesOnTheGridKeepingItsLength(): void
     {
         $this->assertTrue($this->store->moveTimed($this->found('timed'), $this->slot('19:15', $this->otherProviderId)));

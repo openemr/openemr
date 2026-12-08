@@ -30,7 +30,7 @@ final class CalendarSlotTest extends TestCase
 
         $this->assertNull((new CalendarSlot($day, '09:30', 7))->duration);
         $this->assertSame(0, (new CalendarSlot($day, '', 7, 0))->duration);
-        $this->assertSame(CalendarSlot::LONGEST_DURATION, (new CalendarSlot($day, '09:30', 7, 3020399))->duration);
+        $this->assertSame(CalendarSlot::LONGEST_DURATION, (new CalendarSlot($day, '23:59', 7, 2592000))->duration);
         $this->assertSame(90000, (new CalendarSlot($day, '09:30', 7, 90000))->duration);
     }
 
@@ -43,7 +43,7 @@ final class CalendarSlotTest extends TestCase
     {
         return [
             'negative' => [-1],
-            'more than a MySQL TIME holds' => [3020400],
+            'more than 30 days' => [2592001],
         ];
     }
 

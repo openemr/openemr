@@ -23,11 +23,12 @@ use DomainException;
 final readonly class CalendarSlot
 {
     /**
-     * The longest length (seconds) a slot can give: 838:59:59, the most a MySQL TIME holds, so
-     * pc_endTime (its start plus its length) stays right. The appointment editor lets a timed
-     * appointment run past a day, and such an appointment still moves.
+     * The longest length (seconds) a slot can give: 30 days. pc_endTime is its start plus its
+     * length, and a MySQL TIME holds at most 838:59:59, so from any start up to 23:59 the end
+     * still fits. The appointment editor lets a timed appointment run past a day, and such an
+     * appointment still moves.
      */
-    public const LONGEST_DURATION = 3020399;
+    public const LONGEST_DURATION = 2592000;
 
     /**
      * @param string $time     the start time as H:i, or '' for an appointment that has none of
@@ -49,7 +50,7 @@ final readonly class CalendarSlot
             throw new DomainException('Calendar slot provider must be positive');
         }
         if ($duration !== null && ($duration < 0 || $duration > self::LONGEST_DURATION)) {
-            throw new DomainException('Calendar slot duration must be 0 to 838:59:59');
+            throw new DomainException('Calendar slot duration must be 0 to 30 days');
         }
     }
 
