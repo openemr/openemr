@@ -22,7 +22,6 @@ use OpenEMR\Common\ORDataObject\ORDataObject;
 class FormVitalDetails extends ORDataObject
 {
     /**
-     *
      * @access public
      */
     const TABLE_NAME = "form_vital_details";

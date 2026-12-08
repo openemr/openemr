@@ -124,7 +124,6 @@ class AuthUtils
     }
 
     /**
-     *
      * @param $username
      * @param $password - password is passed by reference so that it can be "cleared out" as soon as we are done with it.
      * @param $email    - used in case of portal auth when a email address is required
@@ -140,7 +139,6 @@ class AuthUtils
     }
 
     /**
-     *
      * @param $username
      * @param $password - password is passed by reference so that it can be "cleared out" as soon as we are done with it.
      * @param $email    - used when a email address is required
@@ -292,7 +290,6 @@ class AuthUtils
     }
 
     /**
-     *
      * @param $username
      * @param $password - password is passed by reference so that it can be "cleared out" as soon as we are done with it.
      * @return bool returns true if the password for the given user is correct, false otherwise.

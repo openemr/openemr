@@ -153,7 +153,6 @@ class CodeTypesService
     }
 
     /**
-     *
      * @return bool - Returns true if the snomed-ct codes are installed
      */
     public function isSnomedCodesInstalled(): bool
@@ -162,7 +161,6 @@ class CodeTypesService
     }
 
     /**
-     *
      * @return bool - Returns whether the system has the cpt4 codes installed
      */
     public function isCPT4Installed(): bool
@@ -171,7 +169,6 @@ class CodeTypesService
     }
 
     /**
-     *
      * @return bool - Returns whether the system has the rxnorm codes installed
      */
     public function isRXNORMInstalled(): bool
