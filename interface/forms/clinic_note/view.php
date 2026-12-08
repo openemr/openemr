@@ -51,7 +51,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 // If Save was clicked, save the info.
 //
 if (!empty($_POST['bn_save'])) {
-    FormAclGuard::assertCanWrite('clinic_note');
+    FormAclGuard::assertCanSave('clinic_note', $formid);
     $fu_timing = $_POST['fu_timing'];
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
     FormLockGuard::assertNotLocked($formid, 'clinic_note');

@@ -25,10 +25,16 @@ use OpenEMR\Common\Acl\AclMain;
 final class FormAclGuard
 {
     /**
-     * The levels that let a user add or change a form: the same levels the
-     * encounter's form menu requires before it offers a form.
+     * The levels that let a user add a form: the same levels the encounter's
+     * form menu requires before it offers a form.
      */
-    private const WRITE_LEVELS = ['write', 'addonly'];
+    private const ADD_LEVELS = ['write', 'addonly'];
+
+    /**
+     * The level that lets a user change an existing form. addonly may add
+     * entries but not modify them.
+     */
+    private const MODIFY_LEVEL = 'write';
 
     /**
      * Ends the request unless the user holds the form's permission at any
@@ -43,14 +49,23 @@ final class FormAclGuard
     }
 
     /**
-     * Ends the request unless the user may add or change forms of this type.
+     * Ends the request unless the user may save this form: add a new one
+     * (form id 0), or change an existing one.
+     *
+     * @param int $formId the form's row id in its own table; 0 for a new form
      */
-    public static function assertCanWrite(string $formDir): void
+    public static function assertCanSave(string $formDir, int $formId): void
     {
-        if (AclMain::aclCheckForm($formDir, '', self::WRITE_LEVELS)) {
+        if ($formId <= 0) {
+            if (AclMain::aclCheckForm($formDir, '', self::ADD_LEVELS)) {
+                return;
+            }
+            self::deny($formDir, 'add');
+        }
+        if (AclMain::aclCheckForm($formDir, '', self::MODIFY_LEVEL)) {
             return;
         }
-        self::deny($formDir, 'write');
+        self::deny($formDir, 'modify');
     }
 
     private static function deny(string $formDir, string $access): never
