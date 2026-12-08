@@ -101,11 +101,14 @@ final class RCFaxClientSmsBodyEscapingTest extends TestCase
     {
         $platform = $this->createMock(Platform::class);
         $platform->method('loggedIn')->willReturn(true);
-        $platform->expects($this->once())
+        $platform->expects($this->exactly(2))
             ->method('get')
-            ->with(self::CONTENT_URI)
-            ->willReturn($this->textResponse(self::BODY));
-        $client = $this->client(['id' => '5', 'uri' => self::CONTENT_URI], $platform);
+            ->willReturnCallback(fn (string $url): ApiResponse => match ($url) {
+                '/account/~/extension/~/message-store/7' => $this->textResponse(Json::encode($this->inboundSms())),
+                self::CONTENT_URI => $this->textResponse(self::BODY),
+                default => self::fail("Unexpected request to {$url}"),
+            });
+        $client = $this->client(['id' => '5', 'messageId' => '7'], $platform);
 
         $this->assertSame(self::ESCAPED_BODY, Json::decode($client->fetchTextMessage()));
     }

@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Modules\FaxSMS\Service;
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Modules\FaxSMS\Controller\AppDispatch;
 use OpenEMR\Modules\FaxSMS\Controller\ClickatellSMSClient;
@@ -47,12 +48,12 @@ class ServiceFactory
     {
         $factoryMap = [
             'sms' => [
-                ServiceType::RINGCENTRAL->value => fn(): RCFaxClient => new RCFaxClient(CurrentRequest::get()),
+                ServiceType::RINGCENTRAL->value => fn(): RCFaxClient => new RCFaxClient(CurrentRequest::get(), ServiceContainer::getLogger()),
                 ServiceType::TWILIO_SMS->value => fn(): TwilioSMSClient => new TwilioSMSClient(CurrentRequest::get()),
                 ServiceType::CLICKATELL_SMS->value => fn(): ClickatellSMSClient => new ClickatellSMSClient(CurrentRequest::get()),
             ],
             'fax' => [
-                ServiceType::RINGCENTRAL->value => fn(): RCFaxClient => new RCFaxClient(CurrentRequest::get()),
+                ServiceType::RINGCENTRAL->value => fn(): RCFaxClient => new RCFaxClient(CurrentRequest::get(), ServiceContainer::getLogger()),
                 ServiceType::ETHERFAX->value => fn(): EtherFaxActions => new EtherFaxActions(),
                 ServiceType::SIGNALWIRE->value => fn(): SignalWireClient => new SignalWireClient(),
             ],

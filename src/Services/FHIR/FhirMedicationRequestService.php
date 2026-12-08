@@ -66,32 +66,6 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
     use FhirBulkExportDomainResourceTrait;
     use VersionedProfileTrait;
 
-    /**
-     * @deprecated use FHIRMedicationStatusEnum::STATUS_COMPLETED
-     */
-    const MEDICATION_REQUEST_STATUS_COMPLETED = "completed";
-    /**
-     * @deprecated use FHIRMedicationStatusEnum::STATUS_STOPPED
-     */
-    const MEDICATION_REQUEST_STATUS_STOPPED = "stopped";
-    /**
-     * @deprecated use FHIRMedicationStatusEnum::STATUS_ACTIVE
-     */
-    const MEDICATION_REQUEST_STATUS_ACTIVE = "active";
-    /**
-     * @deprecated use FHIRMedicationStatusEnum::STATUS_UNKNOWN
-     */
-    const MEDICATION_REQUEST_STATUS_UNKNOWN = "unknown";
-
-    /**
-     * @deprecated use FHIRMedicationStatusEnum::STATUS_PLAN
-     */
-    const MEDICATION_REQUEST_INTENT_PLAN = "plan";
-    /**
-     * @deprecated use FHIRMedicationStatusEnum::STATUS_ORDER
-     */
-    const MEDICATION_REQUEST_INTENT_ORDER = "order";
-
     const MEDICATION_REQUEST_REPORTED_PRIMARY_SOURCE = false;
 
     /**
@@ -103,10 +77,6 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
 
 
     const USCGI_PROFILE_URI = "http://hl7.org/fhir/us/core/StructureDefinition/us-core-medicationrequest";
-    /**
-     * @deprecated use USCGI_PROFILE_URI
-     */
-    const PROFILE_URI = self::USCGI_PROFILE_URI;
 
     /**
      * @var PrescriptionService

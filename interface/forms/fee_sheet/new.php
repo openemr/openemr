@@ -9,9 +9,11 @@
  * @author    Terry Hill <terry@lillysystems.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2005-2022 Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2018-2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2017-2023 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -23,7 +25,9 @@ require_once("$srcdir/options.inc.php");
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Billing\FeeSheetAppointmentStatusPrompt;
+use OpenEMR\Billing\FeeSheetCsrfGate;
 use OpenEMR\Billing\HcpcsDrugDefaults;
+use OpenEMR\Billing\IppfCheckoutPermission;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\FormActionBarSettings;
@@ -44,19 +48,12 @@ if (!AclMain::aclCheckForm('fee_sheet')) { ?>
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 // CSRF protection for every state-changing POST to this endpoint (saving the
-// fee sheet, the AJAX save/dx-update variants, and reopening a checked-out
-// visit).  The token is emitted as a hidden field in the fee sheet form below,
-// so the normal submit and the form-derived AJAX posts (jQuery serialize() and
-// FormData) all carry it.  Read-only refreshes (running_as_ajax without a save
-// flag) change nothing and are intentionally not gated.
-$postFieldPresent = static fn(string $name): bool => filter_input(INPUT_POST, $name) !== null;
-$isStateChangingPost = $postFieldPresent('bn_save')
-    || $postFieldPresent('bn_save_close')
-    || $postFieldPresent('bn_save_stay')
-    || $postFieldPresent('bn_reopen')
-    || $postFieldPresent('form_reopen')
-    || ($postFieldPresent('running_as_ajax') && $postFieldPresent('dx_update'));
-if ($isStateChangingPost) {
+// fee sheet, the AJAX save/dx-update variants, reopening a checked-out visit,
+// and changing the patient's price level).  The fee sheet form below emits the
+// token as a hidden field, so the normal submit and the form-derived AJAX posts
+// (jQuery serialize() and FormData) all carry it.  Read-only refreshes change
+// nothing, so the gate lets them through without a token.
+if (FeeSheetCsrfGate::requiresToken(CurrentRequest::get()->request)) {
     CsrfUtils::checkCsrfInput(INPUT_POST, $session, dieOnFail: true);
 }
 
@@ -69,6 +66,10 @@ $liprovstyle = (OEGlobalsBag::getInstance()->has('support_fee_sheet_line_item_pr
 
 // This flag comes from the LBFmsivd form and perhaps later others.
 $rapid_data_entry = empty($_GET['rde']) ? 0 : 1;
+
+// IPPF sites offer checkout, and send users to it, only when they may check out.
+$ippf_specific = OEGlobalsBag::getInstance()->getBoolean('ippf_specific');
+$ippf_can_checkout = $ippf_specific && (new IppfCheckoutPermission(AclMain::aclCheckCore(...)))->canCheckout();
 
 // This comes from the Add More Items button, or is preserved from its previous value.
 $add_more_items = (empty($_GET['addmore']) && empty($_POST['bn_addmore'])) ? 0 : 1;
@@ -614,9 +615,12 @@ if (!$alertmsg && (!empty($_POST['bn_save']) || !empty($_POST['bn_save_close']) 
             }
         }
 
-        if ($rapid_data_entry || (!empty($_POST['bn_save_close']) && !empty($_POST['form_has_charges']))) {
+        $savePost = CurrentRequest::get()->request;
+        $saveAndCheckout = $savePost->getString('bn_save_close') !== ''
+            && $savePost->getBoolean('form_has_charges');
+        if (($rapid_data_entry || $saveAndCheckout) && ($ippf_can_checkout || !$ippf_specific)) {
             // In rapid data entry mode or if "Save and Checkout" was clicked,
-            // we go directly to the Checkout page.
+            // we go directly to the Checkout page, unless IPPF checkout would refuse the user.
             formJump(OEGlobalsBag::getInstance()->getKernel()->getRootDir() . "/patient_file/pos_checkout.php?framed=1" .
             "&ptid=" . urlencode((string) $fs->pid) . "&enid=" . urlencode((string) $fs->encounter) . "&rde=" . urlencode((string) $rapid_data_entry));
         } else {
@@ -884,12 +888,13 @@ function hasCharges() {
 function setSaveAndClose() {
  var f = document.forms[0];
  if (!f.bn_save_close) return;
- if (hasCharges()) {
-  f.form_has_charges.value = '1';
+ var charges = hasCharges();
+ f.form_has_charges.value = charges ? '1' : '0';
+ // Only users who may check out get the checkout label.
+ if (charges && f.bn_save_close.dataset.canCheckout === '1') {
   f.bn_save_close.value = <?php echo xlj('Save and Checkout'); ?>;
  }
  else {
-  f.form_has_charges.value = '0';
   f.bn_save_close.value = <?php echo xlj('Save and Close'); ?>;
  }
  f.bn_save_close.innerHTML = f.bn_save_close.value; // Required for Bootstrap 4
@@ -1775,13 +1780,12 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                         echo " style='background-color: #cc0000'; color: var(--white)'";
                                     } ?>><?php echo xla('Save');?></button>
                                     <button type='submit' name='bn_save_stay' class='btn btn-primary btn-save' value='<?php echo xla('Save Current'); ?>'><?php echo xlt('Save Current'); ?></button>
-                                    <?php if (OEGlobalsBag::getInstance()->get('ippf_specific') && (AclMain::aclCheckForm('admin', 'super') || AclMain::aclCheckForm('acct', 'bill') || AclMain::aclCheckForm('acct', 'disc'))) { // start ippf-only stuff ?>
-                                        <?php if ($fs->hasCharges) { // unbilled with charges ?>
-                                                <button type='submit' name='bn_save_close' class='btn btn-primary btn-save' value='<?php echo xla('Save and Checkout'); ?>'><?php echo xlt('Save and Checkout'); ?></button>
-                                        <?php } else { // unbilled with no charges ?>
-                                                <button type='submit' name='bn_save_close' class='btn btn-primary btn-save'value='<?php echo xla('Save and Close'); ?>'><?php echo xlt('Save and Close'); ?></button>
-                                        <?php } // end no charges ?>
-                                    <?php } // end ippf-only ?>
+                                    <?php if ($ippf_specific) { // start ippf-only stuff
+                                        echo ServiceContainer::getTwig()->render('forms/fee_sheet/ippf_save_close_button.html.twig', [
+                                            'hasCharges' => $fs->hasCharges,
+                                            'canCheckout' => $ippf_can_checkout,
+                                        ]);
+                                    } // end ippf-only ?>
                                 <?php } else { // visit is billed ?>
                                     <?php if ($fs->hasCharges) { // billed with charges ?>
     <button type='button' class='btn btn-secondary btn-show'

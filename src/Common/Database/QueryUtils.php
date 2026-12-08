@@ -249,7 +249,7 @@ class QueryUtils
      * Function that will allow use of the adodb binding
      * feature to prevent sql-injection.
      * It will act upon the object returned from the
-     * sqlStatement() function (and sqlQ() function).
+     * sqlStatement() function.
      *
      * @param ADORecordSet|false $resultSet
      * @return array<mixed>|false

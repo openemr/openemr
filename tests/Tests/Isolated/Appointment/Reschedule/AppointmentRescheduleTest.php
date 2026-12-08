@@ -43,6 +43,16 @@ final class AppointmentRescheduleTest extends TestCase
         $this->assertSame(['date 60 2026-03-09>2026-03-16'], $store->moves);
     }
 
+    public function testACheckOnlySaysItWouldMoveAndMovesNothing(): void
+    {
+        $store = FakeRescheduleStore::single();
+        $from = new DateTimeImmutable('2026-03-09');
+
+        $this->assertSame(RescheduleResult::Allowed, self::reschedule($store)->move(60, $from, new DateTimeImmutable('2026-03-16'), save: false));
+        $this->assertSame(RescheduleResult::Unchanged, self::reschedule($store)->move(60, $from, $from, save: false));
+        $this->assertSame([], $store->moves);
+    }
+
     public function testAVisitListPatientMovesWithItsStop(): void
     {
         $store = FakeRescheduleStore::single(onVisitList: true);
