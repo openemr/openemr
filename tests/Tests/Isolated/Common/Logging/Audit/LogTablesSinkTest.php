@@ -575,9 +575,12 @@ class LogTablesSinkTest extends TestCase
                 'Committed audit events were not written',
                 $this->callback(function (array $context): bool {
                     $events = $context['events'] ?? null;
-                    return is_array($events)
-                        && isset($events[0]['event'])
-                        && $events[0]['event'] === 'test-event';
+                    if (!is_array($events)) {
+                        return false;
+                    }
+                    $first = $events[0] ?? null;
+
+                    return is_array($first) && ($first['event'] ?? null) === 'test-event';
                 }),
             );
         $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY, logger: $logger);
