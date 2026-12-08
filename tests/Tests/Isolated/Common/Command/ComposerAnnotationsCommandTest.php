@@ -157,7 +157,7 @@ final class ComposerAnnotationsCommandTest extends TestCase
         $missing = Path::join($this->scratch, 'missing.txt');
 
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('Cannot read ' . $missing . '.');
+        $this->expectExceptionMessage('Cannot read "' . $missing . '".');
         $tester->execute(['check' => 'validate', 'output-file' => $missing]);
     }
 

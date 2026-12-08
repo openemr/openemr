@@ -5,7 +5,7 @@
 services:
   mysql:
     restart: always
-    image: mariadb:12.3.4@sha256:7a6c5d2070f93bb2b233ca818e46dc5ae2f25dd655f794e5216e36dba2d114a3
+    image: mariadb:12.3.4@sha256:627879448e584e4483ca080e2278c504e222324a745185b4e313a4e9a5ae3bba
     command: ['mariadbd', '--character-set-server=utf8mb4']
     volumes:
     - databasevolume:/var/lib/mysql
@@ -29,7 +29,7 @@ services:
       retries: 3
   openemr:
     restart: always
-    image: openemr/openemr:latest@sha256:5ad2afa4eb68e7302dbf00d1a3f2c54346dead1b31a89ede68ad6c6e5ef41108
+    image: openemr/openemr:latest@sha256:5afcfe36f6abf16f95abab8057b638ce02bed21c04e587aa3a11de85df92ad8b
     ports:
     - 80:80
     - 443:443

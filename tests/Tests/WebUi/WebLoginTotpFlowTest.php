@@ -55,6 +55,8 @@ class WebLoginTotpFlowTest extends TestCase
     private ?Client $adminHttp = null;
     /** @var list<string> ip_tracking ids a test blocked, for tearDown to unblock. */
     private array $blockedIpIds = [];
+    /** Whether a test locked admin out, for tearDown to clear its failed-login counters. */
+    private bool $resetsAdminLoginCounters = false;
 
     protected function setUp(): void
     {
@@ -79,6 +81,9 @@ class WebLoginTotpFlowTest extends TestCase
         if ($admin instanceof Client) {
             try {
                 $this->setIpsBlocked($admin, $this->blockedIpIds, false);
+                if ($this->resetsAdminLoginCounters) {
+                    $this->resetAdminLoginCounters($admin);
+                }
             } finally {
                 $this->deleteAdminTotpEnrollment($admin);
             }
@@ -187,6 +192,7 @@ class WebLoginTotpFlowTest extends TestCase
                 'new_login_session_management' => '1',
                 'totp' => $tfa->getCode($secret),
                 'form_response' => 'true',
+                'mfa_challenge_id' => $this->challengeId($crawler),
             ],
         ]);
         $this->assertSame(
@@ -215,14 +221,7 @@ class WebLoginTotpFlowTest extends TestCase
         $http = $this->buildHttp(allowRedirects: false);
         $url = $this->baseUrl . '/interface/main/main_screen.php?auth=login&site=default';
 
-        $http->post($url, [
-            'form_params' => [
-                'authUser' => 'admin',
-                'clearPass' => 'pass',
-                'languageChoice' => '1',
-                'new_login_session_management' => '1',
-            ],
-        ]);
+        $challengeId = $this->challengeId($this->postFirstFactor($http));
         $tfa = new TwoFactorAuth(new BaconQrCodeProvider(4, '#ffffff', '#000000', 'svg'));
         $validCode = $tfa->getCode($secret);
         $wrongCode = $validCode === '000000' ? '000001' : '000000';
@@ -232,20 +231,24 @@ class WebLoginTotpFlowTest extends TestCase
                 'new_login_session_management' => '1',
                 'totp' => $wrongCode,
                 'form_response' => 'true',
+                'mfa_challenge_id' => $challengeId,
             ],
         ]);
         $this->assertSame(200, $wrongResp->getStatusCode(), 'A wrong code should re-render the challenge');
+        $wrongForm = new Crawler((string) $wrongResp->getBody());
         $this->assertGreaterThan(
             0,
-            (new Crawler((string) $wrongResp->getBody()))->filterXPath('//input[@name="totp"]')->count(),
+            $wrongForm->filterXPath('//input[@name="totp"]')->count(),
             'A wrong code should re-render the TOTP challenge form'
         );
+        $this->assertSame($challengeId, $this->challengeId($wrongForm), 'A wrong code should keep the same challenge open');
 
         $rightResp = $http->post($url, [
             'form_params' => [
                 'new_login_session_management' => '1',
                 'totp' => $validCode,
                 'form_response' => 'true',
+                'mfa_challenge_id' => $challengeId,
             ],
         ]);
         $this->assertSame(302, $rightResp->getStatusCode(), 'The right code should then complete the login');
@@ -301,15 +304,7 @@ class WebLoginTotpFlowTest extends TestCase
         $http = $this->buildHttp(allowRedirects: false);
         $url = $this->baseUrl . '/interface/main/main_screen.php?auth=login&site=default';
 
-        $formResp = $http->post($url, [
-            'form_params' => [
-                'authUser' => 'admin',
-                'clearPass' => 'pass',
-                'languageChoice' => '1',
-                'new_login_session_management' => '1',
-            ],
-        ]);
-        $this->assertSame(200, $formResp->getStatusCode(), 'Login POST should render the TOTP challenge form');
+        $challengeId = $this->challengeId($this->postFirstFactor($http));
 
         // Block every tracked address that is not blocked yet. The test
         // client's address is among them, since the login above recorded it.
@@ -326,6 +321,7 @@ class WebLoginTotpFlowTest extends TestCase
                 'new_login_session_management' => '1',
                 'totp' => $tfa->getCode($secret),
                 'form_response' => 'true',
+                'mfa_challenge_id' => $challengeId,
             ],
         ]);
         $this->assertNotSame(302, $resp->getStatusCode(), 'A blocked address must not complete the held login');
@@ -344,18 +340,9 @@ class WebLoginTotpFlowTest extends TestCase
     #[Test]
     public function testSessionIsNotSignedInWhileChallengeIsPending(): void
     {
-        $this->enrollAdminTotp();
+        $secret = $this->enrollAdminTotp();
         $http = $this->buildHttp(allowRedirects: false);
-
-        $formResp = $http->post($this->baseUrl . '/interface/main/main_screen.php?auth=login&site=default', [
-            'form_params' => [
-                'authUser' => 'admin',
-                'clearPass' => 'pass',
-                'languageChoice' => '1',
-                'new_login_session_management' => '1',
-            ],
-        ]);
-        $this->assertSame(200, $formResp->getStatusCode(), 'Login POST should render the TOTP challenge form');
+        $challengeId = $this->challengeId($this->postFirstFactor($http));
 
         $pageResp = $http->get($this->baseUrl . '/interface/main/about_page.php?site=default');
         $this->assertStringContainsString(
@@ -366,26 +353,132 @@ class WebLoginTotpFlowTest extends TestCase
 
         // Only main_screen.php resumes a held login. Another page that gets
         // a challenge answer still treats the session as signed out.
-        $http->post($this->baseUrl . '/interface/main/main_screen.php?auth=login&site=default', [
-            'form_params' => [
-                'authUser' => 'admin',
-                'clearPass' => 'pass',
-                'languageChoice' => '1',
-                'new_login_session_management' => '1',
-            ],
-        ]);
+        $tfa = new TwoFactorAuth(new BaconQrCodeProvider(4, '#ffffff', '#000000', 'svg'));
+        $answer = [
+            'new_login_session_management' => '1',
+            'totp' => $tfa->getCode($secret),
+            'form_response' => 'true',
+            'mfa_challenge_id' => $challengeId,
+        ];
         $answerResp = $http->post($this->baseUrl . '/interface/main/about_page.php?auth=login&site=default', [
-            'form_params' => [
-                'new_login_session_management' => '1',
-                'totp' => '000000',
-                'form_response' => 'true',
-            ],
+            'form_params' => $answer,
         ]);
         $this->assertStringContainsString(
             'login_screen',
             (string) $answerResp->getBody(),
             'A challenge answer posted to another page must not resume the held login'
         );
+
+        // Neither refusal cancels the open challenge. A stale tab or a
+        // polling frame on the same session must not sign the user out of it.
+        $rightResp = $http->post($this->baseUrl . '/interface/main/main_screen.php?auth=login&site=default', [
+            'form_params' => $answer,
+        ]);
+        $this->assertSame(302, $rightResp->getStatusCode(), 'The challenge should still complete after other requests');
+        $this->assertStringContainsString('/interface/main/tabs/main.php', $rightResp->getHeaderLine('Location'));
+    }
+
+    /**
+     * A new first factor replaces the held login, so an answer from the
+     * earlier challenge page must not be checked against the new one.
+     */
+    #[Test]
+    public function testAnAnswerToAnEarlierChallengeIsRefused(): void
+    {
+        $secret = $this->enrollAdminTotp();
+        $http = $this->buildHttp(allowRedirects: false);
+        $url = $this->baseUrl . '/interface/main/main_screen.php?auth=login&site=default';
+        $earlierId = $this->challengeId($this->postFirstFactor($http));
+        $laterId = $this->challengeId($this->postFirstFactor($http));
+        $this->assertNotSame($earlierId, $laterId, 'Each first factor should open a new challenge');
+
+        $tfa = new TwoFactorAuth(new BaconQrCodeProvider(4, '#ffffff', '#000000', 'svg'));
+        $answer = [
+            'new_login_session_management' => '1',
+            'totp' => $tfa->getCode($secret),
+            'form_response' => 'true',
+        ];
+        $staleResp = $http->post($url, ['form_params' => $answer + ['mfa_challenge_id' => $earlierId]]);
+        $this->assertNotSame(302, $staleResp->getStatusCode(), 'An answer to an earlier challenge must not complete the login');
+        $this->assertStringContainsString('login_screen', (string) $staleResp->getBody());
+
+        // The stale answer never reached the code check, so the same code
+        // still completes the open challenge.
+        $rightResp = $http->post($url, ['form_params' => $answer + ['mfa_challenge_id' => $laterId]]);
+        $this->assertSame(302, $rightResp->getStatusCode(), 'The open challenge should still complete');
+    }
+
+    /**
+     * Resuming a held password login refuses an account locked by failed
+     * logins while the challenge was open, as the password check does.
+     */
+    #[Test]
+    public function testLockedAccountCannotResumeAHeldLogin(): void
+    {
+        $secret = $this->enrollAdminTotp();
+        $http = $this->buildHttp(allowRedirects: false);
+        $url = $this->baseUrl . '/interface/main/main_screen.php?auth=login&site=default';
+        $challengeId = $this->challengeId($this->postFirstFactor($http));
+
+        // Lock the account from another browser. The default limit is 20.
+        $this->resetsAdminLoginCounters = true;
+        $other = $this->buildHttp(allowRedirects: false);
+        for ($attempt = 0; $attempt < 20; $attempt++) {
+            $other->post($url, [
+                'form_params' => [
+                    'authUser' => 'admin',
+                    'clearPass' => 'wrong-password',
+                    'languageChoice' => '1',
+                    'new_login_session_management' => '1',
+                ],
+            ]);
+        }
+
+        $tfa = new TwoFactorAuth(new BaconQrCodeProvider(4, '#ffffff', '#000000', 'svg'));
+        $resp = $http->post($url, [
+            'form_params' => [
+                'new_login_session_management' => '1',
+                'totp' => $tfa->getCode($secret),
+                'form_response' => 'true',
+                'mfa_challenge_id' => $challengeId,
+            ],
+        ]);
+        $this->assertNotSame(302, $resp->getStatusCode(), 'A locked account must not complete the held login');
+        $this->assertStringContainsString('login_screen', (string) $resp->getBody());
+    }
+
+    /**
+     * Array values for fields read as strings send the browser back to the
+     * login screen rather than failing the request.
+     */
+    #[Test]
+    public function testArrayFieldsReturnTheLoginScreen(): void
+    {
+        $this->enrollAdminTotp();
+        $http = $this->buildHttp(allowRedirects: false);
+        $url = $this->baseUrl . '/interface/main/main_screen.php?auth=login&site=default';
+
+        $passwordResp = $http->post($url, [
+            'form_params' => [
+                'authUser' => 'admin',
+                'clearPass' => ['pass'],
+                'new_login_session_management' => '1',
+            ],
+        ]);
+        $this->assertSame(200, $passwordResp->getStatusCode(), 'An array password must not fail the request');
+        $this->assertStringContainsString('login_screen', (string) $passwordResp->getBody());
+
+        $challengeId = $this->challengeId($this->postFirstFactor($http));
+        $answerResp = $http->post($url, [
+            'form_params' => [
+                'new_login_session_management' => '1',
+                'totp' => ['000000'],
+                'form_response' => ['true'],
+                'mfa_challenge_id' => $challengeId,
+            ],
+        ]);
+        $this->assertSame(200, $answerResp->getStatusCode(), 'An array answer must not fail the request');
+        $this->assertStringContainsString('login_screen', (string) $answerResp->getBody());
     }
 
     #[Test]
@@ -534,6 +627,54 @@ class WebLoginTotpFlowTest extends TestCase
     }
 
     /**
+     * Post admin's password, which opens the TOTP challenge, and return the
+     * challenge form.
+     */
+    private function postFirstFactor(Client $http): Crawler
+    {
+        $resp = $http->post($this->baseUrl . '/interface/main/main_screen.php?auth=login&site=default', [
+            'form_params' => [
+                'authUser' => 'admin',
+                'clearPass' => 'pass',
+                'languageChoice' => '1',
+                'new_login_session_management' => '1',
+            ],
+        ]);
+        $this->assertSame(200, $resp->getStatusCode(), 'Login POST should render the TOTP challenge form');
+        $form = new Crawler((string) $resp->getBody());
+        $this->assertGreaterThan(0, $form->filterXPath('//input[@name="totp"]')->count(), 'Login POST should render the TOTP challenge form');
+        return $form;
+    }
+
+    /** The challenge id a challenge form echoes back with its answer. */
+    private function challengeId(Crawler $form): string
+    {
+        $field = $form->filterXPath('//input[@name="mfa_challenge_id"]');
+        self::assertCount(1, $field, 'The challenge form should name the challenge it answers');
+        $id = $field->attr('value');
+        self::assertIsString($id);
+        self::assertNotSame('', $id, 'The challenge form should carry a challenge id');
+        return $id;
+    }
+
+    /**
+     * Clear admin's failed-login counter and every tracked address's
+     * counter, through the endpoint the admin pages post to.
+     */
+    private function resetAdminLoginCounters(Client $admin): void
+    {
+        $token = $this->counterToken($admin);
+        $admin->post($this->baseUrl . '/library/ajax/login_counter_ip_tracker.php', [
+            'form_params' => ['function' => 'resetUsernameCounter', 'username' => 'admin', 'csrf_token_form' => $token],
+        ]);
+        foreach ($this->unblockedTrackedIpIds($admin) as $ipId) {
+            $admin->post($this->baseUrl . '/library/ajax/login_counter_ip_tracker.php', [
+                'form_params' => ['function' => 'resetIpCounter', 'ipId' => $ipId, 'csrf_token_form' => $token],
+            ]);
+        }
+    }
+
+    /**
      * Delete the TOTP registration this test installed. tearDown safety
      * net so admin state doesn't leak across tests + suites.
      */
@@ -552,9 +693,10 @@ class WebLoginTotpFlowTest extends TestCase
         $admin->post($this->baseUrl . '/interface/usergroup/mfa_registrations.php', [
             'form_params' => [
                 'csrf_token_form' => $matches[1],
-                'clearPass' => 'pass',
                 'form_delete_method' => 'TOTP',
                 'form_delete_name' => 'App Based 2FA',
+                // Removing a factor takes the current password.
+                'clearPass' => 'pass',
             ],
         ]);
     }
@@ -622,12 +764,7 @@ class WebLoginTotpFlowTest extends TestCase
         if ($ipIds === []) {
             return;
         }
-        $page = (string) $admin->get($this->baseUrl . '/interface/reports/ip_tracker.php')->getBody();
-        // The page's script sends this token with each checkbox change.
-        $afterAppend = explode('request.append("csrf_token_form", "', $page, 2);
-        self::assertCount(2, $afterAppend, 'ip_tracker.php should embed the token its block checkboxes send');
-        $token = explode('"', $afterAppend[1], 2)[0];
-        self::assertMatchesRegularExpression('/^[a-f0-9]+$/', $token, 'ip_tracker.php should embed a hex token');
+        $token = $this->counterToken($admin);
         foreach ($ipIds as $ipId) {
             $admin->post($this->baseUrl . '/library/ajax/login_counter_ip_tracker.php', [
                 'form_params' => [
@@ -637,6 +774,18 @@ class WebLoginTotpFlowTest extends TestCase
                 ],
             ]);
         }
+    }
+
+    /** The token login_counter_ip_tracker.php checks, read from the IP Tracker page. */
+    private function counterToken(Client $admin): string
+    {
+        $page = (string) $admin->get($this->baseUrl . '/interface/reports/ip_tracker.php')->getBody();
+        // The page's script sends this token with each checkbox change.
+        $afterAppend = explode('request.append("csrf_token_form", "', $page, 2);
+        self::assertCount(2, $afterAppend, 'ip_tracker.php should embed the token its block checkboxes send');
+        $token = explode('"', $afterAppend[1], 2)[0];
+        self::assertMatchesRegularExpression('/^[a-f0-9]+$/', $token, 'ip_tracker.php should embed a hex token');
+        return $token;
     }
 
     private function extractCsrfToken(string $body, string $where): string

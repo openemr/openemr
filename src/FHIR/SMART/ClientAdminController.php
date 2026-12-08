@@ -46,6 +46,7 @@ use OpenEMR\Services\PatientService;
 use OpenEMR\Services\ReferralService;
 use OpenEMR\Services\TrustedUserService;
 use OpenEMR\Services\UserService;
+use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
@@ -86,8 +87,13 @@ class ClientAdminController
      * @param ClientRepository $clientRepo The repository object that let's us retrieve OAUTH2 EntityClient objects
      * @param string $actionURL The URL that we will send requests back to
      */
-    public function __construct(private OEGlobalsBag $globalsBag, private SessionInterface $session, private ClientRepository $clientRepo, private string $actionURL)
-    {
+    public function __construct(
+        private OEGlobalsBag $globalsBag,
+        private SessionInterface $session,
+        private ClientRepository $clientRepo,
+        private string $actionURL,
+        private readonly ClockInterface $clock,
+    ) {
         $this->kernel = $this->globalsBag->getKernel();
         $this->actionUrlBuilder = new ActionUrlBuilder($this->session, $this->actionURL, self::CSRF_TOKEN_NAME);
         $this->twig = ServiceContainer::getTwig();
@@ -124,7 +130,6 @@ class ClientAdminController
     {
         $this->externalCDRController ??= new RouteController(
             $this->session,
-            $this->clientRepo,
             $this->logger ?? ServiceContainer::getLogger(),
             $this->getTwig(),
             $this->actionUrlBuilder,
@@ -967,7 +972,11 @@ class ClientAdminController
     {
         $keyConfig = new OAuth2KeyConfig();
         $keyConfig->configKeyPairs();
-        $webKeyParser = new JsonWebKeyParser($keyConfig->getEncryptionKey(), $keyConfig->getPublicKeyLocation());
+        $webKeyParser = new JsonWebKeyParser(
+            $keyConfig->getEncryptionKey(),
+            $keyConfig->getPublicKeyLocation(),
+            $this->clock,
+        );
 
         $tokenType = $webKeyParser->getTokenHintFromToken($rawToken);
         if ($tokenType === 'refresh_token') {

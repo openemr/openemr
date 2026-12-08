@@ -236,6 +236,20 @@ final readonly class VisitListService
     }
 
     /**
+     * After a patient was taken off its Visit List: renumber each list its copies were on
+     * ($before, read before the change), as it is now, to close the gap.
+     */
+    public function closeGaps(VisitListCopies $before): void
+    {
+        foreach ($before->lists as $left) {
+            $list = $this->current($left);
+            if ($list !== null) {
+                $this->renumber($list);
+            }
+        }
+    }
+
+    /**
      * Number a list's patients 1 to n in list order, with one patient put at a place (last
      * when the place is null or past the end) and the others moved down to make room. Only the
      * Order # of patients whose number changes is written; Stop # is never changed. A patient
@@ -797,6 +811,28 @@ final readonly class VisitListService
             . ' (SELECT `m`.`pc_multiple` FROM `openemr_postcalendar_events` AS `m` WHERE `m`.`pc_eid` = ?))',
             [$eventId, $eventId]
         );
+    }
+
+    /**
+     * The start of the provider's block that claims an appointment starting then, or null when
+     * none does. A patient moved to another date (the hover box's Reschedule) takes it, so it
+     * sits at the start of its new list rather than at the time its old list began.
+     *
+     * Also null when starting at the block's start would put the patient on another list (two
+     * of the provider's blocks overlap, and the other claims that start), and for no provider:
+     * the patient then keeps its time.
+     */
+    public function claimingBlockStart(int $providerId, DateTimeImmutable $start): ?DateTimeImmutable
+    {
+        if ($providerId <= 0) {
+            return null;
+        }
+        $schedule = $this->forDates($start, $start, [$providerId]);
+        $list = self::claimingList($schedule, $providerId, $start);
+        if ($list === null || self::claimingList($schedule, $providerId, $list->block->start) !== $list) {
+            return null;
+        }
+        return $list->block->start;
     }
 
     /**

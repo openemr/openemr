@@ -80,41 +80,41 @@ class FHIRDetectedIssue extends FHIRDomainResource implements \JsonSerializable
      * Indicates the status of the detected issue.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRObservationStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * Identifies the general type of issue identified.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * Indicates the degree of importance associated with the identified issue based on the potential impact on the patient.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDetectedIssueSeverity
      */
-    public $severity = null;
+    public $severity;
 
     /**
      * Indicates the patient whose record the detected issue is associated with.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $patient = null;
+    public $patient;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $identifiedDateTime = null;
+    public $identifiedDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $identifiedPeriod = null;
+    public $identifiedPeriod;
 
     /**
      * Individual or device responsible for the issue being raised.  For example, a decision support application or a pharmacist conducting a medication review.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $author = null;
+    public $author;
 
     /**
      * Indicates the resource representing the current activity or proposed activity that is potentially problematic.
@@ -132,13 +132,13 @@ class FHIRDetectedIssue extends FHIRDomainResource implements \JsonSerializable
      * A textual explanation of the detected issue.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $detail = null;
+    public $detail;
 
     /**
      * The literature, knowledge-base or similar reference that describes the propensity for the detected issue identified.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $reference = null;
+    public $reference;
 
     /**
      * Indicates an action that has been taken or is committed to reduce or eliminate the likelihood of the risk identified by the detected issue from manifesting.  Can also reflect an observation of known mitigating factors that may reduce/eliminate the need for any action.

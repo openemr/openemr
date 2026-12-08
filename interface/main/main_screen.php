@@ -27,12 +27,15 @@ require_once('../globals.php');
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\AuthEvent;
 use OpenEMR\Common\Auth\AuthUtils;
+use OpenEMR\Common\Auth\FirstFactor;
 use OpenEMR\Common\Auth\LoginFacility;
 use OpenEMR\Common\Auth\MfaChallengeUser;
 use OpenEMR\Common\Auth\MfaUtils;
 use OpenEMR\Common\Auth\PendingMfaLogin;
+use OpenEMR\Common\Auth\U2fAnswer;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionTracker;
 use OpenEMR\Common\Session\SessionUtil;
@@ -48,13 +51,6 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 ///////////////////////////////////////////////////////////////////////
 // Functions to support MFA.
 ///////////////////////////////////////////////////////////////////////
-
-function posted_to_hidden($name): void
-{
-    if (isset($_POST[$name])) {
-        echo "<input type='hidden' name='" . attr($name) . "' value='" . attr($_POST[$name]) . "' />\r\n";
-    }
-}
 
 function generate_html_start(): void
 {
@@ -124,12 +120,14 @@ function generate_html_top(): void
     echo '<body>';
 }
 
-// The challenge form sends back only what marks it as a login. The session
-// remembers who passed the first factor (PendingMfaLogin), so the password and
-// any external sign-in token never travel through the form.
-function generate_html_middle(): void
+// The challenge form sends back only what marks it as a login and which
+// challenge it answers. The session remembers who passed the first factor
+// (PendingMfaLogin), so the password and any external sign-in token never
+// travel through the form.
+function generate_html_middle(PendingMfaLogin $pendingMfaLogin): void
 {
-    posted_to_hidden('new_login_session_management');
+    echo '<input type="hidden" name="new_login_session_management" value="1" />'
+        . '<input type="hidden" name="' . attr(PendingMfaLogin::CHALLENGE_ID_FIELD) . '" value="' . attr($pendingMfaLogin->challengeId) . '" />';
 }
 
 function generate_html_end(): int
@@ -194,10 +192,12 @@ if (isset($_POST['new_login_session_management'])) {
         }
         $userid = $mfaUser->id;
         $mfaPost = CurrentRequest::get()->request;
-        $form_response = $mfaPost->getString('form_response');
+        $form_response = InputString::of($mfaPost, 'form_response') ?? '';
         if ($form_response) {
             // TOTP METHOD enabled if TOTP is visible in post request
-            $totp = $mfaPost->getString('totp');
+            $totp = InputString::of($mfaPost, 'totp') ?? '';
+            // Null for anything but a U2F answer, such as a TOTP field posted as an array
+            $u2fAnswer = $isU2F ? U2fAnswer::decode($form_response) : null;
             if (trim($totp) !== '' && $isTOTP) {
                 $errormsg = false;
 
@@ -240,14 +240,14 @@ if (isset($_POST['new_login_session_management'])) {
                     $errormsg = xl("The code you entered was not valid");
                     $errortype = "TOTP";
                 }
-            } elseif ($isU2F) { // Otherwise use U2F METHOD
+            } elseif ($u2fAnswer instanceof \stdClass) { // Otherwise use U2F METHOD
                 // We have key data, check if it matches what was registered.
                 $tmprow = sqlQuery("SELECT login_work_area FROM users_secure WHERE id = ?", [$userid]);
                 try {
                     $registration = $u2f->doAuthenticate(
                         json_decode((string) $tmprow['login_work_area']), // these are the original challenge requests
                         $registrations,
-                        json_decode($mfaPost->getString('form_response'))
+                        $u2fAnswer
                     );
                     // Stored registration data needs to be updated because the usage count has changed.
                     // We have to use the matching registered key.
@@ -279,17 +279,24 @@ if (isset($_POST['new_login_session_management'])) {
                     $errortype = "U2F";
                 }
             } else {
-                // do nothing
+                // No answer this user can give, so ask again
                 $form_response = '';
             }
         }
         if (!$form_response) {
             if (!$pendingMfaLogin instanceof PendingMfaLogin) {
+                $firstFactor = FirstFactor::ofLoginPost($mfaPost, OEGlobalsBag::getInstance());
+                if (!$firstFactor instanceof FirstFactor) {
+                    // Only a first factor this request proved may start a challenge.
+                    authCloseSession();
+                    authLoginScreen();
+                }
                 // Hold the first factor until the second passes, so the
                 // session does not count as signed in meanwhile.
-                PendingMfaLogin::hold(
+                $pendingMfaLogin = PendingMfaLogin::hold(
                     $session,
-                    CurrentRequest::get()->request->getString('facility'),
+                    InputString::of($mfaPost, 'facility') ?? '',
+                    $firstFactor,
                     ServiceContainer::getClock()
                 );
             }
@@ -322,7 +329,7 @@ if (isset($_POST['new_login_session_management'])) {
                 echo '                          <label for="totp">' . xlt('Enter the code from your authentication application on your device') . ':</label>';
                 echo '                          <input type="text" name="totp" class="form-control input-lg" id="totp" maxlength="12" required>';
                 echo '                          <input type="hidden" name="form_response" value="true" />';
-                generate_html_middle();
+                generate_html_middle($pendingMfaLogin);
                 echo '                  </div>';
                 echo '              </fieldset>';
                 echo '                  <div class="form-group clearfix">';
@@ -371,7 +378,7 @@ if (isset($_POST['new_login_session_management'])) {
                 echo '                          <button type="button"  id="authutf" class="btn btn-secondary btn-save" onclick="doAuth()">' . xlt('Authenticate U2F') . '</button>';
                 echo '                          <input type="hidden" name="form_requests" value="' . attr($requests) . '" />';
                 echo '                          <input type="hidden" name="form_response" value="" />';
-                generate_html_middle();
+                generate_html_middle($pendingMfaLogin);
                 echo '                      </div>';
                 echo '                  </div>';
                 echo '          </form>';
@@ -426,7 +433,7 @@ if (isset($_POST['new_login_session_management'])) {
         $session->set('facilityId', (new LoginFacility(new FacilityService()))->chosen(
             $pendingMfaLogin instanceof PendingMfaLogin
                 ? $pendingMfaLogin->facility
-                : CurrentRequest::get()->request->getString('facility'),
+                : InputString::of(CurrentRequest::get()->request, 'facility') ?? '',
             is_numeric($authUserId) ? (int) $authUserId : 0,
         ));
         if (OEGlobalsBag::getInstance()->getBoolean('set_facility_cookie')) {

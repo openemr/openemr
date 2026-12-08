@@ -1,9 +1,20 @@
 <?php
 
+/**
+ * Routes admin requests for external clinical decision support interventions
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2024 Discover and Change, Inc. <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\FHIR\SMART\ExternalClinicalDecisionSupport;
 
 use OpenEMR\Common\Acl\AclMain;
-use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
 use OpenEMR\Common\Csrf\CsrfInvalidException;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\FHIR\SMART\ActionUrlBuilder;
@@ -22,7 +33,6 @@ class RouteController
 
     public function __construct(
         private readonly SessionInterface $session,
-        private readonly ClientRepository $repo,
         private readonly LoggerInterface $logger,
         private Environment $twig,
         private readonly ActionUrlBuilder $actionUrlBuilder,

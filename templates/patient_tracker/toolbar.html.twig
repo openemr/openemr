@@ -1,0 +1,65 @@
+{# The Flow Board's toolbar, between the filters and the board: on the left, the button that
+   shows or hides the filters (toggleSelectors(), red while they are hidden); in the middle, the
+   date range menu (Today, This week, ...; menu_select.html.twig), which shows "Custom dates" when
+   the dates match none of its choices; on the right, icon buttons for Refresh, Print, Kiosk
+   and Settings. Settings opens a box over the page with where a patient opens (this tab, a new
+   tab or a new window), saved as soon as it changes; the box closes when the pointer leaves it.
+   library/js/flowBoard.js handles the buttons (data-flb-action) and the box. The toolbar is
+   outside the board, so a redraw of the board doesn't replace it.
+
+   Input: selectorsHidden (bool: the filters start hidden), dateRange (bool: the
+   ptkr_date_range setting; without it the date range menu is hidden), openPatientIn
+   ('thisTab', 'newTab' or 'newWindow')
+
+   @package   OpenEMR
+   @link      https://www.open-emr.org
+   @author    David Eschelbacher <psoas@tampabay.rr.com>
+   @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+   @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3 #}
+{% import 'patient_tracker/menu_select.html.twig' as menus %}
+<div class="flb-toolbar" name="kiosk_hide">
+    <div class="flb-toolbar-left">
+        <button type="button" id="flb_caret" class="btn btn-outline-secondary btn-sm flb-tool {% if selectorsHidden %}text-danger{% else %}text-body{% endif %}" data-flb-action="filters" title="{{ 'Show/Hide the Selection Area'|xla }}" aria-label="{{ 'Show/Hide the Selection Area'|xla }}">
+            <i class="fa fa-filter mr-1" aria-hidden="true"></i><i id="print_caret" class="fa {% if selectorsHidden %}fa-caret-down{% else %}fa-caret-up{% endif %}" aria-hidden="true"></i>
+        </button>
+    </div>
+    <div class="flb-toolbar-center">
+        {% if dateRange %}
+        {{ menus.menu('flb_date_range', 'Date range'|xl, [
+            {id: '', label: 'Custom dates'|xl, hidden: true},
+            {id: 'today', label: 'Today'|xl},
+            {id: 'yesterday', label: 'Yesterday'|xl},
+            {id: 'tomorrow', label: 'Tomorrow'|xl},
+            {id: 'dayBefore', label: 'Day before'|xl},
+            {id: 'dayAfter', label: 'Day after'|xl},
+            {id: 'thisWeek', label: 'This week'|xl},
+            {id: 'lastWeek', label: 'Last week'|xl},
+            {id: 'nextWeek', label: 'Next week'|xl},
+            {id: 'last7', label: 'Last 7 days'|xl},
+            {id: 'next7', label: 'Next 7 days'|xl},
+            {id: 'thisMonth', label: 'This month'|xl},
+            {id: 'lastMonth', label: 'Last month'|xl},
+            {id: 'nextMonth', label: 'Next month'|xl}
+        ], '', {search: false}) }}
+        {% endif %}
+    </div>
+    <div class="flb-toolbar-right">
+        <button type="button" id="refreshme" class="btn btn-primary btn-sm flb-tool" data-flb-action="refresh" title="{{ 'Refresh'|xla }}" aria-label="{{ 'Refresh'|xla }}"><i class="fa fa-sync-alt" aria-hidden="true"></i></button>
+        <button type="button" class="btn btn-primary btn-sm flb-tool" data-flb-action="print" title="{{ 'Print'|xla }}" aria-label="{{ 'Print'|xla }}"><i class="fa fa-print" aria-hidden="true"></i></button>
+        <button type="button" class="btn btn-primary btn-sm flb-tool" data-flb-action="kiosk" title="{{ 'Kiosk'|xla }}" aria-label="{{ 'Kiosk'|xla }}"><i class="fa fa-tv" aria-hidden="true"></i></button>
+        <div class="flb-settings-host">
+            <button type="button" class="btn btn-primary btn-sm flb-tool" data-flb-action="settings" aria-expanded="false" aria-controls="flb_settings" title="{{ 'Settings'|xla }}" aria-label="{{ 'Settings'|xla }}"><i class="fa fa-cog" aria-hidden="true"></i></button>
+            <div id="flb_settings" class="flb-settings card shadow" hidden>
+                <div class="card-body p-2" role="radiogroup" aria-labelledby="flb_settings_title">
+                    <div id="flb_settings_title" class="flb-settings-title">{{ 'Open Patient in'|xlt }}</div>
+                    {% for value, label in {thisTab: 'This Tab'|xl, newTab: 'New Tab'|xl, newWindow: 'New Window'|xl} %}
+                    <div class="form-check">
+                        <input type="radio" class="form-check-input" name="flb_open_patient" id="flb_open_{{ value|attr }}" value="{{ value|attr }}"{% if value == openPatientIn %} checked{% endif %} />
+                        <label class="form-check-label" for="flb_open_{{ value|attr }}">{{ label|text }}</label>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

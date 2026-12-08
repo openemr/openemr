@@ -249,7 +249,7 @@ class QueryUtils
      * Function that will allow use of the adodb binding
      * feature to prevent sql-injection.
      * It will act upon the object returned from the
-     * sqlStatement() function (and sqlQ() function).
+     * sqlStatement() function.
      *
      * @param ADORecordSet|false $resultSet
      * @return array<mixed>|false
@@ -573,6 +573,18 @@ class QueryUtils
         return !empty(OEGlobalsBag::getInstance()->get('last_mysql_error'))
             ? (string) OEGlobalsBag::getInstance()->get('last_mysql_error')
             : (string) OEGlobalsBag::getInstance()->get('adodb')['db']->ErrorMsg();
+    }
+
+    /**
+     * Whether a transaction is open on the application connection, from startTransaction(),
+     * inTransaction() or inOuterTransaction().
+     */
+    public static function isInTransaction(): bool
+    {
+        $database = self::getADODB();
+
+        return (is_int($database->transOff) && $database->transOff > 0)
+            || (is_int($database->transCnt) && $database->transCnt > 0);
     }
 
     /**

@@ -6,12 +6,18 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2018-2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Modules\FaxSMS\Service;
 
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Modules\FaxSMS\Controller\AppDispatch;
 use OpenEMR\Modules\FaxSMS\Controller\ClickatellSMSClient;
 use OpenEMR\Modules\FaxSMS\Controller\EmailClient;
@@ -42,12 +48,12 @@ class ServiceFactory
     {
         $factoryMap = [
             'sms' => [
-                ServiceType::RINGCENTRAL->value => fn(): RCFaxClient => new RCFaxClient(),
-                ServiceType::TWILIO_SMS->value => fn(): TwilioSMSClient => new TwilioSMSClient(),
-                ServiceType::CLICKATELL_SMS->value => fn(): ClickatellSMSClient => new ClickatellSMSClient(),
+                ServiceType::RINGCENTRAL->value => fn(): RCFaxClient => new RCFaxClient(CurrentRequest::get(), ServiceContainer::getLogger()),
+                ServiceType::TWILIO_SMS->value => fn(): TwilioSMSClient => new TwilioSMSClient(CurrentRequest::get()),
+                ServiceType::CLICKATELL_SMS->value => fn(): ClickatellSMSClient => new ClickatellSMSClient(CurrentRequest::get()),
             ],
             'fax' => [
-                ServiceType::RINGCENTRAL->value => fn(): RCFaxClient => new RCFaxClient(),
+                ServiceType::RINGCENTRAL->value => fn(): RCFaxClient => new RCFaxClient(CurrentRequest::get(), ServiceContainer::getLogger()),
                 ServiceType::ETHERFAX->value => fn(): EtherFaxActions => new EtherFaxActions(),
                 ServiceType::SIGNALWIRE->value => fn(): SignalWireClient => new SignalWireClient(),
             ],

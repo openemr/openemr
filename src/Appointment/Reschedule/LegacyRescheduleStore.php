@@ -1,0 +1,559 @@
+<?php
+
+/**
+ * LegacyRescheduleStore
+ *
+ * RescheduleStore on openemr_postcalendar_events, with Visit List patients placed by
+ * VisitListService the way the appointment dialog places them, and a new status recorded for
+ * the Flow Board by StatusTracker.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    David Eschelbacher <psoas@tampabay.rr.com>
+ * @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Appointment\Reschedule;
+
+use DateTimeImmutable;
+use LogicException;
+use OpenEMR\Appointment\VisitList\VisitListBlockSave;
+use OpenEMR\Appointment\VisitList\VisitListCopies;
+use OpenEMR\Appointment\VisitList\VisitListRepeatScope;
+use OpenEMR\Appointment\VisitList\VisitListService;
+use OpenEMR\Common\Database\QueryUtils;
+
+final readonly class LegacyRescheduleStore implements RescheduleStore
+{
+    /**
+     * Joined to the appointment `e`, the other providers' copies that share its pc_multiple:
+     * an UPDATE with `NO_COPIES` in its WHERE changes an appointment only while it has none, so
+     * a provider added since it was read stops the change. (MySQL refuses a subquery on the
+     * table an UPDATE changes, so this is a join.)
+     */
+    private const COPIES = ' LEFT JOIN `openemr_postcalendar_events` `c` ON `e`.`pc_multiple` > 0'
+        . ' AND `c`.`pc_multiple` = `e`.`pc_multiple` AND `c`.`pc_eid` <> `e`.`pc_eid`';
+    private const NO_COPIES = ' AND `c`.`pc_eid` IS NULL';
+
+    /** The appointment `e` has a check-in or check-out status. */
+    private const STATUS_SEEN = "EXISTS (SELECT 1 FROM `list_options` `o` WHERE `o`.`list_id` = 'apptstat' AND `o`.`option_id` = `e`.`pc_apptstatus`"
+        . ' AND (`o`.`toggle_setting_1` = 1 OR `o`.`toggle_setting_2` = 1))';
+    /**
+     * Whether the appointment `e` has been seen on its date: a Flow Board row for it (which an
+     * encounter made from the board hangs on), or a check-in or check-out status.
+     */
+    private const SEEN = 'EXISTS (SELECT 1 FROM `patient_tracker` `t` WHERE `t`.`eid` = `e`.`pc_eid` AND `t`.`apptdate` = `e`.`pc_eventDate`)'
+        . ' OR ' . self::STATUS_SEEN;
+
+    /**
+     * The appointment `e` still has the date, start time, length, provider and category it was
+     * found with: what the schedule check and the rules were answered for. Bound by checked().
+     */
+    private const CHECKED = ' AND `e`.`pc_eventDate` = ? AND COALESCE(LEFT(`e`.`pc_startTime`, 5), \'\') = ?'
+        . ' AND COALESCE(`e`.`pc_duration`, 0) = ? AND `e`.`pc_aid` = ? AND `e`.`pc_catid` = ?';
+
+    /** The status of an appointment with none (apptstat), which a moved appointment starts with. */
+    private const NO_STATUS = '-';
+
+    /**
+     * @param string $informant the user making the change, recorded as the dialog records it (pc_informant)
+     */
+    public function __construct(
+        private string $informant,
+        private StatusTracker $statusTracker,
+        private VisitListService $visitLists,
+    ) {
+    }
+
+    public function find(int $eventId): ?RescheduleAppointment
+    {
+        // Copies of a several-provider appointment share its pc_multiple; count the ones that
+        // are still there rather than trusting the number, which outlives deleted copies.
+        $row = QueryUtils::querySingleRow(
+            'SELECT `e`.`pc_pid`, `e`.`pc_gid`, `e`.`pc_eventDate`, `e`.`pc_recurrtype`, `e`.`pc_visit_list`,'
+            . ' `e`.`pc_startTime`, `e`.`pc_duration`, `e`.`pc_alldayevent`, `e`.`pc_aid`, `e`.`pc_facility`, `e`.`pc_catid`,'
+            . ' `e`.`pc_apptstatus`, `e`.`pc_hometext`, `e`.`pc_visit_seq`,'
+            . ' (' . self::SEEN . ') AS `seen`,'
+            . ' (SELECT COUNT(*) FROM `openemr_postcalendar_events` `c`'
+            . ' WHERE `e`.`pc_multiple` > 0 AND `c`.`pc_multiple` = `e`.`pc_multiple` AND `c`.`pc_eid` <> `e`.`pc_eid`) AS `copies`'
+            . ' FROM `openemr_postcalendar_events` `e` WHERE `e`.`pc_eid` = ?',
+            [$eventId]
+        );
+        if (!is_array($row)) {
+            return null;
+        }
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', self::text($row['pc_eventDate'] ?? null));
+        if ($date === false) {
+            return null;
+        }
+        $isBlock = self::number($row['pc_catid'] ?? null) === $this->visitLists->categoryId();
+        // A block is seen when a patient on it is: moving it would take that visit along.
+        $seen = $isBlock
+            ? $this->patientsSeen($this->visitLists->blockSave($eventId, VisitListRepeatScope::AllDates, $date->format('Y-m-d')))
+            : self::number($row['seen'] ?? null) === 1;
+        return new RescheduleAppointment(
+            eventId: $eventId,
+            patientId: self::number($row['pc_pid'] ?? null),
+            groupId: self::number($row['pc_gid'] ?? null),
+            date: $date,
+            repeats: self::number($row['pc_recurrtype'] ?? null) !== 0,
+            hasCopies: self::number($row['copies'] ?? null) > 0,
+            onVisitList: self::number($row['pc_visit_list'] ?? null) === 1,
+            startTime: substr(self::text($row['pc_startTime'] ?? null), 0, 5),
+            duration: self::number($row['pc_duration'] ?? null),
+            allDay: self::number($row['pc_alldayevent'] ?? null) === 1,
+            providerId: self::number($row['pc_aid'] ?? null),
+            facilityId: self::number($row['pc_facility'] ?? null),
+            categoryId: self::number($row['pc_catid'] ?? null),
+            status: self::text($row['pc_apptstatus'] ?? null),
+            comment: self::text($row['pc_hometext'] ?? null),
+            isBlock: $isBlock,
+            seen: $seen,
+            sequence: self::number($row['pc_visit_seq'] ?? null) > 0 ? self::number($row['pc_visit_seq'] ?? null) : null,
+        );
+    }
+
+    public function moveDate(RescheduleAppointment $appointment, DateTimeImmutable $to): bool
+    {
+        return $this->write($appointment, $to, false);
+    }
+
+    public function moveVisitListPatient(RescheduleAppointment $appointment, DateTimeImmutable $to): bool
+    {
+        $eventId = $appointment->eventId;
+        $from = $appointment->date;
+        return QueryUtils::inTransaction(function () use ($appointment, $eventId, $from, $to): bool {
+            // Hold the row so its Stop # and list place cannot change before it is placed again.
+            $row = QueryUtils::querySingleRow(
+                'SELECT `pc_visit_stop`, `pc_aid`, `pc_startTime` FROM `openemr_postcalendar_events`'
+                . ' WHERE `pc_eid` = ? AND `pc_eventDate` = ? AND `pc_recurrtype` = 0 AND `pc_visit_list` = 1'
+                . ' FOR UPDATE',
+                [$eventId, $from->format('Y-m-d')]
+            );
+            if (!is_array($row)) {
+                return false;
+            }
+            $stop = self::number($row['pc_visit_stop'] ?? null);
+            // On the new date it starts with the block that covers its time, not at the time its
+            // old block began; with no such block place() finds one, or keeps the time.
+            $start = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $to->format('Y-m-d') . ' ' . self::text($row['pc_startTime'] ?? null));
+            // claimingBlockStart() gives none for a row with no provider: it keeps its time.
+            $blockStart = $start === false ? null : $this->visitLists->claimingBlockStart(self::number($row['pc_aid'] ?? null), $start);
+            $before = $this->visitLists->copiesBefore($eventId);
+            if (!$this->write($appointment, $to, true, $blockStart?->format('H:i:s'))) {
+                return false;
+            }
+            $this->visitLists->place($eventId, null, $stop > 0 ? $stop : null, $before);
+            return true;
+        });
+    }
+
+    public function change(RescheduleAppointment $appointment, ChangeField $field, string $expect, string $value): bool
+    {
+        $eventId = $appointment->eventId;
+        $onVisitList = $appointment->onVisitList;
+        if ($field === ChangeField::Order) {
+            // Another place on the same list: the date, time and provider stay.
+            return $this->place(
+                $appointment,
+                new CalendarSlot($appointment->date, $appointment->startTime, $appointment->providerId),
+                (int) $value,
+                // The Order # the box showed; '' for none yet, which place() takes as 0.
+                $expect === '' ? 0 : (int) $expect
+            );
+        }
+        if ($field === ChangeField::Status) {
+            // One transaction, joined by the tracker's own writes: the row stays locked until the
+            // status is tracked (no other save can slip in between), and a failure in tracking
+            // undoes the status too.
+            return QueryUtils::inOuterTransaction(function () use ($appointment, $eventId, $expect, $value): bool {
+                if (!$this->writeField($appointment, ChangeField::Status, $expect, $value)) {
+                    return false;
+                }
+                $this->statusTracker->track($eventId, $value);
+                return true;
+            });
+        }
+        if ($field !== ChangeField::Provider || !$onVisitList) {
+            return $this->writeField($appointment, $field, $expect, $value);
+        }
+        // A Visit List patient seen by another provider joins that provider's list that day.
+        return QueryUtils::inTransaction(function () use ($appointment, $eventId, $expect, $value): bool {
+            $row = QueryUtils::querySingleRow(
+                'SELECT `pc_visit_stop` FROM `openemr_postcalendar_events`'
+                . ' WHERE `pc_eid` = ? AND `pc_aid` = ? AND `pc_recurrtype` = 0 AND `pc_visit_list` = 1'
+                . ' FOR UPDATE',
+                [$eventId, $expect]
+            );
+            if (!is_array($row)) {
+                return false;
+            }
+            $stop = self::number($row['pc_visit_stop'] ?? null);
+            $before = $this->visitLists->copiesBefore($eventId);
+            if (!$this->writeField($appointment, ChangeField::Provider, $expect, $value)) {
+                return false;
+            }
+            $this->visitLists->place($eventId, null, $stop > 0 ? $stop : null, $before);
+            return true;
+        });
+    }
+
+    public function moveBlock(RescheduleAppointment $appointment, DateTimeImmutable $to): bool
+    {
+        return $this->withPatients($appointment, fn (): bool => $this->write($appointment, $to, false), true);
+    }
+
+    public function changeBlock(RescheduleAppointment $appointment, ChangeField $field, string $expect, string $value): bool
+    {
+        $write = fn (): bool => $this->writeField($appointment, $field, $expect, $value);
+        if ($field !== ChangeField::Time && $field !== ChangeField::Provider) {
+            // The patients keep their facility, as they do when the dialog changes the block's.
+            return $write();
+        }
+        return $this->withPatients($appointment, $write, false);
+    }
+
+    public function moveTimed(RescheduleAppointment $appointment, CalendarSlot $to): bool
+    {
+        return $this->writeSlot($appointment, $to, $appointment->duration);
+    }
+
+    public function placeOnList(RescheduleAppointment $appointment, CalendarSlot $to, int $position): bool
+    {
+        return $this->place($appointment, $to, $position, null);
+    }
+
+    /**
+     * placeOnList(), and only while the patient still has Order # $expectSequence when given:
+     * 0 for a patient with no Order # yet.
+     */
+    private function place(RescheduleAppointment $appointment, CalendarSlot $to, int $position, ?int $expectSequence): bool
+    {
+        return QueryUtils::inTransaction(function () use ($appointment, $to, $position, $expectSequence): bool {
+            $eventId = $appointment->eventId;
+            // Hold the row, while it is as it was found, so its Stop # and list place cannot
+            // change before it is placed again.
+            $row = QueryUtils::querySingleRow(
+                'SELECT `e`.`pc_visit_stop` FROM `openemr_postcalendar_events` `e`' . self::COPIES
+                . ' WHERE `e`.`pc_eid` = ? AND `e`.`pc_recurrtype` = 0 AND `e`.`pc_alldayevent` = 0 AND `e`.`pc_visit_list` = ?'
+                . ($expectSequence === null ? '' : ' AND `e`.`pc_visit_seq` <=> ?')
+                . self::NO_COPIES . self::CHECKED . ' FOR UPDATE',
+                [
+                    $eventId, $appointment->onVisitList ? 1 : 0,
+                    ...($expectSequence === null ? [] : [$expectSequence > 0 ? $expectSequence : null]),
+                    ...self::checked($appointment),
+                ]
+            );
+            if (!is_array($row)) {
+                return false;
+            }
+            $stop = $appointment->onVisitList ? self::number($row['pc_visit_stop'] ?? null) : 0;
+            $before = $this->visitLists->copiesBefore($eventId);
+            $sameSlot = $appointment->onVisitList && $to->sameDate($appointment->date)
+                && $to->providerId === $appointment->providerId && $to->time === $appointment->startTime;
+            if ($sameSlot) {
+                // Another place on the same list: only the Order # changes. An UPDATE that
+                // writes the row as it is would change no rows, so record the change alone.
+                QueryUtils::sqlStatementThrowException(
+                    'UPDATE `openemr_postcalendar_events` SET `pc_time` = NOW(), `pc_informant` = ? WHERE `pc_eid` = ?',
+                    [$this->informant, $eventId]
+                );
+            } elseif (!$this->writeSlot($appointment, $to, $appointment->duration)) {
+                // At the block's start, and with its length until place() clears it.
+                return false;
+            }
+            // The lists it left, to close their gaps; not the start it had, which place()
+            // would put back on the same date and provider, off the block it was dropped on.
+            // Last is null to place(): LAST_PLACE is no Order # to write.
+            $this->visitLists->place(
+                $eventId,
+                $position === self::LAST_PLACE ? null : $position,
+                $stop > 0 ? $stop : null,
+                new VisitListCopies($before->multiple, [], $before->lists)
+            );
+            return true;
+        });
+    }
+
+    public function takeOffList(RescheduleAppointment $appointment, CalendarSlot $to, int $duration): bool
+    {
+        return QueryUtils::inTransaction(function () use ($appointment, $to, $duration): bool {
+            QueryUtils::querySingleRow('SELECT `pc_eid` FROM `openemr_postcalendar_events` WHERE `pc_eid` = ? FOR UPDATE', [$appointment->eventId]);
+            $before = $this->visitLists->copiesBefore($appointment->eventId);
+            if (!$this->writeSlot($appointment, $to, $duration, true)) {
+                return false;
+            }
+            $this->visitLists->closeGaps($before);
+            return true;
+        });
+    }
+
+    public function moveBlockTo(RescheduleAppointment $appointment, CalendarSlot $to): bool
+    {
+        return $this->withPatients(
+            $appointment,
+            fn (): bool => $this->writeSlot($appointment, $to, $appointment->duration),
+            !$to->sameDate($appointment->date)
+        );
+    }
+
+    public function listStart(int $providerId, DateTimeImmutable $start): ?string
+    {
+        return $this->visitLists->claimingBlockStart($providerId, $start)?->format('H:i');
+    }
+
+    public function defaultDuration(int $categoryId): int
+    {
+        $row = QueryUtils::querySingleRow(
+            'SELECT `pc_duration` FROM `openemr_postcalendar_categories` WHERE `pc_catid` = ?',
+            [$categoryId]
+        );
+        return is_array($row) ? max(0, self::number($row['pc_duration'] ?? null)) : 0;
+    }
+
+    /**
+     * Write a new date, start time and provider (and length) only while the appointment is as
+     * it was found (CHECKED), still single and non-repeating, with no other providers' copies,
+     * not all-day, still on (or off) a Visit List as it was found, and, for another date, not
+     * seen on its date. Another date starts it again with no status, as moveDate() does.
+     *
+     * @param int  $duration  seconds
+     * @param bool $leaveList take it off its Visit List (no Order # or Stop #)
+     */
+    private function writeSlot(RescheduleAppointment $appointment, CalendarSlot $to, int $duration, bool $leaveList = false): bool
+    {
+        $fromDate = $appointment->date->format('Y-m-d');
+        $toDate = $to->date->format('Y-m-d');
+        $newDate = $fromDate !== $toDate;
+        $start = $to->time . ':00';
+        // A multiple-table UPDATE sets its columns in no set order, so nothing here reads a
+        // column another assignment changes.
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE `openemr_postcalendar_events` `e`' . self::COPIES . ' SET `e`.`pc_eventDate` = ?,'
+            . ' `e`.`pc_endDate` = CASE WHEN `e`.`pc_endDate` = ? THEN ? ELSE `e`.`pc_endDate` END,'
+            . ' `e`.`pc_startTime` = ?, `e`.`pc_endTime` = ADDTIME(?, SEC_TO_TIME(?)), `e`.`pc_duration` = ?, `e`.`pc_aid` = ?,'
+            . ' `e`.`pc_apptstatus` = COALESCE(?, `e`.`pc_apptstatus`),'
+            . ' `e`.`pc_visit_list` = ?, `e`.`pc_visit_seq` = IF(?, NULL, `e`.`pc_visit_seq`), `e`.`pc_visit_stop` = IF(?, NULL, `e`.`pc_visit_stop`),'
+            . ' `e`.`pc_time` = NOW(), `e`.`pc_informant` = ?'
+            . ' WHERE `e`.`pc_eid` = ? AND `e`.`pc_recurrtype` = 0 AND `e`.`pc_alldayevent` = 0 AND `e`.`pc_visit_list` = ?'
+            . self::NO_COPIES . self::CHECKED . ($newDate ? ' AND NOT (' . self::SEEN . ')' : ''),
+            [
+                $toDate, $fromDate, $toDate,
+                $start, $start, $duration, $duration, $to->providerId,
+                $newDate ? self::NO_STATUS : null,
+                $appointment->onVisitList && !$leaveList ? 1 : 0, $leaveList ? 1 : 0, $leaveList ? 1 : 0,
+                $this->informant,
+                $appointment->eventId, $appointment->onVisitList ? 1 : 0,
+                ...self::checked($appointment),
+            ]
+        );
+        return QueryUtils::affectedRows() === 1;
+    }
+
+    /**
+     * Write a change to a Visit List block and move its patients after it, in one transaction
+     * with the block's row locked first, so no other save of the block slips in between.
+     *
+     * @param callable(): bool $write    the block's own change; false when nothing changed
+     * @param bool             $newDate  a move to another date, which a seen patient stops
+     */
+    private function withPatients(RescheduleAppointment $appointment, callable $write, bool $newDate): bool
+    {
+        $eventId = $appointment->eventId;
+        return QueryUtils::inTransaction(function () use ($eventId, $appointment, $write, $newDate): bool {
+            QueryUtils::querySingleRow('SELECT `pc_eid` FROM `openemr_postcalendar_events` WHERE `pc_eid` = ? FOR UPDATE', [$eventId]);
+            // A single block: every date is its one date.
+            $before = $this->visitLists->blockSave($eventId, VisitListRepeatScope::AllDates, $appointment->date->format('Y-m-d'));
+            // Seen since the box loaded: the visit stays on its date, and so does the block.
+            if ($newDate && $this->patientsSeenLocked($before)) {
+                return false;
+            }
+            if (!$write()) {
+                return false;
+            }
+            if ($before !== null) {
+                $this->visitLists->moveWithBlock($before, null);
+            }
+            return true;
+        });
+    }
+
+    /**
+     * Whether a patient on the block (its lists before a save) has been seen on their date.
+     */
+    private function patientsSeen(?VisitListBlockSave $before): bool
+    {
+        $eventIds = self::patientEventIds($before);
+        if ($eventIds === []) {
+            return false;
+        }
+        $row = QueryUtils::querySingleRow(
+            'SELECT 1 AS `seen` FROM `openemr_postcalendar_events` `e` WHERE `e`.`pc_eid` IN ('
+            . self::placeholders($eventIds) . ') AND (' . self::SEEN . ') LIMIT 1',
+            $eventIds
+        );
+        return is_array($row);
+    }
+
+    /**
+     * As patientsSeen(), inside a block move's transaction, with locking reads: they see what is
+     * committed now rather than the transaction's first snapshot, and they hold the patients'
+     * appointments and their tracker rows (the `eid` index range), so a check-in can't change
+     * the one or add the other until the move commits or rolls back.
+     */
+    private function patientsSeenLocked(?VisitListBlockSave $before): bool
+    {
+        $eventIds = self::patientEventIds($before);
+        if ($eventIds === []) {
+            return false;
+        }
+        $dates = [];
+        foreach (
+            QueryUtils::fetchRecords(
+                'SELECT `e`.`pc_eid`, `e`.`pc_eventDate`, (' . self::STATUS_SEEN . ') AS `status_seen`'
+                . ' FROM `openemr_postcalendar_events` `e` WHERE `e`.`pc_eid` IN (' . self::placeholders($eventIds) . ') FOR UPDATE',
+                $eventIds
+            ) as $row
+        ) {
+            if (in_array($row['status_seen'] ?? null, [1, '1'], true)) {
+                return true;
+            }
+            $eventId = $row['pc_eid'] ?? null;
+            $date = $row['pc_eventDate'] ?? null;
+            if (is_numeric($eventId) && is_string($date)) {
+                $dates[(int) $eventId] = $date;
+            }
+        }
+        foreach (
+            QueryUtils::fetchRecords(
+                'SELECT `eid`, `apptdate` FROM `patient_tracker` WHERE `eid` IN (' . self::placeholders($eventIds) . ') LOCK IN SHARE MODE',
+                $eventIds
+            ) as $row
+        ) {
+            $eventId = $row['eid'] ?? null;
+            if (is_numeric($eventId) && ($dates[(int) $eventId] ?? null) === ($row['apptdate'] ?? null)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * @return list<int>
+     */
+    private static function patientEventIds(?VisitListBlockSave $before): array
+    {
+        $eventIds = [];
+        foreach ($before->lists ?? [] as $list) {
+            foreach ($list->entries as $entry) {
+                $eventIds[] = $entry->eventId;
+            }
+        }
+        return $eventIds;
+    }
+
+    /**
+     * @param non-empty-list<int> $values
+     */
+    private static function placeholders(array $values): string
+    {
+        return implode(',', array_fill(0, count($values), '?'));
+    }
+
+    /**
+     * The values CHECKED is bound to: the appointment as it was found.
+     *
+     * @return list<int|string>
+     */
+    private static function checked(RescheduleAppointment $appointment): array
+    {
+        return [
+            $appointment->date->format('Y-m-d'),
+            $appointment->startTime,
+            $appointment->duration,
+            $appointment->providerId,
+            $appointment->categoryId,
+        ];
+    }
+
+    /**
+     * Change one line only while it still has $expect, the appointment is as it was found
+     * (CHECKED), and it is still single, non-repeating, with no other providers' copies, and on
+     * (or off) a Visit List as it was found.
+     */
+    private function writeField(RescheduleAppointment $appointment, ChangeField $field, string $expect, string $value): bool
+    {
+        [$set, $setBinds, $where, $whereBinds] = match ($field) {
+            ChangeField::Time => [
+                '`e`.`pc_startTime` = ?, `e`.`pc_endTime` = ADDTIME(?, SEC_TO_TIME(`e`.`pc_duration`))',
+                [$value . ':00', $value . ':00'],
+                '`e`.`pc_startTime` = ? AND `e`.`pc_alldayevent` = 0',
+                [$expect . ':00'],
+            ],
+            ChangeField::Provider => ['`e`.`pc_aid` = ?', [$value], '`e`.`pc_aid` = ?', [$expect]],
+            ChangeField::Facility => ['`e`.`pc_facility` = ?', [$value], '`e`.`pc_facility` = ?', [$expect]],
+            // A title that was the category's name follows it, as the appointment dialog does.
+            ChangeField::Category => [
+                '`e`.`pc_title` = CASE WHEN `e`.`pc_title` = (SELECT `k`.`pc_catname` FROM `openemr_postcalendar_categories` `k` WHERE `k`.`pc_catid` = ?)'
+                . ' THEN (SELECT `k`.`pc_catname` FROM `openemr_postcalendar_categories` `k` WHERE `k`.`pc_catid` = ?) ELSE `e`.`pc_title` END,'
+                . ' `e`.`pc_catid` = ?',
+                [$expect, $value, $value],
+                '`e`.`pc_catid` = ?',
+                [$expect],
+            ],
+            ChangeField::Status => ['`e`.`pc_apptstatus` = ?', [$value], '`e`.`pc_apptstatus` = ?', [$expect]],
+            // Byte for byte: the column's collation would take a comment differing only in case
+            // or trailing spaces for the one the box showed.
+            ChangeField::Comment => ['`e`.`pc_hometext` = ?', [$value], "BINARY COALESCE(`e`.`pc_hometext`, '') = BINARY ?", [$expect]],
+            // A place on a list renumbers the others: change() places it.
+            ChangeField::Order => throw new LogicException('An Order # is placed, not written'),
+        };
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE `openemr_postcalendar_events` `e`' . self::COPIES
+            . ' SET ' . $set . ', `e`.`pc_time` = NOW(), `e`.`pc_informant` = ?'
+            . ' WHERE `e`.`pc_eid` = ? AND `e`.`pc_recurrtype` = 0 AND `e`.`pc_visit_list` = ?' . self::NO_COPIES
+            . self::CHECKED . ' AND ' . $where,
+            [...$setBinds, $this->informant, $appointment->eventId, $appointment->onVisitList ? 1 : 0, ...self::checked($appointment), ...$whereBinds]
+        );
+        return QueryUtils::affectedRows() === 1;
+    }
+
+    /**
+     * Move the date of the appointment only while it is as it was found (CHECKED), still single
+     * and non-repeating, with no other providers' copies, not seen on its date, and still on (or
+     * off) a Visit List as $onVisitList says. $startTime (H:i:s), when given, becomes its start
+     * and end (a Visit List patient has no length). Its status described its old date: it starts
+     * again with none.
+     */
+    private function write(RescheduleAppointment $appointment, DateTimeImmutable $to, bool $onVisitList, ?string $startTime = null): bool
+    {
+        $fromDate = $appointment->date->format('Y-m-d');
+        $toDate = $to->format('Y-m-d');
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE `openemr_postcalendar_events` `e`' . self::COPIES . ' SET `e`.`pc_eventDate` = ?,'
+            . ' `e`.`pc_endDate` = CASE WHEN `e`.`pc_endDate` = ? THEN ? ELSE `e`.`pc_endDate` END,'
+            . ' `e`.`pc_startTime` = COALESCE(?, `e`.`pc_startTime`), `e`.`pc_endTime` = COALESCE(?, `e`.`pc_endTime`),'
+            . ' `e`.`pc_apptstatus` = ?, `e`.`pc_time` = NOW(), `e`.`pc_informant` = ?'
+            . ' WHERE `e`.`pc_eid` = ? AND `e`.`pc_recurrtype` = 0 AND `e`.`pc_visit_list` = ?'
+            . self::NO_COPIES . self::CHECKED . ' AND NOT (' . self::SEEN . ')',
+            [$toDate, $fromDate, $toDate, $startTime, $startTime, self::NO_STATUS, $this->informant, $appointment->eventId, $onVisitList ? 1 : 0, ...self::checked($appointment)]
+        );
+        return QueryUtils::affectedRows() === 1;
+    }
+
+    private static function number(mixed $value): int
+    {
+        if (is_int($value)) {
+            return $value;
+        }
+        return is_string($value) && preg_match('/^-?\d+$/', $value) === 1 ? (int) $value : 0;
+    }
+
+    private static function text(mixed $value): string
+    {
+        return is_string($value) ? $value : '';
+    }
+}

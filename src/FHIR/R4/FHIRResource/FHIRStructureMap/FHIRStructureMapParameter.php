@@ -72,27 +72,27 @@ class FHIRStructureMapParameter extends FHIRBackboneElement implements \JsonSeri
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRId
      */
-    public $valueId = null;
+    public $valueId;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $valueString = null;
+    public $valueString;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $valueBoolean = null;
+    public $valueBoolean;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $valueInteger = null;
+    public $valueInteger;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $valueDecimal = null;
+    public $valueDecimal;
 
     /**
      * @var string

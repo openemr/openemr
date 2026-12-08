@@ -37,7 +37,7 @@ class SQLUpgradeServiceGuardTest extends TestCase
 
         // Drop first: a table left by an aborted run may predate these columns.
         QueryUtils::sqlStatementThrowException('DROP TABLE IF EXISTS `' . self::TABLE . '`');
-        QueryUtils::sqlStatementThrowException(<<<'SQL'
+        QueryUtils::sqlStatementThrowException(<<<'MYSQL'
             CREATE TABLE `sql_upgrade_guard_test` (
               `id` INT NOT NULL AUTO_INCREMENT,
               `name` VARCHAR(64) NOT NULL,
@@ -47,7 +47,7 @@ class SQLUpgradeServiceGuardTest extends TestCase
               `tick``mark` VARCHAR(64) NULL,
               PRIMARY KEY (`id`)
             ) ENGINE=InnoDB
-            SQL);
+            MYSQL);
 
         $this->filesystem = new Filesystem();
         $this->scriptDir = sys_get_temp_dir() . '/' . uniqid('sql_upgrade_guard_', true);
@@ -113,15 +113,15 @@ class SQLUpgradeServiceGuardTest extends TestCase
     {
         return [
             'reserved-word column in a row guard' => [
-                <<<'SQL'
+                <<<'SQL_UPGRADE'
                 #IfNotRow2D sql_upgrade_guard_test name WenoExchange order start_weno
                 INSERT INTO `sql_upgrade_guard_test` (`name`, `order`) VALUES ('WenoExchange', 'start_weno');
                 #EndIf
-                SQL,
+                SQL_UPGRADE,
                 [['name' => 'WenoExchange', 'order' => 'start_weno']],
             ],
             'reserved-word column in a null-row guard' => [
-                <<<'SQL'
+                <<<'SQL_UPGRADE'
                 #IfNotRow sql_upgrade_guard_test name unset
                 INSERT INTO `sql_upgrade_guard_test` (`name`) VALUES ('unset');
                 #EndIf
@@ -129,18 +129,18 @@ class SQLUpgradeServiceGuardTest extends TestCase
                 UPDATE `sql_upgrade_guard_test` SET `order` = 'filled' WHERE `order` IS NULL;
                 INSERT INTO `sql_upgrade_guard_test` (`name`, `order`) VALUES ('null row found', 'once');
                 #EndIf
-                SQL,
+                SQL_UPGRADE,
                 [
                     ['name' => 'unset', 'order' => 'filled'],
                     ['name' => 'null row found', 'order' => 'once'],
                 ],
             ],
             'guard value containing a quote' => [
-                <<<'SQL'
+                <<<'SQL_UPGRADE'
                 #IfNotRow sql_upgrade_guard_test name O'Brien
                 INSERT INTO `sql_upgrade_guard_test` (`name`) VALUES ('O''Brien');
                 #EndIf
-                SQL,
+                SQL_UPGRADE,
                 [[
                     'name' => <<<'NAME'
                         O'Brien
@@ -149,7 +149,7 @@ class SQLUpgradeServiceGuardTest extends TestCase
                 ]],
             ],
             'reserved-word table in column guards' => [
-                <<<'SQL'
+                <<<'SQL_UPGRADE'
                 #IfNotColumnType keys name varchar(20)
                 INSERT INTO `sql_upgrade_guard_test` (`name`) VALUES ('type differs');
                 #EndIf
@@ -165,7 +165,7 @@ class SQLUpgradeServiceGuardTest extends TestCase
                 #IfIndex keys no_such_index
                 INSERT INTO `sql_upgrade_guard_test` (`name`) VALUES ('other index exists');
                 #EndIf
-                SQL,
+                SQL_UPGRADE,
                 [
                     ['name' => 'column exists', 'order' => null],
                     ['name' => 'index exists', 'order' => null],
@@ -174,29 +174,29 @@ class SQLUpgradeServiceGuardTest extends TestCase
                 ],
             ],
             'backtick inside a column name' => [
-                <<<'SQL'
+                <<<'SQL_UPGRADE'
                 #IfNotRow sql_upgrade_guard_test tick`mark ticked
                 INSERT INTO `sql_upgrade_guard_test` (`name`, `tick``mark`) VALUES ('escaped', 'ticked');
                 #EndIf
-                SQL,
+                SQL_UPGRADE,
                 [['name' => 'escaped', 'order' => null]],
             ],
             'column names the directive already quoted' => [
-                <<<'SQL'
+                <<<'SQL_UPGRADE'
                 #IfNotRow2D sql_upgrade_guard_test `name` quoted `order` yes
                 INSERT INTO `sql_upgrade_guard_test` (`name`, `order`) VALUES ('quoted', 'yes');
                 #EndIf
                 #IfNotRow sql_upgrade_guard_test `sql_upgrade_guard_test`.`tick``mark` qualified
                 INSERT INTO `sql_upgrade_guard_test` (`name`, `tick``mark`) VALUES ('qualified', 'qualified');
                 #EndIf
-                SQL,
+                SQL_UPGRADE,
                 [
                     ['name' => 'quoted', 'order' => 'yes'],
                     ['name' => 'qualified', 'order' => null],
                 ],
             ],
             'row guards compare every column' => [
-                <<<'SQL'
+                <<<'SQL_UPGRADE'
                 #IfNotRow sql_upgrade_guard_test name near
                 INSERT INTO `sql_upgrade_guard_test` (`name`, `order`, `label`, `kind`) VALUES ('near', 'o', 'l', 'k');
                 #EndIf
@@ -209,7 +209,7 @@ class SQLUpgradeServiceGuardTest extends TestCase
                 #IfNotRow4D sql_upgrade_guard_test name near order o label l kind other
                 INSERT INTO `sql_upgrade_guard_test` (`name`, `order`, `label`, `kind`) VALUES ('near', 'o', 'l', 'other');
                 #EndIf
-                SQL,
+                SQL_UPGRADE,
                 [
                     ['name' => 'near', 'order' => 'o'],
                     ['name' => 'near', 'order' => 'other'],
@@ -218,7 +218,7 @@ class SQLUpgradeServiceGuardTest extends TestCase
                 ],
             ],
             'column type and default guards that match' => [
-                <<<'SQL'
+                <<<'SQL_UPGRADE'
                 #IfNotColumnTypeDefault sql_upgrade_guard_test order varchar(64) NULL
                 INSERT INTO `sql_upgrade_guard_test` (`name`) VALUES ('null default differs');
                 #EndIf
@@ -234,11 +234,11 @@ class SQLUpgradeServiceGuardTest extends TestCase
                 #IfNotColumnType sql_upgrade_guard_test missing varchar(8)
                 INSERT INTO `sql_upgrade_guard_test` (`name`) VALUES ('missing column type differs');
                 #EndIf
-                SQL,
+                SQL_UPGRADE,
                 [],
             ],
             'column type and default guards that differ' => [
-                <<<'SQL'
+                <<<'SQL_UPGRADE'
                 #IfNotColumnTypeDefault sql_upgrade_guard_test order varchar(64)
                 INSERT INTO `sql_upgrade_guard_test` (`name`) VALUES ('default is not blank');
                 #EndIf
@@ -251,7 +251,7 @@ class SQLUpgradeServiceGuardTest extends TestCase
                 #IfNotColumnTypeDefault sql_upgrade_guard_test kind varchar(9) row
                 INSERT INTO `sql_upgrade_guard_test` (`name`) VALUES ('type is not varchar(9)');
                 #EndIf
-                SQL,
+                SQL_UPGRADE,
                 [
                     ['name' => 'default is not blank', 'order' => null],
                     ['name' => 'default is not null', 'order' => null],

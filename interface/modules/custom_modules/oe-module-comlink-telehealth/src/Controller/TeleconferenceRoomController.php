@@ -50,6 +50,8 @@ use OpenEMR\Services\UserService;
 use OpenEMR\Validators\ProcessingResult;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Twig\Environment;
 
@@ -96,7 +98,6 @@ class TeleconferenceRoomController
     /**
      * @param Environment $twig
      * @param LoggerInterface $logger
-     * @param TeleHealthVideoRegistrationController $telehealthRegistrationController
      * @param TeleHealthParticipantInvitationMailerService $mailerService
      * @param TeleHealthFrontendSettingsController $settingsController
      * @param TelehealthGlobalConfig $config
@@ -108,7 +109,6 @@ class TeleconferenceRoomController
     public function __construct(
         private readonly Environment $twig,
         private readonly LoggerInterface $logger,
-        private readonly TeleHealthVideoRegistrationController $telehealthRegistrationController,
         private readonly TeleHealthParticipantInvitationMailerService $mailerService,
         private readonly TeleHealthFrontendSettingsController $settingsController,
         private readonly TelehealthGlobalConfig $config,
@@ -183,7 +183,7 @@ class TeleconferenceRoomController
 
             $verifiedUser = null;
             // need to check for access denied exception on user and patient
-            if (!empty($queryVars['authUser'])) {
+            if (!$this->isPatient && !empty($queryVars['authUser'])) {
                 // throws exception if the user is not found
                 $verifiedUser = $this->verifyUsernameCanAccessSession($queryVars['authUser'], $session);
             } else {
@@ -314,6 +314,61 @@ class TeleconferenceRoomController
             http_response_code(500);
             echo $this->twig->render('error/general_http_error.html.twig', ['statusCode' => 500]);
         }
+    }
+
+    /**
+     * The values a portal request is run with: what it asked for, as the signed-in patient. A
+     * staff user name is never taken from a portal request, and the pid is always the session's.
+     *
+     * @param array<array-key, mixed> $query
+     * @return array<array-key, mixed>
+     */
+    public static function portalQueryVars(array $query, int|string|null $sessionPid, ?string $requestToken): array
+    {
+        unset($query['authUser']);
+        $query['pid'] = $sessionPid;
+        $query['csrf_token'] = $requestToken ?? '';
+        return $query;
+    }
+
+    /**
+     * A portal patient's role in a telehealth session, or null when they aren't in it.
+     *
+     * @param array<array-key, mixed> $session
+     */
+    public static function patientRoleInSession(array $session, int $pid): ?string
+    {
+        if ($pid <= 0) {
+            return null;
+        }
+        if (is_numeric($session['pid'] ?? null) && (int)$session['pid'] === $pid) {
+            return 'patient';
+        }
+        if (is_numeric($session['pid_related'] ?? null) && (int)$session['pid_related'] === $pid) {
+            return 'patient_related';
+        }
+        return null;
+    }
+
+    /**
+     * Whether a portal patient may open an appointment's waiting room: the appointment is theirs, or
+     * they are the related patient in a session that belongs to the appointment's current patient.
+     *
+     * @param array<array-key, mixed>|null $appointment
+     * @param array<array-key, mixed>|null $session
+     */
+    public static function patientMayLaunchAppointment(?array $appointment, ?array $session, int $pid): bool
+    {
+        if ($pid <= 0 || $appointment === null || !is_numeric($appointment['pid'] ?? null)) {
+            return false;
+        }
+        $appointmentPid = (int)$appointment['pid'];
+        if ($appointmentPid === $pid) {
+            return true;
+        }
+        return $session !== null
+            && self::patientRoleInSession($session, $appointmentPid) === 'patient'
+            && self::patientRoleInSession($session, $pid) === 'patient_related';
     }
 
     /**
@@ -617,6 +672,11 @@ class TeleconferenceRoomController
      */
     public function verifyInstallationSettings($queryVars)
     {
+        // Run from the module's global settings page, which takes admin/super.
+        if ($this->isPatient || !AclMain::aclCheckCore('admin', 'super')) {
+            (new JsonResponse(['status' => 'error', 'message' => xlt("Access Denied")], Response::HTTP_FORBIDDEN))->send();
+            return;
+        }
         $configVerifier = new TelehealthConfigurationVerifier(
             $this->logger,
             $this->provisioningService,
@@ -723,6 +783,9 @@ class TeleconferenceRoomController
                 , 'conferenceRoom' => $conferenceRoom
             ];
             echo json_encode($result);
+        } catch (AccessDeniedException $exception) {
+            $this->logger->error($exception->getMessage(), ['exception' => $exception]);
+            (new JsonResponse(['error' => xlt('Access Denied')], Response::HTTP_FORBIDDEN))->send();
         } catch (TelehealthProvisioningServiceRequestException $exception) {
             http_response_code(500);
             header('Content-Type: application/json');
@@ -765,10 +828,10 @@ class TeleconferenceRoomController
             $role = 'provider';
 
             if ($this->isPatient) {
-                if (!empty($session['pid'] && intval($session['pid']) == $pid)) {
-                    $role = 'patient';
-                } elseif (!empty($session['pid_related']) && intval($session['pid_related']) == $pid) {
-                    $role = 'patient_related';
+                $role = self::patientRoleInSession($session, $pid);
+                if ($role === null) {
+                    (new JsonResponse(['error' => xlt("Access Denied")], Response::HTTP_FORBIDDEN))->send();
+                    return;
                 }
             }
             if (empty($session[$role . '_start_time'])) {
@@ -1130,6 +1193,15 @@ class TeleconferenceRoomController
     public function renderWaitingRoom($queryVars): string
     {
         if ($this->isPatient) {
+            // Check the appointment is the patient's before it is set up for the call.
+            $vars = is_array($queryVars) ? $queryVars : [];
+            $appointmentRows = $this->appointmentService->getAppointment($vars['eid'] ?? null);
+            $appointment = is_array($appointmentRows[0] ?? null) ? $appointmentRows[0] : null;
+            $session = $this->sessionRepository->getSessionByAppointmentId($vars['eid'] ?? null);
+            $pid = is_numeric($vars['pid'] ?? null) ? (int)$vars['pid'] : 0;
+            if (!self::patientMayLaunchAppointment($appointment, $session, $pid)) {
+                throw new AccessDeniedException('patients', 'demo', 'Patient is not part of this telehealth appointment');
+            }
             $this->initalizeAppointmentForTelehealth($queryVars['eid']);
             $data = $this->getPatientSettings($queryVars);
         } else {

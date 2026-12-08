@@ -1294,16 +1294,34 @@ class AuthUtils
     }
 
     /**
-     * @param string $ipString
-     * @return void
+     * Whether a login held for its second factor may still complete. The
+     * first factor passed up to PendingMfaLogin::TIMEOUT_SECONDS ago, so
+     * this repeats its checks that can change meanwhile: the IP address
+     * block and the user's groups, plus the failed-login lockout and password
+     * expiry when the first factor was a password. authCheckSession() checks
+     * the active flag and password hash at completion. Logs a refusal as a
+     * failed login.
      */
+    public function mayResumeHeldLogin(PendingMfaLogin $pending): bool
+    {
+        if ($this->isLoginIpBlocked($pending->username)) {
+            return false;
+        }
+        $reason = $this->heldLoginRefusal($pending);
+        if ($reason === null) {
+            return true;
+        }
+        $ip = collectIpAddresses();
+        EventAuditLogger::getInstance()->newEvent('login', $pending->username, $pending->authGroup, 0, 'failure: ' . $ip['ip_string'] . '. ' . $reason);
+        return false;
+    }
+
     /**
      * Whether logins from the caller's IP address are blocked, by hand or by
-     * its failed-login count, as confirmPassword() checks. For a login step
-     * that skips confirmPassword(), such as resuming a login held for its
-     * second factor. Logs a refusal as a failed login for $username.
+     * its failed-login count, as confirmPassword() checks. Logs a refusal as a
+     * failed login for $username.
      */
-    public function isLoginIpBlocked(string $username): bool
+    private function isLoginIpBlocked(string $username): bool
     {
         $ip = collectIpAddresses();
         $this->setupIpLoginFailedCounter($ip['ip']);
@@ -1322,6 +1340,38 @@ class AuthUtils
         return true;
     }
 
+    /**
+     * Why the account checks now refuse a held login, or null when they pass.
+     */
+    private function heldLoginRefusal(PendingMfaLogin $pending): ?string
+    {
+        if ((new UserService())->getAuthGroupForUser($pending->username) !== $pending->authGroup) {
+            return 'user group changed while the MFA challenge was open';
+        }
+        if (!is_array(AclExtended::aclGetGroupTitles($pending->username))) {
+            return 'user not in any phpGACL groups';
+        }
+        if ($pending->firstFactor === FirstFactor::GoogleSignIn) {
+            // Google sign-in checks neither the lockout nor password expiry.
+            return null;
+        }
+        $lockout = $this->checkLoginFailedCounter($pending->username);
+        if (!$lockout['pass']) {
+            if ($lockout['email_notification']) {
+                $this->notifyUserBlock($pending->username);
+            }
+            return 'user exceeded maximum number of failed logins';
+        }
+        if (!$this->checkPasswordNotExpired($pending->username)) {
+            return 'user password is expired';
+        }
+        return null;
+    }
+
+    /**
+     * @param string $ipString
+     * @return void
+     */
     private function setupIpLoginFailedCounter(string $ipString): void
     {
         if (empty($ipString)) {

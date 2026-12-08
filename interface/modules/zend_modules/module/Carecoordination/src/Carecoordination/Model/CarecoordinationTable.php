@@ -30,7 +30,6 @@ use OpenEMR\Services\Cda\CdaTemplateImportDispose;
 use OpenEMR\Services\Cda\CdaTemplateParse;
 use OpenEMR\Services\Cda\CdaValidateDocuments;
 use OpenEMR\Services\Cda\XmlExtended;
-use OpenEMR\Services\CodeTypesService;
 use OpenEMR\Services\SocialHistoryService;
 
 class CarecoordinationTable
@@ -46,14 +45,12 @@ class CarecoordinationTable
     protected $documentData;
     protected $validateDocument;
     private $parseTemplates;
-    private $codeService;
     private $importService;
     public $conditionedXmlContent;
 
     public function __construct(private ?CdaSocialHistoryWriter $socialHistoryWriter = null)
     {
         $this->resetData();
-        $this->codeService = new CodeTypesService();
         $this->importService = new CdaTemplateImportDispose();
         $this->validateDocument = new CdaValidateDocuments();
         $this->validationIsDisabled = OEGlobalsBag::getInstance()->getBoolean('ccda_validation_disable');
@@ -266,7 +263,7 @@ class CarecoordinationTable
                         $index = $i;
                     }
                 }
-                if ($iValue['given'][0]['qualifier'] ?? '' === 'BR') {
+                if (($iValue['given'][0]['qualifier'] ?? '') === 'BR') {
                     $this->documentData['field_name_value_array']['patient_data'][1]['birth_fname'] = $iValue['given'][0]['_'] ?? null;
                     $this->documentData['field_name_value_array']['patient_data'][1]['birth_lname'] = $iValue['family'] ?? null;
                 }

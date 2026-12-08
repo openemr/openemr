@@ -183,7 +183,7 @@ function sqlStatementCdrEngine($statement, $binds = false)
 * Function that will allow use of the adodb binding
 * feature to prevent sql-injection.
 * It will act upon the object returned from the
-* sqlStatement() function (and sqlQ() function).
+* sqlStatement() function.
 *
 * @param ADORecordSet|false $r
 * @return array|false
@@ -399,49 +399,6 @@ function HelpfulDie($statement, $sqlerr = ''): never
 function generate_id(): int
 {
     return QueryUtils::generateId();
-}
-
-/**
-* Deprecated function. Standard sql query in OpenEMR.
-*
-* Function that will allow use of the adodb binding
-* feature to prevent sql-injection. Will continue to
-* be compatible with previous function calls that do
-* not use binding.
-* It will return a recordset object.
-* The sqlFetchArray() function should be used to
-* utilize the return object.
-*
-* @deprecated
-* @param  string  $statement  query
-* @param  array   $binds      binded variables array (optional)
-* @return ADORecordSet
-*/
-function sqlQ($statement, $binds = false)
-{
-    try {
-        return QueryUtils::sqlStatementThrowException($statement, $binds);
-    } catch (SqlQueryException $e) {
-        ServiceContainer::getLogger()->error('{func} error', ['func' => __FUNCTION__, 'exception' => $e]);
-        HelpfulDie("query failed: $statement", $e->sqlError);
-    }
-}
-
-
-/**
-* Sql close connection function (deprecated)
-*
-* No longer needed since PHP does this automatically.
-*
-* @deprecated
-* @return bool
-*/
-function sqlClose()
-{
-  //----------Close our mysql connection
-    $closed = $GLOBALS['adodb']['db']->close or
-    HelpfulDie("could not disconnect from mysql server link", QueryUtils::getLastError());
-    return $closed;
 }
 
 /**

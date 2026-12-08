@@ -187,7 +187,7 @@ class ApiScopeSchemeV2EquivalenceTest extends TestCase
     #[Test]
     public function testTokenMintReturnsV2ScopesVerbatim(): void
     {
-        // IdTokenSMARTResponse::getScopeString strips `api:*` scopes from the
+        // OEIdTokenResponse::getScopeString strips `api:*` scopes from the
         // echoed scope list (ONC compatibility), so the V2 forms are the only
         // thing we assert on here. `api:oemr` is still granted inside the
         // access token even though it is not advertised in the response.

@@ -74,19 +74,19 @@ class FHIRMedicinalProductManufactured extends FHIRDomainResource implements \Js
      * Dose form as manufactured and before any transformation into the pharmaceutical product.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $manufacturedDoseForm = null;
+    public $manufacturedDoseForm;
 
     /**
      * The “real world” units in which the quantity of the manufactured item is described.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $unitOfPresentation = null;
+    public $unitOfPresentation;
 
     /**
      * The quantity or "count number" of the manufactured item.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $quantity = null;
+    public $quantity;
 
     /**
      * Manufacturer of the item (Note that this should be named "manufacturer" but it currently causes technical issues).
@@ -104,7 +104,7 @@ class FHIRMedicinalProductManufactured extends FHIRDomainResource implements \Js
      * Dimensions, color etc.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRProdCharacteristic
      */
-    public $physicalCharacteristics = null;
+    public $physicalCharacteristics;
 
     /**
      * Other codeable characteristics.

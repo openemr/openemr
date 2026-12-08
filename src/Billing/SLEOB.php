@@ -19,7 +19,7 @@ use OpenEMR\PaymentProcessing\Recorder;
 
 class SLEOB
 {
-    // Try to figure out our invoice number (pid.encounter) from the
+    // Try to figure out our invoice number (pid-encounter, as the claim has it) from the
     // claim ID and other stuff in the ERA.  This should be straightforward
     // except that some payers mangle the claim ID that we give them.
     //
@@ -55,7 +55,7 @@ class SLEOB
         }
 
         if ($pid && $encounter) {
-            $invnumber = "$pid.$encounter";
+            $invnumber = "$pid-$encounter";
         }
 
         return [$pid, $encounter, $invnumber];

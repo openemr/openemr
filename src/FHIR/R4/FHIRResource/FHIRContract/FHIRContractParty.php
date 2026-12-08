@@ -79,7 +79,7 @@ class FHIRContractParty extends FHIRBackboneElement implements \JsonSerializable
      * How the party participates in the offer.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $role = null;
+    public $role;
 
     /**
      * @var string

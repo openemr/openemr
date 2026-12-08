@@ -6,7 +6,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2023 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -22,6 +24,9 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Main\Tabs\RenderEvent;
 use OpenEMR\Events\Messaging\SendNotificationEvent;
 use OpenEMR\Modules\FaxSMS\Controller\AppDispatch;
+use OpenEMR\Modules\FaxSMS\Controller\ClickatellSMSClient;
+use OpenEMR\Modules\FaxSMS\Controller\RCFaxClient;
+use OpenEMR\Modules\FaxSMS\Controller\TwilioSMSClient;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
@@ -132,6 +137,18 @@ class NotificationEventListener implements EventSubscriberInterface
     }
 
     /**
+     * The enabled SMS vendor's client. Only these three can send an SMS.
+     */
+    private static function smsClient(): RCFaxClient|TwilioSMSClient|ClickatellSMSClient
+    {
+        $clientApp = AppDispatch::getApiService('sms');
+        if ($clientApp instanceof RCFaxClient || $clientApp instanceof TwilioSMSClient || $clientApp instanceof ClickatellSMSClient) {
+            return $clientApp;
+        }
+        throw new \RuntimeException('No SMS service is enabled.');
+    }
+
+    /**
      * Send a onetime link to SMS and/or email.
      *
      * @param SendNotificationEvent $event
@@ -179,12 +196,12 @@ class NotificationEventListener implements EventSubscriberInterface
 
         if ($patient['hipaa_allowsms'] == 'YES' && $includeSMS) {
             $status .= "Sending SMS to " . text($recipientPhone) . ': ';
-            $clientApp = AppDispatch::getApiService('sms');
+            $clientApp = self::smsClient();
             $status_api = $clientApp->sendSMS(
-                $recipientPhone,
+                is_string($recipientPhone) ? $recipientPhone : null,
                 "",
                 $text_message,
-                $recipientPhone
+                '' // send from the configured SMS number
             );
             if ($status_api !== true) {
                 $status .= text($status_api);
@@ -285,12 +302,12 @@ class NotificationEventListener implements EventSubscriberInterface
 
         if ($patient['hipaa_allowsms'] == 'YES' && $includeSMS) {
             $status .= "Sending SMS to " . text($recipientPhone) . ': ';
-            $clientApp = AppDispatch::getApiService('sms');
+            $clientApp = self::smsClient();
             $status_api = $clientApp->sendSMS(
-                $recipientPhone,
+                is_string($recipientPhone) ? $recipientPhone : null,
                 "",
                 $text_message,
-                $recipientPhone
+                '' // send from the configured SMS number
             );
             if ($status_api !== true) {
                 $status .= text($status_api);
@@ -327,15 +344,18 @@ class NotificationEventListener implements EventSubscriberInterface
         $recipientPhone = $data['recipient_phone'] ?: $patient['phone'];
         $status = '';
 
-        $message = ($data['alt_content'] ?? '') ?: xl("Please follow below link to complete the requested document.");
+        $altContent = $data['alt_content'] ?? '';
+        $message = is_string($altContent) && $altContent !== ''
+            ? $altContent
+            : xl('Please follow below link to complete the requested document.');
 
         if ($patient['hipaa_allowsms'] == 'YES') {
-            $clientApp = AppDispatch::getApiService('sms');
+            $clientApp = self::smsClient();
             $status_api = $clientApp->sendSMS(
-                $recipientPhone,
+                is_string($recipientPhone) ? $recipientPhone : null,
                 "",
                 $message,
-                null // will get the "from" phone # from credentials
+                '' // send from the configured SMS number
             );
             $status .= $status_api === true ? xlt("Message sent.") : text($status_api);
         }
