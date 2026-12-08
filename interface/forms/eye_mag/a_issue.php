@@ -80,6 +80,8 @@ if (
     AccessDeniedHelper::deny('Adding eye exam issue is not authorized');
 }
 
+PatientSessionUtil::requireCsrfForLinkSwitch(CurrentRequest::get(), $pid, $encounter > 0 ? $encounter : null);
+
 // Align session pid with the URL patient so the wrapping chart header and
 // menu render for the same patient the queries below load. Placed after the
 // ACL check above so an unauthorized caller cannot pollute session pid.

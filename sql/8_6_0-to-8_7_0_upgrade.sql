@@ -420,4 +420,3 @@ INSERT INTO list_options (list_id, option_id, title, seq, notes, is_default, act
 #IfNotRow2D list_options list_id Eye_Motility_Display option_id H
 INSERT INTO list_options (list_id, option_id, title, seq, notes, is_default, activity) VALUES ('Eye_Motility_Display', 'H', 'H', 20, 'Six cardinal positions', 0, 1);
 #EndIf
-

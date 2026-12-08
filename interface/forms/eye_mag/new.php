@@ -15,6 +15,7 @@
 require_once("../../globals.php");
 
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Forms\EyeMag\EyeFormData;
@@ -34,6 +35,7 @@ $pid = EyeFormData::identifier($request->request->get('pid', $request->query->ge
 if ($pid === 0) {
     $pid = EyeFormData::identifier($session->get('pid'));
 } else {
+    PatientSessionUtil::requireCsrfForLinkSwitch($request, $pid);
     SessionUtil::setSession('pid', $pid);
 }
 
