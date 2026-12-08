@@ -411,6 +411,30 @@ final class ClinicNotePatientScopeTest extends TestCase
     }
 
     #[Test]
+    public function anAddOnlyUserAddsANoteButCannotChangeIt(): void
+    {
+        [$http, $token] = $this->signInAs('AddOnly', '', 'addonly', [self::DEMOGRAPHICS, self::ENCOUNTER_NOTES]);
+        $text = self::marker();
+        $this->assertSame(200, $this->saveNote($http, $token, 0, $text)->getStatusCode(), 'an add-only user adds a note');
+
+        // The add-only user's note is the newest one in the other patient's encounter.
+        [$admin, $adminToken] = $this->admin();
+        $this->assertArrayHasKey('other', self::$patients);
+        $this->openEncounter($admin, $adminToken, self::$patients['other']);
+        $page = (string)$admin->get($this->baseUrl . '/interface/patient_file/encounter/forms.php')->getBody();
+        $this->assertStringContainsString($text, $page, 'the note is added');
+        $note = max(array_map(intval(...), self::captureAll('/id="clinic_note~(\d+)"/', $page, 'the encounter lists the note')));
+
+        $overwrite = self::marker();
+        $saved = $this->saveNote($http, $token, $note, $overwrite);
+        $this->assertSame(403, $saved->getStatusCode(), 'an add-only user changing a note');
+
+        $page = (string)$admin->get($this->baseUrl . '/interface/patient_file/encounter/forms.php')->getBody();
+        $this->assertStringContainsString($text, $page, 'the note keeps its text');
+        $this->assertStringNotContainsString($overwrite, $page, 'the note is not changed');
+    }
+
+    #[Test]
     public function theOwnersNoteOpensForTheOwnersChart(): void
     {
         [$admin, $token] = $this->admin();
