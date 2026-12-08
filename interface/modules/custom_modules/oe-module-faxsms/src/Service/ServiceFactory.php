@@ -55,7 +55,7 @@ class ServiceFactory
             'fax' => [
                 ServiceType::RINGCENTRAL->value => fn(): RCFaxClient => new RCFaxClient(CurrentRequest::get(), ServiceContainer::getLogger()),
                 ServiceType::ETHERFAX->value => fn(): EtherFaxActions => new EtherFaxActions(),
-                ServiceType::SIGNALWIRE->value => fn(): SignalWireClient => new SignalWireClient(),
+                ServiceType::SIGNALWIRE->value => fn(): SignalWireClient => new SignalWireClient(CurrentRequest::get(), ServiceContainer::getLogger()),
             ],
             'email' => [
                 ServiceType::EMAIL->value => fn(): EmailClient => new EmailClient(),

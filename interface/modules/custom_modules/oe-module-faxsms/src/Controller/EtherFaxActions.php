@@ -36,8 +36,6 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
 
     public static $timeZone;
     protected string $baseDir = '';
-    protected $uriDir;
-    protected $serverUrl;
     protected $credentials;
     public string $portalUrl;
     protected CryptoInterface $crypto;
@@ -53,7 +51,6 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
         $this->crypto = ServiceContainer::getCrypto();
         $this->uploadStaging = FaxUploadStaging::create();
         $this->baseDir = OEGlobalsBag::getInstance()->getString('temporary_files_dir');
-        $this->uriDir = OEGlobalsBag::getInstance()->get('OE_SITE_WEBROOT');
         $this->credentials = $this->getCredentials();
         $this->client = new EtherFaxClient();
         $this->client->setCredentials(
@@ -71,12 +68,7 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
      */
     public function getCredentials(): mixed
     {
-        $credentials = AppDispatch::getSetup();
-
-        $this->serverUrl = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http") . "://" . $_SERVER['HTTP_HOST'];
-        $this->uriDir = $this->serverUrl . $this->uriDir;
-
-        return $credentials;
+        return AppDispatch::getSetup();
     }
 
     /**

@@ -27,8 +27,6 @@ use Throwable;
 class TwilioSMSClient extends AppDispatch implements SmsChannelInterface
 {
     public $baseDir;
-    public $uriDir;
-    public $serverUrl;
     public $credentials;
     protected CryptoInterface $crypto;
     private $sid;
@@ -46,7 +44,6 @@ class TwilioSMSClient extends AppDispatch implements SmsChannelInterface
         }
         $this->crypto = ServiceContainer::getCrypto();
         $this->baseDir = OEGlobalsBag::getInstance()->getString('temporary_files_dir');
-        $this->uriDir = OEGlobalsBag::getInstance()->get('OE_SITE_WEBROOT');
         $this->credentials = $this->getCredentials();
         parent::__construct();
     }
@@ -79,8 +76,6 @@ class TwilioSMSClient extends AppDispatch implements SmsChannelInterface
         $this->sid = $credentials['username'] ?? '';
         $this->appKey = $credentials['appKey'] ?? '';
         $this->appSecret = $credentials['appSecret'] ?? '';
-        $this->serverUrl = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http") . "://" . $_SERVER['HTTP_HOST'];
-        $this->uriDir = $this->serverUrl . $this->uriDir;
 
         return $credentials;
     }
