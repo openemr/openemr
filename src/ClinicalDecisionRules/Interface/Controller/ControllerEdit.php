@@ -352,27 +352,31 @@ class ControllerEdit extends BaseController
         $action->reminderMessage = $message;
         $action->targetCriteria = $fld_target_criteria ?? null;
 
-        $this->getRuleManager()->updateRuleAction($action);
-        if (is_string($ruleId)) {
-            // An action's reminder link, message and custom flag (rule_action_item) are
-            // shared by every rule with the same category and item, so each of them changed.
-            // A malformed request can post them as arrays; then only this rule is reported.
-            $ruleIds = [$ruleId];
-            if (
-                is_string($category)
-                && is_string($item)
-                && $this->getConfigurationNotifier()->isListening(ClinicalRuleSavedEvent::EVENT_NAME)
-            ) {
-                $sharing = QueryUtils::fetchRecords(
-                    'SELECT DISTINCT `id` FROM `rule_action` WHERE `category` = ? AND `item` = ?',
-                    [$category, $item],
-                );
-                foreach ($sharing as $row) {
-                    if (is_string($row['id'] ?? null)) {
-                        $ruleIds[] = $row['id'];
-                    }
+        // An action's reminder link, message and custom flag (rule_action_item) are
+        // shared by every rule with the same category and item, so saving it changes
+        // each of them. They are looked up before the write, so a failed lookup stops
+        // the save instead of failing after it. A malformed request can post category
+        // or item as arrays; then only this rule is reported.
+        $ruleIds = is_string($ruleId) ? [$ruleId] : [];
+        if (
+            $ruleIds !== []
+            && is_string($category)
+            && is_string($item)
+            && $this->getConfigurationNotifier()->isListening(ClinicalRuleSavedEvent::EVENT_NAME)
+        ) {
+            $sharing = QueryUtils::fetchRecords(
+                'SELECT DISTINCT `id` FROM `rule_action` WHERE `category` = ? AND `item` = ?',
+                [$category, $item],
+            );
+            foreach ($sharing as $row) {
+                if (is_string($row['id'] ?? null)) {
+                    $ruleIds[] = $row['id'];
                 }
             }
+        }
+
+        $this->getRuleManager()->updateRuleAction($action);
+        if ($ruleIds !== []) {
             foreach (array_unique($ruleIds) as $affectedRuleId) {
                 $this->notifyRuleSaved($affectedRuleId);
             }

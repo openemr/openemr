@@ -4,9 +4,12 @@
  * Dispatched after an administrator saves a pick list in the list editor
  * (interface/super/edit_list.php): one event per list per save request, after the
  * rows are written. A listener sees the list's list_options rows as they were just
- * before the save and as they are after it, and who saved it. Each row holds the
- * columns the list editor sets (not the timestamp columns), every value a string
- * or null. The rows are lists ordered by option_id, not maps, because PHP turns a
+ * before the save and as they are after it, and who saved it. Each row holds these
+ * list_options columns, every value a string or null: list_id, option_id, title,
+ * seq, is_default, option_value, mapping, notes, codes, toggle_setting_1,
+ * toggle_setting_2, activity, subtype and edit_options. The list editor does not
+ * set edit_options, but it is compared too. The timestamp and last_updated columns
+ * are left out, because every save rewrites them. The rows are lists ordered by option_id, not maps, because PHP turns a
  * numeric option_id key into an integer; look an option up with optionBefore()
  * and optionAfter().
  *
