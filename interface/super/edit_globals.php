@@ -267,9 +267,15 @@ function checkBackgroundServices(): void
         $configurationNotifier = ConfigurationChangeNotifier::forLegacyRequest($session);
         $configurationSnapshots = new ConfigurationSnapshotRepository();
         $globalsSavesListened = $configurationNotifier->isListening(GlobalsSavedEvent::EVENT_NAME);
-        $globalsBefore = $globalsSavesListened ? $configurationSnapshots->globals() : [];
+        $globalsBefore = [];
+        $globalsAfter = [];
 
-        QueryUtils::inTransaction(function () use ($GLOBALS_METADATA, $old_globals, $cryptoGen, $postedGlobals): void {
+        // Both snapshots are read inside the transaction, so another admin's save
+        // can't change what this request reports; the event is sent after commit.
+        QueryUtils::inTransaction(function () use ($GLOBALS_METADATA, $old_globals, $cryptoGen, $postedGlobals, $globalsSavesListened, $configurationSnapshots, &$globalsBefore, &$globalsAfter): void {
+            if ($globalsSavesListened) {
+                $globalsBefore = $configurationSnapshots->globals();
+            }
             $i = 0;
             foreach ($GLOBALS_METADATA as $grparr) {
                 foreach ($grparr as $fldid => $fldarr) {
@@ -343,6 +349,9 @@ function checkBackgroundServices(): void
                     ++$i;
                 }
             }
+            if ($globalsSavesListened) {
+                $globalsAfter = $configurationSnapshots->globals();
+            }
         });
 
         checkCreateCDB();
@@ -371,7 +380,7 @@ function checkBackgroundServices(): void
                 }
             }
             $configurationNotifier->globalsSaved(
-                (new GlobalsChangeSet($cryptoGen))->between($globalsBefore, $configurationSnapshots->globals(), $encryptedGlobalNames)
+                (new GlobalsChangeSet($cryptoGen))->between($globalsBefore, $globalsAfter, $encryptedGlobalNames)
             );
         }
 

@@ -315,6 +315,8 @@ if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg == '') {
     // determine the position of this new list
     $row = sqlQuery("SELECT max(seq) AS maxseq FROM list_options WHERE list_id= 'lists'");
     $dup_cnt = sqlQuery("SELECT count(seq) as validate FROM list_options WHERE list_id= 'lists' AND option_id = ?", [$newlistID])['validate'];
+    $listRowsBefore = [];
+    $listRowsAfter = null;
     if ((int)$dup_cnt === 0) {
         $listRowsBefore = $listSavesListened ? $configurationSnapshots->listOptions('lists') : [];
         // add the new list to the list-of-lists
@@ -322,9 +324,7 @@ if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg == '') {
             "list_id, option_id, title, seq, is_default, option_value " .
             ") VALUES ( 'lists', ?, ?, ?, '1', '0')", [$newlistID, $_POST['newlistname'], ($row['maxseq'] + 1)]);
         $list_id = $newlistID;
-        if ($listSavesListened) {
-            $configurationNotifier->listOptionsSaved('lists', $listRowsBefore, $configurationSnapshots->listOptions('lists'));
-        }
+        $listRowsAfter = $listSavesListened ? $configurationSnapshots->listOptions('lists') : null;
     } else {
         // send error and continue.
         $rawNewListName = $_POST['newlistname'] ?? null;
@@ -338,6 +338,10 @@ if ((($_POST['formaction'] ?? '') == 'save') && $list_id && $alertmsg == '') {
         1,
         "List = $newlistID"
     );
+    // After the audit entry, so a listener that throws can't skip it.
+    if ($listRowsAfter !== null) {
+        $configurationNotifier->listOptionsSaved('lists', $listRowsBefore, $listRowsAfter);
+    }
 } elseif (!empty($_POST['formaction']) && ($_POST['formaction'] == 'deletelist')) {
     $deletedListId = CurrentRequest::get()->request->getString('list_id');
     $deletedListRowsBefore = $listSavesListened ? $configurationSnapshots->listOptions($deletedListId) : [];

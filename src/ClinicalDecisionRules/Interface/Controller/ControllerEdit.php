@@ -11,6 +11,8 @@ use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\ReminderIntervalType;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleAction;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaType;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\TimeUnit;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Events\Configuration\ClinicalRuleSavedEvent;
 
 /**
  * interface/super/rules/controllers/edit/controller.php
@@ -352,7 +354,23 @@ class ControllerEdit extends BaseController
 
         $this->getRuleManager()->updateRuleAction($action);
         if (is_string($ruleId)) {
-            $this->notifyRuleSaved($ruleId);
+            // An action's reminder link, message and custom flag (rule_action_item) are
+            // shared by every rule with the same category and item, so each of them changed.
+            $ruleIds = [$ruleId];
+            if ($this->getConfigurationNotifier()->isListening(ClinicalRuleSavedEvent::EVENT_NAME)) {
+                $sharing = QueryUtils::fetchRecords(
+                    'SELECT DISTINCT `id` FROM `rule_action` WHERE `category` = ? AND `item` = ?',
+                    [$category, $item],
+                );
+                foreach ($sharing as $row) {
+                    if (is_string($row['id'] ?? null)) {
+                        $ruleIds[] = $row['id'];
+                    }
+                }
+            }
+            foreach (array_unique($ruleIds) as $affectedRuleId) {
+                $this->notifyRuleSaved($affectedRuleId);
+            }
         }
         $this->redirect("index.php?action=detail!view&id=" . urlencode($ruleId));
     }
