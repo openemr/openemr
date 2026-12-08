@@ -221,7 +221,7 @@ final class EyeMagDatabaseWorkflowsTest extends TestCase
             '2026-11-10'
         );
 
-        $this->assertStringContainsString('Snellen 20/x (worse toward top)', $vaHtml);
+        $this->assertStringContainsString('Visual Acuity (worse toward top)', $vaHtml);
         $this->assertStringContainsString('Best Corrected Visual Acuity Over Time', $vaHtml);
         $this->assertStringContainsString('CF 3 FT', $vaHtml);
         $this->assertStringContainsString('20/20', $vaHtml);
@@ -265,12 +265,17 @@ final class EyeMagDatabaseWorkflowsTest extends TestCase
 
         $handoutPdf = new Mpdf(['tempDir' => $this->tempDir]);
         $handoutPdf->WriteHTML('<p>Post-operative drop schedule</p>');
-        $postopPath = $this->tempDir . '/postop.pdf';
+        // Document::get_data() reconstructs the path under
+        // OE_SITE_DIR/documents/<depth-1 segment>/<filename>, so the
+        // fixture files must live there, not at the temp root.
+        $handoutDir = $this->tempDir . '/sites/default/documents/1';
+        mkdir($handoutDir, 0755, true);
+        $postopPath = $handoutDir . '/postop.pdf';
         file_put_contents($postopPath, (string) $handoutPdf->Output('', 'S'));
 
         $octImage = imagecreatetruecolor(120, 90);
         $this->assertInstanceOf(GdImage::class, $octImage);
-        $octPath = $this->tempDir . '/oct.png';
+        $octPath = $handoutDir . '/oct.png';
         imagepng($octImage, $octPath);
         imagedestroy($octImage);
 
