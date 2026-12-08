@@ -1438,6 +1438,24 @@ class TwigTemplateRenderTest extends TestCase
             ['title' => 'fax_attachment-42', 'viewerRequest' => null],
             $fixtureDir . '/fax-attachment-link-without-viewer.html',
         ];
+
+        yield 'forms/fee_sheet/ippf_save_close_button with charges, may check out' => [
+            'forms/fee_sheet/ippf_save_close_button.html.twig',
+            ['hasCharges' => true, 'canCheckout' => true],
+            $fixtureDir . '/ippf-save-close-button-checkout.html',
+        ];
+
+        yield 'forms/fee_sheet/ippf_save_close_button with charges, may not check out' => [
+            'forms/fee_sheet/ippf_save_close_button.html.twig',
+            ['hasCharges' => true, 'canCheckout' => false],
+            $fixtureDir . '/ippf-save-close-button-no-checkout.html',
+        ];
+
+        yield 'forms/fee_sheet/ippf_save_close_button without charges' => [
+            'forms/fee_sheet/ippf_save_close_button.html.twig',
+            ['hasCharges' => false, 'canCheckout' => true],
+            $fixtureDir . '/ippf-save-close-button-no-charges.html',
+        ];
     }
 
     /**
