@@ -301,8 +301,9 @@ describe('pcDragRequests', () => {
         const $ = grid();
         const source = dragDrop.pcDragSource($('appt'), 'day');
         const requests = dragDrop.pcDragRequests(source, { type: 'grid', date: '2026-12-12', time: '09:15', provider: '12' });
+        // With the length it showed, so a drop of an appointment changed since is refused.
         expect(requests.request.move).toEqual({
-            eid: 60, from: '2026-12-11', fromTime: '08:30', fromProvider: '10',
+            eid: 60, from: '2026-12-11', fromTime: '08:30', fromProvider: '10', fromDuration: '3600',
             to: '2026-12-12', time: '09:15', provider: '12', position: ''
         });
         expect(requests.undo.move).toEqual({
@@ -344,6 +345,7 @@ describe('pcDragRequests', () => {
         const source = dragDrop.pcDragSource($('r2'), 'day');
         const requests = dragDrop.pcDragRequests(source, { type: 'grid', date: '2026-12-11', time: '09:00', provider: '12' });
         expect(requests.request.move).toMatchObject({ fromTime: '', time: '09:00', provider: '12', position: '' });
+        expect(requests.request.move).not.toHaveProperty('fromDuration');
         expect(requests.undo.move).toMatchObject({ fromTime: '09:00', fromProvider: '12', time: '08:00', provider: '11', position: '2' });
         expect(requests.undo.move).not.toHaveProperty('duration');
     });
@@ -406,7 +408,7 @@ describe('pcSetUpDragDrop', () => {
         expect(doc.querySelector('.pc-drag-ghost')).toBeNull();
         expect(doc.querySelector('.pc-drop-slot')).toBeNull();
         expect(calls.filter((c) => c[0] === 'move')).toEqual([['move', {
-            eid: 60, from: '2026-12-11', fromTime: '08:30', fromProvider: '10',
+            eid: 60, from: '2026-12-11', fromTime: '08:30', fromProvider: '10', fromDuration: '3600',
             to: '2026-12-11', time: '09:15', provider: '12', position: '', anyway: false, check: false
         }]]);
         await flush();

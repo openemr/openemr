@@ -39,9 +39,9 @@ final class AppointmentMoveTest extends TestCase
         return ($schedule ?? new FakeScheduleCheck())->services($store, $announced)[2];
     }
 
-    private static function slot(string $date, string $time, int $provider = 7): CalendarSlot
+    private static function slot(string $date, string $time, int $provider = 7, ?int $duration = null): CalendarSlot
     {
-        return new CalendarSlot(new DateTimeImmutable($date), $time, $provider);
+        return new CalendarSlot(new DateTimeImmutable($date), $time, $provider, $duration);
     }
 
     /** Where the fake store's appointment is shown: 2026-03-09 09:30 with provider 7. */
@@ -106,7 +106,7 @@ final class AppointmentMoveTest extends TestCase
     {
         $store = FakeRescheduleStore::single(onVisitList: true, sequence: 2);
 
-        $result = self::move($store)->move(60, self::shownOnList(), self::slot('2026-03-09', '14:00'), null, length: 3600);
+        $result = self::move($store)->move(60, self::shownOnList(), self::slot('2026-03-09', '14:00', duration: 3600), null);
 
         $this->assertSame(RescheduleResult::Saved, $result);
         $this->assertSame(['offList 60 2026-03-09 09:30 7>2026-03-09 14:00 7 3600s'], $store->moves);
@@ -116,9 +116,21 @@ final class AppointmentMoveTest extends TestCase
     {
         $store = FakeRescheduleStore::single();
 
-        self::move($store)->move(60, self::slot('2026-03-09', '09:30'), self::slot('2026-03-09', '14:00'), null, length: 3600);
+        self::move($store)->move(60, self::slot('2026-03-09', '09:30'), self::slot('2026-03-09', '14:00', duration: 3600), null);
 
         $this->assertSame(['timed 60 2026-03-09 09:30 7>2026-03-09 14:00 7'], $store->moves);
+    }
+
+    public function testADragIsRefusedWhenTheAppointmentNoLongerHasTheLengthItShowed(): void
+    {
+        $store = FakeRescheduleStore::single();
+
+        $changed = self::move($store)->move(60, self::slot('2026-03-09', '09:30', duration: 1800), self::slot('2026-03-09', '14:00'), null);
+        $this->assertSame(RescheduleResult::Changed, $changed);
+        $this->assertSame([], $store->moves);
+
+        $saved = self::move($store)->move(60, self::slot('2026-03-09', '09:30', duration: 900), self::slot('2026-03-09', '14:00'), null);
+        $this->assertSame(RescheduleResult::Saved, $saved);
     }
 
     public function testACategoryWithNoLengthGivesFifteenMinutes(): void

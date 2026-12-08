@@ -264,7 +264,7 @@ final class RescheduleEndpointTest extends TestCase
     {
         $response = $this->endpoint()->respond(self::post([
             'csrf_token_form' => 'good-token', 'pc_move' => '1', 'eid' => '60',
-            'from' => '2026-03-09', 'from_time' => '09:30', 'from_provider' => '7',
+            'from' => '2026-03-09', 'from_time' => '09:30', 'from_provider' => '7', 'from_duration' => '900',
             'to' => '2026-03-10', 'time' => '11:15', 'provider' => '8', 'position' => '',
         ]));
 
@@ -352,6 +352,19 @@ final class RescheduleEndpointTest extends TestCase
         $this->assertSame(['offList 60 2026-03-09 09:30 7>2026-03-09 09:30 7 3600s'], $this->store->moves);
     }
 
+    public function testADragOfAnAppointmentWhoseLengthChangedSinceItWasShownIsAConflict(): void
+    {
+        $response = $this->endpoint()->respond(self::post([
+            'csrf_token_form' => 'good-token', 'pc_move' => '1', 'eid' => '60',
+            'from' => '2026-03-09', 'from_time' => '09:30', 'from_provider' => '7', 'from_duration' => '3600',
+            'to' => '2026-03-09', 'time' => '08:00', 'provider' => '7', 'position' => '',
+        ]));
+
+        $this->assertSame(409, $response->getStatusCode());
+        $this->assertSame(['saved' => false, 'reason' => 'changed'], self::json((string) $response->getContent()));
+        $this->assertSame([], $this->store->moves);
+    }
+
     public function testAVisitListPatientDraggedToTheGridWithNoLengthGetsItsCategorysLength(): void
     {
         $this->store = FakeRescheduleStore::single(onVisitList: true, sequence: 2);
@@ -392,6 +405,10 @@ final class RescheduleEndpointTest extends TestCase
             'a place that is a word' => [['position' => 'first'] + $good, 400, 'request'],
             'a length of 0' => [['duration' => '0'] + $good, 400, 'request'],
             'a length that is no number' => [['duration' => '1h'] + $good, 400, 'request'],
+            'a length of more than a day' => [['duration' => '86401'] + $good, 400, 'request'],
+            'a length too big for an integer' => [['duration' => '9223372036854775808'] + $good, 400, 'request'],
+            'a shown length of more than a day' => [['from_duration' => '86401'] + $good, 400, 'request'],
+            'a shown length that is no number' => [['from_duration' => '-1'] + $good, 400, 'request'],
             'a date that is not real' => [['to' => '2026-02-30'] + $good, 400, 'request'],
             'moved since' => [['from_time' => '09:00'] + $good, 409, 'changed'],
             'no list there' => [['position' => '1'] + $good, 409, 'no_list'],

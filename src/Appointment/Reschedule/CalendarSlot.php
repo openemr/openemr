@@ -22,20 +22,30 @@ use DomainException;
 
 final readonly class CalendarSlot
 {
+    /** The longest length (seconds) a slot can give: the one day the schedule check covers. */
+    public const LONGEST_DURATION = 86400;
+
     /**
-     * @param string $time the start time as H:i, or '' for an appointment that has none of its
-     *                     own (a Visit List patient, whose list sets it, or an all-day one)
+     * @param string $time     the start time as H:i, or '' for an appointment that has none of
+     *                         its own (a Visit List patient, whose list sets it, or an all-day one)
+     * @param ?int   $duration seconds, up to LONGEST_DURATION: where an appointment was, the
+     *                         length the calendar showed (null: not compared); where it goes,
+     *                         the length a Visit List patient gets there (null: its category's)
      */
     public function __construct(
         public DateTimeImmutable $date,
         public string $time,
         public int $providerId,
+        public ?int $duration = null,
     ) {
         if ($time !== '' && preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $time) !== 1) {
             throw new DomainException('Calendar slot time must be H:i');
         }
         if ($providerId <= 0) {
             throw new DomainException('Calendar slot provider must be positive');
+        }
+        if ($duration !== null && ($duration < 0 || $duration > self::LONGEST_DURATION)) {
+            throw new DomainException('Calendar slot duration must be 0 to one day');
         }
     }
 

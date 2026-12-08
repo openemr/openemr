@@ -252,6 +252,12 @@ function pcDragRequests(source, target) {
         eid: eid, from: from, fromTime: shownTime, fromProvider: data.change.provider,
         to: target.date, time: target.time, provider: target.provider, position: toList ? String(target.position) : ''
     };
+    // The length a timed appointment showed: Undo gives it that length back from a list, so
+    // the drop is refused if someone has changed it since.
+    var length = parseInt(data.change.duration, 10);
+    if (source.kind !== 'row' && length >= 0) {
+        request.fromDuration = String(length);
+    }
     // Back where it was: to its time on the grid, or to its place on its list.
     var home = {time: data.change.time, position: ''};
     if (source.kind === 'row') {
@@ -269,7 +275,6 @@ function pcDragRequests(source, target) {
     };
     // A timed appointment put on a list loses its length there: Undo gives it back, rather
     // than the category's default length a patient taken off a list gets.
-    var length = parseInt(data.change.duration, 10);
     if (source.kind !== 'row' && toList && length > 0) {
         undo.duration = String(length);
     }

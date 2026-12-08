@@ -19,8 +19,10 @@
  * `from_time`, '' for a Visit List patient, and `from_provider`) and where it was dropped
  * (`to`, `time` H:i, `provider`, and `position`, the Order # on the Visit List it was dropped
  * on, `last` for after its last patient as the list is when it is saved, or '' for the grid),
- * answered as a move is. An optional `duration` (seconds) is the length a Visit List patient
- * gets on the grid: the Undo of a timed appointment put on a list sends the length it had.
+ * answered as a move is. An optional `from_duration` (seconds) is the length the calendar showed,
+ * refused as changed when the appointment no longer has it; an optional `duration` (1 second to
+ * a day) is the length a Visit List patient gets on the grid: the Undo of a timed appointment
+ * put on a list sends the length it had.
  *
  * A move or a drag with `check=1` is only checked, not saved: {"saved": false, "allowed": true}
  * when it would be saved, or the warning or refusal a save would get. A drag that asks before
@@ -134,24 +136,13 @@ final readonly class RescheduleEndpoint
      */
     private function respondToDrag(int $eventId, array $body): JsonResponse
     {
-        $from = self::slot($body['from'] ?? null, $body['from_time'] ?? null, $body['from_provider'] ?? null);
-        $to = self::slot($body['to'] ?? null, $body['time'] ?? null, $body['provider'] ?? null);
+        // The length the calendar showed (from_duration), and the length (duration) a Visit List
+        // patient gets on the grid: an Undo giving back what it had, else its category's.
+        $from = self::slot($body['from'] ?? null, $body['from_time'] ?? null, $body['from_provider'] ?? null, $body['from_duration'] ?? '');
+        $to = self::slot($body['to'] ?? null, $body['time'] ?? null, $body['provider'] ?? null, $body['duration'] ?? '');
         $position = $body['position'] ?? null;
-        if ($from === null || $to === null || $to->time === '' || !is_string($position)) {
+        if ($from === null || $to === null || $to->time === '' || $to->duration === 0 || !is_string($position)) {
             return self::failure('request', JsonResponse::HTTP_BAD_REQUEST);
-        }
-        // The length (seconds) a Visit List patient gets on the grid: an Undo giving back what
-        // it had. Without one it gets its category's default length.
-        $length = $body['duration'] ?? '';
-        if (!is_string($length)) {
-            return self::failure('request', JsonResponse::HTTP_BAD_REQUEST);
-        }
-        $duration = null;
-        if ($length !== '') {
-            $duration = self::eventId($length);
-            if ($duration === null) {
-                return self::failure('request', JsonResponse::HTTP_BAD_REQUEST);
-            }
         }
         $place = null;
         if ($position === 'last') {
@@ -162,7 +153,7 @@ final readonly class RescheduleEndpoint
                 return self::failure('request', JsonResponse::HTTP_BAD_REQUEST);
             }
         }
-        return $this->result($this->drag->move($eventId, $from, $to, $place, $this->anyway($body), !self::checkOnly($body), $duration));
+        return $this->result($this->drag->move($eventId, $from, $to, $place, $this->anyway($body), !self::checkOnly($body)));
     }
 
     private function result(RescheduleResult $result): JsonResponse
@@ -227,16 +218,24 @@ final readonly class RescheduleEndpoint
     }
 
     /**
-     * A slot of the grid from a posted date, time (H:i, or '' for none) and provider, or null.
+     * A slot of the grid from a posted date, time (H:i, or '' for none), provider and length
+     * (seconds up to a day, or '' for none), or null.
      */
-    private static function slot(mixed $date, mixed $time, mixed $provider): ?CalendarSlot
+    private static function slot(mixed $date, mixed $time, mixed $provider, mixed $duration = ''): ?CalendarSlot
     {
         $day = self::date($date);
         $providerId = self::eventId($provider);
         if ($day === null || $providerId === null || !is_string($time) || ($time !== '' && preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $time) !== 1)) {
             return null;
         }
-        return new CalendarSlot($day, $time, $providerId);
+        if (!is_string($duration) || ($duration !== '' && (!ctype_digit($duration) || strlen($duration) > 6))) {
+            return null;
+        }
+        $seconds = $duration === '' ? null : (int) $duration;
+        if ($seconds !== null && $seconds > CalendarSlot::LONGEST_DURATION) {
+            return null;
+        }
+        return new CalendarSlot($day, $time, $providerId, $seconds);
     }
 
     /**

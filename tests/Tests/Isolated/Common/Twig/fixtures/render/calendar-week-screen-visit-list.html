@@ -580,7 +580,7 @@ New Patient" data-hover="{&quot;kind&quot;:&quot;patient&quot;,&quot;heading&quo
                     pc_move: '1', eid: String(move.eid),
                     from: move.from, from_time: move.fromTime, from_provider: String(move.fromProvider),
                     to: move.to, time: move.time, provider: String(move.provider), position: move.position,
-                    duration: move.duration || '',
+                    from_duration: move.fromDuration || '', duration: move.duration || '',
                     anyway: move.anyway ? '1' : '', check: move.check ? '1' : ''
                 });
             },
