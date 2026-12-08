@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Common\Forms;
 
 use OpenEMR\Common\Forms\EncounterSensitivityGuard;
+use OpenEMR\Services\EncounterSensitivityLookupInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -27,12 +28,13 @@ final class EncounterSensitivityGuardTest extends TestCase
      *
      * @param array<int, ?string> $sensitivities sensitivity by encounter of patient 7
      */
-    private static function guard(array $sensitivities): EncounterSensitivityGuard
+    private function guard(array $sensitivities): EncounterSensitivityGuard
     {
-        return new EncounterSensitivityGuard(
-            static fn(string $sensitivity): bool => $sensitivity === 'normal',
-            static fn(int $pid, int $encounter): ?string => $pid === 7 ? ($sensitivities[$encounter] ?? null) : null,
+        $encounters = $this->createStub(EncounterSensitivityLookupInterface::class);
+        $encounters->method('getSensitivity')->willReturnCallback(
+            static fn(mixed $pid, mixed $encounter): ?string => $pid === 7 && is_int($encounter) ? ($sensitivities[$encounter] ?? null) : null,
         );
+        return new EncounterSensitivityGuard($encounters, static fn(string $sensitivity): bool => $sensitivity === 'normal');
     }
 
     /**
@@ -55,7 +57,7 @@ final class EncounterSensitivityGuardTest extends TestCase
     #[DataProvider('encounterProvider')]
     public function itAllowsAnEncounterOnlyWhenTheUserHoldsItsSensitivity(int $encounter, bool $allowed): void
     {
-        $guard = self::guard([101 => 'normal', 102 => 'high', 103 => null, 104 => '']);
+        $guard = $this->guard([101 => 'normal', 102 => 'high', 103 => null, 104 => '']);
 
         $this->assertSame($allowed, $guard->mayOpen(7, $encounter));
     }
@@ -63,12 +65,9 @@ final class EncounterSensitivityGuardTest extends TestCase
     #[Test]
     public function itNeedsNoLookupWithoutAnEncounter(): void
     {
-        $guard = new EncounterSensitivityGuard(
-            static fn(string $sensitivity): bool => false,
-            static function (int $pid, int $encounter): ?string {
-                throw new \LogicException('no lookup expected');
-            },
-        );
+        $encounters = $this->createMock(EncounterSensitivityLookupInterface::class);
+        $encounters->expects($this->never())->method('getSensitivity');
+        $guard = new EncounterSensitivityGuard($encounters, static fn(string $sensitivity): bool => false);
 
         $this->assertTrue($guard->mayOpen(7, 0));
     }
@@ -76,12 +75,9 @@ final class EncounterSensitivityGuardTest extends TestCase
     #[Test]
     public function itFailsClosedWhenTheLookupFails(): void
     {
-        $guard = new EncounterSensitivityGuard(
-            static fn(string $sensitivity): bool => true,
-            static function (int $pid, int $encounter): ?string {
-                throw new \RuntimeException('Encounter sensitivity lookup failed');
-            },
-        );
+        $encounters = $this->createStub(EncounterSensitivityLookupInterface::class);
+        $encounters->method('getSensitivity')->willThrowException(new \RuntimeException('Encounter sensitivity lookup failed'));
+        $guard = new EncounterSensitivityGuard($encounters, static fn(string $sensitivity): bool => true);
 
         $this->expectException(\RuntimeException::class);
         $guard->mayOpen(7, 101);

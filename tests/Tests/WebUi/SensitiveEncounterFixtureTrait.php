@@ -21,6 +21,7 @@ namespace OpenEMR\Tests\WebUi;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\Cookie\CookieJar;
+use OpenEMR\Common\Utils\Json;
 use Psr\Http\Message\ResponseInterface;
 
 use function Symfony\Component\String\u;
@@ -130,7 +131,7 @@ trait SensitiveEncounterFixtureTrait
         $found = $admin->get($this->baseUrl . '/interface/main/finder/multi_patients_finder_ajax.php', ['query' => [
             'csrf_token_form' => $token, 'type' => 'by-name', 'search' => $lastName,
         ]]);
-        $results = json_decode((string)$found->getBody(), true, flags: JSON_THROW_ON_ERROR);
+        $results = Json::decode((string)$found->getBody());
         $this->assertIsArray($results, 'patient search answered');
         $this->assertIsArray($results['results'] ?? null);
         $first = $results['results'][0] ?? null;
