@@ -47,6 +47,7 @@ final class TaskRepository implements TaskList
             p.lname AS patient_lname,
             p.pubpid AS patient_pubpid,
             ou.id AS owner_user_id,
+            ou.username AS owner_username,
             ou.fname AS owner_fname,
             ou.lname AS owner_lname,
             ou.organization AS owner_organization,
@@ -161,7 +162,8 @@ final class TaskRepository implements TaskList
             [self::QUEUE_LIST]
         );
         foreach ($records as $record) {
-            if (is_string($record['option_id'] ?? null) && is_string($record['title'] ?? null)) {
+            // task.queue holds 63 characters; a longer id couldn't be stored, so it isn't offered.
+            if (is_string($record['option_id'] ?? null) && mb_strlen($record['option_id']) <= TaskFilter::QUEUE_MAX && is_string($record['title'] ?? null)) {
                 $queues[$record['option_id']] = $record['title'];
             }
         }
@@ -339,7 +341,9 @@ final class TaskRepository implements TaskList
         $uuid = $text('uuid');
         $focusUuid = $text('focus_uuid');
         $ownerType = $text('owner_type');
-        $ownerUserId = $ownerType === 'Practitioner' ? $int('owner_user_id') : null;
+        // A Practitioner owner is one of the practice's users only when they sign in; an address book
+        // entry (an outside specialist with an NPI, say) is someone else's to work.
+        $ownerUserId = $ownerType === 'Practitioner' && $text('owner_username') !== null ? $int('owner_user_id') : null;
         $ownerName = match ($ownerType) {
             'Practitioner' => self::name($record['owner_fname'] ?? null, $record['owner_lname'] ?? null),
             'Organization' => $text('owner_organization'),

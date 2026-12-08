@@ -139,6 +139,27 @@ final class TaskRepositoryTest extends TestCase
         ));
     }
 
+    /** A task owned by an address book entry (an outside specialist) is not one the practice works. */
+    #[Test]
+    public function anAddressBookPractitionerIsNotAPracticeOwner(): void
+    {
+        QueryUtils::sqlStatementThrowException("INSERT INTO users (username, fname, lname, active, abook_type) VALUES ('', 'Outside', 'Specialist', 1, 'spe')");
+        $entry = QueryUtils::fetchSingleValue("SELECT id FROM users WHERE username = '' AND lname = 'Specialist' ORDER BY id DESC", 'id');
+        self::assertIsNumeric($entry);
+        try {
+            UuidRegistry::createMissingUuidForRow('users', 'id', (int)$entry);
+            $bytes = QueryUtils::fetchSingleValue('SELECT uuid FROM users WHERE id = ?', 'uuid', [(int)$entry]);
+            self::assertIsString($bytes);
+            $uuid = $this->task(['owner_type' => 'Practitioner', 'owner_uuid' => UuidRegistry::uuidToString($bytes)]);
+            $task = $this->repository->task($uuid);
+            self::assertNotNull($task);
+            self::assertNull($task->ownerUserId);
+            self::assertFalse($task->isStaffTask());
+        } finally {
+            QueryUtils::sqlStatementThrowException('DELETE FROM users WHERE id = ?', [(int)$entry]);
+        }
+    }
+
     #[Test]
     public function theInboxHoldsYourTasksAndTheUntakenOnesInYourQueues(): void
     {

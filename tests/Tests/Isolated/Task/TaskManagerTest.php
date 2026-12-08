@@ -298,15 +298,19 @@ final class TaskManagerTest extends TestCase
             self::TASK, 'Call the patient', null, TaskStatus::Requested, TaskPriority::Routine, new \DateTimeImmutable('2026-12-08 09:00:00'), 7, 'Lovelace, Ada', 'T001',
             null, null, null, 'nursing', 'Nursing', null, null, 'Admin', null, null, 3,
         ));
+        $written = [];
         $this->tasks->expects(self::exactly(2))->method('update')
-            ->with(self::TASK, self::logicalOr(
-                ['priority' => 'urgent', 'due_date' => '2026-12-08 09:00:00'],
-                ['priority' => 'urgent', 'due_date' => '2026-12-09 23:59:59'],
-            ), 1, 3, null, null, null)
-            ->willReturn(true);
+            ->willReturnCallback(static function (string $uuid, array $fields) use (&$written): bool {
+                $written[] = $fields;
+                return true;
+            });
 
         self::assertSame(TaskWriteOutcome::Done, $this->manager->schedule(self::TASK, TaskPriority::Urgent, new \DateTimeImmutable('2026-12-08 23:59:59'), $this->me, self::everything(), 3));
         self::assertSame(TaskWriteOutcome::Done, $this->manager->schedule(self::TASK, TaskPriority::Urgent, new \DateTimeImmutable('2026-12-09 23:59:59'), $this->me, self::everything(), 3));
+        self::assertSame([
+            ['priority' => 'urgent', 'due_date' => '2026-12-08 09:00:00'],
+            ['priority' => 'urgent', 'due_date' => '2026-12-09 23:59:59'],
+        ], $written, 'the same day keeps its time; another day is due by its end');
     }
 
     #[Test]

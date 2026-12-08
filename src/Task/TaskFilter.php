@@ -19,7 +19,7 @@ use Symfony\Component\HttpFoundation\InputBag;
 final readonly class TaskFilter
 {
     /** The longest queue id task.queue keeps. */
-    private const QUEUE_MAX = 63;
+    public const QUEUE_MAX = 63;
 
     public function __construct(
         public TaskScope $scope = TaskScope::Inbox,
