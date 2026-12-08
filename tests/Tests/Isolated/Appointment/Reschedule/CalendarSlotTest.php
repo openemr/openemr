@@ -24,7 +24,7 @@ use PHPUnit\Framework\TestCase;
 
 final class CalendarSlotTest extends TestCase
 {
-    public function testALengthFromNoneToTheLongestIsKept(): void
+    public function testALengthOfNoneOrMoreIsKept(): void
     {
         $day = new DateTimeImmutable('2026-03-09');
 
@@ -32,6 +32,8 @@ final class CalendarSlotTest extends TestCase
         $this->assertSame(0, (new CalendarSlot($day, '', 7, 0))->duration);
         $this->assertSame(CalendarSlot::LONGEST_DURATION, (new CalendarSlot($day, '23:59', 7, 2592000))->duration);
         $this->assertSame(90000, (new CalendarSlot($day, '09:30', 7, 90000))->duration);
+        // Only a length that is saved is capped (by the endpoint): one that was shown is compared.
+        $this->assertSame(2678400, (new CalendarSlot($day, '09:30', 7, 2678400))->duration);
     }
 
     /**
@@ -43,7 +45,7 @@ final class CalendarSlotTest extends TestCase
     {
         return [
             'negative' => [-1],
-            'more than 30 days' => [2592001],
+            'very negative' => [PHP_INT_MIN],
         ];
     }
 

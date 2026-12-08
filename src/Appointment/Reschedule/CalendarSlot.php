@@ -23,19 +23,19 @@ use DomainException;
 final readonly class CalendarSlot
 {
     /**
-     * The longest length (seconds) a slot can give: 30 days. pc_endTime is its start plus its
-     * length, and a MySQL TIME holds at most 838:59:59, so from any start up to 23:59 the end
-     * still fits. The appointment editor lets a timed appointment run past a day, and such an
-     * appointment still moves.
+     * The longest length (seconds) a slot where an appointment goes can give it: 30 days.
+     * pc_endTime is its start plus its length, and a MySQL TIME holds at most 838:59:59, so from
+     * any start up to 23:59 the end still fits. The length shown where an appointment was is
+     * only compared, so it has no such limit: the appointment editor allows longer ones.
      */
     public const LONGEST_DURATION = 2592000;
 
     /**
      * @param string $time     the start time as H:i, or '' for an appointment that has none of
      *                         its own (a Visit List patient, whose list sets it, or an all-day one)
-     * @param ?int   $duration seconds, up to LONGEST_DURATION: where an appointment was, the
-     *                         length the calendar showed (null: not compared); where it goes,
-     *                         the length a Visit List patient gets there (null: its category's)
+     * @param ?int   $duration seconds: where an appointment was, the length the calendar showed
+     *                         (null: not compared); where it goes, the length a Visit List
+     *                         patient gets there, up to LONGEST_DURATION (null: its category's)
      */
     public function __construct(
         public DateTimeImmutable $date,
@@ -49,8 +49,8 @@ final readonly class CalendarSlot
         if ($providerId <= 0) {
             throw new DomainException('Calendar slot provider must be positive');
         }
-        if ($duration !== null && ($duration < 0 || $duration > self::LONGEST_DURATION)) {
-            throw new DomainException('Calendar slot duration must be 0 to 30 days');
+        if ($duration !== null && $duration < 0) {
+            throw new DomainException('Calendar slot duration must not be negative');
         }
     }
 

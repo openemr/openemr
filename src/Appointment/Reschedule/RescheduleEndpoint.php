@@ -138,8 +138,8 @@ final readonly class RescheduleEndpoint
     {
         // The length the calendar showed (from_duration), and the length (duration) a Visit List
         // patient gets on the grid: an Undo giving back what it had, else its category's.
-        $from = self::slot($body['from'] ?? null, $body['from_time'] ?? null, $body['from_provider'] ?? null, $body['from_duration'] ?? '');
-        $to = self::slot($body['to'] ?? null, $body['time'] ?? null, $body['provider'] ?? null, $body['duration'] ?? '');
+        $from = self::slot($body['from'] ?? null, $body['from_time'] ?? null, $body['from_provider'] ?? null, $body['from_duration'] ?? '', PHP_INT_MAX);
+        $to = self::slot($body['to'] ?? null, $body['time'] ?? null, $body['provider'] ?? null, $body['duration'] ?? '', CalendarSlot::LONGEST_DURATION);
         $position = $body['position'] ?? null;
         if ($from === null || $to === null || $to->time === '' || $to->duration === 0 || !is_string($position)) {
             return self::failure('request', JsonResponse::HTTP_BAD_REQUEST);
@@ -219,20 +219,21 @@ final readonly class RescheduleEndpoint
 
     /**
      * A slot of the grid from a posted date, time (H:i, or '' for none), provider and length
-     * (seconds up to CalendarSlot::LONGEST_DURATION, or '' for none), or null.
+     * (seconds up to $longest, or '' for none), or null.
      */
-    private static function slot(mixed $date, mixed $time, mixed $provider, mixed $duration = ''): ?CalendarSlot
+    private static function slot(mixed $date, mixed $time, mixed $provider, mixed $duration, int $longest): ?CalendarSlot
     {
         $day = self::date($date);
         $providerId = self::eventId($provider);
         if ($day === null || $providerId === null || !is_string($time) || ($time !== '' && preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $time) !== 1)) {
             return null;
         }
-        if (!is_string($duration) || ($duration !== '' && (!ctype_digit($duration) || strlen($duration) > 7))) {
+        // At most 18 digits, so the number fits in an int before it is compared with $longest.
+        if (!is_string($duration) || ($duration !== '' && (!ctype_digit($duration) || strlen($duration) > 18))) {
             return null;
         }
         $seconds = $duration === '' ? null : (int) $duration;
-        if ($seconds !== null && $seconds > CalendarSlot::LONGEST_DURATION) {
+        if ($seconds !== null && $seconds > $longest) {
             return null;
         }
         return new CalendarSlot($day, $time, $providerId, $seconds);
