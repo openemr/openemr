@@ -7,8 +7,10 @@
  * @link      https://www.open-emr.org
  * @author    Roberto Vasquez <robertogagliotta@gmail.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2015 Roberto Vasquez <robertogagliotta@gmail.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -17,6 +19,7 @@ $sessionAllowWrite = true;
 require_once(__DIR__ . "/../../globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Forms\EncounterSensitivityGuard;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
@@ -173,10 +176,18 @@ if ($mode == 'new') {
 } elseif ($mode == 'update') {
     $id = $_POST["id"];
     // Get encounter UUID
-    $encResult = sqlQuery("SELECT uuid FROM form_encounter WHERE id = ?", [$id]);
+    $encResult = sqlQuery('SELECT uuid, pid, encounter FROM form_encounter WHERE id = ?', [$id]);
     if (empty($encResult)) {
         die("Encounter not found");
     }
+    // The saved encounter becomes the session's below, so the user must hold its sensitivity,
+    // which also keeps them from lowering it.
+    $encPid = $encResult['pid'] ?? null;
+    $encNumber = $encResult['encounter'] ?? null;
+    if (!is_numeric($encPid) || !is_numeric($encNumber)) {
+        die('Encounter not found');
+    }
+    (new EncounterSensitivityGuard())->requireMayOpen((int) $encPid, (int) $encNumber);
     $euuid = UuidRegistry::uuidToString($encResult['uuid']);
 
     $result = $encounterService->updateEncounter($puuid, $euuid, $encounterData);

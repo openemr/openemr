@@ -43,6 +43,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Forms\EncounterSensitivityGuard;
 use OpenEMR\Common\Forms\FormRegistry;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Logging\EventAuditLogger;
@@ -99,6 +100,7 @@ if (!$thisauth || !$viewEvent->authorized()) {
 
 // Set session for pid (via setpid). Also set session for encounter (if applicable).
 // Switching to another patient or encounter needs a CSRF token in the link.
+$linkEncounter = 0;
 if ($request->query->has('set_pid')) {
     $setPid = $request->query->getInt('set_pid');
     $setEncounterId = $request->query->getInt('set_encounterid');
@@ -107,7 +109,10 @@ if ($request->query->has('set_pid')) {
     $ptService = new PatientService();
     $newPatient = $ptService->findByPid($pid);
     $ptService->touchRecentPatientList($newPatient);
-    if ($setEncounterId > 0) {
+    // Encounter forms show the session's encounter, so open the chart without the link's
+    // encounter when the user lacks its sensitivity.
+    if ($setEncounterId > 0 && (new EncounterSensitivityGuard())->mayOpen($setPid, $setEncounterId)) {
+        $linkEncounter = $setEncounterId;
         $encounter = $setEncounterId;
         SessionUtil::setSession('encounter', $encounter);
     }
@@ -985,15 +990,15 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
             } // end setting new pid
             ?>
             parent.left_nav.syncRadios();
-            <?php if ((isset($_GET['set_pid'])) && (isset($_GET['set_encounterid'])) && (intval($_GET['set_encounterid']) > 0)) {
-                $encounter = (int)$_GET['set_encounterid'];
+            <?php if ($linkEncounter > 0) {
+                $encounter = $linkEncounter;
                 $query_result = sqlQuery("SELECT `date` FROM `form_encounter` WHERE `encounter` = ?", [$encounter]); ?>
             const encParams = new URLSearchParams({
                 pid: <?php echo js_escape($pid); ?>,
-                set_encounter: <?php echo js_escape($encounter); ?>
+                set_encounter: <?php echo js_escape((string) $encounter); ?>
             });
             encurl = 'encounter/encounter_top.php?' + encParams.toString();
-            parent.left_nav.setEncounter(<?php echo js_escape(oeFormatShortDate(date("Y-m-d", strtotime((string) $query_result['date'])))); ?>, <?php echo js_escape($encounter); ?>, 'enc');
+            parent.left_nav.setEncounter(<?php echo js_escape(oeFormatShortDate(date("Y-m-d", strtotime((string) $query_result['date'])))); ?>, <?php echo js_escape((string) $encounter); ?>, 'enc');
             top.restoreSession();
             parent.left_nav.loadFrame('enc2', 'enc', 'patient_file/' + encurl);
             <?php } // end setting new encounter id (only if new pid is also set)

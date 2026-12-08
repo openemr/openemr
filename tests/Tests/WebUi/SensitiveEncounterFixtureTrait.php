@@ -171,11 +171,27 @@ trait SensitiveEncounterFixtureTrait
      */
     private function setSensitivity(Client $admin, string $token, string $pid, string $encounter, string $sensitivity): void
     {
+        $this->saveEncounter($admin, $token, $this->encounterFormId($admin, $token, $pid, $encounter), $sensitivity);
+    }
+
+    /**
+     * Opens the encounter as admin and reads the id its encounter form posts back as `id`.
+     */
+    private function encounterFormId(Client $admin, string $token, string $pid, string $encounter): string
+    {
         $this->openEncounter($admin, $token, $pid, $encounter);
         $summary = (string)$admin->get($this->baseUrl . '/interface/patient_file/encounter/forms.php')->getBody();
         $id = u($summary)->match('/openEncounterForm\(&quot;newpatient&quot;,[^,]*,\s*(?:&quot;)?(\d+)/')[1] ?? null;
         $this->assertIsString($id, 'encounter form id found');
-        $admin->post($this->baseUrl . '/interface/forms/newpatient/save.php', ['form_params' => [
+        return $id;
+    }
+
+    /**
+     * Saves the encounter form with the given id and sensitivity, as the signed-in user.
+     */
+    private function saveEncounter(Client $http, string $token, string $id, string $sensitivity): ResponseInterface
+    {
+        return $http->post($this->baseUrl . '/interface/forms/newpatient/save.php', ['form_params' => [
             'csrf_token_form' => $token,
             'mode' => 'update',
             'id' => $id,
