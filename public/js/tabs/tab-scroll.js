@@ -46,7 +46,19 @@ function frameWindow(frame) {
  * @param {function(function): void} later runs a function once the tab is displayed again
  */
 export function keepScrollOf(tab, frameFor, later) {
+    // The position saved when the tab was hidden, with the page it belongs to.
     let saved = null;
+    // How many pages the frame has loaded; one listener per frame keeps the count.
+    let page = 0;
+    let watched = null;
+    const watch = (frame) => {
+        if (frame !== watched) {
+            frame.addEventListener('load', () => {
+                page++;
+            });
+            watched = frame;
+        }
+    };
 
     tab.visible.subscribe((wasVisible) => {
         if (!wasVisible) {
@@ -57,17 +69,8 @@ export function keepScrollOf(tab, frameFor, later) {
         if (!win) {
             return;
         }
-        const position = { x: win.scrollX, y: win.scrollY };
-        if (position.x === 0 && position.y === 0) {
-            return;
-        }
-        saved = position;
-        // A new page in the frame starts at its own top.
-        frame.addEventListener('load', () => {
-            if (saved === position) {
-                saved = null;
-            }
-        }, { once: true });
+        watch(frame);
+        saved = win.scrollX === 0 && win.scrollY === 0 ? null : { x: win.scrollX, y: win.scrollY, page };
     }, null, 'beforeChange');
 
     tab.visible.subscribe((isVisible) => {
@@ -77,6 +80,10 @@ export function keepScrollOf(tab, frameFor, later) {
         const position = saved;
         saved = null;
         later(() => {
+            // A new page in the frame (loaded while hidden, or since it was shown) starts at its own top.
+            if (position.page !== page) {
+                return;
+            }
             const win = frameWindow(frameFor(tab.name()));
             if (win) {
                 win.scrollTo(position.x, position.y);

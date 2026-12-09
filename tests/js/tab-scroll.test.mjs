@@ -125,4 +125,37 @@ describe('tab scroll positions', () => {
             show('bil0');
         }).not.toThrow();
     });
+
+    test('a frame gets one load listener however often its tab is hidden', () => {
+        let listeners = 0;
+        const add = frames.bil0.addEventListener.bind(frames.bil0);
+        frames.bil0.addEventListener = (...args) => {
+            listeners++;
+            add(...args);
+        };
+
+        for (let i = 1; i <= 5; i++) {
+            frames.bil0.contentWindow.scrollTo(0, 100 * i);
+            show('pat');
+            show('bil0');
+        }
+
+        expect(listeners).toBe(1);
+        expect(frames.bil0.contentWindow.scrollY).toBe(500);
+    });
+
+    test('a page loaded after the tab is shown, before the restore runs, keeps its own top', () => {
+        const queued = [];
+        frames = { bil0: fakeFrame(), pat: fakeFrame() };
+        tabsList = ko.observableArray([fakeTab('bil0', true), fakeTab('pat', false)]);
+        keepTabScroll(tabsList, frameFor, (fn) => queued.push(fn));
+        frames.bil0.contentWindow.scrollTo(0, 11801);
+
+        show('pat');
+        show('bil0');
+        frames.bil0.dispatchEvent(new Event('load'));
+        queued.forEach((fn) => fn());
+
+        expect(frames.bil0.contentWindow.scrollY).toBe(0);
+    });
 });
