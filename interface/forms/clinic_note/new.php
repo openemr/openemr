@@ -8,9 +8,11 @@
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Daniel Ehrlich <daniel.ehrlich1@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2005 Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2018-2021 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2018 Daniel Ehrlich <daniel.ehrlich1@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -48,10 +50,8 @@ if (! $encounter) { // comes from globals.php
 // A new note posts back with an empty id.
 $formid = ValidationUtils::parsePositiveInt(CurrentRequest::get()->query->getString('id')) ?? 0;
 EncounterFormAccess::assertFormBelongsToSessionPatient($formid, 'clinic_note');
-// Check the sensitivity of the note's own encounter, which need not be the session's, or of the
-// session's encounter for a new note.
-$noteOwner = $formid > 0 ? EncounterFormAccess::fetchFormOwner($formid, 'clinic_note') : null;
-(new EncounterSensitivityGuard())->requireMayOpen($pid, $noteOwner['encounter'] ?? $encounter);
+$noteEncounter = EncounterFormAccess::fetchFormOwner($formid, 'clinic_note')['encounter'] ?? null;
+(new EncounterSensitivityGuard())->requireMayOpenForm($pid, $formid, $noteEncounter, $encounter);
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 // If Save was clicked, save the info.

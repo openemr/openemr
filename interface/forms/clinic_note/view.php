@@ -8,9 +8,11 @@
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Daniel Ehrlich <daniel.ehrlich1@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2005 Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2018-2021 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2018 Daniel Ehrlich <daniel.ehrlich1@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -48,10 +50,8 @@ $formId = is_int($formIdInput) && $formIdInput >= 0 ? $formIdInput : 0;
 
 $formid = $formId;
 EncounterFormAccess::assertFormBelongsToSessionPatient($formId, 'clinic_note');
-// Check the sensitivity of the note's own encounter, which need not be the session's, or of the
-// session's encounter for a new note.
-$noteOwner = $formId > 0 ? EncounterFormAccess::fetchFormOwner($formId, 'clinic_note') : null;
-(new EncounterSensitivityGuard())->requireMayOpen($pid, $noteOwner['encounter'] ?? $encounter);
+$noteEncounter = EncounterFormAccess::fetchFormOwner($formId, 'clinic_note')['encounter'] ?? null;
+(new EncounterSensitivityGuard())->requireMayOpenForm($pid, $formId, $noteEncounter, $encounter);
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 // If Save was clicked, save the info.
