@@ -1061,7 +1061,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                 // control ID may belong to someone else. Only reuse it when it is
                 // for the patient matched from PID; otherwise create a new order.
                 if (!$in_orderid && $external_order_id) {
-                    $porow = sqlQuery(
+                    $porow = QueryUtils::querySingleRow(
                         <<<'SQL'
                         SELECT * FROM procedure_order
                         WHERE lab_id = ? AND control_id = ? AND patient_id = ?

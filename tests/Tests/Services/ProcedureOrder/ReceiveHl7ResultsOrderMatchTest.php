@@ -108,7 +108,7 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
         $this->assertSame(
             [],
             $this->reportResults($this->existingOrderId),
-            "The first patient's order must not receive the second patient's result"
+            'The order for the first patient must not receive the result for the second'
         );
 
         $secondPatientOrders = $this->orderIdsFor($this->secondPatientId);
@@ -186,7 +186,12 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
             'procedure_order_id',
             [$pid]
         );
-        return array_map(static fn(mixed $id): int => is_numeric($id) ? (int) $id : 0, $ids);
+        $orderIds = [];
+        foreach ($ids as $id) {
+            $this->assertIsNumeric($id);
+            $orderIds[] = (int) $id;
+        }
+        return $orderIds;
     }
 
     /**
@@ -206,6 +211,7 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
             'result',
             [$orderId]
         );
-        return array_map(static fn(mixed $result): string => is_string($result) ? $result : '', $results);
+        $this->assertContainsOnlyString($results);
+        return $results;
     }
 }
