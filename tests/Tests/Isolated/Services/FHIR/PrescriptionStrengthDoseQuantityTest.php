@@ -12,10 +12,15 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Services\FHIR;
 
+use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicationDispense;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRMedicationRequest;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRDosage;
 use OpenEMR\Services\FHIR\FhirMedicationRequestService;
 use OpenEMR\Services\FHIR\MedicationDispense\FhirMedicationDispenseLocalDispensaryService;
+use OpenEMR\Validators\ProcessingResult;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -63,6 +68,26 @@ class PrescriptionStrengthDoseQuantityTest extends TestCase
 
         $this->assertInstanceOf(FHIRDosage::class, $dosage);
         $this->assertSame($expected, $this->doseValue($dosage));
+    }
+
+    public function testEncounterSummaryToleratesDosageWithoutDose(): void
+    {
+        $dosage = new FHIRDosage();
+        $dosage->setText('Take as directed');
+        $dispense = new FHIRMedicationDispense();
+        $dispense->addDosageInstruction($dosage);
+        $dispense->setMedicationCodeableConcept((new FHIRCodeableConcept())->setText('Amoxicillin'));
+        $dispense->setQuantity((new FHIRQuantity())->setValue(30));
+        $dispense->setWhenHandedOver(new FHIRDateTime('2026-12-09'));
+        $result = new ProcessingResult();
+        $result->addData($dispense);
+        $service = $this->createPartialMock(FhirMedicationDispenseLocalDispensaryService::class, ['getAll']);
+        $service->method('getAll')->willReturn($result);
+
+        $summary = $service->getDispensedMedicationSummaryForEncounter('patient-uuid', 'encounter-uuid');
+
+        $this->assertCount(1, $summary);
+        $this->assertSame('Amoxicillin', $summary[0]['medicationName']);
     }
 
     /**

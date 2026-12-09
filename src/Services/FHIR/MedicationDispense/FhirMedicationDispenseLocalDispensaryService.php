@@ -148,7 +148,8 @@ class FhirMedicationDispenseLocalDispensaryService extends FhirServiceBase imple
                     $dosageText = $fhirDosage->getText();
                     if ($dosageText !== null) {
                         $dosageText = 'Dose: ';
-                        $doseQuantity = $fhirDosage->getDoseAndRate()[0]->getDoseQuantity();
+                        // A strength that isn't a finite number ("2,5", "1e309", blank) leaves doseAndRate out.
+                        $doseQuantity = ($fhirDosage->getDoseAndRate()[0] ?? null)?->getDoseQuantity();
                         if ($doseQuantity) {
                             $dosageText .= $doseQuantity->getValue() . ' ' . $doseQuantity->getUnit() . ' ';
                         }
