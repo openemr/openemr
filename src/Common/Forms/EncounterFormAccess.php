@@ -22,6 +22,8 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -106,6 +108,40 @@ final class EncounterFormAccess
                 Response::HTTP_NOT_FOUND,
             );
         }
+    }
+
+    /**
+     * Parse a request id the way a guard must read it. Returns 0 when absent or empty, the id
+     * when it is a canonical decimal, and null for anything else (`00042`, `42abc`, an array)
+     * that a later `(int)` cast or SQL comparison would read as a different row than the guard
+     * checked.
+     *
+     * @param InputBag<string> $query
+     */
+    public static function requestId(InputBag $query, string $key): ?int
+    {
+        // Read the raw value: getInt() reads `42abc` as 0 and getString() throws on an array.
+        $raw = $query->all()[$key] ?? null;
+        if ($raw === null || $raw === '') {
+            return 0;
+        }
+        return self::canonicalId($raw);
+    }
+
+    /**
+     * The id a non-negative int or canonical decimal string (`42`, not `042`, `4.2` or `1e3`)
+     * stands for, or null for anything else. Reads database ids as well as request ones.
+     */
+    public static function canonicalId(mixed $raw): ?int
+    {
+        if (is_int($raw)) {
+            return $raw >= 0 ? $raw : null;
+        }
+        if (!is_string($raw) || !ctype_digit($raw)) {
+            return null;
+        }
+        $id = (int) $raw;
+        return (string) $id === $raw ? $id : null;
     }
 
     /**

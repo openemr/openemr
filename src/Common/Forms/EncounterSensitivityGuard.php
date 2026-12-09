@@ -7,7 +7,8 @@
  * An encounter's sensitivity (`form_encounter.sensitivity`, such as `high`) is a permission the
  * user must hold to see anything recorded in it, as the encounter screens check it. Form scripts
  * that can be reached directly, without the encounter screen in front of them, take the check
- * through this class. It also refuses an encounter the patient does not have.
+ * through this class. It also refuses an encounter the patient does not have. With a therapy group
+ * open instead of a patient, it checks the group's encounter (`form_groups_encounter.sensitivity`).
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -22,6 +23,8 @@ namespace OpenEMR\Common\Forms;
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Session\PatientSessionUtil;
+use OpenEMR\Common\Session\TherapyGroupSessionUtil;
 use OpenEMR\Services\EncounterSensitivityLookupInterface;
 use OpenEMR\Services\EncounterService;
 
@@ -32,23 +35,36 @@ final readonly class EncounterSensitivityGuard
     /** @var \Closure(string): bool */
     private \Closure $allowsSensitivity;
 
+    /** @var \Closure(): ?int */
+    private \Closure $openGroupId;
+
     /**
      * @param ?EncounterSensitivityLookupInterface $sensitivityLookup looks up the encounter's
      *        sensitivity; by default the EncounterService
      * @param ?\Closure(string): bool $allowsSensitivity whether the user holds this sensitivity;
      *        by default the user's `sensitivities` ACL
+     * @param ?\Closure(): ?int $openGroupId the therapy group open in place of a patient, or null;
+     *        by default the session's, as `interface/globals.php` sets `$attendant_type`
      */
-    public function __construct(?EncounterSensitivityLookupInterface $sensitivityLookup = null, ?\Closure $allowsSensitivity = null)
-    {
+    public function __construct(
+        ?EncounterSensitivityLookupInterface $sensitivityLookup = null,
+        ?\Closure $allowsSensitivity = null,
+        ?\Closure $openGroupId = null,
+    ) {
         $this->sensitivityLookup = $sensitivityLookup ?? new EncounterService();
         $this->allowsSensitivity = $allowsSensitivity
             ?? static fn(string $sensitivity): bool => AclMain::aclCheckCore('sensitivities', $sensitivity);
+        $this->openGroupId = $openGroupId
+            ?? static fn(): ?int => PatientSessionUtil::getPid() === 0 ? TherapyGroupSessionUtil::getGroupId() : null;
     }
 
     /**
      * Whether the user may see the patient's encounter. No encounter (0) and an encounter with no
      * sensitivity need no permission. An encounter the patient does not have is refused, so a
      * request cannot pair a patient the user may open with another patient's encounter.
+     *
+     * With no patient (pid 0) and a therapy group open, the encounter is the group's, and the
+     * same rules apply to the group's encounters. With neither, any encounter is refused.
      *
      * @throws \RuntimeException when the sensitivity lookup fails, so callers fail closed
      */
@@ -57,7 +73,9 @@ final readonly class EncounterSensitivityGuard
         if ($encounter <= 0) {
             return true;
         }
-        $sensitivity = $this->sensitivityLookup->getSensitivity($pid, $encounter);
+        $sensitivity = $pid === 0
+            ? $this->groupSensitivity($encounter)
+            : $this->sensitivityLookup->getSensitivity($pid, $encounter);
         if ($sensitivity === null) {
             return false;
         }
@@ -108,5 +126,18 @@ final readonly class EncounterSensitivityGuard
             sprintf('Encounter %d of patient %d needs a sensitivity permission the user lacks', $encounter, $pid),
             xl('Not authorized'),
         );
+    }
+
+    /**
+     * The sensitivity of the open therapy group's encounter, or null when no group is open or the
+     * group has no such encounter.
+     */
+    private function groupSensitivity(int $encounter): ?string
+    {
+        $groupId = ($this->openGroupId)();
+        if ($groupId === null) {
+            return null;
+        }
+        return $this->sensitivityLookup->getGroupSensitivity($groupId, $encounter);
     }
 }

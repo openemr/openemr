@@ -827,7 +827,35 @@ class EncounterService extends BaseService implements EncounterSensitivityLookup
         if (!$encounterResult->hasData()) {
             return null;
         }
-        $row = $encounterResult->getData()[0] ?? null;
+        return self::sensitivityOf($encounterResult->getData()[0] ?? null);
+    }
+
+    /**
+     * Returns the sensitivity level for the therapy group's encounter: an empty string when the
+     * encounter has none, and null only when the group has no such encounter.
+     *
+     * @throws \RuntimeException when the lookup fails or returns an unexpected value, so access checks
+     *         fail closed
+     */
+    public function getGroupSensitivity(int $groupId, int $encounter): ?string
+    {
+        $row = QueryUtils::querySingleRow(
+            'SELECT `sensitivity` FROM `form_groups_encounter` WHERE `group_id` = ? AND `encounter` = ?',
+            [$groupId, $encounter],
+        );
+        if ($row === false) {
+            return null;
+        }
+        return self::sensitivityOf($row);
+    }
+
+    /**
+     * The sensitivity column of an encounter row, with a NULL column read as none ('').
+     *
+     * @throws \RuntimeException when the row has no sensitivity column or holds a non-string
+     */
+    private static function sensitivityOf(mixed $row): string
+    {
         if (!is_array($row) || !array_key_exists('sensitivity', $row)) {
             throw new \RuntimeException('Encounter sensitivity lookup returned no sensitivity column');
         }
