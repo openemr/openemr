@@ -146,6 +146,13 @@ assets:
   opener:
     basePath: '%webroot%/interface/main/tabs/js/'
     script: include_opener.js
+  tab-scroll:
+    # Keeps each tab's scroll position while another tab is shown (the tabbed shell only).
+    basePath: '%webroot%/public/js/tabs/'
+    script:
+    - src: tab-scroll-init.js
+      type: module
+    loadInFile: interface/main/tabs/main.php
   topdialog:
     basePath: '%webroot%/library/'
     script: topdialog.js
