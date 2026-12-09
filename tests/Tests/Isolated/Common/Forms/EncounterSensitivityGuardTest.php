@@ -70,6 +70,31 @@ final class EncounterSensitivityGuardTest extends TestCase
         $this->assertFalse($guard->mayOpen(8, 103));
     }
 
+    /**
+     * @return array<string, array{int, ?int, int, bool}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function formProvider(): array
+    {
+        return [
+            'an existing form in an encounter the user may see' => [5, 103, 102, true],
+            'an existing form in an encounter the user may not see' => [5, 102, 103, false],
+            'an existing form with no encounter' => [5, null, 103, false],
+            'a new form in an encounter the user may see' => [0, null, 103, true],
+            'a new form in an encounter the user may not see' => [0, null, 102, false],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('formProvider')]
+    public function itChecksTheEncounterThatHoldsTheForm(int $formId, ?int $formEncounter, int $sessionEncounter, bool $allowed): void
+    {
+        $guard = $this->guard([102 => 'high', 103 => '']);
+
+        $this->assertSame($allowed, $guard->mayOpenForm(7, $formId, $formEncounter, $sessionEncounter));
+    }
+
     #[Test]
     public function itNeedsNoLookupWithoutAnEncounter(): void
     {
