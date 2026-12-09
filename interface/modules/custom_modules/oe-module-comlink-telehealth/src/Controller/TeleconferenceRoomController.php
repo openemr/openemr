@@ -42,7 +42,6 @@ use OpenEMR\Common\Forms\EncounterSensitivityGuard;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
-use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\AppointmentService;
@@ -363,6 +362,23 @@ class TeleconferenceRoomController
     }
 
     /**
+     * Whether the user may open the encounter an existing telehealth session holds. Later launches
+     * reuse the session as it is, so its encounter can differ from the appointment's current one.
+     * A session without a patient or an encounter is refused.
+     *
+     * @param array<array-key, mixed> $session
+     */
+    public static function mayOpenSessionEncounter(EncounterSensitivityGuard $guard, array $session): bool
+    {
+        $patientId = EncounterFormAccess::canonicalId($session['pid'] ?? null);
+        $encounterId = EncounterFormAccess::canonicalId($session['encounter'] ?? null);
+        if ($patientId === null || $patientId === 0 || $encounterId === null || $encounterId === 0) {
+            return false;
+        }
+        return $guard->mayOpen($patientId, $encounterId);
+    }
+
+    /**
      * Whether a portal patient may open an appointment's waiting room: the appointment is theirs, or
      * they are the related patient in a session that belongs to the appointment's current patient.
      *
@@ -551,6 +567,11 @@ class TeleconferenceRoomController
             if (!AclMain::aclCheckCore('patients', 'demo')) {
                 throw new AccessDeniedException("patients", "demo", "Does not have ACL permission to patient demographics");
             }
+            // The response carries the session's encounter, so check it before adding anyone.
+            $existingSession = $this->sessionRepository->getSessionByAppointmentId($pc_eid);
+            if ($existingSession !== null && !self::mayOpenSessionEncounter($this->encounterGuard, $existingSession)) {
+                throw new AccessDeniedException('sensitivities', '', 'User does not have access to the telehealth session encounter');
+            }
 
             // need to create the patient if we don't have a pid
             $isNewPatient = false;
@@ -584,6 +605,9 @@ class TeleconferenceRoomController
             header("Content-type: application/json");
             echo json_encode(['error' => xlt($exception->getMessage())]);
             $this->logger->error($exception->getMessage(), ['trace' => $exception->getTraceAsString()]);
+        } catch (AccessDeniedException $exception) {
+            $this->logger->error($exception->getMessage(), ['exception' => $exception]);
+            (new JsonResponse(['error' => xlt('Access Denied')], Response::HTTP_FORBIDDEN))->send();
         } catch (\Throwable $exception) {
             http_response_code(500);
             $this->logger->error($exception->getMessage(), ['trace' => $exception->getTraceAsString()]);
@@ -1055,11 +1079,16 @@ class TeleconferenceRoomController
                 // TODO: this is very strange that getAppointment returns an array of arrays.
                 $appt = $apptResult->getData()[0];
             }
-            // Check the encounter the launch opens before changing the appointment.
+            // Check the encounters the launch opens before changing the appointment: the
+            // appointment's, and the one an existing session keeps.
             $pid = $appt['pc_pid'];
             $encounter = $appointmentService->getEncounterForAppointment($appt['pc_eid'], $pid);
             if (!self::mayOpenAppointmentEncounter($this->encounterGuard, $pid, $encounter)) {
                 throw new AccessDeniedException('sensitivities', '', 'User does not have access to the appointment encounter');
+            }
+            $session = $this->sessionRepository->getSessionByAppointmentId($pc_eid);
+            if ($session !== null && !self::mayOpenSessionEncounter($this->encounterGuard, $session)) {
+                throw new AccessDeniedException('sensitivities', '', 'User does not have access to the telehealth session encounter');
             }
 
             $userService = new UserService();
@@ -1104,7 +1133,6 @@ class TeleconferenceRoomController
 
             // get our tracking session and create it if we don't have one so we have a session between these user and the appointment
             // we have to make sure we can keep track of our session which links the appointments w/ the encounter and the video session
-            $session = $this->sessionRepository->getSessionByAppointmentId($pc_eid);
             if (empty($session)) {
                 $session = $this->sessionRepository->createSession($pc_eid, $userId, $encounter['eid'], $pid);
             } elseif ($session['pid'] != $pid) {
@@ -1145,10 +1173,12 @@ class TeleconferenceRoomController
             ServiceContainer::getLogger()->error($exception->getMessage(), ['exception' => $exception,
                 'queryVars' => $queryVars]);
             $denied = $exception instanceof AccessDeniedException;
-            http_response_code($denied ? 403 : 400);
-            echo Json::encode(['error' => $denied
-                ? 'Access denied to patient telehealth information.'
-                : 'invalid argument sent.  Check server logs for details']);
+            (new JsonResponse(
+                ['error' => $denied
+                    ? 'Access denied to patient telehealth information.'
+                    : 'invalid argument sent.  Check server logs for details'],
+                $denied ? Response::HTTP_FORBIDDEN : Response::HTTP_BAD_REQUEST,
+            ))->send();
         } catch (\Throwable $exception) {
             ServiceContainer::getLogger()->error($exception->getMessage(), ['exception' => $exception,
                 'queryVars' => $queryVars]);
@@ -1353,6 +1383,9 @@ class TeleconferenceRoomController
         $session = $this->sessionRepository->getSessionByAppointmentId($eid);
         if (empty($session)) {
             throw new InvalidArgumentException("telehealth session could not be found for encounter " . $eid);
+        }
+        if (!self::mayOpenSessionEncounter($this->encounterGuard, $session)) {
+            throw new AccessDeniedException('sensitivities', '', 'User does not have access to the telehealth session encounter');
         }
         $appt = $this->appointmentService->getAppointment($session['pc_eid']);
         $encounter = ProcessingResult::extractDataArray($this->encounterService->getEncounterById($session['encounter']));

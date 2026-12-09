@@ -1,8 +1,8 @@
 <?php
 
 /**
- * A provider's telehealth launch puts the appointment's encounter in the session only when the
- * user holds the encounter's sensitivity.
+ * A provider's telehealth launch opens the appointment's encounter, or the one an existing
+ * session keeps, only when the user holds the encounter's sensitivity.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -96,6 +96,37 @@ final class TeleconferenceRoomControllerAppointmentEncounterTest extends TestCas
         $this->assertSame(
             $allowed,
             TeleconferenceRoomController::mayOpenAppointmentEncounter($this->guard(), $pid, $encounter),
+        );
+    }
+
+    /**
+     * @return array<string, array{array<string, mixed>, bool}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function sessionProvider(): array
+    {
+        return [
+            'a sensitivity the user holds' => [['pid' => '7', 'encounter' => '101'], true],
+            'a sensitivity the user lacks' => [['pid' => '7', 'encounter' => '102'], false],
+            'no sensitivity' => [['pid' => 7, 'encounter' => 103], true],
+            'another patient\'s encounter' => [['pid' => '8', 'encounter' => '101'], false],
+            'a session with no patient' => [['pid' => '0', 'encounter' => '101'], false],
+            'a session with no encounter' => [['pid' => '7', 'encounter' => '0'], false],
+            'a session missing its encounter' => [['pid' => '7'], false],
+            'an encounter that is not an id' => [['pid' => '7', 'encounter' => '101abc'], false],
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $session
+     */
+    #[DataProvider('sessionProvider')]
+    public function testAReusedSessionOpensItsEncounterOnlyWithItsSensitivity(array $session, bool $allowed): void
+    {
+        $this->assertSame(
+            $allowed,
+            TeleconferenceRoomController::mayOpenSessionEncounter($this->guard(), $session),
         );
     }
 }
