@@ -23,6 +23,9 @@ use PHPUnit\Framework\TestCase;
  * A results-only lab sends its own accession number, which the receiver stores in
  * procedure_order.control_id. Labs recycle accession numbers, so a later result for
  * a different patient can carry the same number as an existing order.
+ *
+ * The test patients are addressed by pubpid and last name rather than by pid, so
+ * no database id has to be read back and converted.
  */
 class ReceiveHl7ResultsOrderMatchTest extends TestCase
 {
@@ -32,13 +35,14 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
     /** Numeric: the receiver keys on OBR-2 only when it casts to a nonzero integer, else on OBR-3. */
     private const string ACCESSION = '4410023';
 
+    /** Shared by both test patients, and by no other row, so tearDown can find them. */
     private const string LAST_NAME = 'Hlsevenrecycle';
 
+    private const string FIRST_PUBPID = 'hl7-recycle-first';
+
+    private const string SECOND_PUBPID = 'hl7-recycle-second';
+
     private int $labId = 0;
-
-    private int $firstPatientId = 0;
-
-    private int $secondPatientId = 0;
 
     private int $existingOrderId = 0;
 
@@ -54,49 +58,73 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
             'INSERT INTO procedure_providers SET name = ?, direction = ?',
             [self::LAB_MARKER, 'R']
         );
-        $this->firstPatientId = $this->insertPatient('Firstaccession', '1970-01-01', 'Male');
-        $this->secondPatientId = $this->insertPatient('Secondaccession', '1980-02-02', 'Female');
+        $this->insertPatient(self::FIRST_PUBPID, 'Firstaccession', '1970-01-01', 'Male');
+        $this->insertPatient(self::SECOND_PUBPID, 'Secondaccession', '1980-02-02', 'Female');
         $this->existingOrderId = QueryUtils::sqlInsert(
-            'INSERT INTO procedure_order SET patient_id = ?, lab_id = ?, control_id = ?, date_ordered = ?',
-            [$this->firstPatientId, $this->labId, self::ACCESSION, '2026-11-01 09:00:00']
+            <<<'SQL'
+            INSERT INTO procedure_order (patient_id, lab_id, control_id, date_ordered)
+            SELECT
+                pid,
+                ?,
+                ?,
+                ?
+            FROM patient_data
+            WHERE pubpid = ?
+            SQL,
+            [$this->labId, self::ACCESSION, '2026-11-01 09:00:00', self::FIRST_PUBPID]
         );
     }
 
     protected function tearDown(): void
     {
-        $pids = [$this->firstPatientId, $this->secondPatientId];
+        $byLastName = [self::LAST_NAME];
         QueryUtils::sqlStatementThrowException(
             <<<'SQL'
             DELETE res FROM procedure_result AS res
             JOIN
                 procedure_report AS rep
-                ON rep.procedure_report_id = res.procedure_report_id
-            JOIN procedure_order AS po ON po.procedure_order_id = rep.procedure_order_id
-            WHERE po.patient_id IN (?, ?)
+                ON res.procedure_report_id = rep.procedure_report_id
+            JOIN procedure_order AS po ON rep.procedure_order_id = po.procedure_order_id
+            JOIN patient_data AS pd ON po.patient_id = pd.pid
+            WHERE pd.lname = ?
             SQL,
-            $pids
+            $byLastName
         );
         QueryUtils::sqlStatementThrowException(
             <<<'SQL'
             DELETE rep FROM procedure_report AS rep
-            JOIN procedure_order AS po ON po.procedure_order_id = rep.procedure_order_id
-            WHERE po.patient_id IN (?, ?)
+            JOIN procedure_order AS po ON rep.procedure_order_id = po.procedure_order_id
+            JOIN patient_data AS pd ON po.patient_id = pd.pid
+            WHERE pd.lname = ?
             SQL,
-            $pids
+            $byLastName
         );
         QueryUtils::sqlStatementThrowException(
             <<<'SQL'
             DELETE pc FROM procedure_order_code AS pc
-            JOIN procedure_order AS po ON po.procedure_order_id = pc.procedure_order_id
-            WHERE po.patient_id IN (?, ?)
+            JOIN procedure_order AS po ON pc.procedure_order_id = po.procedure_order_id
+            JOIN patient_data AS pd ON po.patient_id = pd.pid
+            WHERE pd.lname = ?
             SQL,
-            $pids
+            $byLastName
         );
-        QueryUtils::sqlStatementThrowException('DELETE FROM procedure_order WHERE patient_id IN (?, ?)', $pids);
-        QueryUtils::sqlStatementThrowException('DELETE FROM forms WHERE pid IN (?, ?)', $pids);
-        QueryUtils::sqlStatementThrowException('DELETE FROM form_encounter WHERE pid IN (?, ?)', $pids);
-        QueryUtils::sqlStatementThrowException('DELETE FROM pnotes WHERE pid IN (?, ?)', $pids);
-        QueryUtils::sqlStatementThrowException('DELETE FROM patient_data WHERE pid IN (?, ?)', $pids);
+        QueryUtils::sqlStatementThrowException(
+            'DELETE po FROM procedure_order AS po JOIN patient_data AS pd ON po.patient_id = pd.pid WHERE pd.lname = ?',
+            $byLastName
+        );
+        QueryUtils::sqlStatementThrowException(
+            'DELETE f FROM forms AS f JOIN patient_data AS pd ON f.pid = pd.pid WHERE pd.lname = ?',
+            $byLastName
+        );
+        QueryUtils::sqlStatementThrowException(
+            'DELETE fe FROM form_encounter AS fe JOIN patient_data AS pd ON fe.pid = pd.pid WHERE pd.lname = ?',
+            $byLastName
+        );
+        QueryUtils::sqlStatementThrowException(
+            'DELETE pn FROM pnotes AS pn JOIN patient_data AS pd ON pn.pid = pd.pid WHERE pd.lname = ?',
+            $byLastName
+        );
+        QueryUtils::sqlStatementThrowException('DELETE FROM patient_data WHERE lname = ?', $byLastName);
         QueryUtils::sqlStatementThrowException('DELETE FROM procedure_providers WHERE name = ?', [self::LAB_MARKER]);
     }
 
@@ -107,13 +135,11 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
 
         $this->assertSame(
             [],
-            $this->reportResults($this->existingOrderId),
+            $this->resultsOnOrder($this->existingOrderId),
             'The order for the first patient must not receive the result for the second'
         );
-
-        $secondPatientOrders = $this->orderIdsFor($this->secondPatientId);
-        $this->assertCount(1, $secondPatientOrders, 'The result should file on a new order for the second patient');
-        $this->assertSame(['95'], $this->reportResults($secondPatientOrders[0]));
+        $this->assertSame(1, $this->orderCount(self::SECOND_PUBPID), 'The result should file on a new order');
+        $this->assertSame(['95'], $this->resultsForPatient(self::SECOND_PUBPID));
     }
 
     #[Test]
@@ -121,8 +147,8 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
     {
         $this->receive($this->message('Firstaccession', '19700101', 'M', '110'));
 
-        $this->assertSame([$this->existingOrderId], $this->orderIdsFor($this->firstPatientId));
-        $this->assertSame(['110'], $this->reportResults($this->existingOrderId));
+        $this->assertSame(1, $this->orderCount(self::FIRST_PUBPID), 'No new order should be created');
+        $this->assertSame(['110'], $this->resultsOnOrder($this->existingOrderId));
     }
 
     private function receive(string $hl7): void
@@ -164,52 +190,76 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
         return implode('|', $row);
     }
 
-    private function insertPatient(string $firstName, string $dob, string $sex): int
+    private function insertPatient(string $pubpid, string $firstName, string $dob, string $sex): void
     {
-        $pid = QueryUtils::fetchSingleValue('SELECT IFNULL(MAX(pid), 0) + 1 AS pid FROM patient_data', 'pid');
-        $this->assertIsNumeric($pid);
-        $pid = (int) $pid;
-        QueryUtils::sqlInsert(
-            'INSERT INTO patient_data SET pid = ?, pubpid = ?, fname = ?, lname = ?, DOB = ?, sex = ?',
-            [$pid, 'hl7-recycle-' . $pid, $firstName, self::LAST_NAME, $dob, $sex]
+        QueryUtils::sqlStatementThrowException(
+            <<<'SQL'
+            INSERT INTO patient_data (pid, pubpid, fname, lname, DOB, sex)
+            SELECT
+                IFNULL(MAX(pid), 0) + 1,
+                ?,
+                ?,
+                ?,
+                ?,
+                ?
+            FROM patient_data
+            SQL,
+            [$pubpid, $firstName, self::LAST_NAME, $dob, $sex]
         );
-        return $pid;
     }
 
-    /**
-     * @return list<int>
-     */
-    private function orderIdsFor(int $pid): array
+    private function orderCount(string $pubpid): int
     {
-        $ids = QueryUtils::fetchTableColumn(
-            'SELECT procedure_order_id FROM procedure_order WHERE patient_id = ? ORDER BY procedure_order_id',
+        return count(QueryUtils::fetchTableColumn(
+            <<<'SQL'
+            SELECT po.procedure_order_id FROM procedure_order AS po
+            JOIN patient_data AS pd ON po.patient_id = pd.pid
+            WHERE pd.pubpid = ?
+            SQL,
             'procedure_order_id',
-            [$pid]
-        );
-        $orderIds = [];
-        foreach ($ids as $id) {
-            $this->assertIsNumeric($id);
-            $orderIds[] = (int) $id;
-        }
-        return $orderIds;
+            [$pubpid]
+        ));
     }
 
     /**
      * @return list<string>
      */
-    private function reportResults(int $orderId): array
+    private function resultsOnOrder(int $orderId): array
     {
         $results = QueryUtils::fetchTableColumn(
             <<<'SQL'
             SELECT res.result FROM procedure_result AS res
             JOIN
                 procedure_report AS rep
-                ON rep.procedure_report_id = res.procedure_report_id
+                ON res.procedure_report_id = rep.procedure_report_id
             WHERE rep.procedure_order_id = ?
             ORDER BY res.procedure_result_id
             SQL,
             'result',
             [$orderId]
+        );
+        $this->assertContainsOnlyString($results);
+        return $results;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function resultsForPatient(string $pubpid): array
+    {
+        $results = QueryUtils::fetchTableColumn(
+            <<<'SQL'
+            SELECT res.result FROM procedure_result AS res
+            JOIN
+                procedure_report AS rep
+                ON res.procedure_report_id = rep.procedure_report_id
+            JOIN procedure_order AS po ON rep.procedure_order_id = po.procedure_order_id
+            JOIN patient_data AS pd ON po.patient_id = pd.pid
+            WHERE pd.pubpid = ?
+            ORDER BY res.procedure_result_id
+            SQL,
+            'result',
+            [$pubpid]
         );
         $this->assertContainsOnlyString($results);
         return $results;
