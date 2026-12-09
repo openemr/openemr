@@ -136,3 +136,19 @@ CREATE TABLE `patient_statements` (
   KEY `idx_pid_encounter` (`pid`, `encounter`)
 ) ENGINE=InnoDB COMMENT='Patient statements sent: one row for each visit on each statement';
 #EndIf
+
+-- Deregister the retired Comlink telehealth module (oe-module-comlink-telehealth). Its provider
+-- no longer supports it, so the module directory and all core references have been removed. This
+-- clears the module's registration row and the registration metadata keyed to it (hooks, settings,
+-- configuration and module-level ACL rows). The module's comlink_telehealth_* data tables are
+-- intentionally LEFT IN PLACE so the module can be adopted and supported independently without
+-- losing any stored telehealth data.
+#IfRow modules mod_directory oe-module-comlink-telehealth
+DELETE FROM `modules_hooks_settings` WHERE `mod_id` IN (SELECT `mod_id` FROM `modules` WHERE `mod_directory` = 'oe-module-comlink-telehealth');
+DELETE FROM `modules_settings` WHERE `mod_id` IN (SELECT `mod_id` FROM `modules` WHERE `mod_directory` = 'oe-module-comlink-telehealth');
+DELETE FROM `module_configuration` WHERE `module_id` IN (SELECT `mod_id` FROM `modules` WHERE `mod_directory` = 'oe-module-comlink-telehealth');
+DELETE FROM `module_acl_group_settings` WHERE `module_id` IN (SELECT `mod_id` FROM `modules` WHERE `mod_directory` = 'oe-module-comlink-telehealth');
+DELETE FROM `module_acl_user_settings` WHERE `module_id` IN (SELECT `mod_id` FROM `modules` WHERE `mod_directory` = 'oe-module-comlink-telehealth');
+DELETE FROM `module_acl_sections` WHERE `module_id` IN (SELECT `mod_id` FROM `modules` WHERE `mod_directory` = 'oe-module-comlink-telehealth');
+DELETE FROM `modules` WHERE `mod_directory` = 'oe-module-comlink-telehealth';
+#EndIf
