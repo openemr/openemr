@@ -2,7 +2,8 @@
 
 /**
  * Isolated tests for EncounterSensitivityGuard::mayOpen(), which decides whether the user may
- * see an encounter from its sensitivity and the user's sensitivity permissions.
+ * see a patient's or therapy group's encounter from its sensitivity and the user's sensitivity
+ * permissions.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -93,6 +94,64 @@ final class EncounterSensitivityGuardTest extends TestCase
         $guard = $this->guard([102 => 'high', 103 => '']);
 
         $this->assertSame($allowed, $guard->mayOpenForm(7, $formId, $formEncounter, $sessionEncounter));
+    }
+
+    /**
+     * A guard whose user holds only the `normal` sensitivity, with no patient open and the given
+     * therapy group open, over group 5's encounters.
+     *
+     * @param array<int, string> $sensitivities sensitivity by encounter of group 5; '' for none
+     */
+    private function groupGuard(array $sensitivities, ?int $openGroupId): EncounterSensitivityGuard
+    {
+        $encounters = $this->createStub(EncounterSensitivityLookupInterface::class);
+        $encounters->method('getSensitivity')->willReturn(null);
+        $encounters->method('getGroupSensitivity')->willReturnCallback(
+            static fn(int $groupId, int $encounter): ?string => $groupId === 5 ? ($sensitivities[$encounter] ?? null) : null,
+        );
+        return new EncounterSensitivityGuard(
+            $encounters,
+            static fn(string $sensitivity): bool => $sensitivity === 'normal',
+            static fn(): ?int => $openGroupId,
+        );
+    }
+
+    #[Test]
+    #[DataProvider('encounterProvider')]
+    public function itAllowsAGroupEncounterOnlyWhenTheUserHoldsItsSensitivity(int $encounter, bool $allowed): void
+    {
+        $guard = $this->groupGuard([101 => 'normal', 102 => 'high', 103 => ''], 5);
+
+        $this->assertSame($allowed, $guard->mayOpen(0, $encounter));
+    }
+
+    #[Test]
+    public function itRefusesAnotherGroupsEncounter(): void
+    {
+        $this->assertTrue($this->groupGuard([103 => ''], 5)->mayOpen(0, 103));
+        $this->assertFalse($this->groupGuard([103 => ''], 6)->mayOpen(0, 103));
+    }
+
+    #[Test]
+    public function itRefusesAnEncounterWithNeitherAPatientNorAGroupOpen(): void
+    {
+        $encounters = $this->createMock(EncounterSensitivityLookupInterface::class);
+        $encounters->expects($this->never())->method('getSensitivity');
+        $encounters->expects($this->never())->method('getGroupSensitivity');
+        $guard = new EncounterSensitivityGuard($encounters, static fn(string $sensitivity): bool => true, static fn(): ?int => null);
+
+        $this->assertFalse($guard->mayOpen(0, 103));
+    }
+
+    #[Test]
+    public function itChecksAPatientsEncounterWhileAGroupIsOpen(): void
+    {
+        $encounters = $this->createMock(EncounterSensitivityLookupInterface::class);
+        $encounters->expects($this->never())->method('getGroupSensitivity');
+        $encounters->method('getSensitivity')->willReturn('high');
+        $guard = new EncounterSensitivityGuard($encounters, static fn(string $sensitivity): bool => false, static fn(): int => 5);
+
+        $this->assertFalse($guard->mayOpen(7, 102));
     }
 
     #[Test]

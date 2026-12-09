@@ -12,6 +12,7 @@
  * (load_form.php) checks every encounter the form may show, including one named in the request,
  * and refuses a form id the form would read as a different row. The same user still opens a
  * normal encounter, and an administrator opens the high one, so the refusals are not blanket.
+ * With a therapy group open instead of a patient, the same holds for the group's encounters.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -214,6 +215,42 @@ final class EncounterSessionSensitivityTest extends TestCase
         $this->assertSame(200, $this->openChart($http, $token, self::$highEncounter)->getStatusCode(), 'the chart opens');
 
         $this->assertShows($this->loadNote($http), self::$highNote, 'clinical notes of the linked encounter');
+    }
+
+    /**
+     * Adds a therapy group with a normal and a high-sensitivity encounter, and opens the group in
+     * the clinician's session.
+     *
+     * @return array{Client, string, string, string} the clinician's client and token, and the
+     *         normal and high group encounters
+     */
+    private function clinicianInGroup(): array
+    {
+        [$admin, $adminToken] = $this->signIn('admin', 'pass');
+        $groupId = $this->addGroup($admin, $adminToken);
+        $normal = $this->addGroupEncounter($admin, $adminToken, 'normal');
+        $high = $this->addGroupEncounter($admin, $adminToken, 'high');
+        [$http, $token] = $this->signIn(self::$clinician, self::CLINICIAN_PASSWORD);
+        $this->openGroup($http, $token, $groupId);
+        return [$http, $token, $normal, $high];
+    }
+
+    #[Test]
+    public function aUserOpensAGroupEncounterWhoseSensitivityTheyHold(): void
+    {
+        [$http, $token, $normal] = $this->clinicianInGroup();
+
+        $this->assertSame(200, $this->openEncounter($http, $token, '0', $normal)->getStatusCode(), 'opening the group encounter');
+        $form = $http->get($this->baseUrl . self::LOAD_FORM, ['query' => ['formname' => 'group_attendance']]);
+        $this->assertSame(200, $form->getStatusCode(), 'a group form in the group encounter: ' . $form->getBody());
+    }
+
+    #[Test]
+    public function aUserWithoutHighSensitivityCannotOpenAHighSensitivityGroupEncounter(): void
+    {
+        [$http, $token, , $high] = $this->clinicianInGroup();
+
+        $this->assertRefused($this->openEncounter($http, $token, '0', $high), 403, 'Fixture high group encounter', 'opening the group encounter');
     }
 
     #[Test]
