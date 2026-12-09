@@ -39,6 +39,9 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
     /** The filler ID (OBR-3) sent with the first report on an order. */
     private const string FIRST_FILLER = 'FILL-0001';
 
+    /** A placer number that earlier releases ignored because it does not cast to an integer. */
+    private const string ALPHANUMERIC_PLACER = 'ACC123';
+
     /** Shared by both test patients, and by no other row, so tearDown can find them. */
     private const string LAST_NAME = 'Hlsevenrecycle';
 
@@ -144,15 +147,27 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
     }
 
     #[Test]
-    #[DataProvider('nonNumericPlacerProvider')]
-    public function nonNumericPlacerNumberReusesTheOrderKeyedOnIt(string $placer): void
+    public function alphanumericPlacerNumberReusesTheOrderKeyedOnIt(): void
     {
-        $orderId = $this->insertOrder(self::FIRST_PUBPID, $placer);
+        $orderId = $this->insertOrder(self::FIRST_PUBPID, self::ALPHANUMERIC_PLACER);
 
-        $this->receive($this->message('Firstaccession', '19700101', 'M', '110', $placer));
+        $this->receive($this->message('Firstaccession', '19700101', 'M', '110', self::ALPHANUMERIC_PLACER));
 
         $this->assertSame(2, $this->orderCount(self::FIRST_PUBPID), 'No new order should be created');
         $this->assertSame(['110'], $this->resultsOnOrder($orderId));
+    }
+
+    #[Test]
+    #[DataProvider('placeholderPlacerProvider')]
+    public function placeholderPlacerNumberDoesNotKeyTheOrder(string $placeholder): void
+    {
+        $placeholderOrderId = $this->insertOrder(self::FIRST_PUBPID, $placeholder);
+
+        $this->receive($this->message('Firstaccession', '19700101', 'M', '110', $placeholder));
+
+        $this->assertSame([], $this->resultsOnOrder($placeholderOrderId), 'A placeholder must not match an order');
+        $this->assertSame(3, $this->orderCount(self::FIRST_PUBPID), 'The result should file on a new order');
+        $this->assertSame(1, $this->orderCountKeyedOn(self::FIRST_PUBPID, self::FIRST_FILLER), 'The new order should be keyed on OBR-3');
     }
 
     /**
@@ -160,11 +175,12 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
      *
      * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
-    public static function nonNumericPlacerProvider(): array
+    public static function placeholderPlacerProvider(): array
     {
         return [
-            'alphanumeric' => ['ACC123'],
             'zero' => ['0'],
+            'zeros' => ['0000'],
+            'namespace only' => ['^LAB'],
         ];
     }
 
@@ -172,27 +188,56 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
     public function orderKeyedOnFillerIdIsRekeyedToThePlacerNumber(): void
     {
         // Earlier releases keyed this order on OBR-3 because its OBR-2 is not numeric.
-        $orderId = $this->insertOrder(self::FIRST_PUBPID, self::FIRST_FILLER);
+        $orderId = $this->insertOrder(self::FIRST_PUBPID, self::FIRST_FILLER, self::FIRST_FILLER);
 
-        $this->receive($this->message('Firstaccession', '19700101', 'M', '110', 'ACC123'));
-        $this->receive($this->message('Firstaccession', '19700101', 'M', '112', 'ACC123', 'FILL-0002'));
+        $this->receive($this->message('Firstaccession', '19700101', 'M', '110', self::ALPHANUMERIC_PLACER));
+        $this->receive($this->message('Firstaccession', '19700101', 'M', '112', self::ALPHANUMERIC_PLACER, 'FILL-0002'));
 
         $this->assertSame(2, $this->orderCount(self::FIRST_PUBPID), 'No new order should be created');
         $this->assertSame(['110', '112'], $this->resultsOnOrder($orderId));
-        $this->assertSame(
-            'ACC123',
-            QueryUtils::fetchSingleValue(
-                'SELECT control_id FROM procedure_order WHERE procedure_order_id = ?',
-                'control_id',
-                [$orderId]
-            )
-        );
+        $this->assertSame(self::ALPHANUMERIC_PLACER, $this->controlId($orderId));
     }
 
-    private function receive(string $hl7): void
+    #[Test]
+    public function dryRunDoesNotRekeyTheOrder(): void
+    {
+        $orderId = $this->insertOrder(self::FIRST_PUBPID, self::FIRST_FILLER, self::FIRST_FILLER);
+
+        $this->receive($this->message('Firstaccession', '19700101', 'M', '110', self::ALPHANUMERIC_PLACER), true);
+
+        $this->assertSame(self::FIRST_FILLER, $this->controlId($orderId));
+    }
+
+    #[Test]
+    public function correctionForAnOrderKeyedOnFillerIdFindsThatOrder(): void
+    {
+        $legacyOrderId = $this->insertOrder(self::FIRST_PUBPID, self::FIRST_FILLER, self::FIRST_FILLER);
+        // A later report for the same placer number created its own order before the correction arrived.
+        $newerOrderId = $this->insertOrder(self::FIRST_PUBPID, self::ALPHANUMERIC_PLACER, 'FILL-0002');
+
+        $this->receive($this->message('Firstaccession', '19700101', 'M', '110', self::ALPHANUMERIC_PLACER));
+
+        $this->assertSame(['110'], $this->resultsOnOrder($legacyOrderId));
+        $this->assertSame([], $this->resultsOnOrder($newerOrderId));
+    }
+
+    #[Test]
+    public function fillerIdMatchingAnotherOrdersPlacerNumberDoesNotRekeyIt(): void
+    {
+        // This order is keyed on its own placer number, which happens to equal this report's OBR-3.
+        $otherOrderId = $this->insertOrder(self::FIRST_PUBPID, self::FIRST_FILLER, 'FILL-9999');
+
+        $this->receive($this->message('Firstaccession', '19700101', 'M', '110', self::ALPHANUMERIC_PLACER));
+
+        $this->assertSame([], $this->resultsOnOrder($otherOrderId));
+        $this->assertSame(self::FIRST_FILLER, $this->controlId($otherOrderId));
+        $this->assertSame(3, $this->orderCount(self::FIRST_PUBPID), 'The result should file on a new order');
+    }
+
+    private function receive(string $hl7, bool $dryRun = false): void
     {
         $matchRequests = [];
-        $response = receive_hl7_results($hl7, $matchRequests, $this->labId, 'R');
+        $response = receive_hl7_results($hl7, $matchRequests, $this->labId, 'R', $dryRun);
         $this->assertFalse($response['needmatch'], 'The patient in PID should match exactly one test patient');
         $this->assertArrayNotHasKey('fatal', $response, 'Receiving the message should not fail');
     }
@@ -252,21 +297,48 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
         );
     }
 
-    private function insertOrder(string $pubpid, string $controlId): int
+    private function insertOrder(string $pubpid, string $controlId, ?string $externalId = null): int
     {
         return QueryUtils::sqlInsert(
             <<<'SQL'
-            INSERT INTO procedure_order (patient_id, lab_id, control_id, date_ordered)
+            INSERT INTO procedure_order (
+                patient_id, lab_id, control_id, external_id, date_ordered
+            )
             SELECT
                 pid,
+                ?,
                 ?,
                 ?,
                 ?
             FROM patient_data
             WHERE pubpid = ?
             SQL,
-            [$this->labId, $controlId, '2026-11-01 09:00:00', $pubpid]
+            [$this->labId, $controlId, $externalId, '2026-11-01 09:00:00', $pubpid]
         );
+    }
+
+    private function controlId(int $orderId): string
+    {
+        $controlId = QueryUtils::fetchSingleValue(
+            'SELECT control_id FROM procedure_order WHERE procedure_order_id = ?',
+            'control_id',
+            [$orderId]
+        );
+        $this->assertIsString($controlId);
+        return $controlId;
+    }
+
+    private function orderCountKeyedOn(string $pubpid, string $controlId): int
+    {
+        return count(QueryUtils::fetchTableColumn(
+            <<<'SQL'
+            SELECT po.procedure_order_id FROM procedure_order AS po
+            JOIN patient_data AS pd ON po.patient_id = pd.pid
+            WHERE pd.pubpid = ? AND po.control_id = ?
+            SQL,
+            'procedure_order_id',
+            [$pubpid, $controlId]
+        ));
     }
 
     private function orderCount(string $pubpid): int

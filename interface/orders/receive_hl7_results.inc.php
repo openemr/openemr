@@ -1054,38 +1054,53 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                 // We have report date/time in OBR.22.
                 // We do not have an order date.
 
-                // Key the order on the placer order number (OBR-2) whenever the lab
-                // sends one. The filler ID (OBR-3) changes with each report.
-                $placer_order_id = $a[2] ?? '';
+                // Key the order on the placer order number (OBR-2) when the lab
+                // sends one. The filler ID (OBR-3) changes with each report. An
+                // OBR-2 whose ID component is empty or all zeros is a placeholder.
+                $placer_order_id = trim($a[2] ?? '');
                 $filler_order_id = $a[3] ?? '';
-                $external_order_id = trim($placer_order_id) === '' ? $filler_order_id : $placer_order_id;
-                // Earlier releases used OBR-2 only when it cast to a nonzero integer
-                // and stored OBR-3 otherwise. Orders stored that way are still found
-                // by OBR-3, then rekeyed to OBR-2 so later reports match them.
-                $legacy_order_id = (int) $placer_order_id === 0 ? $filler_order_id : $external_order_id;
+                $placer_id = trim($d2 === '' ? $placer_order_id : explode($d2, $placer_order_id)[0]);
+                $has_placer = $placer_id !== '' && trim($placer_id, '0') !== '';
+                $external_order_id = $has_placer ? $placer_order_id : $filler_order_id;
                 $porow = false;
 
-                // Labs recycle accession numbers, so an order with this lab and
-                // control ID may belong to someone else. Only reuse it when it is
-                // for the patient matched from PID; otherwise create a new order.
-                $findOrder = static fn(string $control_id): array|false => QueryUtils::querySingleRow(
-                    <<<'SQL'
-                    SELECT * FROM procedure_order
-                    WHERE lab_id = ? AND control_id = ? AND patient_id = ?
-                    ORDER BY procedure_order_id DESC LIMIT 1
-                    SQL,
-                    [$lab_id, $control_id, $patient_id]
-                );
                 if (!$in_orderid && $external_order_id !== '') {
-                    $porow = $findOrder($external_order_id);
-                    if ($porow === false && $legacy_order_id !== $external_order_id && $legacy_order_id !== '') {
-                        $porow = $findOrder($legacy_order_id);
+                    // Earlier releases used OBR-2 only when it cast to a nonzero
+                    // integer. Otherwise they keyed the order on OBR-3 and stored
+                    // OBR-3 in external_id too. Find such an order first and rekey
+                    // it to OBR-2, so this and later reports for it match it.
+                    if ($has_placer && (int) $placer_order_id === 0 && $filler_order_id !== '') {
+                        $porow = QueryUtils::querySingleRow(
+                            <<<'SQL'
+                            SELECT * FROM procedure_order
+                            WHERE
+                                lab_id = ? AND control_id = ? AND external_id = ?
+                                AND patient_id = ?
+                            ORDER BY procedure_order_id DESC LIMIT 1
+                            SQL,
+                            [$lab_id, $filler_order_id, rhl7Text($filler_order_id), $patient_id]
+                        );
                         if ($porow !== false && !$dryrun) {
                             QueryUtils::sqlStatementThrowException(
                                 'UPDATE procedure_order SET control_id = ? WHERE procedure_order_id = ?',
                                 [$external_order_id, $porow['procedure_order_id']]
                             );
+                            rhl7LogMsg(xl('Lab order ID changed') . ": $filler_order_id -> $external_order_id", false);
                         }
+                    }
+
+                    // Labs recycle accession numbers, so an order with this lab and
+                    // control ID may belong to someone else. Only reuse it when it is
+                    // for the patient matched from PID; otherwise create a new order.
+                    if ($porow === false) {
+                        $porow = QueryUtils::querySingleRow(
+                            <<<'SQL'
+                            SELECT * FROM procedure_order
+                            WHERE lab_id = ? AND control_id = ? AND patient_id = ?
+                            ORDER BY procedure_order_id DESC LIMIT 1
+                            SQL,
+                            [$lab_id, $external_order_id, $patient_id]
+                        );
                     }
                 }
 
