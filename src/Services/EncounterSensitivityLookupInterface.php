@@ -1,7 +1,8 @@
 <?php
 
 /**
- * Looks up the sensitivity of a patient's encounter, for access checks that need only that.
+ * Looks up the sensitivity of a patient's or therapy group's encounter, for access checks that need
+ * only that.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -23,4 +24,12 @@ interface EncounterSensitivityLookupInterface
      * @throws \RuntimeException when the lookup fails, so access checks fail closed
      */
     public function getSensitivity(int $pid, int $encounter_id): ?string;
+
+    /**
+     * The sensitivity of the therapy group's encounter: an empty string when it has none, and null
+     * only when the group has no such encounter.
+     *
+     * @throws \RuntimeException when the lookup fails, so access checks fail closed
+     */
+    public function getGroupSensitivity(int $groupId, int $encounter): ?string;
 }

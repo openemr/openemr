@@ -3,7 +3,8 @@
 /**
  * HTTP-only fixtures for tests of encounter sensitivity: a patient with a normal and a
  * high-sensitivity encounter, each holding a clinical note, and a user in the stock Clinicians
- * group, which holds only `sensitivities|normal`.
+ * group, which holds only `sensitivities|normal`. A therapy group and its encounters can be added
+ * the same way.
  *
  * Setup drives the admin pages the way a browser would (see tests/Tests/WebUi/README.md). None of
  * what it adds can be deleted over HTTP, so it is left behind.
@@ -163,6 +164,69 @@ trait SensitiveEncounterFixtureTrait
         $body = (string)$saved->getBody();
         $encounter = u($body)->match('/setEncounter\([^,]+,\s*"?(\d+)"?/')[1] ?? null;
         $this->assertIsString($encounter, $sensitivity . ' encounter added: ' . $body);
+        return $encounter;
+    }
+
+    /**
+     * Adds a therapy group, which also opens it in admin's session in place of a patient.
+     *
+     * @return string the group's id
+     */
+    private function addGroup(Client $admin, string $token): string
+    {
+        $saved = $admin->post($this->baseUrl . '/interface/therapy_groups/index.php', [
+            'query' => ['method' => 'addGroup'],
+            'form_params' => [
+                'csrf_token_form' => $token,
+                'save' => 'save',
+                'group_name' => 'Fixture group ' . self::letters(),
+                'group_start_date' => '2026-12-01',
+                'group_end_date' => '',
+                'group_type' => '1',
+                'group_participation' => '1',
+                'group_status' => '10',
+                'group_notes' => '',
+                'group_guest_counselors' => '',
+                'counselors' => ['1'],
+            ],
+        ]);
+        $body = (string)$saved->getBody();
+        $groupId = u($body)->match('/name="group_id" value="(\d+)"/')[1] ?? null;
+        $this->assertIsString($groupId, 'therapy group added: ' . $body);
+        return $groupId;
+    }
+
+    /**
+     * Opens the therapy group in the session in place of a patient, as the group's link does.
+     */
+    private function openGroup(Client $http, string $token, string $groupId): void
+    {
+        $opened = $http->get($this->baseUrl . '/interface/therapy_groups/index.php', ['query' => [
+            'method' => 'groupDetails', 'group_id' => $groupId, 'csrf_token_form' => $token,
+        ]]);
+        $this->assertSame(200, $opened->getStatusCode(), 'therapy group opened');
+    }
+
+    /**
+     * Adds an encounter for admin's open therapy group.
+     *
+     * @return string the encounter number
+     */
+    private function addGroupEncounter(Client $admin, string $token, string $sensitivity): string
+    {
+        $saved = $admin->post($this->baseUrl . '/interface/forms/newGroupEncounter/save.php', ['form_params' => [
+            'csrf_token_form' => $token,
+            'mode' => 'new',
+            'form_date' => '2026-12-01',
+            'form_sensitivity' => $sensitivity,
+            'facility_id' => '3',
+            'billing_facility' => '3',
+            'pc_catid' => '5',
+            'reason' => 'Fixture ' . $sensitivity . ' group encounter',
+        ]]);
+        $body = (string)$saved->getBody();
+        $encounter = u($body)->match('/setEncounter\([^,]+,\s*"?(\d+)"?/')[1] ?? null;
+        $this->assertIsString($encounter, $sensitivity . ' group encounter added: ' . $body);
         return $encounter;
     }
 
