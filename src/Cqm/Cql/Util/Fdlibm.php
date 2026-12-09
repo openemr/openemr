@@ -154,7 +154,7 @@ final class Fdlibm
 
         $ax = abs($x);
         // Special values of x: +-0, +-inf, +-1.
-        if ($lx === 0 && ($ix === 0x7ff00000 || $ix === 0 || $ix === 0x3ff00000)) {
+        if ($lx === 0 && in_array($ix, [0x7ff00000, 0, 0x3ff00000], true)) {
             $z = $ax;
             if ($hy < 0) {
                 $z = fdiv(1.0, $z);

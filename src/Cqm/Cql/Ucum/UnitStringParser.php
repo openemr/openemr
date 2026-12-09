@@ -239,7 +239,7 @@ final class UnitStringParser
         for ($n = 1; $n < $count; $n++) {
             $operator = $parts[$n++];
             $code = $parts[$n] ?? null;
-            if ($code === null || $code === '.' || $code === '/') {
+            if (in_array($code, [null, '.', '/'], true)) {
                 return [$terms, $origString, true];
             }
             if (JavaScript::isNumericString($code) || !$this->startsWithNumber($code, $number)) {

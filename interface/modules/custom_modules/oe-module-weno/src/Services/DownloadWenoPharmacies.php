@@ -869,7 +869,7 @@ class DownloadWenoPharmacies
     private function normalizeDateTime(string $value): ?string
     {
         $value = trim($value);
-        if ($value === '' || $value === '0000-00-00' || $value === '0000-00-00 00:00:00') {
+        if (in_array($value, ['', '0000-00-00', '0000-00-00 00:00:00'], true)) {
             return null;
         }
         $dt = \DateTime::createFromFormat('m/d/Y h:i:s A', $value);

@@ -603,7 +603,7 @@ class CodeTypesService
      */
     private static function isFlagSet(mixed $value): bool
     {
-        return $value === true || $value === 1 || $value === '1';
+        return in_array($value, [true, 1, '1'], true);
     }
 
     /**

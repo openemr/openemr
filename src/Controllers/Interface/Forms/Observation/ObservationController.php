@@ -424,7 +424,7 @@ class ObservationController
                     continue;
                 }
                 $submittedId = $submitted['id'] ?? null;
-                $isNew = $submittedId === null || $submittedId === '' || $submittedId === 0 || $submittedId === '0';
+                $isNew = in_array($submittedId, [null, '', 0, '0'], true);
                 $subId = match (true) {
                     $isNew => 0,
                     is_int($submittedId) && $submittedId > 0 => $submittedId,
