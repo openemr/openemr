@@ -1,8 +1,9 @@
 <?php
 
-/*
- * FhirMedicationDispenseLocalDispensaryService.php
- * @package openemr
+/**
+ * Maps local dispensary drug sales to FHIR MedicationDispense resources.
+ *
+ * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @author    Michael A. Smith <michael@opencoreemr.com>
@@ -24,6 +25,7 @@ use OpenEMR\FHIR\R4\FHIRElement\FHIRId;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRInstant;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRMeta;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRReference;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRString;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRDosage;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRDosage\FHIRDosageDoseAndRate;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRMedicationDispense\FHIRMedicationDispensePerformer;
@@ -145,8 +147,8 @@ class FhirMedicationDispenseLocalDispensaryService extends FhirServiceBase imple
                 // Dose: {value} {unit} {timing} {route} {additionalInstructions}
                 $instructions = [];
                 foreach ($fhirResource->getDosageInstruction() as $fhirDosage) {
-                    $dosageText = $fhirDosage->getText();
-                    if ($dosageText !== null) {
+                    $dosageText = self::sigText($fhirDosage->getText());
+                    if ($dosageText === '') {
                         $dosageText = 'Dose: ';
                         // A strength that isn't a finite number ("2,5", "1e309", blank) leaves doseAndRate out.
                         $doseQuantity = ($fhirDosage->getDoseAndRate()[0] ?? null)?->getDoseQuantity();
@@ -203,6 +205,18 @@ class FhirMedicationDispenseLocalDispensaryService extends FhirServiceBase imple
             }
         }
         return $medications;
+    }
+
+    /**
+     * The generated model types Dosage.text as an FHIRString, but mapDosageInstruction() stores a
+     * plain string and leaves it null when there is no SIG. Returns '' when there is no SIG.
+     */
+    private static function sigText(FHIRString|string|null $text): string
+    {
+        if ($text instanceof FHIRString) {
+            $text = $text->getValue();
+        }
+        return trim($text ?? '');
     }
 
     /**
