@@ -455,11 +455,10 @@ class Prescription extends ORDataObject
             $this->updated_by = $this->get_provider_id();
         }
 
-
-        // Initialize original values for change tracking
+        // Track from loaded values. A medication-list Rx still resyncs its list entry on save (FeeSheet edits rely on it).
         $this->original_drug = $this->drug;
         $this->original_medication = $this->medication;
-
+        $this->needs_medication_list_update = $this->medication !== 0;
     }
 
     public function toString(bool $html = false): string
