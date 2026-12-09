@@ -6,7 +6,9 @@
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2022 Comlink Inc <https://comlinkinc.com/>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -89,20 +91,22 @@ class TeleHealthSessionRepository
         return null;
     }
 
-    public function updatePatientFromAppointment(array $session, array $appt): void
+    /**
+     * Moves the session to the appointment's new patient and that patient's encounter, so the
+     * session never pairs one patient with another patient's encounter.
+     *
+     * @param array<array-key, mixed> $session
+     */
+    public function reassignPatient(array $session, int $pid, int $encounter): void
     {
-        // for now we only sync the patient record if its been changed
-        if ($session['pid'] != $appt['pc_pid']) {
-            $sql = "UPDATE " . self::TABLE_NAME . " SET patient_start_time = NULL, patient_last_update = NULL"
-            . " ,pid = ? WHERE pc_eid = ? AND pid = ? ";
-            $oldPid = $session['pid'];
-            $newPid = $appt['pc_pid'];
-            ServiceContainer::getLogger()->info(
-                "TelehealthSessionRepository->updatePatientFromAppointment() "
-                . "changing session patient assignment for appointment",
-                ['pc_eid' => $appt['pc_eid'], 'pid' => $oldPid, 'pc_pid' => $newPid]
-            );
-            QueryUtils::sqlStatementThrowException($sql, [$newPid, $appt['pc_eid'], $oldPid]);
-        }
+        $sql = "UPDATE " . self::TABLE_NAME . " SET patient_start_time = NULL, patient_last_update = NULL"
+            . " ,pid = ?, encounter = ? WHERE pc_eid = ? AND pid = ? ";
+        $oldPid = $session['pid'] ?? null;
+        $pcEid = $session['pc_eid'] ?? null;
+        ServiceContainer::getLogger()->info(
+            "TelehealthSessionRepository->reassignPatient() changing session patient assignment for appointment",
+            ['pc_eid' => $pcEid, 'pid' => $oldPid, 'pc_pid' => $pid, 'encounter' => $encounter]
+        );
+        QueryUtils::sqlStatementThrowException($sql, [$pid, $encounter, $pcEid, $oldPid]);
     }
 }

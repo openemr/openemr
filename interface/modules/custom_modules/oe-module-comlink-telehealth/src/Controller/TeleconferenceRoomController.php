@@ -379,6 +379,32 @@ class TeleconferenceRoomController
     }
 
     /**
+     * Refuses an existing session whose encounter the user may not open. No session passes.
+     *
+     * @param array<array-key, mixed>|null $session
+     * @throws AccessDeniedException
+     */
+    public static function requireMayOpenSessionEncounter(EncounterSensitivityGuard $guard, ?array $session): void
+    {
+        if ($session === null || self::mayOpenSessionEncounter($guard, $session)) {
+            return;
+        }
+        throw new AccessDeniedException('sensitivities', '', 'User does not have access to the telehealth session encounter');
+    }
+
+    /**
+     * Whether an existing session belongs to another patient than the appointment's, so a launch
+     * moves it to the appointment's patient and encounter.
+     *
+     * @param array<array-key, mixed>|null $session
+     */
+    public static function sessionMovesToPatient(?array $session, mixed $pid): bool
+    {
+        return $session !== null
+            && EncounterFormAccess::canonicalId($session['pid'] ?? null) !== EncounterFormAccess::canonicalId($pid);
+    }
+
+    /**
      * Whether a portal patient may open an appointment's waiting room: the appointment is theirs, or
      * they are the related patient in a session that belongs to the appointment's current patient.
      *
@@ -568,10 +594,7 @@ class TeleconferenceRoomController
                 throw new AccessDeniedException("patients", "demo", "Does not have ACL permission to patient demographics");
             }
             // The response carries the session's encounter, so check it before adding anyone.
-            $existingSession = $this->sessionRepository->getSessionByAppointmentId($pc_eid);
-            if ($existingSession !== null && !self::mayOpenSessionEncounter($this->encounterGuard, $existingSession)) {
-                throw new AccessDeniedException('sensitivities', '', 'User does not have access to the telehealth session encounter');
-            }
+            self::requireMayOpenSessionEncounter($this->encounterGuard, $this->sessionRepository->getSessionByAppointmentId($pc_eid));
 
             // need to create the patient if we don't have a pid
             $isNewPatient = false;
@@ -1080,16 +1103,16 @@ class TeleconferenceRoomController
                 $appt = $apptResult->getData()[0];
             }
             // Check the encounters the launch opens before changing the appointment: the
-            // appointment's, and the one an existing session keeps.
+            // appointment's, and the one an existing session keeps. A session that moves to the
+            // appointment's new patient takes the appointment's encounter instead of keeping its own.
             $pid = $appt['pc_pid'];
             $encounter = $appointmentService->getEncounterForAppointment($appt['pc_eid'], $pid);
             if (!self::mayOpenAppointmentEncounter($this->encounterGuard, $pid, $encounter)) {
                 throw new AccessDeniedException('sensitivities', '', 'User does not have access to the appointment encounter');
             }
             $session = $this->sessionRepository->getSessionByAppointmentId($pc_eid);
-            if ($session !== null && !self::mayOpenSessionEncounter($this->encounterGuard, $session)) {
-                throw new AccessDeniedException('sensitivities', '', 'User does not have access to the telehealth session encounter');
-            }
+            $sessionMoves = self::sessionMovesToPatient($session, $pid);
+            self::requireMayOpenSessionEncounter($this->encounterGuard, $sessionMoves ? null : $session);
 
             $userService = new UserService();
             $user = $userService->getUserByUsername($queryVars['authUser']);
@@ -1135,12 +1158,18 @@ class TeleconferenceRoomController
             // we have to make sure we can keep track of our session which links the appointments w/ the encounter and the video session
             if (empty($session)) {
                 $session = $this->sessionRepository->createSession($pc_eid, $userId, $encounter['eid'], $pid);
-            } elseif ($session['pid'] != $pid) {
+            } elseif ($sessionMoves) {
                 // this should be REALLY rare, the provider launched a session which created the session record to a patient
                 // they then closed the session, and changed the patient assigned to the current calendar patient
                 // it should really almost never happen, but I've triggered it once before so what we will do is update the
-                // session pid
-                $this->sessionRepository->updatePatientFromAppointment($session, $appt);
+                // session pid, along with the encounter so the session never pairs one patient with another's encounter
+                $patientId = EncounterFormAccess::canonicalId($pid);
+                $encounterId = is_array($encounter) ? EncounterFormAccess::canonicalId($encounter['eid'] ?? null) : null;
+                if ($patientId === null || $encounterId === null) {
+                    throw new InvalidArgumentException("Could not move the telehealth session to the appointment's patient");
+                }
+                $this->sessionRepository->reassignPatient($session, $patientId, $encounterId);
+                $session = $this->sessionRepository->getSessionByAppointmentId($pc_eid);
             }
 
             // send off the notification to the patient that we are launching the session
@@ -1384,9 +1413,7 @@ class TeleconferenceRoomController
         if (empty($session)) {
             throw new InvalidArgumentException("telehealth session could not be found for encounter " . $eid);
         }
-        if (!self::mayOpenSessionEncounter($this->encounterGuard, $session)) {
-            throw new AccessDeniedException('sensitivities', '', 'User does not have access to the telehealth session encounter');
-        }
+        self::requireMayOpenSessionEncounter($this->encounterGuard, $session);
         $appt = $this->appointmentService->getAppointment($session['pc_eid']);
         $encounter = ProcessingResult::extractDataArray($this->encounterService->getEncounterById($session['encounter']));
         if (empty($encounter)) {

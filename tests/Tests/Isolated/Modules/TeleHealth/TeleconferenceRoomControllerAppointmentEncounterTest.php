@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Modules\TeleHealth;
 
 use Comlink\OpenEMR\Modules\TeleHealthModule\Controller\TeleconferenceRoomController;
+use OpenEMR\Common\Acl\AccessDeniedException;
 use OpenEMR\Common\Forms\EncounterSensitivityGuard;
 use OpenEMR\Services\EncounterSensitivityLookupInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -128,5 +129,48 @@ final class TeleconferenceRoomControllerAppointmentEncounterTest extends TestCas
             $allowed,
             TeleconferenceRoomController::mayOpenSessionEncounter($this->guard(), $session),
         );
+    }
+
+    public function testALaunchWithNoSessionYetIsNotRefused(): void
+    {
+        $this->expectNotToPerformAssertions();
+        TeleconferenceRoomController::requireMayOpenSessionEncounter($this->guard(), null);
+    }
+
+    public function testASessionWhoseEncounterTheUserMayOpenIsNotRefused(): void
+    {
+        $this->expectNotToPerformAssertions();
+        TeleconferenceRoomController::requireMayOpenSessionEncounter($this->guard(), ['pid' => '7', 'encounter' => '101']);
+    }
+
+    public function testASessionWhoseEncounterTheUserMayNotOpenIsRefused(): void
+    {
+        $this->expectException(AccessDeniedException::class);
+        TeleconferenceRoomController::requireMayOpenSessionEncounter($this->guard(), ['pid' => '7', 'encounter' => '102']);
+    }
+
+    /**
+     * @return array<string, array{array<string, mixed>|null, mixed, bool}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function sessionMoveProvider(): array
+    {
+        return [
+            'no session yet' => [null, '7', false],
+            'the appointment\'s patient' => [['pid' => '7'], '7', false],
+            'the same patient as an int' => [['pid' => 7], '7', false],
+            'another patient' => [['pid' => '8'], '7', true],
+            'a session with no patient' => [[], '7', true],
+        ];
+    }
+
+    /**
+     * @param array<string, mixed>|null $session
+     */
+    #[DataProvider('sessionMoveProvider')]
+    public function testASessionMovesOnlyWhenItBelongsToAnotherPatient(?array $session, mixed $pid, bool $moves): void
+    {
+        $this->assertSame($moves, TeleconferenceRoomController::sessionMovesToPatient($session, $pid));
     }
 }
