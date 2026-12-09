@@ -18,6 +18,7 @@ require_once("../../custom/code_types.inc.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -25,7 +26,7 @@ use OpenEMR\Services\FacilityService;
 
 // Lab results across patients, so require what the menu entry does: patients/lab.
 if (! AclMain::aclCheckCore('patients', 'lab')) {
-    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/lab: Pending Followup from Results", xl("Pending Followup from Results"));
+    AccessDeniedHelper::denyWithTemplate('ACL check failed for patients/lab: Pending Followup from Results', xl('Pending Followup from Results'));
 }
 
 $facilityService = new FacilityService();
@@ -201,26 +202,46 @@ if ($_POST['form_refresh'] || $_POST['form_csvexport']) {
 
     // DISTINCT because a lab may define the same result code more than once, which would
     // list one pending follow-up twice. MySQL 8 then needs every ORDER BY column selected.
-    $query = "SELECT DISTINCT po.patient_id, po.encounter_id, po.date_ordered, po.procedure_order_id, " .
-    "pd.pubpid, pd.lname, pd.fname, pd.mname, " .
-    "CONCAT(pd.lname, ', ', pd.fname, ' ', pd.mname) AS patient_name, " .
-    "pc.procedure_name AS procedure_name, " .
-    "pts.related_code, " .
-    "u1.lname AS provider_lname, u1.fname AS provider_fname, u1.mname AS provider_mname, " .
-    "pr.procedure_report_id, pr.date_report, pr.report_status " .
-    "FROM procedure_order AS po " .
-    "JOIN form_encounter AS fe ON fe.pid = po.patient_id AND fe.encounter = po.encounter_id " .
-    "JOIN patient_data AS pd ON pd.pid = po.patient_id " .
-    "JOIN procedure_order_code AS pc ON pc.procedure_order_id = po.procedure_order_id " .
-    "JOIN procedure_report AS pr ON pr.procedure_order_id = po.procedure_order_id " .
-    "AND pr.procedure_order_seq = pc.procedure_order_seq " .
-    "JOIN procedure_result AS ps ON ps.procedure_report_id = pr.procedure_report_id " .
-    "AND ps.abnormal != '' AND ps.abnormal != 'no' " .
-    "JOIN procedure_type AS pts ON pts.lab_id = po.lab_id AND pts.procedure_code = ps.result_code " .
-    "AND pts.procedure_type LIKE 'res%' AND pts.related_code != '' " .
-    "LEFT JOIN users AS u1 ON u1.id = po.provider_id " .
-    "WHERE " .
-    "po.date_ordered >= ? AND po.date_ordered <= ?";
+    $query = <<<'SQL'
+        SELECT DISTINCT
+            po.patient_id,
+            po.encounter_id,
+            po.date_ordered,
+            po.procedure_order_id,
+            pd.pubpid,
+            pd.lname,
+            pd.fname,
+            pd.mname,
+            CONCAT(pd.lname, ', ', pd.fname, ' ', pd.mname) AS patient_name,
+            pc.procedure_name AS procedure_name,
+            pts.related_code,
+            u1.lname AS provider_lname,
+            u1.fname AS provider_fname,
+            u1.mname AS provider_mname,
+            pr.procedure_report_id,
+            pr.date_report,
+            pr.report_status
+        FROM procedure_order AS po
+        JOIN
+            form_encounter AS fe
+            ON fe.pid = po.patient_id AND fe.encounter = po.encounter_id
+        JOIN patient_data AS pd ON pd.pid = po.patient_id
+        JOIN procedure_order_code AS pc ON pc.procedure_order_id = po.procedure_order_id
+        JOIN procedure_report AS pr
+            ON
+                pr.procedure_order_id = po.procedure_order_id
+                AND pr.procedure_order_seq = pc.procedure_order_seq
+        JOIN procedure_result AS ps
+            ON
+                ps.procedure_report_id = pr.procedure_report_id
+                AND ps.abnormal != '' AND ps.abnormal != 'no'
+        JOIN procedure_type AS pts
+            ON
+                pts.lab_id = po.lab_id AND pts.procedure_code = ps.result_code
+                AND pts.procedure_type LIKE 'res%' AND pts.related_code != ''
+        LEFT JOIN users AS u1 ON u1.id = po.provider_id
+        WHERE po.date_ordered >= ? AND po.date_ordered <= ?
+        SQL;
 
     array_push($sqlBindArray, $from_date, $to_date);
 
@@ -232,8 +253,8 @@ if ($_POST['form_refresh'] || $_POST['form_csvexport']) {
     $query .= " ORDER BY pd.lname, pd.fname, pd.mname, po.patient_id, " .
     "po.date_ordered, po.procedure_order_id";
 
-    $res = sqlStatement($query, $sqlBindArray);
-    while ($row = sqlFetchArray($res)) {
+    $rows = QueryUtils::fetchRecords($query, $sqlBindArray);
+    foreach ($rows as $row) {
         $patient_id = $row['patient_id'];
         $date_ordered = $row['date_ordered'];
 

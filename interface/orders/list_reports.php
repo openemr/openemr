@@ -31,7 +31,9 @@ require_once("./gen_hl7_order.inc.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Orders\Hl7OrderGenerationException;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -55,7 +57,7 @@ $errmsg = '';
 if (!empty($_POST['form_xmit'])) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
     if (!AclMain::aclCheckCore('patients', 'med', '', 'write')) {
-        AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/med write: transmit orders", xl("Procedure Orders and Reports"));
+        AccessDeniedHelper::denyWithTemplate('ACL check failed for patients/med write: transmit orders', xl('Procedure Orders and Reports'));
     }
     foreach ($_POST['form_cb'] as $formid) {
         $row = sqlQuery("SELECT lab_id FROM procedure_order WHERE procedure_order_id = ?", [$formid]);
@@ -184,8 +186,8 @@ function doWait(e){
                     <select name='form_lab_id' id='form_lab_id' class='form-control'>
                         <option value="0"><?php echo xlt('All Labs'); ?></option>
                         <?php
-                        $ppres = sqlStatement("SELECT ppid, name, npi FROM procedure_providers WHERE active = 1 ORDER BY name, ppid");
-                        while ($pprow = sqlFetchArray($ppres)) {
+                        $pprows = QueryUtils::fetchRecords('SELECT ppid, name, npi FROM procedure_providers WHERE active = 1 ORDER BY name, ppid');
+                        foreach ($pprows as $pprow) {
                             echo "<option value='" . attr($pprow['ppid']) . "'";
                             if ($pprow['ppid'] == $processing_lab) {
                                 echo " selected";
@@ -271,8 +273,14 @@ function doWait(e){
             $s .= " <tr class='detail'>\n";
             $s .= "  <td>&nbsp;</td>\n";
             $s .= "  <td>&nbsp;</td>\n";
-                        $s .= "  <td><a href='javascript:openPtMatch(" . attr_js($matchkey) . ")'>";
-                        $tmp = is_array($decoded = json_decode($matchkey, true)) ? $decoded : [];
+            $s .= "  <td><a href='javascript:openPtMatch(" . attr_js($matchkey) . ")'>";
+            try {
+                $decoded = Json::decode($matchkey);
+            } catch (\JsonException) {
+                // Show the row with empty names rather than lose the rest of the page.
+                $decoded = [];
+            }
+            $tmp = is_array($decoded) ? $decoded : [];
             $s .= xlt('Click to match patient') . ' "' . text($tmp['lname'] ?? '') . ', ' . text($tmp['fname'] ?? '') . '"';
             $s .= "</a>";
             $s .= "</td>\n";

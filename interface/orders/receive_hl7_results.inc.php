@@ -23,13 +23,18 @@
  * @author  Jerry Padgett <sjpadgett@gmail.com>
  * @author  Michael A. Smith <michael@opencoreemr.com>
  * 07-2015: Ensoftek: Edited for MU2 170.314(b)(5)(A)
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use League\Flysystem\FilesystemException;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Procedure\ResultsFileArchive;
+use OpenEMR\Services\Storage\Location;
 use phpseclib3\Net\SFTP;
 
 $rhl7_return = [];
@@ -68,9 +73,16 @@ function parseZPS($segment): string
     return $r;
 }
 
-function rhl7LogMsg($msg, $fatal = true)
+/**
+ * @return array<mixed>
+ */
+function rhl7LogMsg(string $msg, bool $fatal = true): array
 {
     global $rhl7_return;
+    // receive_hl7_results() starts the result; start an empty one if it has not.
+    if (!is_array($rhl7_return)) {
+        $rhl7_return = [];
+    }
     if ($fatal) {
         $rhl7_return['mssgs'][] = '*' . $msg;
         $rhl7_return['fatal'] = true;
@@ -710,7 +722,7 @@ function create_skeleton_patient($patient_data): int
  *                            value is an existing pid or 0 to specify creating a patient
  * @return array              Array of errors and match requests, if any
  */
-function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $dryrun = false, $matchresp = null)
+function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $dryrun = false, $matchresp = null): array
 {
     global $rhl7_return;
     global $orphanLog;
@@ -923,7 +935,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                     // Result is indeterminate.
                     // Make a stringified form of $ptarr to use as a key.
                     try {
-                        $ptstring = json_encode($ptarr, JSON_THROW_ON_ERROR);
+                        $ptstring = Json::encode($ptarr);
                     } catch (\JsonException) {
                         return rhl7LogMsg(xl('Failed to encode patient match key for segment') .
                             ' ' . $rhl7_segnum, true);
@@ -1528,16 +1540,14 @@ function poll_hl7_results(&$info, $labs = 0): string
     // Inactive providers are not polled: fetching deletes each processed file
     // from the lab's server, so a polled inactive provider can take results
     // meant for another system.
-    $ppres = sqlStatement("SELECT * FROM procedure_providers WHERE active = 1 ORDER BY name");
+    $pprows = QueryUtils::fetchRecords('SELECT * FROM procedure_providers WHERE active = 1 ORDER BY name');
 
-    // Writes the archive copy of a results file, encrypted when enabled.
-    // True if the whole file was written.
-    $archiveHl7File = static function (string $path, string $hl7): bool {
-        $content = hl7Crypt($hl7);
-        return file_put_contents($path, $content) === strlen($content);
-    };
+    $archive = new ResultsFileArchive(
+        ServiceContainer::getStorageManager()->getStorage(Location::Documents),
+        ServiceContainer::getCrypto(),
+    );
 
-    while ($pprow = sqlFetchArray($ppres)) {
+    foreach ($pprows as $pprow) {
         $ppid = (int)$pprow['ppid'];
         $protocol = $pprow['protocol'];
         $remote_host = $pprow['remote_host'];
@@ -1545,7 +1555,9 @@ function poll_hl7_results(&$info, $labs = 0): string
         $recv_account = $pprow['recv_fac_id'];
         $lab_app = $pprow['recv_app_id'];
         $lab_name = is_string($pprow['name']) ? $pprow['name'] : '';
-        $lab_npi = strtoupper(trim((string) $pprow['npi']));
+        $npi = is_string($pprow['npi']) ? $pprow['npi'] : '';
+        $lab_npi = strtoupper(trim($npi));
+        $archiveDir = ResultsFileArchive::providerDirectory($ppid, $npi);
         $debug = trim((string) $pprow['DorP']) === 'D';
         $hl7 = '';
         $orphanLog = '';
@@ -1594,47 +1606,32 @@ function poll_hl7_results(&$info, $labs = 0): string
 
                 $info["$lab_name/$ppid/$file"] ??= [];
 
-                // Ensure that archive directory exists.
-                $prpath = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/documents/procedure_results";
-                if (!file_exists($prpath)) {
-                    if (!mkdir($prpath, 0755, true) && !is_dir($prpath)) {
-                        throw new RuntimeException(sprintf('Directory "%s" was not created', $prpath));
-                    }
-                }
-
-                $prpath .= '/' . $pprow['ppid'] . '-' . $pprow['npi'];
-                if (!file_exists($prpath)) {
-                    if (!mkdir($prpath, 0755, true) && !is_dir($prpath)) {
-                        throw new RuntimeException(sprintf('Directory "%s" was not created', $prpath));
-                    }
-                }
-
                 // Get file contents.
                 $hl7 = $sftp->get("$pathname/$file");
 
                 ++$filecount;
-                $fh = fopen("$prpath/$file", 'w');
-                if ($fh) {
-                    // Store the file, encrypted when enabled
-                    $hl7_crypt = hl7Crypt($hl7);
-                    fwrite($fh, $hl7_crypt);
-                    fclose($fh);
-                    $log .= "Retrieved and Saved File #$filecount: $file\n";
-                } else {
-                    $log .= "Retrieved but Couldn't Save File #$filecount: $file\n";
-                    //return xl('Cannot create file') . ' "' . "$prpath/$file" . '"';
+                if (!is_string($hl7)) {
+                    $log .= "Couldn't Retrieve File #$filecount: $file\n";
+                    $info["$lab_name/$ppid/$file"] = ['mssgs' => ['*' . xl('Cannot retrieve file') . ' "' . "$pathname/$file" . '"']];
+                    continue;
                 }
+                $saveLog = "Retrieved and Saved File #$filecount: $file\n";
+                try {
+                    $archive->save($archiveDir, $file, $hl7);
+                } catch (FilesystemException) {
+                    $saveLog = "Retrieved but Couldn't Save File #$filecount: $file\n";
+                }
+                $log .= $saveLog;
 
                 // If user requested reject and delete, do that.
                 if (!empty($info["$lab_name/$ppid/$file"]['delete'])) {
-                    $fh = fopen("$prpath/$file.rejected", 'w');
-                    if ($fh) {
-                        $hl7_crypt = hl7Crypt($hl7);
-                        fwrite($fh, $hl7_crypt);
-                        fclose($fh);
-                    } else {
+                    try {
+                        $archive->save($archiveDir, "$file.rejected", $hl7);
+                    } catch (FilesystemException) {
+                        // Leave the file on the lab's server, so no rejected file goes without a copy.
                         $log .= "Retrieved but Couldn't Save Rejected File #$filecount: $file\n";
-                        //return xl('Cannot create file') . ' "' . "$prpath/$file.rejected" . '"';
+                        $info["$lab_name/$ppid/$file"] = ['mssgs' => ['*' . xl('Cannot create file') . ' "' . $archive->path($archiveDir, "$file.rejected") . '"']];
+                        continue;
                     }
 
                     if (strtoupper($lab_npi) != 'LABCORP') { // this is nuts
@@ -1655,7 +1652,7 @@ function poll_hl7_results(&$info, $labs = 0): string
                 // Do a dry run of its contents and check for errors and match requests.
                 $tmp = receive_hl7_results($hl7, $info['match'], $ppid, $pprow['direction'], true, $info['select']);
                 $log .= "Lab matched account $send_account. Results Dry Run Parse for Errors: " .
-                    $tmp['mssgs'] ? print_r($tmp['mssgs'], true) : "None" . "\n";
+                    ($tmp['mssgs'] ? print_r($tmp['mssgs'], true) : 'None') . "\n";
 
                 $info["$lab_name/$ppid/$file"]['mssgs'] = $tmp['mssgs'];
                 // $info["$lab_name/$ppid/$file"]['match'] = $tmp['match'];
@@ -1666,9 +1663,11 @@ function poll_hl7_results(&$info, $labs = 0): string
                 // Archive before importing: the file is removed from the lab only
                 // once archived, so a file imported without an archive copy would
                 // be imported again on the next run.
-                if (!$archiveHl7File("$prpath/$file", $hl7)) {
+                try {
+                    $archive->save($archiveDir, $file, $hl7);
+                } catch (FilesystemException) {
                     $log .= "Couldn't Save File #$filecount, Not Imported: $file\n";
-                    $info["$lab_name/$ppid/$file"]['mssgs'] = ['*' . xl('Not imported, cannot create file') . ' "' . "$prpath/$file" . '"'];
+                    $info["$lab_name/$ppid/$file"]['mssgs'] = ['*' . xl('Not imported, cannot create file') . ' "' . $archive->path($archiveDir, $file) . '"'];
                     continue;
                 }
                 $orphanLog = '';
@@ -1712,7 +1711,7 @@ function poll_hl7_results(&$info, $labs = 0): string
                 if (str_starts_with($file, '.')) {
                     continue;
                 }
-                if (is_dir($file)) {
+                if (is_dir("$pathname/$file")) {
                     continue;
                 }
                 $files[$file] = $file;
@@ -1723,17 +1722,6 @@ function poll_hl7_results(&$info, $labs = 0): string
             foreach ($files as $file) {
                 $info["$lab_name/$ppid/$file"] ??= [];
 
-                // Ensure that archive directory exists.
-                $prpath = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/documents/procedure_results";
-                if (!file_exists($prpath) && !mkdir($prpath, 0755, true) && !is_dir($prpath)) {
-                    throw new RuntimeException(sprintf('Directory "%s" was not created', $prpath));
-                }
-
-                $prpath .= '/' . $pprow['ppid'] . '-' . $pprow['npi'];
-                if (!file_exists($prpath) && !mkdir($prpath, 0755, true) && !is_dir($prpath)) {
-                    throw new RuntimeException(sprintf('Directory "%s" was not created', $prpath));
-                }
-
                 // Get file contents.
                 $hl7 = file_get_contents("$pathname/$file");
 
@@ -1743,22 +1731,19 @@ function poll_hl7_results(&$info, $labs = 0): string
                     continue;
                 }
 
-                $fh = fopen("$prpath/$file", 'w');
-                if ($fh) {
-                    $hl7_crypt = hl7Crypt($hl7);
-                    fwrite($fh, $hl7_crypt);
-                    fclose($fh);
-                    $log .= "Retrieved and Saved File #$filecount: $file\n";
+                $saveLog = "Retrieved and Saved File #$filecount: $file\n";
+                try {
+                    $archive->save($archiveDir, $file, $hl7);
+                } catch (FilesystemException) {
+                    $saveLog = "Retrieved but Couldn't Save File #$filecount: $file\n";
                 }
+                $log .= $saveLog;
                 // If user requested reject and delete, do that.
                 if (!empty($info["$lab_name/$ppid/$file"]['delete'])) {
-                    $fh = fopen("$prpath/$file.rejected", 'w');
-                    if ($fh) {
-                        $hl7_crypt = hl7Crypt($hl7);
-                        fwrite($fh, $hl7_crypt);
-                        fclose($fh);
-                    } else {
-                        return xl('Cannot create file') . ' "' . "$prpath/$file.rejected" . '"';
+                    try {
+                        $archive->save($archiveDir, "$file.rejected", $hl7);
+                    } catch (FilesystemException) {
+                        return xl('Cannot create file') . ' "' . $archive->path($archiveDir, "$file.rejected") . '"';
                     }
 
                     if (!unlink("$pathname/$file")) {
@@ -1780,7 +1765,7 @@ function poll_hl7_results(&$info, $labs = 0): string
                 $tmp = receive_hl7_results($hl7, $info['match'], $ppid, $pprow['direction'], true, $info['select']);
                 if (!empty($tmp['mssgs'])) {
                     $log .= "Lab matched account $send_account. Results Dry Run Parse for Errors: " .
-                        $tmp['mssgs'] ? print_r($tmp['mssgs'][0], true) : "None" . "\n";
+                        ($tmp['mssgs'] ? print_r($tmp['mssgs'][0], true) : 'None') . "\n";
                 }
 
                 $info["$lab_name/$ppid/$file"]['mssgs'] = $tmp['mssgs'];
@@ -1792,9 +1777,11 @@ function poll_hl7_results(&$info, $labs = 0): string
                 // Archive before importing: the file is removed from the lab only
                 // once archived, so a file imported without an archive copy would
                 // be imported again on the next run.
-                if (!$archiveHl7File("$prpath/$file", $hl7)) {
+                try {
+                    $archive->save($archiveDir, $file, $hl7);
+                } catch (FilesystemException) {
                     $log .= "Couldn't Save File #$filecount, Not Imported: $file\n";
-                    $info["$lab_name/$ppid/$file"]['mssgs'] = ['*' . xl('Not imported, cannot create file') . ' "' . "$prpath/$file" . '"'];
+                    $info["$lab_name/$ppid/$file"]['mssgs'] = ['*' . xl('Not imported, cannot create file') . ' "' . $archive->path($archiveDir, $file) . '"'];
                     continue;
                 }
                 $orphanLog = '';
@@ -1804,7 +1791,7 @@ function poll_hl7_results(&$info, $labs = 0): string
                 // $info["$lab_name/$ppid/$file"]['match'] = $tmp['match'];
                 if (empty($tmp['fatal']) && empty($tmp['needmatch'])) {
                     // It worked and it's archived, delete the file.
-                    $log .= "Success Saved Results #$filecount to: $prpath/$file\n";
+                    $log .= "Success Saved Results #$filecount to: " . $archive->path($archiveDir, $file) . "\n";
                     if (!unlink("$pathname/$file")) {
                         return xl('Cannot delete file') . ' "' . "$pathname/$file" . '"';
                     }
@@ -1852,24 +1839,9 @@ function poll_hl7_results(&$info, $labs = 0): string
                 ++$filecount;
                 $info["$lab_name/$ppid/$file"] ??= [];
 
-                // Ensure that archive directory exists.
-                $prpath = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/documents/procedure_results";
-                if (!file_exists($prpath)) {
-                    if (!mkdir($prpath, 0755, true) && !is_dir($prpath)) {
-                        throw new RuntimeException(sprintf('Directory "%s" was not created', $prpath));
-                    }
-                }
-
-                $prpath .= '/' . $pprow['ppid'] . '-' . $pprow['npi'];
-                if (!file_exists($prpath)) {
-                    if (!mkdir($prpath, 0755, true) && !is_dir($prpath)) {
-                        throw new RuntimeException(sprintf('Directory "%s" was not created', $prpath));
-                    }
-                }
-
                 // Get result contents.
                 $hl7 = $result->HL7Message->message;
-                if (!$hl7) {
+                if (!is_string($hl7) || $hl7 === '') {
                     break;
                 }
                 $segs = explode("\r", (string) $result->HL7Message->message);
@@ -1880,13 +1852,10 @@ function poll_hl7_results(&$info, $labs = 0): string
                 unset($segs);
                 // If user requested reject and delete, do that.
                 if (!empty($info["$lab_name/$ppid/$file"]['delete'])) {
-                    $fh = fopen("$prpath/$file.rejected", 'w');
-                    if ($fh) {
-                        $hl7_crypt = hl7Crypt($hl7);
-                        fwrite($fh, $hl7_crypt);
-                        fclose($fh);
-                    } else {
-                        return xl('Cannot create file') . ' "' . "$prpath/$file.rejected" . '"';
+                    try {
+                        $archive->save($archiveDir, "$file.rejected", $hl7);
+                    } catch (FilesystemException) {
+                        return xl('Cannot create file') . ' "' . $archive->path($archiveDir, "$file.rejected") . '"';
                     }
 
                     $acks = $client->buildResultAck($control_id);
@@ -1910,9 +1879,11 @@ function poll_hl7_results(&$info, $labs = 0): string
                 // Archive before importing: the file is removed from the lab only
                 // once archived, so a file imported without an archive copy would
                 // be imported again on the next run.
-                if (!$archiveHl7File("$prpath/$file", $hl7)) {
+                try {
+                    $archive->save($archiveDir, $file, $hl7);
+                } catch (FilesystemException) {
                     $log .= "Couldn't Save File #$filecount, Not Imported: $file\n";
-                    $info["$lab_name/$ppid/$file"]['mssgs'] = ['*' . xl('Not imported, cannot create file') . ' "' . "$prpath/$file" . '"'];
+                    $info["$lab_name/$ppid/$file"]['mssgs'] = ['*' . xl('Not imported, cannot create file') . ' "' . $archive->path($archiveDir, $file) . '"'];
                     continue;
                 }
                 $orphanLog = '';
@@ -1933,15 +1904,4 @@ function poll_hl7_results(&$info, $labs = 0): string
     // echo "<!-- out: "; print_r($info); echo " -->\n"; // debugging
 
     return '';
-}
-
-/**
- * Encrypt the content of the hl7 file if the global is turned on.
- *
- * @param string $content The unencrypted content of the hl7.
- * @return string         The encrypted content of the hl7 if the global is set.
- */
-function hl7Crypt($content): string
-{
-    return ServiceContainer::getCrypto()->encryptForFilesystem($content);
 }
