@@ -590,10 +590,15 @@ class Prescription extends ORDataObject
         return $this->refills;
     }
 
-    public function set_size($size): void
+    /**
+     * Strength is free text in the prescriber's notation ("2,5", "1:1000",
+     * "5/325"), so store it as entered. Stripping characters changes the dose.
+     * Null keeps the current strength.
+     */
+    public function set_size(?string $size): void
     {
-        if (is_string($size) || is_numeric($size)) {
-            $this->size = preg_replace("/[^0-9\/\.\-]/", "", (string) $size) ?? '';
+        if ($size !== null) {
+            $this->size = trim($size);
         }
     }
     public function get_size(): string

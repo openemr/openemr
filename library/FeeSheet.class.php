@@ -1403,7 +1403,8 @@ class FeeSheet
                             $rxobj->set_dosage($drow['dosage']);
                             $rxobj->set_form($drow['form']);
                             $rxobj->set_refills($drow['refills']);
-                            $rxobj->set_size($drow['size']);
+                            $drugSize = $drow['size'];
+                            $rxobj->set_size(is_string($drugSize) ? $drugSize : null);
                             $rxobj->set_route($drow['route']);
                             $rxobj->set_interval($drow['period']);
                             $rxobj->set_substitute($drow['substitute']);

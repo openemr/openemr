@@ -5,7 +5,9 @@
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2025 Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -146,7 +148,8 @@ class FhirMedicationDispenseLocalDispensaryService extends FhirServiceBase imple
                     $dosageText = $fhirDosage->getText();
                     if ($dosageText !== null) {
                         $dosageText = 'Dose: ';
-                        $doseQuantity = $fhirDosage->getDoseAndRate()[0]->getDoseQuantity();
+                        // A strength that isn't a finite number ("2,5", "1e309", blank) leaves doseAndRate out.
+                        $doseQuantity = ($fhirDosage->getDoseAndRate()[0] ?? null)?->getDoseQuantity();
                         if ($doseQuantity) {
                             $dosageText .= $doseQuantity->getValue() . ' ' . $doseQuantity->getUnit() . ' ';
                         }
@@ -156,7 +159,12 @@ class FhirMedicationDispenseLocalDispensaryService extends FhirServiceBase imple
                         }
                         $route = $fhirDosage->getRoute();
                         if ($route) {
-                            $dosageText .= ' via ' . $route->getCoding()[0]->getDisplay() . ' ';
+                            // A route without codes (route_codes empty) has no coding, so fall back to its text.
+                            $routeCoding = $route->getCoding()[0] ?? null;
+                            $routeName = trim((string) ($routeCoding?->getDisplay() ?? $route->getText()));
+                            if ($routeName !== '') {
+                                $dosageText .= ' via ' . $routeName . ' ';
+                            }
                         }
                         $additionalInstructions = $fhirDosage->getAdditionalInstruction();
                         if ($additionalInstructions) {
@@ -471,11 +479,15 @@ class FhirMedicationDispenseLocalDispensaryService extends FhirServiceBase imple
         }
 
         if (!empty($dataRecord['prescription_drug_size']) && is_numeric($dataRecord['prescription_drug_size'])) {
-            $quantity = intval($dataRecord['prescription_drug_size']); // should be an integer value for dosage
-            $doseQuantity = UtilsService::createQuantity($quantity, $dataRecord['unit_title'] ?? '', $dataRecord['unit_title'] ?? '');
-            $doseAndRate = new FHIRDosageDoseAndRate();
-            $doseAndRate->setDoseQuantity($doseQuantity);
-            $dosage->addDoseAndRate($doseAndRate);
+            // Adding 0 keeps the strength's value: "10" stays an int and "2.5" a float, where intval() made it 2.
+            $quantity = $dataRecord['prescription_drug_size'] + 0;
+            // A strength past float range ("1e309") becomes INF, which json_encode() refuses, so leave it out.
+            if (is_finite($quantity)) {
+                $doseQuantity = UtilsService::createQuantity($quantity, $dataRecord['unit_title'] ?? '', $dataRecord['unit_title'] ?? '');
+                $doseAndRate = new FHIRDosageDoseAndRate();
+                $doseAndRate->setDoseQuantity($doseQuantity);
+                $dosage->addDoseAndRate($doseAndRate);
+            }
         }
 
         // Route if available
