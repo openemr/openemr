@@ -28,8 +28,8 @@ use OpenEMR\Core\OEGlobalsBag;
 class ThumbnailGenerator
 {
     public static $types_support = ['image/png', 'image/jpeg', 'image/jpg', 'image/gif'];
-    private $thumb_obj = null;
-    private $couch_obj = null;
+    private $thumb_obj;
+    private $couch_obj;
 
     /**
      * ThumbnailGenerator constructor.
