@@ -82,6 +82,8 @@ final class TeleconferenceRoomControllerAppointmentEncounterTest extends TestCas
             'no sensitivity' => ['7', ['eid' => 103], true],
             'another patient\'s encounter' => ['8', ['eid' => '101'], false],
             'an appointment with no patient' => ['0', ['eid' => '101'], false],
+            'an appointment with no patient and no encounter yet' => ['0', null, false],
+            'an empty patient id and no encounter yet' => ['', null, false],
             'a patient id that is not an id' => ['7abc', ['eid' => '101'], false],
             'an encounter with no id' => ['7', [], false],
             'an encounter that is not a row' => ['7', '101', false],

@@ -347,12 +347,15 @@ class TeleconferenceRoomController
      */
     public static function mayOpenAppointmentEncounter(EncounterSensitivityGuard $guard, mixed $pid, mixed $encounter): bool
     {
+        $patientId = EncounterFormAccess::canonicalId($pid);
+        if ($patientId === null || $patientId === 0) {
+            return false;
+        }
         if ($encounter === null) {
             return true;
         }
-        $patientId = EncounterFormAccess::canonicalId($pid);
         $encounterId = is_array($encounter) ? EncounterFormAccess::canonicalId($encounter['eid'] ?? null) : null;
-        if ($patientId === null || $patientId === 0 || $encounterId === null) {
+        if ($encounterId === null) {
             return false;
         }
         return $guard->mayOpen($patientId, $encounterId);
