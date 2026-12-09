@@ -217,6 +217,29 @@ final class ORDataObjectPersistClearTest extends TestCase
     }
 
     #[Test]
+    public function loadingAPrescriptionDoesNotTouchTheMedicationList(): void
+    {
+        $rx = new Prescription();
+        $rx->set_patient_id(1);
+        $rx->set_drug('Ordataobject Testdrug');
+        $rx->persist();
+        $rxId = $this->track('prescriptions', $rx->get_id());
+        $listId = $this->track('lists', QueryUtils::sqlInsert(
+            <<<'SQL'
+            INSERT INTO lists (date, begdate, type, activity, pid, title)
+            VALUES (NOW(), CURDATE(), 'medication', 1, 1, ?)
+            SQL,
+            ['Ordataobject Testdrug'],
+        ));
+
+        $edit = new Prescription($rxId);
+        $edit->set_note('Note-only edit');
+        $edit->persist();
+
+        $this->assertEquals(['activity' => 1], $this->fetchRow('lists', $listId, ['activity']));
+    }
+
+    #[Test]
     public function prescriptionNoteCanBeCleared(): void
     {
         $rx = new Prescription();

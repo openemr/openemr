@@ -455,11 +455,11 @@ class Prescription extends ORDataObject
             $this->updated_by = $this->get_provider_id();
         }
 
-
-        // Initialize original values for change tracking
+        // Start change tracking from the loaded values; the setters populate() called are not edits.
         $this->original_drug = $this->drug;
         $this->original_medication = $this->medication;
-
+        $this->needs_medication_list_update = false;
+        $this->needs_drug_update = false;
     }
 
     public function toString(bool $html = false): string
