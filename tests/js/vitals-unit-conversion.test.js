@@ -26,24 +26,24 @@ const source = fs.readFileSync(
     'utf8'
 );
 
-function convInputs(name, usaUnit, metricUnit, saved, ranges) {
+function convInputs(name, unit, saved, ranges) {
     const usa = `data-min="${ranges.min}" data-max="${ranges.max}"`;
     const metric = `data-min="${ranges.metricMin}" data-max="${ranges.metricMax}"`;
     return `
         <input type="hidden" id="${name}_input" name="${name}" value="${saved}" />
         <input type="text" class="vitals-conv-unit" id="${name}_input_usa" value="${saved}"
-            data-system="usa" data-unit="${usaUnit}" data-target-input="${name}_input"
+            data-system="usa" data-unit="${unit}" data-target-input="${name}_input"
             data-target-input-conv="${name}_input_metric" ${usa} />
         <input type="text" class="vitals-conv-unit" id="${name}_input_metric"
-            data-system="metric" data-unit="${metricUnit}" data-target-input="${name}_input"
+            data-system="metric" data-unit="${unit}" data-target-input="${name}_input"
             data-target-input-conv="${name}_input_usa" ${metric} />`;
 }
 
 function buildForm({ weight = '', temperature = '' } = {}) {
     document.body.innerHTML = `
         <form id="vitalsForm">
-            ${convInputs('weight', 'lbs', 'kg', weight, { min: 0, max: 2000, metricMin: 0, metricMax: 910 })}
-            ${convInputs('temperature', 'F', 'C', temperature, { min: 0, max: 120, metricMin: 0, metricMax: 48.9 })}
+            ${convInputs('weight', 'lbs', weight, { min: 0, max: 2000, metricMin: 0, metricMax: 910 })}
+            ${convInputs('temperature', 'F', temperature, { min: 0, max: 120, metricMin: 0, metricMax: 48.9 })}
             <input type="hidden" id="height_input_usa" value="" />
             <input type="text" id="BMI_input" name="BMI" value="" data-precision="2" />
         </form>`;
