@@ -475,10 +475,13 @@ class FhirMedicationDispenseLocalDispensaryService extends FhirServiceBase imple
         if (!empty($dataRecord['prescription_drug_size']) && is_numeric($dataRecord['prescription_drug_size'])) {
             // Adding 0 keeps the strength's value: "10" stays an int and "2.5" a float, where intval() made it 2.
             $quantity = $dataRecord['prescription_drug_size'] + 0;
-            $doseQuantity = UtilsService::createQuantity($quantity, $dataRecord['unit_title'] ?? '', $dataRecord['unit_title'] ?? '');
-            $doseAndRate = new FHIRDosageDoseAndRate();
-            $doseAndRate->setDoseQuantity($doseQuantity);
-            $dosage->addDoseAndRate($doseAndRate);
+            // A strength past float range ("1e309") becomes INF, which json_encode() refuses, so leave it out.
+            if (is_finite($quantity)) {
+                $doseQuantity = UtilsService::createQuantity($quantity, $dataRecord['unit_title'] ?? '', $dataRecord['unit_title'] ?? '');
+                $doseAndRate = new FHIRDosageDoseAndRate();
+                $doseAndRate->setDoseQuantity($doseQuantity);
+                $dosage->addDoseAndRate($doseAndRate);
+            }
         }
 
         // Route if available

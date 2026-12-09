@@ -36,6 +36,7 @@ class PrescriptionStrengthDoseQuantityTest extends TestCase
             'whole number' => ['10', 10],
             'decimal' => ['2.5', 2.5],
             'exponent' => ['1e-3', 0.001],
+            'beyond float range' => ['1e309', null],
             'decimal comma' => ['2,5', null],
             'ratio' => ['1:1000', null],
         ];
