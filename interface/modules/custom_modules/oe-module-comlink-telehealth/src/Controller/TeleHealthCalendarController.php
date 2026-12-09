@@ -46,10 +46,7 @@ class TeleHealthCalendarController
     private readonly TeleHealthProviderRepository $teleHealthProviderRepository;
 
     /**
-     * @param TelehealthGlobalConfig $config
      * @param Environment $twig Twig container
-     * @param LoggerInterface $logger
-     * @param string $assetPath
      * @param ?int $loggedInUserId Database record ID of the currently logged in user
      */
     public function __construct(

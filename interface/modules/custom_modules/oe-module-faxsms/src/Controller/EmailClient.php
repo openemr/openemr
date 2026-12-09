@@ -61,7 +61,6 @@ class EmailClient extends AppDispatch implements EmailChannelInterface
     }
 
     /**
-     * @param $acl
      * @return int
      */
     public function authenticate($acl = ['patients', 'appt']): int
@@ -167,12 +166,7 @@ class EmailClient extends AppDispatch implements EmailChannelInterface
      */
     protected function index(): null
     {
-        if (!$this->getSession('pid', '')) {
-            $pid = $this->getRequest('patient_id');
-            $this->setSession('pid', $pid);
-        } else {
-            $pid = $this->getSession('pid', '');
-        }
+        $this->openRequestedPatient();
 
         return null;
     }
@@ -187,7 +181,6 @@ class EmailClient extends AppDispatch implements EmailChannelInterface
     }
 
     /**
-     * @param $uiDateRangeFlag
      * @return false|string|null
      */
     public function fetchEmailList($uiDateRangeFlag = true): false|string|null

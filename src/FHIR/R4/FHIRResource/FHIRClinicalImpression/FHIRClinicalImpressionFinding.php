@@ -73,19 +73,19 @@ class FHIRClinicalImpressionFinding extends FHIRBackboneElement implements \Json
      * Specific text or code for finding or diagnosis, which may include ruled-out or resolved conditions.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $itemCodeableConcept = null;
+    public $itemCodeableConcept;
 
     /**
      * Specific reference for finding or diagnosis, which may include ruled-out or resolved conditions.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $itemReference = null;
+    public $itemReference;
 
     /**
      * Which investigations support finding or diagnosis.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $basis = null;
+    public $basis;
 
     /**
      * @var string

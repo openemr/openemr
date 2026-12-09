@@ -21,9 +21,6 @@ namespace OpenEMR\Services\Utils\Interfaces;
 
 interface ISQLUpgradeService
 {
-    /**
-     * @return bool
-     */
     public function isRenderOutputToScreen(): bool;
 
     /**
@@ -34,14 +31,9 @@ interface ISQLUpgradeService
 
     /**
      * Get the buffer of output messages when rendering to screen is disabled
-     *
-     * @return array
      */
     public function getRenderOutputBuffer(): array;
 
-    /**
-     * @return bool
-     */
     public function isThrowExceptionOnError(): bool;
 
     /**

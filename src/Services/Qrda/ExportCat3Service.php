@@ -397,9 +397,6 @@ XML;
         return $xml;
     }
 
-    /**
-     * Generate reporting parameters
-     */
     private function generateReportingParameters(): string
     {
         $parametersId = $this->generateUuid();

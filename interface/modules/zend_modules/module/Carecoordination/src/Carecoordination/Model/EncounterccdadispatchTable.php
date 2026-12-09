@@ -66,6 +66,8 @@ class EncounterccdadispatchTable
     public $searchToDate;
     public $searchFiltered = false;
     private $encounterFilterList = [];
+    /** The referral (transactions.id) the Reason for Referral section is about, or null for the patient's most recent. */
+    private ?int $contentReferralId = null;
 
     private readonly SessionInterface $session;
 
@@ -87,7 +89,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $options
      * @return void
      */
     public function setOptions($pid, $encounter, $options)
@@ -143,7 +144,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $column
      * @return SearchQueryFragment
      */
     private function getDateQueryClauseForColumn($column): SearchQueryFragment
@@ -154,17 +154,12 @@ class EncounterccdadispatchTable
         return $queryClause;
     }
 
-    /**
-     * @param DateSearchField $searchField
-     * @param                 $column
-     */
     private function convertDateSearchFieldForColumn(DateSearchField $searchField, $column): DateSearchField
     {
         return new DateSearchField($column, $searchField->getValues(), $searchField->getDateType(), $searchField->isAnd());
     }
 
     /**
-     * @param $race
      * @return array
      */
     public function resolveRace($race)
@@ -214,7 +209,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $pid
      * @return ContactAddress[]
      */
     public function getPreviousAddresses($pid): array
@@ -239,7 +233,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $pid
      * @return array
      */
     public function getPreviousNames($pid): array
@@ -758,7 +751,6 @@ class EncounterccdadispatchTable
     /**
      * Get advance directive documents and observations for CCDA
      *
-     * @param     $pid
      * @param int $encounter
      * @return string
      */
@@ -837,8 +829,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $pid
-     * @param $encounter
      * @return string
      */
     public function getProviderDetails($pid, $encounter): string
@@ -895,9 +885,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $recordAuthor
-     * @param $pid
-     * @param $encounter
      * @return array|null
      */
     public function getProvenanceForRecord($recordAuthor, $pid, $encounter)
@@ -926,9 +913,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $recordAuthor
-     * @param $pid
-     * @param $encounter
      * @return string
      */
     public function getAuthorXmlForRecord($recordAuthor, $pid, $encounter): string
@@ -988,8 +972,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $pid
-     * @param $encounter
      * @return null
      */
     private function getDocumentAuthorRecord($pid, $encounter)
@@ -1019,8 +1001,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $pid
-     * @param $encounter
      * @return string
      */
     public function getAuthor($pid, $encounter)
@@ -1069,8 +1049,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $pid
-     * @param $encounter
      * @return string
      */
     public function getAuthorDate($pid, $encounter): string
@@ -1097,8 +1075,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $pid
-     * @param $encounter
      * @return string
      */
     public function getDataEnterer($pid, $encounter): string
@@ -1122,8 +1098,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $pid
-     * @param $encounter
      * @return string
      */
     public function getInformant($pid, $encounter): string
@@ -1148,8 +1122,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $pid
-     * @param $encounter
      * @return string
      */
     public function getDocumentParticipants($pid, $encounter): string
@@ -1163,8 +1135,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $pid
-     * @param $encounter
      * @return string
      */
     public function getDocumentReferralParticipant($pid, $encounter): string
@@ -1219,8 +1189,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $pid
-     * @param $encounter
      * @return string
      */
     public function getOfficeContact($pid, $encounter): string
@@ -1265,8 +1233,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $pid
-     * @param $encounter
      * @return string
      */
     public function getCustodian($pid, $encounter): string
@@ -1289,10 +1255,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $pid
-     * @param $encounter
-     * @param $recipients
-     * @param $params
      * @return string
      */
     public function getInformationRecipient($pid, $encounter, $recipients, $params): string
@@ -1351,8 +1313,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $pid
-     * @param $encounter
      * @return string
      */
     public function getLegalAuthenticator($pid, $encounter): string
@@ -1375,8 +1335,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $pid
-     * @param $encounter
      * @return string
      */
     public function getAuthenticator($pid, $encounter): string
@@ -1399,8 +1357,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $pid
-     * @param $encounter
      * @return string
      */
     public function getPatientCareTeam($pid, $encounter): string
@@ -1548,7 +1504,6 @@ class EncounterccdadispatchTable
     #******************************************************#
     */
     /**
-     * @param $pid
      * @return string
      */
     public function getAllergies($pid): string
@@ -1643,7 +1598,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $pid
      * @return string
      */
     public function getMedications($pid): string
@@ -1736,7 +1690,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $pid
      * @return string
      */
     public function getProblemList($pid): string
@@ -1819,9 +1772,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $pid
-     * @param $list_type
-     * @param $current_count
      * @return mixed
      */
     private function getAmcCount($pid, $list_type, $current_count)
@@ -1835,7 +1785,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $pid
      * @return string
      */
     public function getMedicalDeviceList($pid): string
@@ -1912,7 +1861,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $pid
      * @return string
      */
     public function getImmunization($pid): string
@@ -1976,8 +1924,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $pid
-     * @param $encounter
      * @return string
      */
     public function getProcedures($pid, $encounter): string
@@ -2099,7 +2045,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $pid
      * @return string
      */
     public function getResults($pid, $encounter): string
@@ -2215,7 +2160,6 @@ class EncounterccdadispatchTable
     #**************************************************#
     */
     /**
-     * @param $pid
      * @return string
      */
     public function getEncounterHistory($pid): string
@@ -2428,8 +2372,6 @@ class EncounterccdadispatchTable
     #**************************************************#
     */
     /**
-     * @param $pid
-     * @param $encounter
      * @return string
      */
     public function getProgressNotes($pid, $encounter): string
@@ -2458,8 +2400,6 @@ class EncounterccdadispatchTable
     #**************************************************#
     */
     /**
-     * @param $pid
-     * @param $encounter
      * @return string
      */
     public function getHospitalCourse($pid, $encounter): string
@@ -2480,8 +2420,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $pid
-     * @param $encounter
      * @return string
      */
     public function getDischargeDiagnosis($pid, $encounter): string
@@ -2502,8 +2440,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $pid
-     * @param $encounter
      * @return string
      */
     public function getDischargeMedications($pid, $encounter): string
@@ -2535,8 +2471,6 @@ class EncounterccdadispatchTable
     * return    string  $complications  XML which contains the details collected from the patient.
     */
     /**
-     * @param $pid
-     * @param $encounter
      * @return string
      */
     public function getComplications($pid, $encounter): string
@@ -2566,8 +2500,6 @@ class EncounterccdadispatchTable
     * return    string  $procedure_diag  XML which contains the details collected from the patient.
     */
     /**
-     * @param $pid
-     * @param $encounter
      * @return string
      */
     public function getPostProcedureDiag($pid, $encounter): string
@@ -2597,8 +2529,6 @@ class EncounterccdadispatchTable
     * return    string  $procedure_description  XML which contains the details collected from the patient.
     */
     /**
-     * @param $pid
-     * @param $encounter
      * @return string
      */
     public function getProcedureDescription($pid, $encounter): string
@@ -2627,8 +2557,6 @@ class EncounterccdadispatchTable
     * return    string  $procedure_indications  XML which contains the details collected from the patient.
     */
     /**
-     * @param $pid
-     * @param $encounter
      * @return string
      */
     public function getProcedureIndications($pid, $encounter): string
@@ -2660,8 +2588,6 @@ class EncounterccdadispatchTable
     * return    string  $anesthesia  XML which contains the details collected from the patient.
     */
     /**
-     * @param $pid
-     * @param $encounter
      * @return string
      */
     public function getAnesthesia($pid, $encounter): string
@@ -2689,8 +2615,6 @@ class EncounterccdadispatchTable
     * return    string  $post_operative_diag  XML which contains the details collected from the patient.
     */
     /**
-     * @param $pid
-     * @param $encounter
      * @return string
      */
     public function getPostoperativeDiag($pid, $encounter): string
@@ -2718,8 +2642,6 @@ class EncounterccdadispatchTable
     * return    string  $pre_operative_diag  XML which contains the details collected from the patient.
     */
     /**
-     * @param $pid
-     * @param $encounter
      * @return string
      */
     public function getPreOperativeDiag($pid, $encounter): string
@@ -2747,8 +2669,6 @@ class EncounterccdadispatchTable
     * return    string  $pre_operative_diag  XML which contains the details collected from the patient.
     */
     /**
-     * @param $pid
-     * @param $encounter
      * @return string
      */
     public function getEstimatedBloodLoss($pid, $encounter): string
@@ -2776,8 +2696,6 @@ class EncounterccdadispatchTable
     * return    string  $pre_operative_diag  XML which contains the details collected from the patient.
     */
     /**
-     * @param $pid
-     * @param $encounter
      * @return string
      */
     public function getProcedureFindings($pid, $encounter): string
@@ -2805,8 +2723,6 @@ class EncounterccdadispatchTable
     * return    string  $pre_operative_diag  XML which contains the details collected from the patient.
     */
     /**
-     * @param $pid
-     * @param $encounter
      * @return string
      */
     public function getProcedureSpecimensTaken($pid, $encounter): string
@@ -2837,8 +2753,6 @@ class EncounterccdadispatchTable
     * return    string  $hp  XML which contains the details collected from the patient.
     */
     /**
-     * @param $pid
-     * @param $encounter
      * @return string
      */
     public function getHP($pid, $encounter): string
@@ -2866,8 +2780,6 @@ class EncounterccdadispatchTable
     * return    string  $physical_exam  XML which contains the details collected from the patient.
     */
     /**
-     * @param $pid
-     * @param $encounter
      * @return string
      */
     public function getPhysicalExam($pid, $encounter): string
@@ -2898,8 +2810,6 @@ class EncounterccdadispatchTable
     * return    string  $chief_complaint  XML which contains the details collected from the patient.
     */
     /**
-     * @param $pid
-     * @param $encounter
      * @return string
      */
     public function getChiefComplaint($pid, $encounter): string
@@ -2927,8 +2837,6 @@ class EncounterccdadispatchTable
     * return    string  $general_status  XML which contains the details collected from the patient.
     */
     /**
-     * @param $pid
-     * @param $encounter
      * @return string
      */
     public function getGeneralStatus($pid, $encounter): string
@@ -2956,8 +2864,6 @@ class EncounterccdadispatchTable
     * return    string  $history_past_illness  XML which contains the details collected from the patient.
     */
     /**
-     * @param $pid
-     * @param $encounter
      * @return string
      */
     public function getHistoryOfPastIllness($pid, $encounter): string
@@ -2985,8 +2891,6 @@ class EncounterccdadispatchTable
     * return    string  $review_of_systems  XML which contains the details collected from the patient.
     */
     /**
-     * @param $pid
-     * @param $encounter
      * @return string
      */
     public function getReviewOfSystems($pid, $encounter): string
@@ -3014,8 +2918,6 @@ class EncounterccdadispatchTable
     * return    string  $vitals  XML which contains the details collected from the patient.
     */
     /**
-     * @param $pid
-     * @param $encounter
      * @return string
      */
     public function getVitals($pid): string
@@ -3163,7 +3065,6 @@ class EncounterccdadispatchTable
      * Borrowed from OpenEMR\Services\VitalsCalculatedService.
      * TODO sjp need to refactor out to use the services
      *
-     * @param array $ids
      * @return array|null
      */
     public function calculateBPMeanForIds(array $ids): ?array
@@ -3209,7 +3110,6 @@ class EncounterccdadispatchTable
     * return    string  $social_history  XML which contains the details collected from the patient.
     */
     /**
-     * @param $pid
      * @return string
      */
     public function getSocialHistory($pid): string
@@ -3317,7 +3217,6 @@ class EncounterccdadispatchTable
      * this will break spec. However, we'll keep it our little secret as this is off by default.
      * User can turn on during exports for OpenEMR to OpenEMR transfer of patients.
      *
-     * @param $pid
      * @return string
      */
     public function getDocumentsForExport($pid): string
@@ -3370,8 +3269,6 @@ class EncounterccdadispatchTable
     #********************************************************#
     */
     /**
-     * @param $pid
-     * @param $encounter
      * @return string
      */
     public function getUnstructuredDocuments($pid, $encounter): string
@@ -3397,7 +3294,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $field_name
      * @return null
      */
     public function getCarecoordinationModuleSettingValue($field_name)
@@ -3413,7 +3309,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $field_name
      * @return array|null
      */
     public function getCarecoordinationProvenanceForField($field_name)
@@ -3433,7 +3328,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $field_name
      * @return void
      */
     public function getDetails($field_name): ?array
@@ -3491,8 +3385,6 @@ class EncounterccdadispatchTable
     * return    int     $age    Age of a patient will be returned
     */
     /**
-     * @param $pid
-     * @param $date
      * @return int
      */
     public function getAge($pid, $date = null)
@@ -3533,11 +3425,6 @@ class EncounterccdadispatchTable
     * @param        $user_id            1
     * @return       $ret                Array containing the list of items mapped in a particular CCDA section.
     */
-    /**
-     * @param $ccda_component
-     * @param $ccda_section
-     * @param $user_id
-     */
     public function fetchFields($ccda_component, $ccda_section, $user_id): array
     {
         $form_type = $table_name = $field_names = '';
@@ -3588,9 +3475,6 @@ class EncounterccdadispatchTable
     * @return       $res            Array of forms values of a single section
     */
     /**
-     * @param $pid
-     * @param $encounter
-     * @param $formTables
      * @return array|string
      */
     public function fetchFormValues($pid, $encounter, $formTables)
@@ -3754,8 +3638,6 @@ class EncounterccdadispatchTable
     * @param    string      $field_name             field name as in the module_settings table
     */
     /**
-     * @param $module_directory
-     * @param $field_name
      * @return string|null
      */
     public function getSettings($module_directory, $field_name): ?string
@@ -3776,9 +3658,6 @@ class EncounterccdadispatchTable
     * @param    Date    $date           Date format yyyy-mm-dd
     * $return   Array   $date_list      List of encounter in the given date.
     */
-    /**
-     * @param $date
-     */
     public function getEncounterDate($date): array
     {
         $date_list = [];
@@ -3802,10 +3681,6 @@ class EncounterccdadispatchTable
     * @param    integer     $encounter
     * @return   array       $forms          List of locked forms
     */
-    /**
-     * @param $pid
-     * @param $encounter
-     */
     public function signOff($pid, $encounter): array
     {
         /*Saving Demographics to locked data*/
@@ -3885,11 +3760,6 @@ class EncounterccdadispatchTable
     * @return   None
     */
     /**
-     * @param $pid
-     * @param $encounter
-     * @param $formdir
-     * @param $formtype
-     * @param $formid
      * @return void
      */
     public function lockedthisform($pid, $encounter, $formdir, $formtype, $formid)
@@ -3912,9 +3782,6 @@ class EncounterccdadispatchTable
     * @param    $type
     * @return   Array       $components
     */
-    /**
-     * @param $type
-     */
     public function getCCDAComponents($type): array
     {
         $get = new SendtoTable();
@@ -3933,16 +3800,6 @@ class EncounterccdadispatchTable
     * @param    integer     $status
     */
     /**
-     * @param $pid
-     * @param $encounter
-     * @param $content
-     * @param $time
-     * @param $status
-     * @param $user_id
-     * @param $document_type
-     * @param $view
-     * @param $transfer
-     * @param $emr_transfer
      * @param ?int $chosenReferralId the referral staff chose this C-CDA for (referralForCcda())
      * @throws \Exception
      */
@@ -4005,8 +3862,10 @@ class EncounterccdadispatchTable
             $encrypted = $document->is_encrypted();
             $referralId = $this->referralForCcda(is_numeric($pid) ? (int)$pid : 0, $chosenReferralId);
 
-            $query = "insert into ccda (`uuid`, `pid`, `encounter`, `ccda_data`, `time`, `status`, `user_id`, `couch_docid`, `couch_revid`, `hash`, `view`, `transfer`, `emr_transfer`, `encrypted`, `transaction_id`) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-            $moduleInsertId = QueryUtils::sqlInsert($query, [$binaryUuid, $pid, $encounter, $file_path, $time, $status, $user_id, $docid, $revid, $hash, $view, $transfer, $emr_transfer, $encrypted, $referralId]);
+            // Whether the link is the referral staff chose, not the guess at the most recent one.
+            $chosen = $chosenReferralId !== null && $referralId !== null ? 1 : 0;
+            $query = "insert into ccda (`uuid`, `pid`, `encounter`, `ccda_data`, `time`, `status`, `user_id`, `couch_docid`, `couch_revid`, `hash`, `view`, `transfer`, `emr_transfer`, `encrypted`, `transaction_id`, `transaction_chosen`) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+            $moduleInsertId = QueryUtils::sqlInsert($query, [$binaryUuid, $pid, $encounter, $file_path, $time, $status, $user_id, $docid, $revid, $hash, $view, $transfer, $emr_transfer, $encrypted, $referralId, $chosen]);
 
             // now let's go ahead and log our amc actions for this behavior
             if (!empty($emr_transfer)) {
@@ -4087,7 +3946,6 @@ class EncounterccdadispatchTable
     /**
      * Retrieves the most recent patient referral found in the transactions table or null if none is found.
      *
-     * @param $pid
      * @return int|null
      */
     private function getMostRecentPatientReferral($pid)
@@ -4135,7 +3993,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $logID
      * @return mixed
      */
     public function getCcdaLogDetails($logID = 0)
@@ -4154,8 +4011,6 @@ class EncounterccdadispatchTable
     * @return   String      $formatted_date New formatted date
     */
     /**
-     * @param $date
-     * @param $format
      * @return string|void
      */
     public function date_format($date, $format = null)
@@ -4192,7 +4047,6 @@ class EncounterccdadispatchTable
     * @return   String      Code
     */
     /**
-     * @param $code_text
      * @return mixed|string
      */
     public function generate_code($code_text)
@@ -4220,7 +4074,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $pid
      * @return mixed|null
      */
     public function getProviderId($pid)
@@ -4232,7 +4085,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $pid
      * @return mixed|null
      */
     public function getPatientProviderStatus($pid)
@@ -4244,7 +4096,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $uid
      * @return void
      */
     public function getUserDetails($uid): ?array
@@ -4684,7 +4535,6 @@ class EncounterccdadispatchTable
    * return    string  $functional_cognitive  XML which contains the details collected from the patient.
    */
     /**
-     * @param $pid
      * @return string
      */
     public function getFunctionalCognitiveStatus($pid): string
@@ -4740,8 +4590,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $pid
-     * @param $encounter
      * @return string
      */
     public function getClinicalNotes($pid, $encounter): string
@@ -4812,7 +4660,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $pid
      * @return mixed
      */
     public function getCareTeamProviderId($pid)
@@ -4824,7 +4671,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $pid
      * @return string
      */
     public function getClinicalInstructions($pid): string
@@ -4854,12 +4700,23 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $pid
+     * Makes the Reason for Referral section of the C-CDAs generated from here on about this referral,
+     * or, with null, the patient's most recent one. A referral that isn't the patient's gives the
+     * section nothing, rather than another referral's reason.
      */
+    public function setContentReferral(?int $referralId): void
+    {
+        $this->contentReferralId = $referralId;
+    }
+
     private function getReferralRecords($pid): array
     {
         $wherCon = '';
         $sqlBindArray = [$pid];
+        if ($this->contentReferralId !== null) {
+            $wherCon .= "AND t.id = ? ";
+            $sqlBindArray[] = $this->contentReferralId;
+        }
         $wherCon .= "ORDER BY date DESC";
 
         $query = "SELECT ref_body.field_value AS body, ref_to.field_value AS refer_to
@@ -4900,7 +4757,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $pid
      * @return string
      */
     public function getReferrals($pid): string
@@ -4925,7 +4781,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $pid
      * @return string
      */
     public function getLatestEncounter($pid)
@@ -4941,7 +4796,6 @@ class EncounterccdadispatchTable
     }
 
     /**
-     * @param $str
      * @return string
      */
     public function formatUid($str): string
@@ -4950,10 +4804,6 @@ class EncounterccdadispatchTable
         return substr((string)preg_replace('/^.{8}|.{4}/', '\0-', $sha, 4), 0, 36);
     }
 
-    /**
-     * @param $pid
-     * @param $encounter
-     */
     private function getEncounterListForDateRange($pid, $encounter): array
     {
         $encounter = '';

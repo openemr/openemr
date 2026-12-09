@@ -187,7 +187,7 @@ class ApiScopeSchemeV2EquivalenceTest extends TestCase
     #[Test]
     public function testTokenMintReturnsV2ScopesVerbatim(): void
     {
-        // IdTokenSMARTResponse::getScopeString strips `api:*` scopes from the
+        // OEIdTokenResponse::getScopeString strips `api:*` scopes from the
         // echoed scope list (ONC compatibility), so the V2 forms are the only
         // thing we assert on here. `api:oemr` is still granted inside the
         // access token even though it is not advertised in the response.
@@ -575,7 +575,7 @@ class ApiScopeSchemeV2EquivalenceTest extends TestCase
                 'scope' => $scopeString,
             ],
         ]);
-        $this->assertSame(200, $reg->getStatusCode(), 'DCR should succeed. Body: ' . (string) $reg->getBody());
+        $this->assertSame(201, $reg->getStatusCode(), 'DCR should succeed. Body: ' . (string) $reg->getBody());
         $data = $this->decodeJson((string) $reg->getBody());
         $this->assertIsString($data['client_id'] ?? null);
         $this->assertIsString($data['client_secret'] ?? null);

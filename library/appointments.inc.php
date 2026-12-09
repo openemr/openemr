@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * RM - allow multiple providers to have been chosen
  *
  *
@@ -103,6 +102,9 @@ function checkEvent($recurrtype, $recurrspec): int
     return $eFlag;
 }
 
+/**
+ * Events in the span, including repeats that can be stepped forward.
+ */
 function fetchEvents($from_date, $to_date, $where_param = null, $orderby_param = null, $tracker_board = false, $nextX = 0, $bind_param = null, $query_param = null): array
 {
     $sqlBindArray = [];
@@ -163,7 +165,7 @@ function fetchEvents($from_date, $to_date, $where_param = null, $orderby_param =
 
         $query = "SELECT " .
         "e.pc_eventDate, e.pc_endDate, e.pc_startTime, e.pc_endTime, e.pc_duration, e.pc_recurrtype, e.pc_recurrspec, e.pc_recurrfreq, e.pc_catid, e.pc_eid, e.pc_gid, " .
-        "e.pc_title, e.pc_hometext, e.pc_apptstatus, " .
+        "e.pc_title, e.pc_hometext, e.pc_apptstatus, e.pc_multiple, e.pc_visit_list, " .
         "p.fname, p.mname, p.lname, p.DOB, p.pid, p.pubpid, p.phone_home, p.phone_cell, " .
         "p.street AS address1, p.street_line_2 AS address2," .
         "p.hipaa_allowsms, p.phone_home, p.phone_cell, p.hipaa_voice, p.hipaa_allowemail, p.email, " .
@@ -230,11 +232,16 @@ function fetchEvents($from_date, $to_date, $where_param = null, $orderby_param =
                 $occurrence = $event['pc_eventDate'];
 
                 while ($occurrence < $from_date) {
-                    $occurrence =& __increment($nd, $nm, $ny, $rfreq, $rtype);
-                    [$ny, $nm, $nd] = explode('-', (string) $occurrence);
+                    $nextOccurrence = \OpenEMR\Common\Calendar\RepeatAdvance::nextDate($nd, $nm, $ny, $rfreq, $rtype, (string) $occurrence);
+                    if ($nextOccurrence === null) {
+                        $occurrence = null;
+                        break;
+                    }
+                    $occurrence = $nextOccurrence;
+                    [$ny, $nm, $nd] = explode('-', $occurrence);
                 }
 
-                while ($occurrence <= $stopDate) {
+                while ($occurrence !== null && $occurrence <= $stopDate) {
                     $excluded = false;
                     if (isset($exdate)) {
                         foreach (explode(",", (string) $exdate) as $exception) {
@@ -261,8 +268,12 @@ function fetchEvents($from_date, $to_date, $where_param = null, $orderby_param =
                       //////
                     }
 
-                    $occurrence =& __increment($nd, $nm, $ny, $rfreq, $rtype);
-                    [$ny, $nm, $nd] = explode('-', (string) $occurrence);
+                    $nextOccurrence = \OpenEMR\Common\Calendar\RepeatAdvance::nextDate($nd, $nm, $ny, $rfreq, $rtype, (string) $occurrence);
+                    if ($nextOccurrence === null) {
+                        break;
+                    }
+                    $occurrence = $nextOccurrence;
+                    [$ny, $nm, $nd] = explode('-', $occurrence);
                 }
                 break;
 
@@ -293,25 +304,26 @@ function fetchEvents($from_date, $to_date, $where_param = null, $orderby_param =
                 // appointments set prior to fix $nd remains unchanged). This can be done since
                 // $nd has no influence past the mktime functions.
                 while ($occuranceYm < $from_dateYm) {
-                    $occuranceYmX = date('Y-m-d', mktime(0, 0, 0, $nm + $rfreq, $nd, $ny));
-                    [$ny, $nm, $nd] = explode('-', $occuranceYmX);
+                    $nextMonth = \OpenEMR\Common\Calendar\RepeatAdvance::nextMonth($ny, $nm, $nd, $rfreq, $occuranceYm);
+                    if ($nextMonth === null) {
+                        $occuranceYm = null;
+                        break;
+                    }
+                    [$ny, $nm, $nd] = explode('-', $nextMonth);
                     $occuranceYm = "$ny-$nm";
                 }
 
-                while ($occuranceYm <= $stopDateYm) {
+                while ($occuranceYm !== null && $occuranceYm <= $stopDateYm) {
                     // (YYYY-mm)-dd
-                    $dnum = $rnum;
-                    do {
-                        $occurrence = Date_Calc::NWeekdayOfMonth($dnum--, $rday, $nm, $ny, $format = "%Y-%m-%d");
-                    } while ($occurrence === -1);
+                    $occurrence = \OpenEMR\Common\Calendar\RepeatAdvance::onDate($rnum, $rday, $nm, $ny);
 
-                    if ($occurrence >= $from_date && $occurrence <= $stopDate) {
+                    if (is_string($occurrence) && $occurrence >= $from_date && $occurrence <= $stopDate) {
                         $excluded = false;
                         if (isset($exdate)) {
                             foreach (explode(",", (string) $exdate) as $exception) {
                                 // occurrence format == yyyy-mm-dd
                                 // exception format == yyyymmdd
-                                if (preg_replace("/-/", "", (string) $occurrence) == $exception) {
+                                if (preg_replace("/-/", "", $occurrence) == $exception) {
                                     $excluded = true;
                                 }
                             }
@@ -333,8 +345,11 @@ function fetchEvents($from_date, $to_date, $where_param = null, $orderby_param =
                         }
                     }
 
-                    $occuranceYmX = date('Y-m-d', mktime(0, 0, 0, $nm + $rfreq, $nd, $ny));
-                    [$ny, $nm, $nd] = explode('-', $occuranceYmX);
+                    $nextMonth = \OpenEMR\Common\Calendar\RepeatAdvance::nextMonth($ny, $nm, $nd, $rfreq, $occuranceYm);
+                    if ($nextMonth === null) {
+                        break;
+                    }
+                    [$ny, $nm, $nd] = explode('-', $nextMonth);
                     $occuranceYm = "$ny-$nm";
                 }
                 break;

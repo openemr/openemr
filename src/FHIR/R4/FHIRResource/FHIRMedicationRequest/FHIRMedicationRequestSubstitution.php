@@ -72,18 +72,18 @@ class FHIRMedicationRequestSubstitution extends FHIRBackboneElement implements \
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $allowedBoolean = null;
+    public $allowedBoolean;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $allowedCodeableConcept = null;
+    public $allowedCodeableConcept;
 
     /**
      * Indicates the reason for the substitution, or why substitution must or must not be performed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $reason = null;
+    public $reason;
 
     /**
      * @var string

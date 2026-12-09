@@ -35,7 +35,6 @@ class ScopePermissionObject
     /**
      * @param string $permissionString
      * @throws \InvalidArgumentException if the permission string is invalid
-     * @return ScopePermissionObject
      */
     public static function createFromString(string $permissionString): ScopePermissionObject
     {

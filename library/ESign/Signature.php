@@ -21,7 +21,7 @@ require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Utils/Verificati
 
 class Signature implements SignatureIF
 {
-    private $_verification = null;
+    private $_verification;
 
     /**
      * @param mixed $id id of the signature

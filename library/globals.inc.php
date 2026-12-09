@@ -88,17 +88,6 @@ use OpenEMR\Services\Globals\GlobalSetting;
 use OpenEMR\Services\Globals\GlobalsService;
 use OpenEMR\Services\PatientReview\FhirWrite\PatientWriteMode;
 
-// OS-dependent stuff.
-if (stristr(PHP_OS, 'WIN')) {
-    // MS Windows
-    $temporary_files_dir = 'C:/windows/temp';
-    $backup_log_dir = 'C:/windows/temp';
-} else {
-    // Everything else
-    $temporary_files_dir = '/tmp';
-    $backup_log_dir = '/tmp';
-}
-
 function getDefaultRenderListOptions(): array
 {
     return [
@@ -150,6 +139,7 @@ $USER_SPECIFIC_GLOBALS = ['default_top_pane',
     'ledger_begin_date',
     'print_next_appointment_on_ledger',
     'calendar_view_type',
+    'calendar_drag_confirm',
     'event_color',
     'pat_trkr_timer',
     'ptkr_visit_reason',
@@ -357,11 +347,25 @@ $GLOBALS_METADATA = [
             xl('Number of patients to display per page in the patient list.')
         ],
 
+        'gbl_pt_open_new_window' => [
+            xl('Allow Opening Patients in a New Window'),
+            'bool',                           // data type
+            '1',                              // default = true
+            xl('Show the patient bar\'s menu to open the patient in a new window or tab, and the Patient Finder\'s Open in New Browser Tab checkbox. Turn off to hide both.')
+        ],
+
         'gbl_pt_list_new_window' => [
             xl('Patient List New Window'),
             'bool',                           // data type
             '0',                              // default = false
             xl('Default state of New Window checkbox in the patient list.')
+        ],
+
+        'gbl_pt_list_recent_same_columns' => [
+            xl('Recent Patients Use Patient List Columns'),
+            'bool',                           // data type
+            '1',                              // default = true
+            xl('Show the Patient Finder\'s Recent Patients tab with the columns of Patient Finder – Patient List Columns. Turn off to choose its columns in Patient Finder – Recent Patients Columns.')
         ],
 
         'right_justify_labels_demographics' => [
@@ -675,9 +679,13 @@ $GLOBALS_METADATA = [
 
         'translation_preload_cache' => [
             xl('Preload Translation Cache'),
-            'bool',                           // data type
-            '0',                              // default = false
-            xl('Load all translations into memory at the start of each request. This uses more memory but eliminates database queries for translations, improving performance for sites with many translated strings.')
+            [
+                '0' => xl('Off'),
+                'auto' => xl('Auto'),
+                '1' => xl('Always'),
+            ],
+            'auto',                           // default
+            xl('Load all of a language\'s translations with one query at the start of each request instead of one query per translated string. Auto does this only for languages with few translations, such as English; Always does it for every language, which speeds up heavy pages but slows light pages for fully translated languages.')
         ],
 
         'translate_layout' => [
@@ -1309,8 +1317,8 @@ $GLOBALS_METADATA = [
         'void_checkout_reopen' => [
             xl('Void Checkout and Reopen in Fee Sheet'),
             'bool',                           // data type
-            '1',                              // default = true
-            xl('Void Checkout and Reopen in Fee Sheet')
+            '0',                              // default = false
+            xl('When on, re-opening a billed visit from the fee sheet also voids its checkout: every payment and adjustment posted to the visit is removed and has to be entered again. When off, re-opening only marks the charges as not billed.')
         ],
 
         'support_fee_sheet_line_item_provider' => [
@@ -1806,6 +1814,17 @@ $GLOBALS_METADATA = [
             xl('Your first day of the week.')
         ],
 
+        'calendar_drag_confirm' => [
+            xl('Ask Before Saving a Drag and Drop Move'),
+            [
+                'never' => xl('Never'),
+                'date_or_provider' => xl('When the date or provider changes'),
+                'always' => xl('Always'),
+            ],
+            'date_or_provider',                // default
+            xl('Whether the calendar asks before it saves an appointment dragged to another place. A move is saved on drop otherwise, with Undo.')
+        ],
+
         'calendar_appt_style' => [
             xl('Appointment Display Style'),
             [
@@ -2232,6 +2251,13 @@ $GLOBALS_METADATA = [
             xl('Time (seconds) to Reset Maximum Failed Login Attempts Counter From IP Address (0 for no reset).')
         ],
 
+        'trusted_proxies' => [
+            xl('Trusted Reverse Proxies'),
+            'text',                           // data type
+            '',                               // default: trust no proxy
+            xl('Comma-separated IP addresses or CIDR ranges of the reverse proxies or load balancers in front of OpenEMR, or PRIVATE_SUBNETS for all private ranges. The failed-login limits per IP address use the client address from the X-Forwarded-For header only when a request comes from one of these. Leave blank when OpenEMR is not behind a proxy. When it is, list the proxy here; otherwise every user shares the address of the proxy, and one IP block locks everyone out.')
+        ],
+
         'clear_ip_counter_on_auth_success' => [
             xl('Clear IP Failed-Login Counter on Successful Authentication'),
             'bool',                           // data type
@@ -2538,6 +2564,37 @@ $GLOBALS_METADATA = [
             ],
             '',
             xl('SMTP security protocol to connect with. Required by some servers such as gmail.')
+        ],
+
+        'SMTP_AUTH_METHOD' => [
+            xl('SMTP Authentication Method'),
+            [
+                'password' => xl('Password'),
+                'microsoft_oauth' => xl('Microsoft 365 OAuth 2.0'),
+            ],
+            'password',
+            xl('How to sign in to the SMTP server. Microsoft 365 OAuth 2.0 signs in as an app registered in Microsoft Entra (client credentials flow) and sends as the mailbox given in SMTP User for Authentication; the SMTP password is not used, and the connection always uses TLS (STARTTLS unless the SMTP Security Protocol is SSL).')
+        ],
+
+        'SMTP_OAUTH_TENANT_ID' => [
+            xl('SMTP OAuth Tenant ID'),
+            'text',                           // data type
+            '',                               // default
+            xl('Directory (tenant) ID of the Microsoft Entra app registration. Only used with Microsoft 365 OAuth 2.0.')
+        ],
+
+        'SMTP_OAUTH_CLIENT_ID' => [
+            xl('SMTP OAuth Client ID'),
+            'text',                           // data type
+            '',                               // default
+            xl('Application (client) ID of the Microsoft Entra app registration. Only used with Microsoft 365 OAuth 2.0.')
+        ],
+
+        'SMTP_OAUTH_CLIENT_SECRET' => [
+            xl('SMTP OAuth Client Secret'),
+            'encrypted',                      // data type
+            '',                               // default
+            xl('Client secret value (not the secret ID) of the Microsoft Entra app registration. Only used with Microsoft 365 OAuth 2.0. Microsoft client secrets expire; email stops when this one does until a new secret is entered here.')
         ],
 
         'EMAIL_NOTIFICATION_HOUR' => [
@@ -2966,20 +3023,6 @@ $GLOBALS_METADATA = [
             xl('Enable Database Connection Pooling')
         ],
 
-        'temporary_files_dir' => [
-            xl('Path to Temporary Files'),
-            'text',                           // data type
-            $temporary_files_dir,             // default
-            xl('Full path to directory used for temporary files.')
-        ],
-
-        'backup_log_dir' => [
-            xl('Path for Event Log Backup'),
-            'text',                           // data type
-            $backup_log_dir,                  // default
-            xl('Full path to directory for event log backup.')
-        ],
-
         'state_data_type' => [
             xl('State Data Type'),
             [
@@ -3282,6 +3325,13 @@ $GLOBALS_METADATA = [
             xl('When a referral is saved, on the Transactions screen or through the REST API, create a FHIR Task for the one it is sent to (Refer To) if FHIR serves them as a Practitioner or Organization. The receiving system can then accept, reject, complete or cancel it through the FHIR API, or mark it failed, and each of those sends the one who made the referral (Refer By) an inbox message. When the referral records a Reply Date, the reply is filed in the patient\'s documents and completes the recipient\'s Task; clearing the Reply Date on the Transactions screen marks that Task entered in error and, when FHIR serves the recipient, gives them a new one.')
         ],
 
+        GlobalConnectorsEnum::FHIR_REFERRAL_NOTIFY_RECIPIENT->value => [
+            xl('Notify Referral Recipients'),
+            'bool',
+            '0',
+            xl('With referrals tracked by FHIR Tasks, tell the one a referral is sent to (Refer To) when a Task is created for them, and again on a re-send. An address book entry with a Direct address is sent the Referral C-CDA by Direct (allergies, medications, problems, plan of care and the reason for referral, not the whole chart); one with only an email address gets a plain email with no patient details, saying the practice sent a referral and how to reach it. The referral shows staff how the recipient was told, or that they could not be. Off by default because a referral saved with the wrong Refer To sends that C-CDA to the wrong recipient.')
+        ],
+
         GlobalConnectorsEnum::SMART_TEST_LAUNCHES_ENABLE->value => [
             xl('Enable OpenEMR SMART ON FHIR Context Test Launches (Turn on only if you know what you are doing)'),
             'bool',
@@ -3345,7 +3395,7 @@ $GLOBALS_METADATA = [
                 PatientWriteMode::ConfidentialAndPublic->value => xl('Confidential and public apps'),
             ],
             PatientWriteMode::Off->value,
-            xl('Which patient apps may submit data through the FHIR API. Every submission is held for staff review and stays out of the chart until it is approved. Not active yet: patient app writes are still refused in this version.')
+            xl('Which patient apps may submit data through the FHIR API. Every submission is held for staff review and stays out of the chart until it is approved. Only QuestionnaireResponse is accepted in this version; the other types are refused whatever their setting.')
         ],
         GlobalConnectorsEnum::FHIR_PATIENT_WRITE_QUESTIONNAIRE_RESPONSE->value => [
             xl('Patient App FHIR Writes: QuestionnaireResponse'),
@@ -3357,19 +3407,19 @@ $GLOBALS_METADATA = [
             xl('Patient App FHIR Writes: Vital Signs'),
             'bool',
             '0',
-            xl('Accept vital sign Observations from patient apps, held for staff review.')
+            xl('Accept vital sign Observations from patient apps, held for staff review. Not accepted yet in this version.')
         ],
         GlobalConnectorsEnum::FHIR_PATIENT_WRITE_ALLERGY_INTOLERANCE->value => [
             xl('Patient App FHIR Writes: AllergyIntolerance'),
             'bool',
             '0',
-            xl('Accept allergies from patient apps, held for staff review.')
+            xl('Accept allergies from patient apps, held for staff review. Not accepted yet in this version.')
         ],
         GlobalConnectorsEnum::FHIR_PATIENT_WRITE_CONDITION->value => [
             xl('Patient App FHIR Writes: Condition'),
             'bool',
             '0',
-            xl('Accept conditions from patient apps, held for staff review.')
+            xl('Accept conditions from patient apps, held for staff review. Not accepted yet in this version.')
         ],
         GlobalConnectorsEnum::FHIR_US_CORE_MAX_SUPPORTED_PROFILE_VERSION->value => [
             xl('Maximum supported version for US Core FHIR Implementation Guide -- note if a resource/profile is forwards compatible it will still be supported'),

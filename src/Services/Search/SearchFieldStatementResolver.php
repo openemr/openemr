@@ -30,7 +30,6 @@ class SearchFieldStatementResolver
      * traverse any composite search fields up to a hierarchical depth of the class constant MAX_NESTED_LEVEL levels.
      * @param ISearchField $field  The field to convert to a SQL SearchQueryFragment
      * @param int $count The current nested count
-     * @return SearchQueryFragment
      */
     public static function getStatementForSearchField(ISearchField $field, $count = 0): SearchQueryFragment
     {
@@ -175,7 +174,6 @@ class SearchFieldStatementResolver
      * the composite's isAnd setting.
      * @param CompositeSearchField $field The composite field to aggregate.
      * @param $depthCount
-     * @return SearchQueryFragment
      */
     public static function resolveCompositeSearchField(CompositeSearchField $field, $depthCount): SearchQueryFragment
     {
@@ -404,7 +402,6 @@ class SearchFieldStatementResolver
     /**
      * Retrieves the date search field date format that should be used for the type of date.
      * @param $dateType
-     * @return string
      */
     public static function getDateFieldFormatForDateType($dateType): string
     {

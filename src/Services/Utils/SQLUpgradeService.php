@@ -42,9 +42,6 @@ class SQLUpgradeService implements ISQLUpgradeService
         $this->throwExceptionOnError = false;
     }
 
-    /**
-     * @return bool
-     */
     public function isRenderOutputToScreen(): bool
     {
         return $this->renderOutputToScreen;
@@ -52,7 +49,6 @@ class SQLUpgradeService implements ISQLUpgradeService
 
     /**
      * @param bool $renderOutputToScreen
-     * @return SQLUpgradeService
      */
     public function setRenderOutputToScreen(bool $renderOutputToScreen): SQLUpgradeService
     {
@@ -65,9 +61,6 @@ class SQLUpgradeService implements ISQLUpgradeService
         return $this->outputBuffer;
     }
 
-    /**
-     * @return bool
-     */
     public function isThrowExceptionOnError(): bool
     {
         return $this->throwExceptionOnError;
@@ -75,7 +68,6 @@ class SQLUpgradeService implements ISQLUpgradeService
 
     /**
      * @param bool $throwExceptionOnError
-     * @return SQLUpgradeService
      */
     public function setThrowExceptionOnError(bool $throwExceptionOnError): SQLUpgradeService
     {
@@ -923,8 +915,9 @@ class SQLUpgradeService implements ISQLUpgradeService
         // also match the bytes where the server keeps table names case-sensitive.
         $sql = <<<'SQL'
             SELECT 1 FROM information_schema.tables
-            WHERE table_schema = DATABASE() AND table_name LIKE ?
-            AND (@@lower_case_table_names <> 0 OR CAST(table_name AS BINARY) LIKE ?)
+            WHERE
+                table_schema = DATABASE() AND table_name LIKE ?
+                AND (@@lower_case_table_names <> 0 OR CAST(table_name AS BINARY) LIKE ?)
             LIMIT 1
             SQL;
         return QueryUtils::fetchRecords($sql, [$tblname, $tblname]) !== [];

@@ -33,7 +33,6 @@ interface IFhirExportableResourceService
      * @throws ExportCannotEncodeException Thrown if the resource cannot be properly converted into the right format (ie JSON).
      * @throws ExportWillShutdownException  Thrown if the export is about to be shutdown and all processing must be halted.
      * @throws ExportException  If there is an error in processing the export
-     * @return void
      */
     public function export(ExportStreamWriter $writer, ExportJob $job, $lastResourceIdExported = null): void;
 

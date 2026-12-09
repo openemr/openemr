@@ -14,7 +14,6 @@
 namespace OpenEMR\RestControllers\FHIR\Operations;
 
 /**
- *
  * @package OpenEMR\RestControllers\FHIR
  */
 class InvalidExportHeaderException extends \Exception

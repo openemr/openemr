@@ -17,37 +17,37 @@ class DeviceApplied extends QDMBaseType
     /**
      * @property BaseTypes\DateTime $authorDatetime
      */
-    public $authorDatetime = null;
+    public $authorDatetime;
 
     /**
      * @property BaseTypes\DateTime $relevantDatetime
      */
-    public $relevantDatetime = null;
+    public $relevantDatetime;
 
     /**
      * @property BaseTypes\Interval $relevantPeriod
      */
-    public $relevantPeriod = null;
+    public $relevantPeriod;
 
     /**
      * @property BaseTypes\Code $negationRationale
      */
-    public $negationRationale = null;
+    public $negationRationale;
 
     /**
      * @property BaseTypes\Code $reason
      */
-    public $reason = null;
+    public $reason;
 
     /**
      * @property BaseTypes\Code $anatomicalLocationSite
      */
-    public $anatomicalLocationSite = null;
+    public $anatomicalLocationSite;
 
     /**
      * @property BaseTypes\Any $performer
      */
-    public $performer = null;
+    public $performer;
 
     /**
      * @property string $qdmTitle

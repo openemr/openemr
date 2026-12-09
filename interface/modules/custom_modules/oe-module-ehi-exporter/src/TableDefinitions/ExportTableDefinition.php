@@ -98,20 +98,6 @@ class ExportTableDefinition
         $this->selectClause = $clause;
     }
 
-    /**
-     * @deprecated
-     * @param array $columns
-     * @return void
-     */
-    public function setSelectColumns(array $columns)
-    {
-        $select = [];
-        foreach ($columns as $column) {
-            $select[] = QueryUtils::escapeColumnName($column, [$this->table]);
-        }
-        $this->selectClause = implode(',', $columns);
-    }
-
     public function getSelectClause(): string
     {
         return $this->selectClause;

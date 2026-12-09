@@ -21,12 +21,13 @@ ob_start();
 
 require_once("../globals.php");
 
-use OpenEMR\Billing\BillingUtilities;
-use OpenEMR\Billing\EraAdjustmentMemo;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\EraCheckPosting;
+use OpenEMR\Billing\EraPosting\ClaimPayment;
+use OpenEMR\Billing\EraPosting\ClaimPosting;
+use OpenEMR\Billing\EraPosting\ClaimsBilledElsewhere;
+use OpenEMR\Billing\EraPosting\ReportMessage;
 use OpenEMR\Billing\EraReversal;
-use OpenEMR\Billing\EraReversalOutcome;
-use OpenEMR\Billing\InvoiceSummary;
 use OpenEMR\Billing\ParseERA;
 use OpenEMR\Billing\SLEOB;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
@@ -37,6 +38,8 @@ use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\PaymentProcessing\Recorder;
+use OpenEMR\Services\Utils\DateFormatterUtils;
 
 if (!AclMain::aclCheckCore('acct', 'bill', '', 'write') && !AclMain::aclCheckCore('acct', 'eob', '', 'write')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/bill or acct/eob: ERA Posting", xl("ERA Posting"));
@@ -44,8 +47,6 @@ if (!AclMain::aclCheckCore('acct', 'bill', '', 'write') && !AclMain::aclCheckCor
 
 /** @var int $debug */
 $debug = $_GET['debug'] ? 1 : 0; // set to 1 for debugging mode
-/** @var string $paydate */
-$paydate = parseDate($_GET['paydate']);
 /** @var int $encount */
 $encount = 0;
 
@@ -55,30 +56,10 @@ $last_ptname = '';
 $last_invnumber = '';
 /** @var string $last_code */
 $last_code = '';
-/** @var float $invoice_total */
-$invoice_total = 0.00;
-/** @var array<string, int> $InsertionId last inserted ID of */
-$InsertionId = [];
 /** @var string $StringToEcho a manual buffer */
 $StringToEcho = '';
 
 ///////////////////////// Assorted Functions /////////////////////////
-
-/**
- * Parse a date string into YYYY-MM-DD format.
- *
- * @param string $date The date string to parse
- * @return string The formatted date string or empty string if invalid
- */
-function parseDate(string $date): string
-{
-    $date = substr(trim($date), 0, 10);
-    if (preg_match('/^(\d\d\d\d)\D*(\d\d)\D*(\d\d)$/', $date, $matches)) {
-        return $matches[1] . '-' . $matches[2] . '-' . $matches[3];
-    }
-
-    return '';
-}
 
 /**
  * Gets a message line for the EOB report HTML table.
@@ -122,6 +103,7 @@ function getMessageLine(string $bgcolor, string $class, string $description, boo
  * @param string $description The transaction description
  * @param float|int $amount The transaction amount
  * @param float|int|string $balance The running balance after this transaction
+ * @param bool $firstOfClaim The claim's first detail line: show its code even if the last claim ended with it
  * @return string The HTML table row
  */
 function getDetailLine(
@@ -133,10 +115,14 @@ function getDetailLine(
     string $date,
     string $description,
     float|int $amount,
-    float|int|string $balance
+    float|int|string $balance,
+    bool $firstOfClaim = false
 ): string {
 
     global $last_ptname, $last_invnumber, $last_code;
+    if ($firstOfClaim) {
+        $last_code = '';
+    }
     if ($ptname === $last_ptname) {
         $ptname = '';
     } else {
@@ -179,46 +165,6 @@ function getDetailLine(
     HTML;
 }
 
-/**
- * Gets detail lines that were already in SQL-Ledger for a given charge item.
- *
- * @param array $prev The previous charge details array containing 'dtl' with charges and payments
- * @param string $ptname The patient name
- * @param string $invnumber The invoice number
- * @param string $dos The date of service (YYYY-MM-DD format)
- * @param string $code The procedure code (CPT/HCPCS with optional modifiers)
- * @param string $bgcolor The background color for the HTML table row
- * @return Generator<string> Yields HTML table rows for each detail line
- */
-function getOldDetail(array &$prev, string $ptname, string $invnumber, string $dos, string $code, string $bgcolor): Generator
-{
-    global $invoice_total;
-    // $prev['total'] = 0.00; // to accumulate total charges
-    ksort($prev['dtl']);
-    foreach ($prev['dtl'] as $dkey => $ddata) {
-        $ddate = substr((string) $dkey, 0, 10);
-        $description = ($ddata['src'] ?? '') . ($ddata['rsn'] ?? '');
-        if ($ddate === '          ') { // this is the service item
-            $ddate = $dos;
-            $description = 'Service Item';
-        }
-
-        $amount = sprintf("%.2f", (floatval($ddata['chg'] ?? '')) - (floatval($ddata['pmt'] ?? '')));
-        $invoice_total = sprintf("%.2f", $invoice_total + $amount);
-        yield getDetailLine(
-            bgcolor: $bgcolor,
-            class: 'olddetail',
-            ptname: $ptname,
-            invnumber: $invnumber,
-            code: $code,
-            date: $ddate,
-            description: $description,
-            amount: $amount,
-            balance: $invoice_total
-        );
-    }
-}
-
 // This is called back by ParseERA::parseERA() once per claim.
 
 // TODO: Sort colors here for Bootstrap themes
@@ -230,8 +176,6 @@ function getOldDetail(array &$prev, string $ptname, string $invnumber, string $d
  */
 function eob_process_era_callback_check(array &$out): void
 {
-    // last inserted ID of ar_session table
-    global $InsertionId;
     global $StringToEcho, $debug;
 
     if (!empty($_GET['original']) && $_GET['original'] === 'original') {
@@ -246,13 +190,16 @@ function eob_process_era_callback_check(array &$out): void
         $StringToEcho .= "</thead>";
         $StringToEcho .= "<tbody>";
         $WarningFlag = false;
+        /** @var array<string, array{string, string, list<string>}> $otherPayerChecks by tick box name: check number, check date, the other companies */
+        $otherPayerChecks = [];
         for ($check_count = 1; $check_count <= $out['check_count']; $check_count++) {
             $bgcolor = $check_count % 2 === 1 ? '#ddddff' : '#ffdddd';
 
             $listedCheck = $out['check_number' . $check_count];
+            $listedCheck = is_string($listedCheck) ? $listedCheck : '';
             $records = QueryUtils::fetchRecords(
                 "select reference from ar_session where reference IN (?, ?)",
-                EraCheckPosting::references(is_string($listedCheck) ? $listedCheck : '')
+                EraCheckPosting::references($listedCheck)
             );
 
             if (!empty($records)) {
@@ -260,10 +207,24 @@ function eob_process_era_callback_check(array &$out): void
                 $WarningFlag = true;
             }
 
+            // A payment session for the check under another insurance company: posting it
+            // for this one would not see what was posted there, so it is never ticked by
+            // Check All, only by the person.
+            $listedDate = $out['check_date' . $check_count] ?? '';
+            $listedDate = is_string($listedDate) ? $listedDate : '';
+            $otherPayers = EraCheckPosting::forRequest(CurrentRequest::get())->otherPayers($listedCheck, $listedDate);
+            // The box goes by number and date: the same number on another date is another
+            // check, ticked on its own.
+            $listedBox = EraCheckPosting::selectionName($listedCheck, $listedDate);
+            if ($otherPayers !== []) {
+                $otherPayerChecks[$listedBox] = [$listedCheck, $listedDate, $otherPayers];
+            }
+
             $StringToEcho .= "<tr bgcolor='" . attr($bgcolor) . "'>";
             $StringToEcho .= "<th scope='row'>";
-            $StringToEcho .= "<input type='checkbox' name='chk" . attr($out['check_number' . $check_count]) . "' id='chk" . attr($out['check_number' . $check_count]) . "'/>";
-            $StringToEcho .= "<label for='chk" . attr($out['check_number' . $check_count]) . "'>";
+            $StringToEcho .= "<input type='checkbox' name='" . attr($listedBox) . "' id='" . attr($listedBox) . "'"
+                . ($otherPayers !== [] ? " data-other-payer='1'" : '') . "/>";
+            $StringToEcho .= "<label for='" . attr($listedBox) . "'>";
             $StringToEcho .= "&nbsp" . text($out['check_number' . $check_count]) . "</label>";
             $StringToEcho .= "</th>";
             $StringToEcho .= "<td>" . text($out['payee_name' . $check_count]) . "</td>";
@@ -279,27 +240,46 @@ function eob_process_era_callback_check(array &$out): void
         if ($WarningFlag === true) {
             $StringToEcho .= "<tr class='table-danger'><td colspan='4' align='center'>" . xlt('Warning, Check Number already exist in the database') . "</td></tr>";
         }
+        foreach ($otherPayerChecks as [$otherCheck, $otherDate, $otherPayers]) {
+            $named = array_map(static fn(string $name): string => $name !== '' ? $name : xl('no insurance company'), $otherPayers);
+            // The check date (yyyymmdd) tells two checks with one number apart.
+            $otherDay = preg_match('/^\d{8}$/', $otherDate) === 1
+                ? DateFormatterUtils::oeFormatShortDate(substr($otherDate, 0, 4) . '-' . substr($otherDate, 4, 2) . '-' . substr($otherDate, 6, 2))
+                : $otherDate;
+            $otherDay = is_string($otherDay) ? $otherDay : $otherDate;
+            $StringToEcho .= "<tr class='table-danger other-payer-warning'><td colspan='4'>"
+                . xlt('Check') . ' ' . text($otherCheck) . ($otherDay !== '' ? ' (' . text($otherDay) . ')' : '') . ' '
+                . xlt('has a payment session for another insurance company') . ': ' . text(implode('; ', $named)) . '. '
+                . xlt('Posting it here would post it again. Check All leaves it out; tick it yourself only if that is what you mean to do.')
+                . "</td></tr>";
+        }
         $StringToEcho .= "</tbody>";
         $StringToEcho .= "</table>";
     } else {
         for ($check_count = 1; $check_count <= $out['check_count']; $check_count++) {
-            $chk_num = $out['check_number' . $check_count];
-            $chk_num = str_replace(' ', '_', $chk_num);
-            if (isset($_REQUEST['chk' . $chk_num])) {
+            $thisCheck = $out['check_number' . $check_count];
+            $thisCheck = is_string($thisCheck) ? $thisCheck : '';
+            $thisCheckDate = $out['check_date' . $check_count];
+            $thisCheckDate = is_string($thisCheckDate) ? $thisCheckDate : '';
+            if (CurrentRequest::get()->query->has(EraCheckPosting::selectionName($thisCheck, $thisCheckDate))) {
                 $check_date = $out['check_date' . $check_count] ?: $_REQUEST['paydate'];
                 $post_to_date = $_REQUEST['post_to_date'] ?: date('Y-m-d');
                 $deposit_date = $_REQUEST['deposit_date'] ?: date('Y-m-d');
                 // A check posted before keeps its payment session: a second one would
                 // count the check twice. Its claims already posted are skipped below.
-                $thisCheck = $out['check_number' . $check_count];
-                $thisCheck = is_string($thisCheck) ? $thisCheck : '';
-                $thisCheckDate = $out['check_date' . $check_count];
                 $eraRun = EraCheckPosting::forRequest(CurrentRequest::get());
-                $existingSession = $eraRun->existingSession($thisCheck, is_string($thisCheckDate) ? $thisCheckDate : '');
-                if ($existingSession > 0) {
-                    $eraRun->reuseSession($thisCheck, $existingSession);
+                // One posting of a check at a time: unattended posting takes the same lock, and
+                // so does another person posting this file. Held until the end of the request.
+                if (!$debug && !$eraRun->lockCheck($thisCheck, $thisCheckDate)) {
+                    continue;
                 }
-                $InsertionId[$out['check_number' . $check_count]] = $existingSession > 0 ? $existingSession : SLEOB::arPostSession(
+                $existingSession = $eraRun->existingSession($thisCheck, $thisCheckDate);
+                if ($existingSession > 0) {
+                    $eraRun->reuseSession($thisCheck, $thisCheckDate, $existingSession);
+                }
+                // Kept by number and date: the same number on another date in this file is
+                // another check, and its claims go to its own session.
+                $checkSession = $existingSession > 0 ? $existingSession : SLEOB::arPostSession(
                     payer_id: $_REQUEST['InsId'],
                     check_number: $out['check_number' . $check_count],
                     check_date: $out['check_date' . $check_count],
@@ -308,13 +288,15 @@ function eob_process_era_callback_check(array &$out): void
                     deposit_date: $deposit_date,
                     debug: $debug
                 );
+                $eraRun->postTo($thisCheck, $thisCheckDate, is_numeric($checkSession) ? (int) $checkSession : 0);
             }
         }
     }
 }
 
 /**
- * Callback function for processing ERA claim details.
+ * Callback function for processing ERA claim details: posts the claim payment
+ * with ClaimPosting and writes its report lines.
  *
  * @param array $out The ERA output data containing claim information
  * @return void
@@ -322,16 +304,12 @@ function eob_process_era_callback_check(array &$out): void
 function eob_process_era_callback(array &$out): void
 {
     global $encount, $debug;
-    global $invoice_total, $last_code, $paydate;
-    // last inserted ID of ar_session table
-    global $InsertionId;
 
     $checkNumber = is_string($out['check_number'] ?? null) ? $out['check_number'] : '';
     $checkDate = is_string($out['check_date'] ?? null) ? $out['check_date'] : '';
 
     // Some heading information.
-    $chk_123 = str_replace(' ', '_', $out['check_number']);
-    if (isset($_REQUEST['chk' . $chk_123])) {
+    if (CurrentRequest::get()->query->has(EraCheckPosting::selectionName($checkNumber, $checkDate))) {
         if ($encount === 0) {
             echo getMessageLine(
                 'var(--white)',
@@ -347,526 +325,70 @@ function eob_process_era_callback(array &$out): void
             }
         }
         $eraRun = EraCheckPosting::forRequest(CurrentRequest::get());
-        $reusedSession = $eraRun->takeReusedSession($checkNumber);
-        if ($reusedSession !== null) {
-            echo getMessageLine(
-                'var(--white)',
-                'errdetail',
-                "Check $checkNumber was posted before (payment session $reusedSession); "
-                . "only claims not yet posted from it are posted now"
-            );
+        // What there is to say about the check before its claims: another posting has it, and
+        // nothing of it is posted here, or it was posted before and keeps its payment session.
+        $busy = $eraRun->isBusy($checkNumber, $checkDate);
+        $reusedSession = $busy ? null : $eraRun->takeReusedSession($checkNumber, $checkDate);
+        $checkNotice = null;
+        if ($busy && $eraRun->takeBusyNotice($checkNumber, $checkDate)) {
+            $checkNotice = "Check $checkNumber is being posted by another user or by unattended posting; "
+                . "nothing from it was posted here. Open the file again in a moment to see what was posted";
+        } elseif ($reusedSession !== null) {
+            $checkNotice = "Check $checkNumber was posted before (payment session $reusedSession); "
+                . "only claims not yet posted from it are posted now";
+        }
+        if ($checkNotice !== null) {
+            echo getMessageLine('var(--white)', 'errdetail', $checkNotice);
+        }
+        if ($busy) {
+            return;
         }
 
-        $last_code = '';
-        $invoice_total = 0.00;
-        $bgcolor = (++$encount & 1) ? "#ddddff" : "#ffdddd";
-        [$pid, $encounter, $invnumber] = SLEOB::slInvoiceNumber($out);
-
-        // Get details, if we have them, for the invoice.
-        $inverror = true;
-        $codes = [];
-        if ($pid && $encounter) {
-            // Get invoice data into $arrow or $ferow.
-            $ferow = sqlQuery("SELECT e.*, p.fname, p.mname, p.lname " .
-            "FROM form_encounter AS e, patient_data AS p WHERE " .
-            "e.pid = ? AND e.encounter = ? AND " .
-            "p.pid = e.pid", [$pid, $encounter]);
-            if (empty($ferow)) {
-                  $pid = $encounter = 0;
-                  $invnumber = $out['our_claim_id'];
-            } else {
-                  $inverror = false;
-                  $codes = InvoiceSummary::arGetInvoiceSummary($pid, $encounter, true);
-                  // $svcdate = substr($ferow['date'], 0, 10);
-            }
-        }
-
-        // Show the claim status.
-        $csc = $out['claim_status_code'];
-        $inslabel = match ($csc) {
-            '2', '20' => 'Ins2',
-            '3', '21' => 'Ins3',
-            default => 'Ins1'
-        };
-
-        // The claim's date of service as the ERA gives it; the payer lookups below use it.
-        $service_date = parseDate($out['dos'] ?? $out['claim_date']);
-
-        // CLP07, the payer's claim control number. It is stored on every row this
-        // claim posts, so a claim the payer paid nothing on still records it, and a
-        // reversal uses it to find the payment it takes back.
-        $payer_claim_number = is_string($out['payer_claim_id'] ?? null) && $out['payer_claim_id'] !== ''
-            ? $out['payer_claim_id']
-            : null;
-
-        // Re-posting an ERA must not post a claim's payments and adjustments twice:
-        // skip a claim this check was already posted to in an earlier run. Several
-        // claim lines (CLPs) for one claim in this ERA still post.
-        $alreadyPosted = !$inverror && $eraRun->postedBefore(
-            is_numeric($pid) ? (int) $pid : 0,
-            is_numeric($encounter) ? (int) $encounter : 0,
-            $checkNumber,
-            $checkDate
+        ++$encount;
+        $query = CurrentRequest::get()->query;
+        $payerId = $query->getString('InsId');
+        $postUser = SessionWrapperFactory::getInstance()->getActiveSession()->get('authUserID');
+        $claimPosting = new ClaimPosting(
+            checkPosting: $eraRun,
+            reversal: new EraReversal($payerId),
+            recorder: new Recorder(),
+            postUser: is_numeric($postUser) ? (int) $postUser : 0,
+            payerId: $payerId,
+            withoutUpdate: $debug === 1,
+            payDate: ClaimPosting::parseDate($query->getString('paydate')),
+            addUnmatchedCodes: OEGlobalsBag::getInstance()->getBoolean('add_unmatched_code_from_ins_co_era_to_billing'),
         );
-
-        $primary = ($inslabel === 'Ins1');
-        echo getMessageLine(
-            $bgcolor,
-            'infdetail',
-            "Claim status $csc: " . BillingUtilities::CLAIM_STATUS_CODES_CLP02[$csc]
-        );
-
-        // Show an error message if the claim is missing or already posted.
-        if ($inverror) {
-            echo getMessageLine(
-                $bgcolor,
-                'errdetail',
-                "The following claim is not in our database"
-            );
-        } else {
-            // Skip this test. Claims can get multiple CLPs from the same payer!
-            //
-            // $insdone = strtolower($arrow['shipvia']);
-            // if (strpos($insdone, 'ins1') !== false) {
-            //  $inverror = true;
-            //  writeMessageLine($bgcolor, 'errdetail',
-            //   "Primary insurance EOB was already posted for the following claim");
-            // }
+        $claim = ClaimPayment::fromParsedEra($out);
+        $result = $claimPosting->post($claim, $eraRun->sessionFor($checkNumber, $checkDate));
+        // A claim another system billed is listed after the report, not among the claims posted here.
+        $billedElsewhere = ClaimsBilledElsewhere::forRequest(CurrentRequest::get());
+        if ($billedElsewhere->keep($claim, $result)) {
+            return;
         }
-
-        if ($alreadyPosted) {
-            $inverror = true;
-            echo getMessageLine(
-                $bgcolor,
-                'errdetail',
-                "Already posted from check $checkNumber; not posted again"
-            );
-        } elseif ($csc === '4') {
-            // Denial case, code is stored in the claims table for display in the billing manager screen with reason explained.
-            $inverror = true;
-            if (!$debug) {
-                if ($pid && $encounter) {
-                    $code_value = '';
-                    foreach ($out['svc'] as $svc) {
-                        foreach ($svc['adj'] as $adj) {
-                            // Per code and modifier the reason will be showed in the billing manager.
-                            $code_value .= $svc['code'] . '_' . $svc['mod'] . '_' . $adj['group_code'] . '_' . $adj['reason_code'] . ',';
-                        }
-                    }
-
-                    $code_value = substr($code_value, 0, -1);
-                    // A re-posted ERA must not add the same denial again.
-                    if (
-                        $eraRun->denialRecorded(
-                            is_numeric($pid) ? (int) $pid : 0,
-                            is_numeric($encounter) ? (int) $encounter : 0,
-                            (int) substr($inslabel, 3),
-                            $code_value
-                        )
-                    ) {
-                        echo getMessageLine(
-                            $bgcolor,
-                            'errdetail',
-                            "Denial already recorded for this claim; not recorded again"
-                        );
-                    } else {
-                        // We store the reason code to display it with description in the billing manager screen.
-                        // process_file is used as for the denial case file name will not be there, and extra field(to store reason) can be avoided.
-                        BillingUtilities::updateClaim(true, $pid, $encounter, $_REQUEST['InsId'], substr($inslabel, 3), 7, 0, $code_value);
-                    }
-                }
+        // The claims shown alternate in color.
+        $bgcolor = (($encount - $billedElsewhere->count()) & 1) ? "#ddddff" : "#ffdddd";
+        $rows = '';
+        $firstOfClaim = true;
+        foreach ($result->lines as $line) {
+            if ($line instanceof ReportMessage) {
+                $rows .= getMessageLine($bgcolor, $line->style->cssClass(), $line->text, $line->multiline);
+                continue;
             }
-
-            echo getMessageLine(
-                $bgcolor,
-                'errdetail',
-                "Not posting adjustments for denied claims, please follow up manually!"
-            );
-        } elseif ($csc === '22') {
-            $inverror = true;
-            // The reversal isn't posted, but the payment it takes back closed its
-            // insurance level: re-open it so the balance isn't treated as the patient's.
-            if (!$debug && $pid && $encounter) {
-                $reversal = new EraReversal(CurrentRequest::get()->query->getString('InsId'));
-                $reversalPid = is_numeric($pid) ? (int) $pid : 0;
-                $reversalEncounter = is_numeric($encounter) ? (int) $encounter : 0;
-                // The ERA's date of service, as the rest of the posting uses; the encounter's if it has none.
-                $reversalDos = $service_date !== ''
-                    ? $service_date
-                    : (is_string($ferow['date'] ?? null) ? substr($ferow['date'], 0, 10) : '');
-                $reversalLevel = $reversal->reversedLevel(
-                    $reversalPid,
-                    $reversalEncounter,
-                    $reversalDos,
-                    $payer_claim_number ?? ''
-                );
-                $outcome = $reversal->reopenLevel($reversalPid, $reversalEncounter, $reversalLevel, $checkNumber, $checkDate);
-                echo getMessageLine($bgcolor, 'errdetail', match ($outcome) {
-                    EraReversalOutcome::Reopened => "Ins$reversalLevel re-opened, so the balance stays with insurance",
-                    EraReversalOutcome::CorrectionPosted => "Ins$reversalLevel stays closed: this check also posted a corrected payment",
-                    EraReversalOutcome::AlreadyOpen => "Ins$reversalLevel was not closed; left as is",
-                    EraReversalOutcome::PayerNotOnClaim => "This payer is not on the claim for the date of service; insurance levels left as they are",
-                    EraReversalOutcome::LevelUnknown => "Could not tell which insurance this reversal is for; insurance levels left as they are",
-                });
-            }
-            echo getMessageLine(
-                $bgcolor,
-                'errdetail',
-                "Payment reversals are not automated, please enter manually!"
-            );
-        }
-
-        $warnings = rtrim((string) $out['warnings']);
-        if ($warnings) {
-            echo getMessageLine(
+            $rows .= getDetailLine(
                 bgcolor: $bgcolor,
-                class: 'infdetail',
-                description: $warnings,
-                nl2br_process: true
+                class: $line->style->cssClass(),
+                ptname: $line->patientName,
+                invnumber: $line->invoiceNumber,
+                code: $line->code,
+                date: $line->date,
+                description: $line->description,
+                amount: $line->amount,
+                balance: $line->balance,
+                firstOfClaim: $firstOfClaim
             );
+            $firstOfClaim = false;
         }
-
-        // Simplify some claim attributes for cleaner code.
-        $check_date = $paydate ?: parseDate($out['check_date']);
-        $production_date = $paydate ?: parseDate($out['production_date']);
-        $insurance_id = SLEOB::arGetPayerID($pid, $service_date, substr($inslabel, 3));
-        $patient_name = empty($ferow['lname'])
-            ? $out['patient_fname'] . ' ' . $out['patient_lname']
-            : $ferow['fname'] . ' ' . $ferow['lname'];
-
-        $error = $inverror;
-        // Service lines the payer pended (adjustment reason 133) are tracked for the whole
-        // run: another claim payment (CLP) in this ERA may cover the same claim.
-        $claimPid = is_numeric($pid) ? (int) $pid : 0;
-        $claimEncounter = is_numeric($encounter) ? (int) $encounter : 0;
-        $claimLevel = (int) substr($inslabel, 3);
-        $pendedCodes = [];
-        $answeredCodes = [];
-
-        // create array of cpts and mods for complex matching
-        $codes_arr_keys = array_keys($codes);
-        $cpts = [];
-        $mods = [];
-        foreach ($codes_arr_keys as $value) {
-            $tmp = explode(":", (string) $value);
-            $count = count($tmp) - 1;
-            $cpt = $tmp[0];
-            $cpts[] = $cpt;
-            for ($i = 1; $i <= $count; $i++) {
-                $mods[$cpt][] = $tmp[$i] ?? null;
-            }
-        }
-
-        // This loops once for each service item in this claim.
-        foreach ($out['svc'] as $svc) {
-            $svcPended = false;
-            // Treat a modifier in the remit data as part of the procedure key.
-            // This key will then make its way into SQL-Ledger.
-            $codekey = $svc['code'];
-            if ($svc['mod']) {
-                $codekey .= ':' . $svc['mod'];
-            }
-
-            $prev = $codes[$codekey] ?? '';
-            // However sometimes a secondary insurance doesn't return the modifier that was on the service item
-            // that was processed by the primary payer so try to deal with that
-            if (!$prev && !$svc['mod'] && in_array($svc['code'], $cpts)) {
-                foreach ($cpts as $v) {
-                    if ($v === $svc['code']) {
-                        $codekey = $v . ':' . implode(':', $mods[$v] ?? []);
-                    }
-                }
-                $prev = $codes[$codekey] ?? '';
-            }
-            $codetype = ''; //will hold code type, if exists
-
-            // This reports detail lines already on file for this service item.
-            if ($prev) {
-                $codetype = $codes[$codekey]['code_type'] ?? 'none'; // store code type
-                $oldDetails = iterator_to_array(getOldDetail(
-                    prev: $prev,
-                    ptname: $patient_name,
-                    invnumber: $invnumber,
-                    dos: $service_date,
-                    code: $codekey,
-                    bgcolor: $bgcolor
-                ));
-                echo implode('', $oldDetails);
-                // Check for sanity in amount charged.
-                $prevchg = sprintf("%.2f", $prev['chg'] + ($prev['adj'] ?? null));
-                if ($prevchg !== sprintf("%.2f", abs($svc['chg']))) {
-                    echo getMessageLine(
-                        $bgcolor,
-                        'errdetail',
-                        "EOB charge amount " . $svc['chg'] . " for this code does not match our invoice"
-                    );
-                    $error = true;
-                }
-
-                unset($codes[$codekey]);
-            } else {
-                // If the service item is not in our database...
-                // This is not an error. If we are not in error mode and not debugging,
-                // insert the service item into billing. Then display it (in green if it
-                // was inserted, or in red if we are in error mode).
-                // Check the global to see if this is preferred to be an error.
-                if (OEGlobalsBag::getInstance()->getBoolean('add_unmatched_code_from_ins_co_era_to_billing')) {
-                    $description = "CPT4:$codekey Added by $inslabel $production_date";
-                } else {
-                    $error = true;
-                    $description = "CPT4:$codekey returned by $inslabel $production_date";
-                }
-                if (!$error && !$debug) {
-                    SLEOB::arPostCharge(
-                        patient_id: $pid,
-                        encounter_id: $encounter,
-                        session_id: 0,
-                        amount: $svc['chg'],
-                        units: 1,
-                        thisdate: $service_date,
-                        code: $codekey,
-                        description: $description,
-                        debug: $debug,
-                        codetype: $codetype
-                    );
-                    $invoice_total += $svc['chg'];
-                }
-
-                $class = $error ? 'errdetail' : 'newdetail';
-                echo getDetailLine(
-                    bgcolor: $bgcolor,
-                    class: $class,
-                    ptname: $patient_name,
-                    invnumber: $invnumber,
-                    code: $codekey,
-                    date: $production_date,
-                    description: $description,
-                    amount: $svc['chg'],
-                    balance: ($error ? '' : $invoice_total)
-                );
-            }
-
-            $class = $error ? 'errdetail' : 'newdetail';
-
-            // Report Allowed Amount.
-            if ($svc['allowed'] ?? '') {
-                echo getMessageLine(
-                    $bgcolor,
-                    'infdetail',
-                    'Allowed amount is ' . sprintf("%.2f", $svc['allowed'])
-                );
-            }
-
-            // Report miscellaneous remarks.
-            if ($svc['remark'] ?? '') {
-                $rmk = $svc['remark'];
-                echo getMessageLine($bgcolor, 'infdetail', "$rmk: " .
-                    BillingUtilities::REMITTANCE_ADVICE_REMARK_CODES[$rmk]);
-            }
-
-            // Post and report the payment for this service item from the ERA.
-            // By the way a 'Claim' level payment is probably going to be negative,
-            // i.e. a payment reversal.
-            if ($svc['paid'] ?? '') {
-                if (!$error && !$debug) {
-                    SLEOB::arPostPayment(
-                        patient_id: $pid,
-                        encounter_id: $encounter,
-                        session_id: $InsertionId[$out['check_number']],
-                        amount: $svc['paid'],
-                        code: $codekey,
-                        payer_type: substr($inslabel, 3),
-                        memo: $out['check_number'],
-                        codetype: $codetype,
-                        date: $check_date,
-                        payer_claim_number: $payer_claim_number
-                    );
-                    $invoice_total -= $svc['paid'];
-                }
-
-                $description = "$inslabel/" . $out['check_number'] . ' payment';
-                if ($svc['paid'] < 0) {
-                    $description .= ' reversal';
-                }
-
-                echo getDetailLine(
-                    bgcolor: $bgcolor,
-                    class: $class,
-                    ptname: $patient_name,
-                    invnumber: $invnumber,
-                    code: $codekey,
-                    date: $check_date,
-                    description: $description,
-                    amount: 0 - $svc['paid'],
-                    balance: ($error ? '' : $invoice_total)
-                );
-            }
-
-            // Post and report adjustments from this ERA.  Posted adjustment reasons
-            // must be 25 characters or less in order to fit on patient statements.
-            /** @var array<string, mixed> $adj */
-            foreach ($svc['adj'] as $adj) {
-                $description = ($adj['reason_code'] ?? '') . ': ' .
-                    BillingUtilities::CLAIM_ADJUSTMENT_REASON_CODES[$adj['reason_code'] ?? ''];
-                if (($adj['reason_code'] ?? '') === '133') {
-                    // 133: the disposition of this line is pending further review. It is not
-                    // the payer's answer, whatever group it comes with: post nothing for it and
-                    // leave the level open. The payer sends a reversal and correction once the
-                    // line is decided.
-                    $svcPended = true;
-                    echo getMessageLine($bgcolor, 'infdetail', "$description (pended by the payer; not posted)");
-                    continue;
-                }
-                $isContractualWriteoff = $adj['group_code'] === 'CO'
-                    && in_array($adj['reason_code'], ['45', '59'], true);
-                if ($adj['group_code'] === 'PR' || !$primary) {
-                    // Group code PR is Patient Responsibility.  Enter these as zero
-                    // adjustments to retain the note without crediting the claim.
-                    // Non-primary insurance adjustments are garbage, either repeating
-                    // the primary or are not adjustments at all.  Report them as notes
-                    // but do not post any amounts.
-                    $reason = EraAdjustmentMemo::forAdjustment(
-                        $inslabel,
-                        $primary,
-                        is_scalar($adj['reason_code'] ?? null) ? (string) $adj['reason_code'] : '',
-                        is_numeric($adj['amount'] ?? null) ? (float) $adj['amount'] : 0.0
-                    );
-                    // Post a zero-dollar adjustment just to save it as a comment.
-                    if (!$error && !$debug) {
-                        SLEOB::arPostAdjustment(
-                            patient_id: $pid,
-                            encounter_id: $encounter,
-                            session_id: $InsertionId[$out['check_number']],
-                            amount: 0,
-                            code: $codekey,
-                            payer_type: substr($inslabel, 3),
-                            reason: $reason,
-                            codetype: $codetype,
-                            payer_claim_number: $payer_claim_number,
-                        );
-                    }
-
-                    $amount = is_numeric($adj['amount']) ? (float)$adj['amount'] : 0.0;
-                    echo getMessageLine($bgcolor, $class, $description . ' ' . sprintf("%.2f", $amount));
-                } elseif (
-                    $svc['paid'] === 0.0
-                    && !$isContractualWriteoff
-                ) {
-                    $class = 'errdetail';
-                    $error = true;
-                } elseif (!$error && !$debug) {
-                    SLEOB::arPostAdjustment(
-                        patient_id: $pid,
-                        encounter_id: $encounter,
-                        session_id: $InsertionId[$out['check_number']],
-                        amount: $adj['amount'],
-                        code: $codekey,
-                        payer_type: substr($inslabel, 3),
-                        reason: "Adjust code " . $adj['reason_code'],
-                        codetype: $codetype,
-                        payer_claim_number: $payer_claim_number,
-                    );
-                    $invoice_total -= $adj['amount'];
-                }
-
-                echo getDetailLine(
-                    bgcolor: $bgcolor,
-                    class: $class,
-                    ptname: $patient_name,
-                    invnumber: $invnumber,
-                    code: $codekey,
-                    date: $production_date,
-                    description: $description,
-                    amount: 0 - $adj['amount'],
-                    balance: ($error ? '' : $invoice_total)
-                );
-            }
-            $lineCode = is_string($codekey) ? $codekey : '';
-            if ($svcPended) {
-                $pendedCodes[] = $lineCode;
-            } else {
-                $answeredCodes[] = $lineCode;
-            }
-        } // End of service item
-        // Lines answered here settle lines pended by an earlier CLP in this run. Only a
-        // claim matched to a patient and encounter is tracked; an unmatched one is
-        // reported by the invoice error path. A CLP in error posted nothing, so its
-        // lines don't settle anything.
-        $hasClaimIdentity = $claimPid > 0 && $claimEncounter > 0;
-        if ($hasClaimIdentity) {
-            $eraRun->recordClaimPayment($claimPid, $claimEncounter, $claimLevel, $pendedCodes, $error ? [] : $answeredCodes);
-        }
-
-        // Report any existing service items not mentioned in the ERA, and
-        // determine if any of them are still missing an insurance response
-        // (if so, then insurance is not yet done with the claim).
-        $insurance_done = true;
-        foreach ($codes as $code => $prev) {
-            $oldDetails = iterator_to_array(getOldDetail(
-                prev: $prev,
-                ptname: $patient_name,
-                invnumber: $invnumber,
-                dos: $service_date,
-                code: $code,
-                bgcolor: $bgcolor
-            ));
-            echo implode('', $oldDetails);
-            $got_response = false;
-            foreach ($prev['dtl'] as $ddata) {
-                if ($ddata['pmt'] ?? '' || ($ddata['rsn'] ?? '')) {
-                    $got_response = true;
-                }
-            }
-
-            if (!$got_response) {
-                $insurance_done = false;
-            }
-        }
-
-        // A pended line means the payer isn't done with the claim yet.
-        $pendedCount = $hasClaimIdentity ? $eraRun->pendedLineCount($claimPid, $claimEncounter, $claimLevel) : 0;
-        if ($pendedCount > 0) {
-            $insurance_done = false;
-            echo getMessageLine(
-                $bgcolor,
-                'errdetail',
-                "$inslabel left open: the payer pended $pendedCount line(s) (adjustment reason 133); wait for its final remittance"
-            );
-        }
-
-        // Cleanup: If all is well, mark Ins<x> done and check for secondary billing.
-        if (!$error && !$debug && $insurance_done) {
-            $level_done = (int)substr($inslabel, 3);
-
-            if ($out['crossover'] === 1) {
-                // Automatic forward case. So need not bill again from the billing manager screen.
-                sqlStatement("UPDATE form_encounter " .
-                "SET last_level_closed = ?,last_level_billed=? WHERE " .
-                "pid = ? AND encounter = ?", [$level_done, $level_done, $pid, $encounter]);
-                echo getMessageLine(
-                    $bgcolor,
-                    'infdetail',
-                    'This claim is processed by Insurance ' . $level_done . ' and automatically forwarded to Insurance ' . ($level_done + 1) . ' for processing. '
-                );
-            } else {
-                sqlStatement("UPDATE form_encounter " .
-                "SET last_level_closed = ? WHERE " .
-                "pid = ? AND encounter = ?", [$level_done, $pid, $encounter]);
-            }
-
-            // Check for secondary insurance.
-            if ($primary && SLEOB::arGetPayerID($pid, $service_date, 2)) {
-                SLEOB::arSetupSecondary($pid, $encounter, $debug, $out['crossover']);
-
-                if ($out['crossover'] <> 1) {
-                    echo getMessageLine(
-                        $bgcolor,
-                        'infdetail',
-                        'This claim is now re-queued for secondary paper billing'
-                    );
-                }
-            }
-        }
+        echo $rows;
     }
 }
 
@@ -1002,29 +524,34 @@ if (!empty($_GET['original']) && $_GET['original'] === 'original') {
      </tr>
 
     <?php
-    global $InsertionId;
-
-    $alertmsg = (
-        ParseERA::parseERAForCheck($eraFilePath)
-        . ParseERA::parseERA($eraFilePath, 'eob_process_era_callback')
-    );
+    try {
+        $alertmsg = (
+            ParseERA::parseERAForCheck($eraFilePath)
+            . ParseERA::parseERA($eraFilePath, 'eob_process_era_callback')
+        );
+    } finally {
+        EraCheckPosting::forRequest(CurrentRequest::get())->releaseLocks();
+    }
+    $billedElsewhere = ClaimsBilledElsewhere::forRequest(CurrentRequest::get());
+    echo ServiceContainer::getTwig()->render('billing/era_claims_billed_elsewhere.html.twig', [
+        'claims' => $billedElsewhere->claims(),
+        'totalPaid' => $billedElsewhere->totalPaid(),
+    ]);
     if (!$debug) {
           $StringIssue = xl("Total Distribution for following check number is not full") . ': ';
           $StringPrint = 'No';
-        if (is_countable($InsertionId)) {
-            foreach ($InsertionId as $key => $value) {
-                $row = QueryUtils::querySingleRow("select pay_total from ar_session where session_id=?", [$value]);
-                $pay_total = $row['pay_total'];
-                $row = QueryUtils::querySingleRow(
-                    "select sum(pay_amount) sum_pay_amount from ar_activity where deleted IS NULL AND session_id = ?",
-                    [$value]
-                );
-                $pay_amount = $row['sum_pay_amount'];
+        foreach (EraCheckPosting::forRequest(CurrentRequest::get())->sessions() as [$key, $value]) {
+            $row = QueryUtils::querySingleRow("select pay_total from ar_session where session_id=?", [$value]);
+            $pay_total = $row['pay_total'];
+            $row = QueryUtils::querySingleRow(
+                "select sum(pay_amount) sum_pay_amount from ar_activity where deleted IS NULL AND session_id = ?",
+                [$value]
+            );
+            $pay_amount = $row['sum_pay_amount'];
 
-                if (($pay_total - $pay_amount) <> 0) {
-                    $StringIssue .= $key . ' ';
-                    $StringPrint = 'Yes';
-                }
+            if (($pay_total - $pay_amount) <> 0) {
+                $StringIssue .= $key . ' ';
+                $StringPrint = 'Yes';
             }
         }
 
@@ -1076,7 +603,7 @@ function checkAll(checked) {
     var f = document.forms[0];
     for (var i = 0; i < f.elements.length; ++i) {
         var etype = f.elements[i].type;
-        if (etype === 'checkbox')
+        if (etype === 'checkbox' && !(checked && f.elements[i].dataset.otherPayer))
             f.elements[i].checked = checked;
     }
 }

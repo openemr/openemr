@@ -73,13 +73,13 @@ class FHIRImplementationGuideGrouping extends FHIRBackboneElement implements \Js
      * The human-readable title to display for the package of resources when rendering the implementation guide.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * Human readable text describing the package.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * @var string

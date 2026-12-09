@@ -6,7 +6,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2020-2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -28,9 +30,9 @@ class ClientEntity implements ClientEntityInterface
     protected $scopes;
     protected $launchUri;
 
-    protected $jwks;
+    protected ?string $jwks = null;
 
-    protected $jwksUri;
+    protected ?string $jwksUri = null;
 
     /**
      * Confidential apps or apps with a 'launch' scope must be manually authorized by an administrator before their
@@ -243,7 +245,6 @@ class ClientEntity implements ClientEntityInterface
     /**
      * Checks if a given entity
      * @param $scope
-     * @return bool
      */
     public function hasScope($scope): bool
     {
@@ -254,7 +255,6 @@ class ClientEntity implements ClientEntityInterface
      * Returns the registered launch URI (as a string).
      *
      * @params $launchParams string A URL query string params to append to the launch uri.
-     * @return string
      */
     public function getLaunchUri($launchParams = ''): string
     {
@@ -267,34 +267,22 @@ class ClientEntity implements ClientEntityInterface
         $this->launchUri = $uri;
     }
 
-    /**
-     * @return string
-     */
-    public function getJwks()
+    public function getJwks(): ?string
     {
         return $this->jwks;
     }
 
-    /**
-     * @return string
-     */
-    public function getJwksUri()
+    public function getJwksUri(): ?string
     {
         return $this->jwksUri;
     }
 
-    /**
-     * @param string $jwks
-     */
-    public function setJwks($jwks): void
+    public function setJwks(?string $jwks): void
     {
         $this->jwks = $jwks;
     }
 
-    /**
-     * @param string $jwksUri
-     */
-    public function setJwksUri($jwksUri): void
+    public function setJwksUri(?string $jwksUri): void
     {
         $this->jwksUri = $jwksUri;
     }
@@ -338,9 +326,6 @@ class ClientEntity implements ClientEntityInterface
         return $this->registrationDate;
     }
 
-    /**
-     * @return string
-     */
     public function getLogoutRedirectUris(): string
     {
         return $this->logoutRedirectUris;
@@ -356,7 +341,6 @@ class ClientEntity implements ClientEntityInterface
 
     /**
      * Whether the ehr launch should skip the authorization flow for a logged in user.
-     * @return bool
      */
     public function shouldSkipEHRLaunchAuthorizationFlow(): bool
     {

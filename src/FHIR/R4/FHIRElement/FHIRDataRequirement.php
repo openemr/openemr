@@ -74,7 +74,7 @@ class FHIRDataRequirement extends FHIRElement implements \JsonSerializable
      * The type of the required data, specified as the type name of a resource. For profiles, this value is set to the type of the base resource of the profile.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $type = null;
+    public $type;
 
     /**
      * The profile of the required data, specified as the uri of the profile definition.
@@ -85,12 +85,12 @@ class FHIRDataRequirement extends FHIRElement implements \JsonSerializable
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $subjectCodeableConcept = null;
+    public $subjectCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subjectReference = null;
+    public $subjectReference;
 
     /**
      * Indicates that specific elements of the type are referenced by the knowledge module and must be supported by the consumer in order to obtain an effective evaluation. This does not mean that a value is required for this element, only that the consuming system must understand the element and be able to provide values for it if they are available.
@@ -116,7 +116,7 @@ The value of mustSupport SHALL be a FHIRPath resolveable on the type of the Data
      * Specifies a maximum number of results that are required (uses the _count search parameter).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $limit = null;
+    public $limit;
 
     /**
      * Specifies the order of the results to be returned.

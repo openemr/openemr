@@ -12,7 +12,6 @@
 
 namespace OpenEMR\Modules\FaxSMS\Controller;
 
-use Document;
 use Exception;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Crypto\CryptoInterface;
@@ -20,6 +19,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Modules\FaxSMS\Contracts\FaxChannelInterface;
 use OpenEMR\Modules\FaxSMS\Contracts\FaxDocumentDisposalInterface;
+use OpenEMR\Modules\FaxSMS\Exception\FaxDocumentAccessException;
 use OpenEMR\Modules\FaxSMS\RestClient\SignalWire\Rest\Client;
 use OpenEMR\Modules\FaxSMS\RestClient\SignalWire\Rest\FaxInstance;
 use OpenEMR\Modules\FaxSMS\Service\FaxMailer;
@@ -48,7 +48,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
     protected CryptoInterface $crypto;
     private readonly FaxUploadStaging $uploadStaging;
     private ?Client $client = null;
-    private $spaceUrl;
     private $projectId;
     private $apiToken;
     private $faxNumber;
@@ -91,14 +90,11 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
 
     /**
      * Get and decrypt credentials
-     *
-     * @return mixed
      */
     public function getCredentials(): mixed
     {
         $credentials = AppDispatch::getSetup();
 
-        $this->spaceUrl = $credentials['space_url'] ?? '';
         $this->projectId = $credentials['project_id'] ?? '';
         $this->apiToken = $credentials['api_token'] ?? '';
         // Ensure 'from' fax number is always in E.164 format
@@ -173,15 +169,23 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
             if ($this::debugLogging) error_log("SignalWireClient.sendFax(): DEBUG - File size: " . filesize($file) . " bytes");
         }
 
-        // Handle file path
-        if (empty($isContent) && !empty($file)) {
+        // Handle file path. Every existing file the request names is resolved
+        // and checked below, whatever flags come with it: inline content
+        // (`isContent`) is bytes, never a path, so it can't exempt a path. A
+        // patient document send names the document's storage location, which
+        // need not resolve locally (CouchDB storage); it is read by document
+        // id below, so the value isn't used.
+        if (!$isDocuments && !empty($file)) {
             if (str_starts_with((string)$file, 'file://')) {
                 $file = substr((string)$file, 7);
             }
-            $realPath = realpath($file);
-            if ($realPath !== false) {
+            if (is_string($file) && is_file($file)) {
+                $realPath = realpath($file);
+                if ($realPath === false) {
+                    return xlt('Error: Invalid file location');
+                }
                 $file = str_replace("\\", "/", $realPath);
-            } else {
+            } elseif (empty($isContent)) {
                 return xlt('Error: No content SignalWireClient');
             }
         }
@@ -189,13 +193,13 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
         // Outbound file-mode sends must reference an upload this controller
         // staged (see FaxUploadStaging::isStagedUploadPath); reject any other
         // resolved server path so an authenticated caller cannot fax out
-        // arbitrary local files. Document sends ($isDocuments) and inline
-        // content ($isContent) take their own paths below and are exempt.
+        // arbitrary local files. Document sends ($isDocuments) are read by id
+        // below and are exempt.
         if (
-            empty($isContent)
-            && !$isDocuments
-            && !empty($file)
-            && !$this->uploadStaging->isStagedUploadPath((string)$file)
+            !$isDocuments
+            && is_string($file)
+            && is_file($file)
+            && !$this->uploadStaging->isStagedUploadPath($file)
         ) {
             error_log('SignalWireClient.sendFax(): rejected non-staged file path');
             return xlt('Error: Invalid file location');
@@ -222,9 +226,14 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
             $file = $plainStagePath;
         }
 
-        // Handle document retrieval
+        // Handle document retrieval, enforcing the document ACLs and patient
+        // ownership for the request-supplied id.
         if ($isDocuments) {
-            $file = (new Document($docId))->get_data();
+            try {
+                $file = $this->readAuthorizedFaxDocument($docId)['content'];
+            } catch (FaxDocumentAccessException $e) {
+                return $e->getMessage();
+            }
         }
 
         // Send email if requested. $file is raw bytes when either the
@@ -307,7 +316,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
      * deletes it. Abandoned stagings are swept here on each send.
      *
      * @param string $file Plaintext file path, or raw content when $isDocuments
-     * @param bool   $isDocuments
      * @return string|null Public token URL, or null on failure
      */
     private function uploadFileForFax(string $file, bool $isDocuments = false): ?string
@@ -419,7 +427,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
     /**
      * Validate phone number format
      *
-     * @param string $n
      * @return bool
      */
     public function validatePhone(string $n): bool

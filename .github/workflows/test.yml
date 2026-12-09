@@ -44,10 +44,9 @@ on:
         required: true
         type: choice
         options:
-        - apache_83_123
-        - apache_83_123_redis_sentinel_mtls
-        - apache_83_123_upgrade
         - apache_84_123
+        - apache_84_123_redis_sentinel_mtls
+        - apache_84_123_upgrade
         - apache_85_1011
         - apache_85_114
         - apache_85_118
@@ -58,7 +57,6 @@ on:
         - apache_85_123_upgrade
         - apache_85_84
         - apache_85_93
-        - nginx_83
         - nginx_84
         - nginx_85
         - nginx_86
@@ -474,24 +472,39 @@ jobs:
       with:
         php-version: ${{ needs.setup.outputs.php }}
 
-    - name: Install npm package
-      if: ${{ matrix.suite == 'e2e' }}
-      uses: actions/setup-node@v7
-      with:
-        node-version: ${{ needs.setup.outputs.node_version }}
-
     ##
     # Restore build artifacts from GHA cache (populated by setup job)
+    #
+    # Exact key only, no restore-keys. Unlike the setup job, this job does
+    # not run composer install over whatever it restores, so a prefix match
+    # would hand the suite a vendor/ tree built from a different
+    # composer.lock (or a different PHP version, or another branch's lock).
+    # Only one setup job per PHP version saves the vendor cache, so the
+    # exact key can legitimately be missing: other setup jobs finish first,
+    # or the cache has already been evicted. On a rel branch PR that
+    # changed composer.lock, the old `${{ runner.os }}-vendor-` fallback
+    # restored master's vendor tree and the app never became healthy. On a
+    # miss, install from this checkout's lock file instead.
     - name: Restore vendor artifacts
+      id: vendor-cache-restore
       uses: actions/cache/restore@v6
       with:
         key: ${{ needs.setup.outputs.vendor_key }}
         path: vendor/
-        restore-keys: |
-          ${{ runner.os }}-vendor-${{ needs.setup.outputs.php }}-
-          ${{ runner.os }}-vendor-
 
+    - name: Composer Install
+      if: ${{ steps.vendor-cache-restore.outputs.cache-hit != 'true' }}
+      run: |
+        . ci/ciLibrary.source
+        composer_install
+
+    ##
+    # Same reasoning for the npm build output: a prefix match would serve
+    # public/assets/ and public/themes/ built from a different
+    # package-lock.json. Only the setup jobs with save_node_cache save this
+    # key, so on a miss build it here from this checkout's lock file.
     - name: Restore npm build artifacts
+      id: npm-build-cache-restore
       uses: actions/cache/restore@v6
       with:
         key: ${{ needs.setup.outputs.npm_build_key }}
@@ -499,9 +512,20 @@ jobs:
           node_modules/
           public/assets/
           public/themes/
-        restore-keys: |
-          ${{ runner.os }}-npm-build-${{ needs.setup.outputs.node_version }}-
-          ${{ runner.os }}-npm-build-
+
+    ##
+    # e2e always needs node; other suites only need it to rebuild on a miss.
+    - name: Install npm package
+      if: ${{ matrix.suite == 'e2e' || steps.npm-build-cache-restore.outputs.cache-hit != 'true' }}
+      uses: actions/setup-node@v7
+      with:
+        node-version: ${{ needs.setup.outputs.node_version }}
+
+    - name: NPM Build
+      if: ${{ steps.npm-build-cache-restore.outputs.cache-hit != 'true' }}
+      run: |
+        . ci/ciLibrary.source
+        npm_build
 
     - name: Download setup snapshot
       uses: actions/download-artifact@v8
@@ -828,6 +852,15 @@ jobs:
       run: |
         . ci/ciLibrary.source
         dc logs video
+
+    ##
+    # A request that dies on an uncaught exception still leaves the e2e suite
+    # green unless a test asserts on that page, so check the logs printed above.
+    - name: E2e uncaught exceptions
+      if: ${{ !cancelled() && matrix.suite == 'e2e' }}
+      run: |
+        . ci/ciLibrary.source
+        assert_no_uncaught_exceptions ${{ needs.setup.outputs.webserver }}
 
     - name: Upload E2E test videos to GitHub
       if: ${{ !cancelled() && matrix.suite == 'e2e' && hashFiles('selenium-videos/video.mp4') != '' }}

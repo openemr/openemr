@@ -25,6 +25,15 @@ licenses:
   reason: Port of phpGACL, which is LGPL 2.1.
   paths:
   - src/Gacl/*
+- value: https://opensource.org/licenses/MIT MIT
+  reason: Port of steverhoades/oauth2-openid-connect-server, which is MIT.
+  paths:
+  - src/Common/Auth/OpenIDConnect/ClaimExtractor.php
+  - src/Common/Auth/OpenIDConnect/Entities/ClaimSetEntity.php
+  - src/Common/Auth/OpenIDConnect/Entities/ClaimSetEntityInterface.php
+  - src/Common/Auth/OpenIDConnect/Entities/ClaimSetInterface.php
+  - src/Common/Auth/OpenIDConnect/Repositories/ClaimSetRepositoryInterface.php
+  - src/Common/Auth/OpenIDConnect/Repositories/IdentityProviderInterface.php
 - value: http://www.gnu.org/licenses/licenses.html#GPL GNU GPL V3+
   reason: Files that grant GPL version 3 or later.
   paths:
@@ -126,10 +135,11 @@ exempt:
   - library/classes/TreeMenu.php
   - library/js/CategoryTreeMenu.js
   - library/js/DocumentTreeMenu.js
-- reason: Derived from jumbojett/OpenID-Connect-PHP and kept under its Apache 2.0 license.
+- reason: Manuel Lemos SMTP/SASL classes, bundled third-party code.
   paths:
-  - src/Common/Auth/OpenIDConnect/JWT/RsaSha384Signer.php
+  - library/classes/smtp/*
 - reason: PostNuke and PostCalendar, bundled third-party code.
   paths:
+  - interface/main/calendar/config.php
   - interface/main/calendar/includes/*
   - interface/main/calendar/modules/PostCalendar/*

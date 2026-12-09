@@ -352,7 +352,8 @@ $partners = $x->_utility_array($x->x12_partner_factory());
         }
 
         async function toInsurance(type, pid, pubpid, pname, enc, datestr, dobstr, enc_pid_array, enc_date_array, cal_cat_array) {
-            patUrl = 'patient_file/summary/insurance_edit.php?set_pid=' + encodeURIComponent(pid);
+            const patParams = new URLSearchParams({set_pid: pid, csrf_token_form: top.csrf_token_js});
+            patUrl = 'patient_file/summary/insurance_edit.php?' + patParams;
             pid = parseInt(pid, 10);
             // Restore the session (getSessionValue calls restoreSession()) and load the encounter
             let curpid = parseInt(await top.getSessionValue('pid'));
@@ -370,7 +371,8 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                 if (curpid == pid) {
                     await parent.asyncLoadFrame('dem1', 'pat', patUrl);
                 }
-                await parent.asyncLoadFrame('ens1', 'enc', 'patient_file/history/encounters.php?pid=' + encodeURIComponent(pid));
+                const encParams = new URLSearchParams({pid: pid, csrf_token_form: top.csrf_token_js});
+                await parent.asyncLoadFrame('ens1', 'enc', 'patient_file/history/encounters.php?' + encParams);
                 await parent.activateTabByName('pat', true);
 
             } catch (error) {
@@ -397,7 +399,8 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                 formname: 'misc_billing_options',
                 id: mboid,
                 isBilling: '1',
-                pid: pid
+                pid: pid,
+                csrf_token_form: top.csrf_token_js
             });
             const href = "<?php echo OEGlobalsBag::getInstance()->getWebRoot()?>/interface/patient_file/encounter/view_form.php?" + params;
             dlgopen(href, 'mbopop', 'modal-lg', 750, false, '', {
@@ -412,7 +415,8 @@ $partners = $x->_utility_array($x->x12_partner_factory());
             top.restoreSession();
             const params = new URLSearchParams({
                 enc: enc,
-                pid: pid
+                pid: pid,
+                csrf_token_form: top.csrf_token_js
             });
             const href = "<?php echo OEGlobalsBag::getInstance()->getWebRoot()?>/interface/billing/ub04_form.php?" + params;
             dlgopen(href, 'ub04pop', 1175, 750, false, '', {
@@ -652,6 +656,7 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                             xl("Patient Name"),
                             xl("Patient Id"),
                             xl("Insurance Company"),
+                            xl("Primary Insurance"),
                             xl("Encounter"),
                             xl("Whether Insured"),
                             xl("Charge Coded"),
@@ -661,8 +666,8 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                             xl("X12 Partner"),
                             xl("User")
                         ];
-                        $TPSCriteriaKeyMaster = "form_encounter.date,billing.date,claims.process_time,claims.target,patient_data.fname," . "form_encounter.pid,claims.payer_id,form_encounter.encounter,insurance_data.provider,billing.id,billing.billed," . "billing.authorized,form_encounter.last_level_billed,billing.x12_partner_id,billing.user";
-                        $TPSCriteriaDataTypeMaster = "datetime,datetime,datetime,radio,text_like," . "text,include,text,radio,radio,radio," . "radio_like,radio,query_drop_down,text";
+                        $TPSCriteriaKeyMaster = "form_encounter.date,billing.date,claims.process_time,claims.target,patient_data.fname," . "form_encounter.pid,claims.payer_id," . BillingReport::PRIMARY_INSURANCE_KEY . ",form_encounter.encounter,insurance_data.provider,billing.id,billing.billed," . "billing.authorized,form_encounter.last_level_billed,billing.x12_partner_id,billing.user";
+                        $TPSCriteriaDataTypeMaster = "datetime,datetime,datetime,radio,text_like," . "text,include,query_drop_down,text,radio,radio,radio," . "radio_like,radio,query_drop_down,text";
                     } else {
                         $TPSCriteriaDisplayMaster = [
                             xl("Date of Service"),
@@ -672,6 +677,7 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                             xl("Patient Name"),
                             xl("Patient Id"),
                             xl("Insurance Company"),
+                            xl("Primary Insurance"),
                             xl("Encounter"),
                             xl("Whether Insured"),
                             xl("Charge Coded"),
@@ -680,8 +686,8 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                             xl("Last Level Billed"),
                             xl("X12 Partner")
                         ];
-                        $TPSCriteriaKeyMaster = "form_encounter.date,billing.date,claims.process_time,claims.target,patient_data.fname," . "form_encounter.pid,claims.payer_id,form_encounter.encounter,insurance_data.provider,billing.id,billing.billed," . "billing.authorized,form_encounter.last_level_billed,billing.x12_partner_id";
-                        $TPSCriteriaDataTypeMaster = "datetime,datetime,datetime,radio,text_like," . "text,include,text,radio,radio,radio," . "radio_like,radio,query_drop_down";
+                        $TPSCriteriaKeyMaster = "form_encounter.date,billing.date,claims.process_time,claims.target,patient_data.fname," . "form_encounter.pid,claims.payer_id," . BillingReport::PRIMARY_INSURANCE_KEY . ",form_encounter.encounter,insurance_data.provider,billing.id,billing.billed," . "billing.authorized,form_encounter.last_level_billed,billing.x12_partner_id";
+                        $TPSCriteriaDataTypeMaster = "datetime,datetime,datetime,radio,text_like," . "text,include,query_drop_down,text,radio,radio,radio," . "radio_like,radio,query_drop_down";
                     }
                         // The below section is needed if there is any 'radio' or 'radio_like' type in the $TPSCriteriaDataTypeMaster
                         // $TPSCriteriaDisplayRadioMaster,$TPSCriteriaRadioKeyMaster ==>For each radio data type this pair comes.
@@ -725,9 +731,13 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                         ];
                         $TPSCriteriaRadioKeyMaster[6] = "all,0,1,2";
                         // The below section is needed if there is any 'query_drop_down' type in the $TPSCriteriaDataTypeMaster
-                        $TPSCriteriaQueryDropDownMaster[1] = "SELECT name,id FROM x12_partners;";
+                        // One set per 'query_drop_down' type, numbered in the order they come in $TPSCriteriaDataTypeMaster.
+                        $TPSCriteriaQueryDropDownMaster[1] = BillingReport::PRIMARY_INSURANCE_OPTIONS_QUERY;
                         $TPSCriteriaQueryDropDownMasterDefault[1] = xl("All"); // Only one item will be here
                         $TPSCriteriaQueryDropDownMasterDefaultKey[1] = "all"; // Only one item will be here
+                        $TPSCriteriaQueryDropDownMaster[2] = "SELECT name,id FROM x12_partners;";
+                        $TPSCriteriaQueryDropDownMasterDefault[2] = xl("All"); // Only one item will be here
+                        $TPSCriteriaQueryDropDownMasterDefaultKey[2] = "all"; // Only one item will be here
                         // The below section is needed if there is any 'include' type in the $TPSCriteriaDataTypeMaster
                         // Function name is added here.Corresponding include files need to be included in the respective pages as done in this page.
                         // It is labeled(Included for Insurance ajax criteria)(Line:-279-299).

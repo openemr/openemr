@@ -73,63 +73,63 @@ class FHIRQuestionnaireEnableWhen extends FHIRBackboneElement implements \JsonSe
      * The linkId for the question whose answer (or lack of answer) governs whether this item is enabled.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $question = null;
+    public $question;
 
     /**
      * Specifies the criteria by which the question is enabled.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuestionnaireItemOperator
      */
-    public $operator = null;
+    public $operator;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $answerBoolean = null;
+    public $answerBoolean;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $answerDecimal = null;
+    public $answerDecimal;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $answerInteger = null;
+    public $answerInteger;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $answerDate = null;
+    public $answerDate;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $answerDateTime = null;
+    public $answerDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRTime
      */
-    public $answerTime = null;
+    public $answerTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $answerString = null;
+    public $answerString;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $answerCoding = null;
+    public $answerCoding;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $answerQuantity = null;
+    public $answerQuantity;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $answerReference = null;
+    public $answerReference;
 
     /**
      * @var string

@@ -73,13 +73,13 @@ class FHIRNutritionOrderSupplement extends FHIRBackboneElement implements \JsonS
      * The kind of nutritional supplement product required such as a high protein or pediatric clear liquid supplement.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * The product or brand name of the nutritional supplement such as "Acme Protein Shake".
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $productName = null;
+    public $productName;
 
     /**
      * The time period and frequency at which the supplement(s) should be given.  The supplement should be given for the combination of all schedules if more than one schedule is present.
@@ -91,13 +91,13 @@ class FHIRNutritionOrderSupplement extends FHIRBackboneElement implements \JsonS
      * The amount of the nutritional supplement to be given.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $quantity = null;
+    public $quantity;
 
     /**
      * Free text or additional instructions or information pertaining to the oral supplement.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $instruction = null;
+    public $instruction;
 
     /**
      * @var string

@@ -25,6 +25,7 @@ use OpenEMR\Services\CodeTypesService;
 use OpenEMR\Services\InsuranceCompanyService;
 use OpenEMR\Services\InsuranceService;
 use OpenEMR\Services\ListService;
+use OpenEMR\Services\ObservationFormIds;
 use OpenEMR\Services\PatientIssuesService;
 
 class CdaTemplateImportDispose
@@ -33,7 +34,6 @@ class CdaTemplateImportDispose
 
     protected $codeService;
     protected $userauthorized;
-    private int $currentEncounter;
     private array $encounterList = [];
 
     /**
@@ -241,7 +241,6 @@ class CdaTemplateImportDispose
      * @param                       $pid
      * @param CarecoordinationTable $carecoordinationTable
      * @param                       $revapprove
-     * @return void
      */
     public function InsertCarePlan($care_plan_array, $pid, CarecoordinationTable $carecoordinationTable, $revapprove = 1): void
     {
@@ -318,7 +317,6 @@ class CdaTemplateImportDispose
      * @param                       $pid
      * @param CarecoordinationTable $carecoordinationTable
      * @param                       $revapprove
-     * @return void
      */
     public function InsertClinicalNote($clinical_note_array, $pid, CarecoordinationTable $carecoordinationTable, $revapprove = 1): void
     {
@@ -372,7 +370,6 @@ class CdaTemplateImportDispose
      * @param                       $pid
      * @param CarecoordinationTable $carecoordinationTable
      * @param                       $revapprove
-     * @return void
      */
     public function InsertProcedures($proc_array, $pid, CarecoordinationTable $carecoordinationTable, $revapprove = 1): void
     {
@@ -822,9 +819,6 @@ class CdaTemplateImportDispose
             //to external_encounters
             $insertEX = "INSERT INTO external_encounters(ee_date,ee_pid,ee_provider_id,ee_facility_id,ee_encounter_diagnosis,ee_external_id) VALUES (?,?,?,?,?,?)";
             QueryUtils::sqlStatementThrowException($insertEX, [$encounter_date_value, $pid, $provider_id, $facility_id, ($value['encounter_diagnosis_issue'] ?? null), ($value['extension'] ?? null)]);
-        }
-        if ($encounter_id !== null) {
-            $this->currentEncounter = $encounter_id;
         }
     }
 
@@ -2141,11 +2135,7 @@ class CdaTemplateImportDispose
         if (empty($observation_preformed_array)) {
             return;
         }
-        $newid = '';
-        $res = QueryUtils::fetchRecords('SELECT MAX(form_id) as largestId FROM `form_observation`');
-        foreach ($res as $val) {
-            $newid = $val['largestId'] ? $val['largestId'] + 1 : 1;
-        }
+        $newid = (new ObservationFormIds())->next();
 
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $authUser = $session->get('authUser');
@@ -2433,7 +2423,6 @@ class CdaTemplateImportDispose
      * @param $arr_file
      * @param $pid
      * @param $revapprove
-     * @return void
      */
     public function InsertImportedFiles($arr_file, $pid, $revapprove = 1): void
     {
