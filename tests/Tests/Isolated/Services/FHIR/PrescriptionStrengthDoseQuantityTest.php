@@ -57,7 +57,7 @@ class PrescriptionStrengthDoseQuantityTest extends TestCase
 
         $service->populateDosageInstruction($request, $this->dataRecord($strength));
 
-        $this->assertSame($expected, $this->doseValue($request->getDosageInstruction()[0]));
+        $this->assertSame($expected, $this->doseQuantity($request->getDosageInstruction()[0])?->getValue());
     }
 
     #[DataProvider('strengthProvider')]
@@ -69,7 +69,7 @@ class PrescriptionStrengthDoseQuantityTest extends TestCase
         $dosage = $method->invoke($service, $this->dataRecord($strength));
 
         $this->assertInstanceOf(FHIRDosage::class, $dosage);
-        $this->assertSame($expected, $this->doseValue($dosage));
+        $this->assertSame($expected, $this->doseQuantity($dosage)?->getValue());
     }
 
     public function testEncounterSummaryToleratesDosageWithoutDose(): void
@@ -109,12 +109,8 @@ class PrescriptionStrengthDoseQuantityTest extends TestCase
         ];
     }
 
-    private function doseValue(FHIRDosage $dosage): mixed
+    private function doseQuantity(FHIRDosage $dosage): ?FHIRQuantity
     {
-        $doseAndRate = $dosage->getDoseAndRate();
-        if ($doseAndRate === []) {
-            return null;
-        }
-        return $doseAndRate[0]->getDoseQuantity()->getValue();
+        return ($dosage->getDoseAndRate()[0] ?? null)?->getDoseQuantity();
     }
 }

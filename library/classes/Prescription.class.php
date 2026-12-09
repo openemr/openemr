@@ -593,12 +593,12 @@ class Prescription extends ORDataObject
     /**
      * Strength is free text in the prescriber's notation ("2,5", "1:1000",
      * "5/325"), so store it as entered. Stripping characters changes the dose.
-     * populate_object() passes raw request values; anything but a scalar is ignored.
+     * Null keeps the current strength.
      */
-    public function set_size(mixed $size): void
+    public function set_size(?string $size): void
     {
-        if (is_string($size) || is_numeric($size)) {
-            $this->size = trim((string) $size);
+        if ($size !== null) {
+            $this->size = trim($size);
         }
     }
     public function get_size(): string

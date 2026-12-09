@@ -22,7 +22,7 @@ use ReflectionClass;
 class PrescriptionSizeTest extends TestCase
 {
     /**
-     * @return array<string, array{int|float|string, string}>
+     * @return array<string, array{string, string}>
      *
      * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
@@ -35,13 +35,11 @@ class PrescriptionSizeTest extends TestCase
             'combination' => ['5/325', '5/325'],
             'range' => ['1-2', '1-2'],
             'surrounding whitespace' => ['  10 ', '10'],
-            'integer' => [10, '10'],
-            'float' => [0.5, '0.5'],
         ];
     }
 
     #[DataProvider('strengthProvider')]
-    public function testSetSizeKeepsStrengthAsEntered(int|float|string $input, string $expected): void
+    public function testSetSizeKeepsStrengthAsEntered(string $input, string $expected): void
     {
         $prescription = (new ReflectionClass(Prescription::class))->newInstanceWithoutConstructor();
 
@@ -50,12 +48,12 @@ class PrescriptionSizeTest extends TestCase
         $this->assertSame($expected, $prescription->get_size());
     }
 
-    public function testSetSizeIgnoresNonScalar(): void
+    public function testSetSizeIgnoresNull(): void
     {
         $prescription = (new ReflectionClass(Prescription::class))->newInstanceWithoutConstructor();
         $prescription->set_size('5');
 
-        $prescription->set_size(['10']);
+        $prescription->set_size(null);
 
         $this->assertSame('5', $prescription->get_size());
     }
