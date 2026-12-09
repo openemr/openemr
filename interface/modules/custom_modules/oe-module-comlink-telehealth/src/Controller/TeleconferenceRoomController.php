@@ -113,7 +113,8 @@ class TeleconferenceRoomController
         private readonly TeleHealthProvisioningService $provisioningService,
         private readonly ParticipantListService $participantListService,
         private readonly string $assetPath,
-        private readonly bool $isPatient = false
+        private readonly bool $isPatient = false,
+        private readonly EncounterSensitivityGuard $encounterGuard = new EncounterSensitivityGuard(),
     ) {
         $this->appointmentService = new AppointmentService();
         $this->encounterService = new EncounterService();
@@ -1057,7 +1058,7 @@ class TeleconferenceRoomController
             // Check the encounter the launch opens before changing the appointment.
             $pid = $appt['pc_pid'];
             $encounter = $appointmentService->getEncounterForAppointment($appt['pc_eid'], $pid);
-            if (!self::mayOpenAppointmentEncounter(new EncounterSensitivityGuard(), $pid, $encounter)) {
+            if (!self::mayOpenAppointmentEncounter($this->encounterGuard, $pid, $encounter)) {
                 throw new AccessDeniedException('sensitivities', '', 'User does not have access to the appointment encounter');
             }
 
@@ -1140,16 +1141,19 @@ class TeleconferenceRoomController
                 ]
             ];
             echo text(json_encode($jsonData));
+        } catch (AccessDeniedException | InvalidArgumentException $exception) {
+            ServiceContainer::getLogger()->error($exception->getMessage(), ['exception' => $exception,
+                'queryVars' => $queryVars]);
+            $denied = $exception instanceof AccessDeniedException;
+            http_response_code($denied ? 403 : 400);
+            echo Json::encode(['error' => $denied
+                ? 'Access denied to patient telehealth information.'
+                : 'invalid argument sent.  Check server logs for details']);
         } catch (\Throwable $exception) {
             ServiceContainer::getLogger()->error($exception->getMessage(), ['exception' => $exception,
                 'queryVars' => $queryVars]);
-            [$status, $error] = match (true) {
-                $exception instanceof AccessDeniedException => [403, 'Access denied to patient telehealth information.'],
-                $exception instanceof InvalidArgumentException => [400, 'invalid argument sent.  Check server logs for details'],
-                default => [500, 'server error occurred.  Check server logs for details'],
-            };
-            http_response_code($status);
-            echo Json::encode(['error' => $error]);
+            http_response_code(500);
+            echo json_encode(['error' => 'server error occurred.  Check server logs for details']);
         }
     }
 
