@@ -1,6 +1,8 @@
 <?php
 
 /**
+ * Isolated tests for drug strength, dose quantity, and SIG text in the FHIR prescription mappers.
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Michael A. Smith <michael@opencoreemr.com>
@@ -72,16 +74,52 @@ class PrescriptionStrengthDoseQuantityTest extends TestCase
         $this->assertSame($expected, $this->doseQuantity($dosage)?->getValue());
     }
 
-    public function testEncounterSummaryToleratesDosageWithoutDose(): void
+    public function testEncounterSummaryShowsSigText(): void
     {
-        $mapper = (new ReflectionClass(FhirMedicationDispenseLocalDispensaryService::class))->newInstanceWithoutConstructor();
-        // The mapper's own dosage: a text sig, no dose for "2,5", and a route with no coding.
-        $dosage = (new ReflectionMethod($mapper, 'mapDosageInstruction'))->invoke($mapper, [
+        // A text sig, no dose for "2,5", and a route with no coding.
+        $dosage = $this->mappedDosage([
             'dosage' => 'Take as directed',
             'prescription_drug_size' => '2,5',
             'route_title' => '',
         ]);
+
+        $this->assertSame('Take as directed', $this->summaryInstructions($dosage));
+    }
+
+    public function testEncounterSummaryShowsFhirStringSigText(): void
+    {
+        // The generated model types Dosage.text as an FHIRString, so callers other than the mapper may set one.
+        $dosage = (new FHIRDosage())->setText(new FHIRString('One tablet at bedtime'));
+
+        $this->assertSame('One tablet at bedtime', $this->summaryInstructions($dosage));
+    }
+
+    public function testEncounterSummaryBuildsNarrativeWithoutSig(): void
+    {
+        // A numeric dosage sets no text, so the summary describes the structured dose.
+        $dosage = $this->mappedDosage([
+            'dosage' => '1',
+            'prescription_drug_size' => '10',
+            'unit_title' => 'mg',
+            'route_title' => 'oral',
+        ]);
+
+        $this->assertMatchesRegularExpression('/^Dose: 10 mg +via oral$/', $this->summaryInstructions($dosage));
+    }
+
+    /**
+     * @param array<string, string> $dataRecord
+     */
+    private function mappedDosage(array $dataRecord): FHIRDosage
+    {
+        $mapper = (new ReflectionClass(FhirMedicationDispenseLocalDispensaryService::class))->newInstanceWithoutConstructor();
+        $dosage = (new ReflectionMethod($mapper, 'mapDosageInstruction'))->invoke($mapper, $dataRecord);
         $this->assertInstanceOf(FHIRDosage::class, $dosage);
+        return $dosage;
+    }
+
+    private function summaryInstructions(FHIRDosage $dosage): string
+    {
         $dispense = new FHIRMedicationDispense();
         $dispense->addDosageInstruction($dosage);
         $dispense->setMedicationCodeableConcept((new FHIRCodeableConcept())->setText(new FHIRString('Amoxicillin')));
@@ -95,6 +133,10 @@ class PrescriptionStrengthDoseQuantityTest extends TestCase
         $summary = $service->getDispensedMedicationSummaryForEncounter('patient-uuid', 'encounter-uuid');
 
         $this->assertCount(1, $summary);
+        $this->assertIsArray($summary[0]);
+        $instructions = $summary[0]['dosageInstructions'] ?? null;
+        $this->assertIsString($instructions);
+        return $instructions;
     }
 
     /**
