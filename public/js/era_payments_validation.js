@@ -56,15 +56,16 @@ export function initEraPaymentsValidation(doc = document, win = window) {
         return;
     }
     form.addEventListener('submit', (event) => {
+        const messages = JSON.parse(form.dataset.validationMessages || '{}');
         const isValid = validateEraForm({
             uploadedFile: doc.getElementById('uploadedfile'),
             hiddenTypeCode: doc.getElementById('hidden_type_code'),
             insuranceDisplay: doc.getElementById('div_insurance_or_patient'),
             typeCode: doc.getElementById('type_code'),
             messages: {
-                chooseFile: form.dataset.chooseFileMsg ?? '',
-                selectInsurance: form.dataset.selectInsuranceMsg ?? '',
-                takeInsurance: form.dataset.takeInsuranceMsg ?? '',
+                chooseFile: messages.chooseFile ?? '',
+                selectInsurance: messages.selectInsurance ?? '',
+                takeInsurance: messages.takeInsurance ?? '',
             },
             alertFn: (msg) => win.alert(msg),
         });

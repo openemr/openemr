@@ -321,7 +321,7 @@ if ($confirm_overwrite === 'yes' && $safePendingName !== null) {
         </nav>
         <div class="row">
             <div class="col-sm-12">
-                <form id="era_payments_form" action='era_payments.php' enctype="multipart/form-data" method='post' style="display:inline" data-choose-file-msg="<?php echo xla('Please Choose a file'); ?>" data-select-insurance-msg="<?php echo xla('Select Insurance, by typing'); ?>" data-take-insurance-msg="<?php echo xla('Take Insurance, from Drop Down'); ?>">
+                <form id="era_payments_form" action='era_payments.php' enctype="multipart/form-data" method='post' style="display:inline" data-validation-messages="<?php echo attr(json_encode(['chooseFile' => xl('Please Choose a file'), 'selectInsurance' => xl('Select Insurance, by typing'), 'takeInsurance' => xl('Take Insurance, from Drop Down')])); ?>">
                     <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
                     <fieldset>
                         <div class="jumbotron py-4">

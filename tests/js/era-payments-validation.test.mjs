@@ -16,11 +16,14 @@ import { jest } from '@jest/globals';
 import { initEraPaymentsValidation } from '../../public/js/era_payments_validation.js';
 
 function renderEraForm({ fileValue = '', hiddenCode = '', displayHtml = '' } = {}) {
+    const validationMessages = JSON.stringify({
+        chooseFile: 'Please Choose a file',
+        selectInsurance: 'Select Insurance, by typing',
+        takeInsurance: 'Take Insurance, from Drop Down',
+    }).replace(/"/g, '&quot;');
     document.body.innerHTML = `
         <form id="era_payments_form"
-              data-choose-file-msg="Please Choose a file"
-              data-select-insurance-msg="Select Insurance, by typing"
-              data-take-insurance-msg="Take Insurance, from Drop Down">
+              data-validation-messages="${validationMessages}">
             <input type="file" id="uploadedfile" />
             <input type="text" id="type_code" />
             <div id="div_insurance_or_patient">${displayHtml}</div>
