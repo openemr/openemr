@@ -221,6 +221,23 @@ describe('vitals unit conversion', () => {
             expect(document.getElementById('temperature_input_metric').classList).toContain('error');
         });
 
+        test('a Celsius value that saves just below 0 °F blocks the submit', () => {
+            // -17.78 °C converts to -0.004 °F, which the USA box shows as -0.00.
+            buildForm();
+            initVitals();
+            change('temperature_input_metric', '-17.78');
+            expect(Number(val('temperature_input'))).toBeLessThan(0);
+            expect(submitForm().defaultPrevented).toBe(true);
+            expect(document.getElementById('temperature_input_metric').classList).toContain('error');
+        });
+
+        test('a Celsius value that saves at or above 0 °F submits', () => {
+            buildForm();
+            initVitals();
+            change('temperature_input_metric', '-17.77');
+            expect(submitForm().defaultPrevented).toBe(false);
+        });
+
         test('a negative weight is still refused', () => {
             buildForm();
             initVitals();

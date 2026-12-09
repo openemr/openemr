@@ -99,7 +99,8 @@ function parseUsWeightValue(value) {
             return { valid: false, warning: false };
         }
 
-        if (!isNaN(min) && !isNaN(max) && (numValue < min || numValue > max)) {
+        let outOfRange = !isNaN(min) && !isNaN(max) && (numValue < min || numValue > max);
+        if (outOfRange || !savedValueInUsaRange(element)) {
             element.classList.add('error');
             if (warningSpan) {
                 warningSpan.textContent = vitalsTranslations['invalidRange'] || '';
@@ -118,6 +119,33 @@ function parseUsWeightValue(value) {
         }
 
         return { valid: true, warning: false };
+    }
+
+    /**
+     * Check the unrounded USA value a metric input saves against the USA range,
+     * which the server enforces. A metric value at the edge of its range can
+     * convert to one just outside, such as -17.78 °C to -0.004 °F, which the
+     * USA box displays as a valid -0.00.
+     *
+     * @param {HTMLInputElement} element
+     * @returns {boolean} true for USA inputs and for metric inputs with nothing saved
+     */
+    function savedValueInUsaRange(element) {
+        if (element.dataset.system !== 'metric') {
+            return true;
+        }
+        let usaInput = document.getElementById(element.dataset.targetInputConv || '');
+        let saveInput = document.getElementById(element.dataset.targetInput || '');
+        if (!usaInput || !saveInput || saveInput.value.trim() === '') {
+            return true;
+        }
+        let saved = parseVitalsNumber(saveInput.value);
+        let min = parseFloat(usaInput.dataset.min);
+        let max = parseFloat(usaInput.dataset.max);
+        if (isNaN(min) || isNaN(max)) {
+            return true;
+        }
+        return saved >= min && saved <= max;
     }
 
     /**
