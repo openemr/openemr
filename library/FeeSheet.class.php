@@ -1062,11 +1062,13 @@ class FeeSheet
 
                 // If the item is already in the database...
                 if ($id) {
-                    // Get existing values from database.
+                    // Get existing values from database. The line must belong to this
+                    // visit: a form drawn for another encounter (the session moved on
+                    // since) carries that encounter's line ids, and must not change them.
                     $logarr = null;
                     $tmp = sqlQuery(
-                        "SELECT * FROM billing WHERE id = ? AND billed = 0 AND activity = 1",
-                        [$id]
+                        "SELECT * FROM billing WHERE id = ? AND pid = ? AND encounter = ? AND billed = 0 AND activity = 1",
+                        [$id, $this->pid, $this->encounter]
                     );
                     if (!empty($tmp)) {
                         $logarr = [
@@ -1082,8 +1084,10 @@ class FeeSheet
                     }
                     //
                     if ($del) {
-                        $this->logFSMessage(xl('Item deleted'), '', $logarr);
-                        BillingUtilities::deleteBilling($id);
+                        if (is_array($tmp)) {
+                            $this->logFSMessage(xl('Item deleted'), '', $logarr);
+                            BillingUtilities::deleteBilling($id);
+                        }
                     } else {
                         if (!empty($tmp)) {
                               $tmparr = ['code' => $code, 'authorized' => $auth];
