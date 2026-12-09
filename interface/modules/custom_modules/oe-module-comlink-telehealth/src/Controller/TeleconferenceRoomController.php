@@ -6,7 +6,9 @@
  * @package   openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2022 Comlink Inc <https://comlinkinc.com/>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -35,9 +37,12 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Auth\OneTimeAuth;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Forms\EncounterSensitivityGuard;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\AppointmentService;
@@ -333,6 +338,24 @@ class TeleconferenceRoomController
             return 'patient_related';
         }
         return null;
+    }
+
+    /**
+     * Whether the user may open the encounter a provider's launch puts in the session: the patient's
+     * encounter on the appointment's day. With none, the launch creates one, so there is nothing to
+     * check. An appointment with no patient, or ids that are not ids, is refused.
+     */
+    public static function mayOpenAppointmentEncounter(EncounterSensitivityGuard $guard, mixed $pid, mixed $encounter): bool
+    {
+        if ($encounter === null) {
+            return true;
+        }
+        $patientId = EncounterFormAccess::canonicalId($pid);
+        $encounterId = is_array($encounter) ? EncounterFormAccess::canonicalId($encounter['eid'] ?? null) : null;
+        if ($patientId === null || $patientId === 0 || $encounterId === null) {
+            return false;
+        }
+        return $guard->mayOpen($patientId, $encounterId);
     }
 
     /**
@@ -1028,6 +1051,13 @@ class TeleconferenceRoomController
                 // TODO: this is very strange that getAppointment returns an array of arrays.
                 $appt = $apptResult->getData()[0];
             }
+            // Check the encounter the launch opens before changing the appointment.
+            $pid = $appt['pc_pid'];
+            $encounter = $appointmentService->getEncounterForAppointment($appt['pc_eid'], $pid);
+            if (!self::mayOpenAppointmentEncounter(new EncounterSensitivityGuard(), $pid, $encounter)) {
+                throw new AccessDeniedException('sensitivities', '', 'User does not have access to the appointment encounter');
+            }
+
             $userService = new UserService();
             $user = $userService->getUserByUsername($queryVars['authUser']);
             $userId = $user['id'];
@@ -1045,8 +1075,6 @@ class TeleconferenceRoomController
                 $appt = $this->copyAppointmentAndChangeProvider($appt, $user);
             }
 
-            $pid = $appt['pc_pid'];
-            $encounter = $appointmentService->getEncounterForAppointment($appt['pc_eid'], $pid);
             $encounterService = $appointmentService->getEncounterService();
             if (empty($encounter)) {
                 // create an encounter for the appointment
@@ -1109,16 +1137,16 @@ class TeleconferenceRoomController
                 ]
             ];
             echo text(json_encode($jsonData));
-        } catch (InvalidArgumentException $exception) {
-            ServiceContainer::getLogger()->error($exception->getMessage(), ['exception' => $exception,
-                'queryVars' => $queryVars]);
-            http_response_code(400);
-            echo json_encode(['error' => 'invalid argument sent.  Check server logs for details']);
         } catch (\Throwable $exception) {
             ServiceContainer::getLogger()->error($exception->getMessage(), ['exception' => $exception,
                 'queryVars' => $queryVars]);
-            http_response_code(500);
-            echo json_encode(['error' => 'server error occurred.  Check server logs for details']);
+            [$status, $error] = match (true) {
+                $exception instanceof AccessDeniedException => [403, 'Access denied to patient telehealth information.'],
+                $exception instanceof InvalidArgumentException => [400, 'invalid argument sent.  Check server logs for details'],
+                default => [500, 'server error occurred.  Check server logs for details'],
+            };
+            http_response_code($status);
+            echo Json::encode(['error' => $error]);
         }
     }
 
