@@ -16,6 +16,7 @@ namespace OpenEMR\Tests\Services\ProcedureOrder;
 
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -32,8 +33,11 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
     /** Marker on the procedure_providers row this test owns. */
     private const string LAB_MARKER = 'test-fixture-receive-hl7-order-match';
 
-    /** Numeric: the receiver keys on OBR-2 only when it casts to a nonzero integer, else on OBR-3. */
+    /** A numeric placer order number (OBR-2), which every release has keyed orders on. */
     private const string ACCESSION = '4410023';
+
+    /** The filler ID (OBR-3) sent with the first report on an order. */
+    private const string FIRST_FILLER = 'FILL-0001';
 
     /** Shared by both test patients, and by no other row, so tearDown can find them. */
     private const string LAST_NAME = 'Hlsevenrecycle';
@@ -60,19 +64,7 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
         );
         $this->insertPatient(self::FIRST_PUBPID, 'Firstaccession', '1970-01-01', 'Male');
         $this->insertPatient(self::SECOND_PUBPID, 'Secondaccession', '1980-02-02', 'Female');
-        $this->existingOrderId = QueryUtils::sqlInsert(
-            <<<'SQL'
-            INSERT INTO procedure_order (patient_id, lab_id, control_id, date_ordered)
-            SELECT
-                pid,
-                ?,
-                ?,
-                ?
-            FROM patient_data
-            WHERE pubpid = ?
-            SQL,
-            [$this->labId, self::ACCESSION, '2026-11-01 09:00:00', self::FIRST_PUBPID]
-        );
+        $this->existingOrderId = $this->insertOrder(self::FIRST_PUBPID, self::ACCESSION);
     }
 
     protected function tearDown(): void
@@ -151,6 +143,52 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
         $this->assertSame(['110'], $this->resultsOnOrder($this->existingOrderId));
     }
 
+    #[Test]
+    #[DataProvider('nonNumericPlacerProvider')]
+    public function nonNumericPlacerNumberReusesTheOrderKeyedOnIt(string $placer): void
+    {
+        $orderId = $this->insertOrder(self::FIRST_PUBPID, $placer);
+
+        $this->receive($this->message('Firstaccession', '19700101', 'M', '110', $placer));
+
+        $this->assertSame(2, $this->orderCount(self::FIRST_PUBPID), 'No new order should be created');
+        $this->assertSame(['110'], $this->resultsOnOrder($orderId));
+    }
+
+    /**
+     * @return array<string, array{string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function nonNumericPlacerProvider(): array
+    {
+        return [
+            'alphanumeric' => ['ACC123'],
+            'zero' => ['0'],
+        ];
+    }
+
+    #[Test]
+    public function orderKeyedOnFillerIdIsRekeyedToThePlacerNumber(): void
+    {
+        // Earlier releases keyed this order on OBR-3 because its OBR-2 is not numeric.
+        $orderId = $this->insertOrder(self::FIRST_PUBPID, self::FIRST_FILLER);
+
+        $this->receive($this->message('Firstaccession', '19700101', 'M', '110', 'ACC123'));
+        $this->receive($this->message('Firstaccession', '19700101', 'M', '112', 'ACC123', 'FILL-0002'));
+
+        $this->assertSame(2, $this->orderCount(self::FIRST_PUBPID), 'No new order should be created');
+        $this->assertSame(['110', '112'], $this->resultsOnOrder($orderId));
+        $this->assertSame(
+            'ACC123',
+            QueryUtils::fetchSingleValue(
+                'SELECT control_id FROM procedure_order WHERE procedure_order_id = ?',
+                'control_id',
+                [$orderId]
+            )
+        );
+    }
+
     private function receive(string $hl7): void
     {
         $matchRequests = [];
@@ -159,12 +197,18 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
         $this->assertArrayNotHasKey('fatal', $response, 'Receiving the message should not fail');
     }
 
-    private function message(string $firstName, string $dob, string $sex, string $glucose): string
-    {
+    private function message(
+        string $firstName,
+        string $dob,
+        string $sex,
+        string $glucose,
+        string $placer = self::ACCESSION,
+        string $filler = self::FIRST_FILLER,
+    ): string {
         $segments = [
             self::segment('MSH', [2 => 'LAB', 3 => 'LABFAC', 4 => 'EMR', 5 => 'CLINIC', 6 => '20261201120000', 8 => 'ORU^R01', 9 => 'MSG0001', 10 => 'P', 11 => '2.3'], 1),
             self::segment('PID', [1 => '1', 5 => self::LAST_NAME . '^' . $firstName, 7 => $dob, 8 => $sex], 20),
-            self::segment('OBR', [1 => '1', 2 => self::ACCESSION, 3 => 'FILL-0001', 4 => '80053^Comprehensive Metabolic Panel', 7 => '20261201080000', 22 => '20261201110000', 25 => 'F'], 30),
+            self::segment('OBR', [1 => '1', 2 => $placer, 3 => $filler, 4 => '80053^Comprehensive Metabolic Panel', 7 => '20261201080000', 22 => '20261201110000', 25 => 'F'], 30),
             self::segment('OBX', [1 => '1', 2 => 'NM', 3 => '2345-7^Glucose', 5 => $glucose, 6 => 'mg/dL', 7 => '70-99', 8 => 'N', 11 => 'F'], 25),
         ];
         return implode(chr(13), $segments) . chr(13);
@@ -205,6 +249,23 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
             FROM patient_data
             SQL,
             [$pubpid, $firstName, self::LAST_NAME, $dob, $sex]
+        );
+    }
+
+    private function insertOrder(string $pubpid, string $controlId): int
+    {
+        return QueryUtils::sqlInsert(
+            <<<'SQL'
+            INSERT INTO procedure_order (patient_id, lab_id, control_id, date_ordered)
+            SELECT
+                pid,
+                ?,
+                ?,
+                ?
+            FROM patient_data
+            WHERE pubpid = ?
+            SQL,
+            [$this->labId, $controlId, '2026-11-01 09:00:00', $pubpid]
         );
     }
 
