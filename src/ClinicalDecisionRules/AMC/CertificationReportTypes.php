@@ -33,7 +33,7 @@ class CertificationReportTypes
      */
     public static function isAMCReportType(string $method): bool
     {
-        return array_search(strtolower($method), self::AMC_METHODS) !== false;
+        return in_array(strtolower($method), self::AMC_METHODS);
     }
 
     /**

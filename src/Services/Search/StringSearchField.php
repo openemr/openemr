@@ -33,7 +33,7 @@ class StringSearchField extends BasicSearchField
         private readonly bool $isLiteral = false,
         private readonly bool $usesIndex = false
     ) {
-        if (array_search($modifier, self::VALID_MODIFIERS) === false) {
+        if (!in_array($modifier, self::VALID_MODIFIERS)) {
             $modifier = SearchModifier::PREFIX;
         }
         parent::__construct($field, SearchFieldType::STRING, $field, $values, $modifier);

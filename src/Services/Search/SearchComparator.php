@@ -35,6 +35,6 @@ final class SearchComparator
 
     public static function isValidComparator(string $comparator): bool
     {
-        return array_search($comparator, self::ALL_COMPARATORS) !== false;
+        return in_array($comparator, self::ALL_COMPARATORS);
     }
 }
