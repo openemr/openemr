@@ -20,6 +20,7 @@ use Note;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\FormVitals;
 use OpenEMR\Common\ORDataObject\Address;
+use OpenEMR\Common\ORDataObject\ORDataObject;
 use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -168,6 +169,16 @@ final class ORDataObjectPersistClearTest extends TestCase
 
         $this->expectException(\UnexpectedValueException::class);
         $note->persist();
+    }
+
+    #[Test]
+    public function refusesToSaveWithoutATable(): void
+    {
+        $object = new class extends ORDataObject {
+        };
+
+        $this->expectException(\LogicException::class);
+        $object->persist();
     }
 
     #[Test]
