@@ -171,6 +171,52 @@ final class ORDataObjectPersistClearTest extends TestCase
     }
 
     #[Test]
+    public function aNotNullColumnKeptOnNullCanStillBeClearedLater(): void
+    {
+        $id = $this->insertNote('kept', 5);
+
+        $note = $this->loadNote($id);
+        $note->set_foreign_id(null);
+        $note->persist();
+        $note->set_foreign_id('');
+        $note->persist();
+
+        // OpenEMR's empty sql_mode stores '' in an int column as 0.
+        $this->assertSame(0, $this->fetchNoteRow($id)['foreign_id']);
+    }
+
+    #[Test]
+    public function aStoredZeroLoadsAndCanBeCleared(): void
+    {
+        $id = $this->insertNote('0', 5);
+
+        $note = $this->loadNote($id);
+        $this->assertSame('0', $note->get_note());
+        $note->set_note('');
+        $note->persist();
+
+        $this->assertSame('', $this->fetchNoteRow($id)['note']);
+    }
+
+    #[Test]
+    public function anInactivePrescriptionStaysInactiveWhenEdited(): void
+    {
+        $rx = new Prescription();
+        $rx->set_patient_id(1);
+        $rx->set_drug('Amoxicillin');
+        $rx->set_active(0);
+        $rx->persist();
+        $id = $this->track('prescriptions', $rx->get_id());
+
+        $edit = new Prescription($id);
+        $this->assertSame(0, $edit->get_active());
+        $edit->set_note('Discontinued');
+        $edit->persist();
+
+        $this->assertEquals(['active' => 0], $this->fetchRow('prescriptions', $id, ['active']));
+    }
+
+    #[Test]
     public function prescriptionNoteCanBeCleared(): void
     {
         $rx = new Prescription();

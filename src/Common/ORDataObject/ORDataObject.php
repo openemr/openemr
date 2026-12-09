@@ -125,12 +125,14 @@ class ORDataObject
             if (!array_key_exists($field, $this->fieldsLoadedWithValue)) {
                 continue;
             }
-            // A null clears only a nullable column; a NOT NULL column keeps its value.
+            // A null clears only a nullable column; a NOT NULL column keeps its value, and stays tracked.
             if ($val === '') {
                 $updateColumns[] = '`' . $field . '` = ?';
                 $updateBinds[] = '';
             } elseif (in_array($field, QueryUtils::listNullableTableFields($table), true)) {
                 $updateColumns[] = '`' . $field . '` = NULL';
+            } else {
+                $withValue[$field] = true;
             }
         }
 
@@ -211,11 +213,9 @@ class ORDataObject
             foreach ($results as $field_name => $field) {
                 $func = "set_" . $field_name;
                 //echo "f: $field m: $func status: " .  (is_callable(array($this,$func))? "yes" : "no") . "<br />";
-                if (is_callable([$this, $func])) {
-                    if (!empty($field)) {
-                        //echo "s: $field_name to: $field <br />";
-                        $this->$func($field);
-                    }
+                // Pass a stored '0' to its setter; skip only values that hold nothing.
+                if (is_callable([$this, $func]) && !in_array($field, [null, '', []], true)) {
+                    $this->$func($field);
                 }
             }
             $this->recordLoadedFields($results);
