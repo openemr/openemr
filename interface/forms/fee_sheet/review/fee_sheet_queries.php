@@ -92,7 +92,7 @@ function update_issues($pid, $encounter, $diags): void
             }
         }
 
-        if (!($list_id == null)) {
+        if ($list_id != null) {
             // We found a problem corresponding to this diagnosis
             $encounter_params[$idx_list_id] = $list_id;
             // link the issue, Idempotent if its already linked
