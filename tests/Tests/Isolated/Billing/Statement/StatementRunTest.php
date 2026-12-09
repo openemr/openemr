@@ -115,6 +115,20 @@ class StatementRunTest extends TestCase
         $this->assertSame([[1, 'Email', [[11, 101, '30.00']], null]], $this->steps->logged);
     }
 
+    public function testAPrintedStatementIsNotRecordedWhenSavingItsCopyFails(): void
+    {
+        $this->steps->owed = [101 => 30.0];
+        $this->steps->saveFails = true;
+
+        $this->expectException(\RuntimeException::class);
+        try {
+            $this->runStatements([self::invoice(1, 11, 101, '2026-03-04')], StatementDelivery::Pdf);
+        } finally {
+            // The failure stops the batch, so the statement never reaches the patient.
+            $this->assertSame([], $this->steps->logged);
+        }
+    }
+
     public function testWithoutUpdateRecordsNothingWhenSavingFails(): void
     {
         $this->steps->owed = [101 => 30.0];

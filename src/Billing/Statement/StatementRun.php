@@ -124,9 +124,10 @@ final readonly class StatementRun
             try {
                 $documentId = $this->steps->saveDocument($pid, $statement);
             } catch (\Throwable $e) {
-                // The statement already went out (an email was sent): count and log it
-                // without a document before the failure stops the run.
-                if ($toRecord !== []) {
+                // An emailed statement already went out: count and log it without a
+                // document before the failure stops the run. A printed or downloaded
+                // one never does, as the failure stops the batch too.
+                if ($toRecord !== [] && $delivery === StatementDelivery::Email) {
                     $this->steps->recordStatement($pid, $delivery, $toRecord, null);
                 }
                 throw $e;
