@@ -33,6 +33,7 @@ require_once(__DIR__ . "/options.inc.php");
 require_once(__DIR__ . "/appointment_status.inc.php");
 
 use OpenEMR\Billing\BillingUtilities;
+use OpenEMR\Billing\FeeSheetBillingLine;
 use OpenEMR\Billing\HcpcsDrugDefaults;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Logging\EventAuditLogger;
@@ -1062,14 +1063,9 @@ class FeeSheet
 
                 // If the item is already in the database...
                 if ($id) {
-                    // Get existing values from database. The line must belong to this
-                    // visit: a form drawn for another encounter (the session moved on
-                    // since) carries that encounter's line ids, and must not change them.
+                    // Get existing values from database.
                     $logarr = null;
-                    $tmp = sqlQuery(
-                        "SELECT * FROM billing WHERE id = ? AND pid = ? AND encounter = ? AND billed = 0 AND activity = 1",
-                        [$id, $this->pid, $this->encounter]
-                    );
+                    $tmp = (new FeeSheetBillingLine())->editable($id, $this->pid, $this->encounter);
                     if (!empty($tmp)) {
                         $logarr = [
                             $tmp['code_type'],
@@ -1083,12 +1079,10 @@ class FeeSheet
                         ];
                     }
                     //
-                    if ($del) {
-                        if (is_array($tmp)) {
-                            $this->logFSMessage(xl('Item deleted'), '', $logarr);
-                            BillingUtilities::deleteBilling($id);
-                        }
-                    } else {
+                    if ($del && $tmp !== null) {
+                        $this->logFSMessage(xl('Item deleted'), '', $logarr);
+                        BillingUtilities::deleteBilling($id);
+                    } elseif (!$del) {
                         if (!empty($tmp)) {
                               $tmparr = ['code' => $code, 'authorized' => $auth];
                             if (isset($iter['units'    ])) {
