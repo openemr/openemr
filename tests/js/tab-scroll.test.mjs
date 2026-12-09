@@ -21,6 +21,7 @@ import { keepTabScroll } from '../../public/js/tabs/tab-scroll.js';
 function fakeFrame() {
     const frame = new EventTarget();
     frame.contentWindow = {
+        document: {},
         scrollX: 0,
         scrollY: 0,
         scrollTo(x, y) {
@@ -42,21 +43,32 @@ function fakeTab(name, visible) {
     return tab;
 }
 
+/** The frame shows a new document at its top, as a navigation does (its load comes later, if at all). */
+function navigate(frame) {
+    frame.contentWindow.document = {};
+    frame.contentWindow.scrollTo(0, 0);
+}
+
 let frames;
 let tabsList;
+let switchEnds;
 const now = (fn) => fn();
 const frameFor = (name) => frames[name] ?? null;
+const atSwitchEnd = (fn) => switchEnds.push(fn);
 
+/** One switch, as activateTab() does it: each tab in list order, then the end of the task. */
 function show(name) {
     for (const tab of tabsList()) {
         tab.visible(tab.name() === name);
     }
+    switchEnds.splice(0).forEach((fn) => fn());
 }
 
 beforeEach(() => {
+    switchEnds = [];
     frames = { bil0: fakeFrame(), pat: fakeFrame() };
     tabsList = ko.observableArray([fakeTab('bil0', true), fakeTab('pat', false)]);
-    keepTabScroll(tabsList, frameFor, now);
+    keepTabScroll(tabsList, frameFor, now, atSwitchEnd);
 });
 
 describe('tab scroll positions', () => {
@@ -87,6 +99,7 @@ describe('tab scroll positions', () => {
         frames.bil0.contentWindow.scrollTo(0, 11801);
 
         show('pat');
+        navigate(frames.bil0);
         frames.bil0.dispatchEvent(new Event('load'));
         show('bil0');
 
@@ -126,7 +139,7 @@ describe('tab scroll positions', () => {
         }).not.toThrow();
     });
 
-    test('a frame gets one load listener however often its tab is hidden', () => {
+    test('no load listeners are left on a frame however often its tab is hidden', () => {
         let listeners = 0;
         const add = frames.bil0.addEventListener.bind(frames.bil0);
         frames.bil0.addEventListener = (...args) => {
@@ -140,22 +153,41 @@ describe('tab scroll positions', () => {
             show('bil0');
         }
 
-        expect(listeners).toBe(1);
+        expect(listeners).toBe(0);
         expect(frames.bil0.contentWindow.scrollY).toBe(500);
     });
 
-    test('a page loaded after the tab is shown, before the restore runs, keeps its own top', () => {
+    test('a new page shown before the restore runs keeps its own top, loaded or not', () => {
         const queued = [];
         frames = { bil0: fakeFrame(), pat: fakeFrame() };
         tabsList = ko.observableArray([fakeTab('bil0', true), fakeTab('pat', false)]);
-        keepTabScroll(tabsList, frameFor, (fn) => queued.push(fn));
+        keepTabScroll(tabsList, frameFor, (fn) => queued.push(fn), atSwitchEnd);
         frames.bil0.contentWindow.scrollTo(0, 11801);
 
         show('pat');
         show('bil0');
-        frames.bil0.dispatchEvent(new Event('load'));
+        navigate(frames.bil0);
         queued.forEach((fn) => fn());
 
         expect(frames.bil0.contentWindow.scrollY).toBe(0);
+    });
+
+    test('a tab shown before the hidden one in the list does not shift the saved position', () => {
+        // The calendar comes first, so it is displayed beside the Billing Manager for a moment,
+        // and the browser moves the shrunken Billing Manager frame down to keep its content in view.
+        frames.cal = fakeFrame();
+        const cal = fakeTab('cal', false);
+        cal.visible.subscribe((isVisible) => {
+            if (isVisible && frames.bil0.contentWindow.scrollY > 0) {
+                frames.bil0.contentWindow.scrollTo(0, frames.bil0.contentWindow.scrollY + 563);
+            }
+        }, null, 'change');
+        tabsList.unshift(cal);
+        frames.bil0.contentWindow.scrollTo(0, 11801);
+
+        show('cal');
+        show('bil0');
+
+        expect(frames.bil0.contentWindow.scrollY).toBe(11801);
     });
 });
