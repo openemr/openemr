@@ -84,6 +84,12 @@ class QuestionnaireResponseFhirApiTest extends TestCase
                 if ($title === null) {
                     continue;
                 }
+                // saveQuestionnaireResource() gives every new questionnaire a dashboard assignment.
+                QueryUtils::sqlStatementThrowException(
+                    "DELETE FROM content_assignments WHERE resource_type = 'questionnaire' AND resource_id IN "
+                    . '(SELECT id FROM questionnaire_repository WHERE name = ?)',
+                    [$title]
+                );
                 QueryUtils::sqlStatementThrowException(
                     'DELETE FROM uuid_registry WHERE uuid IN '
                     . '(SELECT uuid FROM questionnaire_response WHERE questionnaire_name = ?)',
