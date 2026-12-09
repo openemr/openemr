@@ -137,6 +137,32 @@ class GlobalFunctionsTest extends TestCase
         self::assertSame($expected, fixDate($input));
     }
 
+    /**
+     * @return array<string, array{string, string}> the name, then the name capitalized
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function nameProvider(): array
+    {
+        return [
+            'ASCII' => ['SMITH', 'Smith'],
+            'two words' => ['MARY ANN', 'Mary Ann'],
+            'two words split by a tab' => ["MARY\tANN", "Mary\tAnn"],
+            'hyphen' => ['SMITH-JONES', 'Smith-Jones'],
+            'slash' => ['SMITH/JONES', 'Smith/Jones'],
+            'a letter after a digit' => ['BABY 2ND', 'Baby 2nd'],
+            'apostrophe' => ["O'NEIL", "O'Neil"],
+            'UTF-8 letters' => ['MUÑOZ', 'Muñoz'],
+            'UTF-8 letter after an apostrophe' => ["D'ÉTIENNE", "D'Étienne"],
+        ];
+    }
+
+    #[DataProvider('nameProvider')]
+    public function testUcname(string $name, string $expected): void
+    {
+        self::assertSame($expected, ucname($name));
+    }
+
     private function setGlobal(string $key, string $value): void
     {
         $globals = OEGlobalsBag::getInstance();

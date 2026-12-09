@@ -23,10 +23,13 @@
  * @author  Jerry Padgett <sjpadgett@gmail.com>
  * @author  Michael A. Smith <michael@opencoreemr.com>
  * 07-2015: Ensoftek: Edited for MU2 170.314(b)(5)(A)
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Hl7\Hl7Charset;
+use OpenEMR\Common\Hl7\UnsupportedCharsetException;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -805,8 +808,10 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
     }
 
     $segs = explode($d0, $hl7);
+    // The mbstring encoding to read the current message in. Batch headers before the first MSH declare none.
+    $in_charset = Hl7Charset::forMessage($segs, 0, null);
 
-    foreach ($segs as $seg) {
+    foreach ($segs as $segIndex => $seg) {
         if (empty($seg)) {
             continue;
         }
@@ -817,6 +822,19 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
 
         ++$rhl7_segnum;
         $a = explode($d1, $seg);
+        if ($a[0] == 'MSH') {
+            try {
+                $declared = Hl7Charset::fromMsh18($a[17] ?? '', $d3);
+            } catch (UnsupportedCharsetException) {
+                // Leave the file for someone to look at: its fields may already be mis-split.
+                rhl7LogMsg(xl('Character set in MSH-18 is not supported') .
+                    ': ' . Hl7Charset::toUtf8($a[17] ?? '', 'UTF-8'), true);
+                return $rhl7_return;
+            }
+            $in_charset = Hl7Charset::forMessage($segs, $segIndex, $declared);
+        }
+        // The database and json_encode() take only UTF-8, so read each field in the message's charset.
+        $a = Hl7Charset::fieldsToUtf8($a, $in_charset);
 
         if ($a[0] == 'MSH') {
             if (!$dryrun) {
