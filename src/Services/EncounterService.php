@@ -804,10 +804,12 @@ class EncounterService extends BaseService implements EncounterSensitivityLookup
     }
 
     /**
-     * Returns the sensitivity level for the encounter matching the patient and encounter identifier.
-     * Returns null when no matching encounter row exists.
+     * Returns the sensitivity level for the encounter matching the patient and encounter identifier:
+     * an empty string when the encounter has none, and null only when no matching encounter row
+     * exists, so a caller can tell an unknown patient and encounter pair from an unrestricted one.
      *
-     * @throws \RuntimeException when the lookup fails, so access checks fail closed
+     * @throws \RuntimeException when the lookup fails or returns an unexpected value, so access checks
+     *         fail closed
      */
     public function getSensitivity(mixed $pid, mixed $encounter_id): ?string
     {
@@ -825,8 +827,18 @@ class EncounterService extends BaseService implements EncounterSensitivityLookup
         if (!$encounterResult->hasData()) {
             return null;
         }
-        $sensitivity = $encounterResult->getData()[0]['sensitivity'] ?? null;
-        return is_string($sensitivity) ? $sensitivity : null;
+        $row = $encounterResult->getData()[0] ?? null;
+        if (!is_array($row) || !array_key_exists('sensitivity', $row)) {
+            throw new \RuntimeException('Encounter sensitivity lookup returned no sensitivity column');
+        }
+        $sensitivity = $row['sensitivity'];
+        if ($sensitivity === null) {
+            return '';
+        }
+        if (is_string($sensitivity)) {
+            return $sensitivity;
+        }
+        throw new \RuntimeException('Encounter sensitivity has an unexpected type');
     }
 
     /**

@@ -7,7 +7,7 @@
  * An encounter's sensitivity (`form_encounter.sensitivity`, such as `high`) is a permission the
  * user must hold to see anything recorded in it, as the encounter screens check it. Form scripts
  * that can be reached directly, without the encounter screen in front of them, take the check
- * through this class, so they refuse the same encounters the encounter screens do.
+ * through this class. It also refuses an encounter the patient does not have.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -46,8 +46,9 @@ final readonly class EncounterSensitivityGuard
     }
 
     /**
-     * Whether the user may see the patient's encounter. No encounter (0), an encounter the patient
-     * does not have, and one with no sensitivity need no permission.
+     * Whether the user may see the patient's encounter. No encounter (0) and an encounter with no
+     * sensitivity need no permission. An encounter the patient does not have is refused, so a
+     * request cannot pair a patient the user may open with another patient's encounter.
      *
      * @throws \RuntimeException when the sensitivity lookup fails, so callers fail closed
      */
@@ -57,7 +58,10 @@ final readonly class EncounterSensitivityGuard
             return true;
         }
         $sensitivity = $this->sensitivityLookup->getSensitivity($pid, $encounter);
-        return $sensitivity === null || $sensitivity === '' || ($this->allowsSensitivity)($sensitivity);
+        if ($sensitivity === null) {
+            return false;
+        }
+        return $sensitivity === '' || ($this->allowsSensitivity)($sensitivity);
     }
 
     /**
