@@ -1,6 +1,8 @@
 <?php
 
 /**
+ * Exercise install wizard heading diagnostics without a real browser.
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Humanifest Bot
