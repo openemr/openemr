@@ -159,7 +159,12 @@ class FhirMedicationDispenseLocalDispensaryService extends FhirServiceBase imple
                         }
                         $route = $fhirDosage->getRoute();
                         if ($route) {
-                            $dosageText .= ' via ' . $route->getCoding()[0]->getDisplay() . ' ';
+                            // A route without codes (route_codes empty) has no coding, so fall back to its text.
+                            $routeCoding = $route->getCoding()[0] ?? null;
+                            $routeName = trim((string) ($routeCoding?->getDisplay() ?? $route->getText()));
+                            if ($routeName !== '') {
+                                $dosageText .= ' via ' . $routeName . ' ';
+                            }
                         }
                         $additionalInstructions = $fhirDosage->getAdditionalInstruction();
                         if ($additionalInstructions) {

@@ -74,8 +74,14 @@ class PrescriptionStrengthDoseQuantityTest extends TestCase
 
     public function testEncounterSummaryToleratesDosageWithoutDose(): void
     {
-        $dosage = new FHIRDosage();
-        $dosage->setText(new FHIRString('Take as directed'));
+        $mapper = (new ReflectionClass(FhirMedicationDispenseLocalDispensaryService::class))->newInstanceWithoutConstructor();
+        // The mapper's own dosage: a text sig, no dose for "2,5", and a route with no coding.
+        $dosage = (new ReflectionMethod($mapper, 'mapDosageInstruction'))->invoke($mapper, [
+            'dosage' => 'Take as directed',
+            'prescription_drug_size' => '2,5',
+            'route_title' => '',
+        ]);
+        $this->assertInstanceOf(FHIRDosage::class, $dosage);
         $dispense = new FHIRMedicationDispense();
         $dispense->addDosageInstruction($dosage);
         $dispense->setMedicationCodeableConcept((new FHIRCodeableConcept())->setText(new FHIRString('Amoxicillin')));
