@@ -26,7 +26,7 @@ final class EncounterSensitivityGuardTest extends TestCase
     /**
      * A guard whose user holds only the `normal` sensitivity, over one patient's encounters.
      *
-     * @param array<int, ?string> $sensitivities sensitivity by encounter of patient 7
+     * @param array<int, string> $sensitivities sensitivity by encounter of patient 7; '' for none
      */
     private function guard(array $sensitivities): EncounterSensitivityGuard
     {
@@ -48,8 +48,7 @@ final class EncounterSensitivityGuardTest extends TestCase
             'a sensitivity the user holds' => [101, true],
             'a sensitivity the user lacks' => [102, false],
             'no sensitivity' => [103, true],
-            'an empty sensitivity' => [104, true],
-            'an encounter the patient does not have' => [999, true],
+            'an encounter the patient does not have' => [999, false],
         ];
     }
 
@@ -57,9 +56,18 @@ final class EncounterSensitivityGuardTest extends TestCase
     #[DataProvider('encounterProvider')]
     public function itAllowsAnEncounterOnlyWhenTheUserHoldsItsSensitivity(int $encounter, bool $allowed): void
     {
-        $guard = $this->guard([101 => 'normal', 102 => 'high', 103 => null, 104 => '']);
+        $guard = $this->guard([101 => 'normal', 102 => 'high', 103 => '']);
 
         $this->assertSame($allowed, $guard->mayOpen(7, $encounter));
+    }
+
+    #[Test]
+    public function itRefusesAnotherPatientsEncounter(): void
+    {
+        $guard = $this->guard([103 => '']);
+
+        $this->assertTrue($guard->mayOpen(7, 103));
+        $this->assertFalse($guard->mayOpen(8, 103));
     }
 
     #[Test]
