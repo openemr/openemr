@@ -3,6 +3,11 @@
 /**
  * class ORDataObject
  *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Common\ORDataObject;
@@ -23,6 +28,15 @@ class ORDataObject
     // currently most objects assume we need to save when we call persist
     private $_isObjectModified = true;
     private $_throwExceptionOnError = false;
+
+    /**
+     * Fields that held a value when last loaded or saved. persist() writes an
+     * empty value only for these, so an edit can clear a field without a
+     * partial save blanking columns the object never loaded.
+     *
+     * @var array<string, true>
+     */
+    private array $fieldsLoadedWithValue = [];
     protected $_prefix;
     protected $_table;
     protected $_db;
@@ -68,60 +82,120 @@ class ORDataObject
             return true;
         }
 
-        $sql = "INSERT INTO " . $this->_prefix . $this->_table . " SET ";
-        //echo "<br /><br />";
-        $fields = QueryUtils::listTableFields($this->_table);
+        $table = $this->_table;
+        $prefix = $this->_prefix ?? '';
+        if (!is_string($table) || !is_string($prefix)) {
+            throw new \LogicException('ORDataObject::persist() needs a string table name and prefix');
+        }
+        $fields = QueryUtils::listTableFields($table);
         $db = get_db();
-        $pkeys = $db->MetaPrimaryKeys($this->_table);
-        $setClause = "";
+        $pkeys = $db->MetaPrimaryKeys($table);
+        // An INSERT leaves out empty fields so the column defaults apply.
+        // The UPDATE also writes the ones this object cleared since it loaded them.
+        $insertColumns = [];
+        $insertBinds = [];
+        $updateColumns = [];
+        $updateBinds = [];
+        $withValue = [];
 
         foreach ($fields as $field) {
             $func = "get_" . $field;
-            //echo "f: $field m: $func status: " .  (is_callable(array($this,$func))? "yes" : "no") . "<br />";
-            if (is_callable([$this, $func])) {
-                $val = $this->$func();
+            if (!is_callable([$this, $func])) {
+                continue;
+            }
+            $val = $this->$func();
 
-                if (in_array($field, $pkeys) && empty($val)) {
-                    $last_id = QueryUtils::generateId();
-                    $this->{"set_" . $field}($last_id);
-                    $val = $last_id;
-                }
-                // Normalize before deciding to persist
-                if ($val instanceof \DateTime) {
-                    // we are storing up to the second in precision, if we need to store fractional seconds
-                    // that will be more complicated as the mysql datetime needs to specify the decimal seconds
-                    // that can be stored
-                    $val = $val->format("Y-m-d H:i:s");
-                } elseif (is_bool($val)) {
-                    // Ensure boolean false doesn't get treated as empty
-                    $val = $val ? 1 : 0;
-                }
+            if (in_array($field, $pkeys) && empty($val)) {
+                $last_id = QueryUtils::generateId();
+                $this->{"set_" . $field}($last_id);
+                $val = $last_id;
+            }
+            $val = self::normalizeForPersist($val);
 
-                // Persist if not NULL and not an empty string (''); allow 0/'0'/false(->0)
-                if ($val !== null && !(is_string($val) && $val === '')) {
-                    //echo "s: $field to: $val <br />";
+            if ($val !== null && $val !== '') {
+                $column = '`' . $field . '` = ?';
+                $insertColumns[] = $column;
+                $insertBinds[] = $val;
+                $updateColumns[] = $column;
+                $updateBinds[] = $val;
+                $withValue[$field] = true;
+                continue;
+            }
 
-                    //modified 01-2010 by BGM to centralize to formdata.inc.php
-                    // have place several debug statements to allow standardized testing over next several months
-                    $setClause .= " `" . $field . "` = '" . add_escape_custom(strval($val)) . "',";
-                    //DEBUG LINE - error_log("ORDataObject persist after escape: ".add_escape_custom(strval($val)), 0);
-                    //DEBUG LINE - error_log("ORDataObject persist after escape and then stripslashes test: ".stripslashes(add_escape_custom(strval($val))), 0);
-                    //DEBUG LINE - error_log("ORDataObject original before the escape and then stripslashes test: ".strval($val), 0);
-                }
+            if (!array_key_exists($field, $this->fieldsLoadedWithValue)) {
+                continue;
+            }
+            // A null clears only a nullable column; a NOT NULL column keeps its value.
+            if ($val === '') {
+                $updateColumns[] = '`' . $field . '` = ?';
+                $updateBinds[] = '';
+            } elseif (in_array($field, QueryUtils::listNullableTableFields($table), true)) {
+                $updateColumns[] = '`' . $field . '` = NULL';
             }
         }
 
-        $setClause = rtrim($setClause, ',');
-
-        $sql .= $setClause;
-        $sql .= " ON DUPLICATE KEY UPDATE " . $setClause;
+        $sql = 'INSERT INTO ' . QueryUtils::escapeTableName($prefix . $table)
+            . ' SET ' . implode(', ', $insertColumns)
+            . ' ON DUPLICATE KEY UPDATE ' . implode(', ', $updateColumns);
+        $binds = array_merge($insertBinds, $updateBinds);
 
         if ($this->_throwExceptionOnError) {
-            QueryUtils::sqlStatementThrowException($sql, []);
+            QueryUtils::sqlStatementThrowException($sql, $binds);
         } else {
-            sqlStatement($sql);
+            sqlStatement($sql, $binds);
         }
+        $this->fieldsLoadedWithValue = $withValue;
         return true;
+    }
+
+    /**
+     * Converts a getter's value to the string persist() binds, or null for no
+     * value: a DateTime becomes a datetime string, a bool 1 or 0.
+     *
+     * @throws \UnexpectedValueException for a value with no string form
+     */
+    private static function normalizeForPersist(mixed $val): ?string
+    {
+        if ($val === null || is_string($val)) {
+            return $val;
+        }
+        if ($val instanceof \DateTimeInterface) {
+            // Store to the second; fractional seconds would need a column declared with them.
+            return $val->format('Y-m-d H:i:s');
+        }
+        if (is_bool($val)) {
+            return $val ? '1' : '0';
+        }
+        if (is_int($val) || is_float($val) || $val instanceof \Stringable) {
+            return (string) $val;
+        }
+        throw new \UnexpectedValueException('Cannot persist a value of type ' . get_debug_type($val));
+    }
+
+    /**
+     * Records which of the given fields now hold a value, so a later persist()
+     * can clear them. populate_array() calls this; a subclass that overrides
+     * populate_array() without calling the parent must call it too.
+     *
+     * @param array<mixed> $results the row that was loaded, keyed by field name
+     */
+    protected function recordLoadedFields(array $results): void
+    {
+        foreach (array_keys($results) as $field) {
+            if (!is_string($field)) {
+                continue;
+            }
+            $getter = 'get_' . $field;
+            if (!is_callable([$this, $getter])) {
+                continue;
+            }
+            $val = $this->$getter();
+            if ($val !== null && $val !== '') {
+                $this->fieldsLoadedWithValue[$field] = true;
+            } else {
+                unset($this->fieldsLoadedWithValue[$field]);
+            }
+        }
     }
 
     public function populate()
@@ -144,6 +218,7 @@ class ORDataObject
                     }
                 }
             }
+            $this->recordLoadedFields($results);
         }
     }
 
