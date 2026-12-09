@@ -139,7 +139,8 @@ jobs:
     - name: Check Codecov flag lengths
       # Codecov rejects flag names longer than 45 characters. Build every flag
       # the test jobs will upload (the redis-failover suite uploads as
-      # "redis"; api and e2e also upload "<suite>-tests") and fail early.
+      # "redis"; api, e2e, and webui also upload "<suite>-tests") and fail
+      # early.
       env:
         FLAG: ${{ steps.coverage-flag.outputs.coverage_flag }}
         SUITES: ${{ steps.compute-suites.outputs.suites }}
@@ -155,7 +156,7 @@ jobs:
         for suite in ${suite_list}; do
           prefix="${suite/#redis-failover/redis}"
           names="${prefix}-${FLAG}"
-          if [[ "${suite}" == api || "${suite}" == e2e ]]; then
+          if [[ "${suite}" == api || "${suite}" == e2e || "${suite}" == webui ]]; then
             names="${names} ${suite}-tests-${FLAG}"
           fi
           for name in ${names}; do
@@ -581,10 +582,10 @@ jobs:
         configure_coverage
 
     ##
-    # Setup auto_prepend.php for API and E2E test coverage collection.
+    # Setup auto_prepend.php for API, E2E, and WebUi test coverage collection.
     # Only needed for suites that exercise the web server.
     - name: Setup auto_prepend for coverage
-      if: ${{ env.ENABLE_COVERAGE == 'true' && (matrix.suite == 'api' || matrix.suite == 'e2e') }}
+      if: ${{ env.ENABLE_COVERAGE == 'true' && contains(fromJSON('["api","e2e","webui"]'), matrix.suite) }}
       run: |
         . ci/ciLibrary.source
         setup_e2e_bookends ${{ needs.setup.outputs.webserver }}
@@ -657,22 +658,20 @@ jobs:
 
     ##
     # Coverage conversion for suites that use auto_prepend.php
-    # (server-side coverage stored as raw PHP files in /tmp/openemr-coverage/)
-    - name: Convert API coverage to Clover XML
-      if: ${{ !cancelled() && env.ENABLE_COVERAGE == 'true' && matrix.suite == 'api' }}
+    # (server-side coverage stored as raw PHP files in /tmp/openemr-coverage/).
+    # Each suite runs against its own stack, so every request the server
+    # recorded belongs to this suite, whichever subdirectory auto_prepend.php
+    # sorted it into by URI: the api suite's /oauth2/ requests land in e2e/,
+    # and the webui suite's /interface/ and /portal/ requests do too.
+    - name: Convert server-side coverage to Clover XML
+      if: ${{ !cancelled() && env.ENABLE_COVERAGE == 'true' && contains(fromJSON('["api","e2e","webui"]'), matrix.suite) }}
+      env:
+        SUITE: ${{ matrix.suite }}
       run: |
         . ci/ciLibrary.source
-        convert_coverage /tmp/openemr-coverage/api \
+        convert_coverage /tmp/openemr-coverage \
                          /dev/null \
-                         --clover=coverage.api.clover.xml
-
-    - name: Convert E2E coverage to Clover XML
-      if: ${{ !cancelled() && env.ENABLE_COVERAGE == 'true' && matrix.suite == 'e2e' }}
-      run: |
-        . ci/ciLibrary.source
-        convert_coverage /tmp/openemr-coverage/e2e \
-                         /dev/null \
-                         --clover=coverage.e2e.clover.xml
+                         "--clover=coverage.${SUITE}.clover.xml"
 
     ##
     # Upload test results to Codecov
@@ -689,8 +688,8 @@ jobs:
     ##
     # Upload coverage to Codecov.
     # Standard suites produce coverage.<suite>.clover.xml via PHPUnit.
-    # API and E2E produce server-side coverage via auto_prepend.php (converted above)
-    # plus test-file coverage (coverage.<suite>-tests.clover.xml).
+    # API, E2E, and WebUi produce server-side coverage via auto_prepend.php
+    # (converted above) plus test-file coverage (coverage.<suite>-tests.clover.xml).
     - name: Upload test coverage to Codecov
       if: ${{ env.ENABLE_COVERAGE == 'true' && !cancelled() && hashFiles(format('coverage.{0}.clover.xml', matrix.suite)) != '' }}
       uses: codecov/codecov-action@v7
@@ -700,10 +699,10 @@ jobs:
         disable_search: true
         flags: ${{ matrix.suite == 'redis-failover' && 'redis' || matrix.suite }}-${{ needs.setup.outputs.coverage_flag }}
 
-    # API/E2E test file coverage (collected by PHPUnit, not auto_prepend.php).
+    # API/E2E/WebUi test file coverage (collected by PHPUnit, not auto_prepend.php).
     # Verifies the test code itself is executing, separate from server-side coverage.
     - name: Upload test file coverage to Codecov
-      if: ${{ env.ENABLE_COVERAGE == 'true' && !cancelled() && (matrix.suite == 'api' || matrix.suite == 'e2e') && hashFiles(format('coverage.{0}-tests.clover.xml', matrix.suite)) != '' }}
+      if: ${{ env.ENABLE_COVERAGE == 'true' && !cancelled() && contains(fromJSON('["api","e2e","webui"]'), matrix.suite) && hashFiles(format('coverage.{0}-tests.clover.xml', matrix.suite)) != '' }}
       uses: codecov/codecov-action@v7
       with:
         token: ${{ secrets.CODECOV_TOKEN }}
