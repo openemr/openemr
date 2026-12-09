@@ -65,6 +65,38 @@ final readonly class EncounterSensitivityGuard
     }
 
     /**
+     * Whether the user may see the encounter that holds a form: the form's own encounter, which
+     * need not be the session's, or the session's encounter for a new form (form id 0). An
+     * existing form whose encounter is unknown is refused.
+     *
+     * @param ?int $formEncounter the encounter of the form's `forms` row; null when it has none
+     */
+    public function mayOpenForm(int $pid, int $formId, ?int $formEncounter, int $sessionEncounter): bool
+    {
+        if ($formId <= 0) {
+            return $this->mayOpen($pid, $sessionEncounter);
+        }
+        return $formEncounter !== null && $this->mayOpen($pid, $formEncounter);
+    }
+
+    /**
+     * Ends the request with an audited 403 page unless the user may see the encounter that
+     * holds the form, as mayOpenForm() decides.
+     *
+     * @param ?int $formEncounter the encounter of the form's `forms` row; null when it has none
+     */
+    public function requireMayOpenForm(int $pid, int $formId, ?int $formEncounter, int $sessionEncounter): void
+    {
+        if ($this->mayOpenForm($pid, $formId, $formEncounter, $sessionEncounter)) {
+            return;
+        }
+        AccessDeniedHelper::denyWithTemplate(
+            sprintf('Form %d in an encounter of patient %d needs a sensitivity permission the user lacks', $formId, $pid),
+            xl('Not authorized'),
+        );
+    }
+
+    /**
      * Ends the request with an audited 403 page unless the user may see the patient's encounter.
      */
     public function requireMayOpen(int $pid, int $encounter): void
