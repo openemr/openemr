@@ -26,6 +26,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Billing\FeeSheetAppointmentStatusPrompt;
 use OpenEMR\Billing\FeeSheetCsrfGate;
+use OpenEMR\Billing\FeeSheetPostedLine;
 use OpenEMR\Billing\HcpcsDrugDefaults;
 use OpenEMR\Billing\IppfCheckoutPermission;
 use OpenEMR\Common\Acl\AclMain;
@@ -1342,7 +1343,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                         }
                                         // ++$bill_lino;
                                         $bill_lino = count($fs->serviceitems);
-                                        $bline = $_POST['bill']["$bill_lino"] ?? null;
+                                        $bline = FeeSheetPostedLine::forSavedLine($_POST['bill']["$bill_lino"] ?? null, 'id', $iter['id']);
                                         $del = $bline['del'] ?? null; // preserve Delete if checked
                                         if ($institutional) {
                                             $revenue_code   = trim((string) $iter["revenue_code"]);
@@ -1514,10 +1515,10 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                     // Also preserve other items from the form, if present and unbilled.
                                     $convert_units = true;
 
-                                    if (!empty($_POST['prod'])) {
-                                        $pline = $_POST['prod']["$prod_lino"];
-                                        $del   = $pline['del']; // preserve Delete if checked
-                                        if ($pline['sale_id'] && !$srow['billed']) {
+                                    $pline = FeeSheetPostedLine::forSavedLine($_POST['prod']["$prod_lino"] ?? null, 'sale_id', $sale_id);
+                                    if ($pline !== null) {
+                                        $del   = $pline['del'] ?? 0; // preserve Delete if checked
+                                        if (!$srow['billed']) {
                                             $convert_units = false;
                                             $units = intval(trim((string) $pline['units']));
                                             if (!$units) {
