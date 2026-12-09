@@ -115,7 +115,7 @@ class ValidationUtils
      * so callers branch on a single null check.
      *
      * @param mixed $value The raw value to parse, typically request input or a database column
-     * @return ?int The parsed integer, or null if it is not a positive integer
+     * @return ?positive-int The parsed integer, or null if it is not a positive integer
      */
     public static function parsePositiveInt(mixed $value): ?int
     {
@@ -127,7 +127,7 @@ class ValidationUtils
         }
         $int = (int) $value;
 
-        return (string) $int === $value ? $int : null;
+        return $int > 0 && (string) $int === $value ? $int : null;
     }
 
     /**
