@@ -617,7 +617,8 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
         }
 
         if (!empty($dataRecord['prescription_drug_size']) && is_numeric($dataRecord['prescription_drug_size'])) {
-            $quantity = intval($dataRecord['prescription_drug_size']); // should be an integer value for dosage
+            // Adding 0 keeps the strength's value: "10" stays an int and "2.5" a float, where intval() made it 2.
+            $quantity = $dataRecord['prescription_drug_size'] + 0;
             $doseQuantity = UtilsService::createQuantity($quantity, $dataRecord['unit_title'] ?? '', $dataRecord['unit_title'] ?? '');
             $doseAndRate = new FHIRDosageDoseAndRate();
             $doseAndRate->setDoseQuantity($doseQuantity);
