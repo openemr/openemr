@@ -140,11 +140,8 @@ class X12Partner extends ORDataObject
 
     public function get_x12_submitter_name()
     {
-        $submitterId = $this->get_x12_submitter_id();
-        if ($submitterId === null) {
-            return null;
-        }
-        return $this->get_x12_submitter_array()[$submitterId] ?? null;
+        $xa = $this->get_x12_submitter_array();
+        return $xa[$this->get_x12_submitter_id() ?? ''] ?? null;
     }
 
     /**

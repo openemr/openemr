@@ -105,9 +105,9 @@ class ORDataObject
             }
             $val = $this->$func();
 
-            if (in_array($field, $pkeys) && empty($val)) {
+            if (in_array($field, $pkeys, true) && in_array($val, [null, '', '0', 0, 0.0, false], true)) {
                 $last_id = QueryUtils::generateId();
-                $this->{"set_" . $field}($last_id);
+                $this->{'set_' . $field}($last_id);
                 $val = $last_id;
             }
             $val = self::normalizeForPersist($val);
