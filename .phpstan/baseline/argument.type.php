@@ -11027,7 +11027,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/orders/receive_hl7_results.inc.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#2 \\$matchreq of function receive_hl7_results expects string, mixed given\\.$#',
+    'message' => '#^Parameter \\#2 \\$matchreq of function receive_hl7_results expects array\\<string, bool\\>, mixed given\\.$#',
     'count' => 3,
     'path' => __DIR__ . '/../../interface/orders/receive_hl7_results.inc.php',
 ];
@@ -11052,7 +11052,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/orders/receive_hl7_results.inc.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#4 \\$direction of function receive_hl7_results expects char, mixed given\\.$#',
+    'message' => '#^Parameter \\#4 \\$direction of function receive_hl7_results expects string, mixed given\\.$#',
     'count' => 6,
     'path' => __DIR__ . '/../../interface/orders/receive_hl7_results.inc.php',
 ];
