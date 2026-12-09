@@ -240,6 +240,31 @@ final class ORDataObjectPersistClearTest extends TestCase
     }
 
     #[Test]
+    public function aDosageEditOnAMedicationListPrescriptionUpdatesItsListEntry(): void
+    {
+        $rx = new Prescription();
+        $rx->set_patient_id(1);
+        $rx->set_drug('Ordataobject Listdrug');
+        $rx->set_dosage('1 tab');
+        $rx->set_medication(1);
+        $rx->persist();
+        $rxId = $this->track('prescriptions', $rx->get_id());
+        $link = QueryUtils::querySingleRow('SELECT id, list_id FROM lists_medication WHERE prescription_id = ?', [$rxId]);
+        $this->assertIsArray($link);
+        $this->track('lists_medication', $link['id']);
+        $this->track('lists', $link['list_id']);
+
+        // Edit the dosage as FeeSheet does, without calling set_medication().
+        $edit = new Prescription($rxId);
+        $edit->set_dosage('2 tabs');
+        $edit->persist();
+
+        $instructions = QueryUtils::fetchSingleValue('SELECT drug_dosage_instructions FROM lists_medication WHERE prescription_id = ?', 'drug_dosage_instructions', [$rxId]);
+        $this->assertIsString($instructions);
+        $this->assertStringContainsString('2 tabs', $instructions);
+    }
+
+    #[Test]
     public function prescriptionNoteCanBeCleared(): void
     {
         $rx = new Prescription();
