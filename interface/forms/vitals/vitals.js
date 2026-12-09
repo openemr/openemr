@@ -229,15 +229,13 @@ function parseUsWeightValue(value) {
             inputConv.value = "";
         } else {
             inputConv.value = convValue.toFixed(precision);
-            // All values are saved in USA units. Save the parsed number rather than
-            // the typed text, so pounds#ounces reaches the server as decimal pounds.
-            if (system !== "usa") {
-                inputSave.value = String(convValue);
-            } else if (unit === "lbs") {
-                inputSave.value = String(parseUsWeightValue(value));
-            } else {
-                inputSave.value = String(parseVitalsNumber(value));
+            // The form saves every value in USA units. Save the parsed number rather
+            // than the typed text, so pounds#ounces reaches the server as decimal pounds.
+            let savedValue = convValue;
+            if (system === "usa") {
+                savedValue = unit === "lbs" ? parseUsWeightValue(value) : parseVitalsNumber(value);
             }
+            inputSave.value = String(savedValue);
         }
 
         if (targetSaveUnit == "weight_input" || targetSaveUnit == "height_input") {
