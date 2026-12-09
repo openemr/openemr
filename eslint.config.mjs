@@ -1,3 +1,11 @@
+/**
+ * ESLint flat configuration for the JavaScript sources (npm run lint:js).
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 import globals from "globals";
 import jest from "eslint-plugin-jest";
 import path from "node:path";
