@@ -87,7 +87,11 @@ function parseUsWeightValue(value) {
             return { valid: false, warning: false };
         }
 
-        if (numValue < 0) {
+        let min = parseFloat(element.dataset.min);
+        let max = parseFloat(element.dataset.max);
+
+        // A field whose range starts below zero, such as Celsius, leaves negatives to the range check.
+        if (numValue < 0 && (isNaN(min) || min >= 0)) {
             element.classList.add('error');
             if (warningSpan) {
                 warningSpan.textContent = vitalsTranslations['invalidNegative'] || '';
@@ -95,8 +99,6 @@ function parseUsWeightValue(value) {
             return { valid: false, warning: false };
         }
 
-        let min = parseFloat(element.dataset.min);
-        let max = parseFloat(element.dataset.max);
         if (!isNaN(min) && !isNaN(max) && (numValue < min || numValue > max)) {
             element.classList.add('error');
             if (warningSpan) {

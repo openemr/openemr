@@ -26,7 +26,7 @@ const source = fs.readFileSync(
     'utf8'
 );
 
-function convInputs(name, unit, saved, ranges) {
+function convInputs(name, unit, saved, savedMetric, ranges) {
     const usa = `data-min="${ranges.min}" data-max="${ranges.max}"`;
     const metric = `data-min="${ranges.metricMin}" data-max="${ranges.metricMax}"`;
     return `
@@ -34,16 +34,16 @@ function convInputs(name, unit, saved, ranges) {
         <input type="text" class="vitals-conv-unit" id="${name}_input_usa" value="${saved}"
             data-system="usa" data-unit="${unit}" data-target-input="${name}_input"
             data-target-input-conv="${name}_input_metric" ${usa} />
-        <input type="text" class="vitals-conv-unit" id="${name}_input_metric"
+        <input type="text" class="vitals-conv-unit" id="${name}_input_metric" value="${savedMetric}"
             data-system="metric" data-unit="${unit}" data-target-input="${name}_input"
             data-target-input-conv="${name}_input_usa" ${metric} />`;
 }
 
-function buildForm({ weight = '', temperature = '' } = {}) {
+function buildForm({ weight = '', weightKg = '', temperature = '', temperatureC = '' } = {}) {
     document.body.innerHTML = `
         <form id="vitalsForm">
-            ${convInputs('weight', 'lbs', weight, { min: 0, max: 2000, metricMin: 0, metricMax: 910 })}
-            ${convInputs('temperature', 'F', temperature, { min: 0, max: 120, metricMin: 0, metricMax: 48.9 })}
+            ${convInputs('weight', 'lbs', weight, weightKg, { min: 0, max: 2000, metricMin: 0, metricMax: 910 })}
+            ${convInputs('temperature', 'F', temperature, temperatureC, { min: 0, max: 120, metricMin: -17.8, metricMax: 48.9 })}
             <input type="hidden" id="height_input_usa" value="" />
             <input type="text" id="BMI_input" name="BMI" value="" data-precision="2" />
         </form>`;
@@ -196,6 +196,37 @@ describe('vitals unit conversion', () => {
             change('weight_input_usa', '5#16');
             expect(val('weight_input')).toBe('');
             expect(submitForm().defaultPrevented).toBe(true);
+        });
+
+        test('0 °F converts to a negative Celsius value and still submits', () => {
+            buildForm();
+            initVitals();
+            change('temperature_input_usa', '0');
+            expect(val('temperature_input_metric')).toBe('-17.78');
+            expect(submitForm().defaultPrevented).toBe(false);
+        });
+
+        test('an edit form with a saved temperature of 0 submits without changes', () => {
+            // The edit form renders a stored 0 °F as -17.78 in the Celsius box.
+            buildForm({ temperature: '0.00', temperatureC: '-17.78' });
+            initVitals();
+            expect(submitForm().defaultPrevented).toBe(false);
+        });
+
+        test('a Celsius value below the range blocks the submit', () => {
+            buildForm();
+            initVitals();
+            change('temperature_input_metric', '-20');
+            expect(submitForm().defaultPrevented).toBe(true);
+            expect(document.getElementById('temperature_input_metric').classList).toContain('error');
+        });
+
+        test('a negative weight is still refused', () => {
+            buildForm();
+            initVitals();
+            change('weight_input_metric', '-1');
+            expect(submitForm().defaultPrevented).toBe(true);
+            expect(document.getElementById('weight_input_metric').classList).toContain('error');
         });
 
         test('clearing a value clears its saved and converted fields', () => {
