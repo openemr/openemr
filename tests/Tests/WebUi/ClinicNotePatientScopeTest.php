@@ -33,6 +33,7 @@ final class ClinicNotePatientScopeTest extends TestCase
 {
     private const ACL_ADMIN = '/library/ajax/adminacl_ajax.php';
     private const CLINIC_NOTE = '/interface/forms/clinic_note/new.php';
+    private const CLINIC_NOTE_VIEW = '/interface/forms/clinic_note/view.php';
     private const PASSWORD = 'Fixture-clinic-note-scope-1';
     private const DEMOGRAPHICS = 'Demographics (write,addonly optional)';
     private const ENCOUNTER_NOTES = 'Notes - my encounters (write,addonly optional)';
@@ -266,16 +267,27 @@ final class ClinicNotePatientScopeTest extends TestCase
             'set_pid' => $pid[1], 'csrf_token_form' => $token,
         ]]);
         $this->assertSame(200, $chart->getStatusCode(), 'the chart opens');
+        return [(int)$pid[1], $this->addEncounter($admin, $token, '')];
+    }
+
+    /**
+     * Adds an encounter with this sensitivity ('' for none) for admin's session patient.
+     *
+     * @return int the new encounter
+     */
+    private function addEncounter(Client $admin, string $token, string $sensitivity): int
+    {
         $encounter = (string)$admin->post($this->baseUrl . '/interface/forms/newpatient/save.php', ['form_params' => [
             'csrf_token_form' => $token,
             'mode' => 'new',
             'form_date' => date('Y-m-d H:i'),
+            'form_sensitivity' => $sensitivity,
             'reason' => 'Clinic note fixture',
             'facility_id' => '3',
             'pc_catid' => '5',
         ]])->getBody();
         $id = self::capture('/setEncounter\([^,]+,\s*"?(\d+)"?/', $encounter, 'the encounter save names the new encounter');
-        return [(int)$pid[1], (int)$id[1]];
+        return (int)$id[1];
     }
 
     /**
@@ -408,6 +420,39 @@ final class ClinicNotePatientScopeTest extends TestCase
         $page = $http->get($this->baseUrl . self::CLINIC_NOTE, ['query' => ['id' => self::$note]]);
         $this->assertSame(403, $page->getStatusCode(), 'opening a note without the form permission');
         $this->assertStringNotContainsString(self::$noteText, (string)$page->getBody(), 'the note is not shown');
+    }
+
+    #[Test]
+    public function aNoteInAnEncounterTheUserMayNotSeeIsNeitherShownNorChanged(): void
+    {
+        [$admin, $adminToken] = $this->admin();
+        $this->assertArrayHasKey('owner', self::$patients);
+        $owner = self::$patients['owner'];
+        $this->openEncounter($admin, $adminToken, $owner);
+        $high = [$owner[0], $this->addEncounter($admin, $adminToken, 'high')];
+        $this->openEncounter($admin, $adminToken, $high);
+        $text = self::marker();
+        $this->assertSame(200, $this->saveNote($admin, $adminToken, 0, $text)->getStatusCode(), 'admin adds a note to a high-sensitivity encounter');
+        $page = (string)$admin->get($this->baseUrl . '/interface/patient_file/encounter/forms.php')->getBody();
+        $note = max(array_map(intval(...), self::captureAll('/id="clinic_note~(\d+)"/', $page, 'the encounter lists the note')));
+
+        // The user may open the patient's chart and its other encounter, but holds no sensitivity.
+        [$http, $token] = $this->signInAs('Notes', '', 'write', [self::DEMOGRAPHICS, self::ENCOUNTER_NOTES]);
+        $this->openEncounter($http, $token, $owner);
+
+        $opened = $http->get($this->baseUrl . self::CLINIC_NOTE, ['query' => ['id' => $note]]);
+        $this->assertSame(403, $opened->getStatusCode(), 'opening the note through new.php');
+        $this->assertStringNotContainsString($text, (string)$opened->getBody(), 'new.php does not show the note');
+        $viewed = $http->get($this->baseUrl . self::CLINIC_NOTE_VIEW, ['query' => ['id' => $note]]);
+        $this->assertSame(403, $viewed->getStatusCode(), 'opening the note through view.php');
+        $this->assertStringNotContainsString($text, (string)$viewed->getBody(), 'view.php does not show the note');
+
+        $overwrite = self::marker();
+        $this->assertSame(403, $this->saveNote($http, $token, $note, $overwrite)->getStatusCode(), 'saving over the note');
+        $this->openEncounter($admin, $adminToken, $high);
+        $page = (string)$admin->get($this->baseUrl . '/interface/patient_file/encounter/forms.php')->getBody();
+        $this->assertStringContainsString($text, $page, 'the note keeps its text');
+        $this->assertStringNotContainsString($overwrite, $page, 'the note is not changed');
     }
 
     #[Test]

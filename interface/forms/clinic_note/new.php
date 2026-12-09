@@ -19,6 +19,7 @@ require_once("../../globals.php");
 use ESign\Api;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Forms\EncounterSensitivityGuard;
 use OpenEMR\Common\Forms\FormAclGuard;
 use OpenEMR\Common\Forms\FormLockGuard;
 use OpenEMR\Common\Http\CurrentRequest;
@@ -47,6 +48,10 @@ if (! $encounter) { // comes from globals.php
 // A new note posts back with an empty id.
 $formid = ValidationUtils::parsePositiveInt(CurrentRequest::get()->query->getString('id')) ?? 0;
 EncounterFormAccess::assertFormBelongsToSessionPatient($formid, 'clinic_note');
+// Check the sensitivity of the note's own encounter, which need not be the session's, or of the
+// session's encounter for a new note.
+$noteOwner = $formid > 0 ? EncounterFormAccess::fetchFormOwner($formid, 'clinic_note') : null;
+(new EncounterSensitivityGuard())->requireMayOpen($pid, $noteOwner['encounter'] ?? $encounter);
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 // If Save was clicked, save the info.
