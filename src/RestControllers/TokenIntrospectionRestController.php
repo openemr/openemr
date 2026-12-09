@@ -324,7 +324,7 @@ class TokenIntrospectionRestController {
                 $extractedClientId = $jwtAuthService->extractClientIdFromJWT($psrRequest);
 
                 // Verify extracted client ID matches provided client_id if both present
-                if ($clientId !== null && $clientId !== '' && $clientId !== $extractedClientId) {
+                if (!in_array($clientId, [null, '', $extractedClientId], true)) {
                     throw new OAuthServerException('Client ID mismatch', 0, 'invalid_request', Response::HTTP_BAD_REQUEST);
                 }
 

@@ -280,7 +280,7 @@ class JWTClientAuthenticationService
 
         // RFC 7521 section 4.2: a client_id sent alongside the assertion must name the same client.
         $requestClientId = $params['client_id'] ?? null;
-        if ($requestClientId !== null && $requestClientId !== '' && $requestClientId !== $clientId) {
+        if (!in_array($requestClientId, [null, '', $clientId], true)) {
             $this->logger->error('Request client_id does not match the JWT assertion subject', ['client_id' => $clientId]);
             throw OAuthServerException::invalidClient($request);
         }
