@@ -3,24 +3,38 @@
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 /**
- * Parse a USA weight value, including the supported pounds#ounces format.
- * Reject partial numbers so validation and BMI calculation use the same value.
+ * Parse a Vitals number written with a period as the decimal separator.
+ * Reject partial numbers such as "39,2" or "12abc", which parseFloat would
+ * read as 39 and 12.
  *
  * @param {string} value
- * @returns {number}
+ * @returns {number} the number, or NaN when the value is not entirely a number
+ */
+function parseVitalsNumber(value) {
+    const trimmedValue = String(value).trim();
+    return /^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(trimmedValue) ? Number(trimmedValue) : NaN;
+}
+
+/**
+ * Parse a USA weight value, including the supported pounds#ounces format.
+ * Reject partial numbers so validation, conversion and BMI calculation use the same value.
+ *
+ * @param {string} value
+ * @returns {number} decimal pounds, or NaN when the value is malformed
  */
 function parseUsWeightValue(value) {
     const trimmedValue = String(value).trim();
-    const signedNumberPattern = /^-?(?:\d+(?:\.\d*)?|\.\d+)$/;
     const unsignedNumberPattern = /^(?:\d+(?:\.\d*)?|\.\d+)$/;
 
     if (trimmedValue.indexOf("#") < 0) {
-        return signedNumberPattern.test(trimmedValue) ? Number(trimmedValue) : NaN;
+        return parseVitalsNumber(trimmedValue);
     }
 
     const parts = trimmedValue.split("#").map((part) => part.trim());
@@ -32,7 +46,12 @@ function parseUsWeightValue(value) {
         return NaN;
     }
 
-    return Number(parts[0]) + Number(parts[1]) / 16;
+    const ounces = Number(parts[1]);
+    if (ounces >= 16) {
+        return NaN;
+    }
+
+    return Number(parts[0]) + ounces / 16;
 }
 
 (function(window, oeUI) {
@@ -61,7 +80,7 @@ function parseUsWeightValue(value) {
 
         let numValue = element.id === 'weight_input_usa'
             ? parseUsWeightValue(value)
-            : parseFloat(value);
+            : parseVitalsNumber(value);
 
         if (isNaN(numValue)) {
             element.classList.add('error');
@@ -202,22 +221,23 @@ function parseUsWeightValue(value) {
             return;
         }
 
-        if (value != "") {
-            let convValue = convUnit(system, unit, value);
-            if (!isNaN(convValue)) {
-                inputConv.value = convValue.toFixed(precision);
-                // all values are saved in usa system units
-                if (system !== "usa") {
-                    inputSave.value = inputSave.value = convValue;
-                } else {
-                    inputSave.value = value;
-                }
-            } else {
-                console.error("Failed to get valid number for input with id ", node.id, " with value ", value);
-            }
-        } else {
+        let convValue = value.trim() === "" ? NaN : convUnit(system, unit, value);
+        if (isNaN(convValue)) {
+            // Blank or malformed: clear both so no stale or partial value is shown or posted.
+            // validateVitalField() marks malformed input and blocks the submit.
             inputSave.value = "";
             inputConv.value = "";
+        } else {
+            inputConv.value = convValue.toFixed(precision);
+            // All values are saved in USA units. Save the parsed number rather than
+            // the typed text, so pounds#ounces reaches the server as decimal pounds.
+            if (system !== "usa") {
+                inputSave.value = String(convValue);
+            } else if (unit === "lbs") {
+                inputSave.value = String(parseUsWeightValue(value));
+            } else {
+                inputSave.value = String(parseVitalsNumber(value));
+            }
         }
 
         if (targetSaveUnit == "weight_input" || targetSaveUnit == "height_input") {
@@ -451,101 +471,32 @@ function convUnit(system, unit, value)
     }
 }
 
+/*
+ * Each conversion returns NaN for blank or malformed input, so the caller
+ * never shows or saves a number the user did not type.
+ */
 function convLbtoKg(value) {
-    var lb = value;
-    var hash_loc=lb.indexOf("#");
-    if(hash_loc>=0)
-    {
-        var pounds=lb.substr(0,hash_loc);
-        var ounces=lb.substr(hash_loc+1);
-        var num=parseInt(pounds)+parseInt(ounces)/16;
-        lb=num;
-        return lb;
-    }
-    if (lb == "0") {
-        return 0;
-    }
-    else if (lb == parseFloat(lb)) {
-        kg = lb*0.45359237;
-        return kg;
-    }
-    else {
-        return 0;
-    }
+    return parseUsWeightValue(value) * 0.45359237;
 }
 
 function convKgtoLb(value) {
-    var kg = value;
-
-    if (kg == "0") {
-        return 0;
-    }
-    else if (kg == parseFloat(kg)) {
-        lb = kg/0.45359237;
-        return lb;
-    }
-    else {
-        return 0;
-    }
+    return parseVitalsNumber(value) / 0.45359237;
 }
 
 function convIntoCm(value) {
-    var inch = value;
-
-    if (inch == "0") {
-        return 0;
-    }
-    else if (inch == parseFloat(inch)) {
-        cm = inch*2.54;
-        return cm;
-    }
-    else {
-        return 0;
-    }
+    return parseVitalsNumber(value) * 2.54;
 }
 
 function convCmtoIn(value) {
-    var cm = value
-
-    if (cm == "0") {
-        return 0;
-    }
-    else if (cm == parseFloat(cm)) {
-        inch = cm/2.54;
-        return inch;
-    }
-    else {
-        return 0;
-    }
+    return parseVitalsNumber(value) / 2.54;
 }
 
 function convFtoC(value) {
-    var Fdeg = value;
-    if (Fdeg == "0") {
-        return 0;
-    }
-    else if (Fdeg == parseFloat(Fdeg)) {
-        let Cdeg = (Fdeg-32)*5/9; // originally 0.5556 which is not precise!
-        return Cdeg;
-    }
-    else {
-        return 0;
-    }
+    return (parseVitalsNumber(value) - 32) * 5 / 9;
 }
 
 function convCtoF(value) {
-    var Cdeg = value;
-    if (Cdeg == "0") {
-        return 0;
-    }
-    else if (Cdeg == parseFloat(Cdeg)) {
-        Cdeg = parseFloat(Cdeg);
-        let Fdeg = (Cdeg*9/5)+32; // originally 0.5556 which is not precise when working with 2 digit decimal conversions!
-        return Fdeg;
-    }
-    else {
-        $("#"+name).val("");
-    }
+    return parseVitalsNumber(value) * 9 / 5 + 32;
 }
 
 function calculateBMI() {
