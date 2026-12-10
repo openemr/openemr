@@ -18,6 +18,7 @@ namespace OpenEMR\Tests\Isolated\Common\Auth\OpenIDConnect\JWT;
 use GuzzleHttp\Psr7\Response;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\JsonWebKeySet;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\JWKValidatorException;
+use OpenEMR\Common\Utils\HttpUtils;
 use OpenEMR\Common\Utils\Json;
 use OpenEMR\Tests\Support\Crypto\RsaTestKeyPair;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -184,6 +185,26 @@ final class JsonWebKeySetSigningKeyTest extends TestCase
 
         $this->expectException(JWKValidatorException::class);
         $this->expectExceptionMessage('RSA JWK parameters decoded to empty bytes');
+        $set->getSigningKeyAsPem(self::KID, 'RS384');
+    }
+
+    public function testRejectsAModulusLargerThanTheCap(): void
+    {
+        $n = HttpUtils::base64url_encode(str_repeat(chr(0xFF), JsonWebKeySet::MAX_RSA_MODULUS_BYTES + 1));
+        $set = $this->keySet([['kty' => 'RSA', 'kid' => self::KID, 'n' => $n, 'e' => self::$keyPair->exponent]]);
+
+        $this->expectException(JWKValidatorException::class);
+        $this->expectExceptionMessage('RSA JWK parameters exceed permitted size');
+        $set->getSigningKeyAsPem(self::KID, 'RS384');
+    }
+
+    public function testRejectsAnExponentLargerThanTheCap(): void
+    {
+        $e = HttpUtils::base64url_encode(str_repeat(chr(0x01), JsonWebKeySet::MAX_RSA_EXPONENT_BYTES + 1));
+        $set = $this->keySet([['kty' => 'RSA', 'kid' => self::KID, 'n' => self::$keyPair->modulus, 'e' => $e]]);
+
+        $this->expectException(JWKValidatorException::class);
+        $this->expectExceptionMessage('RSA JWK parameters exceed permitted size');
         $set->getSigningKeyAsPem(self::KID, 'RS384');
     }
 

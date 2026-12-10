@@ -133,13 +133,15 @@
 
 source /root/devtoolsLibrary.source
 
-# Run a command from the openemr web root. Lets handlers say what they're
-# doing in one line instead of the cd-then-cmd two-step. `cd || exit 1`
-# aborts the script if the webroot is missing rather than silently invoking
-# from a wrong cwd (devtools has no `set -e`).
+# Run a command from the openemr web root, as apache. Lets handlers say
+# what they're doing in one line instead of the cd-then-cmd two-step.
+# `cd || exit 1` aborts the script if the webroot is missing rather than
+# silently invoking from a wrong cwd (devtools has no `set -e`). Running
+# as apache keeps the files these tools write owned by the host user;
+# see run_tool_as_apache in devtoolsLibrary.source.
 run_at_openemr_root() {
     cd /var/www/localhost/htdocs/openemr || exit 1
-    "$@"
+    run_tool_as_apache "$@"
 }
 
 # Composer-specific convenience wrapper; equivalent to
@@ -217,7 +219,12 @@ do_php_parserror() {
     # Fix pre-existing typo: './ccdaservice/node_modules}/*' had a stray '}'
     # so the exclusion silently never matched, causing php -l to be run on
     # every .php file under ccdaservice/node_modules. Now correctly excluded.
-    run_at_openemr_root sh -c 'find . -type f \( -name "*.php" -or -name "*.inc" \) \( -not -path "./vendor/*" -and -not -path "./node_modules/*" -and -not -path "./ccdaservice/node_modules/*" \) -exec php -d error_reporting=32767 -l {} \; 2>&1 >&- | grep "^"'
+    #
+    # Rector rule fixtures (*.php.inc) hold the input and expected output
+    # of a rewrite, split by a "-----" line, so they are not meant to parse
+    # and are skipped. Only php's error output reaches the pipe; awk prints
+    # it and fails when there was any, so a clean tree exits 0.
+    run_at_openemr_root sh -c 'find . -type f \( -name "*.php" -or -name "*.inc" \) -not -name "*.php.inc" \( -not -path "./vendor/*" -and -not -path "./node_modules/*" -and -not -path "./ccdaservice/node_modules/*" \) -exec php -d error_reporting=32767 -l {} \; 2>&1 >&- | awk "{ print; failed = 1 } END { exit failed + 0 }"'
 }
 
 do_rector_dry_run() {
@@ -231,9 +238,11 @@ do_rector_process() {
 }
 
 do_phpstan() {
+    local status=0
     echo "PHPStan diagnose"
-    run_at_openemr_root php vendor/bin/phpstan --memory-limit=8G diagnose
-    run_at_openemr_root php vendor/bin/phpstan --memory-limit=8G analyze
+    run_at_openemr_root php vendor/bin/phpstan --memory-limit=8G diagnose || status=1
+    run_at_openemr_root php vendor/bin/phpstan --memory-limit=8G analyze || status=1
+    return "${status}"
 }
 
 do_phpstan_generate() {
@@ -298,7 +307,7 @@ do_javascript_unit_test() {
 
 do_jut_reports_build() {
     echo "Building javascript unit testing reports browser user interface, which can view in web browser at HOST/coverage/js-unit/lcov-report (HOST is the server host, for example http://localhost:8300)"
-    run_at_openemr_root npm run test:js-coverage
+    run_at_openemr_root npm run test:js-coverage || return
     echo "Done, you can view reports in web browser at HOST/coverage/js-unit/lcov-report (HOST is the server host, for example http://localhost:8300)"
 }
 
@@ -355,83 +364,101 @@ do_update_layout_field_fixtures() {
     run_composer_at_root update-layout-field-fixtures
 }
 
+# Run each named handler in turn, even after one fails, so an aggregate
+# reports every problem in one pass. Returns 1 if any handler failed.
+run_all_steps() {
+    local step status=0
+    for step in "$@"; do
+        "${step}" || status=1
+    done
+    return "${status}"
+}
+
 # Dispatch -- one branch per name. clean-sweep and clean-sweep-tests list
 # exactly which tasks from this section they compose, preserving prior
 # cascading-if behavior with one intentional addition: phpunit-isolated
 # now runs as part of both aggregates.
+#
+# A matched name exits with its handler's status, so callers can tell a
+# failed check from a clean one. Without the exit, the script would run
+# on through the sections below and end with status 0.
 case "$1" in
-    psr2-report|psr12-report)   do_psr12_report ;;
-    psr12-src-report)           do_psr12_src_report ;;
-    lint-themes-report)         do_lint_themes_report ;;
-    lint-javascript-report)     do_lint_javascript_report ;;
-    psr2-fix|psr12-fix)         do_psr12_fix ;;
-    lint-themes-fix)            do_lint_themes_fix ;;
-    lint-javascript-fix)        do_lint_javascript_fix ;;
-    php-parserror)              do_php_parserror ;;
-    rector-dry-run)             do_rector_dry_run ;;
-    rector-process)             do_rector_process ;;
-    phpstan)                    do_phpstan ;;
-    phpstan-generate)           do_phpstan_generate ;;
-    phpstan-generate-reset)     do_phpstan_generate_reset ;;
-    codespell)                  do_codespell ;;
-    conventional-commits-check) do_conventional_commits_check ;;
-    require-checker)            do_require_checker ;;
-    composer-validate)          do_composer_validate ;;
-    composer-normalize)         do_composer_normalize ;;
-    composer-normalize-fix)     do_composer_normalize_fix ;;
-    composer-checks)            do_composer_checks ;;
-    code-quality)               do_code_quality ;;
-    unit-test)                  do_unit_test ;;
-    javascript-unit-test)       do_javascript_unit_test ;;
-    jut-reports-build)          do_jut_reports_build ;;
-    api-test)                   do_api_test ;;
-    e2e-test)                   do_e2e_test ;;
-    fixtures-test)              do_fixtures_test ;;
-    services-test)              do_services_test ;;
-    validators-test)            do_validators_test ;;
-    controllers-test)           do_controllers_test ;;
-    common-test)                do_common_test ;;
-    phpunit-isolated)           do_phpunit_isolated ;;
-    update-twig-fixtures)       do_update_twig_fixtures ;;
+    psr2-report|psr12-report)   do_psr12_report; exit ;;
+    psr12-src-report)           do_psr12_src_report; exit ;;
+    lint-themes-report)         do_lint_themes_report; exit ;;
+    lint-javascript-report)     do_lint_javascript_report; exit ;;
+    psr2-fix|psr12-fix)         do_psr12_fix; exit ;;
+    lint-themes-fix)            do_lint_themes_fix; exit ;;
+    lint-javascript-fix)        do_lint_javascript_fix; exit ;;
+    php-parserror)              do_php_parserror; exit ;;
+    rector-dry-run)             do_rector_dry_run; exit ;;
+    rector-process)             do_rector_process; exit ;;
+    phpstan)                    do_phpstan; exit ;;
+    phpstan-generate)           do_phpstan_generate; exit ;;
+    phpstan-generate-reset)     do_phpstan_generate_reset; exit ;;
+    codespell)                  do_codespell; exit ;;
+    conventional-commits-check) do_conventional_commits_check; exit ;;
+    require-checker)            do_require_checker; exit ;;
+    composer-validate)          do_composer_validate; exit ;;
+    composer-normalize)         do_composer_normalize; exit ;;
+    composer-normalize-fix)     do_composer_normalize_fix; exit ;;
+    composer-checks)            do_composer_checks; exit ;;
+    code-quality)               do_code_quality; exit ;;
+    unit-test)                  do_unit_test; exit ;;
+    javascript-unit-test)       do_javascript_unit_test; exit ;;
+    jut-reports-build)          do_jut_reports_build; exit ;;
+    api-test)                   do_api_test; exit ;;
+    e2e-test)                   do_e2e_test; exit ;;
+    fixtures-test)              do_fixtures_test; exit ;;
+    services-test)              do_services_test; exit ;;
+    validators-test)            do_validators_test; exit ;;
+    controllers-test)           do_controllers_test; exit ;;
+    common-test)                do_common_test; exit ;;
+    phpunit-isolated)           do_phpunit_isolated; exit ;;
+    update-twig-fixtures)       do_update_twig_fixtures; exit ;;
     update-layout-field-fixtures)
-                                do_update_layout_field_fixtures ;;
+                                do_update_layout_field_fixtures; exit ;;
     clean-sweep)
-        do_psr12_fix
-        do_lint_themes_fix
-        do_lint_javascript_fix
-        do_php_parserror
-        do_rector_dry_run
-        do_rector_process
-        do_phpstan
-        do_codespell
-        do_conventional_commits_check
-        do_require_checker
-        do_composer_validate
-        do_composer_normalize
-        do_unit_test
-        do_javascript_unit_test
-        do_api_test
-        do_e2e_test
-        do_fixtures_test
-        do_services_test
-        do_validators_test
-        do_controllers_test
-        do_common_test
-        do_phpunit_isolated
+        run_all_steps \
+            do_psr12_fix \
+            do_lint_themes_fix \
+            do_lint_javascript_fix \
+            do_php_parserror \
+            do_rector_dry_run \
+            do_rector_process \
+            do_phpstan \
+            do_codespell \
+            do_conventional_commits_check \
+            do_require_checker \
+            do_composer_validate \
+            do_composer_normalize \
+            do_unit_test \
+            do_javascript_unit_test \
+            do_api_test \
+            do_e2e_test \
+            do_fixtures_test \
+            do_services_test \
+            do_validators_test \
+            do_controllers_test \
+            do_common_test \
+            do_phpunit_isolated
+        exit
         ;;
     clean-sweep-tests)
-        do_rector_dry_run
-        do_phpstan
-        do_unit_test
-        do_javascript_unit_test
-        do_api_test
-        do_e2e_test
-        do_fixtures_test
-        do_services_test
-        do_validators_test
-        do_controllers_test
-        do_common_test
-        do_phpunit_isolated
+        run_all_steps \
+            do_rector_dry_run \
+            do_phpstan \
+            do_unit_test \
+            do_javascript_unit_test \
+            do_api_test \
+            do_e2e_test \
+            do_fixtures_test \
+            do_services_test \
+            do_validators_test \
+            do_controllers_test \
+            do_common_test \
+            do_phpunit_isolated
+        exit
         ;;
     *) ;;  # unmatched input falls through to subsequent sections below
 esac

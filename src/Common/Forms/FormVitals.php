@@ -301,7 +301,7 @@ class FormVitals extends ORDataObject
     }
     public function set_note($n)
     {
-        if (!empty($n)) {
+        if (is_string($n)) {
             $this->note = $n;
         }
     }
@@ -537,6 +537,7 @@ class FormVitals extends ORDataObject
                     }
                 }
             }
+            $this->recordLoadedFields($results);
         }
         $encounter = $results['eid'] ?? $results['encounter'] ?? null;
         $this->set_encounter($encounter);
