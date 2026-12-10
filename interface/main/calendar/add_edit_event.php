@@ -1115,6 +1115,7 @@ $addEditEventConfig = [
         'patientSearch' => xl('Patient Search'),
         'groupSearch' => xl('Group Search'),
         'availableAppointments' => xl('Available Appointments Calendar'),
+        'noProvider' => xl('Choose a provider first. The provider list is empty when no provider is active.'),
         'last' => xl('Last'),
         'occurNames' => [
             xl('1st{{nth}}'),
