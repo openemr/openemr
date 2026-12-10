@@ -139,8 +139,9 @@ class X125010837PTest extends TestCase
         }
 
         $this->assertStringContainsString("NM1*41*2*TEST BILLING SERVICE*****46*SENDER~", $this->raw);
-        // The interchange header still carries the padded ID.
+        // The interchange header is fixed width: ISA06 and ISA08 are still padded to 15 characters.
         $this->assertStringContainsString('*ZZ*SENDER         *', $this->raw);
+        $this->assertStringContainsString('*RECEIVER       *', $this->raw);
     }
 
     public function testTheClaimLogNamesTheClaimByPatientAndEncounter(): void

@@ -134,9 +134,9 @@ class X125010837P
             "*" . $claim->x12gsisa03() .
             "*" . $claim->x12gsisa04() .
             "*" . $claim->x12gsisa05() .
-            "*" . $claim->x12_sender_id() .
+            "*" . str_pad($claim->x12_sender_id(), 15) .
             "*" . $claim->x12gsisa07() .
-            "*" . $claim->x12gsreceiverid() .
+            "*" . str_pad($claim->x12gsreceiverid(), 15) .
             "*" . "030911" .  // dummy data replace by billing_process.php
             "*" . "1630" . // ditto
             "*" . "^" .
@@ -194,8 +194,6 @@ class X125010837P
                 "*";
                 // check for 3rd party submitter name entered in practice settings x12 partner
                 if ($claim->x12_submitter_name()) {
-                    // x12_sender_id() is padded to the ISA06 width; NM109 takes the ID alone
-                    $senderId = $claim->x12_sender_id();
                     // non-person entity
                     $out .= "2" .
                     "*" . $claim->x12_submitter_name() .
@@ -204,7 +202,7 @@ class X125010837P
                     "*" .
                     "*" .
                     "*" . "46" .
-                    "*" . (is_string($senderId) ? trim($senderId) : '');
+                    "*" . $claim->x12_sender_id();
                 // use provider name since using ssn as tax id
                 // insurance companies may be deprecating use of ssn 7-10-21
                 } else {

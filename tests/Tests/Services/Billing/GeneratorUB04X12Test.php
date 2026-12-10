@@ -113,6 +113,10 @@ class GeneratorUB04X12Test extends TestCase
         (new ReflectionProperty(GeneratorUB04X12::class, 'batch'))->setValue($generator, $batch);
         $generator->validateOnly($claim);
 
+        // The interchange header is fixed width: ISA06 and ISA08 are padded to 15 characters.
+        $isa = explode('*', explode('~', $batch->getBatContent())[0]);
+        $this->assertSame(['ISA', 'SENDER         ', 'RECEIVER       '], [$isa[0], $isa[6] ?? null, $isa[8] ?? null]);
+
         $claimSegments = array_values(array_filter(
             explode('~', $batch->getBatContent()),
             static fn (string $segment): bool => str_starts_with($segment, 'CLM*')
