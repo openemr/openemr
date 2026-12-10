@@ -241,7 +241,7 @@ class FormROS extends ORDataObject
     }
     public function set_weight_change($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->weight_change = $data;
         }
     }
@@ -252,7 +252,7 @@ class FormROS extends ORDataObject
     }
     public function set_weakness($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->weakness = $data;
         }
     }
@@ -263,7 +263,7 @@ class FormROS extends ORDataObject
     }
     public function set_fatigue($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->fatigue = $data;
         }
     }
@@ -274,7 +274,7 @@ class FormROS extends ORDataObject
     }
     public function set_anorexia($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->anorexia = $data;
         }
     }
@@ -285,7 +285,7 @@ class FormROS extends ORDataObject
     }
     public function set_fever($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->fever = $data;
         }
     }
@@ -296,7 +296,7 @@ class FormROS extends ORDataObject
     }
     public function set_chills($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->chills = $data;
         }
     }
@@ -307,7 +307,7 @@ class FormROS extends ORDataObject
     }
     public function set_night_sweats($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->night_sweats = $data;
         }
     }
@@ -318,7 +318,7 @@ class FormROS extends ORDataObject
     }
     public function set_insomnia($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->insomnia = $data;
         }
     }
@@ -329,7 +329,7 @@ class FormROS extends ORDataObject
     }
     public function set_irritability($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->irritability = $data;
         }
     }
@@ -340,7 +340,7 @@ class FormROS extends ORDataObject
     }
     public function set_heat_or_cold($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->heat_or_cold = $data;
         }
     }
@@ -351,7 +351,7 @@ class FormROS extends ORDataObject
     }
     public function set_intolerance($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->intolerance = $data;
         }
     }
@@ -362,7 +362,7 @@ class FormROS extends ORDataObject
     }
     public function set_change_in_vision($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->change_in_vision = $data;
         }
     }
@@ -372,7 +372,7 @@ class FormROS extends ORDataObject
     }
     public function set_glaucoma_history($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->glaucoma_history = $data;
         }
     }
@@ -382,7 +382,7 @@ class FormROS extends ORDataObject
     }
     public function set_eye_pain($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->eye_pain = $data;
         }
     }
@@ -392,7 +392,7 @@ class FormROS extends ORDataObject
     }
     public function set_irritation($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->irritation = $data;
         }
     }
@@ -402,7 +402,7 @@ class FormROS extends ORDataObject
     }
     public function set_redness($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->redness = $data;
         }
     }
@@ -412,7 +412,7 @@ class FormROS extends ORDataObject
     }
     public function set_excessive_tearing($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->excessive_tearing = $data;
         }
     }
@@ -422,7 +422,7 @@ class FormROS extends ORDataObject
     }
     public function set_double_vision($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->double_vision = $data;
         }
     }
@@ -432,7 +432,7 @@ class FormROS extends ORDataObject
     }
     public function set_blind_spots($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->blind_spots = $data;
         }
     }
@@ -442,7 +442,7 @@ class FormROS extends ORDataObject
     }
     public function set_photophobia($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->photophobia = $data;
         }
     }
@@ -453,7 +453,7 @@ class FormROS extends ORDataObject
     }
     public function set_hearing_loss($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->hearing_loss = $data;
         }
     }
@@ -463,7 +463,7 @@ class FormROS extends ORDataObject
     }
     public function set_discharge($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->discharge = $data;
         }
     }
@@ -473,7 +473,7 @@ class FormROS extends ORDataObject
     }
     public function set_pain($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->pain = $data;
         }
     }
@@ -483,7 +483,7 @@ class FormROS extends ORDataObject
     }
     public function set_vertigo($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->vertigo = $data;
         }
     }
@@ -493,7 +493,7 @@ class FormROS extends ORDataObject
     }
     public function set_tinnitus($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->tinnitus = $data;
         }
     }
@@ -503,7 +503,7 @@ class FormROS extends ORDataObject
     }
     public function set_frequent_colds($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->frequent_colds = $data;
         }
     }
@@ -513,7 +513,7 @@ class FormROS extends ORDataObject
     }
     public function set_sore_throat($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->sore_throat = $data;
         }
     }
@@ -523,7 +523,7 @@ class FormROS extends ORDataObject
     }
     public function set_sinus_problems($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->sinus_problems = $data;
         }
     }
@@ -533,7 +533,7 @@ class FormROS extends ORDataObject
     }
     public function set_post_nasal_drip($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->post_nasal_drip = $data;
         }
     }
@@ -543,7 +543,7 @@ class FormROS extends ORDataObject
     }
     public function set_nosebleed($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->nosebleed = $data;
         }
     }
@@ -553,7 +553,7 @@ class FormROS extends ORDataObject
     }
     public function set_snoring($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->snoring = $data;
         }
     }
@@ -563,7 +563,7 @@ class FormROS extends ORDataObject
     }
     public function set_apnea($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->apnea = $data;
         }
     }
@@ -573,7 +573,7 @@ class FormROS extends ORDataObject
     }
     public function set_breast_mass($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->breast_mass = $data;
         }
     }
@@ -583,7 +583,7 @@ class FormROS extends ORDataObject
     }
     public function set_breast_discharge($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->breast_discharge = $data;
         }
     }
@@ -593,7 +593,7 @@ class FormROS extends ORDataObject
     }
     public function set_biopsy($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->biopsy = $data;
         }
     }
@@ -603,7 +603,7 @@ class FormROS extends ORDataObject
     }
     public function set_abnormal_mammogram($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->abnormal_mammogram = $data;
         }
     }
@@ -613,13 +613,13 @@ class FormROS extends ORDataObject
     }
     public function set_cough($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->cough = $data;
         }
     }
     public function set_sputum($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->sputum = $data;
         }
     }
@@ -633,7 +633,7 @@ class FormROS extends ORDataObject
     }
     public function set_shortness_of_breath($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->shortness_of_breath = $data;
         }
     }
@@ -643,7 +643,7 @@ class FormROS extends ORDataObject
     }
     public function set_wheezing($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->wheezing = $data;
         }
     }
@@ -653,7 +653,7 @@ class FormROS extends ORDataObject
     }
     public function set_hemoptsyis($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->hemoptsyis = $data;
         }
     }
@@ -663,7 +663,7 @@ class FormROS extends ORDataObject
     }
     public function set_asthma($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->asthma = $data;
         }
     }
@@ -673,7 +673,7 @@ class FormROS extends ORDataObject
     }
     public function set_copd($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->copd = $data;
         }
     }
@@ -684,7 +684,7 @@ class FormROS extends ORDataObject
     }
     public function set_chest_pain($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->chest_pain = $data;
         }
     }
@@ -694,7 +694,7 @@ class FormROS extends ORDataObject
     }
     public function set_palpitation($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->palpitation = $data;
         }
     }
@@ -704,7 +704,7 @@ class FormROS extends ORDataObject
     }
     public function set_syncope($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->syncope = $data;
         }
     }
@@ -714,7 +714,7 @@ class FormROS extends ORDataObject
     }
     public function set_pnd($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->pnd = $data;
         }
     }
@@ -724,7 +724,7 @@ class FormROS extends ORDataObject
     }
     public function set_doe($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->doe = $data;
         }
     }
@@ -734,7 +734,7 @@ class FormROS extends ORDataObject
     }
     public function set_orthopnea($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->orthopnea = $data;
         }
     }
@@ -744,7 +744,7 @@ class FormROS extends ORDataObject
     }
     public function set_peripheal($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->peripheal = $data;
         }
     }
@@ -754,7 +754,7 @@ class FormROS extends ORDataObject
     }
     public function set_edema($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->edema = $data;
         }
     }
@@ -764,7 +764,7 @@ class FormROS extends ORDataObject
     }
     public function set_legpain_cramping($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->legpain_cramping = $data;
         }
     }
@@ -774,7 +774,7 @@ class FormROS extends ORDataObject
     }
     public function set_history_murmur($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->history_murmur = $data;
         }
     }
@@ -784,7 +784,7 @@ class FormROS extends ORDataObject
     }
     public function set_arrythmia($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->arrythmia = $data;
         }
     }
@@ -794,7 +794,7 @@ class FormROS extends ORDataObject
     }
     public function set_heart_problem($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->heart_problem = $data;
         }
     }
@@ -805,7 +805,7 @@ class FormROS extends ORDataObject
     }
     public function set_polyuria($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->polyuria = $data;
         }
     }
@@ -815,7 +815,7 @@ class FormROS extends ORDataObject
     }
     public function set_polydypsia($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->polydypsia = $data;
         }
     }
@@ -825,7 +825,7 @@ class FormROS extends ORDataObject
     }
     public function set_dysuria($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->dysuria = $data;
         }
     }
@@ -835,7 +835,7 @@ class FormROS extends ORDataObject
     }
     public function set_hematuria($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->hematuria = $data;
         }
     }
@@ -845,7 +845,7 @@ class FormROS extends ORDataObject
     }
     public function set_frequency($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->frequency = $data;
         }
     }
@@ -855,7 +855,7 @@ class FormROS extends ORDataObject
     }
     public function set_urgency($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->urgency = $data;
         }
     }
@@ -865,7 +865,7 @@ class FormROS extends ORDataObject
     }
     public function set_incontinence($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->incontinence = $data;
         }
     }
@@ -875,7 +875,7 @@ class FormROS extends ORDataObject
     }
     public function set_renal_stones($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->renal_stones = $data;
         }
     }
@@ -885,7 +885,7 @@ class FormROS extends ORDataObject
     }
     public function set_utis($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->utis = $data;
         }
     }
@@ -896,7 +896,7 @@ class FormROS extends ORDataObject
     }
     public function set_hesitancy($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->hesitancy = $data;
         }
     }
@@ -906,7 +906,7 @@ class FormROS extends ORDataObject
     }
     public function set_dribbling($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->dribbling = $data;
         }
     }
@@ -916,7 +916,7 @@ class FormROS extends ORDataObject
     }
     public function set_stream($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->stream = $data;
         }
     }
@@ -926,7 +926,7 @@ class FormROS extends ORDataObject
     }
     public function set_nocturia($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->nocturia = $data;
         }
     }
@@ -936,7 +936,7 @@ class FormROS extends ORDataObject
     }
     public function set_erections($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->erections = $data;
         }
     }
@@ -946,7 +946,7 @@ class FormROS extends ORDataObject
     }
     public function set_ejaculations($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->ejaculations = $data;
         }
     }
@@ -957,7 +957,7 @@ class FormROS extends ORDataObject
     }
     public function set_g($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->g = $data;
         }
     }
@@ -967,7 +967,7 @@ class FormROS extends ORDataObject
     }
     public function set_p($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->p = $data;
         }
     }
@@ -977,7 +977,7 @@ class FormROS extends ORDataObject
     }
     public function set_ap($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->ap = $data;
         }
     }
@@ -987,7 +987,7 @@ class FormROS extends ORDataObject
     }
     public function set_lc($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->lc = $data;
         }
     }
@@ -997,7 +997,7 @@ class FormROS extends ORDataObject
     }
     public function set_mearche($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->mearche = $data;
         }
     }
@@ -1007,7 +1007,7 @@ class FormROS extends ORDataObject
     }
     public function set_menopause($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->menopause = $data;
         }
     }
@@ -1017,7 +1017,7 @@ class FormROS extends ORDataObject
     }
     public function set_lmp($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->lmp = $data;
         }
     }
@@ -1027,7 +1027,7 @@ class FormROS extends ORDataObject
     }
     public function set_f_frequency($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->f_frequency = $data;
         }
     }
@@ -1037,7 +1037,7 @@ class FormROS extends ORDataObject
     }
     public function set_f_flow($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->f_flow = $data;
         }
     }
@@ -1047,7 +1047,7 @@ class FormROS extends ORDataObject
     }
     public function set_f_symptoms($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->f_symptoms = $data;
         }
     }
@@ -1057,7 +1057,7 @@ class FormROS extends ORDataObject
     }
     public function set_abnormal_hair_growth($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->abnormal_hair_growth = $data;
         }
     }
@@ -1067,7 +1067,7 @@ class FormROS extends ORDataObject
     }
     public function set_f_hirsutism($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->f_hirsutism = $data;
         }
     }
@@ -1078,7 +1078,7 @@ class FormROS extends ORDataObject
     }
     public function set_joint_pain($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->joint_pain = $data;
         }
     }
@@ -1088,7 +1088,7 @@ class FormROS extends ORDataObject
     }
     public function set_swelling($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->swelling = $data;
         }
     }
@@ -1098,7 +1098,7 @@ class FormROS extends ORDataObject
     }
     public function set_m_redness($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->m_redness = $data;
         }
     }
@@ -1108,7 +1108,7 @@ class FormROS extends ORDataObject
     }
     public function set_m_warm($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->m_warm = $data;
         }
     }
@@ -1118,7 +1118,7 @@ class FormROS extends ORDataObject
     }
     public function set_m_stiffness($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->m_stiffness = $data;
         }
     }
@@ -1128,7 +1128,7 @@ class FormROS extends ORDataObject
     }
     public function set_muscle($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->muscle = $data;
         }
     }
@@ -1138,7 +1138,7 @@ class FormROS extends ORDataObject
     }
     public function set_m_aches($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->m_aches = $data;
         }
     }
@@ -1148,7 +1148,7 @@ class FormROS extends ORDataObject
     }
     public function set_fms($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->fms = $data;
         }
     }
@@ -1158,7 +1158,7 @@ class FormROS extends ORDataObject
     }
     public function set_arthritis($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->arthritis = $data;
         }
     }
@@ -1169,7 +1169,7 @@ class FormROS extends ORDataObject
     }
     public function set_loc($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->loc = $data;
         }
     }
@@ -1179,7 +1179,7 @@ class FormROS extends ORDataObject
     }
     public function set_seizures($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->seizures = $data;
         }
     }
@@ -1189,7 +1189,7 @@ class FormROS extends ORDataObject
     }
     public function set_stroke($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->stroke = $data;
         }
     }
@@ -1199,7 +1199,7 @@ class FormROS extends ORDataObject
     }
     public function set_tia($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->tia = $data;
         }
     }
@@ -1209,7 +1209,7 @@ class FormROS extends ORDataObject
     }
     public function set_n_numbness($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->n_numbness = $data;
         }
     }
@@ -1219,7 +1219,7 @@ class FormROS extends ORDataObject
     }
     public function set_n_weakness($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->n_weakness = $data;
         }
     }
@@ -1229,7 +1229,7 @@ class FormROS extends ORDataObject
     }
     public function set_paralysis($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->paralysis = $data;
         }
     }
@@ -1239,7 +1239,7 @@ class FormROS extends ORDataObject
     }
     public function set_intellectual_decline($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->intellectual_decline = $data;
         }
     }
@@ -1249,7 +1249,7 @@ class FormROS extends ORDataObject
     }
     public function set_memory_problems($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->memory_problems = $data;
         }
     }
@@ -1259,7 +1259,7 @@ class FormROS extends ORDataObject
     }
     public function set_dementia($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->dementia = $data;
         }
     }
@@ -1269,7 +1269,7 @@ class FormROS extends ORDataObject
     }
     public function set_n_headache($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->n_headache = $data;
         }
     }
@@ -1280,7 +1280,7 @@ class FormROS extends ORDataObject
     }
     public function set_s_cancer($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->s_cancer = $data;
         }
     }
@@ -1290,7 +1290,7 @@ class FormROS extends ORDataObject
     }
     public function set_psoriasis($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->psoriasis = $data;
         }
     }
@@ -1300,7 +1300,7 @@ class FormROS extends ORDataObject
     }
     public function set_s_acne($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->s_acne = $data;
         }
     }
@@ -1310,7 +1310,7 @@ class FormROS extends ORDataObject
     }
     public function set_s_other($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->s_other = $data;
         }
     }
@@ -1320,7 +1320,7 @@ class FormROS extends ORDataObject
     }
     public function set_s_disease($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->s_disease = $data;
         }
     }
@@ -1331,7 +1331,7 @@ class FormROS extends ORDataObject
     }
     public function set_p_diagnosis($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->p_diagnosis = $data;
         }
     }
@@ -1341,7 +1341,7 @@ class FormROS extends ORDataObject
     }
     public function set_p_medication($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->p_medication = $data;
         }
     }
@@ -1351,7 +1351,7 @@ class FormROS extends ORDataObject
     }
     public function set_depression($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->depression = $data;
         }
     }
@@ -1361,7 +1361,7 @@ class FormROS extends ORDataObject
     }
     public function set_anxiety($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->anxiety = $data;
         }
     }
@@ -1371,7 +1371,7 @@ class FormROS extends ORDataObject
     }
     public function set_social_difficulties($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->social_difficulties = $data;
         }
     }
@@ -1382,7 +1382,7 @@ class FormROS extends ORDataObject
     }
     public function set_thyroid_problems($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->thyroid_problems = $data;
         }
     }
@@ -1392,7 +1392,7 @@ class FormROS extends ORDataObject
     }
     public function set_diabetes($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->diabetes = $data;
         }
     }
@@ -1402,7 +1402,7 @@ class FormROS extends ORDataObject
     }
     public function set_abnormal_blood($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->abnormal_blood = $data;
         }
     }
@@ -1413,7 +1413,7 @@ class FormROS extends ORDataObject
     }
     public function set_anemia($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->anemia = $data;
         }
     }
@@ -1423,7 +1423,7 @@ class FormROS extends ORDataObject
     }
     public function set_fh_blood_problems($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->fh_blood_problems = $data;
         }
     }
@@ -1433,7 +1433,7 @@ class FormROS extends ORDataObject
     }
     public function set_bleeding_problems($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->bleeding_problems = $data;
         }
     }
@@ -1443,7 +1443,7 @@ class FormROS extends ORDataObject
     }
     public function set_allergies($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->allergies = $data;
         }
     }
@@ -1453,7 +1453,7 @@ class FormROS extends ORDataObject
     }
     public function set_frequent_illness($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->frequent_illness = $data;
         }
     }
@@ -1463,7 +1463,7 @@ class FormROS extends ORDataObject
     }
     public function set_hiv($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->hiv = $data;
         }
     }
@@ -1473,7 +1473,7 @@ class FormROS extends ORDataObject
     }
     public function set_hai_status($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->hai_status = $data;
         }
     }
@@ -1490,7 +1490,7 @@ class FormROS extends ORDataObject
     }
     public function set_dysphagia($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->dysphagia = $data;
         }
     }
@@ -1500,7 +1500,7 @@ class FormROS extends ORDataObject
     }
     public function set_heartburn($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->heartburn = $data;
         }
     }
@@ -1510,7 +1510,7 @@ class FormROS extends ORDataObject
     }
     public function set_bloating($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->bloating = $data;
         }
     }
@@ -1520,7 +1520,7 @@ class FormROS extends ORDataObject
     }
     public function set_belching($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->belching = $data;
         }
     }
@@ -1530,7 +1530,7 @@ class FormROS extends ORDataObject
     }
     public function set_flatulence($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->flatulence = $data;
         }
     }
@@ -1540,7 +1540,7 @@ class FormROS extends ORDataObject
     }
     public function set_nausea($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->nausea = $data;
         }
     }
@@ -1550,7 +1550,7 @@ class FormROS extends ORDataObject
     }
     public function set_vomiting($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->vomiting = $data;
         }
     }
@@ -1560,7 +1560,7 @@ class FormROS extends ORDataObject
     }
     public function set_hematemesis($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->hematemesis = $data;
         }
     }
@@ -1570,7 +1570,7 @@ class FormROS extends ORDataObject
     }
     public function set_gastro_pain($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->gastro_pain = $data;
         }
     }
@@ -1580,7 +1580,7 @@ class FormROS extends ORDataObject
     }
     public function set_food_intolerance($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->food_intolerance = $data;
         }
     }
@@ -1590,7 +1590,7 @@ class FormROS extends ORDataObject
     }
     public function set_hepatitis($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->hepatitis = $data;
         }
     }
@@ -1600,7 +1600,7 @@ class FormROS extends ORDataObject
     }
     public function set_jaundice($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->jaundice = $data;
         }
     }
@@ -1610,7 +1610,7 @@ class FormROS extends ORDataObject
     }
     public function set_hematochezia($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->hematochezia = $data;
         }
     }
@@ -1620,7 +1620,7 @@ class FormROS extends ORDataObject
     }
     public function set_changed_bowel($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->changed_bowel = $data;
         }
     }
@@ -1630,7 +1630,7 @@ class FormROS extends ORDataObject
     }
     public function set_diarrhea($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->diarrhea = $data;
         }
     }
@@ -1640,7 +1640,7 @@ class FormROS extends ORDataObject
     }
     public function set_constipation($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->constipation = $data;
         }
     }
