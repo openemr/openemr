@@ -241,7 +241,9 @@ class CustomClientCredentialsGrantTest extends TestCase
 
     public function getMockJwtRepository(): JWTRepository&MockObject
     {
-        return $this->createMock(JWTRepository::class);
+        $repo = $this->createMock(JWTRepository::class);
+        $repo->method('saveJwtHistory')->willReturn(true);
+        return $repo;
     }
 
     private function createJwtAuthService(

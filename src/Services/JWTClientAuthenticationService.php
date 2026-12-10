@@ -428,7 +428,7 @@ class JWTClientAuthenticationService
                 // 4. Audience must be the token endpoint
                 new PermittedFor($this->authTokenUrl),
                 // 5. JTI uniqueness check for replay prevention
-                new UniqueID($this->jwtRepository),
+                new UniqueID($this->jwtRepository, $this->clock, $this->logger),
             ];
 
             // AI Generated - Start
@@ -445,7 +445,7 @@ class JWTClientAuthenticationService
             // AI Generated - End
 
             // Save JTI to prevent replay attacks
-            $this->saveJwtHistory($token, $clientId);
+            $this->saveJwtHistory($request, $token, $clientId);
 
             $this->logger->debug('JWT client assertion validated successfully', ['client_id' => $clientId]);
 
@@ -589,13 +589,11 @@ class JWTClientAuthenticationService
     }
 
     /**
-     * Save JWT information for replay prevention
+     * Record the assertion's jti so the client cannot use it again.
      *
-     * @param UnencryptedToken $token
-     * @param string $clientId
      * @throws OAuthServerException
      */
-    private function saveJwtHistory(UnencryptedToken $token, string $clientId): void
+    private function saveJwtHistory(ServerRequestInterface $request, UnencryptedToken $token, string $clientId): void
     {
         $expClaim = $token->claims()->get('exp');
         // PermissiveValidAt has already rejected any assertion without exp.
@@ -604,15 +602,23 @@ class JWTClientAuthenticationService
         }
         $exp = $expClaim->getTimestamp();
         $jti = $token->claims()->get('jti');
+        // UniqueID has already rejected a missing, empty or non-string jti.
+        if (!is_string($jti)) {
+            throw new \LogicException('Validated client assertion has no string jti claim');
+        }
 
         try {
-            $this->jwtRepository->saveJwtHistory($jti, $clientId, $exp);
+            $inserted = $this->jwtRepository->saveJwtHistory($jti, $clientId, $exp);
         } catch (SqlQueryException $exception) {
             $this->logger->error(
                 'Failed to save JWT history',
                 ['client_id' => $clientId, 'exception' => $exception->getMessage()]
             );
             throw OAuthServerException::serverError('Server error occurred while processing JWT');
+        }
+        // A concurrent request with the same jti recorded it first.
+        if (!$inserted) {
+            throw $this->constraintViolation($request, $token, $clientId, 'jti claim has already been used');
         }
 
         $this->logger->debug(
