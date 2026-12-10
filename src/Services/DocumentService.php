@@ -65,7 +65,12 @@ class DocumentService extends BaseService
         $lastParent = null;
         $isValidPath = true;
         foreach ($docPathParts as $index => $part) {
-            $categoryResults = sqlQuery($categoriesSql, [str_replace("_", "", $part)]);
+            $categoryName = str_replace('_', '', $part);
+            // Reject an empty segment ("/", "a//b", a trailing slash) before it can match a nameless category.
+            if (str_replace(' ', '', $categoryName) === '') {
+                return false;
+            }
+            $categoryResults = sqlQuery($categoriesSql, [$categoryName]);
             if (!is_array($categoryResults)) {
                 return false;
             }
