@@ -23,12 +23,12 @@ use DomainException;
 final readonly class CalendarSlot
 {
     /**
-     * The longest length (seconds) a slot where an appointment goes can give it: 30 days.
-     * pc_endTime is its start plus its length, and a MySQL TIME holds at most 838:59:59, so from
-     * any start up to 23:59 the end still fits. The length shown where an appointment was is
-     * only compared, so it has no such limit: the appointment editor allows longer ones.
+     * The longest length (seconds) a slot where an appointment goes can give it: 838:59:59, the
+     * most a MySQL TIME holds. pc_endTime is the start plus the length, so only a midnight start
+     * can have it all: endFits() says whether a start and a length go together. The length shown
+     * where an appointment was is only compared, so it has no such limit.
      */
-    public const LONGEST_DURATION = 2592000;
+    public const LONGEST_DURATION = 3020399;
 
     /**
      * @param string $time     the start time as H:i, or '' for an appointment that has none of
@@ -64,6 +64,17 @@ final readonly class CalendarSlot
         }
         [$hour, $minute] = explode(':', $this->time);
         return $this->date->setTime((int) $hour, (int) $minute);
+    }
+
+    /**
+     * Whether an appointment starting here, $duration seconds long, has an end that can be
+     * stored: pc_endTime counts on from the start's midnight, up to LONGEST_DURATION. Counted
+     * from the time as it is stored, not start(), which a daylight saving change can move.
+     */
+    public function endFits(int $duration): bool
+    {
+        [$hour, $minute] = explode(':', $this->time === '' ? '00:00' : $this->time);
+        return (int) $hour * 3600 + (int) $minute * 60 + $duration <= self::LONGEST_DURATION;
     }
 
     public function sameDate(DateTimeImmutable $date): bool

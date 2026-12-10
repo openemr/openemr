@@ -274,9 +274,13 @@ function pcDragRequests(source, target) {
         to: from, time: home.time, provider: data.change.provider, position: home.position
     };
     // A timed appointment put on a list loses its length there: Undo gives it back, rather
-    // than the category's default length a patient taken off a list gets.
-    if (source.kind !== 'row' && toList && length > 0) {
-        undo.duration = String(length);
+    // than the category's default length a patient taken off a list gets. A list always saves
+    // no length, so Undo is refused if someone has given the patient one since.
+    if (source.kind !== 'row' && toList) {
+        undo.fromDuration = '0';
+        if (length > 0) {
+            undo.duration = String(length);
+        }
     }
     return {request: {move: request}, undo: {move: undo}, changesDate: target.date !== from};
 }
