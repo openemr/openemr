@@ -5,7 +5,7 @@
  * @link      https://www.open-emr.org
  * @author    Ken Chapple <ken@mi-squared.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
- * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU GeneralPublic License 3
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Services\Qdm\Services;
@@ -22,6 +22,7 @@ class DiagnosisService extends AbstractQdmService implements QdmServiceInterface
         $sql = "SELECT pid, begdate, enddate, `date`, diagnosis
                 FROM lists
                 WHERE `type` = 'medical_problem' AND subtype = 'diagnosis'
+                AND " . self::countedListEntry('`lists`') . "
                 ";
         return $sql;
     }
@@ -34,7 +35,8 @@ class DiagnosisService extends AbstractQdmService implements QdmServiceInterface
                 'low' => $this->validDateOrNull($record['begdate']),
                 'high' => $this->validDateOrNull($record['enddate']),
                 'lowClosed' => (bool) $this->validDateOrNull($record['begdate']),
-                'highClosed' => (bool) $this->validDateOrNull($record['enddate'])
+                // No end date means ongoing: in CQL a closed null end is unbounded, an open one unknown (#14526)
+                'highClosed' => true
             ])
         ]);
 

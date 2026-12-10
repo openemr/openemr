@@ -80,13 +80,13 @@ class FHIRHealthcareService extends FHIRDomainResource implements \JsonSerializa
      * This flag is used to mark the record to not be used. This is not used when a center is closed for maintenance, or for holidays, the notAvailable period is to be used for this.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $active = null;
+    public $active;
 
     /**
      * The organization that provides this healthcare service.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $providedBy = null;
+    public $providedBy;
 
     /**
      * Identifies the broad category of service being performed or delivered.
@@ -116,25 +116,25 @@ class FHIRHealthcareService extends FHIRDomainResource implements \JsonSerializa
      * Further description of the service as it would be presented to a consumer while searching.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * Any additional description of the service and/or any specific issues not covered by the other attributes, which can be displayed as further detail under the serviceName.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $comment = null;
+    public $comment;
 
     /**
      * Extra details about the service that can't be placed in the other fields.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $extraDetails = null;
+    public $extraDetails;
 
     /**
      * If there is a photo/symbol associated with this HealthcareService, it may be included here to facilitate quick identification of the service in a list.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment
      */
-    public $photo = null;
+    public $photo;
 
     /**
      * List of contacts related to this specific healthcare service.
@@ -188,7 +188,7 @@ class FHIRHealthcareService extends FHIRDomainResource implements \JsonSerializa
      * Indicates whether or not a prospective consumer will require an appointment for a particular service at a site to be provided by the Organization. Indicates if an appointment is required for access to this service.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $appointmentRequired = null;
+    public $appointmentRequired;
 
     /**
      * A collection of times that the Service Site is available.
@@ -206,7 +206,7 @@ class FHIRHealthcareService extends FHIRDomainResource implements \JsonSerializa
      * A description of site availability exceptions, e.g. public holiday availability. Succinctly describing all possible exceptions to normal site availability as details in the available Times and not available Times.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $availabilityExceptions = null;
+    public $availabilityExceptions;
 
     /**
      * Technical endpoints providing access to services operated for the specific healthcare services defined at this resource.

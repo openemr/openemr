@@ -68,8 +68,6 @@ class FileUtils
      *
      * @param int $bytes
      * @author    Kevin McCormick Longview, Texas
-     *
-     * @return string
      */
     public static function getHumanReadableFileSize($bytes): string
     {
@@ -99,19 +97,16 @@ class FileUtils
         $f_info = finfo_open(FILEINFO_MIME_TYPE);
         if (!empty($content)) {
             $mimeType = finfo_buffer($f_info, $content);
-            finfo_close($f_info);
             // Check if filePath has an extension, if not add it based on MIME type
             $filePath = self::ensureExtension($filePath, $mimeType);
             return ['type' => $mimeType, 'filePath' => $filePath];
         }
 
         if (!empty($filePath) && !file_exists($filePath)) {
-            finfo_close($f_info);
             return false;
         }
 
         $mimeType = finfo_file($f_info, $filePath);
-        finfo_close($f_info);
         // Check if filePath has an extension, if not add it based on MIME type
         $filePath = self::ensureExtension($filePath, $mimeType);
 
@@ -122,7 +117,6 @@ class FileUtils
      * Retrieves the MIME type based on the file extension.
      *
      * @param string $extension
-     * @return string
      */
     public static function getMimeTypeFromExtension($extension, $default = 'text/plain'): string
     {
@@ -134,7 +128,6 @@ class FileUtils
      *
      * @param string $mimeType
      * @param string|null $fallback Fallback extension if MIME type not found
-     * @return string
      */
     public static function getExtensionFromMimeType($mimeType, ?string $fallback = null): string
     {
@@ -150,7 +143,6 @@ class FileUtils
      *
      * @param string $filePath
      * @param string $mimeType
-     * @return string
      */
     public static function ensureExtension($filePath, $mimeType): string
     {

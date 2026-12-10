@@ -73,13 +73,13 @@ class FHIRTerminologyCapabilitiesSoftware extends FHIRBackboneElement implements
      * Name the software is known by.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * The version identifier for the software covered by this statement.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $version = null;
+    public $version;
 
     /**
      * @var string

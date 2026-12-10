@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * QRDA Ajax Download
  *
  * @package   OpenEMR

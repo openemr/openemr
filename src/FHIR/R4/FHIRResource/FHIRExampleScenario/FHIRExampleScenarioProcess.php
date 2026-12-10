@@ -73,25 +73,25 @@ class FHIRExampleScenarioProcess extends FHIRBackboneElement implements \JsonSer
      * The diagram title of the group of operations.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $title = null;
+    public $title;
 
     /**
      * A longer description of the group of operations.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $description = null;
+    public $description;
 
     /**
      * Description of initial status before the process starts.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $preConditions = null;
+    public $preConditions;
 
     /**
      * Description of final status after the process ends.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $postConditions = null;
+    public $postConditions;
 
     /**
      * Each step of the process.

@@ -73,7 +73,7 @@ class FHIRStructureMapDependent extends FHIRBackboneElement implements \JsonSeri
      * Name of a rule or group to apply.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRId
      */
-    public $name = null;
+    public $name;
 
     /**
      * Variable to pass to the rule or group.

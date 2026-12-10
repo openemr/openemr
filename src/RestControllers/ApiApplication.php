@@ -1,5 +1,17 @@
 <?php
 
+/**
+ * HTTP kernel application for the REST and FHIR APIs
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2025 Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\RestControllers;
 
 use OpenEMR\Common\Http\HttpRestRequest;
@@ -39,10 +51,6 @@ class ApiApplication
     private int $responseMode = self::RESPONSE_MODE_SEND;
 
     private EventDispatcherInterface $dispatcher;
-
-    public function __construct(private string $webroot = "")
-    {
-    }
 
     public function setDispatcher(EventDispatcherInterface $dispatcher)
     {

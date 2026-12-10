@@ -73,13 +73,13 @@ class FHIRCompositionSection extends FHIRBackboneElement implements \JsonSeriali
      * The label for this particular section.  This will be part of the rendered content for the document, and is often used to build a table of contents.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $title = null;
+    public $title;
 
     /**
      * A code identifying the kind of content contained within the section. This must be consistent with the section title.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * Identifies who is responsible for the information in this section, not necessarily who typed it in.
@@ -91,25 +91,25 @@ class FHIRCompositionSection extends FHIRBackboneElement implements \JsonSeriali
      * The actual focus of the section when it is not the subject of the composition, but instead represents something or someone associated with the subject such as (for a patient subject) a spouse, parent, fetus, or donor. If not focus is specified, the focus is assumed to be focus of the parent section, or, for a section in the Composition itself, the subject of the composition. Sections with a focus SHALL only include resources where the logical subject (patient, subject, focus, etc.) matches the section focus, or the resources have no logical subject (few resources).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $focus = null;
+    public $focus;
 
     /**
      * A human-readable narrative that contains the attested content of the section, used to represent the content of the resource to a human. The narrative need not encode all the structured data, but is required to contain sufficient detail to make it "clinically safe" for a human to just read the narrative.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRNarrative
      */
-    public $text = null;
+    public $text;
 
     /**
      * How the entry list was prepared - whether it is a working list that is suitable for being maintained on an ongoing basis, or if it represents a snapshot of a list of items from another source, or whether it is a prepared list where items may be marked as added, modified or deleted.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRListMode
      */
-    public $mode = null;
+    public $mode;
 
     /**
      * Specifies the order applied to the items in the section entries.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $orderedBy = null;
+    public $orderedBy;
 
     /**
      * A reference to the actual resource from which the narrative in the section is derived.
@@ -121,7 +121,7 @@ class FHIRCompositionSection extends FHIRBackboneElement implements \JsonSeriali
      * If the section is empty, why the list is empty. An empty section typically has some text explaining the empty reason.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $emptyReason = null;
+    public $emptyReason;
 
     /**
      * A nested sub-section within this section.

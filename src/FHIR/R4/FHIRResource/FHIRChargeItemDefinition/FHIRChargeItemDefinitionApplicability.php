@@ -73,19 +73,19 @@ class FHIRChargeItemDefinitionApplicability extends FHIRBackboneElement implemen
      * A brief, natural language description of the condition that effectively communicates the intended semantics.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * The media type of the language for the expression, e.g. "text/cql" for Clinical Query Language expressions or "text/fhirpath" for FHIRPath expressions.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $language = null;
+    public $language;
 
     /**
      * An expression that returns true or false, indicating whether the condition is satisfied. When using FHIRPath expressions, the %context environment variable must be replaced at runtime with the ChargeItem resource to which this definition is applied.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $expression = null;
+    public $expression;
 
     /**
      * @var string

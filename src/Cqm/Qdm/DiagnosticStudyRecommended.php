@@ -17,17 +17,17 @@ class DiagnosticStudyRecommended extends QDMBaseType
     /**
      * @property BaseTypes\DateTime $authorDatetime
      */
-    public $authorDatetime = null;
+    public $authorDatetime;
 
     /**
      * @property BaseTypes\Code $negationRationale
      */
-    public $negationRationale = null;
+    public $negationRationale;
 
     /**
      * @property BaseTypes\Any $requester
      */
-    public $requester = null;
+    public $requester;
 
     /**
      * @property string $qdmTitle

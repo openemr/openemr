@@ -93,6 +93,7 @@ class ApiTestClient
 
         'user/AllergyIntolerance.read',
         'user/AllergyIntolerance.write',
+        'user/Appointment.read',
         'user/Appointment.write',
         'user/Binary.read',
         'user/CarePlan.read',
@@ -112,9 +113,11 @@ class ApiTestClient
         'user/Encounter.write',
         'user/Goal.read',
         'user/Goal.write',
+        'user/Group.read',
         'user/Immunization.read',
         'user/Immunization.write',
         'user/Location.read',
+        'user/Media.read',
         'user/Medication.read',
         'user/Medication.write',
         'user/MedicationDispense.read',
@@ -122,10 +125,12 @@ class ApiTestClient
         'user/MedicationRequest.write',
         'user/Observation.read',
         'user/Observation.write',
+        'user/OperationDefinition.read',
         'user/Organization.read',
         'user/Organization.write',
         'user/Patient.read',
         'user/Patient.write',
+        'user/Person.read',
         'user/Person.write',
         'user/Practitioner.read',
         'user/Practitioner.write',
@@ -141,11 +146,17 @@ class ApiTestClient
         'user/RelatedPerson.write',
         'user/ServiceRequest.read',
         'user/ServiceRequest.write',
+        'user/Specimen.read',
+        'user/Task.read',
+        'user/Task.write',
+        'user/ValueSet.read',
 
         'user/allergy.read',
         'user/allergy.write',
         'user/appointment.read',
         'user/appointment.write',
+        'user/background_service.rs',
+        'user/background_service.$run',
         'user/dental_issue.read',
         'user/dental_issue.write',
         'user/document.read',
@@ -159,6 +170,8 @@ class ApiTestClient
         'user/employer.read',
         'user/insurance.read',
         'user/insurance.write',
+        'user/insurance.$swap-insurance',
+        'user/insurance.$reopen-charges',
         'user/insurance_company.read',
         'user/insurance_company.write',
         'user/insurance_type.read',
@@ -179,6 +192,9 @@ class ApiTestClient
         'user/soap_note.write',
         'user/surgery.read',
         'user/surgery.write',
+        'user/transaction.read',
+        'user/transaction.write',
+        'user/user.read',
         'user/vital.read',
         'user/vital.write',
     ];
@@ -487,13 +503,14 @@ class ApiTestClient
      * Submits a HTTP PUT Request.
      *
      * @param array<string, mixed> $body
+     * @param array<string, string> $headers more request headers, such as If-Match
      */
-    public function put(string $url, string $id, array $body): ResponseInterface
+    public function put(string $url, string $id, array $body, array $headers = []): ResponseInterface
     {
         $resourceUrl = $url . "/" . $id;
 
         $putResponse = $this->client->put($resourceUrl, [
-            "headers" => $this->headers,
+            "headers" => array_merge($this->headers, $headers),
             "body" => json_encode($body)
         ]);
         return $putResponse;

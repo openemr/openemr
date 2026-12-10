@@ -35,7 +35,7 @@
                 "requirement": 0
             },
             {
-                "label": "Questionnaires",
+                "label": "Questionnaire Assessments",
                 "menu_id": "fhir_assessments",
                 "target": "main",
                 "on_click": "top.restoreSession()",
@@ -113,7 +113,11 @@
         "url": "interface/reports/external_data.php",
         "pid": "false",
         "children": [],
-        "requirement": 0
+        "requirement": 0,
+        "acl_req": [
+            "patients",
+            "med"
+        ]
     },
     {
         "label": "PRO{{Patient Reported Outcomes}}",

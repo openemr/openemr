@@ -23,6 +23,7 @@ namespace OpenEMR\Tests\Api;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Tests\Fixtures\FixtureManager;
+use OpenEMR\Tests\Support\Fixtures\UuidRegistryCleanup;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -35,7 +36,6 @@ class AllergyIntoleranceFhirWriteApiTest extends TestCase
     private FixtureManager $fixtureManager;
     /** @var array<string, mixed> */
     private array $fhirFixture;
-    private string $patientUuid;
 
     protected function setUp(): void
     {
@@ -53,7 +53,7 @@ class AllergyIntoleranceFhirWriteApiTest extends TestCase
             [$firstPatient['pubpid']]
         );
         $this->assertIsArray($patientRecord);
-        $this->patientUuid = UuidRegistry::uuidToString($patientRecord['uuid']);
+        $patientUuid = UuidRegistry::uuidToString($patientRecord['uuid']);
 
         $fixtureData = json_decode(
             (string) file_get_contents(__DIR__ . '/../Fixtures/FHIR/allergy-intolerance.json'),
@@ -62,7 +62,7 @@ class AllergyIntoleranceFhirWriteApiTest extends TestCase
         $this->assertIsArray($fixtureData);
         $fixture = $fixtureData[0];
         $this->assertIsArray($fixture);
-        $fixture['patient'] = ['reference' => 'Patient/' . $this->patientUuid];
+        $fixture['patient'] = ['reference' => 'Patient/' . $patientUuid];
         unset($fixture['id']);
         $stringKeyedFixture = [];
         foreach ($fixture as $key => $value) {
@@ -79,11 +79,16 @@ class AllergyIntoleranceFhirWriteApiTest extends TestCase
         // after a failed setUp(), and touching a typed property before initialization raises an
         // Error that aborts the rest of the cleanup -- taking the OAuth client teardown below
         // with it and leaking a registered client per failed run.
-        QueryUtils::sqlStatementThrowException(
-            "DELETE FROM lists WHERE type = 'allergy' AND title LIKE 'test-fixture%'"
+        // uuid_registry rows must come down first — the helper's
+        // subselect reads the lists uuid, so deleting the lists row
+        // first would orphan the registry entry.
+        UuidRegistryCleanup::sweepRowsAndUuidEntries(
+            'lists',
+            "type = 'allergy' AND title LIKE 'test-fixture%'"
         );
-        QueryUtils::sqlStatementThrowException(
-            "DELETE FROM lists WHERE type = 'allergy' AND comments LIKE 'test-fixture%'"
+        UuidRegistryCleanup::sweepRowsAndUuidEntries(
+            'lists',
+            "type = 'allergy' AND comments LIKE 'test-fixture%'"
         );
         if (isset($this->fixtureManager)) {
             $this->fixtureManager->removePatientFixtures();

@@ -14,11 +14,19 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\Http\ClientIpResolver;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Core\Sanitize\IsAcceptedFileFilterEvent;
 
 /**
  * Function to collect ip address(es)
+ *
+ * `ip_string` is the display identifier for the audit log: REMOTE_ADDR,
+ * plus the raw X-Forwarded-For header when one was sent. `ip` is the key
+ * for per-IP throttles and manual IP blocks: REMOTE_ADDR, or the client
+ * address from X-Forwarded-For when REMOTE_ADDR is in the trusted_proxies
+ * global. Never key a throttle on `ip_string`; any client can set the
+ * header.
  *
  * @return array{
  *   ip_string: string,
@@ -38,9 +46,11 @@ function collectIpAddresses(): array
         $stringIp .= " (" . $forwardIp . ")";
     }
 
+    $resolver = new ClientIpResolver(OEGlobalsBag::getInstance()->getString('trusted_proxies'));
+
     return [
         'ip_string' => $stringIp,
-        'ip' => $mainIp,
+        'ip' => $resolver->resolve($mainIp, $forwardIp ?? ''),
         'forward_ip' => $forwardIp ?? ''
     ];
 }
@@ -196,18 +206,23 @@ function dateEmptySql($sqlColumn, $time = false, $rev = false): string
  * @see https://learn.microsoft.com/en-us/windows/win32/intl/using-unicode-normalization-to-represent-strings - * Note if trying to understand string normalization, Microsoft has a good explanation here
  * @see https://www.unicode.org/faq/normalization.html#2 for explanation on why we use NFKC
  * @see https://stackoverflow.com/a/38855868
- * @param $string1
- * @param $string2
- * @return bool
  */
-function mb_is_string_equal_ci($string1, $string2): bool
+function mb_is_string_equal_ci(string $string1, string $string2): bool
 {
     if ($string1 == $string2) {
         return true;
     }
 
+    // Normalizer::normalize() returns false for malformed input (and the symfony
+    // polyfill declares no return type), so fall back to the raw string.
     $string1_normalized = Normalizer::normalize($string1, Normalizer::FORM_KC);
+    if (!is_string($string1_normalized)) {
+        $string1_normalized = $string1;
+    }
     $string2_normalized = Normalizer::normalize($string2, Normalizer::FORM_KC);
-    return mb_strtolower((string) $string1_normalized) === mb_strtolower((string) $string2_normalized)
-        || mb_strtoupper((string) $string1_normalized) === mb_strtoupper((string) $string2_normalized);
+    if (!is_string($string2_normalized)) {
+        $string2_normalized = $string2;
+    }
+    return mb_strtolower($string1_normalized) === mb_strtolower($string2_normalized)
+        || mb_strtoupper($string1_normalized) === mb_strtoupper($string2_normalized);
 }

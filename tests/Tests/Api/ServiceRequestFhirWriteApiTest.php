@@ -35,7 +35,6 @@ class ServiceRequestFhirWriteApiTest extends TestCase
     private FixtureManager $fixtureManager;
     /** @var array<string, mixed> */
     private array $fhirFixture;
-    private string $patientUuid;
 
     protected function setUp(): void
     {
@@ -53,7 +52,7 @@ class ServiceRequestFhirWriteApiTest extends TestCase
             [$firstPatient['pubpid']]
         );
         $this->assertIsArray($patientRecord);
-        $this->patientUuid = UuidRegistry::uuidToString($patientRecord['uuid']);
+        $patientUuid = UuidRegistry::uuidToString($patientRecord['uuid']);
 
         $fixtureData = json_decode(
             (string) file_get_contents(__DIR__ . '/../Fixtures/FHIR/service-request.json'),
@@ -62,7 +61,7 @@ class ServiceRequestFhirWriteApiTest extends TestCase
         $this->assertIsArray($fixtureData);
         $fixture = $fixtureData[0];
         $this->assertIsArray($fixture);
-        $fixture['subject'] = ['reference' => 'Patient/' . $this->patientUuid];
+        $fixture['subject'] = ['reference' => 'Patient/' . $patientUuid];
         unset($fixture['id']);
         $stringKeyedFixture = [];
         foreach ($fixture as $key => $value) {
@@ -109,6 +108,22 @@ class ServiceRequestFhirWriteApiTest extends TestCase
         $this->assertIsArray($contents, 'Create response should be a JSON object. Body: ' . $body);
         $this->assertArrayHasKey('uuid', $contents, 'Create response should carry the new resource uuid');
         $this->assertIsString($contents['uuid']);
+    }
+
+    public function testPostNamingTheCallerAsRequesterIsAccepted(): void
+    {
+        // The requester check reads the session's user (admin may name anyone, anyone may name
+        // themselves), so the ServiceRequest router has to pass the session to the service that
+        // writes the order. Without it, every named requester is refused.
+        UuidRegistry::createMissingUuidsForTables(['users']);
+        $adminUuid = QueryUtils::fetchSingleValue("SELECT uuid FROM users WHERE username = 'admin'", 'uuid');
+        $this->assertIsString($adminUuid);
+        $fixture = ['requester' => ['reference' => 'Practitioner/' . UuidRegistry::uuidToString($adminUuid)]] + $this->fhirFixture;
+
+        $response = $this->testClient->post(self::RESOURCE_URL, $fixture);
+        $body = $response->getBody()->getContents();
+
+        $this->assertSame(Response::HTTP_CREATED, $response->getStatusCode(), 'POST with the caller as requester. Body: ' . $body);
     }
 
     public function testPutUpdatesServiceRequest(): void

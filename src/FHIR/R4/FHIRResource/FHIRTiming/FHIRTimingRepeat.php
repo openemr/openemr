@@ -73,77 +73,77 @@ class FHIRTimingRepeat extends FHIRBackboneElement implements \JsonSerializable
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration
      */
-    public $boundsDuration = null;
+    public $boundsDuration;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRange
      */
-    public $boundsRange = null;
+    public $boundsRange;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $boundsPeriod = null;
+    public $boundsPeriod;
 
     /**
      * A total count of the desired number of repetitions across the duration of the entire timing specification. If countMax is present, this element indicates the lower bound of the allowed range of count values.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $count = null;
+    public $count;
 
     /**
      * If present, indicates that the count is a range - so to perform the action between [count] and [countMax] times.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $countMax = null;
+    public $countMax;
 
     /**
      * How long this thing happens for when it happens. If durationMax is present, this element indicates the lower bound of the allowed range of the duration.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $duration = null;
+    public $duration;
 
     /**
      * If present, indicates that the duration is a range - so to perform the action between [duration] and [durationMax] time length.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $durationMax = null;
+    public $durationMax;
 
     /**
      * The units of time for the duration, in UCUM units.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUnitsOfTime
      */
-    public $durationUnit = null;
+    public $durationUnit;
 
     /**
      * The number of times to repeat the action within the specified period. If frequencyMax is present, this element indicates the lower bound of the allowed range of the frequency.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $frequency = null;
+    public $frequency;
 
     /**
      * If present, indicates that the frequency is a range - so to repeat between [frequency] and [frequencyMax] times within the period or period range.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $frequencyMax = null;
+    public $frequencyMax;
 
     /**
      * Indicates the duration of time over which repetitions are to occur; e.g. to express "3 times per day", 3 would be the frequency and "1 day" would be the period. If periodMax is present, this element indicates the lower bound of the allowed range of the period length.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $period = null;
+    public $period;
 
     /**
      * If present, indicates that the period is a range from [period] to [periodMax], allowing expressing concepts such as "do this once every 3-5 days.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $periodMax = null;
+    public $periodMax;
 
     /**
      * The units of time for the period in UCUM units.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUnitsOfTime
      */
-    public $periodUnit = null;
+    public $periodUnit;
 
     /**
      * If one or more days of week is provided, then the action happens only on the specified day(s).
@@ -167,7 +167,7 @@ class FHIRTimingRepeat extends FHIRBackboneElement implements \JsonSerializable
      * The number of minutes from the event. If the event code does not indicate whether the minutes is before or after the event, then the offset is assumed to be after the event.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUnsignedInt
      */
-    public $offset = null;
+    public $offset;
 
     /**
      * @var string

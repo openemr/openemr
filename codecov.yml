@@ -4,10 +4,12 @@ ignore:
 # at all, so don't ignore tests/ to raise the patch or project numbers.
 # Only test-tree code that PHPUnit never runs belongs in this list.
 #
-# claimrevolution/oe-module-claimrev-connect is a Composer dependency relocated
-# into this path by the oe-module-installer-plugin during `composer install`.
-# Third-party code, not maintained in this repo — exclude from coverage.
+# claimrevolution/oe-module-claimrev-connect and claimrevolution/oe-module-dorn
+# are Composer dependencies relocated into these paths by the
+# oe-module-installer-plugin during `composer install`. Third-party code, not
+# maintained in this repo — exclude from coverage.
 - interface/modules/custom_modules/oe-module-claimrev-connect/
+- interface/modules/custom_modules/oe-module-dorn/
 - config/                              # Container/service configuration — not directly testable
 - tests/PHPStan/                       # Static analysis rules — not exercised by PHPUnit
 - tests/Rector/                        # Rector rules — run outside PHPUnit coverage
@@ -32,6 +34,11 @@ coverage:
       default:
         target: 50%       # New code must have at least 50% coverage (was 0%)
         threshold: 5%     # Flexibility for config/migration/generated files
+        # The certification tests only run in the Inferno job, which is skipped
+        # on fork PRs, so their changed lines can't be covered there. They're
+        # still counted in coverage; only this check skips them.
+        paths:
+        - "!tests/Tests/Certification/"
 
 # Carry forward coverage for flags not uploaded on a given commit.
 # PRs and pushes to master each collect coverage from a single config;

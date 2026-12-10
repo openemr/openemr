@@ -79,19 +79,19 @@ class FHIRPractitionerQualification extends FHIRBackboneElement implements \Json
      * Coded representation of the qualification.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * Period during which the qualification is valid.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * Organization that regulates and issues the qualification.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $issuer = null;
+    public $issuer;
 
     /**
      * @var string

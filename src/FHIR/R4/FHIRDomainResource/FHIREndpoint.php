@@ -80,25 +80,25 @@ class FHIREndpoint extends FHIRDomainResource implements \JsonSerializable
      * active | suspended | error | off | test.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIREndpointStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * A coded value that represents the technical details of the usage of this endpoint, such as what WSDLs should be used in what way. (e.g. XDS.b/DICOM/cds-hook).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $connectionType = null;
+    public $connectionType;
 
     /**
      * A friendly name that this endpoint can be referred to with.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * The organization that manages this endpoint (even if technically another organization is hosting this in the cloud, it is the organization associated with the data).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $managingOrganization = null;
+    public $managingOrganization;
 
     /**
      * Contact details for a human to contact about the subscription. The primary use of this for system administrator troubleshooting.
@@ -110,7 +110,7 @@ class FHIREndpoint extends FHIRDomainResource implements \JsonSerializable
      * The interval during which the endpoint is expected to be operational.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * The payload type describes the acceptable content that can be communicated on the endpoint.
@@ -128,7 +128,7 @@ class FHIREndpoint extends FHIRDomainResource implements \JsonSerializable
      * The uri that describes the actual end-point to connect to.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUrl
      */
-    public $address = null;
+    public $address;
 
     /**
      * Additional headers / information to send as part of the notification.
