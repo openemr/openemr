@@ -351,14 +351,14 @@ $GLOBALS_METADATA = [
             xl('Allow Opening Patients in a New Window'),
             'bool',                           // data type
             '1',                              // default = true
-            xl('Show the patient bar\'s menu to open the patient in a new window or tab, and the Patient Finder\'s Open in New Browser Tab checkbox. Turn off to hide both.')
+            xl('Show the patient bar\'s menu to open the patient in a new window or tab, the Patient Finder\'s Open in New Browser Tab checkbox, and the Flow Board\'s New Window choice. Turn off to hide all three.')
         ],
 
         'gbl_pt_list_new_window' => [
             xl('Patient List New Window'),
             'bool',                           // data type
             '0',                              // default = false
-            xl('Default state of New Window checkbox in the patient list.')
+            xl('Default state of New Window checkbox in the patient list. Has no effect when Allow Opening Patients in a New Window is off.')
         ],
 
         'gbl_pt_list_recent_same_columns' => [
