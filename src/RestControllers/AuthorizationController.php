@@ -45,6 +45,7 @@ use OpenEMR\Common\Auth\OAuth2KeyConfig;
 use OpenEMR\Common\Auth\OAuth2KeyException;
 use OpenEMR\Common\Auth\OpenIDConnect\ClaimExtractor;
 use OpenEMR\Common\Auth\OpenIDConnect\ClientGrantTypePolicy;
+use OpenEMR\Common\Auth\OpenIDConnect\ClientRegistrationJwks;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClaimSetEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
@@ -77,6 +78,7 @@ use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Twig\TwigContainer;
 use OpenEMR\Common\Utils\HttpUtils;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Core\OEHttpKernel;
@@ -368,39 +370,7 @@ class AuthorizationController implements LoggerAwareInterface
                         $params[$key] = $data->all($key);
                     } elseif ($key === 'jwks') {
                         $payload = $data->all();
-                        $jwks = $payload['jwks'] ?? null;
-                        if (is_string($jwks)) {
-                            $jwks = json_decode($jwks, true, 512, JSON_THROW_ON_ERROR);
-                        }
-                        if (
-                            !is_array($jwks)
-                            || array_is_list($jwks)
-                            || !isset($jwks['keys'])
-                            || !is_array($jwks['keys'])
-                            || !array_is_list($jwks['keys'])
-                        ) {
-                            throw new OAuthServerException(
-                                'jwks must be a JSON object containing a keys array',
-                                0,
-                                'invalid_client_metadata'
-                            );
-                        }
-                        foreach ($jwks['keys'] as $jwk) {
-                            if (
-                                !is_array($jwk)
-                                || array_is_list($jwk)
-                                || !isset($jwk['kty'])
-                                || !is_string($jwk['kty'])
-                                || $jwk['kty'] === ''
-                            ) {
-                                throw new OAuthServerException(
-                                    'jwks contains an invalid JSON Web Key',
-                                    0,
-                                    'invalid_client_metadata'
-                                );
-                            }
-                        }
-                        $params[$key] = json_encode($jwks, JSON_THROW_ON_ERROR);
+                        $params[$key] = Json::encode(ClientRegistrationJwks::parse($payload['jwks'] ?? null));
                     } elseif ($key === 'jwks_uri') {
                         // Reject jwks_uri values that point at loopback /
                         // private / cloud-metadata endpoints. The value is
