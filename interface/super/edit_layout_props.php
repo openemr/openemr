@@ -21,6 +21,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Gacl\GaclApi;
+use OpenEMR\Services\Configuration\ConfigurationChangeNotifier;
 
 $alertmsg = "";
 
@@ -167,6 +168,9 @@ if (!empty($_POST['form_submit']) && !$alertmsg) {
                 "WHERE grp_form_id = ? AND grp_group_id = ?",
                 $sqlvars
             );
+            if (is_string($layout_id)) {
+                ConfigurationChangeNotifier::forLegacyRequest($session)->layoutSaved($layout_id);
+            }
         }
     } elseif (!$group_id) {
         // They want to add a new layout. New groups not supported here.
@@ -182,7 +186,7 @@ if (!empty($_POST['form_submit']) && !$alertmsg) {
                 "grp_form_id = ? AND grp_group_id = ''",
                 [$form_form_id]
             );
-            if (empty($row)) {
+            if (empty($tmp)) {
                 $sqlvars[] = $form_form_id;
                 sqlStatement(
                     "INSERT INTO layout_group_properties " .
@@ -190,6 +194,9 @@ if (!empty($_POST['form_submit']) && !$alertmsg) {
                     $sqlvars
                 );
                 $layout_id = $form_form_id;
+                if (is_string($form_form_id)) {
+                    ConfigurationChangeNotifier::forLegacyRequest($session)->layoutSaved($form_form_id);
+                }
             } else {
                 $alertmsg = xl('This layout ID already exists');
             }

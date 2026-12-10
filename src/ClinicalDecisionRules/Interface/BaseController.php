@@ -16,6 +16,8 @@ namespace OpenEMR\ClinicalDecisionRules\Interface;
 
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\CodeManager;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleManager;
+use OpenEMR\Services\Configuration\ConfigurationChangeNotifier;
+use Psr\Log\NullLogger;
 
 /**
  * Description of OpenEMR\ClinicalDecisionRules\Interface\BaseController
@@ -27,6 +29,7 @@ abstract class BaseController
     public $viewBean;
     public $ruleManager;
     public $codeManager;
+    private ?ConfigurationChangeNotifier $configurationNotifier = null;
 
     public function __construct()
     {
@@ -101,6 +104,33 @@ abstract class BaseController
         }
 
         return $this->codeManager;
+    }
+
+    /**
+     * The notifier for configuration-saved events. ControllerRouter sets it on
+     * every controller it builds; without one, saves notify no listener.
+     */
+    public function setConfigurationNotifier(ConfigurationChangeNotifier $notifier): void
+    {
+        $this->configurationNotifier = $notifier;
+    }
+
+    /**
+     * Tell listeners that a rule was saved: dispatches ClinicalRuleSavedEvent
+     * attributed to the signed-in user. Call it after the write has completed.
+     */
+    protected function notifyRuleSaved(string $ruleId): void
+    {
+        $this->getConfigurationNotifier()->clinicalRuleSaved($ruleId);
+    }
+
+    /**
+     * The notifier for configuration-saved events: the one set, or one that
+     * dispatches nothing.
+     */
+    protected function getConfigurationNotifier(): ConfigurationChangeNotifier
+    {
+        return $this->configurationNotifier ??= new ConfigurationChangeNotifier(null, null, new NullLogger());
     }
 
     public function addHelper($helper)
