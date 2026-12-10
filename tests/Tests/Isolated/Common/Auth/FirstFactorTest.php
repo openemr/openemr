@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Common\Auth;
 
 use OpenEMR\Common\Auth\FirstFactor;
+use OpenEMR\Common\Auth\Oidc\Event\OidcLoginRequestEvent;
 use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -25,6 +26,7 @@ class FirstFactorTest extends TestCase
     private const GOOGLE_ON = ['google_signin_enabled' => true, 'google_signin_client_id' => 'client'];
     private const GOOGLE_POST = ['used_google_signin' => 'true', 'google_signin_token' => 'token'];
     private const PASSWORD_POST = ['authUser' => 'admin', 'clearPass' => 'pass'];
+    private const OIDC_POST = [OidcLoginRequestEvent::ID_TOKEN_FIELD => 'id.token.value'];
 
     /**
      * @param array<string, mixed> $globals
@@ -58,6 +60,40 @@ class FirstFactorTest extends TestCase
             'google used flag is zero' => [self::GOOGLE_ON, ['used_google_signin' => '0', 'google_signin_token' => 'token'], null],
             'no token' => [self::GOOGLE_ON, ['used_google_signin' => 'true', 'google_signin_token' => ''], null],
             'token is an array' => [self::GOOGLE_ON, ['used_google_signin' => 'true', 'google_signin_token' => ['x']], null],
+            'oidc sign-in' => [[], self::OIDC_POST, FirstFactor::Oidc],
+            'oidc wins over google and a password' => [self::GOOGLE_ON, self::OIDC_POST + self::GOOGLE_POST + self::PASSWORD_POST, FirstFactor::Oidc],
+            'empty oidc token falls back to the password' => [[], [OidcLoginRequestEvent::ID_TOKEN_FIELD => ''] + self::PASSWORD_POST, FirstFactor::Password],
+            'oidc token is an array' => [[], [OidcLoginRequestEvent::ID_TOKEN_FIELD => ['x']], null],
+        ];
+    }
+
+    /**
+     * @param array<string, string> $query
+     * @param array<string, string> $post
+     */
+    #[DataProvider('loginRequestProvider')]
+    public function testOfLoginRequest(array $query, array $post, ?FirstFactor $expected): void
+    {
+        $request = Request::create('/interface/main/main_screen.php?' . http_build_query($query), 'POST', $post);
+
+        $this->assertSame($expected, FirstFactor::ofLoginRequest($request, new OEGlobalsBag([])));
+    }
+
+    /**
+     * @return array<string, array{array<string, string>, array<string, string>, ?FirstFactor}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function loginRequestProvider(): array
+    {
+        $marker = ['new_login_session_management' => '1'];
+        return [
+            'password login' => [['auth' => 'login'], $marker + self::PASSWORD_POST, FirstFactor::Password],
+            'oidc login' => [['auth' => 'login'], $marker + self::OIDC_POST, FirstFactor::Oidc],
+            'not a login' => [[], $marker + self::PASSWORD_POST, null],
+            'logout' => [['auth' => 'logout'], $marker + self::PASSWORD_POST, null],
+            'no login marker' => [['auth' => 'login'], self::OIDC_POST, null],
+            'no first factor' => [['auth' => 'login'], $marker, null],
         ];
     }
 }

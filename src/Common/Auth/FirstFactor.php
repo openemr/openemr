@@ -14,9 +14,11 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Auth;
 
+use OpenEMR\Common\Auth\Oidc\Event\OidcLoginRequestEvent;
 use OpenEMR\Common\Http\InputString;
 use OpenEMR\Core\OEGlobalsBag;
 use Symfony\Component\HttpFoundation\InputBag;
+use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Backed because PendingMfaLogin stores it in the session.
@@ -25,16 +27,36 @@ enum FirstFactor: string
 {
     case Password = 'password';
     case GoogleSignIn = 'google';
+    case Oidc = 'oidc';
+
+    /**
+     * The first factor a login submission carries: a request to
+     * `?auth=login` from the login form, or null for any other request.
+     */
+    public static function ofLoginRequest(Request $request, OEGlobalsBag $globals): ?self
+    {
+        if (
+            InputString::of($request->query, 'auth') !== 'login'
+            || !$request->request->has('new_login_session_management')
+        ) {
+            return null;
+        }
+        return self::ofLoginPost($request->request, $globals);
+    }
 
     /**
      * The first factor a login post carries, or null when it carries none.
-     * A Google sign-in wins over a password posted with it, as the login has
-     * always checked it first.
+     * An OIDC ID token wins over anything posted with it, so an OIDC sign-in
+     * never falls back to another factor. A Google sign-in wins over a
+     * password, as the login has always checked it first.
      *
      * @param InputBag<string> $post
      */
     public static function ofLoginPost(InputBag $post, OEGlobalsBag $globals): ?self
     {
+        if (!in_array(InputString::of($post, OidcLoginRequestEvent::ID_TOKEN_FIELD), [null, ''], true)) {
+            return self::Oidc;
+        }
         if (
             $globals->getBoolean('google_signin_enabled')
             && $globals->getString('google_signin_client_id') !== ''
