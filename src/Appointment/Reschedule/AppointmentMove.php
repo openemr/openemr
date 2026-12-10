@@ -85,6 +85,10 @@ final readonly class AppointmentMove
             $duration = $to->duration ?? $this->store->defaultDuration($appointment->categoryId);
             $duration = $duration > 0 ? $duration : self::FALLBACK_DURATION;
         }
+        // An end that can't be stored would be saved wrong. A patient on a list has no length.
+        if (!$toList && !$to->endFits($duration)) {
+            return RescheduleResult::NotChangeable;
+        }
         if ($toList && $this->store->listStart($to->providerId, $to->start()) !== $to->time) {
             return RescheduleResult::NoList;
         }
