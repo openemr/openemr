@@ -69,6 +69,19 @@ class AppointmentFhirApiTest extends TestCase
         // checked before it is used. The appointments go first so no row names a patient or
         // facility that is about to be deleted.
         try {
+            // The FHIR POST route registers each appointment UUID with no table association,
+            // so its uuid_registry row has an empty table_name. Remove those rows while the
+            // appointments that own the UUIDs still exist.
+            QueryUtils::sqlStatementThrowException(
+                <<<'SQL'
+                    DELETE FROM uuid_registry
+                    WHERE uuid IN (
+                        SELECT uuid
+                        FROM openemr_postcalendar_events
+                        WHERE pc_hometext LIKE 'test-fixture%'
+                    )
+                    SQL
+            );
             QueryUtils::sqlStatementThrowException(
                 "DELETE FROM openemr_postcalendar_events WHERE pc_hometext LIKE 'test-fixture%'"
             );
