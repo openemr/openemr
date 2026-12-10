@@ -137,6 +137,10 @@ class AppointmentProvidersTest extends TestCase
                 return $provider;
             }
         }
+        // @codeCoverageIgnoreStart
+        // Defensive: only reached when a test's assertContains() already failed,
+        // which a passing CI run never does.
         self::fail('provider ' . $id . ' is not in the list');
+        // @codeCoverageIgnoreEnd
     }
 }

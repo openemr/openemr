@@ -53,7 +53,16 @@ final class AppointmentProviders
             SQL,
             [$eid]
         );
+        return self::fromRows($rows);
+    }
 
+    /**
+     * @param list<array<mixed>> $rows users rows with id, fname, lname and active columns
+     * @return list<array{id: int, fname: string, lname: string, active: bool}>
+     * @throws \UnexpectedValueException when an id or active value is not an integer
+     */
+    public static function fromRows(array $rows): array
+    {
         $providers = [];
         foreach ($rows as $row) {
             $providers[] = [
