@@ -216,9 +216,25 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
         $newerOrderId = $this->insertOrder(self::FIRST_PUBPID, self::ALPHANUMERIC_PLACER, 'FILL-0002');
 
         $this->receive($this->message('Firstaccession', '19700101', 'M', '110', self::ALPHANUMERIC_PLACER));
+        // A second correction arrives after the first one rekeyed the legacy order.
+        $this->receive($this->message('Firstaccession', '19700101', 'M', '111', self::ALPHANUMERIC_PLACER));
 
-        $this->assertSame(['110'], $this->resultsOnOrder($legacyOrderId));
+        $this->assertSame(['110', '111'], $this->resultsOnOrder($legacyOrderId));
         $this->assertSame([], $this->resultsOnOrder($newerOrderId));
+    }
+
+    #[Test]
+    public function orderKeyedOnALongFillerIdIsFoundThroughItsTruncatedExternalId(): void
+    {
+        $longFiller = 'FILL-0001-2026-12-01-LAB';
+        // external_id holds 20 characters, so earlier releases stored the filler ID cut short.
+        $orderId = $this->insertOrder(self::FIRST_PUBPID, $longFiller, substr($longFiller, 0, 20));
+
+        $this->receive($this->message('Firstaccession', '19700101', 'M', '110', self::ALPHANUMERIC_PLACER, $longFiller));
+
+        $this->assertSame(2, $this->orderCount(self::FIRST_PUBPID), 'No new order should be created');
+        $this->assertSame(['110'], $this->resultsOnOrder($orderId));
+        $this->assertSame(self::ALPHANUMERIC_PLACER, $this->controlId($orderId));
     }
 
     #[Test]

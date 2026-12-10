@@ -1067,20 +1067,22 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                 if (!$in_orderid && $external_order_id !== '') {
                     // Earlier releases used OBR-2 only when it cast to a nonzero
                     // integer. Otherwise they keyed the order on OBR-3 and stored
-                    // OBR-3 in external_id too. Find such an order first and rekey
-                    // it to OBR-2, so this and later reports for it match it.
+                    // OBR-3 in external_id too, cut to its 20 characters. Find such
+                    // an order first, even if already rekeyed, so a correction
+                    // reaches it, and rekey it to OBR-2 so later reports match it.
                     if ($has_placer && (int) $placer_order_id === 0 && $filler_order_id !== '') {
                         $porow = QueryUtils::querySingleRow(
                             <<<'SQL'
                             SELECT * FROM procedure_order
                             WHERE
-                                lab_id = ? AND control_id = ? AND external_id = ?
-                                AND patient_id = ?
+                                lab_id = ? AND patient_id = ?
+                                AND control_id IN (?, ?)
+                                AND external_id = LEFT(?, 20)
                             ORDER BY procedure_order_id DESC LIMIT 1
                             SQL,
-                            [$lab_id, $filler_order_id, rhl7Text($filler_order_id), $patient_id]
+                            [$lab_id, $patient_id, $filler_order_id, $external_order_id, rhl7Text($filler_order_id)]
                         );
-                        if ($porow !== false && !$dryrun) {
+                        if ($porow !== false && $porow['control_id'] !== $external_order_id && !$dryrun) {
                             QueryUtils::sqlStatementThrowException(
                                 'UPDATE procedure_order SET control_id = ? WHERE procedure_order_id = ?',
                                 [$external_order_id, $porow['procedure_order_id']]
