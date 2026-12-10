@@ -96,9 +96,46 @@ jobs:
       DOCKER_BUILDKIT: "1"
     steps:
     - uses: actions/checkout@v7
+    - name: Pick the services tests the pinned binary release cannot run
+      # The binary image does not test this checkout: it runs the released
+      # v${OPENEMR_VERSION} PHAR, with tests/ and phpunit*.xml cloned from
+      # that same tag (see docker/binary/Dockerfile). So which tests can pass
+      # depends on that pin, not on the branch.
+      #
+      # This file is byte-identical on master and every rel branch, and the
+      # pin is not: each branch has its own. Read the pin here instead of
+      # hard-coding the answer, so one file is right for all of them and a
+      # branch starts running these tests when its pin is bumped.
+      #
+      # Releases before 8.5.0 ship ccdaservice's source without its Node
+      # dependencies, so CCDA validation and generation cannot reach the
+      # schematron/ccda service and QRDA cannot find oe-cqm-parsers' measure
+      # JSON. 8.5.0 is the first release with the pure-PHP validators
+      # (#14470, #14524), which need no Node. Release and flex install the
+      # Node dependencies themselves, so they always run these tests.
+      id: binary-skip
+      if: ${{ matrix.docker_dir == 'binary' }}
+      env:
+        FIRST_WITHOUT_NODE: '8.5.0'
+        NEEDS_NODE: CdaValidateDocumentsTest|QrdaReportServiceTest|CcdaGeneratorTest|CcdaServiceDocumentRequestorTest
+      run: |
+        pinned=$(sed -n 's/^ARG OPENEMR_VERSION=\([0-9][0-9_]*\)$/\1/p' docker/binary/Dockerfile | tr _ .)
+        if [[ ! "$pinned" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo "::error file=docker/binary/Dockerfile::Could not read the ARG OPENEMR_VERSION pin (got '${pinned}')"
+          exit 1
+        fi
+        oldest=$(printf '%s\n' "$FIRST_WITHOUT_NODE" "$pinned" | sort -V | head -n 1)
+        if [[ "$oldest" == "$FIRST_WITHOUT_NODE" ]]; then
+          echo "Pinned release ${pinned} is ${FIRST_WITHOUT_NODE} or later: running every services test"
+          exit 0
+        fi
+        echo "Pinned release ${pinned} is before ${FIRST_WITHOUT_NODE}: skipping ${NEEDS_NODE}"
+        echo "filter=${NEEDS_NODE}" >> "$GITHUB_OUTPUT"
     - uses: ./.github/actions/test-actions-core
       with:
         is_production_docker: ${{ inputs.is_production_docker }}
+        # Empty for every image but a binary one pinned before 8.5.0.
+        services_exclude_filter: ${{ steps.binary-skip.outputs.filter }}
 
   development-test:
     name: "Development Docker Alpine-${{ inputs.alpine_version }} (PHP ${{ matrix.php_version }}, ${{ matrix.mode }})"
