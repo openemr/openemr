@@ -77,6 +77,7 @@ use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Twig\TwigContainer;
 use OpenEMR\Common\Utils\HttpUtils;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Core\OEHttpKernel;
@@ -882,11 +883,9 @@ class AuthorizationController implements LoggerAwareInterface
             $httpRequest->getSession()->invalidate();
             return $exception->generateHttpResponse($response);
         } catch (\Throwable $exception) {
-            $logger->error("AuthorizationController->oauthAuthorizationFlow() Exception message: " . $exception->getMessage());
+            $logger->error('AuthorizationController->oauthAuthorizationFlow() unexpected exception', ['exception' => $exception]);
             $httpRequest->getSession()->invalidate();
-            $body = $response->getBody();
-            $body->write($exception->getMessage());
-            return $response->withStatus(Response::HTTP_INTERNAL_SERVER_ERROR)->withBody($body);
+            return $this->createUnexpectedServerErrorResponse($response);
         }
     }
 
@@ -1680,12 +1679,17 @@ class AuthorizationController implements LoggerAwareInterface
             $this->logger->debug("AuthorizationController->authorizeUser() sending server response");
             $this->session->invalidate();
             return $result;
-        } catch (\Throwable $exception) {
-            $this->logger->error("AuthorizationController->authorizeUser() Exception thrown", ["message" => $exception->getMessage()]);
+        } catch (OAuthServerException $exception) {
+            $this->logger->error(
+                'AuthorizationController->authorizeUser() OAuthServerException',
+                ['errorType' => $exception->getErrorType(), 'hint' => $exception->getHint()]
+            );
             $this->session->invalidate();
-            $body = $response->getBody();
-            $body->write($exception->getMessage());
-            return $response->withStatus(Response::HTTP_INTERNAL_SERVER_ERROR)->withBody($body);
+            return $exception->generateHttpResponse($response);
+        } catch (\Throwable $exception) {
+            $this->logger->error('AuthorizationController->authorizeUser() unexpected exception', ['exception' => $exception]);
+            $this->session->invalidate();
+            return $this->createUnexpectedServerErrorResponse($response);
         }
     }
 
@@ -1966,27 +1970,28 @@ class AuthorizationController implements LoggerAwareInterface
             $this->session->invalidate();
             return $exception->generateHttpResponse($response);
         } catch (\Throwable $exception) {
-            $this->logger->error(
-                "AuthorizationController->oauthAuthorizeToken() Exception occurred",
-                ["message" => $exception->getMessage(), 'trace' => $exception->getTraceAsString()]
-            );
+            $this->logger->error('AuthorizationController->oauthAuthorizeToken() unexpected exception', ['exception' => $exception]);
             $this->session->invalidate();
-            // Never surface $exception->getMessage() to the caller —
-            // it can carry SQL fragments, file paths, or other
-            // internal detail that a token-endpoint client (potentially
-            // unauthenticated) should not see. The message is already
-            // logged for admin diagnosis; return the OAuth2-shaped
-            // generic error instead.
-            $body = $response->getBody();
-            $body->write((string) json_encode([
-                'error' => 'server_error',
-                'error_description' => 'An unexpected server error occurred processing the request.',
-            ]));
-            return $response
-                ->withStatus(Response::HTTP_INTERNAL_SERVER_ERROR)
-                ->withHeader('Content-Type', 'application/json')
-                ->withBody($body);
+            return $this->createUnexpectedServerErrorResponse($response);
         }
+    }
+
+    /**
+     * Respond to an unexpected failure with the OAuth2 `server_error` shape.
+     * Exception messages can carry SQL fragments, file paths, or other internal detail,
+     * so they go to the log and never to the client.
+     */
+    private function createUnexpectedServerErrorResponse(ResponseInterface $response): ResponseInterface
+    {
+        $body = $response->getBody();
+        $body->write(Json::encode([
+            'error' => 'server_error',
+            'error_description' => 'An unexpected server error occurred processing the request.',
+        ]));
+        return $response
+            ->withStatus(Response::HTTP_INTERNAL_SERVER_ERROR)
+            ->withHeader('Content-Type', 'application/json')
+            ->withBody($body);
     }
 
     public function trustedUser($clientId, $userId): array|false
