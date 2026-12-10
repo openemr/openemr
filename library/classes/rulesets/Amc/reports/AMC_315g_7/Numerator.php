@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * AMC_315g_7_Numerator handles the numerator AMC checks for the number of transitions of care and referrals in the
  * denominator where a summary of care record was created using CEHRT and exchanged electronically.  IN order for
  * the summary of care record to count it must include the problem list, current medication list, and current

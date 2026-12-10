@@ -21,6 +21,7 @@ use OpenEMR\FHIR\R4\FHIRElement\FHIRCoding;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRDate;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRGoalLifecycleStatus;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRId;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRInstant;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRMeta;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRDomainResource;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRGoal\FHIRGoalTarget;
@@ -71,7 +72,7 @@ class FhirGoalService extends FhirServiceBase implements IResourceUSCIGProfileSe
             '_lastUpdated' => $this->getLastModifiedSearchField(),
             'lifecycle-status' => new FhirSearchParameterDefinition('lifecycle-status', SearchFieldType::TOKEN, ['plan_status']),
             'target-date' => new FhirSearchParameterDefinition('target-date', SearchFieldType::DATE, ['date_end']),
-            'description' => new FhirSearchParameterDefinition('description', SearchFieldType::TOKEN, ['code']),
+            'description' => new FhirSearchParameterDefinition('description', SearchFieldType::TOKEN, ['fcp.code']),
         ];
     }
 
@@ -96,9 +97,9 @@ class FhirGoalService extends FhirServiceBase implements IResourceUSCIGProfileSe
         $fhirMeta = new FHIRMeta();
         $fhirMeta->setVersionId('1');
         if (!empty($dataRecord['creation_date'])) {
-            $fhirMeta->setLastUpdated(UtilsService::getLocalDateAsUTC($dataRecord['creation_date']));
+            $fhirMeta->setLastUpdated(new FHIRInstant(UtilsService::getLocalDateAsUTC($dataRecord['creation_date'])));
         } else {
-            $fhirMeta->setLastUpdated(UtilsService::getDateFormattedAsUTC());
+            $fhirMeta->setLastUpdated(new FHIRInstant(UtilsService::getDateFormattedAsUTC()));
         }
         $fhirMeta->addProfile(self::USCGI_PROFILE_URI);
         $goal->setMeta($fhirMeta);
@@ -269,7 +270,6 @@ class FhirGoalService extends FhirServiceBase implements IResourceUSCIGProfileSe
      * Map OpenEMR plan_status to FHIR Goal lifecycleStatus
      *
      * @param string|null $planStatus
-     * @return string
      */
     private function mapPlanStatusToLifecycleStatus(?string $planStatus): string
     {
@@ -296,7 +296,6 @@ class FhirGoalService extends FhirServiceBase implements IResourceUSCIGProfileSe
      * US Core 8.0 new requirement
      *
      * @param string $planStatus
-     * @return FHIRCodeableConcept|null
      */
     private function mapPlanStatusToAchievementStatus(string $planStatus): ?FHIRCodeableConcept
     {
@@ -329,7 +328,6 @@ class FhirGoalService extends FhirServiceBase implements IResourceUSCIGProfileSe
      * USCDI v5 requirement for SDOH Goals
      *
      * @param array $dataRecord
-     * @return bool
      */
     private function isSDOHGoal(array $dataRecord): bool
     {
@@ -361,7 +359,6 @@ class FhirGoalService extends FhirServiceBase implements IResourceUSCIGProfileSe
      * Searches for OpenEMR records using OpenEMR search parameters
      *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {

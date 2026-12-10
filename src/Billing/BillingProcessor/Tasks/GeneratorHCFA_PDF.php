@@ -93,7 +93,7 @@ class GeneratorHCFA_PDF extends AbstractGenerator implements
         // Do the actual claim processing
         $log = 'HCFA PDF ' . $claim->action . ' ';
         $hcfa = new Hcfa1500();
-        $lines = $hcfa->genHcfa1500($claim->getPid(), $claim->getEncounter(), $log);
+        $lines = $hcfa->genHcfa1500($claim->getPid(), $claim->getEncounter(), $log, $claim->getSelectedPayerId());
         $this->appendToLog($log);
         $alines = explode("\014", $lines); // form feeds may separate pages
         foreach ($alines as $tmplines) {
@@ -112,7 +112,6 @@ class GeneratorHCFA_PDF extends AbstractGenerator implements
     }
 
     /**
-     *
      * Do validation, mark claim as billed and tell the billing table
      * that the claim will be written to the given batch file name
      *

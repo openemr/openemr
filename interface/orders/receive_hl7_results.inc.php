@@ -3,6 +3,8 @@
 /**
  * Functions to support parsing and saving hl7 results.
  *
+ * 07-2015: Ensoftek: Edited for MU2 170.314(b)(5)(A)
+ *
  * Copyright (C) 2013-2016 Rod Roark <rod@sunsetsystems.com>
  * Copyright (C) 2017-2020 Jerry Padgett <sjpadgett@gmail.com>
  * Copyright (C) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
@@ -22,7 +24,7 @@
  * @author  Rod Roark <rod@sunsetsystems.com>
  * @author  Jerry Padgett <sjpadgett@gmail.com>
  * @author  Michael A. Smith <michael@opencoreemr.com>
- * 07-2015: Ensoftek: Edited for MU2 170.314(b)(5)(A)
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 use OpenEMR\BC\ServiceContainer;
@@ -702,9 +704,9 @@ function create_skeleton_patient($patient_data): int
  * Parse and save.
  *
  * @param string &$hl7        The input HL7 text
- * @param string &$matchreq   Array of shared patient matching requests
+ * @param array<string, bool> &$matchreq Shared patient matching requests
  * @param int     $lab_id     Lab ID
- * @param char    $direction  B=Bidirectional, R=Results-only
+ * @param string  $direction  B=Bidirectional, R=Results-only
  * @param bool    $dryrun     True = do not update anything, just report errors
  * @param array   $matchresp  Array of responses to match requests; key is relative segment number,
  *                            value is an existing pid or 0 to specify creating a patient
@@ -1055,12 +1057,17 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                 $external_order_id = empty((int)$a[2]) ? $a[3] : $a[2];
                 $porow = false;
 
+                // Labs recycle accession numbers, so an order with this lab and
+                // control ID may belong to someone else. Only reuse it when it is
+                // for the patient matched from PID; otherwise create a new order.
                 if (!$in_orderid && $external_order_id) {
-                    $porow = sqlQuery(
-                        "SELECT * FROM procedure_order " .
-                        "WHERE lab_id = ? AND control_id = ? " .
-                        "ORDER BY procedure_order_id DESC LIMIT 1",
-                        [$lab_id, $external_order_id]
+                    $porow = QueryUtils::querySingleRow(
+                        <<<'SQL'
+                        SELECT * FROM procedure_order
+                        WHERE lab_id = ? AND control_id = ? AND patient_id = ?
+                        ORDER BY procedure_order_id DESC LIMIT 1
+                        SQL,
+                        [$lab_id, $external_order_id, $patient_id]
                     );
                 }
 

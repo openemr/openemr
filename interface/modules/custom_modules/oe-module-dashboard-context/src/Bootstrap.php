@@ -27,11 +27,7 @@ class Bootstrap
     const MODULE_INSTALLATION_PATH = "/interface/modules/custom_modules/oe-module-dashboard-context";
     const MODULE_NAME = "oe-module-dashboard-context";
 
-    private readonly string $moduleDirectoryName;
-
     private $logger;
-
-    private readonly string $modulePath;
 
     public string $installPath;
 
@@ -42,8 +38,6 @@ class Bootstrap
         private readonly EventDispatcherInterface $eventDispatcher
     ) {
         $this->installPath = OEGlobalsBag::getInstance()->getWebRoot() . self::MODULE_INSTALLATION_PATH;
-        $this->moduleDirectoryName = basename(dirname(__DIR__));
-        $this->modulePath = dirname(__DIR__);
         $this->logger = ServiceContainer::getLogger();
     }
 
@@ -87,7 +81,6 @@ class Bootstrap
     /**
      * Render the context manager widget on the patient dashboard
      * Reserved for future as option of where to locate the widget
-     * @param RenderEvent $event
      * @return void
      */
     public function renderDashboardWidget(RenderEvent $event): void
@@ -115,7 +108,6 @@ class Bootstrap
      * This adds a compact dropdown to the title nav area on the demographics page
      * (between the page title and the action buttons)
      *
-     * @param PageHeadingRenderEvent $event
      * @return PageHeadingRenderEvent
      */
     public function renderPageHeadingWidget(PageHeadingRenderEvent $event): PageHeadingRenderEvent
@@ -153,7 +145,6 @@ class Bootstrap
     }
 
     /**
-     * @param MenuEvent $event
      * @return MenuEvent
      */
     public function addCustomMenuItem(MenuEvent $event): MenuEvent

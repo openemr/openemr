@@ -404,11 +404,13 @@ class BackgroundServiceRunner
         // and, unless --force, the service is due (NOW() > next_run).
         $sql = <<<'SQL'
             UPDATE background_services
-               SET running = 1,
-                   lock_expires_at = NOW() + INTERVAL ? MINUTE,
-                   next_run = NOW() + INTERVAL ? MINUTE
-             WHERE name = ?
-               AND (lock_expires_at IS NULL OR lock_expires_at < NOW())
+            SET
+                running = 1,
+                lock_expires_at = NOW() + INTERVAL ? MINUTE,
+                next_run = NOW() + INTERVAL ? MINUTE
+            WHERE
+                name = ?
+                AND (lock_expires_at IS NULL OR lock_expires_at < NOW())
             SQL;
         if (!$force) {
             $sql .= ' AND NOW() > next_run';
@@ -444,8 +446,8 @@ class BackgroundServiceRunner
         $liveLease = QueryUtils::querySingleRow(
             <<<'SQL'
             SELECT 1 AS live
-              FROM background_services
-             WHERE name = ? AND lock_expires_at > NOW()
+            FROM background_services
+            WHERE name = ? AND lock_expires_at > NOW()
             SQL,
             [$service['name']],
             false,
@@ -515,6 +517,10 @@ class BackgroundServiceRunner
     }
 
     /**
+     * The `function` column names either a global function or a public
+     * static method as `Class::method`, called with no arguments. A class
+     * handler is autoloaded, so its row leaves `require_once` empty.
+     *
      * @param BackgroundServicesRow $service
      */
     protected function executeService(array $service): void
@@ -533,15 +539,17 @@ class BackgroundServiceRunner
             require_once($resolvedPath);
         }
 
-        $function = $service['function'];
-        if (!function_exists($function)) {
+        // is_callable() rejects instance and non-public methods named as
+        // Class::method, so only the two documented forms get through.
+        $handler = $service['function'];
+        if (!is_callable($handler)) {
             throw new \RuntimeException(sprintf(
-                'Background service "%s" is misconfigured: function "%s" does not exist.',
+                'Background service "%s" is misconfigured: handler "%s" is not callable.',
                 $service['name'],
-                $function,
+                $handler,
             ));
         }
 
-        $function();
+        $handler();
     }
 }

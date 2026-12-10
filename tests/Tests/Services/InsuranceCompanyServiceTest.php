@@ -20,6 +20,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Services\Address\AddressData;
 use OpenEMR\Services\AddressService;
 use OpenEMR\Services\InsuranceCompanyService;
+use OpenEMR\Services\PhoneNumberService;
 use OpenEMR\Services\PhoneType;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -43,6 +44,10 @@ class InsuranceCompanyServiceTest extends TestCase
         foreach ($this->createdIds as $id) {
             QueryUtils::fetchRecordsNoLog("DELETE FROM `addresses` WHERE `foreign_id` = ?", [$id]);
             QueryUtils::fetchRecordsNoLog("DELETE FROM `phone_numbers` WHERE `foreign_id` = ?", [$id]);
+            QueryUtils::fetchRecordsNoLog(
+                "DELETE FROM `uuid_registry` WHERE `table_name` = 'insurance_companies' AND `uuid` = (SELECT `uuid` FROM `insurance_companies` WHERE `id` = ?)",
+                [$id]
+            );
             QueryUtils::fetchRecordsNoLog("DELETE FROM `insurance_companies` WHERE `id` = ?", [$id]);
         }
     }
@@ -138,6 +143,25 @@ class InsuranceCompanyServiceTest extends TestCase
         $this->assertNull($address);
     }
 
+    /**
+     * insert() stores no fax: POST /api/insurance_company never has, and a fax it stored
+     * unchecked would be an empty row for a number outside North America. The FHIR insurer
+     * path stores its fax itself, once it has checked it.
+     */
+    #[Test]
+    public function testInsertDoesNotStoreAFax(): void
+    {
+        $data = $this->getTestData();
+        $data['fax'] = '+44 20 7946 0958';
+
+        /** @var int|string $id */
+        $id = $this->service->insert($data);
+        $this->createdIds[] = $id;
+
+        $phoneRows = QueryUtils::fetchRecordsNoLog("SELECT `id` FROM `phone_numbers` WHERE `foreign_id` = ?", [$id]);
+        $this->assertSame([], $phoneRows);
+    }
+
     #[Test]
     public function testUpdateModifiesInsuranceCompany(): void
     {
@@ -202,6 +226,19 @@ class InsuranceCompanyServiceTest extends TestCase
         $this->assertEquals($id, $result['id']);
         $this->assertEquals('test-fixture-Service Test Insurance', $result['name']);
         $this->assertEquals('88888', $result['cms_id']);
+    }
+
+    #[Test]
+    public function testGetOneByIdReturnsJsonEncodableUuid(): void
+    {
+        $id = $this->insertAndTrack();
+
+        $result = $this->service->getOneById($id);
+
+        $this->assertIsArray($result);
+        $this->assertIsString($result['uuid']);
+        $this->assertMatchesRegularExpression('/^[0-9a-f-]{36}$/', $result['uuid']);
+        $this->assertNotFalse(json_encode($result));
     }
 
     #[Test]
@@ -479,5 +516,179 @@ class InsuranceCompanyServiceTest extends TestCase
         $this->assertSame('555', $faxRow['area_code']);
         $this->assertSame('987', $faxRow['prefix']);
         $this->assertSame('6543', $faxRow['number']);
+    }
+
+    #[Test]
+    public function testLegacyPersistKeepsPhoneRowsOfOtherTypes(): void
+    {
+        // persist() rewrites only the WORK and FAX rows. A row of another
+        // type, written by other code, must survive a save of the reloaded
+        // company with its id intact and without gaining a copy.
+        $co = new \InsuranceCompany();
+        $co->set_name('test-fixture-LegacyPersistOtherType');
+        $co->set_phone('5551234567');
+        $co->set_fax('5559876543');
+        $co->persist();
+        $insuranceId = $co->id;
+        $this->assertTrue(is_int($insuranceId) || is_string($insuranceId));
+        $this->createdIds[] = $insuranceId;
+
+        $cellService = new PhoneNumberService();
+        $cellService->type = PhoneType::CELL->value;
+        $cellId = $cellService->insert(['phone' => '5550001111'], $insuranceId);
+
+        $reloaded = new \InsuranceCompany($insuranceId);
+        $reloaded->set_phone('5551112222');
+        $reloaded->persist();
+
+        $rows = QueryUtils::fetchRecordsNoLog(
+            'SELECT id, type FROM phone_numbers WHERE foreign_id = ? ORDER BY type',
+            [$insuranceId]
+        );
+        $this->assertSame(
+            [PhoneType::WORK->value, PhoneType::CELL->value, PhoneType::FAX->value],
+            array_column($rows, 'type')
+        );
+        $this->assertSame($cellId, $rows[1]['id']);
+    }
+
+    #[Test]
+    public function testSetNumberRejectsTypesPersistCannotClear(): void
+    {
+        $co = new \InsuranceCompany();
+        $this->expectException(\InvalidArgumentException::class);
+        $co->set_number('5550001111', PhoneType::CELL);
+    }
+
+    #[Test]
+    public function testLegacyPersistCollapsesDuplicateRowsOfReloadedCompany(): void
+    {
+        // Older saves left extra WORK and FAX rows. Saving the reloaded
+        // company keeps one row per type, holding the newest number.
+        $co = new \InsuranceCompany();
+        $co->set_name('test-fixture-LegacyPersistReloadDuplicates');
+        $co->set_phone('5551234567');
+        $co->set_fax('5559876543');
+        $co->persist();
+        $insuranceId = $co->id;
+        $this->assertTrue(is_int($insuranceId) || is_string($insuranceId));
+        $this->createdIds[] = $insuranceId;
+
+        $service = new PhoneNumberService();
+        $service->type = PhoneType::WORK->value;
+        $service->insert(['phone' => '5552223333'], $insuranceId);
+        $service->type = PhoneType::FAX->value;
+        $service->insert(['phone' => '5554445555'], $insuranceId);
+
+        (new \InsuranceCompany($insuranceId))->persist();
+
+        $this->assertSame(
+            [
+                ['type' => PhoneType::WORK->value, 'area_code' => '555', 'prefix' => '222', 'number' => '3333'],
+                ['type' => PhoneType::FAX->value, 'area_code' => '555', 'prefix' => '444', 'number' => '5555'],
+            ],
+            QueryUtils::fetchRecordsNoLog(
+                'SELECT type, area_code, prefix, number FROM phone_numbers WHERE foreign_id = ? ORDER BY type',
+                [$insuranceId]
+            )
+        );
+    }
+
+    #[Test]
+    public function testLegacyPersistKeepsSavedPhoneWhenReplacementCannotBeStored(): void
+    {
+        // "555-1234" parses but has no 10-digit national number, so persist()
+        // could not store it. The saved number stays rather than being
+        // deleted by the save.
+        $co = new \InsuranceCompany();
+        $co->set_name('test-fixture-LegacyPersistUnstorableReplacement');
+        $co->set_phone('5551234567');
+        $co->persist();
+        $insuranceId = $co->id;
+        $this->assertTrue(is_int($insuranceId) || is_string($insuranceId));
+        $this->createdIds[] = $insuranceId;
+
+        $reloaded = new \InsuranceCompany($insuranceId);
+        $reloaded->set_phone('555-1234');
+        $reloaded->persist();
+
+        $this->assertSame(
+            [['area_code' => '555', 'prefix' => '123', 'number' => '4567']],
+            QueryUtils::fetchRecordsNoLog(
+                'SELECT area_code, prefix, number FROM phone_numbers WHERE foreign_id = ? AND type = ?',
+                [$insuranceId, PhoneType::WORK->value]
+            )
+        );
+    }
+
+    #[Test]
+    public function testLegacyPersistKeepsSavedPhoneItCannotLoad(): void
+    {
+        // A saved WORK row without a 10-digit number, as older saves could
+        // leave, cannot be loaded. Saving the company keeps it, because the
+        // company holds no WORK number to replace it with, while the FAX
+        // row it does hold is still rewritten.
+        $co = new \InsuranceCompany();
+        $co->set_name('test-fixture-LegacyPersistUnloadableRow');
+        $co->set_fax('5559876543');
+        $co->persist();
+        $insuranceId = $co->id;
+        $this->assertTrue(is_int($insuranceId) || is_string($insuranceId));
+        $this->createdIds[] = $insuranceId;
+
+        QueryUtils::sqlInsert(
+            'INSERT INTO phone_numbers (id, country_code, area_code, prefix, number, type, foreign_id)'
+            . ' SELECT COALESCE(MAX(id), 0) + 1, ?, ?, ?, ?, ?, ? FROM phone_numbers',
+            [PhoneNumberService::COUNTRY_CODE, '', '555', '1234', PhoneType::WORK->value, $insuranceId]
+        );
+
+        (new \InsuranceCompany($insuranceId))->persist();
+
+        $this->assertSame(
+            [
+                ['type' => PhoneType::WORK->value, 'area_code' => '', 'prefix' => '555', 'number' => '1234'],
+                ['type' => PhoneType::FAX->value, 'area_code' => '555', 'prefix' => '987', 'number' => '6543'],
+            ],
+            QueryUtils::fetchRecordsNoLog(
+                'SELECT type, area_code, prefix, number FROM phone_numbers WHERE foreign_id = ? ORDER BY type',
+                [$insuranceId]
+            )
+        );
+    }
+
+    #[Test]
+    public function testLegacyPersistKeepsNewestPhoneItCannotLoadOverOlderOne(): void
+    {
+        // The newest WORK row has no 10-digit number, and an older one does.
+        // Loading the older number would let the save overwrite the newer
+        // one, so the company loads no WORK number and keeps both rows.
+        $co = new \InsuranceCompany();
+        $co->set_name('test-fixture-LegacyPersistUnloadableNewestRow');
+        $co->set_phone('5551234567');
+        $co->persist();
+        $insuranceId = $co->id;
+        $this->assertTrue(is_int($insuranceId) || is_string($insuranceId));
+        $this->createdIds[] = $insuranceId;
+
+        QueryUtils::sqlInsert(
+            'INSERT INTO phone_numbers (id, country_code, area_code, prefix, number, type, foreign_id)'
+            . ' SELECT COALESCE(MAX(id), 0) + 1, ?, ?, ?, ?, ?, ? FROM phone_numbers',
+            [PhoneNumberService::COUNTRY_CODE, '', '555', '1234', PhoneType::WORK->value, $insuranceId]
+        );
+
+        $reloaded = new \InsuranceCompany($insuranceId);
+        $this->assertSame('', $reloaded->get_phone());
+        $reloaded->persist();
+
+        $this->assertSame(
+            [
+                ['area_code' => '555', 'prefix' => '123', 'number' => '4567'],
+                ['area_code' => '', 'prefix' => '555', 'number' => '1234'],
+            ],
+            QueryUtils::fetchRecordsNoLog(
+                'SELECT area_code, prefix, number FROM phone_numbers WHERE foreign_id = ? AND type = ? ORDER BY id',
+                [$insuranceId, PhoneType::WORK->value]
+            )
+        );
     }
 }

@@ -73,13 +73,13 @@ class FHIRImplementationGuideGlobal extends FHIRBackboneElement implements \Json
      * The type of resource that all instances must conform to.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $type = null;
+    public $type;
 
     /**
      * A reference to the profile that all instances must conform to.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $profile = null;
+    public $profile;
 
     /**
      * @var string

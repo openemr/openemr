@@ -11,6 +11,8 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -21,6 +23,7 @@ namespace OpenEMR\Tests\Isolated\Common\Forms;
 use OpenEMR\Common\Forms\EncounterFormAccess;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\Request;
 
 final class EncounterFormAccessTest extends TestCase
 {
@@ -135,5 +138,91 @@ final class EncounterFormAccessTest extends TestCase
         // No exception thrown for non-object input; no observable side effects.
         EncounterFormAccess::applySessionPidToForm('not an object', sessionPid: 42);
         $this->expectNotToPerformAssertions();
+    }
+
+    /**
+     * @param array<string, string> $query
+     * @param array{pid: int, encounter: int}|null $expected
+     */
+    #[DataProvider('billingLinkCasesProvider')]
+    public function testBillingLinkTarget(array $query, string $formDir, ?array $expected): void
+    {
+        $request = Request::create('/interface/patient_file/encounter/view_form.php', 'GET', $query);
+        $this->assertSame($expected, EncounterFormAccess::billingLinkTarget($request->query, $formDir));
+    }
+
+    /**
+     * @return array<string, array{array<string, string>, string, array{pid: int, encounter: int}|null}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function billingLinkCasesProvider(): array
+    {
+        $link = ['isBilling' => '1', 'pid' => '42', 'enc' => '100', 'id' => '7'];
+        return [
+            'Billing Manager link'                 => [$link, 'misc_billing_options', ['pid' => 42, 'encounter' => 100]],
+            'link with no patient or encounter'    => [['isBilling' => '1'], 'misc_billing_options', ['pid' => 0, 'encounter' => 0]],
+            'same form opened from the encounter'  => [['pid' => '42', 'enc' => '100', 'id' => '7'], 'misc_billing_options', null],
+            // No other form switches to the link's patient, so isBilling must not move its check off the session patient.
+            'isBilling on another form'            => [$link, 'soap', null],
+            'isBilling on a layout based form'     => [$link, 'LBFmisc_billing_options', null],
+        ];
+    }
+
+    /**
+     * @param array<string, string|list<string>> $query
+     */
+    #[DataProvider('requestIdCasesProvider')]
+    public function testRequestId(array $query, ?int $expected): void
+    {
+        $this->assertSame($expected, EncounterFormAccess::requestId((new Request($query))->query, 'id'));
+    }
+
+    /**
+     * @return array<string, array{array<string, string|list<string>>, ?int}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function requestIdCasesProvider(): array
+    {
+        return [
+            'absent'             => [[], 0],
+            'empty'              => [['id' => ''], 0],
+            'canonical'          => [['id' => '42'], 42],
+            'zero'               => [['id' => '0'], 0],
+            'leading zeros'      => [['id' => '00042'], null],
+            'trailing letters'   => [['id' => '42abc'], null],
+            'negative'           => [['id' => '-1'], null],
+            'array'              => [['id' => ['42']], null],
+            'another key only'   => [['pid' => '42'], 0],
+        ];
+    }
+
+    #[DataProvider('canonicalIdCasesProvider')]
+    public function testCanonicalId(mixed $raw, ?int $expected): void
+    {
+        $this->assertSame($expected, EncounterFormAccess::canonicalId($raw));
+    }
+
+    /**
+     * @return array<string, array{mixed, ?int}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function canonicalIdCasesProvider(): array
+    {
+        return [
+            'int'                => [42, 42],
+            'zero int'           => [0, 0],
+            'negative int'       => [-1, null],
+            'decimal string'     => ['42', 42],
+            'leading zeros'      => ['042', null],
+            'fraction'           => ['4.2', null],
+            'exponent'           => ['1e3', null],
+            'empty string'       => ['', null],
+            'null'               => [null, null],
+            'float'              => [42.0, null],
+            'beyond int range'   => ['99999999999999999999', null],
+        ];
     }
 }

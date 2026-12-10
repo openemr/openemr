@@ -70,7 +70,6 @@ class PatientDocumentTreeViewFilterEvent extends Event
     }
 
     /**
-     * @param CategoryTree $categoryTreeNode
      * @return PatientDocumentTreeViewFilterEvent
      */
     public function setCategoryTreeNode(CategoryTree $categoryTreeNode): PatientDocumentTreeViewFilterEvent
@@ -88,7 +87,6 @@ class PatientDocumentTreeViewFilterEvent extends Event
     }
 
     /**
-     * @param HTML_TreeNode $htmlTreeNode
      * @return PatientDocumentTreeViewFilterEvent
      */
     public function setHtmlTreeNode(HTML_TreeNode $htmlTreeNode): PatientDocumentTreeViewFilterEvent
@@ -178,7 +176,6 @@ class PatientDocumentTreeViewFilterEvent extends Event
     }
 
     /**
-     * @param array $categoryInfo
      * @return PatientDocumentTreeViewFilterEvent
      */
     public function setCategoryInfo(array $categoryInfo): PatientDocumentTreeViewFilterEvent

@@ -51,6 +51,7 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
     private string $baseUrl;
     private ?string $originalSiteAddrOath = null;
     private bool $siteAddrOathWasInserted = false;
+    /** @var ?non-empty-string */
     private ?string $clientId = null;
 
     protected function setUp(): void
@@ -106,6 +107,13 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
         }
     }
 
+    /** @return non-empty-string */
+    private function registeredClientId(): string
+    {
+        $this->assertNotNull($this->clientId, 'The test must register a client first');
+        return $this->clientId;
+    }
+
     protected function tearDown(): void
     {
         try {
@@ -151,7 +159,7 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
             $privateKey,
             $publicKey,
             $this->baseUrl . '/oauth2/default/token',
-            (string) $this->clientId,
+            $this->registeredClientId(),
         );
         $tokenResp = $http->post($this->baseUrl . '/oauth2/default/token', [
             'form_params' => [
@@ -207,7 +215,7 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
             $privateKey,
             $publicKey,
             $this->baseUrl . '/oauth2/default/token',
-            (string) $this->clientId,
+            $this->registeredClientId(),
         );
         // Replace the signature segment with a valid-base64url string of
         // the same length. 'A' decodes to six zero bits, so the segment
@@ -264,7 +272,7 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
             $privateKey,
             $publicKey,
             $this->baseUrl . '/oauth2/default/token',
-            (string) $this->clientId,
+            $this->registeredClientId(),
         );
         $codeResp = $http->post($this->baseUrl . '/oauth2/default/token', [
             'form_params' => [
@@ -291,7 +299,7 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
             $privateKey,
             $publicKey,
             $this->baseUrl . '/oauth2/default/token',
-            (string) $this->clientId,
+            $this->registeredClientId(),
         );
         $parts = explode('.', $refreshAssertion);
         $parts[2] = str_repeat('A', strlen($parts[2]));
@@ -350,7 +358,7 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
             $privateKey,
             $publicKey,
             $this->baseUrl . '/oauth2/default/token',
-            (string) $this->clientId,
+            $this->registeredClientId(),
         );
         $codeResp = $http->post($this->baseUrl . '/oauth2/default/token', [
             'form_params' => [
@@ -377,7 +385,7 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
             $privateKey,
             $publicKey,
             $this->baseUrl . '/oauth2/default/token',
-            (string) $this->clientId,
+            $this->registeredClientId(),
         );
         $refreshResp = $http->post($this->baseUrl . '/oauth2/default/token', [
             'form_params' => [
@@ -416,7 +424,7 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
             $privateKey,
             $publicKey,
             $this->baseUrl . '/oauth2/default/token',
-            (string) $this->clientId,
+            $this->registeredClientId(),
         );
         $refreshResp2 = $http->post($this->baseUrl . '/oauth2/default/token', [
             'form_params' => [
@@ -472,11 +480,12 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
                 'jwks' => $jwks,
             ],
         ]);
-        $this->assertSame(200, $reg->getStatusCode(), 'DCR registration should succeed');
+        $this->assertSame(201, $reg->getStatusCode(), 'DCR registration should succeed');
         $clientData = json_decode((string) $reg->getBody(), true);
         $this->assertIsArray($clientData);
         $this->assertArrayHasKey('client_id', $clientData);
         $this->assertIsString($clientData['client_id']);
+        $this->assertNotSame('', $clientData['client_id']);
         $this->clientId = $clientData['client_id'];
 
         // /authorize → login → consent → code, identical to the
@@ -546,6 +555,9 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
         return [$privateKey, $publicKey, $callbackQuery['code']];
     }
 
+    /**
+     * An HTTP client that does not send the authorize URL as the Referer.
+     */
     private function buildClient(): Client
     {
         return new Client([
@@ -555,7 +567,8 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
             'allow_redirects' => [
                 'max' => 10,
                 'strict' => true,
-                'referer' => true,
+                // A random client id in the Referer trips the nginx word filter.
+                'referer' => false,
                 'protocols' => ['http', 'https'],
             ],
             'timeout' => 15,

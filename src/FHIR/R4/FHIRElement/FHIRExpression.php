@@ -74,31 +74,31 @@ class FHIRExpression extends FHIRElement implements \JsonSerializable
      * A brief, natural language description of the condition that effectively communicates the intended semantics.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * A short name assigned to the expression to allow for multiple reuse of the expression in the context where it is defined.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRId
      */
-    public $name = null;
+    public $name;
 
     /**
      * The media type of the language for the expression.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRExpressionLanguage
      */
-    public $language = null;
+    public $language;
 
     /**
      * An expression in the specified language that returns a value.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $expression = null;
+    public $expression;
 
     /**
      * A URI that defines where the expression is found.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $reference = null;
+    public $reference;
 
     /**
      * @var string

@@ -80,7 +80,9 @@ class TeleHealthRemoteRegistrationService
         $this->institutionId = $config->getInstitutionId();
         $this->institutionName = $config->getInstitutionName();
         $this->userRepository = new TeleHealthUserRepository();
-        $this->httpClient = new Client();
+        // Every call is a JSON POST carrying the API credentials in headers. A redirect would turn it
+        // into a GET without the body anyway, so none is followed.
+        $this->httpClient = new Client(['allow_redirects' => false]);
         $this->logger = $logger ?? ServiceContainer::getLogger();
     }
 
@@ -137,7 +139,6 @@ class TeleHealthRemoteRegistrationService
 
     /**
      * Allows the http client used for api requests to be set for testing or extension purposes
-     * @param Client $client
      */
     public function setHttpClient(Client $client)
     {
@@ -146,7 +147,6 @@ class TeleHealthRemoteRegistrationService
 
     /**
      * Allows the user repository to be set for testing or extension purposes
-     * @param TeleHealthUserRepository $userRepository
      */
     public function setTelehealthUserRepository(TeleHealthUserRepository $userRepository)
     {
@@ -155,7 +155,6 @@ class TeleHealthRemoteRegistrationService
 
     /**
      * Provisions a new user with the Comlink video api system
-     * @param UserVideoRegistrationRequest $request
      * @return false|int returns false if the user fails to add, otherwise returns the integer id of the provisioned user
      */
     public function addNewUser(UserVideoRegistrationRequest $request)
@@ -214,7 +213,6 @@ class TeleHealthRemoteRegistrationService
 
     /**
      * Updates an existing provisioned user with the Comlink video api system.  Everything but username can be changed
-     * @param UserVideoRegistrationRequest $request
      * @return false|int returns false if the user fails to update, otherwise returns the integer id of the updated user
      */
     public function updateUserFromRequest(UserVideoRegistrationRequest $request)
@@ -350,12 +348,19 @@ class TeleHealthRemoteRegistrationService
                     ,"SvcmgrTk2" => $this->apiPassword
                     ,"SvcmgrTk3" => $this->apiCMSID
                 ],
-                "body" => json_encode($body)
+                "body" => json_encode($body),
+                // Set per request too, so a client given through setHttpClient() also stops at a redirect.
+                "allow_redirects" => false,
             ];
             $response = $client->post($endpointUrl, $httpRequestOptions);
             $statusCode = $response->getStatusCode();
             $response->getBody()->rewind();
             $bodyResponse = $response->getBody()->getContents();
+            if ($statusCode >= 300 && $statusCode < 400) {
+                // Redirects aren't followed, so the endpoint was never reached.
+                $internalStatusCode = $statusCode;
+                $internalErrorResponse = 'The registration endpoint answered with a redirect, which is not followed';
+            }
         } catch (GuzzleException $exception) {
             $this->logger->error(
                 "TeleHealthRemoteRegistrationService: Failed to send registration request to {endUrl}: " . $exception->getMessage(),

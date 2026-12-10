@@ -86,13 +86,13 @@ class FHIRMedicinalProductPackaged extends FHIRDomainResource implements \JsonSe
      * Textual description.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * The legal status of supply of the medicinal product as classified by the regulator.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $legalStatusOfSupply = null;
+    public $legalStatusOfSupply;
 
     /**
      * Marketing information.
@@ -104,7 +104,7 @@ class FHIRMedicinalProductPackaged extends FHIRDomainResource implements \JsonSe
      * Manufacturer of this Package Item.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $marketingAuthorization = null;
+    public $marketingAuthorization;
 
     /**
      * Manufacturer of this Package Item.

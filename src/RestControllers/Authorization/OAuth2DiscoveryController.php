@@ -1,5 +1,19 @@
 <?php
 
+/**
+ * Serves the OpenID Connect discovery document for the OAuth2 server.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2025 Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
 namespace OpenEMR\RestControllers\Authorization;
 
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClaimRepository;
@@ -105,10 +119,11 @@ class OAuth2DiscoveryController
     "RS256"
 ],
 "token_endpoint_auth_methods_supported": [
-    "client_secret_post"
+    "client_secret_basic",
+    "client_secret_post",
+    "private_key_jwt"
 ],
 "token_endpoint_auth_signing_alg_values_supported": [
-    "RS256",
     "RS384"
 ],
 "claims_locales_supported": [

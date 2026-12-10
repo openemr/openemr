@@ -51,7 +51,6 @@ class CCDAEventsSubscriber implements EventSubscriberInterface
     /**
      * Receives an event request to generate a ccda document.  Generates the document and then stores it back in the
      * event for consumers to use.
-     * @param PatientDocumentCreateCCDAEvent $event
      * @return PatientDocumentCreateCCDAEvent
      */
     public function onCCDACreateEvent(PatientDocumentCreateCCDAEvent $event)
@@ -103,7 +102,6 @@ class CCDAEventsSubscriber implements EventSubscriberInterface
     /**
      * When a CCDA is viewed in the system (in the module or outside of it), grab the CCDA and transform it based upon
      * the user's ccda display preferences.
-     * @param PatientDocumentViewCCDAEvent $event
      * @return PatientDocumentViewCCDAEvent
      */
     public function onCCDAViewEvent(PatientDocumentViewCCDAEvent $event)
@@ -158,7 +156,6 @@ class CCDAEventsSubscriber implements EventSubscriberInterface
 
     /**
      * When the global configuration is initialized setup our CCDA specific settings
-     * @param GlobalsInitializedEvent $event
      */
     public function setupUserGlobalSettings(GlobalsInitializedEvent $event)
     {

@@ -15,11 +15,10 @@ use OpenEMR\Common\Acl\AccessDeniedException;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Services\PatientService;
 use OpenEMR\Services\UserService;
-use Psr\Log\LoggerInterface;
 
 class PatientContextSearchController
 {
-    public function __construct(private readonly PatientService $service, private readonly LoggerInterface $logger)
+    public function __construct(private readonly PatientService $service)
     {
     }
 

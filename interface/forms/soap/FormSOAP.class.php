@@ -26,13 +26,11 @@ define("EVENT_OTHER", 4);
 class FormSOAP extends ORDataObject
 {
     /**
-     *
      * @access public
      */
 
 
     /**
-     *
      * static
      */
     public $id;
@@ -137,7 +135,7 @@ class FormSOAP extends ORDataObject
     }
     public function set_subjective($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->subjective = $data;
         }
     }
@@ -147,7 +145,7 @@ class FormSOAP extends ORDataObject
     }
     public function set_objective($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->objective = $data;
         }
     }
@@ -157,7 +155,7 @@ class FormSOAP extends ORDataObject
     }
     public function set_assessment($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->assessment = $data;
         }
     }
@@ -167,7 +165,7 @@ class FormSOAP extends ORDataObject
     }
     public function set_plan($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->plan = $data;
         }
     }
