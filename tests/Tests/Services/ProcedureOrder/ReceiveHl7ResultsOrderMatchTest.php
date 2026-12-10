@@ -224,6 +224,33 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
     }
 
     #[Test]
+    public function fullFillerIdMatchWinsOverASharedTruncatedPrefix(): void
+    {
+        $fillerB = 'FILL-0001-2026-12-01-B';
+        $fillerA = 'FILL-0001-2026-12-01-A';
+        $orderB = $this->insertOrder(self::FIRST_PUBPID, $fillerB, substr($fillerB, 0, 20));
+        // The newer order A shares B's first 20 characters and was already rekeyed.
+        $orderA = $this->insertOrder(self::FIRST_PUBPID, self::ALPHANUMERIC_PLACER, substr($fillerA, 0, 20));
+
+        $this->receive($this->message('Firstaccession', '19700101', 'M', '110', self::ALPHANUMERIC_PLACER, $fillerB));
+
+        $this->assertSame(['110'], $this->resultsOnOrder($orderB));
+        $this->assertSame([], $this->resultsOnOrder($orderA));
+    }
+
+    #[Test]
+    public function reportWithoutPlacerNumberFindsARekeyedOrder(): void
+    {
+        $orderId = $this->insertOrder(self::FIRST_PUBPID, self::FIRST_FILLER, self::FIRST_FILLER);
+
+        $this->receive($this->message('Firstaccession', '19700101', 'M', '110', self::ALPHANUMERIC_PLACER));
+        $this->receive($this->message('Firstaccession', '19700101', 'M', '111', ''));
+
+        $this->assertSame(2, $this->orderCount(self::FIRST_PUBPID), 'No new order should be created');
+        $this->assertSame(['110', '111'], $this->resultsOnOrder($orderId));
+    }
+
+    #[Test]
     public function orderKeyedOnALongFillerIdIsFoundThroughItsTruncatedExternalId(): void
     {
         $longFiller = 'FILL-0001-2026-12-01-LAB';

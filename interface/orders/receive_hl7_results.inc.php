@@ -1070,6 +1070,8 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                     // OBR-3 in external_id too, cut to its 20 characters. Find such
                     // an order first, even if already rekeyed, so a correction
                     // reaches it, and rekey it to OBR-2 so later reports match it.
+                    // An order still keyed on this full OBR-3 wins over one that
+                    // only shares its first 20 characters.
                     if ($has_placer && (int) $placer_order_id === 0 && $filler_order_id !== '') {
                         $porow = QueryUtils::querySingleRow(
                             <<<'SQL'
@@ -1078,9 +1080,16 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                                 lab_id = ? AND patient_id = ?
                                 AND control_id IN (?, ?)
                                 AND external_id = LEFT(?, 20)
-                            ORDER BY procedure_order_id DESC LIMIT 1
+                            ORDER BY control_id = ? DESC, procedure_order_id DESC LIMIT 1
                             SQL,
-                            [$lab_id, $patient_id, $filler_order_id, $external_order_id, rhl7Text($filler_order_id)]
+                            [
+                                $lab_id,
+                                $patient_id,
+                                $filler_order_id,
+                                $external_order_id,
+                                rhl7Text($filler_order_id),
+                                $filler_order_id,
+                            ]
                         );
                         if ($porow !== false && $porow['control_id'] !== $external_order_id && !$dryrun) {
                             QueryUtils::sqlStatementThrowException(
@@ -1102,6 +1111,19 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                             ORDER BY procedure_order_id DESC LIMIT 1
                             SQL,
                             [$lab_id, $external_order_id, $patient_id]
+                        );
+                    }
+
+                    // A report that leaves OBR-2 out can belong to an order keyed on
+                    // its placer number, which still holds this OBR-3 in external_id.
+                    if ($porow === false && !$has_placer) {
+                        $porow = QueryUtils::querySingleRow(
+                            <<<'SQL'
+                            SELECT * FROM procedure_order
+                            WHERE lab_id = ? AND external_id = LEFT(?, 20) AND patient_id = ?
+                            ORDER BY procedure_order_id DESC LIMIT 1
+                            SQL,
+                            [$lab_id, rhl7Text($filler_order_id), $patient_id]
                         );
                     }
                 }
