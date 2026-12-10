@@ -334,6 +334,51 @@ final class JsonWebKeySetCacheTest extends TestCase
         self::assertSame(array_filter($cachedBefore, is_string(...)), $cachedAfter);
     }
 
+    public function testAKeyThatDoesNotConvertRefetchesACachedSet(): void
+    {
+        // Another key converts, so the first fetch caches the set; the repaired key
+        // must show up before the entry expires.
+        $this->respond(200, $this->jwksWithBrokenKid(), $this->jwksJson(self::KID));
+        $this->uriSet($this->cache);
+        $set = $this->uriSet($this->cache);
+
+        $pem = $set->getSigningKeyAsPem(self::KID, 'RS384');
+
+        self::assertSame(self::$keyPair->publicKeyPem, $pem->contents());
+        self::assertSame(2, $this->requestCount);
+        $cached = array_values(array_filter($this->cachedValues(), is_string(...)));
+        self::assertSame([$this->jwksJson(self::KID)], $cached);
+    }
+
+    public function testAKeyThatStillDoesNotConvertFailsWithItsOwnErrorWithoutAnotherRefetch(): void
+    {
+        $this->respond(200, $this->jwksWithBrokenKid(), $this->jwksWithBrokenKid());
+        $this->uriSet($this->cache);
+
+        for ($attempt = 1; $attempt <= 3; $attempt++) {
+            $set = $this->uriSet($this->cache);
+            $exception = $this->captureRejection(fn (): object => $set->getSigningKeyAsPem(self::KID, 'RS384'));
+            self::assertSame('RSA JWK missing "n" or "e" parameter', $exception->getMessage());
+        }
+
+        self::assertSame(2, $this->requestCount, 'One fetch to fill the cache and one refetch');
+    }
+
+    public function testRefetchWithNoConvertibleKeyKeepsTheCurrentAndCachedSets(): void
+    {
+        $this->respond(200, $this->jwksJson(self::KID));
+        $this->uriSet($this->cache);
+        $cachedBefore = array_filter($this->cachedValues(), is_string(...));
+        $set = $this->uriSet($this->cache);
+        $this->respond(200, '{"keys":[{"kty":"RSA","kid":"unknown-kid"}]}');
+
+        $exception = $this->captureRejection(fn (): object => $set->getSigningKeyAsPem('unknown-kid', 'RS384'));
+
+        self::assertSame('Refetched JWKS holds no key that converts to a public key', $exception->getMessage());
+        self::assertSame(self::$keyPair->publicKeyPem, $set->getSigningKeyAsPem(self::KID, 'RS384')->contents());
+        self::assertSame($cachedBefore, array_filter($this->cachedValues(), is_string(...)));
+    }
+
     public function testNoRefetchWhenTheCooldownCannotBeRead(): void
     {
         $this->respond(200, $this->jwksJson(self::KID));
@@ -428,6 +473,22 @@ final class JsonWebKeySetCacheTest extends TestCase
     private function uriSet(?CacheInterface $cache): JsonWebKeySet
     {
         return new JsonWebKeySet($this->httpClient(), self::JWKS_URI, null, new NullLogger(), $cache);
+    }
+
+    /**
+     * A set whose KID entry has no key material, beside a rotated key that converts.
+     */
+    private function jwksWithBrokenKid(): string
+    {
+        return Json::encode(['keys' => [
+            ['kty' => 'RSA', 'kid' => self::KID],
+            [
+                'kty' => 'RSA',
+                'kid' => self::ROTATED_KID,
+                'n' => self::$rotatedKeyPair->modulus,
+                'e' => self::$rotatedKeyPair->exponent,
+            ],
+        ]]);
     }
 
     private function jwksJson(string ...$kids): string

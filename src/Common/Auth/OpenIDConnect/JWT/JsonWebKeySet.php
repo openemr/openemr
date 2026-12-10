@@ -137,8 +137,8 @@ class JsonWebKeySet implements Key
     /**
      * Fetch the set from its jwks_uri again, bypassing the cache, and cache the result.
      *
-     * Does nothing for a set built from inline content. On failure the current set and the
-     * cached entry are kept.
+     * Does nothing for a set built from inline content. On failure, including a set in which
+     * no key converts to a public key, the current set and the cached entry are kept.
      *
      * @throws JWKValidatorException When the fetch fails or the document is not a usable key set.
      */
@@ -147,7 +147,13 @@ class JsonWebKeySet implements Key
         if ($this->jwksUri === null) {
             return;
         }
-        [$this->content, $this->jwks] = $this->fetchAndCache($this->jwksUri);
+        [$content, $keys] = $this->fetch($this->jwksUri);
+        if (!self::hasUsableKeyMaterial($keys)) {
+            throw new JWKValidatorException('Refetched JWKS holds no key that converts to a public key');
+        }
+        $this->store($this->jwksUri, $content);
+        $this->content = $content;
+        $this->jwks = $keys;
         $this->loadedFromCache = false;
     }
 
@@ -157,7 +163,8 @@ class JsonWebKeySet implements Key
      * The kid must match exactly, and the key must be RSA. A JWK that declares "alg" must declare
      * the requested one; one without "alg" allows any. A declared "use" must be "sig" and a declared
      * "key_ops" must list "verify" (RFC 7517); malformed values exclude the key. When a cached set
-     * has no such key, the set is refetched once, subject to the refresh cooldown.
+     * has no such key, or its key material does not convert, the lookup refetches the set once,
+     * subject to the refresh cooldown.
      *
      * @param non-empty-string $kid The JWT header "kid" value.
      * @param non-empty-string $alg The JWT header "alg" value (e.g. "RS384").
@@ -166,16 +173,32 @@ class JsonWebKeySet implements Key
     public function getSigningKeyAsPem(string $kid, string $alg): InMemory
     {
         $jwk = $this->findSigningKey($kid, $alg);
-        if ($jwk === null && $this->claimRefresh()) {
-            $this->logger->debug('Refetching JWKS for an unknown kid', ['kid' => $kid, 'jwks_uri' => $this->jwksUri]);
-            $this->refresh();
-            $jwk = $this->findSigningKey($kid, $alg);
+        if ($jwk !== null) {
+            try {
+                return self::jwkToPem($jwk);
+            } catch (JWKValidatorException $exception) {
+                // The provider may have repaired this key since the cache took its copy.
+                if (!$this->claimRefresh()) {
+                    throw $exception;
+                }
+            }
+        } elseif (!$this->claimRefresh()) {
+            throw $this->noSigningKey($kid, $alg);
         }
+
+        $this->logger->debug('Refetching JWKS for the requested kid', ['kid' => $kid, 'jwks_uri' => $this->jwksUri]);
+        $this->refresh();
+        $jwk = $this->findSigningKey($kid, $alg);
         if ($jwk === null) {
-            $this->logger->debug('No JWK matches the requested kid and alg', ['kid' => $kid, 'alg' => $alg]);
-            throw new JWKValidatorException('No signing key found for the requested kid');
+            throw $this->noSigningKey($kid, $alg);
         }
         return self::jwkToPem($jwk);
+    }
+
+    private function noSigningKey(string $kid, string $alg): JWKValidatorException
+    {
+        $this->logger->debug('No JWK matches the requested kid and alg', ['kid' => $kid, 'alg' => $alg]);
+        return new JWKValidatorException('No signing key found for the requested kid');
     }
 
     /**
@@ -398,7 +421,22 @@ class JsonWebKeySet implements Key
             $this->loadedFromCache = true;
             return $cached;
         }
-        return $this->fetchAndCache($jwksUri);
+
+        [$content, $keys] = $this->fetch($jwksUri);
+        if (!$this->cache instanceof CacheInterface) {
+            return [$content, $keys];
+        }
+        // Lookup errors still come from the key itself, but a set that could verify
+        // nothing stays out of the cache, so the next request fetches it again.
+        if (self::hasUsableKeyMaterial($keys)) {
+            $this->store($jwksUri, $content);
+        } else {
+            $this->logger->warning(
+                'JWKS holds no key that converts to a public key; not caching',
+                ['jwks_uri' => $jwksUri],
+            );
+        }
+        return [$content, $keys];
     }
 
     /**
@@ -406,30 +444,24 @@ class JsonWebKeySet implements Key
      * @return array{non-empty-string, non-empty-list<object>}
      * @throws JWKValidatorException When the fetch fails or the document is not a usable key set.
      */
-    private function fetchAndCache(string $jwksUri): array
+    private function fetch(string $jwksUri): array
     {
         $content = $this->getJWKFromUri($jwksUri);
         $keys = self::parseKeys($content);
         $this->logger->debug('Retrieved jwk content from jwks_uri', ['jwks_uri' => $jwksUri]);
+        return [$content, $keys];
+    }
 
+    private function store(string $jwksUri, string $content): void
+    {
         if (!$this->cache instanceof CacheInterface) {
-            return [$content, $keys];
-        }
-        // Lookup errors still come from the key itself, but a set that could verify
-        // nothing stays out of the cache, so the next request fetches it again.
-        if (!self::hasUsableKeyMaterial($keys)) {
-            $this->logger->warning(
-                'JWKS holds no key that converts to a public key; not caching',
-                ['jwks_uri' => $jwksUri],
-            );
-            return [$content, $keys];
+            return;
         }
         try {
             $this->cache->set(self::cacheKey(self::CACHE_KEY_PREFIX, $jwksUri), $content, $this->cacheTtlSeconds);
         } catch (CacheException | CacheArgumentException | \RuntimeException $exception) {
             $this->logger->warning('JWKS cache write failed', ['jwks_uri' => $jwksUri, 'exception' => $exception]);
         }
-        return [$content, $keys];
     }
 
     /**
