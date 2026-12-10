@@ -214,10 +214,15 @@ class LegacyRescheduleStoreTest extends TestCase
 
     public function testTheLongestLengthFromTheLatestStartStillHasItsRightEndTime(): void
     {
-        $this->assertTrue($this->store->takeOffList($this->found('b'), $this->slot('23:59'), CalendarSlot::LONGEST_DURATION));
+        $slot = $this->slot('23:59');
+        $longest = CalendarSlot::LONGEST_DURATION - 86340;
+        $this->assertTrue($slot->endFits($longest));
+        $this->assertFalse($slot->endFits($longest + 1));
+        // A second short of it: MySQL would store any end past it as 838:59:59.
+        $this->assertTrue($this->store->takeOffList($this->found('b'), $slot, $longest - 1));
 
         $row = $this->row('b');
-        $this->assertSame(['23:59:00', '743:59:00'], [$row['pc_startTime'], $row['pc_endTime']]);
+        $this->assertSame(['23:59:00', '838:59:58'], [$row['pc_startTime'], $row['pc_endTime']]);
     }
 
     public function testAnAppointmentMovesOnTheGridKeepingItsLength(): void
