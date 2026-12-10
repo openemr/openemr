@@ -74,6 +74,16 @@ class JWTClientAuthenticationService
     const MAX_CLOCK_DRIFT_MINUTES = 1;
 
     /**
+     * Seconds a jwks_uri download may spend connecting (DNS, TCP and TLS).
+     */
+    public const JWKS_CONNECT_TIMEOUT_SECONDS = 3;
+
+    /**
+     * Seconds a whole jwks_uri download may take, connecting included.
+     */
+    public const JWKS_TIMEOUT_SECONDS = 5;
+
+    /**
      * The only signing algorithm accepted for client assertions (SMART Backend Services).
      */
     private const ALG_RS384 = 'RS384';
@@ -168,7 +178,8 @@ class JWTClientAuthenticationService
     }
 
     /**
-     * Build Guzzle options that cap a JWKS download at JsonWebKeySet::MAX_JWKS_BYTES.
+     * Build Guzzle options that cap a JWKS download at JsonWebKeySet::MAX_JWKS_BYTES
+     * and at JWKS_TIMEOUT_SECONDS.
      *
      * curl rejects a larger Content-Length before it reads the body. Every
      * request also writes into a sink that stops accepting bytes at the
@@ -177,8 +188,12 @@ class JWTClientAuthenticationService
      * Content-Length on curl older than 8.4 and a compressed body that
      * expands past the limit, neither of which curl's own limit catches.
      *
+     * The overall timeout also covers reading the body, so it stops a server
+     * that sends the body slowly. Guzzle's read_timeout would not: it applies
+     * only to streamed bodies.
+     *
      * @param array<int, mixed> $curlOptions additional curl options for the client
-     * @return array{curl: array<int, mixed>, handler: HandlerStack}
+     * @return array{connect_timeout: int, timeout: int, curl: array<int, mixed>, handler: HandlerStack}
      */
     private static function jwksClientConfig(array $curlOptions = []): array
     {
@@ -191,6 +206,8 @@ class JWTClientAuthenticationService
             'jwks_size_limit',
         );
         return [
+            'connect_timeout' => self::JWKS_CONNECT_TIMEOUT_SECONDS,
+            'timeout' => self::JWKS_TIMEOUT_SECONDS,
             'curl' => [CURLOPT_MAXFILESIZE_LARGE => JsonWebKeySet::MAX_JWKS_BYTES] + $curlOptions,
             'handler' => $handler,
         ];
