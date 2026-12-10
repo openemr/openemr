@@ -20,6 +20,7 @@ namespace OpenEMR\Appointment\Reschedule;
 
 use DateTimeImmutable;
 use LogicException;
+use OpenEMR\Appointment\FlowBoard\TrackerTime;
 use OpenEMR\Appointment\VisitList\VisitListBlockSave;
 use OpenEMR\Appointment\VisitList\VisitListCopies;
 use OpenEMR\Appointment\VisitList\VisitListRepeatScope;
@@ -65,6 +66,7 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
         private string $informant,
         private StatusTracker $statusTracker,
         private VisitListService $visitLists,
+        private TrackerTime $trackerTime = new TrackerTime(),
     ) {
     }
 
@@ -189,6 +191,15 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
                 return true;
             });
         }
+        if ($field === ChangeField::Time) {
+            return QueryUtils::inTransaction(function () use ($appointment, $expect, $value): bool {
+                if (!$this->writeField($appointment, ChangeField::Time, $expect, $value)) {
+                    return false;
+                }
+                $this->moveTracking($appointment, $value);
+                return true;
+            });
+        }
         if ($field !== ChangeField::Provider || !$onVisitList) {
             return $this->writeField($appointment, $field, $expect, $value);
         }
@@ -248,7 +259,7 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
 
     public function moveTimed(RescheduleAppointment $appointment, CalendarSlot $to): bool
     {
-        return $this->writeSlot($appointment, $to, $appointment->duration);
+        return QueryUtils::inTransaction(fn (): bool => $this->writeSlot($appointment, $to, $appointment->duration));
     }
 
     public function placeOnList(RescheduleAppointment $appointment, CalendarSlot $to, int $position): bool
@@ -357,7 +368,8 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
      * Write a new date, start time and provider (and length) only while the appointment is as
      * it was found (CHECKED), still single and non-repeating, with no other providers' copies,
      * not all-day, still on (or off) a Visit List as it was found, and, for another date, not
-     * seen on its date. Another date starts it again with no status, as moveDate() does.
+     * seen on its date. Another date starts it again with no status, as moveDate() does; on the
+     * same date its Flow Board tracking goes with it. Call it inside a transaction.
      *
      * @param int  $duration  seconds
      * @param bool $leaveList take it off its Visit List (no Order # or Stop #)
@@ -389,7 +401,31 @@ final readonly class LegacyRescheduleStore implements RescheduleStore
                 ...self::checked($appointment),
             ]
         );
-        return QueryUtils::affectedRows() === 1;
+        if (QueryUtils::affectedRows() !== 1) {
+            return false;
+        }
+        if (!$newDate) {
+            $this->moveTracking($appointment, $to->time);
+        }
+        return true;
+    }
+
+    /**
+     * Its Flow Board tracking goes with an appointment given another start on its date.
+     *
+     * @param string $time its start now (H:i)
+     */
+    private function moveTracking(RescheduleAppointment $appointment, string $time): void
+    {
+        if ($appointment->startTime === '' || $time === '') {
+            return;
+        }
+        $this->trackerTime->move(
+            $appointment->eventId,
+            $appointment->date->format('Y-m-d'),
+            $appointment->startTime . ':00',
+            $time . ':00'
+        );
     }
 
     /**

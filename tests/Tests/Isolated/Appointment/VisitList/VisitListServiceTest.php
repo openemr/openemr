@@ -418,7 +418,15 @@ class VisitListServiceTest extends TestCase
 
         $service->place(42, 1, null, $before);
 
-        $this->assertSame([[1, null, '09:00:00', 42, '7', '2026-03-09'], [1, null, '13:00:00', 43, '8', '2026-03-09']], array_column($statements, 1));
+        $this->assertSame(
+            [
+                [1, null, '09:00:00', 42, '7', '2026-03-09'],
+                [1, null, '13:00:00', 43, '8', '2026-03-09'],
+                // Its Flow Board tracking follows it from the time the editor wrote.
+                ['13:00:00', '13:00:00', 43, '2026-03-09', '09:00:00'],
+            ],
+            array_column($statements, 1)
+        );
     }
 
     public function testPlaceUsesTheSavedStartForACopyMovedToAnotherDate(): void

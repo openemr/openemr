@@ -80,6 +80,7 @@ class LegacyRescheduleStoreTest extends TestCase
 
     protected function tearDown(): void
     {
+        QueryUtils::sqlStatementThrowException('DELETE FROM patient_tracker WHERE original_user = ?', [self::MARKER]);
         QueryUtils::sqlStatementThrowException('DELETE FROM openemr_postcalendar_events WHERE pc_title = ?', [self::MARKER]);
         QueryUtils::sqlStatementThrowException('DELETE FROM users WHERE username LIKE ?', [self::MARKER . '%']);
     }
@@ -167,6 +168,93 @@ class LegacyRescheduleStoreTest extends TestCase
         );
         $this->assertCount(1, $rows);
         return $rows[0];
+    }
+
+    /**
+     * Put an appointment on the Flow Board at a start time on DATE.
+     */
+    private function track(string $name, string $time): void
+    {
+        QueryUtils::sqlInsert(
+            'INSERT INTO patient_tracker (date, apptdate, appttime, eid, pid, original_user) VALUES (NOW(), ?, ?, ?, 1, ?)',
+            [self::DATE, $time, $this->eids[$name], self::MARKER]
+        );
+    }
+
+    /**
+     * The start times of an appointment's Flow Board rows, oldest row first.
+     *
+     * @return list<mixed>
+     */
+    private function trackedAt(string $name): array
+    {
+        return array_column(
+            QueryUtils::fetchRecords('SELECT appttime FROM patient_tracker WHERE eid = ? ORDER BY id', [$this->eids[$name]]),
+            'appttime'
+        );
+    }
+
+    public function testAnAppointmentOnTheFlowBoardKeepsItsTrackingWhenItsTimeIsChanged(): void
+    {
+        $this->track('timed', '18:00:00');
+
+        $this->assertTrue($this->store->change($this->found('timed'), ChangeField::Time, '18:00', '19:15'));
+
+        $this->assertSame('19:15:00', $this->row('timed')['pc_startTime']);
+        $this->assertSame(['19:15:00'], $this->trackedAt('timed'));
+    }
+
+    public function testATimeChangeThatIsRefusedLeavesTheTracking(): void
+    {
+        $this->track('timed', '18:00:00');
+
+        // The box showed another time than the one stored.
+        $this->assertFalse($this->store->change($this->found('timed'), ChangeField::Time, '17:00', '19:15'));
+
+        $this->assertSame(['18:00:00'], $this->trackedAt('timed'));
+    }
+
+    public function testAnAppointmentOnTheFlowBoardKeepsItsTrackingWhenDraggedToAnotherTimeThatDay(): void
+    {
+        $this->track('timed', '18:00:00');
+
+        $this->assertTrue($this->store->moveTimed($this->found('timed'), $this->slot('19:15', $this->otherProviderId)));
+        $this->assertSame(['19:15:00'], $this->trackedAt('timed'));
+
+        $this->assertTrue($this->store->placeOnList($this->found('timed'), $this->slot('09:00'), 1));
+        $this->assertSame(['09:00:00'], $this->trackedAt('timed'), 'onto a list');
+
+        $this->assertTrue($this->store->takeOffList($this->found('timed'), $this->slot('16:30'), 1800));
+        $this->assertSame(['16:30:00'], $this->trackedAt('timed'), 'off it');
+    }
+
+    public function testAVisitListPatientGivenAnotherProviderKeepsItsTrackingAtThatProvidersListStart(): void
+    {
+        $this->assertTrue($this->store->placeOnList($this->found('b'), $this->slot('13:00'), 1));
+        $this->track('b', '13:00:00');
+        // The other provider's list, shortened so it no longer covers 13:00.
+        QueryUtils::sqlStatementThrowException(
+            "UPDATE openemr_postcalendar_events SET pc_duration = 7200, pc_endTime = '11:00:00' WHERE pc_title = ? AND pc_aid = ? AND pc_pid = ''",
+            [self::MARKER, (string) $this->otherProviderId]
+        );
+
+        $this->assertTrue($this->store->change($this->found('b'), ChangeField::Provider, (string) $this->providerId, (string) $this->otherProviderId));
+
+        $this->assertSame('09:00:00', $this->row('b')['pc_startTime']);
+        $this->assertSame(['09:00:00'], $this->trackedAt('b'));
+    }
+
+    public function testOnlyTheTrackingAtTheOldStartMoves(): void
+    {
+        // Left behind at a time the appointment no longer has.
+        $this->track('timed', '17:00:00');
+        $this->track('timed', '18:00:00');
+
+        $this->assertTrue($this->store->change($this->found('timed'), ChangeField::Time, '18:00', '19:15'));
+        $this->assertSame(['17:00:00', '19:15:00'], $this->trackedAt('timed'));
+
+        $this->assertTrue($this->store->change($this->found('timed'), ChangeField::Time, '19:15', '17:00'));
+        $this->assertSame(['17:00:00', '19:15:00'], $this->trackedAt('timed'), 'never two at one start: the appointment would show twice');
     }
 
     public function testAnAppointmentPutOnAListMovesTheOthersDown(): void
