@@ -197,11 +197,11 @@ final class JWTClientAuthenticationServiceJwksDownloadLimitTest extends TestCase
     {
         [$client, $baseUrl] = $this->client($clientKind);
 
-        $start = hrtime(true);
+        $start = microtime(true);
         try {
             $client->sendRequest(new Request('GET', $baseUrl . '/slow'));
         } catch (ConnectException $exception) {
-            $elapsedSeconds = (hrtime(true) - $start) / 1e9;
+            $elapsedSeconds = microtime(true) - $start;
             self::assertSame(CURLE_OPERATION_TIMEDOUT, $exception->getHandlerContext()['errno'] ?? null);
             self::assertLessThan(JWTClientAuthenticationService::JWKS_TIMEOUT_SECONDS + 2, $elapsedSeconds);
             return;
