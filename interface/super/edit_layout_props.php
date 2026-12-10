@@ -183,12 +183,12 @@ if (!empty($_POST['form_submit']) && !$alertmsg) {
         } elseif ($form_title == '') {
             $alertmsg = xl('Title is required');
         } elseif (preg_match('/(LBF|LBT|HIS)[0-9A-Za-z_]+/', (string) $form_form_id)) {
-            $tmp = sqlQuery(
+            $existingLayout = sqlQuery(
                 "SELECT grp_form_id FROM layout_group_properties WHERE " .
                 "grp_form_id = ? AND grp_group_id = ''",
                 [$form_form_id]
             );
-            if (empty($row)) {
+            if (!is_array($existingLayout)) {
                 $sqlvars[] = $form_form_id;
                 sqlStatement(
                     "INSERT INTO layout_group_properties " .
