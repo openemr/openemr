@@ -45,6 +45,7 @@ August 2026 forge release:
 docker build \
   --build-arg OPENEMR_VERSION=8_3_0 \
   --build-arg BINARY_RELEASE_DATE=08232026 \
+  --build-arg PHP_VERSION=8.5 \
   -t openemr-binary:latest .
 ```
 
