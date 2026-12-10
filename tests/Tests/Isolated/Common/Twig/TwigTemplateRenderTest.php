@@ -1657,12 +1657,16 @@ class TwigTemplateRenderTest extends TestCase
     }
 
     /**
-     * Strip trailing whitespace from each line.
+     * Strip trailing whitespace from each line, and extra newlines from the end.
      *
+     * The end-of-file-fixer pre-commit hook ends every fixture with one newline, so a template
+     * that renders more must match it.
      */
     private static function normalizeTrailingWhitespace(string $text): string
     {
-        return implode("\n", array_map(rtrim(...), explode("\n", $text)));
+        $lines = implode("\n", array_map(rtrim(...), explode("\n", $text)));
+        $body = rtrim($lines, "\n");
+        return $body === $lines ? $body : $body . "\n";
     }
 
     /** @codeCoverageIgnore */
