@@ -67,6 +67,21 @@ final class DiagnosisFullAccessTest extends TestCase
             $this->markTestSkipped($message);
             // @codeCoverageIgnoreEnd
         }
+        // encounter_top.php opens only an encounter the patient has (EncounterSensitivityGuard).
+        QueryUtils::sqlStatementThrowException(
+            <<<'SQL'
+            INSERT INTO `patient_data` (`pid`, `fname`, `lname`)
+            VALUES (?, 'Fixture', 'Diagnosis')
+            SQL,
+            [self::PATIENT],
+        );
+        QueryUtils::sqlInsert(
+            <<<'SQL'
+            INSERT INTO `form_encounter` (`date`, `pid`, `encounter`)
+            VALUES (NOW(), ?, ?)
+            SQL,
+            [self::PATIENT, self::ENCOUNTER],
+        );
         $this->billingId = QueryUtils::sqlInsert(
             <<<'SQL'
             INSERT INTO `billing` (
@@ -82,6 +97,8 @@ final class DiagnosisFullAccessTest extends TestCase
     {
         $this->removeUser();
         QueryUtils::sqlStatementThrowException('DELETE FROM `billing` WHERE `pid` = ?', [self::PATIENT]);
+        QueryUtils::sqlStatementThrowException('DELETE FROM `form_encounter` WHERE `pid` = ?', [self::PATIENT]);
+        QueryUtils::sqlStatementThrowException('DELETE FROM `patient_data` WHERE `pid` = ?', [self::PATIENT]);
     }
 
     #[Test]
