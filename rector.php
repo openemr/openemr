@@ -20,6 +20,7 @@ use Rector\CodeQuality\Rector\Ternary\UnnecessaryTernaryExpressionRector;
 use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstClassCallableRector;
 use Rector\CodingStyle\Rector\FuncCall\CallUserFuncArrayToVariadicRector;
 use Rector\Config\RectorConfig;
+use Rector\DeadCode\Rector\PropertyProperty\RemoveNullPropertyInitializationRector;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
 use Rector\TypeDeclaration\Rector\ArrowFunction\AddArrowFunctionReturnTypeRector;
 use Rector\ValueObject\PhpVersion;
@@ -121,6 +122,7 @@ return RectorConfig::configure()
         CatchExceptionToThrowableRector::class,
         ConsolidateImportsRector::class,
         OEGlobalsBagTypedGettersRector::class,
+        RemoveNullPropertyInitializationRector::class,
         UnnecessaryTernaryExpressionRector::class,
     ])
     ->withPhpSets()
