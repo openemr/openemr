@@ -79,7 +79,7 @@ class FHIRInsurancePlanPlan extends FHIRBackboneElement implements \JsonSerializ
      * Type of plan. For example, "Platinum" or "High Deductible".
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * The geographic region in which a health insurance plan's benefits apply.
@@ -355,9 +355,7 @@ class FHIRInsurancePlanPlan extends FHIRBackboneElement implements \JsonSerializ
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<InsurancePlanPlan xmlns="http://hl7.org/fhir"></InsurancePlanPlan>');
-        }
+        $sxe ??= new \SimpleXMLElement('<InsurancePlanPlan xmlns="http://hl7.org/fhir"></InsurancePlanPlan>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->identifier)) {
             foreach ($this->identifier as $identifier) {

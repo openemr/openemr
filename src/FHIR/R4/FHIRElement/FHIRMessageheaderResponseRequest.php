@@ -73,7 +73,7 @@ class FHIRMessageheaderResponseRequest extends FHIRElement implements \JsonSeria
     /**
      * @var string
      */
-    public $value = null;
+    public $value;
 
     /**
      * @var string
@@ -144,9 +144,7 @@ class FHIRMessageheaderResponseRequest extends FHIRElement implements \JsonSeria
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<messageheaderResponseRequest xmlns="http://hl7.org/fhir"></messageheaderResponseRequest>');
-        }
+        $sxe ??= new \SimpleXMLElement('<messageheaderResponseRequest xmlns="http://hl7.org/fhir"></messageheaderResponseRequest>');
         $sxe->addAttribute('value', $this->value);
         if ($returnSXE) {
             return $sxe;

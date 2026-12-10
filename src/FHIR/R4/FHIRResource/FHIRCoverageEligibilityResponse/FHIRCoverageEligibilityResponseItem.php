@@ -73,13 +73,13 @@ class FHIRCoverageEligibilityResponseItem extends FHIRBackboneElement implements
      * Code to identify the general type of benefits under which products and services are provided.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $category = null;
+    public $category;
 
     /**
      * This contains the product, service, drug or other billing code for the item.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $productOrService = null;
+    public $productOrService;
 
     /**
      * Item typification or modifiers codes to convey additional context for the product or service.
@@ -91,43 +91,43 @@ class FHIRCoverageEligibilityResponseItem extends FHIRBackboneElement implements
      * The practitioner who is eligible for the provision of the product or service.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $provider = null;
+    public $provider;
 
     /**
      * True if the indicated class of service is excluded from the plan, missing or False indicates the product or service is included in the coverage.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $excluded = null;
+    public $excluded;
 
     /**
      * A short name or tag for the benefit.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * A richer description of the benefit or services covered.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * Is a flag to indicate whether the benefits refer to in-network providers or out-of-network providers.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $network = null;
+    public $network;
 
     /**
      * Indicates if the benefits apply to an individual or to the family.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $unit = null;
+    public $unit;
 
     /**
      * The term or period of the values such as 'maximum lifetime benefit' or 'maximum annual visits'.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $term = null;
+    public $term;
 
     /**
      * Benefits used to date.
@@ -139,7 +139,7 @@ class FHIRCoverageEligibilityResponseItem extends FHIRBackboneElement implements
      * A boolean flag indicating whether a preauthorization is required prior to actual service delivery.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $authorizationRequired = null;
+    public $authorizationRequired;
 
     /**
      * Codes or comments regarding information or actions associated with the preauthorization.
@@ -151,7 +151,7 @@ class FHIRCoverageEligibilityResponseItem extends FHIRBackboneElement implements
      * A web location for obtaining requirements or descriptive information regarding the preauthorization.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $authorizationUrl = null;
+    public $authorizationUrl;
 
     /**
      * @var string
@@ -593,9 +593,7 @@ class FHIRCoverageEligibilityResponseItem extends FHIRBackboneElement implements
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<CoverageEligibilityResponseItem xmlns="http://hl7.org/fhir"></CoverageEligibilityResponseItem>');
-        }
+        $sxe ??= new \SimpleXMLElement('<CoverageEligibilityResponseItem xmlns="http://hl7.org/fhir"></CoverageEligibilityResponseItem>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->category)) {
             $this->category->xmlSerialize(true, $sxe->addChild('category'));

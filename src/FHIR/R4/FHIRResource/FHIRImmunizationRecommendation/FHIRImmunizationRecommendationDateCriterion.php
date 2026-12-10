@@ -73,13 +73,13 @@ class FHIRImmunizationRecommendationDateCriterion extends FHIRBackboneElement im
      * Date classification of recommendation.  For example, earliest date to give, latest date to give, etc.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * The date whose meaning is specified by dateCriterion.code.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $value = null;
+    public $value;
 
     /**
      * @var string
@@ -182,9 +182,7 @@ class FHIRImmunizationRecommendationDateCriterion extends FHIRBackboneElement im
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ImmunizationRecommendationDateCriterion xmlns="http://hl7.org/fhir"></ImmunizationRecommendationDateCriterion>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ImmunizationRecommendationDateCriterion xmlns="http://hl7.org/fhir"></ImmunizationRecommendationDateCriterion>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->code)) {
             $this->code->xmlSerialize(true, $sxe->addChild('code'));

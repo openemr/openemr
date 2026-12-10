@@ -79,7 +79,7 @@ class FHIRImmunizationRecommendationRecommendation extends FHIRBackboneElement i
      * The targeted disease for the recommendation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $targetDisease = null;
+    public $targetDisease;
 
     /**
      * Vaccine(s) which should not be used to fulfill the recommendation.
@@ -91,7 +91,7 @@ class FHIRImmunizationRecommendationRecommendation extends FHIRBackboneElement i
      * Indicates the patient status with respect to the path to immunity for the target disease.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $forecastStatus = null;
+    public $forecastStatus;
 
     /**
      * The reason for the assigned forecast status.
@@ -109,33 +109,33 @@ class FHIRImmunizationRecommendationRecommendation extends FHIRBackboneElement i
      * Contains the description about the protocol under which the vaccine was administered.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * One possible path to achieve presumed immunity against a disease - within the context of an authority.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $series = null;
+    public $series;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $doseNumberPositiveInt = null;
+    public $doseNumberPositiveInt;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $doseNumberString = null;
+    public $doseNumberString;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $seriesDosesPositiveInt = null;
+    public $seriesDosesPositiveInt;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $seriesDosesString = null;
+    public $seriesDosesString;
 
     /**
      * Immunization event history and/or evaluation that supports the status and recommendation.
@@ -608,9 +608,7 @@ class FHIRImmunizationRecommendationRecommendation extends FHIRBackboneElement i
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ImmunizationRecommendationRecommendation xmlns="http://hl7.org/fhir"></ImmunizationRecommendationRecommendation>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ImmunizationRecommendationRecommendation xmlns="http://hl7.org/fhir"></ImmunizationRecommendationRecommendation>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->vaccineCode)) {
             foreach ($this->vaccineCode as $vaccineCode) {

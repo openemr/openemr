@@ -73,13 +73,13 @@ class FHIRTestReportTest extends FHIRBackboneElement implements \JsonSerializabl
      * The name of this test used for tracking/logging purposes by test engines.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * A short description of the test used by test engines for tracking and reporting purposes.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * Action would contain either an operation or an assertion.
@@ -223,9 +223,7 @@ class FHIRTestReportTest extends FHIRBackboneElement implements \JsonSerializabl
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<TestReportTest xmlns="http://hl7.org/fhir"></TestReportTest>');
-        }
+        $sxe ??= new \SimpleXMLElement('<TestReportTest xmlns="http://hl7.org/fhir"></TestReportTest>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->name)) {
             $this->name->xmlSerialize(true, $sxe->addChild('name'));

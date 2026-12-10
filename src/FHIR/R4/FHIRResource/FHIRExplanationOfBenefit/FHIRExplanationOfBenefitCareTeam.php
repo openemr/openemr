@@ -73,31 +73,31 @@ class FHIRExplanationOfBenefitCareTeam extends FHIRBackboneElement implements \J
      * A number to uniquely identify care team entries.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $sequence = null;
+    public $sequence;
 
     /**
      * Member of the team who provided the product or service.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $provider = null;
+    public $provider;
 
     /**
      * The party who is billing and/or responsible for the claimed products or services.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $responsible = null;
+    public $responsible;
 
     /**
      * The lead, assisting or supervising practitioner and their discipline if a multidisciplinary team.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $role = null;
+    public $role;
 
     /**
      * The qualification of the practitioner which is applicable for this service.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $qualification = null;
+    public $qualification;
 
     /**
      * @var string
@@ -278,9 +278,7 @@ class FHIRExplanationOfBenefitCareTeam extends FHIRBackboneElement implements \J
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ExplanationOfBenefitCareTeam xmlns="http://hl7.org/fhir"></ExplanationOfBenefitCareTeam>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ExplanationOfBenefitCareTeam xmlns="http://hl7.org/fhir"></ExplanationOfBenefitCareTeam>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->sequence)) {
             $this->sequence->xmlSerialize(true, $sxe->addChild('sequence'));

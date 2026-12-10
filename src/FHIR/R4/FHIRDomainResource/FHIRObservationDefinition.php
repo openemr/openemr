@@ -80,7 +80,7 @@ class FHIRObservationDefinition extends FHIRDomainResource implements \JsonSeria
      * Describes what will be observed. Sometimes this is called the observation "name".
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * A unique identifier assigned to this ObservationDefinition artifact.
@@ -98,25 +98,25 @@ class FHIRObservationDefinition extends FHIRDomainResource implements \JsonSeria
      * Multiple results allowed for observations conforming to this ObservationDefinition.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $multipleResultsAllowed = null;
+    public $multipleResultsAllowed;
 
     /**
      * The method or technique used to perform the observation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $method = null;
+    public $method;
 
     /**
      * The preferred name to be used when reporting the results of observations conforming to this ObservationDefinition.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $preferredReportName = null;
+    public $preferredReportName;
 
     /**
      * Characteristics for quantitative results of this observation.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRObservationDefinition\FHIRObservationDefinitionQuantitativeDetails
      */
-    public $quantitativeDetails = null;
+    public $quantitativeDetails;
 
     /**
      * Multiple  ranges of results qualified by different contexts for ordinal or continuous observations conforming to this ObservationDefinition.
@@ -128,25 +128,25 @@ class FHIRObservationDefinition extends FHIRDomainResource implements \JsonSeria
      * The set of valid coded results for the observations  conforming to this ObservationDefinition.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $validCodedValueSet = null;
+    public $validCodedValueSet;
 
     /**
      * The set of normal coded results for the observations conforming to this ObservationDefinition.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $normalCodedValueSet = null;
+    public $normalCodedValueSet;
 
     /**
      * The set of abnormal coded results for the observation conforming to this ObservationDefinition.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $abnormalCodedValueSet = null;
+    public $abnormalCodedValueSet;
 
     /**
      * The set of critical coded results for the observation conforming to this ObservationDefinition.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $criticalCodedValueSet = null;
+    public $criticalCodedValueSet;
 
     /**
      * @var string
@@ -572,9 +572,7 @@ class FHIRObservationDefinition extends FHIRDomainResource implements \JsonSeria
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ObservationDefinition xmlns="http://hl7.org/fhir"></ObservationDefinition>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ObservationDefinition xmlns="http://hl7.org/fhir"></ObservationDefinition>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->category)) {
             foreach ($this->category as $category) {

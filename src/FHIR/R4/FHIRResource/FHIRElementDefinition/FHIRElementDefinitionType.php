@@ -74,7 +74,7 @@ class FHIRElementDefinitionType extends FHIRBackboneElement implements \JsonSeri
      * URL of Data type or Resource that is a(or the) type used for this element. References are URLs that are relative to http://hl7.org/fhir/StructureDefinition e.g. "string" is a reference to http://hl7.org/fhir/StructureDefinition/string. Absolute URLs are only allowed in logical models.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $code = null;
+    public $code;
 
     /**
      * Identifies a profile structure or implementation Guide that applies to the datatype this element refers to. If any profiles are specified, then the content must conform to at least one of them. The URL can be a local reference - to a contained StructureDefinition, or a reference to another StructureDefinition or Implementation Guide by a canonical URL. When an implementation guide is specified, the type SHALL conform to at least one profile defined in the implementation guide.
@@ -98,7 +98,7 @@ class FHIRElementDefinitionType extends FHIRBackboneElement implements \JsonSeri
      * Whether this reference needs to be version specific or version independent, or whether either can be used.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReferenceVersionRules
      */
-    public $versioning = null;
+    public $versioning;
 
     /**
      * @var string
@@ -306,9 +306,7 @@ class FHIRElementDefinitionType extends FHIRBackboneElement implements \JsonSeri
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ElementDefinitionType xmlns="http://hl7.org/fhir"></ElementDefinitionType>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ElementDefinitionType xmlns="http://hl7.org/fhir"></ElementDefinitionType>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->code)) {
             $this->code->xmlSerialize(true, $sxe->addChild('code'));

@@ -73,7 +73,7 @@ class FHIRConditionStage extends FHIRBackboneElement implements \JsonSerializabl
      * A simple summary of the stage such as "Stage 3". The determination of the stage is disease-specific.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $summary = null;
+    public $summary;
 
     /**
      * Reference to a formal record of the evidence on which the staging assessment is based.
@@ -85,7 +85,7 @@ class FHIRConditionStage extends FHIRBackboneElement implements \JsonSerializabl
      * The kind of staging, such as pathological or clinical staging.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * @var string
@@ -223,9 +223,7 @@ class FHIRConditionStage extends FHIRBackboneElement implements \JsonSerializabl
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ConditionStage xmlns="http://hl7.org/fhir"></ConditionStage>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ConditionStage xmlns="http://hl7.org/fhir"></ConditionStage>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->summary)) {
             $this->summary->xmlSerialize(true, $sxe->addChild('summary'));

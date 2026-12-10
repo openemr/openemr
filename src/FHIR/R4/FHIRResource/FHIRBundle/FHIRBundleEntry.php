@@ -81,31 +81,31 @@ class FHIRBundleEntry extends FHIRBackboneElement implements \JsonSerializable
 * Results from operations might involve resources that are not identified.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $fullUrl = null;
+    public $fullUrl;
 
     /**
      * The Resource for the entry. The purpose/meaning of the resource is determined by the Bundle.type.
      * @var \OpenEMR\FHIR\R4\FHIRResourceContainer
      */
-    public $resource = null;
+    public $resource;
 
     /**
      * Information about the search process that lead to the creation of this entry.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRBundle\FHIRBundleSearch
      */
-    public $search = null;
+    public $search;
 
     /**
      * Additional information about how this entry should be processed as part of a transaction or batch.  For history, it shows how the entry was processed to create the version contained in the entry.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRBundle\FHIRBundleRequest
      */
-    public $request = null;
+    public $request;
 
     /**
      * Indicates the results of processing the corresponding 'request' entry in the batch or transaction being responded to or what the results of an operation where when returning history.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRBundle\FHIRBundleResponse
      */
-    public $response = null;
+    public $response;
 
     /**
      * @var string
@@ -325,9 +325,7 @@ class FHIRBundleEntry extends FHIRBackboneElement implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<BundleEntry xmlns="http://hl7.org/fhir"></BundleEntry>');
-        }
+        $sxe ??= new \SimpleXMLElement('<BundleEntry xmlns="http://hl7.org/fhir"></BundleEntry>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->link)) {
             foreach ($this->link as $link) {

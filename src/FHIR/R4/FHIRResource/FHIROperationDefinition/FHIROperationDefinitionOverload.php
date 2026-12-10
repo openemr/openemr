@@ -79,7 +79,7 @@ class FHIROperationDefinitionOverload extends FHIRBackboneElement implements \Js
      * Comments to go on overload.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $comment = null;
+    public $comment;
 
     /**
      * @var string
@@ -191,9 +191,7 @@ class FHIROperationDefinitionOverload extends FHIRBackboneElement implements \Js
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<OperationDefinitionOverload xmlns="http://hl7.org/fhir"></OperationDefinitionOverload>');
-        }
+        $sxe ??= new \SimpleXMLElement('<OperationDefinitionOverload xmlns="http://hl7.org/fhir"></OperationDefinitionOverload>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->parameterName)) {
             foreach ($this->parameterName as $parameterName) {

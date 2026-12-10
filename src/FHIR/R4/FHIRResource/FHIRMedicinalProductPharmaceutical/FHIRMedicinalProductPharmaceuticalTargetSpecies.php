@@ -73,7 +73,7 @@ class FHIRMedicinalProductPharmaceuticalTargetSpecies extends FHIRBackboneElemen
      * Coded expression for the species.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * A species specific time during which consumption of animal product is not appropriate.
@@ -191,9 +191,7 @@ class FHIRMedicinalProductPharmaceuticalTargetSpecies extends FHIRBackboneElemen
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicinalProductPharmaceuticalTargetSpecies xmlns="http://hl7.org/fhir"></MedicinalProductPharmaceuticalTargetSpecies>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicinalProductPharmaceuticalTargetSpecies xmlns="http://hl7.org/fhir"></MedicinalProductPharmaceuticalTargetSpecies>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->code)) {
             $this->code->xmlSerialize(true, $sxe->addChild('code'));

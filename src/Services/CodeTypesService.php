@@ -13,6 +13,8 @@
 namespace OpenEMR\Services;
 
 use InvalidArgumentException;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FHIR\FhirCodeSystemConstants;
 
 /**
@@ -35,6 +37,7 @@ class CodeTypesService
     const CODE_TYPE_RXNORM = "RXNORM";
     const CODE_TYPE_RXCUI = "RXCUI";
     const CODE_TYPE_ICD10 = 'ICD10';
+    const CODE_TYPE_ICD9 = 'ICD9';
     const CODE_TYPE_ICD10PCS = 'ICD10PCS';
     const CODE_TYPE_CPT = 'CPT';
     const CODE_TYPE_CVX = 'CVX';
@@ -121,9 +124,7 @@ class CodeTypesService
 
     public function getListService(): ListService
     {
-        if (!isset($this->listService)) {
-            $this->listService = new ListService();
-        }
+        $this->listService ??= new ListService();
         return $this->listService;
     }
 
@@ -152,7 +153,6 @@ class CodeTypesService
     }
 
     /**
-     *
      * @return bool - Returns true if the snomed-ct codes are installed
      */
     public function isSnomedCodesInstalled(): bool
@@ -161,7 +161,6 @@ class CodeTypesService
     }
 
     /**
-     *
      * @return bool - Returns whether the system has the cpt4 codes installed
      */
     public function isCPT4Installed(): bool
@@ -170,7 +169,6 @@ class CodeTypesService
     }
 
     /**
-     *
      * @return bool - Returns whether the system has the rxnorm codes installed
      */
     public function isRXNORMInstalled(): bool
@@ -199,9 +197,8 @@ class CodeTypesService
 
     /**
      * @param $code
-     * @return array
      */
-    public function parseCode($code)
+    public function parseCode($code): array
     {
         $parsedCode = $code;
         $parsedType = null;
@@ -261,7 +258,6 @@ class CodeTypesService
     /**
      * Returns the most appropriate code type for a given system URL.
      * @param string $system
-     * @return string|null
      */
     public function getCodeTypeForSystemUrl(string $system): ?string
     {
@@ -278,7 +274,8 @@ class CodeTypesService
             FhirCodeSystemConstants::NDC => [self::CODE_TYPE_NDC],
             FhirCodeSystemConstants::NCI_THESAURUS => [self::CODE_TYPE_NCI],
             FhirCodeSystemConstants::AMA_CPT => [self::CODE_TYPE_CPT4],
-            FhirCodeSystemConstants::HL7_ICD10 => [self::CODE_TYPE_ICD10],
+            FhirCodeSystemConstants::HL7_ICD10, FhirCodeSystemConstants::HL7_ICD10_CM => [self::CODE_TYPE_ICD10],
+            FhirCodeSystemConstants::HL7_ICD9_CM => [self::CODE_TYPE_ICD9],
             FhirCodeSystemConstants::DATA_ABSENT_REASON_CODE_SYSTEM => [self::CODE_TYPE_DATE_ABSENT_REASON],
             FHIRCodeSystemConstants::HL7_ROLE_CODE => [self::CODE_TYPE_HL7_ROLE_CODE],
             FHIRCodeSystemConstants::HL7_PARTICIPATION_TYPE => [self::CODE_TYPE_HL7_PARTICIPATION_FUNCTION],
@@ -300,7 +297,8 @@ class CodeTypesService
         if ($useOid) {
             if (self::CODE_TYPE_SNOMED_CT == $codeType) {
                 $system = '2.16.840.1.113883.6.96';
-            } elseif (self::CODE_TYPE_SNOMED == $codeType) {
+            } elseif (self::CODE_TYPE_SNOMED == $codeType || self::CODE_TYPE_SNOMED_PROCEDURE == $codeType) {
+                // SNOMED-PR holds SNOMED CT procedure codes, as getCodeTypeListForSystem() already reads them back.
                 $system = '2.16.840.1.113883.6.96';
             } elseif (self::CODE_TYPE_CPT4 == $codeType) {
                 $system = '2.16.840.1.113883.6.12';
@@ -308,6 +306,9 @@ class CodeTypesService
                 $system = '2.16.840.1.113883.6.1';
             } elseif (self::CODE_TYPE_ICD10 == $codeType) {
                 $system = '2.16.840.1.113883.6.90';
+            } elseif (self::CODE_TYPE_ICD9 == $codeType || 'ICD9-CM' === $codeType) {
+                // Both spellings, for the same reason as the URL branch below.
+                $system = '2.16.840.1.113883.6.103';
             } elseif (self::CODE_TYPE_RXCUI == $codeType || self::CODE_TYPE_RXNORM == $codeType) {
                 $system = '2.16.840.1.113883.6.88';
             } elseif (self::CODE_TYPE_CPT == $codeType) {
@@ -320,14 +321,30 @@ class CodeTypesService
         } else {
             $system = match ($codeType) {
                 self::CODE_TYPE_SNOMED_CT => FhirCodeSystemConstants::SNOMED_CT,
-                self::CODE_TYPE_SNOMED => FhirCodeSystemConstants::SNOMED_CT,
+                self::CODE_TYPE_SNOMED, self::CODE_TYPE_SNOMED_PROCEDURE => FhirCodeSystemConstants::SNOMED_CT,
                 self::CODE_TYPE_NUCC => FhirCodeSystemConstants::NUCC_PROVIDER,
                 self::CODE_TYPE_LOINC => FhirCodeSystemConstants::LOINC,
                 self::CODE_TYPE_RXNORM, self::CODE_TYPE_RXCUI => FhirCodeSystemConstants::RXNORM,
                 self::CODE_TYPE_NDC => FhirCodeSystemConstants::NDC,
                 self::CODE_TYPE_NCI => FhirCodeSystemConstants::NCI_THESAURUS,
                 self::CODE_TYPE_CPT4, self::CODE_TYPE_CPT => FhirCodeSystemConstants::AMA_CPT,
-                self::CODE_TYPE_ICD10 => FhirCodeSystemConstants::HL7_ICD10,
+                // ICD-10-CM, not the international ICD-10. getCodeTypeListForSystem() accepts
+                // both system urls into this one stored type, so emitting HL7_ICD10 meant a
+                // diagnosis written as icd-10-cm read back as icd-10. The OID branch of this
+                // same method already answers 2.16.840.1.113883.6.90 for this type, which is
+                // the ICD-10-CM OID (plain ICD-10 is 2.16.840.1.113883.6.3), so the url branch
+                // was the half that disagreed. US Core expects ICD-10-CM for US diagnoses.
+                self::CODE_TYPE_ICD10 => FhirCodeSystemConstants::HL7_ICD10_CM,
+                // The reverse of getCodeTypeListForSystem()'s HL7_ICD9_CM entry. Without it an
+                // ICD9:<code> read back out carried no system at all.
+                //
+                // 'ICD9-CM' is listed alongside it because that is the spelling CODE_TYPE_OID
+                // uses for the same code system (ICD10's entry there is the CODE_TYPE_ICD10
+                // constant, ICD9's is a bare string). Matching only the constant left an
+                // ICD9-CM:<code> record falling through to the OID lookup below and coming back
+                // with the raw OID, so the same code system answered with two different systems
+                // depending on which spelling the row happened to carry.
+                self::CODE_TYPE_ICD9, 'ICD9-CM' => FhirCodeSystemConstants::HL7_ICD9_CM,
                 self::CODE_TYPE_DATE_ABSENT_REASON => FhirCodeSystemConstants::DATA_ABSENT_REASON_CODE_SYSTEM,
                 self::CODE_TYPE_HL7_ROLE_CODE => FHIRCodeSystemConstants::HL7_ROLE_CODE,
                 self::CODE_TYPE_HL7_PARTICIPATION_FUNCTION => FHIRCodeSystemConstants::HL7_PARTICIPATION_TYPE,
@@ -399,9 +416,8 @@ class CodeTypesService
      * @param        $codeType
      * @param string $currentCodeText
      * @param string $codeDescriptionType
-     * @return array
      */
-    public function resolveCode($code, $codeType, $currentCodeText = '', $codeDescriptionType = 'code_text')
+    public function resolveCode($code, $codeType, $currentCodeText = '', $codeDescriptionType = 'code_text'): array
     {
         $valueset = '';
         $valueset_name = '';
@@ -478,7 +494,7 @@ class CodeTypesService
     public function dischargeOptionIdFromCode($formatted_code)
     {
         $listService = $this->getListService();
-        $ret = $listService->getOptionsByListName('discharge-disposition', ['codes' => $formatted_code]) ?? '';
+        $ret = $listService->getOptionsByListName('discharge-disposition', ['codes' => $formatted_code]);
         return $ret[0]['option_id'] ?? '';
     }
 
@@ -488,7 +504,7 @@ class CodeTypesService
         return $listService->getListOption('discharge-disposition', $option_id)['codes'] ?? '';
     }
 
-    public function parseCodesIntoCodeableConcepts($codes)
+    public function parseCodesIntoCodeableConcepts($codes): array
     {
         if (!is_string($codes) || empty(trim($codes))) {
             return [];
@@ -523,7 +539,6 @@ class CodeTypesService
      *
      * @param  string       $category       category of code types('diagnosis', 'procedure', 'clinical_term', 'active' or 'medical_problem')
      * @param  string       $return_format  format or returned code types ('array' or 'csv')
-     * @return string|array
      */
     public function collectCodeTypes($category, $return_format = "array"): string|array
     {
@@ -553,10 +568,98 @@ class CodeTypesService
     }
 
     /**
+     * The configured code types, reduced to what the callers below need.
+     *
+     * The global registry holds the active code types only.
+     *
+     * @return array<string, array{label: string, drug: bool, term: bool, diag: bool}>
+     */
+    private function getActiveCodeTypeFlags(): array
+    {
+        $registry = OEGlobalsBag::getInstance()->get('code_types', []);
+        $flags = [];
+        if (!is_array($registry)) {
+            return $flags;
+        }
+        foreach ($registry as $key => $config) {
+            if (!is_array($config) || !self::isFlagSet($config['active'] ?? null)) {
+                continue;
+            }
+            if (!is_string($key)) {
+                continue;
+            }
+            $flags[$key] = [
+                'label' => is_string($config['label'] ?? null) ? $config['label'] : $key,
+                'drug' => self::isFlagSet($config['drug'] ?? null),
+                'term' => self::isFlagSet($config['term'] ?? null),
+                'diag' => self::isFlagSet($config['diag'] ?? null),
+            ];
+        }
+        return $flags;
+    }
+
+    /**
+     * A code type flag from the registry: true, 1 or '1'.
+     */
+    private static function isFlagSet(mixed $value): bool
+    {
+        return $value === true || $value === 1 || $value === '1';
+    }
+
+    /**
+     * Every configured drug or clinical-term code type, active or not, so that a new medication coding
+     * can replace one from a code system that was deactivated after the issue was created.
+     *
+     * @return list<string>
+     */
+    public function getAllMedicationCodeTypes(): array
+    {
+        $rows = QueryUtils::fetchRecords(
+            'SELECT ct_key FROM code_types WHERE ct_drug = 1 OR ct_term = 1 ORDER BY ct_seq, ct_key'
+        );
+        return array_values(array_filter(array_column($rows, 'ct_key'), is_string(...)));
+    }
+
+    /**
+     * Active drug and clinical-term code types for the medication search, RXCUI first.
+     *
+     * @return array<string, string> ct_key => label
+     */
+    public function getMedicationSearchCodeTypes(): array
+    {
+        $active = $this->getActiveCodeTypeFlags();
+        $types = [];
+        foreach ($this->getAllMedicationCodeTypes() as $key) {
+            if (isset($active[$key])) {
+                $types[$key] = $active[$key]['label'];
+            }
+        }
+        if (isset($types['RXCUI'])) {
+            $types = ['RXCUI' => $types['RXCUI']] + $types;
+        }
+        return $types;
+    }
+
+    /**
+     * The active diagnosis, drug and clinical-term code types: the systems the issue form's code selector offers.
+     *
+     * @return list<string>
+     */
+    public function getIssueSelectableCodeTypes(): array
+    {
+        $selectable = [];
+        foreach ($this->getActiveCodeTypeFlags() as $key => $flags) {
+            if ($flags['diag'] || $flags['drug'] || $flags['term']) {
+                $selectable[] = $key;
+            }
+        }
+        return $selectable;
+    }
+
+    /**
      * Given a system URL and code, return the first valid OpenEMR formatted code with type prefix if applicable.
      * @param string|null $system
      * @param float|bool|int|string $code
-     * @return string
      */
     public function getOpenEMRCodeForSystemAndCode(?string $system, float|bool|int|string $code): string
     {

@@ -80,13 +80,13 @@ class FHIRMedicinalProductContraindication extends FHIRDomainResource implements
      * The disease, symptom or procedure for the contraindication.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $disease = null;
+    public $disease;
 
     /**
      * The status of the disease or symptom for the contraindication.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $diseaseStatus = null;
+    public $diseaseStatus;
 
     /**
      * A comorbidity (concurrent condition) or coinfection.
@@ -389,9 +389,7 @@ class FHIRMedicinalProductContraindication extends FHIRDomainResource implements
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicinalProductContraindication xmlns="http://hl7.org/fhir"></MedicinalProductContraindication>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicinalProductContraindication xmlns="http://hl7.org/fhir"></MedicinalProductContraindication>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->subject)) {
             foreach ($this->subject as $subject) {

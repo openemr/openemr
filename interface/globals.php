@@ -24,13 +24,11 @@ use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\CoreEventSubscribers;
 use OpenEMR\Core\Kernel;
 use OpenEMR\Core\ModulesApplication;
 use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\Services\CodeTypes\Subscriber\CodeTypeEventsSubscriber;
-use OpenEMR\Services\FHIR\Subscriber\CalculatedObservationEventsSubscriber;
-use OpenEMR\Services\FHIR\Subscriber\UuidMappingEventsSubscriber;
-use OpenEMR\Services\PatientFlowBoard\Subscriber\PatientFlowBoardEventsSubscriber;
+use OpenEMR\Core\VersionFile;
 
 // Set up autoloader as early as possible
 require_once dirname(__DIR__) . '/vendor/autoload.php';
@@ -176,15 +174,9 @@ if (!empty($GLOBALS['http_ca_cert']) && !$GLOBALS['http_verify_ssl']) {
     );
 }
 
-// Unless specified explicitly, apply Auth functions
-if (!isset($ignoreAuth)) {
-    $ignoreAuth = false;
-}
+$ignoreAuth ??= false;
 
-// Same for onsite
-if (!isset($ignoreAuth_onsite_portal)) {
-    $ignoreAuth_onsite_portal = false;
-}
+$ignoreAuth_onsite_portal ??= false;
 
 // Collect the apache server document root (and convert to windows slashes, if needed)
 $server_document_root = realpath($_SERVER['DOCUMENT_ROOT']);
@@ -404,16 +396,28 @@ require_once(__DIR__ . "/../library/sql.inc.php");
 $globalsBag->set("adodb", $GLOBALS['adodb'] ?? null);
 $globalsBag->set("dbh", $GLOBALS['dbh'] ?? null);
 
-// Include the version file
-require_once(__DIR__ . "/../version.php");
-$globalsBag->set("v_major", $v_major ?? null);
-$globalsBag->set("v_minor", $v_minor ?? null);
-$globalsBag->set("v_patch", $v_patch ?? null);
-$globalsBag->set("v_tag", $v_tag ?? null);
-$globalsBag->set("v_realpatch", $v_realpatch ?? null);
-$globalsBag->set("v_database", $v_database ?? null);
-$globalsBag->set("v_acl", $v_acl ?? null);
-$globalsBag->set("v_js_includes", $v_js_includes ?? null);
+// Read the version file. VersionFile evaluates it in its own scope, because
+// a require_once here is a no-op when another entry point already included
+// version.php, and the $v_* variables would then be undefined in this scope.
+// Storing them as null poisons every reader: the keys are present, so
+// getString() ignores its default and throws instead.
+$versionFile = VersionFile::load(dirname(__DIR__));
+$v_major = $versionFile->major;
+$v_minor = $versionFile->minor;
+$v_patch = $versionFile->patch;
+$v_tag = $versionFile->tag;
+$v_realpatch = $versionFile->realpatch;
+$v_database = $versionFile->database;
+$v_acl = $versionFile->acl;
+$v_js_includes = $versionFile->jsIncludes;
+$globalsBag->set('v_major', $v_major);
+$globalsBag->set('v_minor', $v_minor);
+$globalsBag->set('v_patch', $v_patch);
+$globalsBag->set('v_tag', $v_tag);
+$globalsBag->set('v_realpatch', $v_realpatch);
+$globalsBag->set('v_database', $v_database);
+$globalsBag->set('v_acl', $v_acl);
+$globalsBag->set('v_js_includes', $v_js_includes);
 
 ini_set('default_charset', 'utf-8');
 $HTML_CHARSET = "UTF-8";
@@ -742,12 +746,6 @@ $globalsBag->set('layout_search_color', '#ff9919');
 
 $encounter = EncounterSessionUtil::getEncounter();
 
-if (!empty($_GET['pid']) && empty($session->get('pid'))) {
-    SessionUtil::setSession('pid', $_GET['pid']);
-} elseif (!empty($_POST['pid']) && empty($session->get('pid'))) {
-    SessionUtil::setSession('pid', $_POST['pid']);
-}
-
 $pid = PatientSessionUtil::getPid();
 $userauthorized = PatientSessionUtil::getUserAuthorized();
 $groupname = empty($session->get('authProvider')) ? 0 : $session->get('authProvider');
@@ -762,7 +760,8 @@ $globalsBag->set('groupname', $groupname);
 $globalsBag->set('attendant_type', $attendant_type);
 $globalsBag->set('groupname', $groupname);
 
-// Override temporary_files_dir
+// Use PHP's temporary directory. Set it with sys_temp_dir in php.ini or the
+// TMPDIR environment variable (TMP or TEMP on Windows).
 $globalsBag->set('temporary_files_dir', rtrim(sys_get_temp_dir(), '/'));
 
 // User PHP debug reporting mode.
@@ -783,21 +782,19 @@ switch ($userPhpDebug) {
             & ~E_USER_NOTICE
             & ~E_DEPRECATED
             & ~E_USER_DEPRECATED
-            & ~E_STRICT
         );
         ini_set('display_errors', '1');
         break;
     case 3:
         // Display PHP application errors and warnings only.
         // Start with the current server/runtime mask and remove notices,
-        // deprecated, strict, and user-level notice/deprecated noise.
+        // deprecated, and user-level notice/deprecated noise.
         error_reporting(
             error_reporting()
             & ~E_NOTICE
             & ~E_USER_NOTICE
             & ~E_DEPRECATED
             & ~E_USER_DEPRECATED
-            & ~E_STRICT
         );
         ini_set('display_errors', '1');
         break;
@@ -824,10 +821,9 @@ if (empty($skipAuditLog)) {
     EventAuditLogger::getInstance()->logHttpRequest();
 }
 
-// Warm translation cache if configured
-if ($globalsBag->getBoolean('translation_preload_cache')) {
-    xlWarmCache();
-}
+// Preload the language's translations when the translation_preload_cache
+// global calls for it (see xlWarmCache()).
+xlWarmCache();
 
 /**
  * Marker constant indicating globals.php has fully loaded.
@@ -835,14 +831,8 @@ if ($globalsBag->getBoolean('translation_preload_cache')) {
  */
 const OPENEMR_GLOBALS_LOADED = true;
 
-// Core event subscribers.
-// These are always-on behaviour, not optional modules, so they register directly
-// on the kernel dispatcher rather than going through the modules system.
-$coreDispatcher = $globalsBag->getKernel()->getEventDispatcher();
-$coreDispatcher->addSubscriber(new UuidMappingEventsSubscriber());
-$coreDispatcher->addSubscriber(new CalculatedObservationEventsSubscriber());
-$coreDispatcher->addSubscriber(new CodeTypeEventsSubscriber());
-$coreDispatcher->addSubscriber(new PatientFlowBoardEventsSubscriber());
+// Core event subscribers: always-on behaviour, registered in src/Core/CoreEventSubscribers.php.
+(new CoreEventSubscribers())->register($globalsBag->getKernel()->getEventDispatcher());
 
 // Module configurations.
 // Runs after OPENEMR_GLOBALS_LOADED is defined so that module class files

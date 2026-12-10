@@ -80,7 +80,7 @@ class FHIRSchedule extends FHIRDomainResource implements \JsonSerializable
      * Whether this schedule record is in active use or should not be used (such as was entered in error).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $active = null;
+    public $active;
 
     /**
      * A broad categorization of the service that is to be performed during this appointment.
@@ -110,13 +110,13 @@ class FHIRSchedule extends FHIRDomainResource implements \JsonSerializable
      * The period of time that the slots that reference this Schedule resource cover (even if none exist). These  cover the amount of time that an organization's planning horizon; the interval for which they are currently accepting appointments. This does not define a "template" for planning outside these dates.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $planningHorizon = null;
+    public $planningHorizon;
 
     /**
      * Comments on the availability to describe any extended information. Such as custom constraints on the slots that may be associated.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $comment = null;
+    public $comment;
 
     /**
      * @var string
@@ -421,9 +421,7 @@ class FHIRSchedule extends FHIRDomainResource implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Schedule xmlns="http://hl7.org/fhir"></Schedule>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Schedule xmlns="http://hl7.org/fhir"></Schedule>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->identifier)) {
             foreach ($this->identifier as $identifier) {

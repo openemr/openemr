@@ -14,7 +14,6 @@ require_once("../../globals.php");
 $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
 $session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
 $pid = $session->get('pid', 0);
-require_once($srcdir . "/patient.inc.php");
 require_once($srcdir . "/options.inc.php");
 
 use OpenEMR\Common\Acl\AclMain;
@@ -46,12 +45,6 @@ $tmore = '';
 
 <?php
 $thisauth = AclMain::aclCheckCore('patients', 'notes');
-if ($thisauth) {
-    $tmp = getPatientData($patient_id, "squad");
-    if ($tmp['squad'] && !AclMain::aclCheckCore('squads', $tmp['squad'])) {
-        $thisauth = 0;
-    }
-}
 
 if (!$thisauth) {
     echo "<p>(" . xlt('Notes not authorized') . ")</p>\n";

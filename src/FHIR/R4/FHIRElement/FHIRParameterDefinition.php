@@ -74,43 +74,43 @@ class FHIRParameterDefinition extends FHIRElement implements \JsonSerializable
      * The name of the parameter used to allow access to the value of the parameter in evaluation contexts.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $name = null;
+    public $name;
 
     /**
      * Whether the parameter is input or output for the module.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $use = null;
+    public $use;
 
     /**
      * The minimum number of times this parameter SHALL appear in the request or response.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $min = null;
+    public $min;
 
     /**
      * The maximum number of times this element is permitted to appear in the request or response.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $max = null;
+    public $max;
 
     /**
      * A brief discussion of what the parameter is for and how it is used by the module.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $documentation = null;
+    public $documentation;
 
     /**
      * The type of the parameter.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $type = null;
+    public $type;
 
     /**
      * If specified, this indicates a profile that the input data must conform to, or that the output data will conform to.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $profile = null;
+    public $profile;
 
     /**
      * @var string
@@ -343,9 +343,7 @@ class FHIRParameterDefinition extends FHIRElement implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ParameterDefinition xmlns="http://hl7.org/fhir"></ParameterDefinition>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ParameterDefinition xmlns="http://hl7.org/fhir"></ParameterDefinition>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->name)) {
             $this->name->xmlSerialize(true, $sxe->addChild('name'));

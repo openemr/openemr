@@ -80,37 +80,37 @@ class FHIRInvoice extends FHIRDomainResource implements \JsonSerializable
      * The current state of the Invoice.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInvoiceStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * In case of Invoice cancellation a reason must be given (entered in error, superseded by corrected invoice etc.).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $cancelledReason = null;
+    public $cancelledReason;
 
     /**
      * Type of Invoice depending on domain, realm an usage (e.g. internal/external, dental, preliminary).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * The individual or set of individuals receiving the goods and services billed in this invoice.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * The individual or Organization responsible for balancing of this invoice.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $recipient = null;
+    public $recipient;
 
     /**
      * Date/time(s) of when this Invoice was posted.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $date = null;
+    public $date;
 
     /**
      * Indicates who or what performed or participated in the charged service.
@@ -122,13 +122,13 @@ class FHIRInvoice extends FHIRDomainResource implements \JsonSerializable
      * The organizationissuing the Invoice.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $issuer = null;
+    public $issuer;
 
     /**
      * Account which is supposed to be balanced with this Invoice.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $account = null;
+    public $account;
 
     /**
      * Each line item represents one charge for goods and services rendered. Details such as date, code and amount are found in the referenced ChargeItem resource.
@@ -146,19 +146,19 @@ class FHIRInvoice extends FHIRDomainResource implements \JsonSerializable
      * Invoice total , taxes excluded.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney
      */
-    public $totalNet = null;
+    public $totalNet;
 
     /**
      * Invoice total, tax included.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney
      */
-    public $totalGross = null;
+    public $totalGross;
 
     /**
      * Payment details such as banking details, period of payment, deductibles, methods of payment.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $paymentTerms = null;
+    public $paymentTerms;
 
     /**
      * Comments made about the invoice by the issuer, subject, or other participants.
@@ -677,9 +677,7 @@ class FHIRInvoice extends FHIRDomainResource implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Invoice xmlns="http://hl7.org/fhir"></Invoice>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Invoice xmlns="http://hl7.org/fhir"></Invoice>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->identifier)) {
             foreach ($this->identifier as $identifier) {

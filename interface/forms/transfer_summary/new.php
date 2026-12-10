@@ -25,8 +25,6 @@ $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
 $rootdir = OEGlobalsBag::getInstance()->getString('rootdir');
 $pid = PatientSessionUtil::getPid();
 
-require_once("$srcdir/api.inc.php");
-require_once("$srcdir/patient.inc.php");
 require_once("$srcdir/options.inc.php");
 
 formHeader("Form:Transfer Summary");
@@ -72,7 +70,7 @@ echo "<form method='post' name='my_form' " .
             <label class="forms-data"> <?php
             $patient_name = '';
             if ($pid > 0) {
-                $result = getPatientData($pid, "fname,lname,squad");
+                $result = getPatientData($pid, "fname,lname");
                 echo text($result['fname']) . " " . text($result['lname']);
                 $patient_name = $result['fname'] . " " . $result['lname'];
             }

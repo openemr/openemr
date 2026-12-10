@@ -73,31 +73,31 @@ class FHIRImagingStudySeries extends FHIRBackboneElement implements \JsonSeriali
      * The DICOM Series Instance UID for the series.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRId
      */
-    public $uid = null;
+    public $uid;
 
     /**
      * The numeric identifier of this series in the study.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUnsignedInt
      */
-    public $number = null;
+    public $number;
 
     /**
      * The modality of this series sequence.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $modality = null;
+    public $modality;
 
     /**
      * A description of the series.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * Number of SOP Instances in the Study. The value given may be larger than the number of instance elements this resource contains due to resource availability, security, or other factors. This element should be present if any instance elements are present.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUnsignedInt
      */
-    public $numberOfInstances = null;
+    public $numberOfInstances;
 
     /**
      * The network service providing access (e.g., query, view, or retrieval) for this series. See implementation notes for information about using DICOM endpoints. A series-level endpoint, if present, has precedence over a study-level endpoint with the same Endpoint.connectionType.
@@ -109,13 +109,13 @@ class FHIRImagingStudySeries extends FHIRBackboneElement implements \JsonSeriali
      * The anatomic structures examined. See DICOM Part 16 Annex L (http://dicom.nema.org/medical/dicom/current/output/chtml/part16/chapter_L.html) for DICOM to SNOMED-CT mappings. The bodySite may indicate the laterality of body part imaged; if so, it shall be consistent with any content of ImagingStudy.series.laterality.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $bodySite = null;
+    public $bodySite;
 
     /**
      * The laterality of the (possibly paired) anatomic structures examined. E.g., the left knee, both lungs, or unpaired abdomen. If present, shall be consistent with any laterality information indicated in ImagingStudy.series.bodySite.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $laterality = null;
+    public $laterality;
 
     /**
      * The specimen imaged, e.g., for whole slide imaging of a biopsy.
@@ -127,7 +127,7 @@ class FHIRImagingStudySeries extends FHIRBackboneElement implements \JsonSeriali
      * The date and time the series was started.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $started = null;
+    public $started;
 
     /**
      * Indicates who or what performed the series and how they were involved.
@@ -538,9 +538,7 @@ class FHIRImagingStudySeries extends FHIRBackboneElement implements \JsonSeriali
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ImagingStudySeries xmlns="http://hl7.org/fhir"></ImagingStudySeries>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ImagingStudySeries xmlns="http://hl7.org/fhir"></ImagingStudySeries>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->uid)) {
             $this->uid->xmlSerialize(true, $sxe->addChild('uid'));

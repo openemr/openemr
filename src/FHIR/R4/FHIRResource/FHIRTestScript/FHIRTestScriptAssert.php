@@ -73,133 +73,133 @@ class FHIRTestScriptAssert extends FHIRBackboneElement implements \JsonSerializa
      * The label would be used for tracking/logging purposes by test engines.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $label = null;
+    public $label;
 
     /**
      * The description would be used by test engines for tracking and reporting purposes.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * The direction to use for the assertion.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAssertionDirectionType
      */
-    public $direction = null;
+    public $direction;
 
     /**
      * Id of the source fixture used as the contents to be evaluated by either the "source/expression" or "sourceId/path" definition.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $compareToSourceId = null;
+    public $compareToSourceId;
 
     /**
      * The FHIRPath expression to evaluate against the source fixture. When compareToSourceId is defined, either compareToSourceExpression or compareToSourcePath must be defined, but not both.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $compareToSourceExpression = null;
+    public $compareToSourceExpression;
 
     /**
      * XPath or JSONPath expression to evaluate against the source fixture. When compareToSourceId is defined, either compareToSourceExpression or compareToSourcePath must be defined, but not both.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $compareToSourcePath = null;
+    public $compareToSourcePath;
 
     /**
      * The mime-type contents to compare against the request or response message 'Content-Type' header.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $contentType = null;
+    public $contentType;
 
     /**
      * The FHIRPath expression to be evaluated against the request or response message contents - HTTP headers and payload.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $expression = null;
+    public $expression;
 
     /**
      * The HTTP header field name e.g. 'Location'.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $headerField = null;
+    public $headerField;
 
     /**
      * The ID of a fixture.  Asserts that the response contains at a minimum the fixture specified by minimumId.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $minimumId = null;
+    public $minimumId;
 
     /**
      * Whether or not the test execution performs validation on the bundle navigation links.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $navigationLinks = null;
+    public $navigationLinks;
 
     /**
      * The operator type defines the conditional behavior of the assert. If not defined, the default is equals.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAssertionOperatorType
      */
-    public $operator = null;
+    public $operator;
 
     /**
      * The XPath or JSONPath expression to be evaluated against the fixture representing the response received from server.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $path = null;
+    public $path;
 
     /**
      * The request method or HTTP operation code to compare against that used by the client system under test.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRTestScriptRequestMethodCode
      */
-    public $requestMethod = null;
+    public $requestMethod;
 
     /**
      * The value to use in a comparison against the request URL path string.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $requestURL = null;
+    public $requestURL;
 
     /**
      * The type of the resource.  See http://build.fhir.org/resourcelist.html.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $resource = null;
+    public $resource;
 
     /**
      * okay | created | noContent | notModified | bad | forbidden | notFound | methodNotAllowed | conflict | gone | preconditionFailed | unprocessable.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAssertionResponseTypes
      */
-    public $response = null;
+    public $response;
 
     /**
      * The value of the HTTP response code to be tested.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $responseCode = null;
+    public $responseCode;
 
     /**
      * Fixture to evaluate the XPath/JSONPath expression or the headerField  against.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRId
      */
-    public $sourceId = null;
+    public $sourceId;
 
     /**
      * The ID of the Profile to validate against.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRId
      */
-    public $validateProfileId = null;
+    public $validateProfileId;
 
     /**
      * The value to compare to.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $value = null;
+    public $value;
 
     /**
      * Whether or not the test execution will produce a warning only on error for this assert.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $warningOnly = null;
+    public $warningOnly;
 
     /**
      * @var string
@@ -822,9 +822,7 @@ class FHIRTestScriptAssert extends FHIRBackboneElement implements \JsonSerializa
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<TestScriptAssert xmlns="http://hl7.org/fhir"></TestScriptAssert>');
-        }
+        $sxe ??= new \SimpleXMLElement('<TestScriptAssert xmlns="http://hl7.org/fhir"></TestScriptAssert>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->label)) {
             $this->label->xmlSerialize(true, $sxe->addChild('label'));

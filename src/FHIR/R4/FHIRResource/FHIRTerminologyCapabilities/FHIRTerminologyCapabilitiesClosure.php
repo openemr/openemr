@@ -73,7 +73,7 @@ class FHIRTerminologyCapabilitiesClosure extends FHIRBackboneElement implements 
      * If cross-system closure is supported.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $translation = null;
+    public $translation;
 
     /**
      * @var string
@@ -150,9 +150,7 @@ class FHIRTerminologyCapabilitiesClosure extends FHIRBackboneElement implements 
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<TerminologyCapabilitiesClosure xmlns="http://hl7.org/fhir"></TerminologyCapabilitiesClosure>');
-        }
+        $sxe ??= new \SimpleXMLElement('<TerminologyCapabilitiesClosure xmlns="http://hl7.org/fhir"></TerminologyCapabilitiesClosure>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->translation)) {
             $this->translation->xmlSerialize(true, $sxe->addChild('translation'));

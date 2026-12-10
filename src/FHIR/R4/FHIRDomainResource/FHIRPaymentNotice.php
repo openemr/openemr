@@ -80,67 +80,67 @@ class FHIRPaymentNotice extends FHIRDomainResource implements \JsonSerializable
      * The status of the resource instance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRFinancialResourceStatusCodes
      */
-    public $status = null;
+    public $status;
 
     /**
      * Reference of resource for which payment is being made.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $request = null;
+    public $request;
 
     /**
      * Reference of response to resource for which payment is being made.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $response = null;
+    public $response;
 
     /**
      * The date when this resource was created.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $created = null;
+    public $created;
 
     /**
      * The practitioner who is responsible for the services rendered to the patient.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $provider = null;
+    public $provider;
 
     /**
      * A reference to the payment which is the subject of this notice.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $payment = null;
+    public $payment;
 
     /**
      * The date when the above payment action occurred.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $paymentDate = null;
+    public $paymentDate;
 
     /**
      * The party who will receive or has received payment that is the subject of this notification.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $payee = null;
+    public $payee;
 
     /**
      * The party who is notified of the payment status.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $recipient = null;
+    public $recipient;
 
     /**
      * The amount sent to the payee.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney
      */
-    public $amount = null;
+    public $amount;
 
     /**
      * A code indicating whether payment has been sent or cleared.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $paymentStatus = null;
+    public $paymentStatus;
 
     /**
      * @var string
@@ -513,9 +513,7 @@ class FHIRPaymentNotice extends FHIRDomainResource implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<PaymentNotice xmlns="http://hl7.org/fhir"></PaymentNotice>');
-        }
+        $sxe ??= new \SimpleXMLElement('<PaymentNotice xmlns="http://hl7.org/fhir"></PaymentNotice>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->identifier)) {
             foreach ($this->identifier as $identifier) {

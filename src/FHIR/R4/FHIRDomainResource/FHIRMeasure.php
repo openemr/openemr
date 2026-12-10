@@ -74,7 +74,7 @@ class FHIRMeasure extends FHIRDomainResource implements \JsonSerializable
      * An absolute URI that is used to identify this measure when it is referenced in a specification, model, design or an instance; also called its canonical identifier. This SHOULD be globally unique and SHOULD be a literal address at which at which an authoritative instance of this measure is (or will be) published. This URL can be the target of a canonical reference. It SHALL remain the same when the measure is stored on different servers.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $url = null;
+    public $url;
 
     /**
      * A formal identifier that is used to identify this measure when it is represented in other formats, or referenced in a specification, model, design or an instance.
@@ -86,59 +86,59 @@ class FHIRMeasure extends FHIRDomainResource implements \JsonSerializable
      * The identifier that is used to identify this version of the measure when it is referenced in a specification, model, design or instance. This is an arbitrary value managed by the measure author and is not expected to be globally unique. For example, it might be a timestamp (e.g. yyyymmdd) if a managed version is not available. There is also no expectation that versions can be placed in a lexicographical sequence. To provide a version consistent with the Decision Support Service specification, use the format Major.Minor.Revision (e.g. 1.0.0). For more information on versioning knowledge assets, refer to the Decision Support Service specification. Note that a version is required for non-experimental active artifacts.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $version = null;
+    public $version;
 
     /**
      * A natural language name identifying the measure. This name should be usable as an identifier for the module by machine processing applications such as code generation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * A short, descriptive, user-friendly title for the measure.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $title = null;
+    public $title;
 
     /**
      * An explanatory or alternate title for the measure giving additional information about its content.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $subtitle = null;
+    public $subtitle;
 
     /**
      * The status of this measure. Enables tracking the life-cycle of the content.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPublicationStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * A Boolean value to indicate that this measure is authored for testing purposes (or education/evaluation/marketing) and is not intended to be used for genuine usage.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $experimental = null;
+    public $experimental;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $subjectCodeableConcept = null;
+    public $subjectCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subjectReference = null;
+    public $subjectReference;
 
     /**
      * The date  (and optionally time) when the measure was published. The date must change when the business version changes and it must change if the status code changes. In addition, it should change when the substantive content of the measure changes.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $date = null;
+    public $date;
 
     /**
      * The name of the organization or individual that published the measure.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $publisher = null;
+    public $publisher;
 
     /**
      * Contact details to assist a user in finding and communicating with the publisher.
@@ -150,7 +150,7 @@ class FHIRMeasure extends FHIRDomainResource implements \JsonSerializable
      * A free text natural language description of the measure from a consumer's perspective.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $description = null;
+    public $description;
 
     /**
      * The content was developed with a focus and intent of supporting the contexts that are listed. These contexts may be general categories (gender, age, ...) or may be references to specific programs (insurance plans, studies, ...) and may be used to assist with indexing and searching for appropriate measure instances.
@@ -168,37 +168,37 @@ class FHIRMeasure extends FHIRDomainResource implements \JsonSerializable
      * Explanation of why this measure is needed and why it has been designed as it has.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $purpose = null;
+    public $purpose;
 
     /**
      * A detailed description, from a clinical perspective, of how the measure is used.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $usage = null;
+    public $usage;
 
     /**
      * A copyright statement relating to the measure and/or its contents. Copyright statements are generally legal restrictions on the use and publishing of the measure.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $copyright = null;
+    public $copyright;
 
     /**
      * The date on which the resource content was approved by the publisher. Approval happens once when the content is officially approved for usage.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $approvalDate = null;
+    public $approvalDate;
 
     /**
      * The date on which the resource content was last reviewed. Review happens periodically after approval but does not change the original approval date.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $lastReviewDate = null;
+    public $lastReviewDate;
 
     /**
      * The period during which the measure content was or is planned to be in active use.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $effectivePeriod = null;
+    public $effectivePeriod;
 
     /**
      * Descriptive topics related to the content of the measure. Topics provide a high-level categorization grouping types of measures that can be useful for filtering and searching.
@@ -246,19 +246,19 @@ class FHIRMeasure extends FHIRDomainResource implements \JsonSerializable
      * Notices and disclaimers regarding the use of the measure or related to intellectual property (such as code systems) referenced by the measure.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $disclaimer = null;
+    public $disclaimer;
 
     /**
      * Indicates how the calculation is performed for the measure, including proportion, ratio, continuous-variable, and cohort. The value set is extensible, allowing additional measure scoring types to be represented.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $scoring = null;
+    public $scoring;
 
     /**
      * If this is a composite measure, the scoring method used to combine the component measures to determine the composite score.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $compositeScoring = null;
+    public $compositeScoring;
 
     /**
      * Indicates whether the measure is used to examine a process, an outcome over time, a patient-reported outcome, or a structure measure such as utilization.
@@ -270,31 +270,31 @@ class FHIRMeasure extends FHIRDomainResource implements \JsonSerializable
      * A description of the risk adjustment factors that may impact the resulting score for the measure and how they may be accounted for when computing and reporting measure results.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $riskAdjustment = null;
+    public $riskAdjustment;
 
     /**
      * Describes how to combine the information calculated, based on logic in each of several populations, into one summarized result.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $rateAggregation = null;
+    public $rateAggregation;
 
     /**
      * Provides a succinct statement of the need for the measure. Usually includes statements pertaining to importance criterion: impact, gap in care, and evidence.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $rationale = null;
+    public $rationale;
 
     /**
      * Provides a summary of relevant clinical guidelines or other clinical recommendations supporting the measure.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $clinicalRecommendationStatement = null;
+    public $clinicalRecommendationStatement;
 
     /**
      * Information on whether an increase or decrease in score is the preferred result (e.g., a higher score indicates better quality OR a lower score indicates better quality OR quality is within a range).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $improvementNotation = null;
+    public $improvementNotation;
 
     /**
      * Provides a description of an individual term used within the measure.
@@ -306,7 +306,7 @@ class FHIRMeasure extends FHIRDomainResource implements \JsonSerializable
      * Additional guidance for the measure including how it can be used in a clinical context, and the intent of the measure.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $guidance = null;
+    public $guidance;
 
     /**
      * A group of population criteria for the measure.
@@ -1593,9 +1593,7 @@ class FHIRMeasure extends FHIRDomainResource implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Measure xmlns="http://hl7.org/fhir"></Measure>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Measure xmlns="http://hl7.org/fhir"></Measure>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->url)) {
             $this->url->xmlSerialize(true, $sxe->addChild('url'));

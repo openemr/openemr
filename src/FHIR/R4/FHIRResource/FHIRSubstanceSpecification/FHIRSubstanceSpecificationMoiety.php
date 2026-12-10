@@ -73,47 +73,47 @@ class FHIRSubstanceSpecificationMoiety extends FHIRBackboneElement implements \J
      * Role that the moiety is playing.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $role = null;
+    public $role;
 
     /**
      * Identifier by which this moiety substance is known.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $identifier = null;
+    public $identifier;
 
     /**
      * Textual name for this moiety substance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * Stereochemistry type.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $stereochemistry = null;
+    public $stereochemistry;
 
     /**
      * Optical activity type.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $opticalActivity = null;
+    public $opticalActivity;
 
     /**
      * Molecular formula.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $molecularFormula = null;
+    public $molecularFormula;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $amountQuantity = null;
+    public $amountQuantity;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $amountString = null;
+    public $amountString;
 
     /**
      * @var string
@@ -368,9 +368,7 @@ class FHIRSubstanceSpecificationMoiety extends FHIRBackboneElement implements \J
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<SubstanceSpecificationMoiety xmlns="http://hl7.org/fhir"></SubstanceSpecificationMoiety>');
-        }
+        $sxe ??= new \SimpleXMLElement('<SubstanceSpecificationMoiety xmlns="http://hl7.org/fhir"></SubstanceSpecificationMoiety>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->role)) {
             $this->role->xmlSerialize(true, $sxe->addChild('role'));

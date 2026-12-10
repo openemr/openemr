@@ -80,31 +80,31 @@ class FHIRMedication extends FHIRDomainResource implements \JsonSerializable
      * A code (or set of codes) that specify this medication, or a textual description if no code is available. Usage note: This could be a standard medication code such as a code from RxNorm, SNOMED CT, IDMP etc. It could also be a national or local formulary code, optionally with translations to other code systems.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * A code to indicate if the medication is in active use.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMedicationStatusCodes
      */
-    public $status = null;
+    public $status;
 
     /**
      * Describes the details of the manufacturer of the medication product.  This is not intended to represent the distributor of a medication product.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $manufacturer = null;
+    public $manufacturer;
 
     /**
      * Describes the form of the item.  Powder; tablets; capsule.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $form = null;
+    public $form;
 
     /**
      * Specific amount of the drug in the packaged product.  For example, when specifying a product that has the same strength (For example, Insulin glargine 100 unit per mL solution for injection), this attribute provides additional clarification of the package amount (For example, 3 mL, 10mL, etc.).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio
      */
-    public $amount = null;
+    public $amount;
 
     /**
      * Identifies a particular constituent of interest in the product.
@@ -116,7 +116,7 @@ class FHIRMedication extends FHIRDomainResource implements \JsonSerializable
      * Information that only applies to packages (not products).
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRMedication\FHIRMedicationBatch
      */
-    public $batch = null;
+    public $batch;
 
     /**
      * @var string
@@ -394,9 +394,7 @@ class FHIRMedication extends FHIRDomainResource implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Medication xmlns="http://hl7.org/fhir"></Medication>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Medication xmlns="http://hl7.org/fhir"></Medication>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->identifier)) {
             foreach ($this->identifier as $identifier) {

@@ -73,19 +73,19 @@ class FHIRExplanationOfBenefitRelated extends FHIRBackboneElement implements \Js
      * Reference to a related claim.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $claim = null;
+    public $claim;
 
     /**
      * A code to convey how the claims are related.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $relationship = null;
+    public $relationship;
 
     /**
      * An alternate organizational reference to the case or file to which this particular claim pertains.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $reference = null;
+    public $reference;
 
     /**
      * @var string
@@ -214,9 +214,7 @@ class FHIRExplanationOfBenefitRelated extends FHIRBackboneElement implements \Js
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ExplanationOfBenefitRelated xmlns="http://hl7.org/fhir"></ExplanationOfBenefitRelated>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ExplanationOfBenefitRelated xmlns="http://hl7.org/fhir"></ExplanationOfBenefitRelated>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->claim)) {
             $this->claim->xmlSerialize(true, $sxe->addChild('claim'));

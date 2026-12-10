@@ -73,13 +73,13 @@ class FHIRImmunizationProtocolApplied extends FHIRBackboneElement implements \Js
      * One possible path to achieve presumed immunity against a disease - within the context of an authority.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $series = null;
+    public $series;
 
     /**
      * Indicates the authority who published the protocol (e.g. ACIP) that is being followed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $authority = null;
+    public $authority;
 
     /**
      * The vaccine preventable disease the dose is being administered against.
@@ -90,22 +90,22 @@ class FHIRImmunizationProtocolApplied extends FHIRBackboneElement implements \Js
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $doseNumberPositiveInt = null;
+    public $doseNumberPositiveInt;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $doseNumberString = null;
+    public $doseNumberString;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $seriesDosesPositiveInt = null;
+    public $seriesDosesPositiveInt;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $seriesDosesString = null;
+    public $seriesDosesString;
 
     /**
      * @var string
@@ -339,9 +339,7 @@ class FHIRImmunizationProtocolApplied extends FHIRBackboneElement implements \Js
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ImmunizationProtocolApplied xmlns="http://hl7.org/fhir"></ImmunizationProtocolApplied>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ImmunizationProtocolApplied xmlns="http://hl7.org/fhir"></ImmunizationProtocolApplied>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->series)) {
             $this->series->xmlSerialize(true, $sxe->addChild('series'));

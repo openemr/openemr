@@ -73,25 +73,25 @@ class FHIRInsurancePlanGeneralCost extends FHIRBackboneElement implements \JsonS
      * Type of cost.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Number of participants enrolled in the plan.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $groupSize = null;
+    public $groupSize;
 
     /**
      * Value of the cost.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney
      */
-    public $cost = null;
+    public $cost;
 
     /**
      * Additional information about the general costs associated with this plan.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $comment = null;
+    public $comment;
 
     /**
      * @var string
@@ -246,9 +246,7 @@ class FHIRInsurancePlanGeneralCost extends FHIRBackboneElement implements \JsonS
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<InsurancePlanGeneralCost xmlns="http://hl7.org/fhir"></InsurancePlanGeneralCost>');
-        }
+        $sxe ??= new \SimpleXMLElement('<InsurancePlanGeneralCost xmlns="http://hl7.org/fhir"></InsurancePlanGeneralCost>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));

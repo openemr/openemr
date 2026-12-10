@@ -73,7 +73,7 @@ class FHIRExplanationOfBenefitProcedure extends FHIRBackboneElement implements \
      * A number to uniquely identify procedure entries.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $sequence = null;
+    public $sequence;
 
     /**
      * When the condition was observed or the relative ranking.
@@ -85,17 +85,17 @@ class FHIRExplanationOfBenefitProcedure extends FHIRBackboneElement implements \
      * Date and optionally time the procedure was performed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $date = null;
+    public $date;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $procedureCodeableConcept = null;
+    public $procedureCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $procedureReference = null;
+    public $procedureReference;
 
     /**
      * Unique Device Identifiers associated with this line item.
@@ -322,9 +322,7 @@ class FHIRExplanationOfBenefitProcedure extends FHIRBackboneElement implements \
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ExplanationOfBenefitProcedure xmlns="http://hl7.org/fhir"></ExplanationOfBenefitProcedure>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ExplanationOfBenefitProcedure xmlns="http://hl7.org/fhir"></ExplanationOfBenefitProcedure>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->sequence)) {
             $this->sequence->xmlSerialize(true, $sxe->addChild('sequence'));

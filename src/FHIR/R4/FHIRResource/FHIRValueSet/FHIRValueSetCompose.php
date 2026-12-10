@@ -73,13 +73,13 @@ class FHIRValueSetCompose extends FHIRBackboneElement implements \JsonSerializab
      * The Locked Date is  the effective date that is used to determine the version of all referenced Code Systems and Value Set Definitions included in the compose that are not already tied to a specific version.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $lockedDate = null;
+    public $lockedDate;
 
     /**
      * Whether inactive codes - codes that are not approved for current use - are in the value set. If inactive = true, inactive codes are to be included in the expansion, if inactive = false, the inactive codes will not be included in the expansion. If absent, the behavior is determined by the implementation, or by the applicable $expand parameters (but generally, inactive codes would be expected to be included).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $inactive = null;
+    public $inactive;
 
     /**
      * Include one or more codes from a code system or other value set(s).
@@ -264,9 +264,7 @@ class FHIRValueSetCompose extends FHIRBackboneElement implements \JsonSerializab
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ValueSetCompose xmlns="http://hl7.org/fhir"></ValueSetCompose>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ValueSetCompose xmlns="http://hl7.org/fhir"></ValueSetCompose>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->lockedDate)) {
             $this->lockedDate->xmlSerialize(true, $sxe->addChild('lockedDate'));

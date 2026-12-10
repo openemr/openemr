@@ -16,8 +16,10 @@
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2018-2026 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2026 Discover and Change, Inc.
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -46,7 +48,7 @@ trait FaxDocumentDisposalTrait
     public function disposeDocument(): string
     {
         if (!$this->authorizeDocumentAccess()) {
-            http_response_code(403);
+            header('HTTP/1.1 403 Forbidden', true, 403);
             return $this->disposalResponse(['success' => false, 'message' => xlt('Unauthorized')]);
         }
 
@@ -65,14 +67,12 @@ trait FaxDocumentDisposalTrait
                 'Fax disposeDocument denied: path outside allowed root',
                 ['target' => $targetPath]
             );
-            http_response_code(403);
+            header('HTTP/1.1 403 Forbidden', true, 403);
             return $this->disposalResponse(['success' => false, 'message' => xlt('Access denied')]);
         }
 
-        $contentRaw = $this->getRequest('content', '');
-        $content = is_string($contentRaw) ? $contentRaw : '';
-        $actionRaw = $this->getRequest('action', '');
-        $action = is_string($actionRaw) ? $actionRaw : '';
+        $content = $this->getRequest('content', '');
+        $action = $this->getRequest('action', '');
 
         if ($action === 'download') {
             // Only allow download of an existing file inside the allowed root.

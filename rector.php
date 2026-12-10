@@ -1,6 +1,14 @@
 <?php
 
-# https://getrector.com/documentation
+/**
+ * Rector configuration.
+ *
+ * https://getrector.com/documentation
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 declare(strict_types=1);
 
@@ -8,12 +16,12 @@ use OpenEMR\Rector\Rules\CatchExceptionToThrowableRector;
 use OpenEMR\Rector\Rules\ConsolidateImportsRector;
 use OpenEMR\Rector\Rules\OEGlobalsBagTypedGettersRector;
 use Rector\Caching\ValueObject\Storage\FileCacheStorage;
-use Rector\CodeQuality\Rector\If_\SimplifyIfElseToTernaryRector;
 use Rector\CodeQuality\Rector\Ternary\UnnecessaryTernaryExpressionRector;
 use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstClassCallableRector;
 use Rector\CodingStyle\Rector\FuncCall\CallUserFuncArrayToVariadicRector;
 use Rector\Config\RectorConfig;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
+use Rector\TypeDeclaration\Rector\ArrowFunction\AddArrowFunctionReturnTypeRector;
 use Rector\ValueObject\PhpVersion;
 
 return RectorConfig::configure()
@@ -27,7 +35,6 @@ return RectorConfig::configure()
         __DIR__ . '/acl_upgrade.php',
         __DIR__ . '/admin.php',
         __DIR__ . '/apis',
-        __DIR__ . '/ccdaservice',
         __DIR__ . '/ccr',
         __DIR__ . '/cli',
         __DIR__ . '/config',
@@ -54,19 +61,33 @@ return RectorConfig::configure()
         __DIR__ . '/tools/release/src',
         __DIR__ . '/version.php',
     ])
-    // oe-module-claimrev-connect is a Composer dependency
-    // (claimrevolution/oe-module-claimrev-connect), relocated into this path by
-    // the oe-module-installer-plugin during `composer install`. It is
-    // third-party code, not maintained in this repo, so skip it the same way
-    // vendor/ is skipped.
+    // oe-module-claimrev-connect and oe-module-dorn are Composer dependencies
+    // (claimrevolution/oe-module-claimrev-connect, claimrevolution/oe-module-dorn),
+    // relocated into these paths by the oe-module-installer-plugin during
+    // `composer install`. They are third-party code, not maintained in this
+    // repo, so skip them the same way vendor/ is skipped.
     ->withSkip([
         __DIR__ . '/interface/modules/custom_modules/oe-module-claimrev-connect',
+        __DIR__ . '/interface/modules/custom_modules/oe-module-dorn',
         // The Firehed container compiler inlines closure source code into the
         // compiled container; first-class callables have no closure body to
         // extract, so this rule breaks container compilation for definitions
         // under config/.
         ArrowFunctionDelegatingCallToFirstClassCallableRector::class => [
             __DIR__ . '/config',
+        ],
+        // Rector infers `: int` return types on the two arrow functions in
+        // ObservationController::saveObservation that walk untyped `mixed`
+        // sub-observation arrays: `fn($sub) => $sub['id'] ?? 0`. Adding the
+        // return type would then force the body to also be int-typed, but
+        // the postData / form arrays lack shape typing — so satisfying the
+        // new signature would require a `(int)` cast, which
+        // phpstan-strict-rules `cast.int` forbids ("Cannot cast mixed to
+        // int"). Skip only these sites until ObservationService returns
+        // array-shape-typed sub-observations. Other arrow functions in the
+        // tree should still get inferred return types where safe.
+        AddArrowFunctionReturnTypeRector::class => [
+            __DIR__ . '/src/Controllers/Interface/Forms/Observation/ObservationController.php',
         ],
     ])
     ->withCache(
@@ -100,10 +121,10 @@ return RectorConfig::configure()
         CatchExceptionToThrowableRector::class,
         ConsolidateImportsRector::class,
         OEGlobalsBagTypedGettersRector::class,
-        SimplifyIfElseToTernaryRector::class,
         UnnecessaryTernaryExpressionRector::class,
     ])
     ->withPhpSets()
     ->withDeadCodeLevel(5)
     ->withCodeQualityLevel(5)
-    ->withTypeCoverageLevel(7);
+    // vendor/rector/rector/src/Config/Level/TypeDeclarationLevel.php shows the coverage levels
+    ->withTypeCoverageLevel(19);

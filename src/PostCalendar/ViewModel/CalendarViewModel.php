@@ -4,7 +4,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Simon Quigley <squigley@altispeed.com>
  * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -249,7 +251,7 @@ final readonly class CalendarViewModel
             throw new \RuntimeException('mktime failed for month start');
         }
         while ((int) date('w', $startDate) !== $dowList[0]) {
-            $startDate -= 86400;
+            $startDate = $this->shiftCalendarDay($startDate, -1);
         }
 
         // Pad forwards from the last day of month until the row ends on dowList[6].
@@ -259,7 +261,7 @@ final readonly class CalendarViewModel
             throw new \RuntimeException('mktime failed for month end');
         }
         while ((int) date('w', $endDate) !== $dowList[6]) {
-            $endDate += 86400;
+            $endDate = $this->shiftCalendarDay($endDate, 1);
         }
 
         $weeks = [];
@@ -282,15 +284,10 @@ final readonly class CalendarViewModel
                 $currentWeek = [];
             }
 
-            // The legacy code added `+1000` seconds per iteration alongside
-            // 86400 ("for some unknown reason" per the original author,
-            // suspected DST guard). It is not a DST guard — it just drifts
-            // forward 16 min per day and over a 35-day grid accumulates
-            // past endDate by ~9.5 hours, silently dropping the last
-            // partial week (months ending Mon/Tue/Wed lose their last
-            // Sat/Sun row). Removed here; the snapshot diff will tell us
-            // if any rendering depended on the truncation.
-            $cursor += 86400;
+            // A calendar day, not 86400 seconds. Where the clocks change,
+            // 86400 seconds repeats the fall-back date or walks past the
+            // last week before that week is stored.
+            $cursor = $this->shiftCalendarDay($cursor, 1);
         }
 
         return [
@@ -305,6 +302,26 @@ final readonly class CalendarViewModel
             'month'      => $month,
             'weeks'      => $weeks,
         ];
+    }
+
+
+    /**
+     * Midnight on a day $days away.
+     *
+     * Stepping 86400 seconds is one civil day only in a zone that does not
+     * change its clocks. A fall-back day is 25 hours, so that step stays on
+     * the same date. A spring-forward day is 23 hours, so the walk reaches
+     * the end of the month before the last week is stored.
+     */
+    private function shiftCalendarDay(int $timestamp, int $days): int
+    {
+        $zone = new \DateTimeZone(date_default_timezone_get());
+        $midnight = (new \DateTimeImmutable('@' . $timestamp))
+            ->setTimezone($zone)
+            ->setTime(0, 0);
+        $shifted = $midnight->modify(sprintf('%+d day', $days));
+
+        return $shifted->getTimestamp();
     }
 
     /**
@@ -435,6 +452,23 @@ final readonly class CalendarViewModel
      * For those views this predicate is consulted only if a caller
      * explicitly invokes detectEventOverlap, which they shouldn't.
      */
+    /**
+     * URL for the on-hover ShowImage popup. Points at the doc-controller
+     * photo route when the event's `patient_has_picture` flag is true or
+     * missing (unknown → try, preserving legacy behavior). When the flag
+     * is explicitly false, points at the default silhouette so no 404
+     * fires against controller.php.
+     *
+     * @param array<string, mixed> $event
+     */
+    private function patientPhotoHoverHref(array $event, string $patientIdAttr, string $webroot): string
+    {
+        if (($event['patient_has_picture'] ?? null) === false) {
+            return $webroot . '/public/images/patient-picture-default.png';
+        }
+        return $webroot . '/controller.php?document&retrieve&patient_id=' . urlencode($patientIdAttr) . '&document_id=-1&as_file=false&original_file=true&disable_exit=false&show_original=true&context=patient_picture';
+    }
+
     private function shouldSkipForOverlap(int $categoryId): bool
     {
         if ($categoryId === 2) {
@@ -450,11 +484,12 @@ final readonly class CalendarViewModel
      * scan from day/week/day_print main loops.
      *
      * Algorithm (preserves legacy semantics):
-     *  - For each timeslot, build the list of events overlapping it
-     *    (start-in, end-in, or span). Skip events flagged by
-     *    shouldSkipForOverlap. Skip events with empty eid. Skip
-     *    events whose aid is for another provider (aid 0 = clinic-wide
-     *    and never skipped).
+     *  - Reduce the list to this provider's events once up front. Skip
+     *    events flagged by shouldSkipForOverlap. Skip events with empty
+     *    eid. Skip events whose aid is for another provider (aid 0 =
+     *    clinic-wide and never skipped).
+     *  - For each timeslot, build the list of those events overlapping
+     *    it (start-in, end-in, or span).
      *  - In day view, OUT events (catid 3) get pop-then-unshift'd to
      *    the front of the slot so they render leftmost.
      *  - Each event's recorded width is the SMALLEST it needs across
@@ -475,6 +510,49 @@ final readonly class CalendarViewModel
         int $intervalMinutes,
         int $providerId
     ): array {
+        // Callers hand the whole day's events to this method once per provider
+        // column, so narrowing, provider filtering and time arithmetic run once
+        // per event here rather than once per event per timeslot.
+        $candidates = [];
+        foreach ($eventsForProvider as $event) {
+            $rawEid = $event['eid'] ?? null;
+            if (!is_int($rawEid) && !is_string($rawEid)) {
+                continue;
+            }
+            if ($rawEid === '' || $rawEid === 0) {
+                continue;
+            }
+
+            $catid = $event['catid'] ?? 0;
+            $catidInt = is_int($catid) ? $catid : (is_string($catid) ? (int) $catid : 0);
+
+            if ($this->shouldSkipForOverlap($catidInt)) {
+                continue;
+            }
+
+            $aid = $event['aid'] ?? 0;
+            $aidInt = is_int($aid) ? $aid : (is_string($aid) ? (int) $aid : 0);
+            if ($aidInt !== $providerId && $aidInt !== 0) {
+                continue;
+            }
+
+            $startTime = $event['startTime'] ?? '00:00:00';
+            if (!is_string($startTime)) {
+                continue;
+            }
+            $eStart = $this->startTimeToMinutes($startTime);
+
+            $durationSec = $event['duration'] ?? 0;
+            $durationSecInt = is_int($durationSec) ? $durationSec : (is_string($durationSec) ? (int) $durationSec : 0);
+
+            $candidates[] = [
+                'eid'   => $rawEid,
+                'isOut' => $catidInt === 3,
+                'start' => $eStart,
+                'end'   => $eStart + (int) ($durationSecInt / 60),
+            ];
+        }
+
         $positions = [];
 
         foreach ($timeSlots as $slot) {
@@ -483,38 +561,9 @@ final readonly class CalendarViewModel
 
             $eidsInSlot = [];
 
-            foreach ($eventsForProvider as $event) {
-                $rawEid = $event['eid'] ?? null;
-                if (!is_int($rawEid) && !is_string($rawEid)) {
-                    continue;
-                }
-                if ($rawEid === '' || $rawEid === 0) {
-                    continue;
-                }
-                $eid = $rawEid;
-
-                $catid = $event['catid'] ?? 0;
-                $catidInt = is_int($catid) ? $catid : (is_string($catid) ? (int) $catid : 0);
-
-                if ($this->shouldSkipForOverlap($catidInt)) {
-                    continue;
-                }
-
-                $aid = $event['aid'] ?? 0;
-                $aidInt = is_int($aid) ? $aid : (is_string($aid) ? (int) $aid : 0);
-                if ($aidInt !== $providerId && $aidInt !== 0) {
-                    continue;
-                }
-
-                $startTime = $event['startTime'] ?? '00:00:00';
-                if (!is_string($startTime)) {
-                    continue;
-                }
-                $eStart = $this->startTimeToMinutes($startTime);
-
-                $durationSec = $event['duration'] ?? 0;
-                $durationSecInt = is_int($durationSec) ? $durationSec : (is_string($durationSec) ? (int) $durationSec : 0);
-                $eEnd = $eStart + (int) ($durationSecInt / 60);
+            foreach ($candidates as $candidate) {
+                $eStart = $candidate['start'];
+                $eEnd = $candidate['end'];
 
                 $overlaps = ($eStart >= $slotStartMin && $eStart < $slotEndMin)
                     || ($eEnd > $slotStartMin && $eEnd <= $slotEndMin)
@@ -524,11 +573,11 @@ final readonly class CalendarViewModel
                     continue;
                 }
 
-                $eidsInSlot[] = $eid;
-                if ($this->viewType === ViewType::Day && $catidInt === 3) {
-                    // OUT event in day view: pop-then-unshift to render leftmost.
-                    array_pop($eidsInSlot);
-                    array_unshift($eidsInSlot, $eid);
+                if ($this->viewType === ViewType::Day && $candidate['isOut']) {
+                    // OUT event in day view renders leftmost.
+                    array_unshift($eidsInSlot, $candidate['eid']);
+                } else {
+                    $eidsInSlot[] = $candidate['eid'];
                 }
             }
 
@@ -1108,7 +1157,7 @@ final readonly class CalendarViewModel
         // Patient appt / group / fallback branch.
         $patientId = $event['pid'] ?? null;
         $gidRaw = $event['gid'] ?? null;
-        $hasGroup = $gidRaw !== null && $gidRaw !== '' && $gidRaw !== 0;
+        $hasGroup = is_numeric($gidRaw) && (int) $gidRaw > 0;
         // Legacy: `if($groupid) $patientid = '';` — group events suppress
         // the patient-link branch.
         if ($hasGroup) {
@@ -1148,7 +1197,7 @@ final readonly class CalendarViewModel
 
             $content .= "<a class='link_title' data-pid='" . attr($patientIdAttr) . "' href='javascript:goPid(" . attr_js($patientIdAttr) . ")' title='" . $linkTitle . "'>";
 
-            $imageHref = $webroot . '/controller.php?document&retrieve&patient_id=' . urlencode($patientIdAttr) . '&document_id=-1&as_file=false&original_file=true&disable_exit=false&show_original=true&context=patient_picture';
+            $imageHref = $this->patientPhotoHoverHref($event, $patientIdAttr, $webroot);
             $content .= "<img src='" . $tplImagePath . "/user-green.gif' onmouseover=\"javascript:ShowImage(" . attr_js($imageHref) . ");\" onmouseout=\"javascript:HideImage();\" border='0' title='" . $linkTitle . "' alt='View Patient' />";
 
             if ($catid === 1) {
@@ -1336,7 +1385,7 @@ final readonly class CalendarViewModel
         // Patient / group / fallback branch — wrapped in <span class='appointment'>.
         $patientId = $event['pid'] ?? null;
         $gidRaw = $event['gid'] ?? null;
-        $hasGroup = $gidRaw !== null && $gidRaw !== '' && $gidRaw !== 0;
+        $hasGroup = is_numeric($gidRaw) && (int) $gidRaw > 0;
         // Legacy: $patientid suppression when group is present happens at the
         // assignment site; mirroring here.
         if ($hasGroup) {
@@ -1395,7 +1444,7 @@ final readonly class CalendarViewModel
 
             $content .= "<a class='link_title' data-pid='" . attr($patientIdAttr) . "' href='javascript:goPid(" . attr_js($patientIdAttr) . ")' title='" . $linkTitle . "'>";
 
-            $imageHref = $webroot . '/controller.php?document&retrieve&patient_id=' . urlencode($patientIdAttr) . '&document_id=-1&as_file=false&original_file=true&disable_exit=false&show_original=true&context=patient_picture';
+            $imageHref = $this->patientPhotoHoverHref($event, $patientIdAttr, $webroot);
             $content .= "<i class='fas fa-user text-success' onmouseover=\"javascript:ShowImage(" . attr_js($imageHref) . ");\" onmouseout=\"javascript:HideImage();\" title='" . $linkTitle . "'></i>";
 
             if ($catid === 1) {
@@ -1567,7 +1616,7 @@ final readonly class CalendarViewModel
         // Patient / group / fallback branch with `<span class='appointment{apptToggle}'>`.
         $patientId = $event['pid'] ?? null;
         $gidRaw = $event['gid'] ?? null;
-        $hasGroup = $gidRaw !== null && $gidRaw !== '' && $gidRaw !== 0;
+        $hasGroup = is_numeric($gidRaw) && (int) $gidRaw > 0;
         if ($hasGroup) {
             $patientId = '';
         }
@@ -1625,7 +1674,7 @@ final readonly class CalendarViewModel
 
             $content .= "<a class='link_title' data-pid='" . attr($patientIdAttr) . "' href='javascript:goPid(" . attr_js($patientIdAttr) . ")' title='" . $linkTitle . "'>";
 
-            $imageHref = $webroot . '/controller.php?document&retrieve&patient_id=' . urlencode($patientIdAttr) . '&document_id=-1&as_file=false&original_file=true&disable_exit=false&show_original=true&context=patient_picture';
+            $imageHref = $this->patientPhotoHoverHref($event, $patientIdAttr, $webroot);
             $content .= "<i class='fas fa-user text-success' onmouseover=\"javascript:ShowImage(" . attr_js($imageHref) . ");\" onmouseout=\"javascript:HideImage();\" title='" . $linkTitle . "'></i>";
 
             // Week-specific: the show-appointment toggle anchor between

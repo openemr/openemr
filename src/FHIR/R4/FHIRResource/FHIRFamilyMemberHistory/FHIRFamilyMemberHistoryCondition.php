@@ -73,39 +73,39 @@ class FHIRFamilyMemberHistoryCondition extends FHIRBackboneElement implements \J
      * The actual condition specified. Could be a coded condition (like MI or Diabetes) or a less specific string like 'cancer' depending on how much is known about the condition and the capabilities of the creating system.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * Indicates what happened following the condition.  If the condition resulted in death, deceased date is captured on the relation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $outcome = null;
+    public $outcome;
 
     /**
      * This condition contributed to the cause of death of the related person. If contributedToDeath is not populated, then it is unknown.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $contributedToDeath = null;
+    public $contributedToDeath;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRAge
      */
-    public $onsetAge = null;
+    public $onsetAge;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRange
      */
-    public $onsetRange = null;
+    public $onsetRange;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $onsetPeriod = null;
+    public $onsetPeriod;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $onsetString = null;
+    public $onsetString;
 
     /**
      * An area where general notes can be placed about this specific condition.
@@ -371,9 +371,7 @@ class FHIRFamilyMemberHistoryCondition extends FHIRBackboneElement implements \J
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<FamilyMemberHistoryCondition xmlns="http://hl7.org/fhir"></FamilyMemberHistoryCondition>');
-        }
+        $sxe ??= new \SimpleXMLElement('<FamilyMemberHistoryCondition xmlns="http://hl7.org/fhir"></FamilyMemberHistoryCondition>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->code)) {
             $this->code->xmlSerialize(true, $sxe->addChild('code'));

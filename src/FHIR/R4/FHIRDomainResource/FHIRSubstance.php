@@ -80,7 +80,7 @@ class FHIRSubstance extends FHIRDomainResource implements \JsonSerializable
      * A code to indicate if the substance is actively used.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRFHIRSubstanceStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * A code that classifies the general type of substance.  This is used  for searching, sorting and display purposes.
@@ -92,13 +92,13 @@ class FHIRSubstance extends FHIRDomainResource implements \JsonSerializable
      * A code (or set of codes) that identify this substance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * A description of the substance - its appearance, handling requirements, and other usage notes.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * Substance may be used to describe a kind of substance, or a specific package/container of the substance: an instance.
@@ -380,9 +380,7 @@ class FHIRSubstance extends FHIRDomainResource implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Substance xmlns="http://hl7.org/fhir"></Substance>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Substance xmlns="http://hl7.org/fhir"></Substance>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->identifier)) {
             foreach ($this->identifier as $identifier) {

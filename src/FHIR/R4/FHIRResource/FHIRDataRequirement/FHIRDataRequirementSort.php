@@ -74,13 +74,13 @@ class FHIRDataRequirementSort extends FHIRElement implements \JsonSerializable
      * The attribute of the sort. The specified path must be resolvable from the type of the required data. The path is allowed to contain qualifiers (.) to traverse sub-elements, as well as indexers ([x]) to traverse multiple-cardinality sub-elements. Note that the index must be an integer constant.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $path = null;
+    public $path;
 
     /**
      * The direction of the sort, ascending or descending.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRSortDirection
      */
-    public $direction = null;
+    public $direction;
 
     /**
      * @var string
@@ -183,9 +183,7 @@ class FHIRDataRequirementSort extends FHIRElement implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<DataRequirementSort xmlns="http://hl7.org/fhir"></DataRequirementSort>');
-        }
+        $sxe ??= new \SimpleXMLElement('<DataRequirementSort xmlns="http://hl7.org/fhir"></DataRequirementSort>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->path)) {
             $this->path->xmlSerialize(true, $sxe->addChild('path'));

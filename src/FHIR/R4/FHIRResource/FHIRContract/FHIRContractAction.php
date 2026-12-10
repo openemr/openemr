@@ -73,13 +73,13 @@ class FHIRContractAction extends FHIRBackboneElement implements \JsonSerializabl
      * True if the term prohibits the  action.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $doNotPerform = null;
+    public $doNotPerform;
 
     /**
      * Activity or service obligation to be done or not done, performed or not performed, effectuated or not by this Contract term.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Entity of the action.
@@ -91,7 +91,7 @@ class FHIRContractAction extends FHIRBackboneElement implements \JsonSerializabl
      * Reason or purpose for the action stipulated by this Contract Provision.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $intent = null;
+    public $intent;
 
     /**
      * Id [identifier??] of the clause or question text related to this action in the referenced form or QuestionnaireResponse.
@@ -103,13 +103,13 @@ class FHIRContractAction extends FHIRBackboneElement implements \JsonSerializabl
      * Current state of the term action.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $status = null;
+    public $status;
 
     /**
      * Encounter or Episode with primary association to specified term activity.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $context = null;
+    public $context;
 
     /**
      * Id [identifier??] of the clause or question text related to the requester of this action in the referenced form or QuestionnaireResponse.
@@ -120,17 +120,17 @@ class FHIRContractAction extends FHIRBackboneElement implements \JsonSerializabl
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $occurrenceDateTime = null;
+    public $occurrenceDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $occurrencePeriod = null;
+    public $occurrencePeriod;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRTiming
      */
-    public $occurrenceTiming = null;
+    public $occurrenceTiming;
 
     /**
      * Who or what initiated the action and has responsibility for its activation.
@@ -154,13 +154,13 @@ class FHIRContractAction extends FHIRBackboneElement implements \JsonSerializabl
      * The type of role or competency of an individual desired or required to perform or not perform the action.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $performerRole = null;
+    public $performerRole;
 
     /**
      * Indicates who or what is being asked to perform (or not perform) the ction.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $performer = null;
+    public $performer;
 
     /**
      * Id [identifier??] of the clause or question text related to the reason type or reference of this  action in the referenced form or QuestionnaireResponse.
@@ -962,9 +962,7 @@ class FHIRContractAction extends FHIRBackboneElement implements \JsonSerializabl
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ContractAction xmlns="http://hl7.org/fhir"></ContractAction>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ContractAction xmlns="http://hl7.org/fhir"></ContractAction>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->doNotPerform)) {
             $this->doNotPerform->xmlSerialize(true, $sxe->addChild('doNotPerform'));

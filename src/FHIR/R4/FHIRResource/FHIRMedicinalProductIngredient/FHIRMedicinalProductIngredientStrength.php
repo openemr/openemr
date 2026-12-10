@@ -73,31 +73,31 @@ class FHIRMedicinalProductIngredientStrength extends FHIRBackboneElement impleme
      * The quantity of substance in the unit of presentation, or in the volume (or mass) of the single pharmaceutical product or manufactured item.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio
      */
-    public $presentation = null;
+    public $presentation;
 
     /**
      * A lower limit for the quantity of substance in the unit of presentation. For use when there is a range of strengths, this is the lower limit, with the presentation attribute becoming the upper limit.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio
      */
-    public $presentationLowLimit = null;
+    public $presentationLowLimit;
 
     /**
      * The strength per unitary volume (or mass).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio
      */
-    public $concentration = null;
+    public $concentration;
 
     /**
      * A lower limit for the strength per unitary volume (or mass), for when there is a range. The concentration attribute then becomes the upper limit.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio
      */
-    public $concentrationLowLimit = null;
+    public $concentrationLowLimit;
 
     /**
      * For when strength is measured at a particular point or distance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $measurementPoint = null;
+    public $measurementPoint;
 
     /**
      * The country or countries for which the strength range applies.
@@ -360,9 +360,7 @@ class FHIRMedicinalProductIngredientStrength extends FHIRBackboneElement impleme
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicinalProductIngredientStrength xmlns="http://hl7.org/fhir"></MedicinalProductIngredientStrength>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicinalProductIngredientStrength xmlns="http://hl7.org/fhir"></MedicinalProductIngredientStrength>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->presentation)) {
             $this->presentation->xmlSerialize(true, $sxe->addChild('presentation'));

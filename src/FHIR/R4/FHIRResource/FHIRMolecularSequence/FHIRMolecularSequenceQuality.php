@@ -73,91 +73,91 @@ class FHIRMolecularSequenceQuality extends FHIRBackboneElement implements \JsonS
      * INDEL / SNP / Undefined variant.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQualityType
      */
-    public $type = null;
+    public $type;
 
     /**
      * Gold standard sequence used for comparing against.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $standardSequence = null;
+    public $standardSequence;
 
     /**
      * Start position of the sequence. If the coordinate system is either 0-based or 1-based, then start position is inclusive.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $start = null;
+    public $start;
 
     /**
      * End position of the sequence. If the coordinate system is 0-based then end is exclusive and does not include the last position. If the coordinate system is 1-base, then end is inclusive and includes the last position.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $end = null;
+    public $end;
 
     /**
      * The score of an experimentally derived feature such as a p-value ([SO:0001685](http://www.sequenceontology.org/browser/current_svn/term/SO:0001685)).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $score = null;
+    public $score;
 
     /**
      * Which method is used to get sequence quality.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $method = null;
+    public $method;
 
     /**
      * True positives, from the perspective of the truth data, i.e. the number of sites in the Truth Call Set for which there are paths through the Query Call Set that are consistent with all of the alleles at this site, and for which there is an accurate genotype call for the event.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $truthTP = null;
+    public $truthTP;
 
     /**
      * True positives, from the perspective of the query data, i.e. the number of sites in the Query Call Set for which there are paths through the Truth Call Set that are consistent with all of the alleles at this site, and for which there is an accurate genotype call for the event.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $queryTP = null;
+    public $queryTP;
 
     /**
      * False negatives, i.e. the number of sites in the Truth Call Set for which there is no path through the Query Call Set that is consistent with all of the alleles at this site, or sites for which there is an inaccurate genotype call for the event. Sites with correct variant but incorrect genotype are counted here.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $truthFN = null;
+    public $truthFN;
 
     /**
      * False positives, i.e. the number of sites in the Query Call Set for which there is no path through the Truth Call Set that is consistent with this site. Sites with correct variant but incorrect genotype are counted here.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $queryFP = null;
+    public $queryFP;
 
     /**
      * The number of false positives where the non-REF alleles in the Truth and Query Call Sets match (i.e. cases where the truth is 1/1 and the query is 0/1 or similar).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $gtFP = null;
+    public $gtFP;
 
     /**
      * QUERY.TP / (QUERY.TP + QUERY.FP).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $precision = null;
+    public $precision;
 
     /**
      * TRUTH.TP / (TRUTH.TP + TRUTH.FN).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $recall = null;
+    public $recall;
 
     /**
      * Harmonic mean of Recall and Precision, computed as: 2 * precision * recall / (precision + recall).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $fScore = null;
+    public $fScore;
 
     /**
      * Receiver Operator Characteristic (ROC) Curve  to give sensitivity/specificity tradeoff.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRMolecularSequence\FHIRMolecularSequenceRoc
      */
-    public $roc = null;
+    public $roc;
 
     /**
      * @var string
@@ -598,9 +598,7 @@ class FHIRMolecularSequenceQuality extends FHIRBackboneElement implements \JsonS
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MolecularSequenceQuality xmlns="http://hl7.org/fhir"></MolecularSequenceQuality>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MolecularSequenceQuality xmlns="http://hl7.org/fhir"></MolecularSequenceQuality>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));

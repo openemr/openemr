@@ -80,43 +80,43 @@ class FHIRGroup extends FHIRDomainResource implements \JsonSerializable
      * Indicates whether the record for the group is available for use or is merely being retained for historical purposes.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $active = null;
+    public $active;
 
     /**
      * Identifies the broad classification of the kind of resources the group includes.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRGroupType
      */
-    public $type = null;
+    public $type;
 
     /**
      * If true, indicates that the resource refers to a specific group of real individuals.  If false, the group defines a set of intended individuals.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $actual = null;
+    public $actual;
 
     /**
      * Provides a specific type of resource the group includes; e.g. "cow", "syringe", etc.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * A label assigned to the group for human identification and communication.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * A count of the number of resource instances that are part of the group.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUnsignedInt
      */
-    public $quantity = null;
+    public $quantity;
 
     /**
      * Entity responsible for defining and maintaining Group characteristics and/or registered members.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $managingEntity = null;
+    public $managingEntity;
 
     /**
      * Identifies traits whose presence r absence is shared by members of the group.
@@ -467,9 +467,7 @@ class FHIRGroup extends FHIRDomainResource implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Group xmlns="http://hl7.org/fhir"></Group>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Group xmlns="http://hl7.org/fhir"></Group>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->identifier)) {
             foreach ($this->identifier as $identifier) {

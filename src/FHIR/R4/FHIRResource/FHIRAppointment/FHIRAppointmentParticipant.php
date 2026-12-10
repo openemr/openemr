@@ -79,25 +79,25 @@ class FHIRAppointmentParticipant extends FHIRBackboneElement implements \JsonSer
      * A Person, Location/HealthcareService or Device that is participating in the appointment.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $actor = null;
+    public $actor;
 
     /**
      * Whether this participant is required to be present at the meeting. This covers a use-case where two doctors need to meet to discuss the results for a specific patient, and the patient is not required to be present.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRParticipantRequired
      */
-    public $required = null;
+    public $required;
 
     /**
      * Participation status of the actor.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRParticipationStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * Participation period of the actor.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * @var string
@@ -287,9 +287,7 @@ class FHIRAppointmentParticipant extends FHIRBackboneElement implements \JsonSer
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<AppointmentParticipant xmlns="http://hl7.org/fhir"></AppointmentParticipant>');
-        }
+        $sxe ??= new \SimpleXMLElement('<AppointmentParticipant xmlns="http://hl7.org/fhir"></AppointmentParticipant>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->type)) {
             foreach ($this->type as $type) {

@@ -94,7 +94,7 @@ class FHIRMedicationStatement extends FHIRDomainResource implements \JsonSeriali
      * A code representing the patient or other source's judgment about the state of the medication used that this statement is about.  Generally, this will be active or completed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMedicationStatusCodes
      */
-    public $status = null;
+    public $status;
 
     /**
      * Captures the reason for the current state of the MedicationStatement.
@@ -106,51 +106,51 @@ class FHIRMedicationStatement extends FHIRDomainResource implements \JsonSeriali
      * Indicates where the medication is expected to be consumed or administered.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $category = null;
+    public $category;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $medicationCodeableConcept = null;
+    public $medicationCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $medicationReference = null;
+    public $medicationReference;
 
     /**
      * The person, animal or group who is/was taking the medication.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * The encounter or episode of care that establishes the context for this MedicationStatement.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $context = null;
+    public $context;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $effectiveDateTime = null;
+    public $effectiveDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $effectivePeriod = null;
+    public $effectivePeriod;
 
     /**
      * The date when the medication statement was asserted by the information source.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $dateAsserted = null;
+    public $dateAsserted;
 
     /**
      * The person or organization that provided the information about the taking of this medication. Note: Use derivedFrom when a MedicationStatement is derived from other resources, e.g. Claim or MedicationRequest.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $informationSource = null;
+    public $informationSource;
 
     /**
      * Allows linking the MedicationStatement to the underlying MedicationRequest, or to other information that supports or is used to derive the MedicationStatement.
@@ -799,9 +799,7 @@ class FHIRMedicationStatement extends FHIRDomainResource implements \JsonSeriali
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicationStatement xmlns="http://hl7.org/fhir"></MedicationStatement>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicationStatement xmlns="http://hl7.org/fhir"></MedicationStatement>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->identifier)) {
             foreach ($this->identifier as $identifier) {

@@ -73,31 +73,31 @@ class FHIRNamingSystemUniqueId extends FHIRBackboneElement implements \JsonSeria
      * Identifies the unique identifier scheme used for this particular identifier.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRNamingSystemIdentifierType
      */
-    public $type = null;
+    public $type;
 
     /**
      * The string that should be sent over the wire to identify the code system or identifier system.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $value = null;
+    public $value;
 
     /**
      * Indicates whether this identifier is the "preferred" identifier of this type.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $preferred = null;
+    public $preferred;
 
     /**
      * Notes about the past or intended usage of this identifier.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $comment = null;
+    public $comment;
 
     /**
      * Identifies the period of time over which this identifier is considered appropriate to refer to the naming system.  Outside of this window, the identifier might be non-deterministic.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * @var string
@@ -278,9 +278,7 @@ class FHIRNamingSystemUniqueId extends FHIRBackboneElement implements \JsonSeria
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<NamingSystemUniqueId xmlns="http://hl7.org/fhir"></NamingSystemUniqueId>');
-        }
+        $sxe ??= new \SimpleXMLElement('<NamingSystemUniqueId xmlns="http://hl7.org/fhir"></NamingSystemUniqueId>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));

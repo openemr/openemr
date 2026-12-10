@@ -74,19 +74,19 @@ class FHIRAddress extends FHIRElement implements \JsonSerializable
      * The purpose of this address.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAddressUse
      */
-    public $use = null;
+    public $use;
 
     /**
      * Distinguishes between physical addresses (those you can visit) and mailing addresses (e.g. PO Boxes and care-of addresses). Most addresses are both.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAddressType
      */
-    public $type = null;
+    public $type;
 
     /**
      * Specifies the entire address as it should be displayed e.g. on a postal label. This may be provided instead of or as well as the specific parts.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $text = null;
+    public $text;
 
     /**
      * This component contains the house number, apartment number, street name, street direction,  P.O. Box number, delivery hints, and similar address information.
@@ -98,37 +98,37 @@ class FHIRAddress extends FHIRElement implements \JsonSerializable
      * The name of the city, town, suburb, village or other community or delivery center.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $city = null;
+    public $city;
 
     /**
      * The name of the administrative area (county).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $district = null;
+    public $district;
 
     /**
      * Sub-unit of a country with limited sovereignty in a federally organized country. A code may be used if codes are in common use (e.g. US 2 letter state codes).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $state = null;
+    public $state;
 
     /**
      * A postal code designating a region defined by the postal service.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $postalCode = null;
+    public $postalCode;
 
     /**
      * Country - a nation as commonly understood or generally accepted.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $country = null;
+    public $country;
 
     /**
      * Time period when address was/is in use.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * @var string
@@ -448,9 +448,7 @@ class FHIRAddress extends FHIRElement implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Address xmlns="http://hl7.org/fhir"></Address>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Address xmlns="http://hl7.org/fhir"></Address>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->use)) {
             $this->use->xmlSerialize(true, $sxe->addChild('use'));

@@ -73,19 +73,19 @@ class FHIRRiskEvidenceSynthesisSampleSize extends FHIRBackboneElement implements
      * Human-readable summary of sample size.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * Number of studies included in this evidence synthesis.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $numberOfStudies = null;
+    public $numberOfStudies;
 
     /**
      * Number of participants included in this evidence synthesis.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $numberOfParticipants = null;
+    public $numberOfParticipants;
 
     /**
      * @var string
@@ -214,9 +214,7 @@ class FHIRRiskEvidenceSynthesisSampleSize extends FHIRBackboneElement implements
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<RiskEvidenceSynthesisSampleSize xmlns="http://hl7.org/fhir"></RiskEvidenceSynthesisSampleSize>');
-        }
+        $sxe ??= new \SimpleXMLElement('<RiskEvidenceSynthesisSampleSize xmlns="http://hl7.org/fhir"></RiskEvidenceSynthesisSampleSize>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->description)) {
             $this->description->xmlSerialize(true, $sxe->addChild('description'));

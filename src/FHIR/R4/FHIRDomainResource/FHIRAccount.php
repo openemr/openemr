@@ -80,19 +80,19 @@ class FHIRAccount extends FHIRDomainResource implements \JsonSerializable
      * Indicates whether the account is presently used/usable or not.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAccountStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * Categorizes the account for reporting and searching purposes.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Name used for the account when displaying it to humans in reports, etc.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * Identifies the entity which incurs the expenses. While the immediate recipients of services or goods might be entities related to the subject, the expenses were ultimately incurred by the subject of the Account.
@@ -104,7 +104,7 @@ class FHIRAccount extends FHIRDomainResource implements \JsonSerializable
      * The date range of services associated with this account.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $servicePeriod = null;
+    public $servicePeriod;
 
     /**
      * The party(s) that are responsible for covering the payment of this account, and what order should they be applied to the account.
@@ -116,13 +116,13 @@ class FHIRAccount extends FHIRDomainResource implements \JsonSerializable
      * Indicates the service area, hospital, department, etc. with responsibility for managing the Account.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $owner = null;
+    public $owner;
 
     /**
      * Provides additional information about what the account tracks and how it is used.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * The parties responsible for balancing the account if other payment options fall short.
@@ -134,7 +134,7 @@ class FHIRAccount extends FHIRDomainResource implements \JsonSerializable
      * Reference to a parent Account.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $partOf = null;
+    public $partOf;
 
     /**
      * @var string
@@ -508,9 +508,7 @@ class FHIRAccount extends FHIRDomainResource implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Account xmlns="http://hl7.org/fhir"></Account>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Account xmlns="http://hl7.org/fhir"></Account>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->identifier)) {
             foreach ($this->identifier as $identifier) {

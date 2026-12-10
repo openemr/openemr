@@ -80,13 +80,13 @@ class FHIRRelatedPerson extends FHIRDomainResource implements \JsonSerializable
      * Whether this related person record is in active use.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $active = null;
+    public $active;
 
     /**
      * The patient this person is related to.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $patient = null;
+    public $patient;
 
     /**
      * The nature of the relationship between a patient and the related person.
@@ -110,13 +110,13 @@ class FHIRRelatedPerson extends FHIRDomainResource implements \JsonSerializable
      * Administrative Gender - the gender that the person is considered to have for administration and record keeping purposes.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAdministrativeGender
      */
-    public $gender = null;
+    public $gender;
 
     /**
      * The date on which the related person was born.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $birthDate = null;
+    public $birthDate;
 
     /**
      * Address where the related person can be contacted or visited.
@@ -134,7 +134,7 @@ class FHIRRelatedPerson extends FHIRDomainResource implements \JsonSerializable
      * The period of time during which this relationship is or was active. If there are no dates defined, then the interval is unknown.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * A language which may be used to communicate with about the patient's health.
@@ -567,9 +567,7 @@ class FHIRRelatedPerson extends FHIRDomainResource implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<RelatedPerson xmlns="http://hl7.org/fhir"></RelatedPerson>');
-        }
+        $sxe ??= new \SimpleXMLElement('<RelatedPerson xmlns="http://hl7.org/fhir"></RelatedPerson>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->identifier)) {
             foreach ($this->identifier as $identifier) {

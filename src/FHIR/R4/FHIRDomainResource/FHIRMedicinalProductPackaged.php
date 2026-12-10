@@ -86,13 +86,13 @@ class FHIRMedicinalProductPackaged extends FHIRDomainResource implements \JsonSe
      * Textual description.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * The legal status of supply of the medicinal product as classified by the regulator.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $legalStatusOfSupply = null;
+    public $legalStatusOfSupply;
 
     /**
      * Marketing information.
@@ -104,7 +104,7 @@ class FHIRMedicinalProductPackaged extends FHIRDomainResource implements \JsonSe
      * Manufacturer of this Package Item.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $marketingAuthorization = null;
+    public $marketingAuthorization;
 
     /**
      * Manufacturer of this Package Item.
@@ -462,9 +462,7 @@ class FHIRMedicinalProductPackaged extends FHIRDomainResource implements \JsonSe
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicinalProductPackaged xmlns="http://hl7.org/fhir"></MedicinalProductPackaged>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicinalProductPackaged xmlns="http://hl7.org/fhir"></MedicinalProductPackaged>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->identifier)) {
             foreach ($this->identifier as $identifier) {

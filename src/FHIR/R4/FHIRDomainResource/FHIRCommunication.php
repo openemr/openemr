@@ -110,13 +110,13 @@ class FHIRCommunication extends FHIRDomainResource implements \JsonSerializable
      * The status of the transmission.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIREventStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * Captures the reason for the current state of the Communication.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $statusReason = null;
+    public $statusReason;
 
     /**
      * The type of message conveyed such as alert, notification, reminder, instruction, etc.
@@ -128,7 +128,7 @@ class FHIRCommunication extends FHIRDomainResource implements \JsonSerializable
      * Characterizes how quickly the planned or in progress communication must be addressed. Includes concepts such as stat, urgent, routine.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRequestPriority
      */
-    public $priority = null;
+    public $priority;
 
     /**
      * A channel that was used for this communication (e.g. email, fax).
@@ -140,13 +140,13 @@ class FHIRCommunication extends FHIRDomainResource implements \JsonSerializable
      * The patient or group that was the focus of this communication.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * Description of the purpose/content, similar to a subject line in an email.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $topic = null;
+    public $topic;
 
     /**
      * Other resources that pertain to this communication and to which this communication should be associated.
@@ -158,19 +158,19 @@ class FHIRCommunication extends FHIRDomainResource implements \JsonSerializable
      * The Encounter during which this Communication was created or to which the creation of this record is tightly associated.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $encounter = null;
+    public $encounter;
 
     /**
      * The time when this communication was sent.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $sent = null;
+    public $sent;
 
     /**
      * The time when this communication arrived at the destination.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $received = null;
+    public $received;
 
     /**
      * The entity (e.g. person, organization, clinical information system, care team or device) which was the target of the communication. If receipts need to be tracked by an individual, a separate resource instance will need to be created for each recipient.  Multiple recipient communications are intended where either receipts are not tracked (e.g. a mass mail-out) or a receipt is captured in aggregate (all emails confirmed received by a particular time).
@@ -182,7 +182,7 @@ class FHIRCommunication extends FHIRDomainResource implements \JsonSerializable
      * The entity (e.g. person, organization, clinical information system, or device) which was the source of the communication.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $sender = null;
+    public $sender;
 
     /**
      * The reason or justification for the communication.
@@ -982,9 +982,7 @@ class FHIRCommunication extends FHIRDomainResource implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Communication xmlns="http://hl7.org/fhir"></Communication>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Communication xmlns="http://hl7.org/fhir"></Communication>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->identifier)) {
             foreach ($this->identifier as $identifier) {

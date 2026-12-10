@@ -74,13 +74,13 @@ class FHIRDosage extends FHIRBackboneElement implements \JsonSerializable
      * Indicates the order in which the dosage instructions should be applied or interpreted.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $sequence = null;
+    public $sequence;
 
     /**
      * Free text dosage instructions e.g. SIG.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $text = null;
+    public $text;
 
     /**
      * Supplemental instructions to the patient on how to take the medication  (e.g. "with meals" or"take half to one hour before food") or warnings for the patient about the medication (e.g. "may cause drowsiness" or "avoid exposure of skin to direct sunlight or sunlamps").
@@ -92,41 +92,41 @@ class FHIRDosage extends FHIRBackboneElement implements \JsonSerializable
      * Instructions in terms that are understood by the patient or consumer.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $patientInstruction = null;
+    public $patientInstruction;
 
     /**
      * When medication should be administered.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRTiming
      */
-    public $timing = null;
+    public $timing;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $asNeededBoolean = null;
+    public $asNeededBoolean;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $asNeededCodeableConcept = null;
+    public $asNeededCodeableConcept;
 
     /**
      * Body site to administer to.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $site = null;
+    public $site;
 
     /**
      * How drug should enter body.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $route = null;
+    public $route;
 
     /**
      * Technique for administering medication.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $method = null;
+    public $method;
 
     /**
      * The amount of medication administered.
@@ -138,19 +138,19 @@ class FHIRDosage extends FHIRBackboneElement implements \JsonSerializable
      * Upper limit on medication per unit of time.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio
      */
-    public $maxDosePerPeriod = null;
+    public $maxDosePerPeriod;
 
     /**
      * Upper limit on medication per administration.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $maxDosePerAdministration = null;
+    public $maxDosePerAdministration;
 
     /**
      * Upper limit on medication per lifetime of the patient.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $maxDosePerLifetime = null;
+    public $maxDosePerLifetime;
 
     /**
      * @var string
@@ -580,9 +580,7 @@ class FHIRDosage extends FHIRBackboneElement implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Dosage xmlns="http://hl7.org/fhir"></Dosage>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Dosage xmlns="http://hl7.org/fhir"></Dosage>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->sequence)) {
             $this->sequence->xmlSerialize(true, $sxe->addChild('sequence'));

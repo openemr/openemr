@@ -73,7 +73,7 @@ class FHIRStructureMapDependent extends FHIRBackboneElement implements \JsonSeri
      * Name of a rule or group to apply.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRId
      */
-    public $name = null;
+    public $name;
 
     /**
      * Variable to pass to the rule or group.
@@ -191,9 +191,7 @@ class FHIRStructureMapDependent extends FHIRBackboneElement implements \JsonSeri
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<StructureMapDependent xmlns="http://hl7.org/fhir"></StructureMapDependent>');
-        }
+        $sxe ??= new \SimpleXMLElement('<StructureMapDependent xmlns="http://hl7.org/fhir"></StructureMapDependent>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->name)) {
             $this->name->xmlSerialize(true, $sxe->addChild('name'));

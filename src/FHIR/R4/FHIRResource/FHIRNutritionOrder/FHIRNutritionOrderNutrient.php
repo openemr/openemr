@@ -73,13 +73,13 @@ class FHIRNutritionOrderNutrient extends FHIRBackboneElement implements \JsonSer
      * The nutrient that is being modified such as carbohydrate or sodium.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $modifier = null;
+    public $modifier;
 
     /**
      * The quantity of the specified nutrient to include in diet.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $amount = null;
+    public $amount;
 
     /**
      * @var string
@@ -182,9 +182,7 @@ class FHIRNutritionOrderNutrient extends FHIRBackboneElement implements \JsonSer
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<NutritionOrderNutrient xmlns="http://hl7.org/fhir"></NutritionOrderNutrient>');
-        }
+        $sxe ??= new \SimpleXMLElement('<NutritionOrderNutrient xmlns="http://hl7.org/fhir"></NutritionOrderNutrient>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->modifier)) {
             $this->modifier->xmlSerialize(true, $sxe->addChild('modifier'));

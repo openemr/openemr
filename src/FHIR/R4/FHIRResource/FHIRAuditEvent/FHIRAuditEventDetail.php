@@ -73,17 +73,17 @@ class FHIRAuditEventDetail extends FHIRBackboneElement implements \JsonSerializa
      * The type of extra detail provided in the value.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $type = null;
+    public $type;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $valueString = null;
+    public $valueString;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBase64Binary
      */
-    public $valueBase64Binary = null;
+    public $valueBase64Binary;
 
     /**
      * @var string
@@ -208,9 +208,7 @@ class FHIRAuditEventDetail extends FHIRBackboneElement implements \JsonSerializa
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<AuditEventDetail xmlns="http://hl7.org/fhir"></AuditEventDetail>');
-        }
+        $sxe ??= new \SimpleXMLElement('<AuditEventDetail xmlns="http://hl7.org/fhir"></AuditEventDetail>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));

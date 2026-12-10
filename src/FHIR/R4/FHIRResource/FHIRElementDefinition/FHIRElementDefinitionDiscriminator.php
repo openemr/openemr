@@ -74,13 +74,13 @@ class FHIRElementDefinitionDiscriminator extends FHIRBackboneElement implements 
      * How the element value is interpreted when discrimination is evaluated.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDiscriminatorType
      */
-    public $type = null;
+    public $type;
 
     /**
      * A FHIRPath expression, using [the simple subset of FHIRPath](fhirpath.html#simple), that is used to identify the element on which discrimination is based.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $path = null;
+    public $path;
 
     /**
      * @var string
@@ -183,9 +183,7 @@ class FHIRElementDefinitionDiscriminator extends FHIRBackboneElement implements 
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ElementDefinitionDiscriminator xmlns="http://hl7.org/fhir"></ElementDefinitionDiscriminator>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ElementDefinitionDiscriminator xmlns="http://hl7.org/fhir"></ElementDefinitionDiscriminator>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));

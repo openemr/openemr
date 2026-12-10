@@ -73,42 +73,42 @@ class FHIRCodeSystemProperty1 extends FHIRBackboneElement implements \JsonSerial
      * A code that is a reference to CodeSystem.property.code.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $code = null;
+    public $code;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $valueCode = null;
+    public $valueCode;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $valueCoding = null;
+    public $valueCoding;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $valueString = null;
+    public $valueString;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $valueInteger = null;
+    public $valueInteger;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $valueBoolean = null;
+    public $valueBoolean;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $valueDateTime = null;
+    public $valueDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $valueDecimal = null;
+    public $valueDecimal;
 
     /**
      * @var string
@@ -353,9 +353,7 @@ class FHIRCodeSystemProperty1 extends FHIRBackboneElement implements \JsonSerial
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<CodeSystemProperty1 xmlns="http://hl7.org/fhir"></CodeSystemProperty1>');
-        }
+        $sxe ??= new \SimpleXMLElement('<CodeSystemProperty1 xmlns="http://hl7.org/fhir"></CodeSystemProperty1>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->code)) {
             $this->code->xmlSerialize(true, $sxe->addChild('code'));

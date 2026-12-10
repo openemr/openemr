@@ -74,23 +74,23 @@ class FHIRBiologicallyDerivedProductCollection extends FHIRBackboneElement imple
      * Healthcare professional who is performing the collection.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $collector = null;
+    public $collector;
 
     /**
      * The patient or entity, such as a hospital or vendor in the case of a processed/manipulated/manufactured product, providing the product.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $source = null;
+    public $source;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $collectedDateTime = null;
+    public $collectedDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $collectedPeriod = null;
+    public $collectedPeriod;
 
     /**
      * @var string
@@ -241,9 +241,7 @@ class FHIRBiologicallyDerivedProductCollection extends FHIRBackboneElement imple
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<BiologicallyDerivedProductCollection xmlns="http://hl7.org/fhir"></BiologicallyDerivedProductCollection>');
-        }
+        $sxe ??= new \SimpleXMLElement('<BiologicallyDerivedProductCollection xmlns="http://hl7.org/fhir"></BiologicallyDerivedProductCollection>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->collector)) {
             $this->collector->xmlSerialize(true, $sxe->addChild('collector'));

@@ -73,37 +73,37 @@ class FHIRValueSetContains extends FHIRBackboneElement implements \JsonSerializa
      * An absolute URI which is the code system in which the code for this item in the expansion is defined.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $system = null;
+    public $system;
 
     /**
      * If true, this entry is included in the expansion for navigational purposes, and the user cannot select the code directly as a proper value.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $abstract = null;
+    public $abstract;
 
     /**
      * If the concept is inactive in the code system that defines it. Inactive codes are those that are no longer to be used, but are maintained by the code system for understanding legacy data. It might not be known or specified whether an concept is inactive (and it may depend on the context of use).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $inactive = null;
+    public $inactive;
 
     /**
      * The version of the code system from this code was taken. Note that a well-maintained code system does not need the version reported, because the meaning of codes is consistent across versions. However this cannot consistently be assured, and when the meaning is not guaranteed to be consistent, the version SHOULD be exchanged.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $version = null;
+    public $version;
 
     /**
      * The code for this item in the expansion hierarchy. If this code is missing the entry in the hierarchy is a place holder (abstract) and does not represent a valid code in the value set.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $code = null;
+    public $code;
 
     /**
      * The recommended display for this item in the expansion.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $display = null;
+    public $display;
 
     /**
      * Additional representations for this item - other languages, aliases, specialized purposes, used for particular purposes, etc. These are relevant when the conditions of the expansion do not fix to a single correct representation.
@@ -392,9 +392,7 @@ class FHIRValueSetContains extends FHIRBackboneElement implements \JsonSerializa
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ValueSetContains xmlns="http://hl7.org/fhir"></ValueSetContains>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ValueSetContains xmlns="http://hl7.org/fhir"></ValueSetContains>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->system)) {
             $this->system->xmlSerialize(true, $sxe->addChild('system'));

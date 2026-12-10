@@ -73,7 +73,7 @@ class FHIRCarePlanDetail extends FHIRBackboneElement implements \JsonSerializabl
      * A description of the kind of resource the in-line definition of a care plan activity is representing.  The CarePlan.activity.detail is an in-line definition when a resource is not referenced using CarePlan.activity.reference.  For example, a MedicationRequest, a ServiceRequest, or a CommunicationRequest.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCarePlanActivityKind
      */
-    public $kind = null;
+    public $kind;
 
     /**
      * The URL pointing to a FHIR-defined protocol, guideline, questionnaire or other definition that is adhered to in whole or in part by this CarePlan activity.
@@ -91,7 +91,7 @@ class FHIRCarePlanDetail extends FHIRBackboneElement implements \JsonSerializabl
      * Detailed description of the type of planned activity; e.g. what lab test, what procedure, what kind of encounter.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * Provides the rationale that drove the inclusion of this particular activity as part of the plan or the reason why the activity was prohibited.
@@ -115,40 +115,40 @@ class FHIRCarePlanDetail extends FHIRBackboneElement implements \JsonSerializabl
      * Identifies what progress is being made for the specific activity.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCarePlanActivityStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * Provides reason why the activity isn't yet started, is on hold, was cancelled, etc.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $statusReason = null;
+    public $statusReason;
 
     /**
      * If true, indicates that the described activity is one that must NOT be engaged in when following the plan.  If false, or missing, indicates that the described activity is one that should be engaged in when following the plan.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $doNotPerform = null;
+    public $doNotPerform;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRTiming
      */
-    public $scheduledTiming = null;
+    public $scheduledTiming;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $scheduledPeriod = null;
+    public $scheduledPeriod;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $scheduledString = null;
+    public $scheduledString;
 
     /**
      * Identifies the facility where the activity will occur; e.g. home, hospital, specific clinic, etc.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $location = null;
+    public $location;
 
     /**
      * Identifies who's expected to be involved in the activity.
@@ -159,30 +159,30 @@ class FHIRCarePlanDetail extends FHIRBackboneElement implements \JsonSerializabl
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $productCodeableConcept = null;
+    public $productCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $productReference = null;
+    public $productReference;
 
     /**
      * Identifies the quantity expected to be consumed in a given day.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $dailyAmount = null;
+    public $dailyAmount;
 
     /**
      * Identifies the quantity expected to be supplied, administered or consumed by the subject.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $quantity = null;
+    public $quantity;
 
     /**
      * This provides a textual description of constraints on the intended activity occurrence, including relation to other activities.  It may also include objectives, pre-conditions and end-conditions.  Finally, it may convey specifics about the activity such as body site, method, route, etc.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * @var string
@@ -797,9 +797,7 @@ class FHIRCarePlanDetail extends FHIRBackboneElement implements \JsonSerializabl
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<CarePlanDetail xmlns="http://hl7.org/fhir"></CarePlanDetail>');
-        }
+        $sxe ??= new \SimpleXMLElement('<CarePlanDetail xmlns="http://hl7.org/fhir"></CarePlanDetail>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->kind)) {
             $this->kind->xmlSerialize(true, $sxe->addChild('kind'));

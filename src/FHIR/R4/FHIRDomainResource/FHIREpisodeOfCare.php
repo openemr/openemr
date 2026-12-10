@@ -80,7 +80,7 @@ class FHIREpisodeOfCare extends FHIRDomainResource implements \JsonSerializable
      * planned | waitlist | active | onhold | finished | cancelled.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIREpisodeOfCareStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * The history of statuses that the EpisodeOfCare has been through (without requiring processing the history of the resource).
@@ -104,19 +104,19 @@ class FHIREpisodeOfCare extends FHIRDomainResource implements \JsonSerializable
      * The patient who is the focus of this episode of care.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $patient = null;
+    public $patient;
 
     /**
      * The organization that has assumed the specific responsibilities for the specified duration.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $managingOrganization = null;
+    public $managingOrganization;
 
     /**
      * The interval during which the managing organization assumes the defined responsibility.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * Referral Request(s) that are fulfilled by this EpisodeOfCare, incoming referrals.
@@ -128,7 +128,7 @@ class FHIREpisodeOfCare extends FHIRDomainResource implements \JsonSerializable
      * The practitioner that is the care manager/care coordinator for this patient.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $careManager = null;
+    public $careManager;
 
     /**
      * The list of practitioners that may be facilitating this episode of care for specific purposes.
@@ -567,9 +567,7 @@ class FHIREpisodeOfCare extends FHIRDomainResource implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<EpisodeOfCare xmlns="http://hl7.org/fhir"></EpisodeOfCare>');
-        }
+        $sxe ??= new \SimpleXMLElement('<EpisodeOfCare xmlns="http://hl7.org/fhir"></EpisodeOfCare>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->identifier)) {
             foreach ($this->identifier as $identifier) {

@@ -74,49 +74,49 @@ class FHIRImplementationGuide extends FHIRDomainResource implements \JsonSeriali
      * An absolute URI that is used to identify this implementation guide when it is referenced in a specification, model, design or an instance; also called its canonical identifier. This SHOULD be globally unique and SHOULD be a literal address at which at which an authoritative instance of this implementation guide is (or will be) published. This URL can be the target of a canonical reference. It SHALL remain the same when the implementation guide is stored on different servers.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $url = null;
+    public $url;
 
     /**
      * The identifier that is used to identify this version of the implementation guide when it is referenced in a specification, model, design or instance. This is an arbitrary value managed by the implementation guide author and is not expected to be globally unique. For example, it might be a timestamp (e.g. yyyymmdd) if a managed version is not available. There is also no expectation that versions can be placed in a lexicographical sequence.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $version = null;
+    public $version;
 
     /**
      * A natural language name identifying the implementation guide. This name should be usable as an identifier for the module by machine processing applications such as code generation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * A short, descriptive, user-friendly title for the implementation guide.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $title = null;
+    public $title;
 
     /**
      * The status of this implementation guide. Enables tracking the life-cycle of the content.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPublicationStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * A Boolean value to indicate that this implementation guide is authored for testing purposes (or education/evaluation/marketing) and is not intended to be used for genuine usage.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $experimental = null;
+    public $experimental;
 
     /**
      * The date  (and optionally time) when the implementation guide was published. The date must change when the business version changes and it must change if the status code changes. In addition, it should change when the substantive content of the implementation guide changes.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $date = null;
+    public $date;
 
     /**
      * The name of the organization or individual that published the implementation guide.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $publisher = null;
+    public $publisher;
 
     /**
      * Contact details to assist a user in finding and communicating with the publisher.
@@ -128,7 +128,7 @@ class FHIRImplementationGuide extends FHIRDomainResource implements \JsonSeriali
      * A free text natural language description of the implementation guide from a consumer's perspective.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $description = null;
+    public $description;
 
     /**
      * The content was developed with a focus and intent of supporting the contexts that are listed. These contexts may be general categories (gender, age, ...) or may be references to specific programs (insurance plans, studies, ...) and may be used to assist with indexing and searching for appropriate implementation guide instances.
@@ -146,19 +146,19 @@ class FHIRImplementationGuide extends FHIRDomainResource implements \JsonSeriali
      * A copyright statement relating to the implementation guide and/or its contents. Copyright statements are generally legal restrictions on the use and publishing of the implementation guide.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $copyright = null;
+    public $copyright;
 
     /**
      * The NPM package name for this Implementation Guide, used in the NPM package distribution, which is the primary mechanism by which FHIR based tooling manages IG dependencies. This value must be globally unique, and should be assigned with care.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRId
      */
-    public $packageId = null;
+    public $packageId;
 
     /**
      * The license that applies to this Implementation Guide, using an SPDX license code, or 'not-open-source'.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRSPDXLicense
      */
-    public $license = null;
+    public $license;
 
     /**
      * The version(s) of the FHIR specification that this ImplementationGuide targets - e.g. describes how to use. The value of this element is the formal version of the specification, without the revision number, e.g. [publication].[major].[minor], which is 4.0.0. for this version.
@@ -182,13 +182,13 @@ class FHIRImplementationGuide extends FHIRDomainResource implements \JsonSeriali
      * The information needed by an IG publisher tool to publish the whole implementation guide.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRImplementationGuide\FHIRImplementationGuideDefinition
      */
-    public $definition = null;
+    public $definition;
 
     /**
      * Information about an assembled implementation guide, created by the publication tooling.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRImplementationGuide\FHIRImplementationGuideManifest
      */
-    public $manifest = null;
+    public $manifest;
 
     /**
      * @var string
@@ -814,9 +814,7 @@ class FHIRImplementationGuide extends FHIRDomainResource implements \JsonSeriali
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ImplementationGuide xmlns="http://hl7.org/fhir"></ImplementationGuide>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ImplementationGuide xmlns="http://hl7.org/fhir"></ImplementationGuide>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->url)) {
             $this->url->xmlSerialize(true, $sxe->addChild('url'));

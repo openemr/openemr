@@ -74,25 +74,25 @@ class FHIRBiologicallyDerivedProductStorage extends FHIRBackboneElement implemen
      * Description of storage.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * Storage temperature.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $temperature = null;
+    public $temperature;
 
     /**
      * Temperature scale used.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBiologicallyDerivedProductStorageScale
      */
-    public $scale = null;
+    public $scale;
 
     /**
      * Storage timeperiod.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $duration = null;
+    public $duration;
 
     /**
      * @var string
@@ -247,9 +247,7 @@ class FHIRBiologicallyDerivedProductStorage extends FHIRBackboneElement implemen
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<BiologicallyDerivedProductStorage xmlns="http://hl7.org/fhir"></BiologicallyDerivedProductStorage>');
-        }
+        $sxe ??= new \SimpleXMLElement('<BiologicallyDerivedProductStorage xmlns="http://hl7.org/fhir"></BiologicallyDerivedProductStorage>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->description)) {
             $this->description->xmlSerialize(true, $sxe->addChild('description'));

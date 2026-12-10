@@ -104,35 +104,35 @@ class FHIRDeviceRequest extends FHIRDomainResource implements \JsonSerializable
      * Composite request this is part of.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $groupIdentifier = null;
+    public $groupIdentifier;
 
     /**
      * The status of the request.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRequestStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * Whether the request is a proposal, plan, an original order or a reflex order.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRequestIntent
      */
-    public $intent = null;
+    public $intent;
 
     /**
      * Indicates how quickly the {{title}} should be addressed with respect to other requests.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRequestPriority
      */
-    public $priority = null;
+    public $priority;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $codeReference = null;
+    public $codeReference;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $codeCodeableConcept = null;
+    public $codeCodeableConcept;
 
     /**
      * Specific parameters for the ordered item.  For example, the prism value for lenses.
@@ -144,52 +144,52 @@ class FHIRDeviceRequest extends FHIRDomainResource implements \JsonSerializable
      * The patient who will use the device.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * An encounter that provides additional context in which this request is made.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $encounter = null;
+    public $encounter;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $occurrenceDateTime = null;
+    public $occurrenceDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $occurrencePeriod = null;
+    public $occurrencePeriod;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRTiming
      */
-    public $occurrenceTiming = null;
+    public $occurrenceTiming;
 
     /**
      * When the request transitioned to being actionable.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $authoredOn = null;
+    public $authoredOn;
 
     /**
      * The individual who initiated the request and has responsibility for its activation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $requester = null;
+    public $requester;
 
     /**
      * Desired type of performer for doing the diagnostic testing.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $performerType = null;
+    public $performerType;
 
     /**
      * The desired performer for doing the diagnostic testing.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $performer = null;
+    public $performer;
 
     /**
      * Reason or justification for the use of this device.
@@ -1077,9 +1077,7 @@ class FHIRDeviceRequest extends FHIRDomainResource implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<DeviceRequest xmlns="http://hl7.org/fhir"></DeviceRequest>');
-        }
+        $sxe ??= new \SimpleXMLElement('<DeviceRequest xmlns="http://hl7.org/fhir"></DeviceRequest>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->identifier)) {
             foreach ($this->identifier as $identifier) {

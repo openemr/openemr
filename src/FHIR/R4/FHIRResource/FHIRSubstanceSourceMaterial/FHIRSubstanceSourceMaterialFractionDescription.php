@@ -73,13 +73,13 @@ class FHIRSubstanceSourceMaterialFractionDescription extends FHIRBackboneElement
      * This element is capturing information about the fraction of a plant part, or human plasma for fractionation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $fraction = null;
+    public $fraction;
 
     /**
      * The specific type of the material constituting the component. For Herbal preparations the particulars of the extracts (liquid/dry) is described in Specified Substance Group 1.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $materialType = null;
+    public $materialType;
 
     /**
      * @var string
@@ -182,9 +182,7 @@ class FHIRSubstanceSourceMaterialFractionDescription extends FHIRBackboneElement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<SubstanceSourceMaterialFractionDescription xmlns="http://hl7.org/fhir"></SubstanceSourceMaterialFractionDescription>');
-        }
+        $sxe ??= new \SimpleXMLElement('<SubstanceSourceMaterialFractionDescription xmlns="http://hl7.org/fhir"></SubstanceSourceMaterialFractionDescription>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->fraction)) {
             $this->fraction->xmlSerialize(true, $sxe->addChild('fraction'));

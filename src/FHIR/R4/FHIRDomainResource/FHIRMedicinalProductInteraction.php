@@ -80,7 +80,7 @@ class FHIRMedicinalProductInteraction extends FHIRDomainResource implements \Jso
      * The interaction described.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * The specific medication, food or laboratory test that interacts.
@@ -92,25 +92,25 @@ class FHIRMedicinalProductInteraction extends FHIRDomainResource implements \Jso
      * The type of the interaction e.g. drug-drug interaction, drug-food interaction, drug-lab test interaction.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * The effect of the interaction, for example "reduced gastric absorption of primary medication".
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $effect = null;
+    public $effect;
 
     /**
      * The incidence of the interaction, e.g. theoretical, observed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $incidence = null;
+    public $incidence;
 
     /**
      * Actions for managing the interaction.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $management = null;
+    public $management;
 
     /**
      * @var string
@@ -362,9 +362,7 @@ class FHIRMedicinalProductInteraction extends FHIRDomainResource implements \Jso
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicinalProductInteraction xmlns="http://hl7.org/fhir"></MedicinalProductInteraction>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicinalProductInteraction xmlns="http://hl7.org/fhir"></MedicinalProductInteraction>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->subject)) {
             foreach ($this->subject as $subject) {

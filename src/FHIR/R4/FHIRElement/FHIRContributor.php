@@ -74,13 +74,13 @@ class FHIRContributor extends FHIRElement implements \JsonSerializable
      * The type of contributor.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRContributorType
      */
-    public $type = null;
+    public $type;
 
     /**
      * The name of the individual or organization responsible for the contribution.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * Contact details to assist a user in finding and communicating with the contributor.
@@ -224,9 +224,7 @@ class FHIRContributor extends FHIRElement implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Contributor xmlns="http://hl7.org/fhir"></Contributor>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Contributor xmlns="http://hl7.org/fhir"></Contributor>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));

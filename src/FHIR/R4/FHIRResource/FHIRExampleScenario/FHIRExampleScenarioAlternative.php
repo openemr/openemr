@@ -73,13 +73,13 @@ class FHIRExampleScenarioAlternative extends FHIRBackboneElement implements \Jso
      * The label to display for the alternative that gives a sense of the circumstance in which the alternative should be invoked.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $title = null;
+    public $title;
 
     /**
      * A human-readable description of the alternative explaining when the alternative should occur rather than the base step.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $description = null;
+    public $description;
 
     /**
      * What happens in each alternative option.
@@ -223,9 +223,7 @@ class FHIRExampleScenarioAlternative extends FHIRBackboneElement implements \Jso
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ExampleScenarioAlternative xmlns="http://hl7.org/fhir"></ExampleScenarioAlternative>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ExampleScenarioAlternative xmlns="http://hl7.org/fhir"></ExampleScenarioAlternative>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->title)) {
             $this->title->xmlSerialize(true, $sxe->addChild('title'));

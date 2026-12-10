@@ -15,11 +15,10 @@ use OpenEMR\Common\Acl\AccessDeniedException;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Services\PatientService;
 use OpenEMR\Services\UserService;
-use Psr\Log\LoggerInterface;
 
 class PatientContextSearchController
 {
-    public function __construct(private readonly PatientService $service, private readonly LoggerInterface $logger)
+    public function __construct(private readonly PatientService $service)
     {
     }
 
@@ -49,10 +48,9 @@ class PatientContextSearchController
     /**
      * @param $searchParams
      * @param $userUUID
-     * @return array
      * @throws AccessDeniedException
      */
-    public function searchPatients($searchParams, $userUUID)
+    public function searchPatients($searchParams, $userUUID): array
     {
 
         // our ACL's rely on a username which seems silly, but we'll convert from UUID to username here so we can

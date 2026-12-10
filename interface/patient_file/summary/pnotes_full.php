@@ -6,22 +6,26 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2018-2020 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 require_once('../../globals.php');
 $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
-require_once($srcdir . '/patient.inc.php');
 require_once($srcdir . '/options.inc.php');
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Logging\EventAuditLogger;
+use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\PatientService;
 use OpenEMR\Services\UserService;
 use OpenEMR\Services\Utils\DateFormatterUtils;
 
@@ -32,8 +36,12 @@ $result_count = 0;
 $result_sent_count = 0;
 $notes_sent_count = 0;
 
-if (!empty($_GET['set_pid'])) {
-    setpid($_GET['set_pid']);
+// Switching to another patient needs a CSRF token in the link.
+$request = CurrentRequest::get();
+$setPid = $request->query->getInt('set_pid');
+if ($setPid > 0) {
+    PatientSessionUtil::requireCsrfForLinkSwitch($request, $setPid);
+    setpid($setPid);
 }
 
 // form parameter docid can be passed to restrict the display to a document.
@@ -59,11 +67,6 @@ if (!AclMain::aclCheckCore('patients', 'notes', '', ['write','addonly'])) {
     AccessDeniedHelper::deny('Unauthorized access to patient notes');
 }
 
-$tmp = getPatientData($patient_id, "squad");
-if ($tmp['squad'] && ! AclMain::aclCheckCore('squads', $tmp['squad'])) {
-    AccessDeniedHelper::deny('Not authorized for squad: ' . $tmp['squad']);
-}
-
 //the number of records to display per screen
 $N = 15;
 $M = 15;
@@ -87,13 +90,9 @@ if (!empty($_REQUEST['s']) && ($_REQUEST['s'] == '1')) {
     $outbox_style = "style='display:none;border:5px solid var(--white);'";
 }
 
-if (!isset($offset)) {
-    $offset = 0;
-}
+$offset ??= 0;
 
-if (!isset($offset_sent)) {
-    $offset_sent = 0;
-}
+$offset_sent ??= 0;
 
 // Collect active variable and applicable html code for links
 if ($form_active) {
@@ -729,11 +728,12 @@ function restoreSession() {
 </body>
 <script>
 <?php
-if (!empty($_GET['set_pid'])) {
+if ($setPid > 0) {
     $ndata = getPatientData($patient_id, "fname, lname, pubpid");
     ?>
  parent.left_nav.setPatient(<?php echo js_escape($ndata['fname'] . " " . $ndata['lname']) . "," .
-     js_escape($patient_id) . "," . js_escape($ndata['pubpid']) . ",window.name"; ?>);
+     js_escape($patient_id) . "," . js_escape($ndata['pubpid']) . ",window.name, null, " .
+     ((new PatientService())->hasPictureForPid($patient_id) ? 'true' : 'false'); ?>);
     <?php
 }
 

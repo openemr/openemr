@@ -79,7 +79,7 @@ class FHIRMedicinalProductAuthorizationJurisdictionalAuthorization extends FHIRB
      * Country of authorization.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $country = null;
+    public $country;
 
     /**
      * Jurisdiction within a country.
@@ -91,13 +91,13 @@ class FHIRMedicinalProductAuthorizationJurisdictionalAuthorization extends FHIRB
      * The legal status of supply in a jurisdiction or region.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $legalStatusOfSupply = null;
+    public $legalStatusOfSupply;
 
     /**
      * The start and expected end date of the authorization.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $validityPeriod = null;
+    public $validityPeriod;
 
     /**
      * @var string
@@ -296,9 +296,7 @@ class FHIRMedicinalProductAuthorizationJurisdictionalAuthorization extends FHIRB
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicinalProductAuthorizationJurisdictionalAuthorization xmlns="http://hl7.org/fhir"></MedicinalProductAuthorizationJurisdictionalAuthorization>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicinalProductAuthorizationJurisdictionalAuthorization xmlns="http://hl7.org/fhir"></MedicinalProductAuthorizationJurisdictionalAuthorization>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->identifier)) {
             foreach ($this->identifier as $identifier) {

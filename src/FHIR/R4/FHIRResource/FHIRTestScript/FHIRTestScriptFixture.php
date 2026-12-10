@@ -73,19 +73,19 @@ class FHIRTestScriptFixture extends FHIRBackboneElement implements \JsonSerializ
      * Whether or not to implicitly create the fixture during setup. If true, the fixture is automatically created on each server being tested during setup, therefore no create operation is required for this fixture in the TestScript.setup section.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $autocreate = null;
+    public $autocreate;
 
     /**
      * Whether or not to implicitly delete the fixture during teardown. If true, the fixture is automatically deleted on each server being tested during teardown, therefore no delete operation is required for this fixture in the TestScript.teardown section.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $autodelete = null;
+    public $autodelete;
 
     /**
      * Reference to the resource (containing the contents of the resource needed for operations).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $resource = null;
+    public $resource;
 
     /**
      * @var string
@@ -214,9 +214,7 @@ class FHIRTestScriptFixture extends FHIRBackboneElement implements \JsonSerializ
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<TestScriptFixture xmlns="http://hl7.org/fhir"></TestScriptFixture>');
-        }
+        $sxe ??= new \SimpleXMLElement('<TestScriptFixture xmlns="http://hl7.org/fhir"></TestScriptFixture>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->autocreate)) {
             $this->autocreate->xmlSerialize(true, $sxe->addChild('autocreate'));

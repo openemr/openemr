@@ -73,31 +73,31 @@ class FHIRSubstanceSourceMaterialOrganism extends FHIRBackboneElement implements
      * The family of an organism shall be specified.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $family = null;
+    public $family;
 
     /**
      * The genus of an organism shall be specified; refers to the Latin epithet of the genus element of the plant/animal scientific name; it is present in names for genera, species and infraspecies.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $genus = null;
+    public $genus;
 
     /**
      * The species of an organism shall be specified; refers to the Latin epithet of the species of the plant/animal; it is present in names for species and infraspecies.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $species = null;
+    public $species;
 
     /**
      * The Intraspecific type of an organism shall be specified.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $intraspecificType = null;
+    public $intraspecificType;
 
     /**
      * The intraspecific description of an organism shall be specified based on a controlled vocabulary. For Influenza Vaccine, the intraspecific description shall contain the syntax of the antigen in line with the WHO convention.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $intraspecificDescription = null;
+    public $intraspecificDescription;
 
     /**
      * 4.9.13.6.1 Author type (Conditional).
@@ -109,13 +109,13 @@ class FHIRSubstanceSourceMaterialOrganism extends FHIRBackboneElement implements
      * 4.9.13.8.1 Hybrid species maternal organism ID (Optional).
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceSourceMaterial\FHIRSubstanceSourceMaterialHybrid
      */
-    public $hybrid = null;
+    public $hybrid;
 
     /**
      * 4.9.13.7.1 Kingdom (Conditional).
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceSourceMaterial\FHIRSubstanceSourceMaterialOrganismGeneral
      */
-    public $organismGeneral = null;
+    public $organismGeneral;
 
     /**
      * @var string
@@ -383,9 +383,7 @@ class FHIRSubstanceSourceMaterialOrganism extends FHIRBackboneElement implements
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<SubstanceSourceMaterialOrganism xmlns="http://hl7.org/fhir"></SubstanceSourceMaterialOrganism>');
-        }
+        $sxe ??= new \SimpleXMLElement('<SubstanceSourceMaterialOrganism xmlns="http://hl7.org/fhir"></SubstanceSourceMaterialOrganism>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->family)) {
             $this->family->xmlSerialize(true, $sxe->addChild('family'));

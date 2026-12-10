@@ -47,9 +47,6 @@ class SearchQueryFragment implements \Stringable
         $this->boundValues[] = $boundValue;
     }
 
-    /**
-     * @return string
-     */
     public function getFragment(): string
     {
         return $this->fragment;
@@ -71,7 +68,6 @@ class SearchQueryFragment implements \Stringable
 
     /**
      * Helper statement useful for debugging the query fragment.
-     * @return string
      */
     public function __toString(): string
     {

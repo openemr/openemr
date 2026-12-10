@@ -73,19 +73,19 @@ class FHIRMeasurePopulation extends FHIRBackboneElement implements \JsonSerializ
      * The type of population criteria.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * The human readable description of this population criteria.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * An expression that specifies the criteria for the population, typically the name of an expression in a library.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRExpression
      */
-    public $criteria = null;
+    public $criteria;
 
     /**
      * @var string
@@ -214,9 +214,7 @@ class FHIRMeasurePopulation extends FHIRBackboneElement implements \JsonSerializ
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MeasurePopulation xmlns="http://hl7.org/fhir"></MeasurePopulation>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MeasurePopulation xmlns="http://hl7.org/fhir"></MeasurePopulation>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->code)) {
             $this->code->xmlSerialize(true, $sxe->addChild('code'));

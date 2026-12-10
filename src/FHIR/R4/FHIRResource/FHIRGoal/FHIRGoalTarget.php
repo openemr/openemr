@@ -73,52 +73,52 @@ class FHIRGoalTarget extends FHIRBackboneElement implements \JsonSerializable
      * The parameter whose value is being tracked, e.g. body weight, blood pressure, or hemoglobin A1c level.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $measure = null;
+    public $measure;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $detailQuantity = null;
+    public $detailQuantity;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRange
      */
-    public $detailRange = null;
+    public $detailRange;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $detailCodeableConcept = null;
+    public $detailCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $detailString = null;
+    public $detailString;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $detailBoolean = null;
+    public $detailBoolean;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $detailInteger = null;
+    public $detailInteger;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio
      */
-    public $detailRatio = null;
+    public $detailRatio;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $dueDate = null;
+    public $dueDate;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration
      */
-    public $dueDuration = null;
+    public $dueDuration;
 
     /**
      * @var string
@@ -411,9 +411,7 @@ class FHIRGoalTarget extends FHIRBackboneElement implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<GoalTarget xmlns="http://hl7.org/fhir"></GoalTarget>');
-        }
+        $sxe ??= new \SimpleXMLElement('<GoalTarget xmlns="http://hl7.org/fhir"></GoalTarget>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->measure)) {
             $this->measure->xmlSerialize(true, $sxe->addChild('measure'));

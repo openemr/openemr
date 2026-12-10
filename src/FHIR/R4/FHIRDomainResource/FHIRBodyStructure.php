@@ -80,19 +80,19 @@ class FHIRBodyStructure extends FHIRDomainResource implements \JsonSerializable
      * Whether this body site is in active use.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $active = null;
+    public $active;
 
     /**
      * The kind of structure being represented by the body structure at `BodyStructure.location`.  This can define both normal and abnormal morphologies.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $morphology = null;
+    public $morphology;
 
     /**
      * The anatomical location or region of the specimen, lesion, or body structure.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $location = null;
+    public $location;
 
     /**
      * Qualifier to refine the anatomical location.  These include qualifiers for laterality, relative location, directionality, number, and plane.
@@ -104,7 +104,7 @@ class FHIRBodyStructure extends FHIRDomainResource implements \JsonSerializable
      * A summary, characterization or explanation of the body structure.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * Image or images used to identify a location.
@@ -116,7 +116,7 @@ class FHIRBodyStructure extends FHIRDomainResource implements \JsonSerializable
      * The person to which the body site belongs.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $patient = null;
+    public $patient;
 
     /**
      * @var string
@@ -403,9 +403,7 @@ class FHIRBodyStructure extends FHIRDomainResource implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<BodyStructure xmlns="http://hl7.org/fhir"></BodyStructure>');
-        }
+        $sxe ??= new \SimpleXMLElement('<BodyStructure xmlns="http://hl7.org/fhir"></BodyStructure>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->identifier)) {
             foreach ($this->identifier as $identifier) {

@@ -80,13 +80,13 @@ class FHIRGoal extends FHIRDomainResource implements \JsonSerializable
      * The state of the goal throughout its lifecycle.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRGoalLifecycleStatus
      */
-    public $lifecycleStatus = null;
+    public $lifecycleStatus;
 
     /**
      * Describes the progression, or lack thereof, towards the goal against the target.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $achievementStatus = null;
+    public $achievementStatus;
 
     /**
      * Indicates a category the goal falls within.
@@ -98,29 +98,29 @@ class FHIRGoal extends FHIRDomainResource implements \JsonSerializable
      * Identifies the mutually agreed level of importance associated with reaching/sustaining the goal.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $priority = null;
+    public $priority;
 
     /**
      * Human-readable and/or coded description of a specific desired objective of care, such as "control blood pressure" or "negotiate an obstacle course" or "dance with child at wedding".
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $description = null;
+    public $description;
 
     /**
      * Identifies the patient, group or organization for whom the goal is being established.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $startDate = null;
+    public $startDate;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $startCodeableConcept = null;
+    public $startCodeableConcept;
 
     /**
      * Indicates what should be done by when.
@@ -132,19 +132,19 @@ class FHIRGoal extends FHIRDomainResource implements \JsonSerializable
      * Identifies when the current status.  I.e. When initially created, when achieved, when cancelled, etc.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $statusDate = null;
+    public $statusDate;
 
     /**
      * Captures the reason for the current status.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $statusReason = null;
+    public $statusReason;
 
     /**
      * Indicates whose goal this is - patient goal, practitioner goal, etc.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $expressedBy = null;
+    public $expressedBy;
 
     /**
      * The identified conditions and other health record elements that are intended to be addressed by the goal.
@@ -721,9 +721,7 @@ class FHIRGoal extends FHIRDomainResource implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Goal xmlns="http://hl7.org/fhir"></Goal>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Goal xmlns="http://hl7.org/fhir"></Goal>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->identifier)) {
             foreach ($this->identifier as $identifier) {

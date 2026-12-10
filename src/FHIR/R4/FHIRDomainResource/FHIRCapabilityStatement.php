@@ -74,49 +74,49 @@ class FHIRCapabilityStatement extends FHIRDomainResource implements \JsonSeriali
      * An absolute URI that is used to identify this capability statement when it is referenced in a specification, model, design or an instance; also called its canonical identifier. This SHOULD be globally unique and SHOULD be a literal address at which at which an authoritative instance of this capability statement is (or will be) published. This URL can be the target of a canonical reference. It SHALL remain the same when the capability statement is stored on different servers.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $url = null;
+    public $url;
 
     /**
      * The identifier that is used to identify this version of the capability statement when it is referenced in a specification, model, design or instance. This is an arbitrary value managed by the capability statement author and is not expected to be globally unique. For example, it might be a timestamp (e.g. yyyymmdd) if a managed version is not available. There is also no expectation that versions can be placed in a lexicographical sequence.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $version = null;
+    public $version;
 
     /**
      * A natural language name identifying the capability statement. This name should be usable as an identifier for the module by machine processing applications such as code generation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * A short, descriptive, user-friendly title for the capability statement.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $title = null;
+    public $title;
 
     /**
      * The status of this capability statement. Enables tracking the life-cycle of the content.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPublicationStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * A Boolean value to indicate that this capability statement is authored for testing purposes (or education/evaluation/marketing) and is not intended to be used for genuine usage.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $experimental = null;
+    public $experimental;
 
     /**
      * The date  (and optionally time) when the capability statement was published. The date must change when the business version changes and it must change if the status code changes. In addition, it should change when the substantive content of the capability statement changes.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $date = null;
+    public $date;
 
     /**
      * The name of the organization or individual that published the capability statement.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $publisher = null;
+    public $publisher;
 
     /**
      * Contact details to assist a user in finding and communicating with the publisher.
@@ -128,7 +128,7 @@ class FHIRCapabilityStatement extends FHIRDomainResource implements \JsonSeriali
      * A free text natural language description of the capability statement from a consumer's perspective. Typically, this is used when the capability statement describes a desired rather than an actual solution, for example as a formal expression of requirements as part of an RFP.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $description = null;
+    public $description;
 
     /**
      * The content was developed with a focus and intent of supporting the contexts that are listed. These contexts may be general categories (gender, age, ...) or may be references to specific programs (insurance plans, studies, ...) and may be used to assist with indexing and searching for appropriate capability statement instances.
@@ -146,19 +146,19 @@ class FHIRCapabilityStatement extends FHIRDomainResource implements \JsonSeriali
      * Explanation of why this capability statement is needed and why it has been designed as it has.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $purpose = null;
+    public $purpose;
 
     /**
      * A copyright statement relating to the capability statement and/or its contents. Copyright statements are generally legal restrictions on the use and publishing of the capability statement.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $copyright = null;
+    public $copyright;
 
     /**
      * The way that this statement is intended to be used, to describe an actual running instance of software, a particular product (kind, not instance of software) or a class of implementation (e.g. a desired purchase).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCapabilityStatementKind
      */
-    public $kind = null;
+    public $kind;
 
     /**
      * Reference to a canonical URL of another CapabilityStatement that this software implements. This capability statement is a published API description that corresponds to a business service. The server may actually implement a subset of the capability statement it claims to implement, so the capability statement must specify the full capability details.
@@ -176,19 +176,19 @@ class FHIRCapabilityStatement extends FHIRDomainResource implements \JsonSeriali
      * Software that is covered by this capability statement.  It is used when the capability statement describes the capabilities of a particular software version, independent of an installation.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRCapabilityStatement\FHIRCapabilityStatementSoftware
      */
-    public $software = null;
+    public $software;
 
     /**
      * Identifies a specific implementation instance that is described by the capability statement - i.e. a particular installation, rather than the capabilities of a software program.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRCapabilityStatement\FHIRCapabilityStatementImplementation
      */
-    public $implementation = null;
+    public $implementation;
 
     /**
      * The version of the FHIR specification that this CapabilityStatement describes (which SHALL be the same as the FHIR version of the CapabilityStatement itself). There is no default value.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRFHIRVersion
      */
-    public $fhirVersion = null;
+    public $fhirVersion;
 
     /**
      * A list of the formats supported by this implementation using their content types.
@@ -1051,9 +1051,7 @@ class FHIRCapabilityStatement extends FHIRDomainResource implements \JsonSeriali
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<CapabilityStatement xmlns="http://hl7.org/fhir"></CapabilityStatement>');
-        }
+        $sxe ??= new \SimpleXMLElement('<CapabilityStatement xmlns="http://hl7.org/fhir"></CapabilityStatement>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->url)) {
             $this->url->xmlSerialize(true, $sxe->addChild('url'));

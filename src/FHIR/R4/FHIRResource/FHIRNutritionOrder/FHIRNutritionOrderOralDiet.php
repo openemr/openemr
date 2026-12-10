@@ -103,7 +103,7 @@ class FHIRNutritionOrderOralDiet extends FHIRBackboneElement implements \JsonSer
      * Free text or additional instructions or information pertaining to the oral diet.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $instruction = null;
+    public $instruction;
 
     /**
      * @var string
@@ -355,9 +355,7 @@ class FHIRNutritionOrderOralDiet extends FHIRBackboneElement implements \JsonSer
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<NutritionOrderOralDiet xmlns="http://hl7.org/fhir"></NutritionOrderOralDiet>');
-        }
+        $sxe ??= new \SimpleXMLElement('<NutritionOrderOralDiet xmlns="http://hl7.org/fhir"></NutritionOrderOralDiet>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->type)) {
             foreach ($this->type as $type) {

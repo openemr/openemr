@@ -74,31 +74,31 @@ class FHIRContactPoint extends FHIRElement implements \JsonSerializable
      * Telecommunications form for contact point - what communications system is required to make use of the contact.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRContactPointSystem
      */
-    public $system = null;
+    public $system;
 
     /**
      * The actual contact point details, in a form that is meaningful to the designated communication system (i.e. phone number or email address).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $value = null;
+    public $value;
 
     /**
      * Identifies the purpose for the contact point.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRContactPointUse
      */
-    public $use = null;
+    public $use;
 
     /**
      * Specifies a preferred order in which to use a set of contacts. ContactPoints with lower rank values are more preferred than those with higher rank values.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $rank = null;
+    public $rank;
 
     /**
      * Time period when the contact point was/is in use.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * @var string
@@ -279,9 +279,7 @@ class FHIRContactPoint extends FHIRElement implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ContactPoint xmlns="http://hl7.org/fhir"></ContactPoint>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ContactPoint xmlns="http://hl7.org/fhir"></ContactPoint>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->system)) {
             $this->system->xmlSerialize(true, $sxe->addChild('system'));

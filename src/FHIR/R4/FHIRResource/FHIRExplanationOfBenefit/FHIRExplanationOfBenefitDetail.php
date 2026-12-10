@@ -73,25 +73,25 @@ class FHIRExplanationOfBenefitDetail extends FHIRBackboneElement implements \Jso
      * A claim detail line. Either a simple (a product or service) or a 'group' of sub-details which are simple items.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $sequence = null;
+    public $sequence;
 
     /**
      * The type of revenue or cost center providing the product and/or service.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $revenue = null;
+    public $revenue;
 
     /**
      * Code to identify the general type of benefits under which products and services are provided.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $category = null;
+    public $category;
 
     /**
      * When the value is a group code then this item collects a set of related claim details, otherwise this contains the product, service, drug or other billing code for the item.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $productOrService = null;
+    public $productOrService;
 
     /**
      * Item typification or modifiers codes to convey additional context for the product or service.
@@ -109,25 +109,25 @@ class FHIRExplanationOfBenefitDetail extends FHIRBackboneElement implements \Jso
      * The number of repetitions of a service or product.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $quantity = null;
+    public $quantity;
 
     /**
      * If the item is not a group then this is the fee for the product or service, otherwise this is the total of the fees for the details of the group.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney
      */
-    public $unitPrice = null;
+    public $unitPrice;
 
     /**
      * A real number that represents a multiplier used in determining the overall value of services delivered and/or goods received. The concept of a Factor allows for a discount or surcharge multiplier to be applied to a monetary amount.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $factor = null;
+    public $factor;
 
     /**
      * The quantity times the unit price for an additional service or product or charge.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney
      */
-    public $net = null;
+    public $net;
 
     /**
      * Unique Device Identifiers associated with this line item.
@@ -620,9 +620,7 @@ class FHIRExplanationOfBenefitDetail extends FHIRBackboneElement implements \Jso
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ExplanationOfBenefitDetail xmlns="http://hl7.org/fhir"></ExplanationOfBenefitDetail>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ExplanationOfBenefitDetail xmlns="http://hl7.org/fhir"></ExplanationOfBenefitDetail>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->sequence)) {
             $this->sequence->xmlSerialize(true, $sxe->addChild('sequence'));

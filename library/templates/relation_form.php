@@ -8,7 +8,9 @@
  * @link      https://www.open-emr.org
  *
  * @author    David Eschelbacher <psoas@tampabay.rr.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2025 David Eschelbacher <psoas@tampabay.rr.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  *
  * Portions of this code were developed with assistance from Claude (Anthropic)
@@ -18,7 +20,6 @@
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
-use OpenEMR\Common\Twig\TwigContainer;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\ContactAddressService;
 use OpenEMR\Services\ContactRelationService;
@@ -206,21 +207,6 @@ $templateVars = [
     'csrfToken' => CsrfUtils::collectCsrfToken(session: $session)
 ];
 
-// TODO: @adunsulag - Remove debug log after testing
-$logger->debug("Sending to TWIG", [
-                    'relatedPersons' => $relatedPersons,
-                    'name_field_id' => $name_field_id,
-                    'field_id_esc' => $field_id_esc,
-                    'smallform' => $smallform,
-                    'widget_constants' => $widgetConstants,
-                    'edit_options' => $edit_options ?? null,
-                    'owner_table' => $foreign_table,
-                    'owner_id' => $foreign_id,
-                    'owner_contact_id' => $ownerContactId,
-                    'csrfToken' => CsrfUtils::collectCsrfToken(session: $session)
-                ]);
-
 // Render Twig template
-$twigContainer = new TwigContainer(null, OEGlobalsBag::getInstance()->getKernel());
-$twig = $twigContainer->getTwig();
+$twig = ServiceContainer::getTwig();
 echo $twig->render('patient/demographics/relation_form.html.twig', $templateVars);

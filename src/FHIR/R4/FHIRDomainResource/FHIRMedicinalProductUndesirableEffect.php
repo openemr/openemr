@@ -80,19 +80,19 @@ class FHIRMedicinalProductUndesirableEffect extends FHIRDomainResource implement
      * The symptom, condition or undesirable effect.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $symptomConditionEffect = null;
+    public $symptomConditionEffect;
 
     /**
      * Classification of the effect.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $classification = null;
+    public $classification;
 
     /**
      * The frequency of occurrence of the effect.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $frequencyOfOccurrence = null;
+    public $frequencyOfOccurrence;
 
     /**
      * The population group to which this applies.
@@ -298,9 +298,7 @@ class FHIRMedicinalProductUndesirableEffect extends FHIRDomainResource implement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicinalProductUndesirableEffect xmlns="http://hl7.org/fhir"></MedicinalProductUndesirableEffect>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicinalProductUndesirableEffect xmlns="http://hl7.org/fhir"></MedicinalProductUndesirableEffect>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->subject)) {
             foreach ($this->subject as $subject) {

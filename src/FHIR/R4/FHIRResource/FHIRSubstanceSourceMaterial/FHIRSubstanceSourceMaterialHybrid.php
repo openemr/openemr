@@ -73,31 +73,31 @@ class FHIRSubstanceSourceMaterialHybrid extends FHIRBackboneElement implements \
      * The identifier of the maternal species constituting the hybrid organism shall be specified based on a controlled vocabulary. For plants, the parents aren’t always known, and it is unlikely that it will be known which is maternal and which is paternal.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $maternalOrganismId = null;
+    public $maternalOrganismId;
 
     /**
      * The name of the maternal species constituting the hybrid organism shall be specified. For plants, the parents aren’t always known, and it is unlikely that it will be known which is maternal and which is paternal.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $maternalOrganismName = null;
+    public $maternalOrganismName;
 
     /**
      * The identifier of the paternal species constituting the hybrid organism shall be specified based on a controlled vocabulary.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $paternalOrganismId = null;
+    public $paternalOrganismId;
 
     /**
      * The name of the paternal species constituting the hybrid organism shall be specified.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $paternalOrganismName = null;
+    public $paternalOrganismName;
 
     /**
      * The hybrid type of an organism shall be specified.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $hybridType = null;
+    public $hybridType;
 
     /**
      * @var string
@@ -278,9 +278,7 @@ class FHIRSubstanceSourceMaterialHybrid extends FHIRBackboneElement implements \
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<SubstanceSourceMaterialHybrid xmlns="http://hl7.org/fhir"></SubstanceSourceMaterialHybrid>');
-        }
+        $sxe ??= new \SimpleXMLElement('<SubstanceSourceMaterialHybrid xmlns="http://hl7.org/fhir"></SubstanceSourceMaterialHybrid>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->maternalOrganismId)) {
             $this->maternalOrganismId->xmlSerialize(true, $sxe->addChild('maternalOrganismId'));

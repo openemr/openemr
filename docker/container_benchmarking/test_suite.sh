@@ -222,7 +222,7 @@ cleanup() {
         # Clean up all test projects
         # Note: We don't use run_docker_compose here because cleanup runs in a trap
         # and we don't have the test directories available
-        for project in fresh manual ssl redis swarm k8s xdebug docs upgrade; do
+        for project in fresh manual ssl redis swarm swarm-takeover k8s xdebug docs upgrade; do
             # Unset DOCKER_CONTEXT (Docker CLI variable) to avoid conflicts
             # We don't restore it because we use DOCKERFILE_CONTEXT internally, not DOCKER_CONTEXT
             unset DOCKER_CONTEXT
@@ -909,6 +909,190 @@ EOF
     fi
 }
 
+# Test 5b: Swarm mode leader takeover. The first container claims the leader
+# lease with no database running, so its setup fails and it exits still
+# holding the lease. Two followers with a shortened LEADER_TIMEOUT must see
+# the lease go stale, exactly one must take over, and setup must complete.
+# LEADER_TIMEOUT stays above the 60 s heartbeat the leader sends during
+# auto-configure, so a slow install is not mistaken for a stale leader.
+test_swarm_takeover() {
+    local test_name="Swarm Mode Leader Takeover"
+    log_test_start "${test_name}"
+
+    local test_dir="${TESTS_DIR}/swarm_takeover"
+    mkdir -p "${test_dir}"
+
+    local flex_env_vars
+    flex_env_vars=$(get_flex_env_vars)
+
+    local follower_service
+    local follower_services=""
+    for follower_service in openemr-a openemr-b; do
+        follower_services+="
+  ${follower_service}:
+    image: ${IMAGE_TAG}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_ROOT_PASS: root
+      MYSQL_USER: openemr
+      MYSQL_PASS: openemr
+      MYSQL_DATABASE: openemr
+      OE_USER: admin
+      OE_PASS: testpass123${flex_env_vars}
+      SWARM_MODE: \"yes\"
+      LEADER_TIMEOUT: \"90\"
+    volumes:
+      - swarm_sites:/var/www/localhost/htdocs/openemr/sites
+    healthcheck:
+      test: [\"CMD\", \"curl\", \"-fsSLo\", \"/dev/null\", \"http://localhost/\"]
+      start_period: 15m
+      start_interval: 10s
+      interval: 1m
+      timeout: 5s
+    networks:
+      - test-network
+"
+    done
+
+    cat > "${test_dir}/docker-compose.yml" <<EOF
+
+services:
+  mysql:
+    image: mariadb:11.4
+    command:
+      - mariadbd
+      - --character-set-server=utf8mb4
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      start_period: 10s
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - test-network
+
+  openemr-first:
+    image: ${IMAGE_TAG}
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_ROOT_PASS: root
+      MYSQL_USER: openemr
+      MYSQL_PASS: openemr
+      MYSQL_DATABASE: openemr
+      OE_USER: admin
+      OE_PASS: testpass123${flex_env_vars}
+      SWARM_MODE: "yes"
+    volumes:
+      - swarm_sites:/var/www/localhost/htdocs/openemr/sites
+    networks:
+      - test-network
+${follower_services}
+volumes:
+  mysql_data:
+  swarm_sites:
+
+networks:
+  test-network:
+    driver: bridge
+EOF
+
+    cd "${test_dir}"
+
+    local project="${PROJECT_NAME}-swarm-takeover"
+    local first_name="${project}-openemr-first-1"
+    local a_name="${project}-openemr-a-1"
+    local b_name="${project}-openemr-b-1"
+
+    swarm_takeover_fail() {
+        log_test_result "${test_name}" "FAIL" "$1"
+        # shellcheck disable=SC2310  # Cleanup should not fail the test
+        run_docker_compose "${project}" -f docker-compose.yml down --volumes >/dev/null 2>&1 || true
+        cd - >/dev/null
+    }
+
+    log_info "Starting the first container alone (no database yet)..."
+    # shellcheck disable=SC2310  # Error handling is explicit via if/return
+    if ! run_docker_compose "${project}" -f docker-compose.yml up -d --no-deps openemr-first 2>&1 | tee -a "${LOG_FILE}"; then
+        swarm_takeover_fail "Failed to start the first container"
+        return 1
+    fi
+
+    # With no database the first container claims the lease, starts setup,
+    # fails to connect and exits while still holding the lease: a leader that
+    # crashed before configuring anything. Flex builds from source first, so
+    # allow for that.
+    local -i waited=0
+    local running
+    while true; do
+        running=$(docker inspect -f '{{.State.Running}}' "${first_name}" 2>/dev/null || true)
+        [[ "${running}" = "true" ]] || break
+        if (( waited >= 1800 )); then
+            docker kill "${first_name}" >/dev/null 2>&1 || true
+            break
+        fi
+        sleep 5
+        waited+=5
+    done
+    # Capture logs before grepping: under pipefail, `docker logs | grep -q`
+    # fails when grep exits early and docker logs gets SIGPIPE.
+    local logs
+    logs=$(docker logs "${first_name}" 2>&1 || true)
+    if ! grep -q "This instance is the docker-leader (AUTHORITY=yes)" <<<"${logs}"; then
+        swarm_takeover_fail "First container did not claim the leader lease"
+        return 1
+    fi
+    log_info "First container claimed the lease and stopped without finishing setup"
+
+    log_info "Starting the database and two followers (LEADER_TIMEOUT=90)..."
+    # shellcheck disable=SC2310  # Error handling is explicit via if/return
+    if ! run_docker_compose "${project}" -f docker-compose.yml up -d mysql openemr-a openemr-b 2>&1 | tee -a "${LOG_FILE}"; then
+        swarm_takeover_fail "Failed to start the followers"
+        return 1
+    fi
+
+    local name
+    for name in "${a_name}" "${b_name}"; do
+        # shellcheck disable=SC2310
+        if ! wait_for_healthy "${name}" 900; then
+            swarm_takeover_fail "${name} did not become healthy"
+            return 1
+        fi
+    done
+
+    local -i leaders=0 takeovers=0
+    for name in "${a_name}" "${b_name}"; do
+        logs=$(docker logs "${name}" 2>&1 || true)
+        if grep -q "This instance is the docker-leader (AUTHORITY=yes)" <<<"${logs}"; then
+            leaders+=1
+        fi
+        if grep -q "Current leader appears stale, attempting to take over" <<<"${logs}"; then
+            takeovers+=1
+        fi
+    done
+
+    local completed_marker leftover_leases
+    completed_marker=$(docker exec "${a_name}" sh -c 'test -f /var/www/localhost/htdocs/openemr/sites/docker-completed && echo 1 || echo 0')
+    leftover_leases=$(docker exec "${a_name}" sh -c 'ls /var/www/localhost/htdocs/openemr/sites/ | grep -c "^docker-leader" || true')
+
+    # shellcheck disable=SC2310  # Cleanup should not fail the test
+    run_docker_compose "${project}" -f docker-compose.yml down --volumes >/dev/null 2>&1 || true
+    cd - >/dev/null
+
+    if (( leaders == 1 && takeovers >= 1 )) && [[ "${completed_marker}" = "1" && "${leftover_leases}" = "0" ]]; then
+        log_test_result "${test_name}" "PASS" "One follower took over from the stale leader"
+        return 0
+    fi
+    log_test_result "${test_name}" "FAIL" "Leaders: ${leaders}, takeover attempts: ${takeovers}, completed marker: ${completed_marker}, leftover lease files: ${leftover_leases}"
+    return 1
+}
+
 # Test 6: Kubernetes mode (admin/worker roles)
 test_kubernetes_mode() {
     local test_name="Kubernetes Mode (Admin/Worker Roles)"
@@ -1455,26 +1639,121 @@ EOF
         return 1
     fi
 
-    # Step 4: Get log position before restart to only check new logs
-    log_info "Step 3: Getting current log position..."
-    local log_size_before
-    # shellcheck disable=SC2034  # log_size_before is captured but not used (reserved for future debugging)
-    log_size_before=$(docker logs "${container_name}" 2>&1 | wc -l) || log_size_before="0"
+    # Prepare code-version bind-mount used only for the recreate below.
+    #
+    # openemr.sh's check_upgrade guard requires /root/docker-version to equal
+    # the code copy at ${OE_ROOT}/docker-version before it fires. In a normal
+    # production image both come from the same build so they always match; in
+    # a locally-built branch-cut PR image the /root/ copy is ahead (bumped by
+    # the PR) while the code copy came from a fresh git clone of the target
+    # branch that predates the PR merge. openemr.sh's setup writeback syncs
+    # them in the writable layer during Step 1, but the recreate in Step 3
+    # wipes the writable layer, so the code copy reverts to the git-cloned
+    # value and the guard fails again — the recreate boot skips the upgrade
+    # and the test asserts "Upgrade started: 0".
+    #
+    # The bind-mount pins the code-version file to the /root/ value across
+    # the recreate. We can't apply it during Step 1 because with the pin in
+    # place on a fresh install, the fresh-boot check_upgrade fires before
+    # openemr is configured (root == code from the pin, sites still at the
+    # git-cloned value → guard passes → run_upgrade → "Cannot upgrade -
+    # OpenEMR is not configured yet" → unhealthy container). Passing the
+    # override compose file only to the recreate's up command scopes the
+    # bind-mount to Step 3 alone.
+    log_info "Preparing code-version bind-mount for recreate..."
+    echo -n "${current_version}" > "${test_dir}/code-version-override"
+    # `start_period` extended in the recreate override to match the
+    # wait_for_healthy budget below (20m). The base compose file's
+    # 10m is right-sized for Step 1's fresh-install boot (Apache up in
+    # seconds, no upgrade path), but the recreate boot runs the full
+    # fsupgrade cascade + SQL upgrade + SSL/config setup before Apache
+    # starts. Without this extension the healthcheck's default retries
+    # (3 * 1m interval = 3m) would fire "unhealthy" ~13m after startup
+    # (10m start_period + 3m retries), which wait_for_healthy treats as
+    # an early-return failure -- so a wait_for_healthy timeout > 13m
+    # would silently be capped at 13m by Docker's own unhealthy verdict.
+    # 20m keeps the whole wait window within start_period, so failed
+    # checks never accumulate to unhealthy during the upgrade. See G40.
+    # Full healthcheck redeclared (rather than just the overridden
+    # start_period key) to sidestep any compose-version differences in
+    # partial-healthcheck merge behavior -- keys here must stay in sync
+    # with the base docker-compose.yml openemr healthcheck EXCEPT
+    # start_period (10m -> 20m for the upgrade cascade, per above).
+    cat > "${test_dir}/docker-compose.recreate.yml" <<EOF
 
-    # Step 5: Restart container to trigger upgrade check
-    log_info "Step 4: Restarting container to trigger upgrade..."
+services:
+  openemr:
+    volumes:
+      - ${test_dir}/code-version-override:/var/www/localhost/htdocs/openemr/docker-version:ro
+    healthcheck:
+      test: ["CMD", "curl", "-fsSLo", "/dev/null", "http://localhost/"]
+      start_period: 20m
+      start_interval: 2s
+      interval: 1m
+      timeout: 5s
+      retries: 3
+EOF
+    log_info "Bind-mount override pinned to: ${current_version}"
+
+    # Step 4: Recreate container to trigger upgrade check.
+    # A real upgrade always ships as a new image -> new container; recreating
+    # (rather than restarting) also restores setup-removed files such as
+    # sql_upgrade.php from the image, which the fsupgrade scripts require.
+    # Note: the sites/default/docker-version marker set above lives on the
+    # upgrade_sites volume and survives recreation; the code-version fix-up
+    # in Step 2 lives in the writable layer and does not (acceptable: images
+    # missing the code version file cannot upgrade in production either).
+    log_info "Step 3: Recreating container to trigger upgrade..."
     cd "${test_dir}"
-    # shellcheck disable=SC2310  # Restart may fail if container is not running, which is acceptable
-    run_docker_compose "${PROJECT_NAME}-upgrade" -f docker-compose.yml restart openemr 2>&1 | tee -a "${LOG_FILE}" || true
+    # shellcheck disable=SC2310  # Stop/rm may no-op if container already exited
+    run_docker_compose "${PROJECT_NAME}-upgrade" -f docker-compose.yml stop openemr 2>&1 | tee -a "${LOG_FILE}" || true
+    # shellcheck disable=SC2310  # rm may no-op if container was never created
+    run_docker_compose "${PROJECT_NAME}-upgrade" -f docker-compose.yml rm -f openemr 2>&1 | tee -a "${LOG_FILE}" || true
+    # shellcheck disable=SC2310  # Error handling is explicit via if/return
+    if ! run_docker_compose "${PROJECT_NAME}-upgrade" -f docker-compose.yml -f docker-compose.recreate.yml up -d openemr 2>&1 | tee -a "${LOG_FILE}"; then
+        log_test_result "${test_name}" "FAIL" "Failed to recreate container"
+        # shellcheck disable=SC2310  # Cleanup should not fail the test
+        run_docker_compose "${PROJECT_NAME}-upgrade" -f docker-compose.yml down --volumes >/dev/null 2>&1 || true
+        cd - >/dev/null
+        return 1
+    fi
     cd - >/dev/null
 
-    # Wait a moment for container to restart
+    # Wait a moment for container to recreate
     sleep 5
 
-    # Wait for container to be healthy again after restart
+    # Wait for container to be healthy again after recreate.
+    #
+    # Timeout deliberately higher than the sibling wait_for_healthy calls
+    # in this file: this is the only path that runs the FULL upgrade
+    # cascade. Step 2 above sets sites/default/docker-version=1
+    # intentionally (worst-case starting point) so openemr.sh walks
+    # every fsupgrade-N.sh from 2 up to /root/docker-version, processes
+    # the SQL upgrade file, then sets up SSL/cert/config before Apache
+    # starts. That's the point of this test -- catch accidental
+    # regressions on ANY prior fsupgrade-N.sh script, not just the one
+    # the PR added. Total pre-Apache time grows linearly with N because
+    # each patch cycle adds one more fsupgrade-N.sh to walk (see G12 /
+    # G34 / G40 for the surrounding history). Patch-prep PR
+    # openemr/openemr#14072 (8.4.1 dev cycle on rel-840, adding
+    # fsupgrade-15.sh) was the first observation that the classic 600s
+    # window is now tight; total-time was 605s on the runner, missing
+    # the health check by 5s even though the upgrade + Apache start
+    # completed successfully. 1200s gives comfortable headroom for
+    # future fsupgrade-N additions without hiding a real slowdown --
+    # if the recreate ever exceeds 1200s that's a genuine regression
+    # worth investigating.
+    #
+    # Paired with `start_period: 20m` in the recreate healthcheck
+    # override written above. Both need to match: wait_for_healthy
+    # returns immediately on Docker `unhealthy` verdict, which the
+    # default healthcheck settings would produce ~13m after startup
+    # if pre-Apache time exceeded start_period. Keeping start_period
+    # >= wait_for_healthy's max_wait means Docker's verdict can only
+    # be "starting" or "healthy" for the whole wait window.
     # shellcheck disable=SC2310
-    if ! wait_for_healthy "${container_name}" 600; then
-        log_test_result "${test_name}" "FAIL" "Container did not become healthy after restart"
+    if ! wait_for_healthy "${container_name}" 1200; then
+        log_test_result "${test_name}" "FAIL" "Container did not become healthy after recreate"
         docker logs "${container_name}" --tail 50 2>&1 | tee -a "${LOG_FILE}" || true
         cd "${test_dir}"
         # shellcheck disable=SC2310  # Cleanup should not fail the test
@@ -1486,8 +1765,8 @@ EOF
     # Give upgrade time to complete if it's running
     sleep 10
 
-    # Step 6: Check logs for upgrade messages (only new logs since restart)
-    log_info "Step 5: Checking upgrade logs..."
+    # Step 5: Check logs for upgrade messages (recreated container's logs)
+    log_info "Step 4: Checking upgrade logs..."
     local all_logs
     all_logs=$(docker logs "${container_name}" 2>&1 || echo "")
 
@@ -1501,8 +1780,8 @@ EOF
     local upgrade_scripts_run
     upgrade_scripts_run=$(echo "${all_logs}" | grep -q "Processing fsupgrade-.*\.sh upgrade script" && echo "1" || echo "0")
 
-    # Step 7: Verify version marker was updated
-    log_info "Step 6: Verifying version marker was updated..."
+    # Step 6: Verify version marker was updated
+    log_info "Step 5: Verifying version marker was updated..."
     local new_version
     new_version=$(docker exec "${container_name}" cat /var/www/localhost/htdocs/openemr/sites/default/docker-version 2>/dev/null || echo "0")
     log_info "Version after upgrade: ${new_version} (was ${old_version}, should be ${current_version})"
@@ -1514,7 +1793,7 @@ EOF
     code_version=$(docker exec "${container_name}" cat /var/www/localhost/htdocs/openemr/docker-version 2>/dev/null || echo "0")
     log_info "Root version: ${root_version}, Code version: ${code_version}, Sites version: ${new_version}"
 
-    # Step 8: Verify OpenEMR is still configured and accessible
+    # Step 7: Verify OpenEMR is still configured and accessible
     local config_after_upgrade
     config_after_upgrade=$(check_openemr_configured "${container_name}")
 
@@ -1600,7 +1879,7 @@ main() {
     log_info "Cleaning up any leftover test containers and volumes..."
     # Note: We don't use run_docker_compose here because we're cleaning up at startup
     # and don't have test directories available yet
-    for project in fresh manual ssl redis swarm k8s xdebug docs upgrade; do
+    for project in fresh manual ssl redis swarm swarm-takeover k8s xdebug docs upgrade; do
         # Unset DOCKER_CONTEXT (Docker CLI variable) to avoid conflicts
         # We don't restore it because we use DOCKERFILE_CONTEXT internally, not DOCKER_CONTEXT
         unset DOCKER_CONTEXT
@@ -1658,6 +1937,7 @@ main() {
     run_test "ssl_configuration" "test_ssl_configuration"
     run_test "redis_sessions" "test_redis_sessions"
     run_test "swarm_mode" "test_swarm_mode"
+    run_test "swarm_takeover" "test_swarm_takeover"
     run_test "kubernetes_mode" "test_kubernetes_mode"
     run_test "xdebug_configuration" "test_xdebug_configuration"
     run_test "document_upload" "test_document_upload"

@@ -27,11 +27,9 @@ class ModuleService
     /**
      * Grab all Laminas Module setup or columns values.
      *
-     * @param        $modId
-     * @param string $col
      * @return array
      */
-    function getModuleRegistry($modId, string $col = '*'): array
+    public function getModuleRegistry($modId, string $col = '*'): array
     {
         $registry = [];
         $sql = "SELECT $col FROM modules WHERE mod_id = ? OR `mod_directory` = ?";

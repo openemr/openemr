@@ -79,13 +79,13 @@ class FHIREncounterParticipant extends FHIRBackboneElement implements \JsonSeria
      * The period of time that the specified participant participated in the encounter. These can overlap or be sub-sets of the overall encounter's period.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * Persons involved in the encounter other than the patient.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $individual = null;
+    public $individual;
 
     /**
      * @var string
@@ -223,9 +223,7 @@ class FHIREncounterParticipant extends FHIRBackboneElement implements \JsonSeria
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<EncounterParticipant xmlns="http://hl7.org/fhir"></EncounterParticipant>');
-        }
+        $sxe ??= new \SimpleXMLElement('<EncounterParticipant xmlns="http://hl7.org/fhir"></EncounterParticipant>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->type)) {
             foreach ($this->type as $type) {

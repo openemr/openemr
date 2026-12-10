@@ -74,49 +74,49 @@ class FHIRSearchParameter extends FHIRDomainResource implements \JsonSerializabl
      * An absolute URI that is used to identify this search parameter when it is referenced in a specification, model, design or an instance; also called its canonical identifier. This SHOULD be globally unique and SHOULD be a literal address at which at which an authoritative instance of this search parameter is (or will be) published. This URL can be the target of a canonical reference. It SHALL remain the same when the search parameter is stored on different servers.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $url = null;
+    public $url;
 
     /**
      * The identifier that is used to identify this version of the search parameter when it is referenced in a specification, model, design or instance. This is an arbitrary value managed by the search parameter author and is not expected to be globally unique. For example, it might be a timestamp (e.g. yyyymmdd) if a managed version is not available. There is also no expectation that versions can be placed in a lexicographical sequence.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $version = null;
+    public $version;
 
     /**
      * A natural language name identifying the search parameter. This name should be usable as an identifier for the module by machine processing applications such as code generation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * Where this search parameter is originally defined. If a derivedFrom is provided, then the details in the search parameter must be consistent with the definition from which it is defined. i.e. the parameter should have the same meaning, and (usually) the functionality should be a proper subset of the underlying search parameter.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $derivedFrom = null;
+    public $derivedFrom;
 
     /**
      * The status of this search parameter. Enables tracking the life-cycle of the content.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPublicationStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * A Boolean value to indicate that this search parameter is authored for testing purposes (or education/evaluation/marketing) and is not intended to be used for genuine usage.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $experimental = null;
+    public $experimental;
 
     /**
      * The date  (and optionally time) when the search parameter was published. The date must change when the business version changes and it must change if the status code changes. In addition, it should change when the substantive content of the search parameter changes.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $date = null;
+    public $date;
 
     /**
      * The name of the organization or individual that published the search parameter.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $publisher = null;
+    public $publisher;
 
     /**
      * Contact details to assist a user in finding and communicating with the publisher.
@@ -128,7 +128,7 @@ class FHIRSearchParameter extends FHIRDomainResource implements \JsonSerializabl
      * And how it used.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $description = null;
+    public $description;
 
     /**
      * The content was developed with a focus and intent of supporting the contexts that are listed. These contexts may be general categories (gender, age, ...) or may be references to specific programs (insurance plans, studies, ...) and may be used to assist with indexing and searching for appropriate search parameter instances.
@@ -146,13 +146,13 @@ class FHIRSearchParameter extends FHIRDomainResource implements \JsonSerializabl
      * Explanation of why this search parameter is needed and why it has been designed as it has.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $purpose = null;
+    public $purpose;
 
     /**
      * The code used in the URL or the parameter name in a parameters resource for this search parameter.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $code = null;
+    public $code;
 
     /**
      * The base resource type(s) that this search parameter can be used against.
@@ -164,25 +164,25 @@ class FHIRSearchParameter extends FHIRDomainResource implements \JsonSerializabl
      * The type of value that a search parameter may contain, and how the content is interpreted.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRSearchParamType
      */
-    public $type = null;
+    public $type;
 
     /**
      * A FHIRPath expression that returns a set of elements for the search parameter.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $expression = null;
+    public $expression;
 
     /**
      * An XPath expression that returns a set of elements for the search parameter.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $xpath = null;
+    public $xpath;
 
     /**
      * How the search parameter relates to the set of elements returned by evaluating the xpath query.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRXPathUsageType
      */
-    public $xpathUsage = null;
+    public $xpathUsage;
 
     /**
      * Types of resource (if a resource is referenced).
@@ -194,13 +194,13 @@ class FHIRSearchParameter extends FHIRDomainResource implements \JsonSerializabl
      * Whether multiple values are allowed for each time the parameter exists. Values are separated by commas, and the parameter matches if any of the values match.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $multipleOr = null;
+    public $multipleOr;
 
     /**
      * Whether multiple parameters are allowed - e.g. more than one parameter with the same name. The search matches if all the parameters match.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $multipleAnd = null;
+    public $multipleAnd;
 
     /**
      * Comparators supported for the search parameter.
@@ -1033,9 +1033,7 @@ class FHIRSearchParameter extends FHIRDomainResource implements \JsonSerializabl
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<SearchParameter xmlns="http://hl7.org/fhir"></SearchParameter>');
-        }
+        $sxe ??= new \SimpleXMLElement('<SearchParameter xmlns="http://hl7.org/fhir"></SearchParameter>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->url)) {
             $this->url->xmlSerialize(true, $sxe->addChild('url'));

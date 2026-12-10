@@ -73,13 +73,13 @@ class FHIRRequestGroupCondition extends FHIRBackboneElement implements \JsonSeri
      * The kind of condition.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRActionConditionKind
      */
-    public $kind = null;
+    public $kind;
 
     /**
      * An expression that returns true or false, indicating whether or not the condition is satisfied.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRExpression
      */
-    public $expression = null;
+    public $expression;
 
     /**
      * @var string
@@ -182,9 +182,7 @@ class FHIRRequestGroupCondition extends FHIRBackboneElement implements \JsonSeri
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<RequestGroupCondition xmlns="http://hl7.org/fhir"></RequestGroupCondition>');
-        }
+        $sxe ??= new \SimpleXMLElement('<RequestGroupCondition xmlns="http://hl7.org/fhir"></RequestGroupCondition>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->kind)) {
             $this->kind->xmlSerialize(true, $sxe->addChild('kind'));

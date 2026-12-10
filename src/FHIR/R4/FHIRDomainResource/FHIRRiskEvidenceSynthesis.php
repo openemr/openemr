@@ -74,7 +74,7 @@ class FHIRRiskEvidenceSynthesis extends FHIRDomainResource implements \JsonSeria
      * An absolute URI that is used to identify this risk evidence synthesis when it is referenced in a specification, model, design or an instance; also called its canonical identifier. This SHOULD be globally unique and SHOULD be a literal address at which at which an authoritative instance of this risk evidence synthesis is (or will be) published. This URL can be the target of a canonical reference. It SHALL remain the same when the risk evidence synthesis is stored on different servers.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $url = null;
+    public $url;
 
     /**
      * A formal identifier that is used to identify this risk evidence synthesis when it is represented in other formats, or referenced in a specification, model, design or an instance.
@@ -86,37 +86,37 @@ class FHIRRiskEvidenceSynthesis extends FHIRDomainResource implements \JsonSeria
      * The identifier that is used to identify this version of the risk evidence synthesis when it is referenced in a specification, model, design or instance. This is an arbitrary value managed by the risk evidence synthesis author and is not expected to be globally unique. For example, it might be a timestamp (e.g. yyyymmdd) if a managed version is not available. There is also no expectation that versions can be placed in a lexicographical sequence.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $version = null;
+    public $version;
 
     /**
      * A natural language name identifying the risk evidence synthesis. This name should be usable as an identifier for the module by machine processing applications such as code generation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * A short, descriptive, user-friendly title for the risk evidence synthesis.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $title = null;
+    public $title;
 
     /**
      * The status of this risk evidence synthesis. Enables tracking the life-cycle of the content.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPublicationStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * The date  (and optionally time) when the risk evidence synthesis was published. The date must change when the business version changes and it must change if the status code changes. In addition, it should change when the substantive content of the risk evidence synthesis changes.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $date = null;
+    public $date;
 
     /**
      * The name of the organization or individual that published the risk evidence synthesis.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $publisher = null;
+    public $publisher;
 
     /**
      * Contact details to assist a user in finding and communicating with the publisher.
@@ -128,7 +128,7 @@ class FHIRRiskEvidenceSynthesis extends FHIRDomainResource implements \JsonSeria
      * A free text natural language description of the risk evidence synthesis from a consumer's perspective.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $description = null;
+    public $description;
 
     /**
      * A human-readable string to clarify or explain concepts about the resource.
@@ -152,25 +152,25 @@ class FHIRRiskEvidenceSynthesis extends FHIRDomainResource implements \JsonSeria
      * A copyright statement relating to the risk evidence synthesis and/or its contents. Copyright statements are generally legal restrictions on the use and publishing of the risk evidence synthesis.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $copyright = null;
+    public $copyright;
 
     /**
      * The date on which the resource content was approved by the publisher. Approval happens once when the content is officially approved for usage.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $approvalDate = null;
+    public $approvalDate;
 
     /**
      * The date on which the resource content was last reviewed. Review happens periodically after approval but does not change the original approval date.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $lastReviewDate = null;
+    public $lastReviewDate;
 
     /**
      * The period during which the risk evidence synthesis content was or is planned to be in active use.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $effectivePeriod = null;
+    public $effectivePeriod;
 
     /**
      * Descriptive topics related to the content of the RiskEvidenceSynthesis. Topics provide a high-level categorization grouping types of EffectEvidenceSynthesiss that can be useful for filtering and searching.
@@ -212,43 +212,43 @@ class FHIRRiskEvidenceSynthesis extends FHIRDomainResource implements \JsonSeria
      * Type of synthesis eg meta-analysis.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $synthesisType = null;
+    public $synthesisType;
 
     /**
      * Type of study eg randomized trial.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $studyType = null;
+    public $studyType;
 
     /**
      * A reference to a EvidenceVariable resource that defines the population for the research.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $population = null;
+    public $population;
 
     /**
      * A reference to a EvidenceVariable resource that defines the exposure for the research.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $exposure = null;
+    public $exposure;
 
     /**
      * A reference to a EvidenceVariable resomece that defines the outcome for the research.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $outcome = null;
+    public $outcome;
 
     /**
      * A description of the size of the sample involved in the synthesis.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRRiskEvidenceSynthesis\FHIRRiskEvidenceSynthesisSampleSize
      */
-    public $sampleSize = null;
+    public $sampleSize;
 
     /**
      * The estimated risk of the outcome.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRRiskEvidenceSynthesis\FHIRRiskEvidenceSynthesisRiskEstimate
      */
-    public $riskEstimate = null;
+    public $riskEstimate;
 
     /**
      * A description of the certainty of the risk estimate.
@@ -1220,9 +1220,7 @@ class FHIRRiskEvidenceSynthesis extends FHIRDomainResource implements \JsonSeria
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<RiskEvidenceSynthesis xmlns="http://hl7.org/fhir"></RiskEvidenceSynthesis>');
-        }
+        $sxe ??= new \SimpleXMLElement('<RiskEvidenceSynthesis xmlns="http://hl7.org/fhir"></RiskEvidenceSynthesis>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->url)) {
             $this->url->xmlSerialize(true, $sxe->addChild('url'));

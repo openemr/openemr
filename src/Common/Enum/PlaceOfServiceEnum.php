@@ -230,7 +230,6 @@ enum PlaceOfServiceEnum: string
      * getName() but wrapped in xl() for translation purposes.  We have the duplicates because we need the translation engine
      * to pick up the strings for translation extraction.  If we can find a better way to handle this to remove the duplicates
      * that would be ideal
-     * @return string
      */
     public function getTranslatedTitle(): string
     {

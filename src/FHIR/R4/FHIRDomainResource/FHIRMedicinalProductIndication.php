@@ -80,13 +80,13 @@ class FHIRMedicinalProductIndication extends FHIRDomainResource implements \Json
      * The disease, symptom or procedure that is the indication for treatment.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $diseaseSymptomProcedure = null;
+    public $diseaseSymptomProcedure;
 
     /**
      * The status of the disease or symptom for which the indication applies.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $diseaseStatus = null;
+    public $diseaseStatus;
 
     /**
      * Comorbidity (concurrent condition) or co-infection as part of the indication.
@@ -98,13 +98,13 @@ class FHIRMedicinalProductIndication extends FHIRDomainResource implements \Json
      * The intended effect, aim or strategy to be achieved by the indication.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $intendedEffect = null;
+    public $intendedEffect;
 
     /**
      * Timing or duration information as part of the indication.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $duration = null;
+    public $duration;
 
     /**
      * Information about the use of the medicinal product in relation to other therapies described as part of the indication.
@@ -453,9 +453,7 @@ class FHIRMedicinalProductIndication extends FHIRDomainResource implements \Json
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicinalProductIndication xmlns="http://hl7.org/fhir"></MedicinalProductIndication>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicinalProductIndication xmlns="http://hl7.org/fhir"></MedicinalProductIndication>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->subject)) {
             foreach ($this->subject as $subject) {

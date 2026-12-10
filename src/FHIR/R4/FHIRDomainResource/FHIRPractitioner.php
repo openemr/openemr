@@ -80,7 +80,7 @@ class FHIRPractitioner extends FHIRDomainResource implements \JsonSerializable
      * Whether this practitioner's record is in active use.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $active = null;
+    public $active;
 
     /**
      * The name(s) associated with the practitioner.
@@ -105,13 +105,13 @@ Work addresses are not typically entered in this property as they are usually ro
      * Administrative Gender - the gender that the person is considered to have for administration and record keeping purposes.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAdministrativeGender
      */
-    public $gender = null;
+    public $gender;
 
     /**
      * The date of birth for the practitioner.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $birthDate = null;
+    public $birthDate;
 
     /**
      * Image of the person.
@@ -506,9 +506,7 @@ Work addresses are not typically entered in this property as they are usually ro
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Practitioner xmlns="http://hl7.org/fhir"></Practitioner>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Practitioner xmlns="http://hl7.org/fhir"></Practitioner>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->identifier)) {
             foreach ($this->identifier as $identifier) {

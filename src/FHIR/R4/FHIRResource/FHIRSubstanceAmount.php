@@ -73,35 +73,35 @@ class FHIRSubstanceAmount extends FHIRBackboneElement implements \JsonSerializab
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $amountQuantity = null;
+    public $amountQuantity;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRange
      */
-    public $amountRange = null;
+    public $amountRange;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $amountString = null;
+    public $amountString;
 
     /**
      * Most elements that require a quantitative value will also have a field called amount type. Amount type should always be specified because the actual value of the amount is often dependent on it. EXAMPLE: In capturing the actual relative amounts of substances or molecular fragments it is essential to indicate whether the amount refers to a mole ratio or weight ratio. For any given element an effort should be made to use same the amount type for all related definitional elements.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $amountType = null;
+    public $amountType;
 
     /**
      * A textual comment on a numeric value.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $amountText = null;
+    public $amountText;
 
     /**
      * Reference range of possible or expected values.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceAmount\FHIRSubstanceAmountReferenceRange
      */
-    public $referenceRange = null;
+    public $referenceRange;
 
     /**
      * @var string
@@ -303,9 +303,7 @@ class FHIRSubstanceAmount extends FHIRBackboneElement implements \JsonSerializab
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<SubstanceAmount xmlns="http://hl7.org/fhir"></SubstanceAmount>');
-        }
+        $sxe ??= new \SimpleXMLElement('<SubstanceAmount xmlns="http://hl7.org/fhir"></SubstanceAmount>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->amountQuantity)) {
             $this->amountQuantity->xmlSerialize(true, $sxe->addChild('amountQuantity'));

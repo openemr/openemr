@@ -19,7 +19,7 @@ use OpenEMR\Core\OEGlobalsBag;
 
 class ESign
 {
-    public function __construct(private readonly ConfigurationIF $_configuration, private readonly SignableIF $_signable, private readonly ButtonIF $_button, private readonly LogIF $_log)
+    public function __construct(private readonly SignableIF $_signable, private readonly ButtonIF $_button, private readonly LogIF $_log)
     {
     }
 

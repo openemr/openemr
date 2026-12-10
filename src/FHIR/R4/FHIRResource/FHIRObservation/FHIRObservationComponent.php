@@ -73,68 +73,68 @@ class FHIRObservationComponent extends FHIRBackboneElement implements \JsonSeria
      * Describes what was observed. Sometimes this is called the observation "code".
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity|null
      */
-    public $valueQuantity = null;
+    public $valueQuantity;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept|null
      */
-    public $valueCodeableConcept = null;
+    public $valueCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString|null
      */
-    public $valueString = null;
+    public $valueString;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean|null
      */
-    public $valueBoolean = null;
+    public $valueBoolean;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger|null
      */
-    public $valueInteger = null;
+    public $valueInteger;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRange|null
      */
-    public $valueRange = null;
+    public $valueRange;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio|null
      */
-    public $valueRatio = null;
+    public $valueRatio;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRSampledData|null
      */
-    public $valueSampledData = null;
+    public $valueSampledData;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRTime|null
      */
-    public $valueTime = null;
+    public $valueTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime|null
      */
-    public $valueDateTime = null;
+    public $valueDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod|null
      */
-    public $valuePeriod = null;
+    public $valuePeriod;
 
     /**
      * Provides a reason why the expected value in the element Observation.component.value[x] is missing.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept|null
      */
-    public $dataAbsentReason = null;
+    public $dataAbsentReason;
 
     /**
      * A categorical assessment of an observation value.  For example, high, low, normal.
@@ -583,9 +583,7 @@ class FHIRObservationComponent extends FHIRBackboneElement implements \JsonSeria
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ObservationComponent xmlns="http://hl7.org/fhir"></ObservationComponent>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ObservationComponent xmlns="http://hl7.org/fhir"></ObservationComponent>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->code)) {
             $this->code->xmlSerialize(true, $sxe->addChild('code'));

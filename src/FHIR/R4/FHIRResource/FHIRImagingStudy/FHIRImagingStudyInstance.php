@@ -73,25 +73,25 @@ class FHIRImagingStudyInstance extends FHIRBackboneElement implements \JsonSeria
      * The DICOM SOP Instance UID for this image or other DICOM content.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRId
      */
-    public $uid = null;
+    public $uid;
 
     /**
      * DICOM instance  type.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $sopClass = null;
+    public $sopClass;
 
     /**
      * The number of instance in the series.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUnsignedInt
      */
-    public $number = null;
+    public $number;
 
     /**
      * The description of the instance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $title = null;
+    public $title;
 
     /**
      * @var string
@@ -246,9 +246,7 @@ class FHIRImagingStudyInstance extends FHIRBackboneElement implements \JsonSeria
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ImagingStudyInstance xmlns="http://hl7.org/fhir"></ImagingStudyInstance>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ImagingStudyInstance xmlns="http://hl7.org/fhir"></ImagingStudyInstance>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->uid)) {
             $this->uid->xmlSerialize(true, $sxe->addChild('uid'));

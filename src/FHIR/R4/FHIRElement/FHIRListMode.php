@@ -73,7 +73,7 @@ class FHIRListMode extends FHIRElement implements \JsonSerializable
     /**
      * @var string
      */
-    public $value = null;
+    public $value;
 
     /**
      * @var string
@@ -144,9 +144,7 @@ class FHIRListMode extends FHIRElement implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ListMode xmlns="http://hl7.org/fhir"></ListMode>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ListMode xmlns="http://hl7.org/fhir"></ListMode>');
         $sxe->addAttribute('value', $this->value);
         if ($returnSXE) {
             return $sxe;

@@ -73,27 +73,27 @@ class FHIRMedicationKnowledgeDrugCharacteristic extends FHIRBackboneElement impl
      * A code specifying which characteristic of the medicine is being described (for example, colour, shape, imprint).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $valueCodeableConcept = null;
+    public $valueCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $valueString = null;
+    public $valueString;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $valueQuantity = null;
+    public $valueQuantity;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBase64Binary
      */
-    public $valueBase64Binary = null;
+    public $valueBase64Binary;
 
     /**
      * @var string
@@ -266,9 +266,7 @@ class FHIRMedicationKnowledgeDrugCharacteristic extends FHIRBackboneElement impl
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicationKnowledgeDrugCharacteristic xmlns="http://hl7.org/fhir"></MedicationKnowledgeDrugCharacteristic>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicationKnowledgeDrugCharacteristic xmlns="http://hl7.org/fhir"></MedicationKnowledgeDrugCharacteristic>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));

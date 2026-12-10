@@ -74,7 +74,7 @@ class FHIRSubstanceReferenceInformation extends FHIRDomainResource implements \J
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $comment = null;
+    public $comment;
 
     /**
      * Todo.
@@ -316,9 +316,7 @@ class FHIRSubstanceReferenceInformation extends FHIRDomainResource implements \J
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<SubstanceReferenceInformation xmlns="http://hl7.org/fhir"></SubstanceReferenceInformation>');
-        }
+        $sxe ??= new \SimpleXMLElement('<SubstanceReferenceInformation xmlns="http://hl7.org/fhir"></SubstanceReferenceInformation>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->comment)) {
             $this->comment->xmlSerialize(true, $sxe->addChild('comment'));

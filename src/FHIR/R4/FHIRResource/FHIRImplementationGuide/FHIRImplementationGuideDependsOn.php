@@ -73,19 +73,19 @@ class FHIRImplementationGuideDependsOn extends FHIRBackboneElement implements \J
      * A canonical reference to the Implementation guide for the dependency.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $uri = null;
+    public $uri;
 
     /**
      * The NPM package name for the Implementation Guide that this IG depends on.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRId
      */
-    public $packageId = null;
+    public $packageId;
 
     /**
      * The version of the IG that is depended on, when the correct version is required to understand the IG correctly.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $version = null;
+    public $version;
 
     /**
      * @var string
@@ -214,9 +214,7 @@ class FHIRImplementationGuideDependsOn extends FHIRBackboneElement implements \J
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ImplementationGuideDependsOn xmlns="http://hl7.org/fhir"></ImplementationGuideDependsOn>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ImplementationGuideDependsOn xmlns="http://hl7.org/fhir"></ImplementationGuideDependsOn>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->uri)) {
             $this->uri->xmlSerialize(true, $sxe->addChild('uri'));

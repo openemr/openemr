@@ -79,7 +79,7 @@ class FHIRPatientContact extends FHIRBackboneElement implements \JsonSerializabl
      * A name associated with the contact person.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRHumanName
      */
-    public $name = null;
+    public $name;
 
     /**
      * A contact detail for the person, e.g. a telephone number or an email address.
@@ -91,25 +91,25 @@ class FHIRPatientContact extends FHIRBackboneElement implements \JsonSerializabl
      * Address for the contact person.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAddress
      */
-    public $address = null;
+    public $address;
 
     /**
      * Administrative Gender - the gender that the contact person is considered to have for administration and record keeping purposes.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAdministrativeGender
      */
-    public $gender = null;
+    public $gender;
 
     /**
      * Organization on behalf of which the contact is acting or for which the contact is working.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $organization = null;
+    public $organization;
 
     /**
      * The period during which this contact person or organization is valid to be contacted relating to this patient.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * @var string
@@ -360,9 +360,7 @@ class FHIRPatientContact extends FHIRBackboneElement implements \JsonSerializabl
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<PatientContact xmlns="http://hl7.org/fhir"></PatientContact>');
-        }
+        $sxe ??= new \SimpleXMLElement('<PatientContact xmlns="http://hl7.org/fhir"></PatientContact>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->relationship)) {
             foreach ($this->relationship as $relationship) {

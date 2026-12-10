@@ -19,6 +19,7 @@
            dayHeaderLabel,       localized weekday + date
            classForWeekend,      'weekend-day' or 'work-day'
            isCurrentDay,         bool — adds week_currday class
+           isHolidayDay,         bool — a holiday or closed day; no new appointments
            events,               decorated events for this date+provider
          }
        Each event uses the same shape day-screen builds, with the
@@ -26,6 +27,13 @@
          - displayContentHtml may include the show-appointment toggle
            anchor and an appointment-{apptToggle} class on the wrapping
            span (consumer pre-built via buildWeekScreenEventContent).
+         - visitList : only for a Visit List block, the same shape as in
+           day-screen; the block's patients are not among the column's
+           other events.
+
+   @package   OpenEMR
+   @link      https://www.open-emr.org
+   @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
 #}
 
 {# Include the calendar header — emits <html><head>setupHeader()</head><body>
@@ -168,7 +176,12 @@
                div inside the schedule td) the marker lands one slot
                below the cursor. #}
             <tr>
-                <td>&nbsp;</td>
+                {# providerXbtn (unselect-all-providers) lives here in the outer
+                   day-header row rather than inside the times inner-table, so
+                   the times column and the event columns share a common top
+                   edge and events positioned at top:0 align with their time
+                   label. #}
+                <td class="providerXbtn" data-username="__PC_ALL__"><i class="fa fa-lg fa-user-md"></i></td>
                 {% for column in provider.dayColumns %}
                     {% set headerClass = 'text-center week_dateheader' %}
                     {% if column.isCurrentDay %}{% set headerClass = headerClass ~ ' week_currday' %}{% endif %}
@@ -178,16 +191,21 @@
                 {% endfor %}
             </tr>
             <tr>
-                <td id="times" style="width:2em;">
-                    <div>
-                        <table class="table">
-                            <tr><td class="timeslot providerXbtn" data-username="__PC_ALL__"><i class="fa fa-lg fa-user-md"></i></td></tr>
+                <td id="times" class="calendar-times-col">
+                    <div class="calendar-times-inner">
+                        <table class="table calendar-times-table">
                             {% for slot in timeRows %}
                                 <tr>
-                                    <td class="timeslot">
-                                        <a href="javascript:newEvt({{ slot.startampm|attr_js }},{{ slot.hour|attr_js }},{{ slot.minute|attr_js }},{{ Date|attr_js }},0,0)" title="{{ 'New Appointment'|xla }}" alt="{{ 'New Appointment'|xla }}">
-                                            {{ slot.displayLabel|text }}
-                                        </a>
+                                    <td class="timeslot{% if isHolidayDay %} timeslot-holiday{% endif %}" data-time="{{ '%02d:%02d'|format(slot.hour, slot.minute)|attr }}">
+                                        {% if isHolidayDay %}
+                                            <span class="timeslot-label timeslot-holiday-label" title="{{ 'Clinic closed for holiday — new appointments are blocked'|xla }}">
+                                                {{ slot.displayLabel|text }}
+                                            </span>
+                                        {% else %}
+                                            <a href="javascript:newEvt({{ slot.startampm|attr_js }},{{ slot.hour|attr_js }},{{ slot.minute|attr_js }},{{ Date|attr_js }},0,0)" title="{{ 'New Appointment'|xla }}" alt="{{ 'New Appointment'|xla }}">
+                                                {{ slot.displayLabel|text }}
+                                            </a>
+                                        {% endif %}
                                     </td>
                                 </tr>
                             {% endfor %}
@@ -197,22 +215,35 @@
 
                 {% for column in provider.dayColumns %}
                     {% set columnClass = 'schedule ' ~ column.classForWeekend %}
-                    <td class="{{ columnClass|attr }}" date="{{ column.dateYmd|attr }}" provider="{{ provider.id|attr }}">
+                    {% if column.isHolidayDay %}{% set columnClass = columnClass ~ ' schedule-holiday' %}{% endif %}
+                    <td class="{{ columnClass|attr }}" date="{{ column.dateYmd|attr }}" provider="{{ provider.id|attr }}"{% if column.isHolidayDay %} data-holiday="1"{% endif %}>
                         <div class="calendar_day">
                             {% for event in column.events %}
                                 {% if event.catid == 2 %}
                                     <div data-eid="{{ event.eid|attr }}" class="{{ event.evtClass|attr }} event in_start"
                                          style="top:{{ event.inLabelTopCss }}; height:{{ event.inLabelHeightCss }}; {{ event.divWidthCss }}; {{ event.divLeftCss }}; border: none"
                                          title="{{ event.tooltip|attr }}"
+                                         {% if event.hover is defined %}data-hover="{{ event.hover|json_encode|attr }}"{% endif %}
                                          id="{{ event.eventDate|attr }}-{{ event.eid|attr }}-{{ event.pccattype|attr }}">
                                         {{ event.inLabelContent|raw }}
                                     </div>
                                 {% endif %}
 
-                                {% if event.catid != 6 and event.catid != 4 %}
+                                {% if event.visitList is defined %}
+                                    {# Visit List block, as in the day view: its patients in list order,
+                                       number and name only in the narrow column. #}
+                                    <div data-eid="{{ event.eid|attr }}" class="{{ event.evtClass|attr }} event visit-list-compact"
+                                         style="top:{{ event.evtTopCss }}; height:{{ event.evtHeightCss }}; {{ event.divWidthCss }}; {{ event.divLeftCss }}"
+                                         title="{{ event.tooltip|attr }}"
+                                         {% if event.hover is defined %}data-hover="{{ event.hover|json_encode|attr }}"{% endif %}
+                                         id="{{ event.eventDate|attr }}-{{ event.eid|attr }}-{{ event.pccattype|attr }}">
+                                        {% include 'calendar/default/views/_visit_list.html.twig' with {visitList: event.visitList, compact: true, addDisabled: column.isHolidayDay} only %}
+                                    </div>
+                                {% elseif event.catid != 6 and event.catid != 4 %}
                                     <div data-eid="{{ event.eid|attr }}" class="{{ event.evtClass|attr }} event"
                                          style="top:{{ event.evtTopCss }}; height:{{ event.evtHeightCss }}; background-color: {{ event.displayBgColor }}; {{ event.divWidthCss }}; {{ event.divLeftCss }}"
                                          title="{{ event.tooltip|attr }}"
+                                         {% if event.hover is defined %}data-hover="{{ event.hover|json_encode|attr }}"{% endif %}
                                          id="{{ event.eventDate|attr }}-{{ event.eid|attr }}-{{ event.pccattype|attr }}">
                                         {% if event.catid != 2 %}
                                             {{ event.displayContentHtml|raw }}
@@ -223,6 +254,7 @@
                                     <div data-eid="{{ event.eid|attr }}" class="{{ event.evtClass|attr }} event hiddenevent"
                                          style="top:{{ event.evtTopCss }}; height:{{ event.evtHeightCss }}; {{ event.divWidthCss }}; {{ event.divLeftCss }}"
                                          title="{{ event.tooltip|attr }}"
+                                         {% if event.hover is defined %}data-hover="{{ event.hover|json_encode|attr }}"{% endif %}
                                          id="{{ event.eventDate|attr }}-{{ event.eid|attr }}-{{ event.pccattype|attr }}">
                                         {{ event.displayContentHtml|raw }}
                                     </div>

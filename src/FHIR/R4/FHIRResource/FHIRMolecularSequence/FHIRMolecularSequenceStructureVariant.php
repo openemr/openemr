@@ -73,31 +73,31 @@ class FHIRMolecularSequenceStructureVariant extends FHIRBackboneElement implemen
      * Information about chromosome structure variation DNA change type.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $variantType = null;
+    public $variantType;
 
     /**
      * Used to indicate if the outer and inner start-end values have the same meaning.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $exact = null;
+    public $exact;
 
     /**
      * Length of the variant chromosome.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $length = null;
+    public $length;
 
     /**
      * Structural variant outer.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRMolecularSequence\FHIRMolecularSequenceOuter
      */
-    public $outer = null;
+    public $outer;
 
     /**
      * Structural variant inner.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRMolecularSequence\FHIRMolecularSequenceInner
      */
-    public $inner = null;
+    public $inner;
 
     /**
      * @var string
@@ -278,9 +278,7 @@ class FHIRMolecularSequenceStructureVariant extends FHIRBackboneElement implemen
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MolecularSequenceStructureVariant xmlns="http://hl7.org/fhir"></MolecularSequenceStructureVariant>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MolecularSequenceStructureVariant xmlns="http://hl7.org/fhir"></MolecularSequenceStructureVariant>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->variantType)) {
             $this->variantType->xmlSerialize(true, $sxe->addChild('variantType'));

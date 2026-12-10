@@ -73,31 +73,31 @@ class FHIRGraphDefinitionLink extends FHIRBackboneElement implements \JsonSerial
      * A FHIR expression that identifies one of FHIR References to other resources.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $path = null;
+    public $path;
 
     /**
      * Which slice (if profiled).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $sliceName = null;
+    public $sliceName;
 
     /**
      * Minimum occurrences for this link.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $min = null;
+    public $min;
 
     /**
      * Maximum occurrences for this link.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $max = null;
+    public $max;
 
     /**
      * Information about why this link is of interest in this graph definition.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * Potential target for the link.
@@ -319,9 +319,7 @@ class FHIRGraphDefinitionLink extends FHIRBackboneElement implements \JsonSerial
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<GraphDefinitionLink xmlns="http://hl7.org/fhir"></GraphDefinitionLink>');
-        }
+        $sxe ??= new \SimpleXMLElement('<GraphDefinitionLink xmlns="http://hl7.org/fhir"></GraphDefinitionLink>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->path)) {
             $this->path->xmlSerialize(true, $sxe->addChild('path'));

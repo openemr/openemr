@@ -73,25 +73,25 @@ class FHIRConceptMapTarget extends FHIRBackboneElement implements \JsonSerializa
      * Identity (code or path) or the element/item that the map refers to.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $code = null;
+    public $code;
 
     /**
      * The display for the code. The display is only provided to help editors when editing the concept map.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $display = null;
+    public $display;
 
     /**
      * The equivalence between the source and target concepts (counting for the dependencies and products). The equivalence is read from target to source (e.g. the target is 'wider' than the source).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRConceptMapEquivalence
      */
-    public $equivalence = null;
+    public $equivalence;
 
     /**
      * A description of status/issues in mapping that conveys additional information not represented in  the structured data.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $comment = null;
+    public $comment;
 
     /**
      * A set of additional dependencies for this mapping to hold. This mapping is only applicable if the specified element can be resolved, and it has the specified value.
@@ -328,9 +328,7 @@ class FHIRConceptMapTarget extends FHIRBackboneElement implements \JsonSerializa
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ConceptMapTarget xmlns="http://hl7.org/fhir"></ConceptMapTarget>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ConceptMapTarget xmlns="http://hl7.org/fhir"></ConceptMapTarget>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->code)) {
             $this->code->xmlSerialize(true, $sxe->addChild('code'));

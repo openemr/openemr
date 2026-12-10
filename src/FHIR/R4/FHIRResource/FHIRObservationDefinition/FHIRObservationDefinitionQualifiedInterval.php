@@ -73,19 +73,19 @@ class FHIRObservationDefinitionQualifiedInterval extends FHIRBackboneElement imp
      * The category of interval of values for continuous or ordinal observations conforming to this ObservationDefinition.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRObservationRangeCategory
      */
-    public $category = null;
+    public $category;
 
     /**
      * The low and high values determining the interval. There may be only one of the two.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRange
      */
-    public $range = null;
+    public $range;
 
     /**
      * Codes to indicate the health context the range applies to. For example, the normal or therapeutic range.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $context = null;
+    public $context;
 
     /**
      * Codes to indicate the target population this reference range applies to.
@@ -97,25 +97,25 @@ class FHIRObservationDefinitionQualifiedInterval extends FHIRBackboneElement imp
      * Sex of the population the range applies to.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAdministrativeGender
      */
-    public $gender = null;
+    public $gender;
 
     /**
      * The age at which this reference range is applicable. This is a neonatal age (e.g. number of weeks at term) if the meaning says so.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRange
      */
-    public $age = null;
+    public $age;
 
     /**
      * The gestational age to which this reference range is applicable, in the context of pregnancy.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRange
      */
-    public $gestationalAge = null;
+    public $gestationalAge;
 
     /**
      * Text based condition for which the reference range is valid.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $condition = null;
+    public $condition;
 
     /**
      * @var string
@@ -383,9 +383,7 @@ class FHIRObservationDefinitionQualifiedInterval extends FHIRBackboneElement imp
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ObservationDefinitionQualifiedInterval xmlns="http://hl7.org/fhir"></ObservationDefinitionQualifiedInterval>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ObservationDefinitionQualifiedInterval xmlns="http://hl7.org/fhir"></ObservationDefinitionQualifiedInterval>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->category)) {
             $this->category->xmlSerialize(true, $sxe->addChild('category'));

@@ -74,25 +74,25 @@ class FHIRSubstanceNucleicAcid extends FHIRDomainResource implements \JsonSerial
      * The type of the sequence shall be specified based on a controlled vocabulary.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $sequenceType = null;
+    public $sequenceType;
 
     /**
      * The number of linear sequences of nucleotides linked through phosphodiester bonds shall be described. Subunits would be strands of nucleic acids that are tightly associated typically through Watson-Crick base pairing. NOTE: If not specified in the reference source, the assumption is that there is 1 subunit.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $numberOfSubunits = null;
+    public $numberOfSubunits;
 
     /**
      * The area of hybridisation shall be described if applicable for double stranded RNA or DNA. The number associated with the subunit followed by the number associated to the residue shall be specified in increasing order. The underscore “” shall be used as separator as follows: “Subunitnumber Residue”.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $areaOfHybridisation = null;
+    public $areaOfHybridisation;
 
     /**
      * (TBC).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $oligoNucleotideType = null;
+    public $oligoNucleotideType;
 
     /**
      * Subunits are listed in order of decreasing length; sequences of the same length will be ordered by molecular weight; subunits that have identical sequences will be repeated multiple times.
@@ -289,9 +289,7 @@ class FHIRSubstanceNucleicAcid extends FHIRDomainResource implements \JsonSerial
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<SubstanceNucleicAcid xmlns="http://hl7.org/fhir"></SubstanceNucleicAcid>');
-        }
+        $sxe ??= new \SimpleXMLElement('<SubstanceNucleicAcid xmlns="http://hl7.org/fhir"></SubstanceNucleicAcid>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->sequenceType)) {
             $this->sequenceType->xmlSerialize(true, $sxe->addChild('sequenceType'));

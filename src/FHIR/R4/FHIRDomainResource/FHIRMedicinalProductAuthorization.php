@@ -80,7 +80,7 @@ class FHIRMedicinalProductAuthorization extends FHIRDomainResource implements \J
      * The medicinal product that is being authorized.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * The country in which the marketing authorization has been granted.
@@ -98,49 +98,49 @@ class FHIRMedicinalProductAuthorization extends FHIRDomainResource implements \J
      * The status of the marketing authorization.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $status = null;
+    public $status;
 
     /**
      * The date at which the given status has become applicable.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $statusDate = null;
+    public $statusDate;
 
     /**
      * The date when a suspended the marketing or the marketing authorization of the product is anticipated to be restored.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $restoreDate = null;
+    public $restoreDate;
 
     /**
      * The beginning of the time period in which the marketing authorization is in the specific status shall be specified A complete date consisting of day, month and year shall be specified using the ISO 8601 date format.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $validityPeriod = null;
+    public $validityPeriod;
 
     /**
      * A period of time after authorization before generic product applications can be submitted.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $dataExclusivityPeriod = null;
+    public $dataExclusivityPeriod;
 
     /**
      * The date when the first authorization was granted by a Medicines Regulatory Agency.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $dateOfFirstAuthorization = null;
+    public $dateOfFirstAuthorization;
 
     /**
      * Date of first marketing authorization for a company's new medicinal product in any country in the World.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $internationalBirthDate = null;
+    public $internationalBirthDate;
 
     /**
      * The legal framework against which this authorization is granted.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $legalBasis = null;
+    public $legalBasis;
 
     /**
      * Authorization in areas within a country.
@@ -152,19 +152,19 @@ class FHIRMedicinalProductAuthorization extends FHIRDomainResource implements \J
      * Marketing Authorization Holder.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $holder = null;
+    public $holder;
 
     /**
      * Medicines Regulatory Agency.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $regulator = null;
+    public $regulator;
 
     /**
      * The regulatory procedure for granting or amending a marketing authorization.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicinalProductAuthorization\FHIRMedicinalProductAuthorizationProcedure
      */
-    public $procedure = null;
+    public $procedure;
 
     /**
      * @var string
@@ -668,9 +668,7 @@ class FHIRMedicinalProductAuthorization extends FHIRDomainResource implements \J
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicinalProductAuthorization xmlns="http://hl7.org/fhir"></MedicinalProductAuthorization>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicinalProductAuthorization xmlns="http://hl7.org/fhir"></MedicinalProductAuthorization>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->identifier)) {
             foreach ($this->identifier as $identifier) {

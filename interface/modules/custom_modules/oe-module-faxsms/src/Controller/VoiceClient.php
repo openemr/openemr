@@ -1,11 +1,24 @@
 <?php
 
+/**
+ * Fax SMS Module Member
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2025 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Modules\FaxSMS\Controller;
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Modules\FaxSMS\RCVoice\VoiceFunctionsTrait;
+use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Server-side credential provider for the in-browser RingCentral softphone.
@@ -52,7 +65,7 @@ class VoiceClient extends AppDispatch
     protected $platform;
     protected $rcsdk;
 
-    public function __construct()
+    public function __construct(Request $request)
     {
         if (empty(OEGlobalsBag::getInstance()->get('oe_enable_voice') ?? null)) {
             throw new \RuntimeException(xlt("Access denied! Module not enabled"));
@@ -78,7 +91,7 @@ class VoiceClient extends AppDispatch
         // subscription API per page. Registration is now an explicit, flag-
         // gated admin action (the "Register Webhook" button in setup_voice.php
         // -> install action). $this->platform is already set by initializeSDK().
-        parent::__construct();
+        parent::__construct($request);
     }
 
     public function getVoiceCredentials(): mixed
@@ -132,7 +145,7 @@ class VoiceClient extends AppDispatch
         return $this->getSetup();
     }
 
-    function fetchReminderCount(): string|bool
+    public function fetchReminderCount(): string|bool
     {
         return '';
         // TODO: Implement fetchReminderCount() method.

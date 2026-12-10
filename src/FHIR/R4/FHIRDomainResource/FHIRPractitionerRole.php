@@ -80,25 +80,25 @@ class FHIRPractitionerRole extends FHIRDomainResource implements \JsonSerializab
      * Whether this practitioner role record is in active use.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $active = null;
+    public $active;
 
     /**
      * The period during which the person is authorized to act as a practitioner in these role(s) for the organization.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * Practitioner that is able to provide the defined services for the organization.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $practitioner = null;
+    public $practitioner;
 
     /**
      * The organization where the Practitioner performs the roles associated.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $organization = null;
+    public $organization;
 
     /**
      * Roles which this practitioner is authorized to perform for the organization.
@@ -146,7 +146,7 @@ class FHIRPractitionerRole extends FHIRDomainResource implements \JsonSerializab
      * A description of site availability exceptions, e.g. public holiday availability. Succinctly describing all possible exceptions to normal site availability as details in the available Times and not available Times.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $availabilityExceptions = null;
+    public $availabilityExceptions;
 
     /**
      * Technical endpoints providing access to services operated for the practitioner with this role.
@@ -649,9 +649,7 @@ class FHIRPractitionerRole extends FHIRDomainResource implements \JsonSerializab
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<PractitionerRole xmlns="http://hl7.org/fhir"></PractitionerRole>');
-        }
+        $sxe ??= new \SimpleXMLElement('<PractitionerRole xmlns="http://hl7.org/fhir"></PractitionerRole>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->identifier)) {
             foreach ($this->identifier as $identifier) {

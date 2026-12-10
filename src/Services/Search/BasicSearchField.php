@@ -121,7 +121,6 @@ class BasicSearchField implements ISearchField, \Stringable
     /**
      * Returns whether the array of values that this search field can have should be logically intersected(AND) or logically
      * unioned(OR).
-     * @return bool
      */
     public function isAnd(): bool
     {
@@ -153,7 +152,6 @@ class BasicSearchField implements ISearchField, \Stringable
 
     /**
      * Useful for debugging, you can echo the object to see its values.
-     * @return string
      */
     public function __toString(): string
     {

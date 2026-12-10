@@ -10,11 +10,13 @@
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Sherwin Gaddis <sherwingaddis@gmail.com>
  * @author    Stephen Waite <stephen.waite@cmsvt.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2016 Terry Hill <terry@lillysystems.com>
  * @copyright Copyright (c) 2017-2020 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2018-2025 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2019-2020 Sherwin Gaddis <sherwingaddis@gmail.com>
  * @copyright Copyright (c) 2021-2025 Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -31,7 +33,6 @@ use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
 
-require_once OEGlobalsBag::getInstance()->getSrcDir() . '/patient.inc.php';
 require_once OEGlobalsBag::getInstance()->getSrcDir() . '/options.inc.php';
 
 //ensure user has proper access
@@ -337,10 +338,22 @@ $partners = $x->_utility_array($x->x12_partner_factory());
             f.bn_reopen.disabled = !can_bill;
             <?php } ?>
             f.bn_mark.disabled = !can_mark;
+            oeSyncClaimRowStates();
+        }
+
+        // Mirrors checkbox state onto the encounter's rows so the whole block
+        // shows as selected. The checkbox remains the source of truth.
+        function oeSyncClaimRowStates() {
+            $('.oe-claim-row').each(function () {
+                var enc = $(this).data('encounter');
+                var $cb = $('input[name="claims[' + enc + '][bill]"]');
+                $(this).toggleClass('oe-selected', $cb.length > 0 && $cb.prop('checked'));
+            });
         }
 
         async function toInsurance(type, pid, pubpid, pname, enc, datestr, dobstr, enc_pid_array, enc_date_array, cal_cat_array) {
-            patUrl = 'patient_file/summary/insurance_edit.php?set_pid=' + encodeURIComponent(pid);
+            const patParams = new URLSearchParams({set_pid: pid, csrf_token_form: top.csrf_token_js});
+            patUrl = 'patient_file/summary/insurance_edit.php?' + patParams;
             pid = parseInt(pid, 10);
             // Restore the session (getSessionValue calls restoreSession()) and load the encounter
             let curpid = parseInt(await top.getSessionValue('pid'));
@@ -358,7 +371,8 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                 if (curpid == pid) {
                     await parent.asyncLoadFrame('dem1', 'pat', patUrl);
                 }
-                await parent.asyncLoadFrame('ens1', 'enc', 'patient_file/history/encounters.php?pid=' + encodeURIComponent(pid));
+                const encParams = new URLSearchParams({pid: pid, csrf_token_form: top.csrf_token_js});
+                await parent.asyncLoadFrame('ens1', 'enc', 'patient_file/history/encounters.php?' + encParams);
                 await parent.activateTabByName('pat', true);
 
             } catch (error) {
@@ -370,7 +384,8 @@ $partners = $x->_utility_array($x->x12_partner_factory());
             top.restoreSession();
             const params = new URLSearchParams({
                 set_encounterid: enc,
-                set_pid: newpid
+                set_pid: newpid,
+                csrf_token_form: top.csrf_token_js
             });
             top.RTop.location = "<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/patient_file/summary/demographics.php?" + params;
         }
@@ -384,7 +399,8 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                 formname: 'misc_billing_options',
                 id: mboid,
                 isBilling: '1',
-                pid: pid
+                pid: pid,
+                csrf_token_form: top.csrf_token_js
             });
             const href = "<?php echo OEGlobalsBag::getInstance()->getWebRoot()?>/interface/patient_file/encounter/view_form.php?" + params;
             dlgopen(href, 'mbopop', 'modal-lg', 750, false, '', {
@@ -399,7 +415,8 @@ $partners = $x->_utility_array($x->x12_partner_factory());
             top.restoreSession();
             const params = new URLSearchParams({
                 enc: enc,
-                pid: pid
+                pid: pid,
+                csrf_token_form: top.csrf_token_js
             });
             const href = "<?php echo OEGlobalsBag::getInstance()->getWebRoot()?>/interface/billing/ub04_form.php?" + params;
             dlgopen(href, 'ub04pop', 1175, 750, false, '', {
@@ -639,6 +656,7 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                             xl("Patient Name"),
                             xl("Patient Id"),
                             xl("Insurance Company"),
+                            xl("Primary Insurance"),
                             xl("Encounter"),
                             xl("Whether Insured"),
                             xl("Charge Coded"),
@@ -648,8 +666,8 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                             xl("X12 Partner"),
                             xl("User")
                         ];
-                        $TPSCriteriaKeyMaster = "form_encounter.date,billing.date,claims.process_time,claims.target,patient_data.fname," . "form_encounter.pid,claims.payer_id,form_encounter.encounter,insurance_data.provider,billing.id,billing.billed," . "billing.authorized,form_encounter.last_level_billed,billing.x12_partner_id,billing.user";
-                        $TPSCriteriaDataTypeMaster = "datetime,datetime,datetime,radio,text_like," . "text,include,text,radio,radio,radio," . "radio_like,radio,query_drop_down,text";
+                        $TPSCriteriaKeyMaster = "form_encounter.date,billing.date,claims.process_time,claims.target,patient_data.fname," . "form_encounter.pid,claims.payer_id," . BillingReport::PRIMARY_INSURANCE_KEY . ",form_encounter.encounter,insurance_data.provider,billing.id,billing.billed," . "billing.authorized,form_encounter.last_level_billed,billing.x12_partner_id,billing.user";
+                        $TPSCriteriaDataTypeMaster = "datetime,datetime,datetime,radio,text_like," . "text,include,query_drop_down,text,radio,radio,radio," . "radio_like,radio,query_drop_down,text";
                     } else {
                         $TPSCriteriaDisplayMaster = [
                             xl("Date of Service"),
@@ -659,6 +677,7 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                             xl("Patient Name"),
                             xl("Patient Id"),
                             xl("Insurance Company"),
+                            xl("Primary Insurance"),
                             xl("Encounter"),
                             xl("Whether Insured"),
                             xl("Charge Coded"),
@@ -667,8 +686,8 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                             xl("Last Level Billed"),
                             xl("X12 Partner")
                         ];
-                        $TPSCriteriaKeyMaster = "form_encounter.date,billing.date,claims.process_time,claims.target,patient_data.fname," . "form_encounter.pid,claims.payer_id,form_encounter.encounter,insurance_data.provider,billing.id,billing.billed," . "billing.authorized,form_encounter.last_level_billed,billing.x12_partner_id";
-                        $TPSCriteriaDataTypeMaster = "datetime,datetime,datetime,radio,text_like," . "text,include,text,radio,radio,radio," . "radio_like,radio,query_drop_down";
+                        $TPSCriteriaKeyMaster = "form_encounter.date,billing.date,claims.process_time,claims.target,patient_data.fname," . "form_encounter.pid,claims.payer_id," . BillingReport::PRIMARY_INSURANCE_KEY . ",form_encounter.encounter,insurance_data.provider,billing.id,billing.billed," . "billing.authorized,form_encounter.last_level_billed,billing.x12_partner_id";
+                        $TPSCriteriaDataTypeMaster = "datetime,datetime,datetime,radio,text_like," . "text,include,query_drop_down,text,radio,radio,radio," . "radio_like,radio,query_drop_down";
                     }
                         // The below section is needed if there is any 'radio' or 'radio_like' type in the $TPSCriteriaDataTypeMaster
                         // $TPSCriteriaDisplayRadioMaster,$TPSCriteriaRadioKeyMaster ==>For each radio data type this pair comes.
@@ -712,9 +731,13 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                         ];
                         $TPSCriteriaRadioKeyMaster[6] = "all,0,1,2";
                         // The below section is needed if there is any 'query_drop_down' type in the $TPSCriteriaDataTypeMaster
-                        $TPSCriteriaQueryDropDownMaster[1] = "SELECT name,id FROM x12_partners;";
+                        // One set per 'query_drop_down' type, numbered in the order they come in $TPSCriteriaDataTypeMaster.
+                        $TPSCriteriaQueryDropDownMaster[1] = BillingReport::PRIMARY_INSURANCE_OPTIONS_QUERY;
                         $TPSCriteriaQueryDropDownMasterDefault[1] = xl("All"); // Only one item will be here
                         $TPSCriteriaQueryDropDownMasterDefaultKey[1] = "all"; // Only one item will be here
+                        $TPSCriteriaQueryDropDownMaster[2] = "SELECT name,id FROM x12_partners;";
+                        $TPSCriteriaQueryDropDownMasterDefault[2] = xl("All"); // Only one item will be here
+                        $TPSCriteriaQueryDropDownMasterDefaultKey[2] = "all"; // Only one item will be here
                         // The below section is needed if there is any 'include' type in the $TPSCriteriaDataTypeMaster
                         // Function name is added here.Corresponding include files need to be included in the respective pages as done in this page.
                         // It is labeled(Included for Insurance ajax criteria)(Line:-279-299).
@@ -885,15 +908,32 @@ $partners = $x->_utility_array($x->x12_partner_factory());
             if (isset($_POST["mode"]) && $_POST["mode"] == "bill") {
                 BillingReport::billCodesList($list);
             }
+            // The units column renders empty unless this global is on, so it is
+            // omitted entirely rather than eating layout width. Column count is
+            // derived from it because the spacer rows need a matching colspan.
+            $showUnits = OEGlobalsBag::getInstance()->getBoolean('display_units_in_billing');
+            $colCount = $showUnits ? '9' : '8';
             ?>
             <div class="table-responsive">
                 <table class="table table-sm">
+                    <colgroup>
+                        <col style="width: 22%">
+                        <col style="width: 4rem">
+                        <col style="width: 12%">
+                        <col style="width: 5rem">
+                        <col style="width: 8rem">
+                        <?php if ($showUnits) { ?>
+                        <col style="width: 3rem">
+                        <?php } ?>
+                        <col style="width: 6rem">
+                        <col style="width: 2rem">
+                        <col style="width: 2.5rem">
+                    </colgroup>
                     <?php
                     $divnos = 0;
-                    if ($ret = BillingReport::getBillsBetween("%")) {
-                        if (is_array($ret)) { ?>
+                    if ($ret = BillingReport::getBillsBetween("%")) { ?>
                     <tr>
-                        <td class="text-right" colspan='9'>
+                        <td class="text-right" colspan='<?php echo attr($colCount); ?>'>
                             <table>
                                 <tr>
                                     <td id='expandAllCollapseAll'>
@@ -910,7 +950,6 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                             </table>
                         </td>
                     </tr>
-                    <?php } ?>
 
                         <?php
                         $loop = 0;
@@ -955,7 +994,7 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                             // This dumps all HTML for the previous encounter.
                                 if ($lhtml) {
                                     while ($rcount < $lcount) {
-                                        $rhtml .= "<tr style='background-color: " . attr($bgcolor) . ";'><td colspan='9'></td></tr>";
+                                        $rhtml .= "<tr class='oe-claim-row' data-encounter='" . attr($last_encounter_id) . "' style='background-color: " . attr($bgcolor) . ";'><td colspan='" . attr($colCount) . "'></td></tr>";
                                         ++$rcount;
                                     }
                                     // This test handles the case where we are only listing encounters
@@ -965,8 +1004,8 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                                             $lhtml .= '</div>';
                                             $divPut = false;
                                         }
-                                        echo "<tr style='background-color: " . attr($bgcolor) . ";'>\n<td class='align-top' rowspan='" . attr($rcount) . "'>\n$lhtml</td>$rhtml\n";
-                                        echo "<tr style='background-color: " . attr($bgcolor) . ";'><td colspan='9' height='5'></td></tr>\n\n";
+                                        echo "<tr class='oe-claim-row' data-encounter='" . attr($last_encounter_id) . "' style='background-color: " . attr($bgcolor) . ";'>\n<td class='align-top' rowspan='" . attr($rcount) . "'>\n$lhtml</td>$rhtml\n";
+                                        echo "<tr style='background-color: " . attr($bgcolor) . ";'><td colspan='" . attr($colCount) . "' height='5'></td></tr>\n\n";
                                         ++$encount;
                                     }
                                 }
@@ -1019,7 +1058,7 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                                 $namecolor = ($res['count'] > 0) ? "black" : "#ff7777";
 
                                 $bgcolor = (($encount & 1) ? "var(--light)" : "var(--gray300)");
-                                echo "<tr style='background-color: " . attr($bgcolor) . ";'><td colspan='9' height='5'></td></tr>\n";
+                                echo "<tr style='background-color: " . attr($bgcolor) . ";'><td colspan='" . attr($colCount) . "' height='5'></td></tr>\n";
                                 $lcount = 1;
                                 $rcount = 0;
                                 $oldcode = "";
@@ -1260,9 +1299,9 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                             ++$rcount;
 
                             if ($rhtml) {
-                                $rhtml .= "<tr style='background-color: " . attr($bgcolor) . ";'>\n";
+                                $rhtml .= "<tr class='oe-claim-row' data-encounter='" . attr($this_encounter_id) . "' style='background-color: " . attr($bgcolor) . ";'>\n";
                             }
-                            $rhtml .= "<td width='50'>";
+                            $rhtml .= "<td>";
                             if ($iter['id'] && $oldcode != $iter['code_type']) {
                                 $rhtml .= "<span class='text'>" . text($iter['code_type']) . ": </span>";
                             }
@@ -1292,31 +1331,31 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                             }
                             $rhtml .= "</span><span style='font-size:8pt;'>$justify</span></td>\n";
 
-                            $rhtml .= '<td align="right"><span style="font-size:8pt;">&nbsp;&nbsp;&nbsp;';
+                            $rhtml .= '<td class="text-right text-nowrap px-2"><span style="font-size:8pt;">';
                             if ($iter['id'] && $iter['fee'] > 0) {
                                 $rhtml .= text(oeFormatMoney($iter['fee']));
                             }
                             $rhtml .= "</span></td>\n";
-                            $rhtml .= '<td><span style="font-size:8pt; font-weight:900; background:#ffff9e">&nbsp;&nbsp;&nbsp;';
+                            $rhtml .= '<td class="px-2"><span style="font-size:8pt; font-weight:900; background:#ffff9e">';
                             if ($iter['id']) {
                                 $rhtml .= getProviderName(empty($iter['provider_id']) ? text($iter['enc_provider_id']) : text($iter['provider_id']));
                             }
                             $rhtml .= "</span></td>\n";
-                            $rhtml .= '<td><span style="font-size:8pt;">&nbsp;&nbsp;&nbsp;';
-                            if (OEGlobalsBag::getInstance()->getBoolean('display_units_in_billing')) {
+                            if ($showUnits) {
+                                $rhtml .= '<td class="px-2"><span style="font-size:8pt;">';
                                 if ($iter['id']) {
                                     $rhtml .= xlt("Units") . ":" . text($iter["units"]);
                                 }
+                                $rhtml .= "</span></td>\n";
                             }
-                            $rhtml .= "</span></td>\n";
-                            $rhtml .= '<td width="100">&nbsp;&nbsp;&nbsp;<span style="font-size:8pt;">';
+                            $rhtml .= '<td class="text-nowrap px-2"><span style="font-size:8pt;">';
                             if ($iter['id']) {
                                 $rhtml .= text(oeFormatSDFT(strtotime((string) $iter["date"])));
                             }
                             $rhtml .= "</span></td>\n";
 // This error message is generated if the authorized check box is not checked
                             if ($iter['id'] && $iter['authorized'] != 1) {
-                                $rhtml .= "<td><span class='alert'>" . xlt("Note: This code has not been authorized.") . "</span></td>\n";
+                                $rhtml .= "<td class='text-center'><i class='fa fa-exclamation-triangle text-danger' title='" . attr(xl("Note: This code has not been authorized.")) . "'></i><span class='sr-only'>" . xlt("Note: This code has not been authorized.") . "</span></td>\n";
                             } else {
                                 $rhtml .= "<td></td>\n";
                             }
@@ -1325,7 +1364,7 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                                 if ($tmpbpr == '0' && $iter['billed']) {
                                     $tmpbpr = '2';
                                 }
-                                $rhtml .= "<td><input type='checkbox' value='" . attr($tmpbpr) . "' name='claims[" . attr($this_encounter_id) . "][bill]' onclick='set_button_states()' id='CheckBoxBilling" . $CheckBoxBilling . "'>&nbsp;</td>\n";
+                                $rhtml .= "<td class='text-center'><input type='checkbox' value='" . attr($tmpbpr) . "' name='claims[" . attr($this_encounter_id) . "][bill]' onclick='set_button_states()' id='CheckBoxBilling" . $CheckBoxBilling . "' aria-label='" . attr(xl("Select claim for billing")) . "'></td>\n";
                                 $CheckBoxBilling++;
                             } else {
                                 $rhtml .= "<td></td>\n";
@@ -1353,28 +1392,30 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                                     $date = $rowMoneyGot['date'];
                                     if ($PatientPay > 0) {
                                         if ($rhtml) {
-                                            $rhtml2 .= "<tr style='background-color: " . attr($bgcolor) . ";'>\n";
+                                            $rhtml2 .= "<tr class='oe-claim-row' data-encounter='" . attr($this_encounter_id) . "' style='background-color: " . attr($bgcolor) . ";'>\n";
                                         }
-                                        $rhtml2 .= "<td width='50'>";
+                                        $rhtml2 .= "<td>";
                                         $rhtml2 .= "<span class='text'>" . xlt('COPAY') . ": </span>";
                                         $rhtml2 .= "</td>\n";
                                         $rhtml2 .= "<td><span class='text'>" . text(oeFormatMoney($PatientPay)) . "</span><span style='font-size:8pt;'>&nbsp;</span></td>\n";
-                                        $rhtml2 .= '<td align="right"><span style="font-size:8pt;">&nbsp;&nbsp;&nbsp;';
+                                        $rhtml2 .= '<td class="text-right text-nowrap px-2"><span style="font-size:8pt;">';
                                         $rhtml2 .= "</span></td>\n";
-                                        $rhtml2 .= '<td><span style="font-size:8pt;">&nbsp;&nbsp;&nbsp;';
+                                        $rhtml2 .= '<td class="px-2"><span style="font-size:8pt;">';
                                         $rhtml2 .= "</span></td>\n";
-                                        $rhtml2 .= '<td><span style="font-size:8pt;">&nbsp;&nbsp;&nbsp;';
-                                        $rhtml2 .= "</span></td>\n";
-                                        $rhtml2 .= '<td width=100>&nbsp;&nbsp;&nbsp;<span style="font-size:8pt;">';
+                                        if ($showUnits) {
+                                            $rhtml2 .= '<td class="px-2"><span style="font-size:8pt;">';
+                                            $rhtml2 .= "</span></td>\n";
+                                        }
+                                        $rhtml2 .= '<td class="text-nowrap px-2"><span style="font-size:8pt;">';
                                         $rhtml2 .= text(oeFormatSDFT(strtotime((string) $date)));
                                         $rhtml2 .= "</span></td>\n";
                                         if ($iter['id'] && $iter['authorized'] != 1) {
-                                            $rhtml2 .= "<td><span class='alert'>" . xlt("Note: This copay was entered against billing that has not been authorized. Please review status.") . "</span></td>\n";
+                                            $rhtml2 .= "<td class='text-center'><i class='fa fa-exclamation-triangle text-danger' title='" . attr(xl("Note: This copay was entered against billing that has not been authorized. Please review status.")) . "'></i><span class='sr-only'>" . xlt("Note: This copay was entered against billing that has not been authorized. Please review status.") . "</span></td>\n";
                                         } else {
                                             $rhtml2 .= "<td></td>\n";
                                         }
                                         if (!$iter['id'] && $rowcnt == 1) {
-                                            $rhtml2 .= "<td><input type='checkbox' value='0' name='claims[" . attr($this_encounter_id) . "][bill]' onclick='set_button_states()' id='CheckBoxBilling" . $CheckBoxBilling . "'>&nbsp;</td>\n";
+                                            $rhtml2 .= "<td class='text-center'><input type='checkbox' value='0' name='claims[" . attr($this_encounter_id) . "][bill]' onclick='set_button_states()' id='CheckBoxBilling" . $CheckBoxBilling . "' aria-label='" . attr(xl("Select claim for billing")) . "'></td>\n";
                                             $CheckBoxBilling++;
                                         } else {
                                             $rhtml2 .= "<td></td>\n";
@@ -1389,7 +1430,7 @@ $partners = $x->_utility_array($x->x12_partner_factory());
 
                         if ($lhtml) {
                             while ($rcount < $lcount) {
-                                $rhtml .= "<tr style='background-color: " . attr($bgcolor) . ";'><td colspan='9'></td></tr>";
+                                $rhtml .= "<tr class='oe-claim-row' data-encounter='" . attr($last_encounter_id) . "' style='background-color: " . attr($bgcolor) . ";'><td colspan='" . attr($colCount) . "'></td></tr>";
                                 ++$rcount;
                             }
                             if (!$missing_mods_only || ($mmo_empty_mod && $mmo_num_charges > 1)) {
@@ -1397,8 +1438,8 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                                     $lhtml .= '</div>';
                                     $divPut = false;
                                 }
-                                echo "<tr style='background-color: " . attr($bgcolor) . ";'>\n<td rowspan='" . attr($rcount) . "' valign='top' width='25%'>\n$lhtml</td>$rhtml\n";
-                                echo "<tr style='background-color: " . attr($bgcolor) . ";'><td colspan='9' height='5'></td></tr>\n";
+                                echo "<tr class='oe-claim-row' data-encounter='" . attr($last_encounter_id) . "' style='background-color: " . attr($bgcolor) . ";'>\n<td class='align-top' rowspan='" . attr($rcount) . "'>\n$lhtml</td>$rhtml\n";
+                                echo "<tr style='background-color: " . attr($bgcolor) . ";'><td colspan='" . attr($colCount) . "' height='5'></td></tr>\n";
                             }
                         }
                     }
@@ -1420,6 +1461,22 @@ $partners = $x->_utility_array($x->x12_partner_factory());
         }
         ?>
         $(function () {
+            // Click anywhere in a claim block to toggle its checkbox. Clicks that
+            // landed on a real control are left alone -- the block contains the
+            // payer and X12 selects, the encounter buttons and the expand link.
+            $(document).on('click', '.oe-claim-row', function (e) {
+                if ($(e.target).closest('a, button, select, input, label, textarea, .btn').length) {
+                    return;
+                }
+                var enc = $(this).data('encounter');
+                var $cb = $('input[name="claims[' + enc + '][bill]"]');
+                if (!$cb.length) {
+                    return;
+                }
+                $cb.prop('checked', !$cb.prop('checked'));
+                set_button_states();
+            });
+
             $("#view-log-link").click(function() {
                 top.restoreSession();
                 dlgopen('customize_log.php', '_blank', 750, 400);

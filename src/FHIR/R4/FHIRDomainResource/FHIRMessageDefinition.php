@@ -74,7 +74,7 @@ class FHIRMessageDefinition extends FHIRDomainResource implements \JsonSerializa
      * The business identifier that is used to reference the MessageDefinition and *is* expected to be consistent from server to server.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $url = null;
+    public $url;
 
     /**
      * A formal identifier that is used to identify this message definition when it is represented in other formats, or referenced in a specification, model, design or an instance.
@@ -86,19 +86,19 @@ class FHIRMessageDefinition extends FHIRDomainResource implements \JsonSerializa
      * The identifier that is used to identify this version of the message definition when it is referenced in a specification, model, design or instance. This is an arbitrary value managed by the message definition author and is not expected to be globally unique. For example, it might be a timestamp (e.g. yyyymmdd) if a managed version is not available. There is also no expectation that versions can be placed in a lexicographical sequence.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $version = null;
+    public $version;
 
     /**
      * A natural language name identifying the message definition. This name should be usable as an identifier for the module by machine processing applications such as code generation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * A short, descriptive, user-friendly title for the message definition.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $title = null;
+    public $title;
 
     /**
      * A MessageDefinition that is superseded by this definition.
@@ -110,25 +110,25 @@ class FHIRMessageDefinition extends FHIRDomainResource implements \JsonSerializa
      * The status of this message definition. Enables tracking the life-cycle of the content.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPublicationStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * A Boolean value to indicate that this message definition is authored for testing purposes (or education/evaluation/marketing) and is not intended to be used for genuine usage.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $experimental = null;
+    public $experimental;
 
     /**
      * The date  (and optionally time) when the message definition was published. The date must change when the business version changes and it must change if the status code changes. In addition, it should change when the substantive content of the message definition changes.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $date = null;
+    public $date;
 
     /**
      * The name of the organization or individual that published the message definition.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $publisher = null;
+    public $publisher;
 
     /**
      * Contact details to assist a user in finding and communicating with the publisher.
@@ -140,7 +140,7 @@ class FHIRMessageDefinition extends FHIRDomainResource implements \JsonSerializa
      * A free text natural language description of the message definition from a consumer's perspective.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $description = null;
+    public $description;
 
     /**
      * The content was developed with a focus and intent of supporting the contexts that are listed. These contexts may be general categories (gender, age, ...) or may be references to specific programs (insurance plans, studies, ...) and may be used to assist with indexing and searching for appropriate message definition instances.
@@ -158,19 +158,19 @@ class FHIRMessageDefinition extends FHIRDomainResource implements \JsonSerializa
      * Explanation of why this message definition is needed and why it has been designed as it has.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $purpose = null;
+    public $purpose;
 
     /**
      * A copyright statement relating to the message definition and/or its contents. Copyright statements are generally legal restrictions on the use and publishing of the message definition.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $copyright = null;
+    public $copyright;
 
     /**
      * The MessageDefinition that is the basis for the contents of this resource.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $base = null;
+    public $base;
 
     /**
      * Identifies a protocol or workflow that this MessageDefinition represents a step in.
@@ -181,18 +181,18 @@ class FHIRMessageDefinition extends FHIRDomainResource implements \JsonSerializa
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $eventCoding = null;
+    public $eventCoding;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $eventUri = null;
+    public $eventUri;
 
     /**
      * The impact of the content of the message.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMessageSignificanceCategory
      */
-    public $category = null;
+    public $category;
 
     /**
      * Identifies the resource (or resources) that are being addressed by the event.  For example, the Encounter for an admit message or two Account records for a merge.
@@ -204,7 +204,7 @@ class FHIRMessageDefinition extends FHIRDomainResource implements \JsonSerializa
      * Declare at a message definition level whether a response is required or only upon error or success, or never.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMessageheaderResponseRequest
      */
-    public $responseRequired = null;
+    public $responseRequired;
 
     /**
      * Indicates what types of messages may be sent as an application-level response to this message.
@@ -995,9 +995,7 @@ class FHIRMessageDefinition extends FHIRDomainResource implements \JsonSerializa
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MessageDefinition xmlns="http://hl7.org/fhir"></MessageDefinition>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MessageDefinition xmlns="http://hl7.org/fhir"></MessageDefinition>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->url)) {
             $this->url->xmlSerialize(true, $sxe->addChild('url'));

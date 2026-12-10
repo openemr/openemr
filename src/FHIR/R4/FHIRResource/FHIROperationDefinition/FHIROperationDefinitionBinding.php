@@ -73,13 +73,13 @@ class FHIROperationDefinitionBinding extends FHIRBackboneElement implements \Jso
      * Indicates the degree of conformance expectations associated with this binding - that is, the degree to which the provided value set must be adhered to in the instances.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBindingStrength
      */
-    public $strength = null;
+    public $strength;
 
     /**
      * Points to the value set or external definition (e.g. implicit value set) that identifies the set of codes to be used.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $valueSet = null;
+    public $valueSet;
 
     /**
      * @var string
@@ -182,9 +182,7 @@ class FHIROperationDefinitionBinding extends FHIRBackboneElement implements \Jso
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<OperationDefinitionBinding xmlns="http://hl7.org/fhir"></OperationDefinitionBinding>');
-        }
+        $sxe ??= new \SimpleXMLElement('<OperationDefinitionBinding xmlns="http://hl7.org/fhir"></OperationDefinitionBinding>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->strength)) {
             $this->strength->xmlSerialize(true, $sxe->addChild('strength'));

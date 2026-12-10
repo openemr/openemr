@@ -73,13 +73,13 @@ class FHIRInsurancePlanLimit extends FHIRBackboneElement implements \JsonSeriali
      * The maximum amount of a service item a plan will pay for a covered benefit.  For examples. wellness visits, or eyeglasses.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $value = null;
+    public $value;
 
     /**
      * The specific limit on the benefit.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * @var string
@@ -182,9 +182,7 @@ class FHIRInsurancePlanLimit extends FHIRBackboneElement implements \JsonSeriali
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<InsurancePlanLimit xmlns="http://hl7.org/fhir"></InsurancePlanLimit>');
-        }
+        $sxe ??= new \SimpleXMLElement('<InsurancePlanLimit xmlns="http://hl7.org/fhir"></InsurancePlanLimit>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->value)) {
             $this->value->xmlSerialize(true, $sxe->addChild('value'));

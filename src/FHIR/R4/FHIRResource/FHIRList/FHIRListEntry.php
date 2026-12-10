@@ -73,25 +73,25 @@ class FHIRListEntry extends FHIRBackboneElement implements \JsonSerializable
      * The flag allows the system constructing the list to indicate the role and significance of the item in the list.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $flag = null;
+    public $flag;
 
     /**
      * True if this item is marked as deleted in the list.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $deleted = null;
+    public $deleted;
 
     /**
      * When this item was added to the list.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $date = null;
+    public $date;
 
     /**
      * A reference to the actual resource from which data was derived.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $item = null;
+    public $item;
 
     /**
      * @var string
@@ -246,9 +246,7 @@ class FHIRListEntry extends FHIRBackboneElement implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ListEntry xmlns="http://hl7.org/fhir"></ListEntry>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ListEntry xmlns="http://hl7.org/fhir"></ListEntry>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->flag)) {
             $this->flag->xmlSerialize(true, $sxe->addChild('flag'));

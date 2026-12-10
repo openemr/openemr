@@ -80,43 +80,43 @@ class FHIRImmunizationEvaluation extends FHIRDomainResource implements \JsonSeri
      * Indicates the current status of the evaluation of the vaccination administration event.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRImmunizationEvaluationStatusCodes
      */
-    public $status = null;
+    public $status;
 
     /**
      * The individual for whom the evaluation is being done.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $patient = null;
+    public $patient;
 
     /**
      * The date the evaluation of the vaccine administration event was performed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $date = null;
+    public $date;
 
     /**
      * Indicates the authority who published the protocol (e.g. ACIP).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $authority = null;
+    public $authority;
 
     /**
      * The vaccine preventable disease the dose is being evaluated against.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $targetDisease = null;
+    public $targetDisease;
 
     /**
      * The vaccine administration event being evaluated.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $immunizationEvent = null;
+    public $immunizationEvent;
 
     /**
      * Indicates if the dose is valid or not valid with respect to the published recommendations.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $doseStatus = null;
+    public $doseStatus;
 
     /**
      * Provides an explanation as to why the vaccine administration event is valid or not relative to the published recommendations.
@@ -128,33 +128,33 @@ class FHIRImmunizationEvaluation extends FHIRDomainResource implements \JsonSeri
      * Additional information about the evaluation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * One possible path to achieve presumed immunity against a disease - within the context of an authority.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $series = null;
+    public $series;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $doseNumberPositiveInt = null;
+    public $doseNumberPositiveInt;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $doseNumberString = null;
+    public $doseNumberString;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $seriesDosesPositiveInt = null;
+    public $seriesDosesPositiveInt;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $seriesDosesString = null;
+    public $seriesDosesString;
 
     /**
      * @var string
@@ -606,9 +606,7 @@ class FHIRImmunizationEvaluation extends FHIRDomainResource implements \JsonSeri
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ImmunizationEvaluation xmlns="http://hl7.org/fhir"></ImmunizationEvaluation>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ImmunizationEvaluation xmlns="http://hl7.org/fhir"></ImmunizationEvaluation>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->identifier)) {
             foreach ($this->identifier as $identifier) {

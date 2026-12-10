@@ -73,37 +73,37 @@ class FHIRSubstanceNucleicAcidSubunit extends FHIRBackboneElement implements \Js
      * Index of linear sequences of nucleic acids in order of decreasing length. Sequences of the same length will be ordered by molecular weight. Subunits that have identical sequences will be repeated and have sequential subscripts.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $subunit = null;
+    public $subunit;
 
     /**
      * Actual nucleotide sequence notation from 5' to 3' end using standard single letter codes. In addition to the base sequence, sugar and type of phosphate or non-phosphate linkage should also be captured.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $sequence = null;
+    public $sequence;
 
     /**
      * The length of the sequence shall be captured.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $length = null;
+    public $length;
 
     /**
      * (TBC).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment
      */
-    public $sequenceAttachment = null;
+    public $sequenceAttachment;
 
     /**
      * The nucleotide present at the 5’ terminal shall be specified based on a controlled vocabulary. Since the sequence is represented from the 5' to the 3' end, the 5’ prime nucleotide is the letter at the first position in the sequence. A separate representation would be redundant.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $fivePrime = null;
+    public $fivePrime;
 
     /**
      * The nucleotide present at the 3’ terminal shall be specified based on a controlled vocabulary. Since the sequence is represented from the 5' to the 3' end, the 5’ prime nucleotide is the letter at the last position in the sequence. A separate representation would be redundant.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $threePrime = null;
+    public $threePrime;
 
     /**
      * The linkages between sugar residues will also be captured.
@@ -392,9 +392,7 @@ class FHIRSubstanceNucleicAcidSubunit extends FHIRBackboneElement implements \Js
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<SubstanceNucleicAcidSubunit xmlns="http://hl7.org/fhir"></SubstanceNucleicAcidSubunit>');
-        }
+        $sxe ??= new \SimpleXMLElement('<SubstanceNucleicAcidSubunit xmlns="http://hl7.org/fhir"></SubstanceNucleicAcidSubunit>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->subunit)) {
             $this->subunit->xmlSerialize(true, $sxe->addChild('subunit'));

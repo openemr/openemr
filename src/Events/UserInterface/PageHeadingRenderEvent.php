@@ -127,7 +127,6 @@ class PageHeadingRenderEvent extends Event
     }
 
     /**
-     * @param array $actions
      * @return PageHeadingRenderEvent
      */
     public function setActions(array $actions): PageHeadingRenderEvent

@@ -17,7 +17,6 @@ use OpenEMR\Core\OEGlobalsBag;
 class LogImportBuild
 {
     public $rxsynclog;
-    private $insertdata;
     /**
      * @var mixed|null
      */
@@ -25,7 +24,6 @@ class LogImportBuild
 
     public function __construct()
     {
-        $this->insertdata = new LogDataInsert();
         $this->rxsynclog = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/documents/logs_and_misc/weno/logsync.csv";
     }
 
@@ -63,7 +61,7 @@ class LogImportBuild
         return $entry['count'] ?? 0;
     }
 
-    function convertToUTC($dateString)
+    public function convertToUTC($dateString): string
     {
         $date = new DateTime($dateString, new DateTimeZone('UTC'));
         $tz = new DateTimeZone(date_default_timezone_get());

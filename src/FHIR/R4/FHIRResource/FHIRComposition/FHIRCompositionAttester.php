@@ -73,19 +73,19 @@ class FHIRCompositionAttester extends FHIRBackboneElement implements \JsonSerial
      * The type of attestation the authenticator offers.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCompositionAttestationMode
      */
-    public $mode = null;
+    public $mode;
 
     /**
      * When the composition was attested by the party.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $time = null;
+    public $time;
 
     /**
      * Who attested the composition in the specified way.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $party = null;
+    public $party;
 
     /**
      * @var string
@@ -214,9 +214,7 @@ class FHIRCompositionAttester extends FHIRBackboneElement implements \JsonSerial
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<CompositionAttester xmlns="http://hl7.org/fhir"></CompositionAttester>');
-        }
+        $sxe ??= new \SimpleXMLElement('<CompositionAttester xmlns="http://hl7.org/fhir"></CompositionAttester>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->mode)) {
             $this->mode->xmlSerialize(true, $sxe->addChild('mode'));

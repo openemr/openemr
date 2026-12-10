@@ -79,13 +79,13 @@ class FHIRExampleScenarioStep extends FHIRBackboneElement implements \JsonSerial
      * If there is a pause in the flow.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $pause = null;
+    public $pause;
 
     /**
      * Each interaction or action.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRExampleScenario\FHIRExampleScenarioOperation
      */
-    public $operation = null;
+    public $operation;
 
     /**
      * Indicates an alternative step that can be taken instead of the operations on the base step in exceptional/atypical circumstances.
@@ -264,9 +264,7 @@ class FHIRExampleScenarioStep extends FHIRBackboneElement implements \JsonSerial
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ExampleScenarioStep xmlns="http://hl7.org/fhir"></ExampleScenarioStep>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ExampleScenarioStep xmlns="http://hl7.org/fhir"></ExampleScenarioStep>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->process)) {
             foreach ($this->process as $process) {

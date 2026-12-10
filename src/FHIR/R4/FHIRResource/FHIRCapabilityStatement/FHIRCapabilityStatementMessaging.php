@@ -79,13 +79,13 @@ class FHIRCapabilityStatementMessaging extends FHIRBackboneElement implements \J
      * Length if the receiver's reliable messaging cache in minutes (if a receiver) or how long the cache length on the receiver should be (if a sender).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUnsignedInt
      */
-    public $reliableCache = null;
+    public $reliableCache;
 
     /**
      * Documentation about the system's messaging capabilities for this endpoint not otherwise documented by the capability statement.  For example, the process for becoming an authorized messaging exchange partner.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $documentation = null;
+    public $documentation;
 
     /**
      * References to message definitions for messages this system can send or receive.
@@ -264,9 +264,7 @@ class FHIRCapabilityStatementMessaging extends FHIRBackboneElement implements \J
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<CapabilityStatementMessaging xmlns="http://hl7.org/fhir"></CapabilityStatementMessaging>');
-        }
+        $sxe ??= new \SimpleXMLElement('<CapabilityStatementMessaging xmlns="http://hl7.org/fhir"></CapabilityStatementMessaging>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->endpoint)) {
             foreach ($this->endpoint as $endpoint) {

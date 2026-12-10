@@ -21,7 +21,6 @@
  */
 
 require_once("../globals.php");
-require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/patient.inc.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
@@ -98,15 +97,6 @@ function getEndInventory($product_id = 0, $warehouse_id = '~')
 /**
  * Render a line item for the inventory activity report HTML table.
  *
- * @param int $product_id
- * @param int $warehouse_id
- * @param int $patient_id
- * @param int $encounter_id
- * @param string $rowprod
- * @param string $rowwh
- * @param string $transdate
- * @param array $qtys
- * @param string $irnumber
  * @return void
  */
 function inventoryActivityLineItem(

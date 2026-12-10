@@ -13,6 +13,8 @@
  */
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Billing\X12Receive\ReceivePartnerRepository;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Core\OEGlobalsBag;
 
 class C_X12Partner extends Controller
@@ -21,7 +23,7 @@ class C_X12Partner extends Controller
     /** @var X12Partner[] */
     public $x12_partners;
 
-    function __construct(public $template_mod = "general")
+    public function __construct()
     {
         parent::__construct();
         $this->x12_partners = [];
@@ -30,12 +32,12 @@ class C_X12Partner extends Controller
         $this->assign("STYLE", OEGlobalsBag::getInstance()->get('style'));
     }
 
-    function default_action(): string
+    public function default_action(): string
     {
         return $this->list_action();
     }
 
-    function edit_action($id = "", $x_obj = null)
+    public function edit_action($id = "", $x_obj = null)
     {
         if ($x_obj instanceof X12Partner) {
             $this->x12_partners[0] = $x_obj;
@@ -53,10 +55,13 @@ class C_X12Partner extends Controller
         }
 
         $this->assign("partner", $this->x12_partners[0]);
+        $this->assign("auto_post_users", (new ReceivePartnerRepository())->autoPostUserChoices(
+            $this->x12_partners[0]->get_x12_era_auto_post_user()
+        ));
         return $this->fetch(OEGlobalsBag::getInstance()->get('template_dir') . "x12_partners/" . $this->template_mod . "_edit.html");
     }
 
-    function list_action(): string
+    public function list_action(): string
     {
         $x = new X12Partner();
         $this->assign("partners", $x->x12_partner_factory());
@@ -64,7 +69,7 @@ class C_X12Partner extends Controller
     }
 
 
-    function edit_action_process()
+    public function edit_action_process()
     {
         if ($_POST['process'] != "true") {
             return;
@@ -83,6 +88,15 @@ class C_X12Partner extends Controller
         }
 
         $this->x12_partners[0]->persist();
+        // persist() skips empty fields, so a receive folder that was emptied is cleared here.
+        $savedPartner = $this->x12_partners[0];
+        $partnerId = $savedPartner instanceof X12Partner ? $savedPartner->get_id() : null;
+        if (is_numeric($partnerId)) {
+            (new ReceivePartnerRepository())->clearFolders(
+                (int) $partnerId,
+                ReceivePartnerRepository::emptiedFolderColumns(CurrentRequest::get()->request->all())
+            );
+        }
         //insurance numbers need to be repopulated so that insurance_company_name receives a value
         $this->x12_partners[0]->populate();
 

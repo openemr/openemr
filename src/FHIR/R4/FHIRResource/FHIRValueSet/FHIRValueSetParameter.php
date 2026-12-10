@@ -73,42 +73,42 @@ class FHIRValueSetParameter extends FHIRBackboneElement implements \JsonSerializ
      * Name of the input parameter to the $expand operation; may be a server-assigned name for additional default or other server-supplied parameters used to control the expansion process.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $valueString = null;
+    public $valueString;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $valueBoolean = null;
+    public $valueBoolean;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $valueInteger = null;
+    public $valueInteger;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $valueDecimal = null;
+    public $valueDecimal;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $valueUri = null;
+    public $valueUri;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $valueCode = null;
+    public $valueCode;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $valueDateTime = null;
+    public $valueDateTime;
 
     /**
      * @var string
@@ -353,9 +353,7 @@ class FHIRValueSetParameter extends FHIRBackboneElement implements \JsonSerializ
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ValueSetParameter xmlns="http://hl7.org/fhir"></ValueSetParameter>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ValueSetParameter xmlns="http://hl7.org/fhir"></ValueSetParameter>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->name)) {
             $this->name->xmlSerialize(true, $sxe->addChild('name'));

@@ -73,13 +73,13 @@ class FHIRImplementationGuidePage1 extends FHIRBackboneElement implements \JsonS
      * Relative path to the page.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * Label for the page intended for human display.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $title = null;
+    public $title;
 
     /**
      * The name of an anchor available on the page.
@@ -223,9 +223,7 @@ class FHIRImplementationGuidePage1 extends FHIRBackboneElement implements \JsonS
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ImplementationGuidePage1 xmlns="http://hl7.org/fhir"></ImplementationGuidePage1>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ImplementationGuidePage1 xmlns="http://hl7.org/fhir"></ImplementationGuidePage1>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->name)) {
             $this->name->xmlSerialize(true, $sxe->addChild('name'));

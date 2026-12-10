@@ -74,7 +74,7 @@ class FHIRGuidanceResponse extends FHIRDomainResource implements \JsonSerializab
      * The identifier of the request associated with this response. If an identifier was given as part of the request, it will be reproduced here to enable the requester to more easily identify the response in a multi-request scenario.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $requestIdentifier = null;
+    public $requestIdentifier;
 
     /**
      * Allows a service to provide  unique, business identifiers for the response.
@@ -85,47 +85,47 @@ class FHIRGuidanceResponse extends FHIRDomainResource implements \JsonSerializab
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $moduleUri = null;
+    public $moduleUri;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $moduleCanonical = null;
+    public $moduleCanonical;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $moduleCodeableConcept = null;
+    public $moduleCodeableConcept;
 
     /**
      * The status of the response. If the evaluation is completed successfully, the status will indicate success. However, in order to complete the evaluation, the engine may require more information. In this case, the status will be data-required, and the response will contain a description of the additional required information. If the evaluation completed successfully, but the engine determines that a potentially more accurate response could be provided if more data was available, the status will be data-requested, and the response will contain a description of the additional requested information.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRGuidanceResponseStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * The patient for which the request was processed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * The encounter during which this response was created or to which the creation of this record is tightly associated.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $encounter = null;
+    public $encounter;
 
     /**
      * Indicates when the guidance response was processed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $occurrenceDateTime = null;
+    public $occurrenceDateTime;
 
     /**
      * Provides a reference to the device that performed the guidance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $performer = null;
+    public $performer;
 
     /**
      * Describes the reason for the guidance response in coded or textual form.
@@ -155,13 +155,13 @@ class FHIRGuidanceResponse extends FHIRDomainResource implements \JsonSerializab
      * The output parameters of the evaluation, if any. Many modules will result in the return of specific resources such as procedure or communication requests that are returned as part of the operation result. However, modules may define specific outputs that would be returned as the result of the evaluation, and these would be returned in this element.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $outputParameters = null;
+    public $outputParameters;
 
     /**
      * The actions, if any, produced by the evaluation of the artifact.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $result = null;
+    public $result;
 
     /**
      * If the evaluation could not be completed due to lack of information, or additional information would potentially result in a more accurate response, this element will a description of the data required in order to proceed with the evaluation. A subsequent request to the service should include this data.
@@ -709,9 +709,7 @@ class FHIRGuidanceResponse extends FHIRDomainResource implements \JsonSerializab
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<GuidanceResponse xmlns="http://hl7.org/fhir"></GuidanceResponse>');
-        }
+        $sxe ??= new \SimpleXMLElement('<GuidanceResponse xmlns="http://hl7.org/fhir"></GuidanceResponse>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->requestIdentifier)) {
             $this->requestIdentifier->xmlSerialize(true, $sxe->addChild('requestIdentifier'));

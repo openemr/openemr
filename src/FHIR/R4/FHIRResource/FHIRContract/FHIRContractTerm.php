@@ -73,47 +73,47 @@ class FHIRContractTerm extends FHIRBackboneElement implements \JsonSerializable
      * Unique identifier for this particular Contract Provision.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $identifier = null;
+    public $identifier;
 
     /**
      * When this Contract Provision was issued.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $issued = null;
+    public $issued;
 
     /**
      * Relevant time or time-period when this Contract Provision is applicable.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $applies = null;
+    public $applies;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $topicCodeableConcept = null;
+    public $topicCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $topicReference = null;
+    public $topicReference;
 
     /**
      * A legal clause or condition contained within a contract that requires one or both parties to perform a particular requirement by some specified time or prevents one or both parties from performing a particular requirement by some specified time.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * A specialized legal clause or condition based on overarching contract type.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $subType = null;
+    public $subType;
 
     /**
      * Statement of a provision in a policy or a contract.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $text = null;
+    public $text;
 
     /**
      * Security labels that protect the handling of information about the term and its elements, which may be specifically identified..
@@ -125,7 +125,7 @@ class FHIRContractTerm extends FHIRBackboneElement implements \JsonSerializable
      * The matter of concern in the context of this provision of the agreement.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRContract\FHIRContractOffer
      */
-    public $offer = null;
+    public $offer;
 
     /**
      * Contract Term Asset List.
@@ -564,9 +564,7 @@ class FHIRContractTerm extends FHIRBackboneElement implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ContractTerm xmlns="http://hl7.org/fhir"></ContractTerm>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ContractTerm xmlns="http://hl7.org/fhir"></ContractTerm>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->identifier)) {
             $this->identifier->xmlSerialize(true, $sxe->addChild('identifier'));

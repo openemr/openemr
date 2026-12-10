@@ -13,7 +13,6 @@
  */
 
 require_once("../globals.php");
-require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/patient.inc.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
@@ -31,8 +30,6 @@ if (!empty($_POST)) {
 /**
  * Render a line item for the inventory transactions report HTML table.
  *
- * @param array $row
- * @param bool $xfer
  * @return void
  */
 function inventoryTransactionsLineItem(array $row, bool $xfer = false): void

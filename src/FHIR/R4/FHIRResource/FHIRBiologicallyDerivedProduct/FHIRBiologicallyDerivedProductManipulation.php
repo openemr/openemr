@@ -74,17 +74,17 @@ class FHIRBiologicallyDerivedProductManipulation extends FHIRBackboneElement imp
      * Description of manipulation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $timeDateTime = null;
+    public $timeDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $timePeriod = null;
+    public $timePeriod;
 
     /**
      * @var string
@@ -209,9 +209,7 @@ class FHIRBiologicallyDerivedProductManipulation extends FHIRBackboneElement imp
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<BiologicallyDerivedProductManipulation xmlns="http://hl7.org/fhir"></BiologicallyDerivedProductManipulation>');
-        }
+        $sxe ??= new \SimpleXMLElement('<BiologicallyDerivedProductManipulation xmlns="http://hl7.org/fhir"></BiologicallyDerivedProductManipulation>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->description)) {
             $this->description->xmlSerialize(true, $sxe->addChild('description'));

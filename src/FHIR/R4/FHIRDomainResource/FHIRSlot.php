@@ -98,43 +98,43 @@ class FHIRSlot extends FHIRDomainResource implements \JsonSerializable
      * The style of appointment or patient that may be booked in the slot (not service type).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $appointmentType = null;
+    public $appointmentType;
 
     /**
      * The schedule resource that this slot defines an interval of status information.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $schedule = null;
+    public $schedule;
 
     /**
      * busy | free | busy-unavailable | busy-tentative | entered-in-error.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRSlotStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * Date/Time that the slot is to begin.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant
      */
-    public $start = null;
+    public $start;
 
     /**
      * Date/Time that the slot is to conclude.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant
      */
-    public $end = null;
+    public $end;
 
     /**
      * This slot has already been overbooked, appointments are unlikely to be accepted for this time.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $overbooked = null;
+    public $overbooked;
 
     /**
      * Comments on the slot to describe any extended information. Such as custom constraints on the slot.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $comment = null;
+    public $comment;
 
     /**
      * @var string
@@ -508,9 +508,7 @@ class FHIRSlot extends FHIRDomainResource implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Slot xmlns="http://hl7.org/fhir"></Slot>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Slot xmlns="http://hl7.org/fhir"></Slot>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->identifier)) {
             foreach ($this->identifier as $identifier) {

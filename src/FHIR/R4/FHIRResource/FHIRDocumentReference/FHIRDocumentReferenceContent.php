@@ -73,13 +73,13 @@ class FHIRDocumentReferenceContent extends FHIRBackboneElement implements \JsonS
      * The document or URL of the document along with critical metadata to prove content has integrity.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment
      */
-    public $attachment = null;
+    public $attachment;
 
     /**
      * An identifier of the document encoding, structure, and template that the document conforms to beyond the base format indicated in the mimeType.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $format = null;
+    public $format;
 
     /**
      * @var string
@@ -182,9 +182,7 @@ class FHIRDocumentReferenceContent extends FHIRBackboneElement implements \JsonS
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<DocumentReferenceContent xmlns="http://hl7.org/fhir"></DocumentReferenceContent>');
-        }
+        $sxe ??= new \SimpleXMLElement('<DocumentReferenceContent xmlns="http://hl7.org/fhir"></DocumentReferenceContent>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->attachment)) {
             $this->attachment->xmlSerialize(true, $sxe->addChild('attachment'));

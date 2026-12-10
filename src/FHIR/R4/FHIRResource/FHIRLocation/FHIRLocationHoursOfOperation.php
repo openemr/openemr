@@ -79,19 +79,19 @@ class FHIRLocationHoursOfOperation extends FHIRBackboneElement implements \JsonS
      * The Location is open all day.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $allDay = null;
+    public $allDay;
 
     /**
      * Time that the Location opens.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRTime
      */
-    public $openingTime = null;
+    public $openingTime;
 
     /**
      * Time that the Location closes.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRTime
      */
-    public $closingTime = null;
+    public $closingTime;
 
     /**
      * @var string
@@ -255,9 +255,7 @@ class FHIRLocationHoursOfOperation extends FHIRBackboneElement implements \JsonS
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<LocationHoursOfOperation xmlns="http://hl7.org/fhir"></LocationHoursOfOperation>');
-        }
+        $sxe ??= new \SimpleXMLElement('<LocationHoursOfOperation xmlns="http://hl7.org/fhir"></LocationHoursOfOperation>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->daysOfWeek)) {
             foreach ($this->daysOfWeek as $daysOfWeek) {

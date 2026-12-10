@@ -73,13 +73,13 @@ class FHIRTestScriptDestination extends FHIRBackboneElement implements \JsonSeri
      * Abstract name given to a destination server in this test script.  The name is provided as a number starting at 1.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $index = null;
+    public $index;
 
     /**
      * The type of destination profile the test system supports.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $profile = null;
+    public $profile;
 
     /**
      * @var string
@@ -182,9 +182,7 @@ class FHIRTestScriptDestination extends FHIRBackboneElement implements \JsonSeri
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<TestScriptDestination xmlns="http://hl7.org/fhir"></TestScriptDestination>');
-        }
+        $sxe ??= new \SimpleXMLElement('<TestScriptDestination xmlns="http://hl7.org/fhir"></TestScriptDestination>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->index)) {
             $this->index->xmlSerialize(true, $sxe->addChild('index'));

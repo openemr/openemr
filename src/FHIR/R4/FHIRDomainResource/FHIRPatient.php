@@ -85,7 +85,7 @@ It is often used to filter patient lists to exclude inactive patients
 Deceased patients may also be marked as inactive for the same reasons, but may be active for some time after death.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $active = null;
+    public $active;
 
     /**
      * A name associated with the individual.
@@ -103,23 +103,23 @@ Deceased patients may also be marked as inactive for the same reasons, but may b
      * Administrative Gender - the gender that the patient is considered to have for administration and record keeping purposes.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAdministrativeGender
      */
-    public $gender = null;
+    public $gender;
 
     /**
      * The date of birth for the individual.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $birthDate = null;
+    public $birthDate;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $deceasedBoolean = null;
+    public $deceasedBoolean;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $deceasedDateTime = null;
+    public $deceasedDateTime;
 
     /**
      * An address for the individual.
@@ -131,17 +131,17 @@ Deceased patients may also be marked as inactive for the same reasons, but may b
      * This field contains a patient's most recent marital (civil) status.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $maritalStatus = null;
+    public $maritalStatus;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $multipleBirthBoolean = null;
+    public $multipleBirthBoolean;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $multipleBirthInteger = null;
+    public $multipleBirthInteger;
 
     /**
      * Image of the patient.
@@ -171,7 +171,7 @@ Deceased patients may also be marked as inactive for the same reasons, but may b
      * Organization that is the custodian of the patient record.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $managingOrganization = null;
+    public $managingOrganization;
 
     /**
      * Link to another patient resource that concerns the same actual patient.
@@ -780,9 +780,7 @@ Deceased patients may also be marked as inactive for the same reasons, but may b
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Patient xmlns="http://hl7.org/fhir"></Patient>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Patient xmlns="http://hl7.org/fhir"></Patient>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->identifier)) {
             foreach ($this->identifier as $identifier) {

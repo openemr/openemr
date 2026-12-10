@@ -92,19 +92,19 @@ class FHIRCommunicationRequest extends FHIRDomainResource implements \JsonSerial
      * A shared identifier common to all requests that were authorized more or less simultaneously by a single author, representing the identifier of the requisition, prescription or similar form.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $groupIdentifier = null;
+    public $groupIdentifier;
 
     /**
      * The status of the proposal or order.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRequestStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * Captures the reason for the current state of the CommunicationRequest.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $statusReason = null;
+    public $statusReason;
 
     /**
      * The type of message to be sent such as alert, notification, reminder, instruction, etc.
@@ -116,13 +116,13 @@ class FHIRCommunicationRequest extends FHIRDomainResource implements \JsonSerial
      * Characterizes how quickly the proposed act must be initiated. Includes concepts such as stat, urgent, routine.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRequestPriority
      */
-    public $priority = null;
+    public $priority;
 
     /**
      * If true indicates that the CommunicationRequest is asking for the specified action to *not* occur.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $doNotPerform = null;
+    public $doNotPerform;
 
     /**
      * A channel that was used for this communication (e.g. email, fax).
@@ -134,7 +134,7 @@ class FHIRCommunicationRequest extends FHIRDomainResource implements \JsonSerial
      * The patient or group that is the focus of this communication request.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * Other resources that pertain to this communication request and to which this communication request should be associated.
@@ -146,7 +146,7 @@ class FHIRCommunicationRequest extends FHIRDomainResource implements \JsonSerial
      * The Encounter during which this CommunicationRequest was created or to which the creation of this record is tightly associated.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $encounter = null;
+    public $encounter;
 
     /**
      * Text, attachment(s), or resource(s) to be communicated to the recipient.
@@ -157,24 +157,24 @@ class FHIRCommunicationRequest extends FHIRDomainResource implements \JsonSerial
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $occurrenceDateTime = null;
+    public $occurrenceDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $occurrencePeriod = null;
+    public $occurrencePeriod;
 
     /**
      * For draft requests, indicates the date of initial creation.  For requests with other statuses, indicates the date of activation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $authoredOn = null;
+    public $authoredOn;
 
     /**
      * The device, individual, or organization who initiated the request and has responsibility for its activation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $requester = null;
+    public $requester;
 
     /**
      * The entity (e.g. person, organization, clinical information system, device, group, or care team) which is the intended target of the communication.
@@ -186,7 +186,7 @@ class FHIRCommunicationRequest extends FHIRDomainResource implements \JsonSerial
      * The entity (e.g. person, organization, clinical information system, or device) which is to be the source of the communication.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $sender = null;
+    public $sender;
 
     /**
      * Describes why the request is being made in coded or textual form.
@@ -949,9 +949,7 @@ class FHIRCommunicationRequest extends FHIRDomainResource implements \JsonSerial
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<CommunicationRequest xmlns="http://hl7.org/fhir"></CommunicationRequest>');
-        }
+        $sxe ??= new \SimpleXMLElement('<CommunicationRequest xmlns="http://hl7.org/fhir"></CommunicationRequest>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->identifier)) {
             foreach ($this->identifier as $identifier) {

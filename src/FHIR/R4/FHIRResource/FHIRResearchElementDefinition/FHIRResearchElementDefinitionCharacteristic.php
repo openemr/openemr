@@ -72,22 +72,22 @@ class FHIRResearchElementDefinitionCharacteristic extends FHIRBackboneElement im
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $definitionCodeableConcept = null;
+    public $definitionCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $definitionCanonical = null;
+    public $definitionCanonical;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRExpression
      */
-    public $definitionExpression = null;
+    public $definitionExpression;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDataRequirement
      */
-    public $definitionDataRequirement = null;
+    public $definitionDataRequirement;
 
     /**
      * Use UsageContext to define the members of the population, such as Age Ranges, Genders, Settings.
@@ -99,89 +99,89 @@ class FHIRResearchElementDefinitionCharacteristic extends FHIRBackboneElement im
      * When true, members with this characteristic are excluded from the element.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $exclude = null;
+    public $exclude;
 
     /**
      * Specifies the UCUM unit for the outcome.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $unitOfMeasure = null;
+    public $unitOfMeasure;
 
     /**
      * A narrative description of the time period the study covers.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $studyEffectiveDescription = null;
+    public $studyEffectiveDescription;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $studyEffectiveDateTime = null;
+    public $studyEffectiveDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $studyEffectivePeriod = null;
+    public $studyEffectivePeriod;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration
      */
-    public $studyEffectiveDuration = null;
+    public $studyEffectiveDuration;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRTiming
      */
-    public $studyEffectiveTiming = null;
+    public $studyEffectiveTiming;
 
     /**
      * Indicates duration from the study initiation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration
      */
-    public $studyEffectiveTimeFromStart = null;
+    public $studyEffectiveTimeFromStart;
 
     /**
      * Indicates how elements are aggregated within the study effective period.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRGroupMeasure
      */
-    public $studyEffectiveGroupMeasure = null;
+    public $studyEffectiveGroupMeasure;
 
     /**
      * A narrative description of the time period the study covers.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $participantEffectiveDescription = null;
+    public $participantEffectiveDescription;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $participantEffectiveDateTime = null;
+    public $participantEffectiveDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $participantEffectivePeriod = null;
+    public $participantEffectivePeriod;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration
      */
-    public $participantEffectiveDuration = null;
+    public $participantEffectiveDuration;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRTiming
      */
-    public $participantEffectiveTiming = null;
+    public $participantEffectiveTiming;
 
     /**
      * Indicates duration from the participant's study entry.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration
      */
-    public $participantEffectiveTimeFromStart = null;
+    public $participantEffectiveTimeFromStart;
 
     /**
      * Indicates how elements are aggregated within the study effective period.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRGroupMeasure
      */
-    public $participantEffectiveGroupMeasure = null;
+    public $participantEffectiveGroupMeasure;
 
     /**
      * @var string
@@ -763,9 +763,7 @@ class FHIRResearchElementDefinitionCharacteristic extends FHIRBackboneElement im
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ResearchElementDefinitionCharacteristic xmlns="http://hl7.org/fhir"></ResearchElementDefinitionCharacteristic>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ResearchElementDefinitionCharacteristic xmlns="http://hl7.org/fhir"></ResearchElementDefinitionCharacteristic>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->definitionCodeableConcept)) {
             $this->definitionCodeableConcept->xmlSerialize(true, $sxe->addChild('definitionCodeableConcept'));

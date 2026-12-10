@@ -80,7 +80,7 @@ class FHIRCareTeam extends FHIRDomainResource implements \JsonSerializable
      * Indicates the current state of the care team.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCareTeamStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * Identifies what kind of team.  This is to support differentiation between multiple co-existing teams, such as care plan team, episode of care team, longitudinal care team.
@@ -92,25 +92,25 @@ class FHIRCareTeam extends FHIRDomainResource implements \JsonSerializable
      * A label for human use intended to distinguish like teams.  E.g. the "red" vs. "green" trauma teams.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * Identifies the patient or group whose intended care is handled by the team.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * The Encounter during which this CareTeam was created or to which the creation of this record is tightly associated.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $encounter = null;
+    public $encounter;
 
     /**
      * Indicates when the team did (or is intended to) come into effect and end.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * Identifies all people and organizations who are expected to be involved in the care team.
@@ -608,9 +608,7 @@ class FHIRCareTeam extends FHIRDomainResource implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<CareTeam xmlns="http://hl7.org/fhir"></CareTeam>');
-        }
+        $sxe ??= new \SimpleXMLElement('<CareTeam xmlns="http://hl7.org/fhir"></CareTeam>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->identifier)) {
             foreach ($this->identifier as $identifier) {

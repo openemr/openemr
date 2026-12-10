@@ -73,52 +73,52 @@ class FHIRSubstanceReferenceInformationTarget extends FHIRBackboneElement implem
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $target = null;
+    public $target;
 
     /**
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $interaction = null;
+    public $interaction;
 
     /**
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $organism = null;
+    public $organism;
 
     /**
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $organismType = null;
+    public $organismType;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $amountQuantity = null;
+    public $amountQuantity;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRange
      */
-    public $amountRange = null;
+    public $amountRange;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $amountString = null;
+    public $amountString;
 
     /**
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $amountType = null;
+    public $amountType;
 
     /**
      * Todo.
@@ -438,9 +438,7 @@ class FHIRSubstanceReferenceInformationTarget extends FHIRBackboneElement implem
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<SubstanceReferenceInformationTarget xmlns="http://hl7.org/fhir"></SubstanceReferenceInformationTarget>');
-        }
+        $sxe ??= new \SimpleXMLElement('<SubstanceReferenceInformationTarget xmlns="http://hl7.org/fhir"></SubstanceReferenceInformationTarget>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->target)) {
             $this->target->xmlSerialize(true, $sxe->addChild('target'));

@@ -80,13 +80,13 @@ class FHIRConsent extends FHIRDomainResource implements \JsonSerializable
      * Indicates the current state of this consent.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRConsentState
      */
-    public $status = null;
+    public $status;
 
     /**
      * A selector of the type of consent being presented: ADR, Privacy, Treatment, Research.  This list is now extensible.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $scope = null;
+    public $scope;
 
     /**
      * A classification of the type of consents found in the statement. This element supports indexing and retrieval of consent statements.
@@ -98,13 +98,13 @@ class FHIRConsent extends FHIRDomainResource implements \JsonSerializable
      * The patient/healthcare consumer to whom this consent applies.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $patient = null;
+    public $patient;
 
     /**
      * When this  Consent was issued / created / indexed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $dateTime = null;
+    public $dateTime;
 
     /**
      * Either the Grantor, which is the entity responsible for granting the rights listed in a Consent Directive or the Grantee, which is the entity responsible for complying with the Consent Directive, including any obligations or limitations on authorizations and enforcement of prohibitions.
@@ -121,12 +121,12 @@ class FHIRConsent extends FHIRDomainResource implements \JsonSerializable
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment
      */
-    public $sourceAttachment = null;
+    public $sourceAttachment;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $sourceReference = null;
+    public $sourceReference;
 
     /**
      * The references to the policies that are included in this consent scope. Policies may be organizational, but are often defined jurisdictionally, or in law.
@@ -138,7 +138,7 @@ class FHIRConsent extends FHIRDomainResource implements \JsonSerializable
      * A reference to the specific base computable regulation or policy.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $policyRule = null;
+    public $policyRule;
 
     /**
      * Whether a treatment instruction (e.g. artificial respiration yes or no) was verified with the patient, his/her family or another authorized person.
@@ -150,7 +150,7 @@ class FHIRConsent extends FHIRDomainResource implements \JsonSerializable
      * An exception to the base policy of this consent. An exception can be an addition or removal of access permissions.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRConsent\FHIRConsentProvision
      */
-    public $provision = null;
+    public $provision;
 
     /**
      * @var string
@@ -616,9 +616,7 @@ class FHIRConsent extends FHIRDomainResource implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Consent xmlns="http://hl7.org/fhir"></Consent>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Consent xmlns="http://hl7.org/fhir"></Consent>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->identifier)) {
             foreach ($this->identifier as $identifier) {

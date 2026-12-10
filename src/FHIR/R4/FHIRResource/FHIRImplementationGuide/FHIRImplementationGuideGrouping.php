@@ -73,13 +73,13 @@ class FHIRImplementationGuideGrouping extends FHIRBackboneElement implements \Js
      * The human-readable title to display for the package of resources when rendering the implementation guide.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * Human readable text describing the package.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * @var string
@@ -182,9 +182,7 @@ class FHIRImplementationGuideGrouping extends FHIRBackboneElement implements \Js
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ImplementationGuideGrouping xmlns="http://hl7.org/fhir"></ImplementationGuideGrouping>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ImplementationGuideGrouping xmlns="http://hl7.org/fhir"></ImplementationGuideGrouping>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->name)) {
             $this->name->xmlSerialize(true, $sxe->addChild('name'));

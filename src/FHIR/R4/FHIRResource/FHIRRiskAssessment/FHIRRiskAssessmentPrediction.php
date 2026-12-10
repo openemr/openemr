@@ -73,45 +73,45 @@ class FHIRRiskAssessmentPrediction extends FHIRBackboneElement implements \JsonS
      * One of the potential outcomes for the patient (e.g. remission, death,  a particular condition).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $outcome = null;
+    public $outcome;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $probabilityDecimal = null;
+    public $probabilityDecimal;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRange
      */
-    public $probabilityRange = null;
+    public $probabilityRange;
 
     /**
      * Indicates how likely the outcome is (in the specified timeframe), expressed as a qualitative value (e.g. low, medium, or high).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $qualitativeRisk = null;
+    public $qualitativeRisk;
 
     /**
      * Indicates the risk for this particular subject (with their specific characteristics) divided by the risk of the population in general.  (Numbers greater than 1 = higher risk than the population, numbers less than 1 = lower risk.).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $relativeRisk = null;
+    public $relativeRisk;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $whenPeriod = null;
+    public $whenPeriod;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRange
      */
-    public $whenRange = null;
+    public $whenRange;
 
     /**
      * Additional information explaining the basis for the prediction.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $rationale = null;
+    public $rationale;
 
     /**
      * @var string
@@ -362,9 +362,7 @@ class FHIRRiskAssessmentPrediction extends FHIRBackboneElement implements \JsonS
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<RiskAssessmentPrediction xmlns="http://hl7.org/fhir"></RiskAssessmentPrediction>');
-        }
+        $sxe ??= new \SimpleXMLElement('<RiskAssessmentPrediction xmlns="http://hl7.org/fhir"></RiskAssessmentPrediction>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->outcome)) {
             $this->outcome->xmlSerialize(true, $sxe->addChild('outcome'));

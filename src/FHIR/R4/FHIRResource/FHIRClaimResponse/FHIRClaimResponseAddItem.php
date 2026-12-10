@@ -97,7 +97,7 @@ class FHIRClaimResponseAddItem extends FHIRBackboneElement implements \JsonSeria
      * When the value is a group code then this item collects a set of related claim details, otherwise this contains the product, service, drug or other billing code for the item.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $productOrService = null;
+    public $productOrService;
 
     /**
      * Item typification or modifiers codes to convey additional context for the product or service.
@@ -114,57 +114,57 @@ class FHIRClaimResponseAddItem extends FHIRBackboneElement implements \JsonSeria
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $servicedDate = null;
+    public $servicedDate;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $servicedPeriod = null;
+    public $servicedPeriod;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $locationCodeableConcept = null;
+    public $locationCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAddress
      */
-    public $locationAddress = null;
+    public $locationAddress;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $locationReference = null;
+    public $locationReference;
 
     /**
      * The number of repetitions of a service or product.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $quantity = null;
+    public $quantity;
 
     /**
      * If the item is not a group then this is the fee for the product or service, otherwise this is the total of the fees for the details of the group.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney
      */
-    public $unitPrice = null;
+    public $unitPrice;
 
     /**
      * A real number that represents a multiplier used in determining the overall value of services delivered and/or goods received. The concept of a Factor allows for a discount or surcharge multiplier to be applied to a monetary amount.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $factor = null;
+    public $factor;
 
     /**
      * The quantity times the unit price for an additional service or product or charge.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney
      */
-    public $net = null;
+    public $net;
 
     /**
      * Physical service site on the patient (limb, tooth, etc.).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $bodySite = null;
+    public $bodySite;
 
     /**
      * A region or surface of the bodySite, e.g. limb region or tooth surface(s).
@@ -865,9 +865,7 @@ class FHIRClaimResponseAddItem extends FHIRBackboneElement implements \JsonSeria
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ClaimResponseAddItem xmlns="http://hl7.org/fhir"></ClaimResponseAddItem>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ClaimResponseAddItem xmlns="http://hl7.org/fhir"></ClaimResponseAddItem>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->itemSequence)) {
             foreach ($this->itemSequence as $itemSequence) {

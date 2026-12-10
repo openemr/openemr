@@ -73,25 +73,25 @@ class FHIRClaimResponseError extends FHIRBackboneElement implements \JsonSeriali
      * The sequence number of the line item submitted which contains the error. This value is omitted when the error occurs outside of the item structure.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $itemSequence = null;
+    public $itemSequence;
 
     /**
      * The sequence number of the detail within the line item submitted which contains the error. This value is omitted when the error occurs outside of the item structure.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $detailSequence = null;
+    public $detailSequence;
 
     /**
      * The sequence number of the sub-detail within the detail within the line item submitted which contains the error. This value is omitted when the error occurs outside of the item structure.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $subDetailSequence = null;
+    public $subDetailSequence;
 
     /**
      * An error code, from a specified code system, which details why the claim could not be adjudicated.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * @var string
@@ -246,9 +246,7 @@ class FHIRClaimResponseError extends FHIRBackboneElement implements \JsonSeriali
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ClaimResponseError xmlns="http://hl7.org/fhir"></ClaimResponseError>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ClaimResponseError xmlns="http://hl7.org/fhir"></ClaimResponseError>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->itemSequence)) {
             $this->itemSequence->xmlSerialize(true, $sxe->addChild('itemSequence'));

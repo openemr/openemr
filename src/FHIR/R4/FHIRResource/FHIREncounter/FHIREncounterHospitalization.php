@@ -73,25 +73,25 @@ class FHIREncounterHospitalization extends FHIRBackboneElement implements \JsonS
      * Pre-admission identifier.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $preAdmissionIdentifier = null;
+    public $preAdmissionIdentifier;
 
     /**
      * The location/organization from which the patient came before admission.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $origin = null;
+    public $origin;
 
     /**
      * From where patient was admitted (physician referral, transfer).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $admitSource = null;
+    public $admitSource;
 
     /**
      * Whether this hospitalization is a readmission and why if known.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $reAdmission = null;
+    public $reAdmission;
 
     /**
      * Diet preferences reported by the patient.
@@ -115,13 +115,13 @@ class FHIREncounterHospitalization extends FHIRBackboneElement implements \JsonS
      * Location/organization to which the patient is discharged.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $destination = null;
+    public $destination;
 
     /**
      * Category or kind of location after discharge.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $dischargeDisposition = null;
+    public $dischargeDisposition;
 
     /**
      * @var string
@@ -433,9 +433,7 @@ class FHIREncounterHospitalization extends FHIRBackboneElement implements \JsonS
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<EncounterHospitalization xmlns="http://hl7.org/fhir"></EncounterHospitalization>');
-        }
+        $sxe ??= new \SimpleXMLElement('<EncounterHospitalization xmlns="http://hl7.org/fhir"></EncounterHospitalization>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->preAdmissionIdentifier)) {
             $this->preAdmissionIdentifier->xmlSerialize(true, $sxe->addChild('preAdmissionIdentifier'));

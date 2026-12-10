@@ -74,25 +74,25 @@ class FHIRBundle extends FHIRResource implements \JsonSerializable
      * A persistent identifier for the bundle that won't change as a bundle is copied from server to server.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $identifier = null;
+    public $identifier;
 
     /**
      * Indicates the purpose of this bundle - how it is intended to be used.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBundleType
      */
-    public $type = null;
+    public $type;
 
     /**
      * The date/time that the bundle was assembled - i.e. when the resources were placed in the bundle.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant
      */
-    public $timestamp = null;
+    public $timestamp;
 
     /**
      * If a set of search matches, this is the total number of entries of type 'match' across all pages in the search.  It does not include search.mode = 'include' or 'outcome' entries and it does not provide a count of the number of entries in the Bundle.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUnsignedInt
      */
-    public $total = null;
+    public $total;
 
     /**
      * A series of links that provide context to this bundle.
@@ -110,7 +110,7 @@ class FHIRBundle extends FHIRResource implements \JsonSerializable
      * Digital Signature - base64 encoded. XML-DSig or a JWT.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRSignature
      */
-    public $signature = null;
+    public $signature;
 
     /**
      * @var string
@@ -362,9 +362,7 @@ class FHIRBundle extends FHIRResource implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Bundle xmlns="http://hl7.org/fhir"></Bundle>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Bundle xmlns="http://hl7.org/fhir"></Bundle>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->identifier)) {
             $this->identifier->xmlSerialize(true, $sxe->addChild('identifier'));

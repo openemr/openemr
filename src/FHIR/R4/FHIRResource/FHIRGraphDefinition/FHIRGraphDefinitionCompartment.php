@@ -73,31 +73,31 @@ class FHIRGraphDefinitionCompartment extends FHIRBackboneElement implements \Jso
      * Defines how the compartment rule is used - whether it it is used to test whether resources are subject to the rule, or whether it is a rule that must be followed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRGraphCompartmentUse
      */
-    public $use = null;
+    public $use;
 
     /**
      * Identifies the compartment.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCompartmentType
      */
-    public $code = null;
+    public $code;
 
     /**
      * identical | matching | different | no-rule | custom.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRGraphCompartmentRule
      */
-    public $rule = null;
+    public $rule;
 
     /**
      * Custom rule, as a FHIRPath expression.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $expression = null;
+    public $expression;
 
     /**
      * Documentation for FHIRPath expression.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * @var string
@@ -278,9 +278,7 @@ class FHIRGraphDefinitionCompartment extends FHIRBackboneElement implements \Jso
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<GraphDefinitionCompartment xmlns="http://hl7.org/fhir"></GraphDefinitionCompartment>');
-        }
+        $sxe ??= new \SimpleXMLElement('<GraphDefinitionCompartment xmlns="http://hl7.org/fhir"></GraphDefinitionCompartment>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->use)) {
             $this->use->xmlSerialize(true, $sxe->addChild('use'));

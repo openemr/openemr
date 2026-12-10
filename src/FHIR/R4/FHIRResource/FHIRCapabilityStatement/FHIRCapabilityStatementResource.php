@@ -73,13 +73,13 @@ class FHIRCapabilityStatementResource extends FHIRBackboneElement implements \Js
      * A type of resource exposed via the restful interface.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $type = null;
+    public $type;
 
     /**
      * A specification of the profile that describes the solution's overall support for the resource, including any constraints on cardinality, bindings, lengths or other limitations. See further discussion in [Using Profiles](profiling.html#profile-uses).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $profile = null;
+    public $profile;
 
     /**
      * A list of profiles that represent different use cases supported by the system. For a server, "supported by the system" means the system hosts/produces a set of resources that are conformant to a particular profile, and allows clients that use its services to search using this profile and to find appropriate data. For a client, it means the system will search by this profile and process data according to the guidance implicit in the profile. See further discussion in [Using Profiles](profiling.html#profile-uses).
@@ -91,7 +91,7 @@ class FHIRCapabilityStatementResource extends FHIRBackboneElement implements \Js
      * Additional information about the resource type used by the system.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $documentation = null;
+    public $documentation;
 
     /**
      * Identifies a restful operation supported by the solution.
@@ -103,43 +103,43 @@ class FHIRCapabilityStatementResource extends FHIRBackboneElement implements \Js
      * This field is set to no-version to specify that the system does not support (server) or use (client) versioning for this resource type. If this has some other value, the server must at least correctly track and populate the versionId meta-property on resources. If the value is 'versioned-update', then the server supports all the versioning features, including using e-tags for version integrity in the API.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRResourceVersionPolicy
      */
-    public $versioning = null;
+    public $versioning;
 
     /**
      * A flag for whether the server is able to return past versions as part of the vRead operation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $readHistory = null;
+    public $readHistory;
 
     /**
      * A flag to indicate that the server allows or needs to allow the client to create new identities on the server (that is, the client PUTs to a location where there is no existing resource). Allowing this operation means that the server allows the client to create new identities on the server.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $updateCreate = null;
+    public $updateCreate;
 
     /**
      * A flag that indicates that the server supports conditional create.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $conditionalCreate = null;
+    public $conditionalCreate;
 
     /**
      * A code that indicates how the server supports conditional read.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRConditionalReadStatus
      */
-    public $conditionalRead = null;
+    public $conditionalRead;
 
     /**
      * A flag that indicates that the server supports conditional update.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $conditionalUpdate = null;
+    public $conditionalUpdate;
 
     /**
      * A code that indicates how the server supports conditional delete.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRConditionalDeleteStatus
      */
-    public $conditionalDelete = null;
+    public $conditionalDelete;
 
     /**
      * A set of flags that defines how references are supported.
@@ -725,9 +725,7 @@ class FHIRCapabilityStatementResource extends FHIRBackboneElement implements \Js
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<CapabilityStatementResource xmlns="http://hl7.org/fhir"></CapabilityStatementResource>');
-        }
+        $sxe ??= new \SimpleXMLElement('<CapabilityStatementResource xmlns="http://hl7.org/fhir"></CapabilityStatementResource>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));

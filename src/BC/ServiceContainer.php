@@ -18,6 +18,7 @@ use GuzzleHttp\{
     RequestOptions,
 };
 use InvalidArgumentException;
+use LogicException;
 use League\Flysystem\Filesystem;
 use League\Flysystem\Local\LocalFilesystemAdapter;
 use Psr\Http\Client\ClientInterface;
@@ -27,13 +28,17 @@ use Psr\Log\{
 };
 use OpenEMR\Common\Crypto;
 use OpenEMR\Common\Logging;
+use OpenEMR\Common\Twig\TwigContainer;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Cache\CacheFactory;
 use OpenEMR\Services\Storage\Location;
 use OpenEMR\Services\Storage\Manager;
 use OpenEMR\Services\Storage\ManagerInterface;
+use Twig\Environment as TwigEnvironment;
 use Lcobucci\Clock\SystemClock;
 use OpenEMR\Common\Http\Psr17Factory;
 use Psr\Clock\ClockInterface;
+use Psr\SimpleCache\CacheInterface;
 use Psr\Http\Message\{
     RequestFactoryInterface,
     ResponseFactoryInterface,
@@ -120,6 +125,19 @@ class ServiceContainer
         $instance = self::$overrides[$interface] ?? $default();
         self::$cache[$interface] = $instance;
         return $instance;
+    }
+
+    /**
+     * The application's PSR-16 cache for the current site. See CacheFactory for the backend.
+     */
+    public static function getCache(): CacheInterface
+    {
+        return self::resolveOrCreate(
+            CacheInterface::class,
+            static fn(): CacheInterface => CacheFactory::forSite(
+                OEGlobalsBag::getInstance()->getString('OE_SITE_DIR'),
+            ),
+        );
     }
 
     public static function getClock(): ClockInterface
@@ -214,6 +232,28 @@ class ServiceContainer
         );
     }
 
+    public static function getSiteInstallState(): SiteInstallState
+    {
+        return self::resolveOrCreate(
+            SiteInstallState::class,
+            static function (): SiteInstallState {
+                $siteDir = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
+                if ($siteDir === '') {
+                    throw new LogicException('OE_SITE_DIR not set');
+                }
+                $sqlconfPath = $siteDir . '/sqlconf.php';
+                if (!file_exists($sqlconfPath)) {
+                    return new SiteInstallState(false);
+                }
+                $config = (static function (string $path): mixed {
+                    require $path;
+                    return $config ?? null;
+                })($sqlconfPath);
+                return new SiteInstallState($config === 1);
+            },
+        );
+    }
+
     public static function getStreamFactory(): StreamFactoryInterface
     {
         return self::resolveOrCreate(
@@ -238,6 +278,15 @@ class ServiceContainer
                 }
                 return $manager;
             },
+        );
+    }
+
+    public static function getTwig(): TwigEnvironment
+    {
+        return self::resolveOrCreate(
+            TwigEnvironment::class,
+            static fn(): TwigEnvironment => (new TwigContainer(null, OEGlobalsBag::getInstance()->getKernel()))
+                ->getTwig(),
         );
     }
 

@@ -80,31 +80,31 @@ class FHIRMedicinalProduct extends FHIRDomainResource implements \JsonSerializab
      * Regulatory type, e.g. Investigational or Authorized.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * If this medicine applies to human or veterinary uses.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $domain = null;
+    public $domain;
 
     /**
      * The dose form for a single part product, or combined form of a multiple part product.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $combinedPharmaceuticalDoseForm = null;
+    public $combinedPharmaceuticalDoseForm;
 
     /**
      * The legal status of supply of the medicinal product as classified by the regulator.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $legalStatusOfSupply = null;
+    public $legalStatusOfSupply;
 
     /**
      * Whether the Medicinal Product is subject to additional monitoring for regulatory reasons.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $additionalMonitoringIndicator = null;
+    public $additionalMonitoringIndicator;
 
     /**
      * Whether the Medicinal Product is subject to special measures for regulatory reasons.
@@ -116,7 +116,7 @@ class FHIRMedicinalProduct extends FHIRDomainResource implements \JsonSerializab
      * If authorised for use in children.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $paediatricUseIndicator = null;
+    public $paediatricUseIndicator;
 
     /**
      * Allows the product to be classified by various systems.
@@ -886,9 +886,7 @@ class FHIRMedicinalProduct extends FHIRDomainResource implements \JsonSerializab
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicinalProduct xmlns="http://hl7.org/fhir"></MedicinalProduct>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicinalProduct xmlns="http://hl7.org/fhir"></MedicinalProduct>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->identifier)) {
             foreach ($this->identifier as $identifier) {

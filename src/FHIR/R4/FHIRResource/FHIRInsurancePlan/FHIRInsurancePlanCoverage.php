@@ -73,7 +73,7 @@ class FHIRInsurancePlanCoverage extends FHIRBackboneElement implements \JsonSeri
      * Type of coverage  (Medical; Dental; Mental Health; Substance Abuse; Vision; Drug; Short Term; Long Term Care; Hospice; Home Health).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Reference to the network that providing the type of coverage.
@@ -232,9 +232,7 @@ class FHIRInsurancePlanCoverage extends FHIRBackboneElement implements \JsonSeri
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<InsurancePlanCoverage xmlns="http://hl7.org/fhir"></InsurancePlanCoverage>');
-        }
+        $sxe ??= new \SimpleXMLElement('<InsurancePlanCoverage xmlns="http://hl7.org/fhir"></InsurancePlanCoverage>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));

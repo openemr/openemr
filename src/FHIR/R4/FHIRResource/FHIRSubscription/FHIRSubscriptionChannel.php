@@ -73,19 +73,19 @@ class FHIRSubscriptionChannel extends FHIRBackboneElement implements \JsonSerial
      * The type of channel to send notifications on.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRSubscriptionChannelType
      */
-    public $type = null;
+    public $type;
 
     /**
      * The url that describes the actual end-point to send messages to.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUrl
      */
-    public $endpoint = null;
+    public $endpoint;
 
     /**
      * The mime type to send the payload in - either application/fhir+xml, or application/fhir+json. If the payload is not present, then there is no payload in the notification, just a notification. The mime type "text/plain" may also be used for Email and SMS subscriptions.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $payload = null;
+    public $payload;
 
     /**
      * Additional headers / information to send as part of the notification.
@@ -255,9 +255,7 @@ class FHIRSubscriptionChannel extends FHIRBackboneElement implements \JsonSerial
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<SubscriptionChannel xmlns="http://hl7.org/fhir"></SubscriptionChannel>');
-        }
+        $sxe ??= new \SimpleXMLElement('<SubscriptionChannel xmlns="http://hl7.org/fhir"></SubscriptionChannel>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));

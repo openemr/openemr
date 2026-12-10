@@ -73,19 +73,19 @@ class FHIRTerminologyCapabilitiesExpansion extends FHIRBackboneElement implement
      * Whether the server can return nested value sets.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $hierarchical = null;
+    public $hierarchical;
 
     /**
      * Whether the server supports paging on expansion.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $paging = null;
+    public $paging;
 
     /**
      * Allow request for incomplete expansions?
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $incomplete = null;
+    public $incomplete;
 
     /**
      * Supported expansion parameter.
@@ -97,7 +97,7 @@ class FHIRTerminologyCapabilitiesExpansion extends FHIRBackboneElement implement
      * Documentation about text searching works.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $textFilter = null;
+    public $textFilter;
 
     /**
      * @var string
@@ -287,9 +287,7 @@ class FHIRTerminologyCapabilitiesExpansion extends FHIRBackboneElement implement
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<TerminologyCapabilitiesExpansion xmlns="http://hl7.org/fhir"></TerminologyCapabilitiesExpansion>');
-        }
+        $sxe ??= new \SimpleXMLElement('<TerminologyCapabilitiesExpansion xmlns="http://hl7.org/fhir"></TerminologyCapabilitiesExpansion>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->hierarchical)) {
             $this->hierarchical->xmlSerialize(true, $sxe->addChild('hierarchical'));

@@ -73,13 +73,13 @@ class FHIRConsentProvision extends FHIRBackboneElement implements \JsonSerializa
      * Action  to take - permit or deny - when the rule conditions are met.  Not permitted in root rule, required in all nested rules.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRConsentProvisionType
      */
-    public $type = null;
+    public $type;
 
     /**
      * The timeframe in this rule is valid.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * Who or what is controlled by this rule. Use group to identify a set of actors by some property they share (e.g. 'admitting officers').
@@ -121,7 +121,7 @@ class FHIRConsentProvision extends FHIRBackboneElement implements \JsonSerializa
      * Clinical or Operational Relevant period of time that bounds the data controlled by this rule.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $dataPeriod = null;
+    public $dataPeriod;
 
     /**
      * The resources controlled by this rule if specific resources are referenced.
@@ -542,9 +542,7 @@ class FHIRConsentProvision extends FHIRBackboneElement implements \JsonSerializa
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ConsentProvision xmlns="http://hl7.org/fhir"></ConsentProvision>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ConsentProvision xmlns="http://hl7.org/fhir"></ConsentProvision>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));

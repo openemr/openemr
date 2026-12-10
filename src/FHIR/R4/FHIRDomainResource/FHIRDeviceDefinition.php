@@ -85,12 +85,12 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $manufacturerString = null;
+    public $manufacturerString;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $manufacturerReference = null;
+    public $manufacturerReference;
 
     /**
      * A name given to the device to identify it.
@@ -102,13 +102,13 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
      * The model number for the device.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $modelNumber = null;
+    public $modelNumber;
 
     /**
      * What kind of device or device system this is.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * The capabilities supported on a  device, the standards to which the device conforms for a particular purpose, and used for the communication.
@@ -138,7 +138,7 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
      * Dimensions, color etc.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRProdCharacteristic
      */
-    public $physicalCharacteristics = null;
+    public $physicalCharacteristics;
 
     /**
      * Language code for the human-readable text strings produced by the device (all supported).
@@ -162,7 +162,7 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
      * An organization that is responsible for the provision and ongoing maintenance of the device.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $owner = null;
+    public $owner;
 
     /**
      * Contact details for an organization or a particular human that is responsible for the device.
@@ -174,13 +174,13 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
      * A network address on which the device may be contacted directly.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $url = null;
+    public $url;
 
     /**
      * Access to on-line information about the device.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $onlineInformation = null;
+    public $onlineInformation;
 
     /**
      * Descriptive information, usage information or implantation information that is not captured in an existing element.
@@ -192,13 +192,13 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
      * The quantity of the device present in the packaging (e.g. the number of devices present in a pack, or the number of devices in the same package of the medicinal product).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $quantity = null;
+    public $quantity;
 
     /**
      * The parent device it can be part of.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $parentDevice = null;
+    public $parentDevice;
 
     /**
      * A substance used to create the material(s) of which the device is made.
@@ -967,9 +967,7 @@ class FHIRDeviceDefinition extends FHIRDomainResource implements \JsonSerializab
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<DeviceDefinition xmlns="http://hl7.org/fhir"></DeviceDefinition>');
-        }
+        $sxe ??= new \SimpleXMLElement('<DeviceDefinition xmlns="http://hl7.org/fhir"></DeviceDefinition>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->identifier)) {
             foreach ($this->identifier as $identifier) {

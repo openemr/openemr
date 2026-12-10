@@ -73,19 +73,19 @@ class FHIRValueSetDesignation extends FHIRBackboneElement implements \JsonSerial
      * The language this designation is defined for.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $language = null;
+    public $language;
 
     /**
      * A code that represents types of uses of designations.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $use = null;
+    public $use;
 
     /**
      * The text value for this designation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $value = null;
+    public $value;
 
     /**
      * @var string
@@ -214,9 +214,7 @@ class FHIRValueSetDesignation extends FHIRBackboneElement implements \JsonSerial
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ValueSetDesignation xmlns="http://hl7.org/fhir"></ValueSetDesignation>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ValueSetDesignation xmlns="http://hl7.org/fhir"></ValueSetDesignation>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->language)) {
             $this->language->xmlSerialize(true, $sxe->addChild('language'));

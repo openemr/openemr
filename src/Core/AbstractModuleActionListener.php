@@ -39,7 +39,6 @@ abstract class AbstractModuleActionListener
     private $_query;
     private $_post;
     private $_server;
-    private $_cookies;
 
     public function __construct()
     {
@@ -47,7 +46,6 @@ abstract class AbstractModuleActionListener
         $this->_query = &$_GET;
         $this->_post = &$_POST;
         $this->_server = &$_SERVER;
-        $this->_cookies = &$_COOKIE;
     }
 
     /**
@@ -142,7 +140,7 @@ abstract class AbstractModuleActionListener
      * @param string $col
      * @return array
      */
-    function getModuleRegistry($modId, $col = '*'): array
+    public function getModuleRegistry($modId, $col = '*'): array
     {
         $registry = [];
         $sql = "SELECT $col FROM modules WHERE mod_id = ?";

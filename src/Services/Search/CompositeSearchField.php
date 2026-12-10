@@ -80,7 +80,7 @@ class CompositeSearchField implements ISearchField, \Stringable
         $this->values[] = $value;
     }
 
-    public function getType()
+    public function getType(): string
     {
         return SearchFieldType::COMPOSITE;
     }
@@ -118,7 +118,6 @@ class CompositeSearchField implements ISearchField, \Stringable
 
     /**
      * Useful for debugging, you can echo the object to see its values.
-     * @return string
      */
     public function __toString(): string
     {

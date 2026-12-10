@@ -74,7 +74,7 @@ class FHIRSubscription extends FHIRDomainResource implements \JsonSerializable
      * The status of the subscription, which marks the server state for managing the subscription.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRSubscriptionStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * Contact details for a human to contact about the subscription. The primary use of this for system administrator troubleshooting.
@@ -86,31 +86,31 @@ class FHIRSubscription extends FHIRDomainResource implements \JsonSerializable
      * The time for the server to turn the subscription off.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant
      */
-    public $end = null;
+    public $end;
 
     /**
      * A description of why this subscription is defined.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $reason = null;
+    public $reason;
 
     /**
      * The rules that the server should use to determine when to generate notifications for this subscription.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $criteria = null;
+    public $criteria;
 
     /**
      * A record of the last error that occurred when the server processed a notification.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $error = null;
+    public $error;
 
     /**
      * Details where to send notifications when resources are received that meet the criteria.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRSubscription\FHIRSubscriptionChannel
      */
-    public $channel = null;
+    public $channel;
 
     /**
      * @var string
@@ -353,9 +353,7 @@ class FHIRSubscription extends FHIRDomainResource implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Subscription xmlns="http://hl7.org/fhir"></Subscription>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Subscription xmlns="http://hl7.org/fhir"></Subscription>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->status)) {
             $this->status->xmlSerialize(true, $sxe->addChild('status'));

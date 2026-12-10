@@ -80,13 +80,13 @@ class FHIRTask extends FHIRDomainResource implements \JsonSerializable
      * The URL pointing to a *FHIR*-defined protocol, guideline, orderset or other definition that is adhered to in whole or in part by this Task.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $instantiatesCanonical = null;
+    public $instantiatesCanonical;
 
     /**
      * The URL pointing to an *externally* maintained  protocol, guideline, orderset or other definition that is adhered to in whole or in part by this Task.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $instantiatesUri = null;
+    public $instantiatesUri;
 
     /**
      * BasedOn refers to a higher-level authorization that triggered the creation of the task.  It references a "request" resource such as a ServiceRequest, MedicationRequest, ServiceRequest, CarePlan, etc. which is distinct from the "request" resource the task is seeking to fulfill.  This latter resource is referenced by FocusOn.  For example, based on a ServiceRequest (= BasedOn), a task is created to fulfill a procedureRequest ( = FocusOn ) to collect a specimen from a patient.
@@ -98,7 +98,7 @@ class FHIRTask extends FHIRDomainResource implements \JsonSerializable
      * An identifier that links together multiple tasks and other requests that were created in the same context.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $groupIdentifier = null;
+    public $groupIdentifier;
 
     /**
      * Task that this particular task is part of.
@@ -110,85 +110,85 @@ class FHIRTask extends FHIRDomainResource implements \JsonSerializable
      * The current status of the task.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRTaskStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * An explanation as to why this task is held, failed, was refused, etc.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $statusReason = null;
+    public $statusReason;
 
     /**
      * Contains business-specific nuances of the business state.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $businessStatus = null;
+    public $businessStatus;
 
     /**
      * Indicates the "level" of actionability associated with the Task, i.e. i+R[9]Cs this a proposed task, a planned task, an actionable task, etc.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRTaskIntent
      */
-    public $intent = null;
+    public $intent;
 
     /**
      * Indicates how quickly the Task should be addressed with respect to other requests.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRequestPriority
      */
-    public $priority = null;
+    public $priority;
 
     /**
      * A name or code (or both) briefly describing what the task involves.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * A free-text description of what is to be performed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * The request being actioned or the resource being manipulated by this task.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $focus = null;
+    public $focus;
 
     /**
      * The entity who benefits from the performance of the service specified in the task (e.g., the patient).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $for = null;
+    public $for;
 
     /**
      * The healthcare event  (e.g. a patient and healthcare provider interaction) during which this task was created.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $encounter = null;
+    public $encounter;
 
     /**
      * Identifies the time action was first taken against the task (start) and/or the time final action was taken against the task prior to marking it as completed (end).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $executionPeriod = null;
+    public $executionPeriod;
 
     /**
      * The date and time this task was created.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $authoredOn = null;
+    public $authoredOn;
 
     /**
      * The date and time of last modification to this task.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $lastModified = null;
+    public $lastModified;
 
     /**
      * The creator of the task.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $requester = null;
+    public $requester;
 
     /**
      * The kind of participant that should perform the task.
@@ -200,25 +200,25 @@ class FHIRTask extends FHIRDomainResource implements \JsonSerializable
      * Individual organization or Device currently responsible for task execution.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $owner = null;
+    public $owner;
 
     /**
      * Principal physical location where the this task is performed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $location = null;
+    public $location;
 
     /**
      * A description or code indicating why this task needs to be performed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $reasonCode = null;
+    public $reasonCode;
 
     /**
      * A resource reference indicating why this task needs to be performed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $reasonReference = null;
+    public $reasonReference;
 
     /**
      * Insurance plans, coverage extensions, pre-authorizations and/or pre-determinations that may be relevant to the Task.
@@ -242,7 +242,7 @@ class FHIRTask extends FHIRDomainResource implements \JsonSerializable
      * If the Task.focus is a request resource and the task is seeking fulfillment (i.e. is asking for the request to be actioned), this element identifies any limitations on what parts of the referenced request should be actioned.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRTask\FHIRTaskRestriction
      */
-    public $restriction = null;
+    public $restriction;
 
     /**
      * Additional information that may be needed in the execution of the task.
@@ -1193,9 +1193,7 @@ class FHIRTask extends FHIRDomainResource implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Task xmlns="http://hl7.org/fhir"></Task>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Task xmlns="http://hl7.org/fhir"></Task>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->identifier)) {
             foreach ($this->identifier as $identifier) {

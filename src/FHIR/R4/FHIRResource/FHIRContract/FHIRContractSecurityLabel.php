@@ -79,7 +79,7 @@ class FHIRContractSecurityLabel extends FHIRBackboneElement implements \JsonSeri
      * Security label privacy tag that species the level of confidentiality protection required for this term and/or term elements.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $classification = null;
+    public $classification;
 
     /**
      * Security label privacy tag that species the applicable privacy and security policies governing this term and/or term elements.
@@ -273,9 +273,7 @@ class FHIRContractSecurityLabel extends FHIRBackboneElement implements \JsonSeri
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ContractSecurityLabel xmlns="http://hl7.org/fhir"></ContractSecurityLabel>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ContractSecurityLabel xmlns="http://hl7.org/fhir"></ContractSecurityLabel>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->number)) {
             foreach ($this->number as $number) {

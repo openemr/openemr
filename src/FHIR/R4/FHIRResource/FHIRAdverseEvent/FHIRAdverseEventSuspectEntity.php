@@ -73,7 +73,7 @@ class FHIRAdverseEventSuspectEntity extends FHIRBackboneElement implements \Json
      * Identifies the actual instance of what caused the adverse event.  May be a substance, medication, medication administration, medication statement or a device.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $instance = null;
+    public $instance;
 
     /**
      * Information on the possible cause of the event.
@@ -191,9 +191,7 @@ class FHIRAdverseEventSuspectEntity extends FHIRBackboneElement implements \Json
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<AdverseEventSuspectEntity xmlns="http://hl7.org/fhir"></AdverseEventSuspectEntity>');
-        }
+        $sxe ??= new \SimpleXMLElement('<AdverseEventSuspectEntity xmlns="http://hl7.org/fhir"></AdverseEventSuspectEntity>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->instance)) {
             $this->instance->xmlSerialize(true, $sxe->addChild('instance'));

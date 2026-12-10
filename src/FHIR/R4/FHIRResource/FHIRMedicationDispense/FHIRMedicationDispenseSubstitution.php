@@ -73,13 +73,13 @@ class FHIRMedicationDispenseSubstitution extends FHIRBackboneElement implements 
      * True if the dispenser dispensed a different drug or product from what was prescribed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $wasSubstituted = null;
+    public $wasSubstituted;
 
     /**
      * A code signifying whether a different drug was dispensed from what was prescribed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Indicates the reason for the substitution (or lack of substitution) from what was prescribed.
@@ -264,9 +264,7 @@ class FHIRMedicationDispenseSubstitution extends FHIRBackboneElement implements 
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicationDispenseSubstitution xmlns="http://hl7.org/fhir"></MedicationDispenseSubstitution>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicationDispenseSubstitution xmlns="http://hl7.org/fhir"></MedicationDispenseSubstitution>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->wasSubstituted)) {
             $this->wasSubstituted->xmlSerialize(true, $sxe->addChild('wasSubstituted'));

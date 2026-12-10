@@ -80,7 +80,7 @@ class FHIRInsurancePlan extends FHIRDomainResource implements \JsonSerializable
      * The current state of the health insurance product.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPublicationStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * The kind of health insurance product.
@@ -92,7 +92,7 @@ class FHIRInsurancePlan extends FHIRDomainResource implements \JsonSerializable
      * Official name of the health insurance product as designated by the owner.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * A list of alternate names that the product is known as, or was known as in the past.
@@ -104,19 +104,19 @@ class FHIRInsurancePlan extends FHIRDomainResource implements \JsonSerializable
      * The period of time that the health insurance product is available.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * The entity that is providing  the health insurance product and underwriting the risk.  This is typically an insurance carriers, other third-party payers, or health plan sponsors commonly referred to as 'payers'.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $ownedBy = null;
+    public $ownedBy;
 
     /**
      * An organization which administer other services such as underwriting, customer service and/or claims processing on behalf of the health insurance product owner.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $administeredBy = null;
+    public $administeredBy;
 
     /**
      * The geographic region in which a health insurance product's benefits apply.
@@ -649,9 +649,7 @@ class FHIRInsurancePlan extends FHIRDomainResource implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<InsurancePlan xmlns="http://hl7.org/fhir"></InsurancePlan>');
-        }
+        $sxe ??= new \SimpleXMLElement('<InsurancePlan xmlns="http://hl7.org/fhir"></InsurancePlan>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->identifier)) {
             foreach ($this->identifier as $identifier) {

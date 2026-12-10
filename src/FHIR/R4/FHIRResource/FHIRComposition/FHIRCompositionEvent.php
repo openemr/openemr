@@ -79,7 +79,7 @@ class FHIRCompositionEvent extends FHIRBackboneElement implements \JsonSerializa
      * The period of time covered by the documentation. There is no assertion that the documentation is a complete representation for this period, only that it documents events during this time.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * The description and/or reference of the event(s) being documented. For example, this could be used to document such a colonoscopy or an appendectomy.
@@ -232,9 +232,7 @@ class FHIRCompositionEvent extends FHIRBackboneElement implements \JsonSerializa
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<CompositionEvent xmlns="http://hl7.org/fhir"></CompositionEvent>');
-        }
+        $sxe ??= new \SimpleXMLElement('<CompositionEvent xmlns="http://hl7.org/fhir"></CompositionEvent>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->code)) {
             foreach ($this->code as $code) {

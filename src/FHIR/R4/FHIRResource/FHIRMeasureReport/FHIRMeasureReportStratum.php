@@ -73,7 +73,7 @@ class FHIRMeasureReportStratum extends FHIRBackboneElement implements \JsonSeria
      * The value for this stratum, expressed as a CodeableConcept. When defining stratifiers on complex values, the value must be rendered such that the value for each stratum within the stratifier is unique.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $value = null;
+    public $value;
 
     /**
      * A stratifier component value.
@@ -91,7 +91,7 @@ class FHIRMeasureReportStratum extends FHIRBackboneElement implements \JsonSeria
      * The measure score for this stratum, calculated as appropriate for the measure type and scoring method, and based on only the members of this stratum.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $measureScore = null;
+    public $measureScore;
 
     /**
      * @var string
@@ -264,9 +264,7 @@ class FHIRMeasureReportStratum extends FHIRBackboneElement implements \JsonSeria
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MeasureReportStratum xmlns="http://hl7.org/fhir"></MeasureReportStratum>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MeasureReportStratum xmlns="http://hl7.org/fhir"></MeasureReportStratum>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->value)) {
             $this->value->xmlSerialize(true, $sxe->addChild('value'));

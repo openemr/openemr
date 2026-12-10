@@ -73,7 +73,7 @@ class FHIRImplementationGuideManifest extends FHIRBackboneElement implements \Js
      * A pointer to official web page, PDF or other rendering of the implementation guide.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUrl
      */
-    public $rendering = null;
+    public $rendering;
 
     /**
      * A resource that is part of the implementation guide. Conformance resources (value set, structure definition, capability statements etc.) are obvious candidates for inclusion, but any kind of resource can be included as an example resource.
@@ -314,9 +314,7 @@ class FHIRImplementationGuideManifest extends FHIRBackboneElement implements \Js
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ImplementationGuideManifest xmlns="http://hl7.org/fhir"></ImplementationGuideManifest>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ImplementationGuideManifest xmlns="http://hl7.org/fhir"></ImplementationGuideManifest>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->rendering)) {
             $this->rendering->xmlSerialize(true, $sxe->addChild('rendering'));

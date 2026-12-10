@@ -80,19 +80,19 @@ class FHIRElementDefinitionSlicing extends FHIRBackboneElement implements \JsonS
      * A human-readable text description of how the slicing works. If there is no discriminator, this is required to be present to provide whatever information is possible about how the slices can be differentiated.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * If the matching elements have to occur in the same order as defined in the profile.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $ordered = null;
+    public $ordered;
 
     /**
      * Whether additional slices are allowed or not. When the slices are ordered, profile authors can also say that additional slices are only allowed at the end.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRSlicingRules
      */
-    public $rules = null;
+    public $rules;
 
     /**
      * @var string
@@ -256,9 +256,7 @@ class FHIRElementDefinitionSlicing extends FHIRBackboneElement implements \JsonS
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ElementDefinitionSlicing xmlns="http://hl7.org/fhir"></ElementDefinitionSlicing>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ElementDefinitionSlicing xmlns="http://hl7.org/fhir"></ElementDefinitionSlicing>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->discriminator)) {
             foreach ($this->discriminator as $discriminator) {

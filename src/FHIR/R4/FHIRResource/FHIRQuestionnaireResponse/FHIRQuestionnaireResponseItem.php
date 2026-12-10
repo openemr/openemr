@@ -73,19 +73,19 @@ class FHIRQuestionnaireResponseItem extends FHIRBackboneElement implements \Json
      * The item from the Questionnaire that corresponds to this item in the QuestionnaireResponse resource.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $linkId = null;
+    public $linkId;
 
     /**
      * A reference to an [[[ElementDefinition]]] that provides the details for the item.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $definition = null;
+    public $definition;
 
     /**
      * Text that is displayed above the contents of the group or as the text of the question being answered.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $text = null;
+    public $text;
 
     /**
      * The respondent's answer(s) to the question.
@@ -296,9 +296,7 @@ class FHIRQuestionnaireResponseItem extends FHIRBackboneElement implements \Json
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<QuestionnaireResponseItem xmlns="http://hl7.org/fhir"></QuestionnaireResponseItem>');
-        }
+        $sxe ??= new \SimpleXMLElement('<QuestionnaireResponseItem xmlns="http://hl7.org/fhir"></QuestionnaireResponseItem>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->linkId)) {
             $this->linkId->xmlSerialize(true, $sxe->addChild('linkId'));

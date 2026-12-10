@@ -73,19 +73,19 @@ class FHIRTestReportOperation extends FHIRBackboneElement implements \JsonSerial
      * The result of this operation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRTestReportActionResult
      */
-    public $result = null;
+    public $result;
 
     /**
      * An explanatory message associated with the result.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $message = null;
+    public $message;
 
     /**
      * A link to further details on the result.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $detail = null;
+    public $detail;
 
     /**
      * @var string
@@ -214,9 +214,7 @@ class FHIRTestReportOperation extends FHIRBackboneElement implements \JsonSerial
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<TestReportOperation xmlns="http://hl7.org/fhir"></TestReportOperation>');
-        }
+        $sxe ??= new \SimpleXMLElement('<TestReportOperation xmlns="http://hl7.org/fhir"></TestReportOperation>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->result)) {
             $this->result->xmlSerialize(true, $sxe->addChild('result'));

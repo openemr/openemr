@@ -73,7 +73,7 @@ class FHIRMedicationKnowledgeMedicineClassification extends FHIRBackboneElement 
      * The type of category for the medication (for example, therapeutic classification, therapeutic sub-classification).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Specific category assigned to the medication (e.g. anti-infective, anti-hypertensive, antibiotic, etc.).
@@ -191,9 +191,7 @@ class FHIRMedicationKnowledgeMedicineClassification extends FHIRBackboneElement 
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicationKnowledgeMedicineClassification xmlns="http://hl7.org/fhir"></MedicationKnowledgeMedicineClassification>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicationKnowledgeMedicineClassification xmlns="http://hl7.org/fhir"></MedicationKnowledgeMedicineClassification>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));

@@ -80,49 +80,49 @@ class FHIRMolecularSequence extends FHIRDomainResource implements \JsonSerializa
      * Amino Acid Sequence/ DNA Sequence / RNA Sequence.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRSequenceType
      */
-    public $type = null;
+    public $type;
 
     /**
      * Whether the sequence is numbered starting at 0 (0-based numbering or coordinates, inclusive start, exclusive end) or starting at 1 (1-based numbering, inclusive start and inclusive end).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $coordinateSystem = null;
+    public $coordinateSystem;
 
     /**
      * The patient whose sequencing results are described by this resource.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $patient = null;
+    public $patient;
 
     /**
      * Specimen used for sequencing.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $specimen = null;
+    public $specimen;
 
     /**
      * The method for sequencing, for example, chip information.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $device = null;
+    public $device;
 
     /**
      * The organization or lab that should be responsible for this result.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $performer = null;
+    public $performer;
 
     /**
      * The number of copies of the sequence of interest. (RNASeq).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $quantity = null;
+    public $quantity;
 
     /**
      * A sequence that is used as a reference to describe variants that are present in a sequence analyzed.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRMolecularSequence\FHIRMolecularSequenceReferenceSeq
      */
-    public $referenceSeq = null;
+    public $referenceSeq;
 
     /**
      * The definition of variant here originates from Sequence ontology ([variant_of](http://www.sequenceontology.org/browser/current_svn/term/variant_of)). This element can represent amino acid or nucleic sequence change(including insertion,deletion,SNP,etc.)  It can represent some complex mutation or segment variation with the assist of CIGAR string.
@@ -134,7 +134,7 @@ class FHIRMolecularSequence extends FHIRDomainResource implements \JsonSerializa
      * Sequence that was observed. It is the result marked by referenceSeq along with variant records on referenceSeq. This shall start from referenceSeq.windowStart and end by referenceSeq.windowEnd.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $observedSeq = null;
+    public $observedSeq;
 
     /**
      * An experimental feature attribute that defines the quality of the feature in a quantitative way, such as a phred quality score ([SO:0001686](http://www.sequenceontology.org/browser/current_svn/term/SO:0001686)).
@@ -146,7 +146,7 @@ class FHIRMolecularSequence extends FHIRDomainResource implements \JsonSerializa
      * Coverage (read depth or depth) is the average number of reads representing a given nucleotide in the reconstructed sequence.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $readCoverage = null;
+    public $readCoverage;
 
     /**
      * Configurations of the external repository. The repository shall store target's observedSeq or records related with target's observedSeq.
@@ -686,9 +686,7 @@ class FHIRMolecularSequence extends FHIRDomainResource implements \JsonSerializa
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MolecularSequence xmlns="http://hl7.org/fhir"></MolecularSequence>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MolecularSequence xmlns="http://hl7.org/fhir"></MolecularSequence>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->identifier)) {
             foreach ($this->identifier as $identifier) {

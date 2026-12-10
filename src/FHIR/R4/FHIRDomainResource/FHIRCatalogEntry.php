@@ -80,19 +80,19 @@ class FHIRCatalogEntry extends FHIRDomainResource implements \JsonSerializable
      * The type of item - medication, device, service, protocol or other.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Whether the entry represents an orderable item.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $orderable = null;
+    public $orderable;
 
     /**
      * The item in a catalog or definition.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $referencedItem = null;
+    public $referencedItem;
 
     /**
      * Used in supporting related concepts, e.g. NDC to RxNorm.
@@ -110,25 +110,25 @@ class FHIRCatalogEntry extends FHIRDomainResource implements \JsonSerializable
      * Used to support catalog exchange even for unsupported products, e.g. getting list of medications even if not prescribable.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPublicationStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * The time period in which this catalog entry is expected to be active.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $validityPeriod = null;
+    public $validityPeriod;
 
     /**
      * The date until which this catalog entry is expected to be active.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $validTo = null;
+    public $validTo;
 
     /**
      * Typically date of issue is different from the beginning of the validity. This can be used to see when an item was last updated.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $lastUpdated = null;
+    public $lastUpdated;
 
     /**
      * Used for examplefor Out of Formulary, or any specifics.
@@ -590,9 +590,7 @@ class FHIRCatalogEntry extends FHIRDomainResource implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<CatalogEntry xmlns="http://hl7.org/fhir"></CatalogEntry>');
-        }
+        $sxe ??= new \SimpleXMLElement('<CatalogEntry xmlns="http://hl7.org/fhir"></CatalogEntry>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->identifier)) {
             foreach ($this->identifier as $identifier) {

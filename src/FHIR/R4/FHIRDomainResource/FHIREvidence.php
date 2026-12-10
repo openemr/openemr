@@ -74,7 +74,7 @@ class FHIREvidence extends FHIRDomainResource implements \JsonSerializable
      * An absolute URI that is used to identify this evidence when it is referenced in a specification, model, design or an instance; also called its canonical identifier. This SHOULD be globally unique and SHOULD be a literal address at which at which an authoritative instance of this evidence is (or will be) published. This URL can be the target of a canonical reference. It SHALL remain the same when the evidence is stored on different servers.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $url = null;
+    public $url;
 
     /**
      * A formal identifier that is used to identify this evidence when it is represented in other formats, or referenced in a specification, model, design or an instance.
@@ -86,49 +86,49 @@ class FHIREvidence extends FHIRDomainResource implements \JsonSerializable
      * The identifier that is used to identify this version of the evidence when it is referenced in a specification, model, design or instance. This is an arbitrary value managed by the evidence author and is not expected to be globally unique. For example, it might be a timestamp (e.g. yyyymmdd) if a managed version is not available. There is also no expectation that versions can be placed in a lexicographical sequence. To provide a version consistent with the Decision Support Service specification, use the format Major.Minor.Revision (e.g. 1.0.0). For more information on versioning knowledge assets, refer to the Decision Support Service specification. Note that a version is required for non-experimental active artifacts.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $version = null;
+    public $version;
 
     /**
      * A natural language name identifying the evidence. This name should be usable as an identifier for the module by machine processing applications such as code generation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * A short, descriptive, user-friendly title for the evidence.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $title = null;
+    public $title;
 
     /**
      * The short title provides an alternate title for use in informal descriptive contexts where the full, formal title is not necessary.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $shortTitle = null;
+    public $shortTitle;
 
     /**
      * An explanatory or alternate title for the Evidence giving additional information about its content.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $subtitle = null;
+    public $subtitle;
 
     /**
      * The status of this evidence. Enables tracking the life-cycle of the content.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPublicationStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * The date  (and optionally time) when the evidence was published. The date must change when the business version changes and it must change if the status code changes. In addition, it should change when the substantive content of the evidence changes.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $date = null;
+    public $date;
 
     /**
      * The name of the organization or individual that published the evidence.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $publisher = null;
+    public $publisher;
 
     /**
      * Contact details to assist a user in finding and communicating with the publisher.
@@ -140,7 +140,7 @@ class FHIREvidence extends FHIRDomainResource implements \JsonSerializable
      * A free text natural language description of the evidence from a consumer's perspective.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $description = null;
+    public $description;
 
     /**
      * A human-readable string to clarify or explain concepts about the resource.
@@ -164,25 +164,25 @@ class FHIREvidence extends FHIRDomainResource implements \JsonSerializable
      * A copyright statement relating to the evidence and/or its contents. Copyright statements are generally legal restrictions on the use and publishing of the evidence.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $copyright = null;
+    public $copyright;
 
     /**
      * The date on which the resource content was approved by the publisher. Approval happens once when the content is officially approved for usage.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $approvalDate = null;
+    public $approvalDate;
 
     /**
      * The date on which the resource content was last reviewed. Review happens periodically after approval but does not change the original approval date.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $lastReviewDate = null;
+    public $lastReviewDate;
 
     /**
      * The period during which the evidence content was or is planned to be in active use.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $effectivePeriod = null;
+    public $effectivePeriod;
 
     /**
      * Descriptive topics related to the content of the Evidence. Topics provide a high-level categorization grouping types of Evidences that can be useful for filtering and searching.
@@ -224,7 +224,7 @@ class FHIREvidence extends FHIRDomainResource implements \JsonSerializable
      * A reference to a EvidenceVariable resource that defines the population for the research.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $exposureBackground = null;
+    public $exposureBackground;
 
     /**
      * A reference to a EvidenceVariable resource that defines the exposure for the research.
@@ -1133,9 +1133,7 @@ class FHIREvidence extends FHIRDomainResource implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Evidence xmlns="http://hl7.org/fhir"></Evidence>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Evidence xmlns="http://hl7.org/fhir"></Evidence>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->url)) {
             $this->url->xmlSerialize(true, $sxe->addChild('url'));

@@ -73,7 +73,7 @@ class FHIRMedicationKnowledgeRelatedMedicationKnowledge extends FHIRBackboneElem
      * The category of the associated medication knowledge reference.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Associated documentation about the associated medication knowledge.
@@ -191,9 +191,7 @@ class FHIRMedicationKnowledgeRelatedMedicationKnowledge extends FHIRBackboneElem
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicationKnowledgeRelatedMedicationKnowledge xmlns="http://hl7.org/fhir"></MedicationKnowledgeRelatedMedicationKnowledge>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicationKnowledgeRelatedMedicationKnowledge xmlns="http://hl7.org/fhir"></MedicationKnowledgeRelatedMedicationKnowledge>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->type)) {
             $this->type->xmlSerialize(true, $sxe->addChild('type'));

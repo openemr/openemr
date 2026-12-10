@@ -73,19 +73,19 @@ class FHIRLocationPosition extends FHIRBackboneElement implements \JsonSerializa
      * Longitude. The value domain and the interpretation are the same as for the text of the longitude element in KML (see notes below).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $longitude = null;
+    public $longitude;
 
     /**
      * Latitude. The value domain and the interpretation are the same as for the text of the latitude element in KML (see notes below).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $latitude = null;
+    public $latitude;
 
     /**
      * Altitude. The value domain and the interpretation are the same as for the text of the altitude element in KML (see notes below).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $altitude = null;
+    public $altitude;
 
     /**
      * @var string
@@ -214,9 +214,7 @@ class FHIRLocationPosition extends FHIRBackboneElement implements \JsonSerializa
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<LocationPosition xmlns="http://hl7.org/fhir"></LocationPosition>');
-        }
+        $sxe ??= new \SimpleXMLElement('<LocationPosition xmlns="http://hl7.org/fhir"></LocationPosition>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->longitude)) {
             $this->longitude->xmlSerialize(true, $sxe->addChild('longitude'));

@@ -73,19 +73,19 @@ class FHIRCoverageEligibilityRequestInsurance extends FHIRBackboneElement implem
      * A flag to indicate that this Coverage is to be used for evaluation of this request when set to true.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $focal = null;
+    public $focal;
 
     /**
      * Reference to the insurance card level information contained in the Coverage resource. The coverage issuing insurer will use these details to locate the patient's actual coverage within the insurer's information system.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $coverage = null;
+    public $coverage;
 
     /**
      * A business agreement number established between the provider and the insurer for special business processing purposes.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $businessArrangement = null;
+    public $businessArrangement;
 
     /**
      * @var string
@@ -214,9 +214,7 @@ class FHIRCoverageEligibilityRequestInsurance extends FHIRBackboneElement implem
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<CoverageEligibilityRequestInsurance xmlns="http://hl7.org/fhir"></CoverageEligibilityRequestInsurance>');
-        }
+        $sxe ??= new \SimpleXMLElement('<CoverageEligibilityRequestInsurance xmlns="http://hl7.org/fhir"></CoverageEligibilityRequestInsurance>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->focal)) {
             $this->focal->xmlSerialize(true, $sxe->addChild('focal'));

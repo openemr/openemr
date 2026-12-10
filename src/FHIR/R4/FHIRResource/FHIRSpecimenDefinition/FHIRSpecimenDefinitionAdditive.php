@@ -72,12 +72,12 @@ class FHIRSpecimenDefinitionAdditive extends FHIRBackboneElement implements \Jso
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $additiveCodeableConcept = null;
+    public $additiveCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $additiveReference = null;
+    public $additiveReference;
 
     /**
      * @var string
@@ -176,9 +176,7 @@ class FHIRSpecimenDefinitionAdditive extends FHIRBackboneElement implements \Jso
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<SpecimenDefinitionAdditive xmlns="http://hl7.org/fhir"></SpecimenDefinitionAdditive>');
-        }
+        $sxe ??= new \SimpleXMLElement('<SpecimenDefinitionAdditive xmlns="http://hl7.org/fhir"></SpecimenDefinitionAdditive>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->additiveCodeableConcept)) {
             $this->additiveCodeableConcept->xmlSerialize(true, $sxe->addChild('additiveCodeableConcept'));

@@ -80,7 +80,7 @@ class FHIROrganization extends FHIRDomainResource implements \JsonSerializable
      * Whether the organization's record is still in active use.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $active = null;
+    public $active;
 
     /**
      * The kind(s) of organization that this is.
@@ -92,7 +92,7 @@ class FHIROrganization extends FHIRDomainResource implements \JsonSerializable
      * A name associated with the organization.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * A list of alternate names that the organization is known as, or was known as in the past.
@@ -116,7 +116,7 @@ class FHIROrganization extends FHIRDomainResource implements \JsonSerializable
      * The organization of which this organization forms a part.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $partOf = null;
+    public $partOf;
 
     /**
      * Contact for the organization for a certain purpose.
@@ -503,9 +503,7 @@ class FHIROrganization extends FHIRDomainResource implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Organization xmlns="http://hl7.org/fhir"></Organization>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Organization xmlns="http://hl7.org/fhir"></Organization>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->identifier)) {
             foreach ($this->identifier as $identifier) {

@@ -80,7 +80,7 @@ class FHIRImagingStudy extends FHIRDomainResource implements \JsonSerializable
      * The current state of the ImagingStudy.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRImagingStudyStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * A list of all the series.modality values that are actual acquisition modalities, i.e. those in the DICOM Context Group 29 (value set OID 1.2.840.10008.6.1.19).
@@ -92,19 +92,19 @@ class FHIRImagingStudy extends FHIRDomainResource implements \JsonSerializable
      * The subject, typically a patient, of the imaging study.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * The healthcare event (e.g. a patient and healthcare provider interaction) during which this ImagingStudy is made.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $encounter = null;
+    public $encounter;
 
     /**
      * Date and time the study started.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $started = null;
+    public $started;
 
     /**
      * A list of the diagnostic requests that resulted in this imaging study being performed.
@@ -116,7 +116,7 @@ class FHIRImagingStudy extends FHIRDomainResource implements \JsonSerializable
      * The requesting/referring physician.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $referrer = null;
+    public $referrer;
 
     /**
      * Who read the study and interpreted the images or other content.
@@ -134,19 +134,19 @@ class FHIRImagingStudy extends FHIRDomainResource implements \JsonSerializable
      * Number of Series in the Study. This value given may be larger than the number of series elements this Resource contains due to resource availability, security, or other factors. This element should be present if any series elements are present.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUnsignedInt
      */
-    public $numberOfSeries = null;
+    public $numberOfSeries;
 
     /**
      * Number of SOP Instances in Study. This value given may be larger than the number of instance elements this resource contains due to resource availability, security, or other factors. This element should be present if any instance elements are present.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUnsignedInt
      */
-    public $numberOfInstances = null;
+    public $numberOfInstances;
 
     /**
      * The procedure which this ImagingStudy was part of.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $procedureReference = null;
+    public $procedureReference;
 
     /**
      * The code for the performed procedure type.
@@ -158,7 +158,7 @@ class FHIRImagingStudy extends FHIRDomainResource implements \JsonSerializable
      * The principal physical location where the ImagingStudy was performed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $location = null;
+    public $location;
 
     /**
      * Description of clinical condition indicating why the ImagingStudy was requested.
@@ -182,7 +182,7 @@ class FHIRImagingStudy extends FHIRDomainResource implements \JsonSerializable
      * The Imaging Manager description of the study. Institution-generated description or classification of the Study (component) performed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * Each study has one or more series of images or other content.
@@ -850,9 +850,7 @@ class FHIRImagingStudy extends FHIRDomainResource implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<ImagingStudy xmlns="http://hl7.org/fhir"></ImagingStudy>');
-        }
+        $sxe ??= new \SimpleXMLElement('<ImagingStudy xmlns="http://hl7.org/fhir"></ImagingStudy>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->identifier)) {
             foreach ($this->identifier as $identifier) {

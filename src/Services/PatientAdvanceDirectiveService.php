@@ -105,7 +105,6 @@ class PatientAdvanceDirectiveService extends BaseService
     /**
      * @param $openEMRSearchParameters
      * @param $isAndCondition
-     * @return ProcessingResult
      */
     public function search($openEMRSearchParameters, $isAndCondition = true): ProcessingResult
     {
@@ -169,7 +168,7 @@ class PatientAdvanceDirectiveService extends BaseService
         $sql .= $whereClause->getFragment() . " ORDER BY d.docdate DESC, d.date DESC";
         $resultSet = QueryUtils::sqlStatementThrowException($sql, $whereClause->getBoundValues());
         $processingResult = new ProcessingResult();
-        while($row = QueryUtils::fetchArrayFromResultSet($resultSet)) {
+        while ($row = QueryUtils::fetchArrayFromResultSet($resultSet)) {
             $docType = $this->determineAdvanceDirectiveType($row['name'], $row['category_name']);
 
             // Filter by document types if specified
@@ -345,7 +344,6 @@ class PatientAdvanceDirectiveService extends BaseService
      *
      * @param int $pid Patient ID
      * @param string $type Document type to check
-     * @return bool
      */
     public function hasAdvanceDirectiveType($pid, $type): bool
     {
@@ -404,8 +402,6 @@ class PatientAdvanceDirectiveService extends BaseService
     }
 
     /**
-     * Get LOINC code for document type
-     *
      * @param string $docType Document type
      * @return array LOINC code information
      */
@@ -442,7 +438,7 @@ class PatientAdvanceDirectiveService extends BaseService
      * @param array $data Advance directive data
      * @return array Validation results
      */
-    public function validateAdvanceDirectiveData($data)
+    public function validateAdvanceDirectiveData($data): array
     {
         $errors = [];
         $warnings = [];

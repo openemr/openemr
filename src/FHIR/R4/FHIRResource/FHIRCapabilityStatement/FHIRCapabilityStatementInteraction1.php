@@ -73,13 +73,13 @@ class FHIRCapabilityStatementInteraction1 extends FHIRBackboneElement implements
      * A coded identifier of the operation, supported by the system.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRSystemRestfulInteraction
      */
-    public $code = null;
+    public $code;
 
     /**
      * Guidance specific to the implementation of this operation, such as limitations on the kind of transactions allowed, or information about system wide search is implemented.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $documentation = null;
+    public $documentation;
 
     /**
      * @var string
@@ -182,9 +182,7 @@ class FHIRCapabilityStatementInteraction1 extends FHIRBackboneElement implements
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<CapabilityStatementInteraction1 xmlns="http://hl7.org/fhir"></CapabilityStatementInteraction1>');
-        }
+        $sxe ??= new \SimpleXMLElement('<CapabilityStatementInteraction1 xmlns="http://hl7.org/fhir"></CapabilityStatementInteraction1>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->code)) {
             $this->code->xmlSerialize(true, $sxe->addChild('code'));

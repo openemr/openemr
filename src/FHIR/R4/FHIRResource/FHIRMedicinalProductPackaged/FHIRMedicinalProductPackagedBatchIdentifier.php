@@ -73,13 +73,13 @@ class FHIRMedicinalProductPackagedBatchIdentifier extends FHIRBackboneElement im
      * A number appearing on the outer packaging of a specific batch.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $outerPackaging = null;
+    public $outerPackaging;
 
     /**
      * A number appearing on the immediate packaging (and not the outer packaging).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $immediatePackaging = null;
+    public $immediatePackaging;
 
     /**
      * @var string
@@ -182,9 +182,7 @@ class FHIRMedicinalProductPackagedBatchIdentifier extends FHIRBackboneElement im
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicinalProductPackagedBatchIdentifier xmlns="http://hl7.org/fhir"></MedicinalProductPackagedBatchIdentifier>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicinalProductPackagedBatchIdentifier xmlns="http://hl7.org/fhir"></MedicinalProductPackagedBatchIdentifier>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->outerPackaging)) {
             $this->outerPackaging->xmlSerialize(true, $sxe->addChild('outerPackaging'));

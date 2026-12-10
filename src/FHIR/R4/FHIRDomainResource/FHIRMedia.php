@@ -92,59 +92,59 @@ class FHIRMedia extends FHIRDomainResource implements \JsonSerializable
      * The current state of the {{title}}.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIREventStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * A code that classifies whether the media is an image, video or audio recording or some other media category.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Details of the type of the media - usually, how it was acquired (what type of device). If images sourced from a DICOM system, are wrapped in a Media resource, then this is the modality.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $modality = null;
+    public $modality;
 
     /**
      * The name of the imaging view e.g. Lateral or Antero-posterior (AP).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $view = null;
+    public $view;
 
     /**
      * Who/What this Media is a record of.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * The encounter that establishes the context for this media.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $encounter = null;
+    public $encounter;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $createdDateTime = null;
+    public $createdDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $createdPeriod = null;
+    public $createdPeriod;
 
     /**
      * The date and time this version of the media was made available to providers, typically after having been reviewed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant
      */
-    public $issued = null;
+    public $issued;
 
     /**
      * The person who administered the collection of the image.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $operator = null;
+    public $operator;
 
     /**
      * Describes why the event occurred in coded or textual form.
@@ -156,49 +156,49 @@ class FHIRMedia extends FHIRDomainResource implements \JsonSerializable
      * Indicates the site on the subject's body where the observation was made (i.e. the target site).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $bodySite = null;
+    public $bodySite;
 
     /**
      * The name of the device / manufacturer of the device  that was used to make the recording.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $deviceName = null;
+    public $deviceName;
 
     /**
      * The device used to collect the media.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $device = null;
+    public $device;
 
     /**
      * Height of the image in pixels (photo/video).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $height = null;
+    public $height;
 
     /**
      * Width of the image in pixels (photo/video).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $width = null;
+    public $width;
 
     /**
      * The number of frames in a photo. This is used with a multi-page fax, or an imaging acquisition context that takes multiple slices in a single image, or an animated gif. If there is more than one frame, this SHALL have a value in order to alert interface software that a multi-frame capable rendering widget is required.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $frames = null;
+    public $frames;
 
     /**
      * The duration of the recording in seconds - for audio and video.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $duration = null;
+    public $duration;
 
     /**
      * The actual content of the media - inline or by direct reference to the media source file.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment
      */
-    public $content = null;
+    public $content;
 
     /**
      * Comments made about the media by the performer, subject or other participants.
@@ -895,9 +895,7 @@ class FHIRMedia extends FHIRDomainResource implements \JsonSerializable
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<Media xmlns="http://hl7.org/fhir"></Media>');
-        }
+        $sxe ??= new \SimpleXMLElement('<Media xmlns="http://hl7.org/fhir"></Media>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->identifier)) {
             foreach ($this->identifier as $identifier) {

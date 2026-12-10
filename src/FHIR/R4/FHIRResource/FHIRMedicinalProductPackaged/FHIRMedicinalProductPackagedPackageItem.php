@@ -79,13 +79,13 @@ class FHIRMedicinalProductPackagedPackageItem extends FHIRBackboneElement implem
      * The physical type of the container of the medicine.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * The quantity of this package in the medicinal product, at the current level of packaging. The outermost is always 1.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $quantity = null;
+    public $quantity;
 
     /**
      * Material type of the package item.
@@ -121,7 +121,7 @@ class FHIRMedicinalProductPackagedPackageItem extends FHIRBackboneElement implem
      * Dimensions, color etc.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRProdCharacteristic
      */
-    public $physicalCharacteristics = null;
+    public $physicalCharacteristics;
 
     /**
      * Other codeable characteristics.
@@ -583,9 +583,7 @@ class FHIRMedicinalProductPackagedPackageItem extends FHIRBackboneElement implem
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<MedicinalProductPackagedPackageItem xmlns="http://hl7.org/fhir"></MedicinalProductPackagedPackageItem>');
-        }
+        $sxe ??= new \SimpleXMLElement('<MedicinalProductPackagedPackageItem xmlns="http://hl7.org/fhir"></MedicinalProductPackagedPackageItem>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->identifier)) {
             foreach ($this->identifier as $identifier) {

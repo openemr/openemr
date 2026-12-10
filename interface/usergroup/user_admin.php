@@ -23,6 +23,7 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -31,6 +32,7 @@ use OpenEMR\Menu\MainMenuRole;
 use OpenEMR\Menu\PatientMenuRole;
 use OpenEMR\Services\FacilityService;
 use OpenEMR\Services\UserService;
+use OpenEMR\Services\UserTaxonomyService;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_GET)) {
@@ -61,7 +63,7 @@ $iter = $result[0];
 
 <?php Header::setupHeader(['common','opener', 'erx']); ?>
 
-<script src="checkpwd_validation.js"></script>
+<script src="checkpwd_validation.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
 
 <!-- validation library -->
 <!--//Not lbf forms use the new validation, please make sure you have the corresponding values in the list Page validation-->
@@ -204,6 +206,12 @@ function submitform() {
                 alert(r);
             } else {
                 dlgclose('reload', false);
+            }
+        }).fail(function (jqXHR) {
+            if (jqXHR && jqXHR.status === 403) {
+                alert(<?php echo xlj('Access denied'); ?>);
+            } else {
+                alert(<?php echo xlj('Save failed'); ?>);
             }
         });
         return false;
@@ -469,6 +477,33 @@ foreach ([1 => xl('None{{Authorization}}'), 2 => xl('Only Mine'), 3 => xl('All')
 </td>
 </tr>
 
+<?php
+$taxonomyService = new UserTaxonomyService();
+$taxonomyNames = $taxonomyService->getNames();
+$taxonomyUserId = filter_var($iter['id'] ?? null, FILTER_VALIDATE_INT);
+$extraTaxonomies = $taxonomyUserId === false ? [] : $taxonomyService->getExtras($taxonomyUserId);
+?>
+<tr>
+<td><span class="text"><?php echo xlt('Additional Taxonomies'); ?>: </span></td>
+<td colspan="3">
+    <div id="extra_taxonomies">
+        <?php foreach ($extraTaxonomies as $extraTaxonomy) { ?>
+        <div class="input-group mb-1 extra-taxonomy">
+            <input type="text" name="taxonomy_extra[]" style="max-width:150px;" class="form-control" list="taxonomy_codes" maxlength="10" pattern="[0-9]{3}[A-Za-z0-9]{6}[Xx]" title="<?php echo xla('A taxonomy code is 10 characters, for example 207R00000X'); ?>" value="<?php echo attr($extraTaxonomy); ?>">
+            <span class="input-group-text"><?php echo text($taxonomyNames[$extraTaxonomy] ?? ''); ?></span>
+        </div>
+        <?php } ?>
+    </div>
+    <button type="button" class="btn btn-sm btn-secondary" id="add_taxonomy"><?php echo xlt('Add another taxonomy'); ?></button>
+    <span class="text"><?php echo xlt('Clear a code to remove it. The Taxonomy above stays the primary one.'); ?></span>
+    <datalist id="taxonomy_codes">
+        <?php foreach ($taxonomyNames as $taxonomyCode => $taxonomyTitle) { ?>
+        <option value="<?php echo attr($taxonomyCode); ?>" label="<?php echo attr($taxonomyTitle); ?>"></option>
+        <?php } ?>
+    </datalist>
+</td>
+</tr>
+
 <tr>
 <td><span class="text"><?php echo xlt('State License Number'); ?>: </span></td>
 <td><input type="text" name="state_license_number" style="width:150px;" class="form-control" value="<?php echo attr($iter["state_license_number"]); ?>"></td>
@@ -556,11 +591,46 @@ foreach ([1 => xl('None{{Authorization}}'), 2 => xl('Only Mine'), 3 => xl('All')
     foreach ($userFacilities as $uf) {
         $ufid[] = $uf['id'];
     }
+    // Preload the user's warehouse assignments, keyed by facility ID, so the
+    // per-facility loop below stays in PHP instead of firing a query per row.
+    $whMap = [];
+    $whRows = QueryUtils::fetchRecords(
+        "SELECT facility_id, warehouse_id FROM users_facility WHERE tablename = 'users' AND table_id = ?",
+        [$_GET['id']]
+    );
+    foreach ($whRows as $whRow) {
+        if ($whRow['warehouse_id'] === '') {
+            continue;
+        }
+        $facilityId = $whRow['facility_id'];
+        if (!is_scalar($facilityId)) {
+            continue;
+        }
+        $whMap[(int) $facilityId][] = $whRow['warehouse_id'];
+    }
+    // Preload all warehouse list_options once, grouped by their option_value
+    // (which points at facility ID as a numeric value), so we can look up
+    // per-facility warehouses without a query per row of the outer loop.
+    $whOptionsByFacility = [];
+    if (OEGlobalsBag::getInstance()->getBoolean('gbl_fac_warehouse_restrictions')) {
+        $whOptionRows = QueryUtils::fetchRecords(
+            "SELECT option_id, title, option_value FROM list_options WHERE list_id = ? ORDER BY seq, title",
+            ['warehouse']
+        );
+        foreach ($whOptionRows as $lrow) {
+            $optionValue = $lrow['option_value'];
+            if (!is_scalar($optionValue)) {
+                continue;
+            }
+            $whOptionsByFacility[(int) $optionValue][] = $lrow;
+        }
+    }
     $fres = sqlStatement("select * from facility order by name");
     if ($fres) {
         while ($frow = sqlFetchArray($fres)) {
-            // Get the warehouses that are linked to this user and facility.
-            $whids = getUserFacWH($_GET['id'], $frow['id']); // from calendar.inc.php
+            $facilityIdRaw = $frow['id'];
+            $facilityKey = is_scalar($facilityIdRaw) ? (int) $facilityIdRaw : 0;
+            $whids = $whMap[$facilityKey] ?? [];
             // Generate an option for just the facility with no warehouse restriction.
             echo "    <option";
             if (empty($whids) && in_array($frow['id'], $ufid)) {
@@ -570,12 +640,7 @@ foreach ([1 => xl('None{{Authorization}}'), 2 => xl('Only Mine'), 3 => xl('All')
             // Then generate an option for each of the facility's warehouses.
             // Does not apply if the site does not use warehouse restrictions.
             if (OEGlobalsBag::getInstance()->getBoolean('gbl_fac_warehouse_restrictions')) {
-                $lres = sqlStatement(
-                    "SELECT option_id, title FROM list_options WHERE " .
-                    "list_id = ? AND option_value = ? ORDER BY seq, title",
-                    ['warehouse', $frow['id']]
-                );
-                while ($lrow = sqlFetchArray($lres)) {
+                foreach (($whOptionsByFacility[$facilityKey] ?? []) as $lrow) {
                     echo "    <option";
                     if (in_array($lrow['option_id'], $whids)) {
                         echo ' selected';
@@ -677,6 +742,13 @@ $(function () {
     $("#cancel").click(function() {
           dlgclose();
      });
+    $("#add_taxonomy").click(function () {
+        $("#extra_taxonomies").append(
+            $('<div class="input-group mb-1 extra-taxonomy"></div>').append(
+                $('<input type="text" name="taxonomy_extra[]" style="max-width:150px;" class="form-control" list="taxonomy_codes" maxlength="10" pattern="[0-9]{3}[A-Za-z0-9]{6}[Xx]" title="<?php echo xla('A taxonomy code is 10 characters, for example 207R00000X'); ?>">')
+            )
+        ).find("input:last").trigger("focus");
+    });
 
 });
 </script>

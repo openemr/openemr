@@ -1,5 +1,13 @@
 <?php
 
+/**
+ * Tree: a modified preorder tree traversal hierarchy stored in a relational table (see the class description below)
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 use OpenEMR\Core\OEGlobalsBag;
 
 define("ROOT_TYPE_ID", 1);
@@ -39,23 +47,23 @@ class Tree
     *   @param mixed $root name or id of desired root node
     *   @param int $root_type optional flag indicating if $root is a name or id, defaults to id
     */
-    function __construct(public $_root, public $_root_type = ROOT_TYPE_ID)
+    public function __construct(public $_root, public $_root_type = ROOT_TYPE_ID)
     {
         $this->_db = OEGlobalsBag::getInstance()->get('adodb')['db'];
         $this->load_tree();
     }
 
-    function should_translate_name(): bool
+    public function should_translate_name(): bool
     {
         return false;
     }
 
-    function get_translated_name($name)
+    public function get_translated_name($name)
     {
         return $name;
     }
 
-    function load_tree()
+    public function load_tree()
     {
         $root = $this->_root;
         $tree = [];
@@ -85,15 +93,26 @@ class Tree
         $result = $this->_db->Execute($sql, [$row['lft'], $row['rght']]);
         $this->_id_name = [];
 
-
+        // Read every descendant first and build the id lookup table for all of them before any chain of
+        // parents is followed. The rows come ordered by parent id and name, which does not guarantee that
+        // a parent row is read before its children (for example a folder moved under a folder that was
+        // added later has a higher parent id than its own children). A lookup filled while reading would
+        // then miss the parent and break the tree.
+        $descendants = [];
         while ($result && !$result->EOF) {
-            $ar = [];
-            $row = $result->fields;
+            $fields = $result->fields;
+            if (is_array($fields)) {
+                /** @var array<string, mixed> $fields */
+                $descendants[] = $fields;
+            }
+            $result->MoveNext();
+        }
 
+        foreach ($descendants as $descendant) {
             //create a lookup table of id to name for every node that will end up in this tree, this is used
             //by the array building code below to find the chain of parents for each node
             $id_name = [];
-            foreach ($row as $key => $value) {
+            foreach ($descendant as $key => $value) {
                 $id_name[$key] = $value;
             }
 
@@ -102,6 +121,28 @@ class Tree
                 $id_name['name'] = $this->get_translated_name($id_name['name']);
             }
             $this->_id_name[$id_name['id']] = $id_name;
+        }
+
+        // Build the nested array level by level: a parent must be merged before its children. The sort is
+        // stable, so the siblings keep the order the database returned (by parent and name).
+        $parentOf = [];
+        foreach ($descendants as $descendant) {
+            $parentOf[self::intValue($descendant['id'])] = self::intValue($descendant['parent']);
+        }
+        $depths = [];
+        foreach ($descendants as $descendant) {
+            $depth = 0;
+            $parent = self::intValue($descendant['parent']);
+            while ($parent !== 0 && isset($parentOf[$parent]) && $depth <= count($parentOf)) {
+                $depth++;
+                $parent = $parentOf[$parent];
+            }
+            $depths[self::intValue($descendant['id'])] = $depth;
+        }
+        usort($descendants, static fn (array $a, array $b): int => $depths[self::intValue($a['id'])] <=> $depths[self::intValue($b['id'])]);
+
+        foreach ($descendants as $row) {
+            $ar = [];
 
             // only check stack if there is one
             if (count($right) > 0) {
@@ -149,10 +190,15 @@ class Tree
 
             // add this node to the stack
             $right[] = $row['rght'];
-            $result->MoveNext();
         }
 
         $this->tree = $tree;
+    }
+
+    /** A database id or parent id as an int (a numeric string or int), 0 for anything else. */
+    private static function intValue(mixed $value): int
+    {
+        return is_numeric($value) ? (int) $value : 0;
     }
 
     /*
@@ -167,7 +213,7 @@ class Tree
     *   @param int $parent id of the node you would like to rebuild all nodes below
     *   @param int $left optional proper left value of the node you are rebuilding below, then used recursively
     */
-    function rebuild_tree($parent, $left = null)
+    public function rebuild_tree($parent, $left = null)
     {
 
         //if no left is supplied assume the existing left is proper
@@ -221,7 +267,7 @@ class Tree
     *   @param string $codes optional Medical codes to use (LOINC, SNOMED, etc) for this node.
     *   @return int id of newly added node
     */
-    function add_node($parent_id, $name, $value = "", $aco_spec = "patients|docs", $codes = "")
+    public function add_node($parent_id, $name, $value = "", $aco_spec = "patients|docs", $codes = "")
     {
 
         $sql = "SELECT * from " . $this->_table . " where parent = ? and name=?";
@@ -262,7 +308,7 @@ class Tree
     *   @param string $codes optional Medical codes to use (LOINC, SNOMED, etc) for this node.
     *   @return int same as input id
     */
-    function edit_node($id, $name, $value = "", $aco_spec = "patients|docs", $codes = "")
+    public function edit_node($id, $name, $value = "", $aco_spec = "patients|docs", $codes = "")
     {
         $sql = "SELECT c2.id FROM " . $this->_table . " AS c1, " . $this->_table . " AS c2 WHERE " .
         "c1.id = ? AND c2.id != c1.id AND c2.parent = c1.parent AND c2.name = ?";
@@ -282,7 +328,7 @@ class Tree
     *   of the deleted nodes parent
     *   @param int $id id of the node you want to delete
     */
-    function delete_node($id): bool
+    public function delete_node($id): bool
     {
 
         $sql = "SELECT * from " . $this->_table . " where id = ?";
@@ -326,7 +372,7 @@ class Tree
         return true;
     }
 
-    function get_node_info($id)
+    public function get_node_info($id)
     {
         if (!empty($this->_id_name[$id])) {
             return $this->_id_name[$id];
@@ -335,7 +381,7 @@ class Tree
         }
     }
 
-    function get_node_name($id)
+    public function get_node_name($id)
     {
         if (!empty($this->_id_name[$id])) {
             return $this->_id_name[$id]['name'];
@@ -351,9 +397,7 @@ function array_merge_2(&$array, &$array_i): void
     foreach ($array_i as $k => $v) {
         // If the value itself is an array, the process repeats recursively:
         if (is_array($v)) {
-            if (!isset($array[$k])) {
-                $array[$k] = [];
-            }
+            $array[$k] ??= [];
 
             array_merge_2($array[$k], $v);
 

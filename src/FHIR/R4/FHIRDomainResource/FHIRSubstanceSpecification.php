@@ -74,31 +74,31 @@ class FHIRSubstanceSpecification extends FHIRDomainResource implements \JsonSeri
      * Identifier by which this substance is known.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $identifier = null;
+    public $identifier;
 
     /**
      * High level categorization, e.g. polymer or nucleic acid.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Status of substance within the catalogue e.g. approved.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $status = null;
+    public $status;
 
     /**
      * If the substance applies to only human or veterinary use.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $domain = null;
+    public $domain;
 
     /**
      * Textual description of the substance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * Supporting literature.
@@ -110,7 +110,7 @@ class FHIRSubstanceSpecification extends FHIRDomainResource implements \JsonSeri
      * Textual comment about this record of a substance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $comment = null;
+    public $comment;
 
     /**
      * Moiety, for structural modifications.
@@ -128,13 +128,13 @@ class FHIRSubstanceSpecification extends FHIRDomainResource implements \JsonSeri
      * General information detailing this substance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $referenceInformation = null;
+    public $referenceInformation;
 
     /**
      * Structural information.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceSpecification\FHIRSubstanceSpecificationStructure
      */
-    public $structure = null;
+    public $structure;
 
     /**
      * Codes associated with the substance.
@@ -164,25 +164,25 @@ class FHIRSubstanceSpecification extends FHIRDomainResource implements \JsonSeri
      * Data items specific to nucleic acids.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $nucleicAcid = null;
+    public $nucleicAcid;
 
     /**
      * Data items specific to polymers.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $polymer = null;
+    public $polymer;
 
     /**
      * Data items specific to proteins.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $protein = null;
+    public $protein;
 
     /**
      * Material or taxonomic/anatomical source for the substance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $sourceMaterial = null;
+    public $sourceMaterial;
 
     /**
      * @var string
@@ -791,9 +791,7 @@ class FHIRSubstanceSpecification extends FHIRDomainResource implements \JsonSeri
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<SubstanceSpecification xmlns="http://hl7.org/fhir"></SubstanceSpecification>');
-        }
+        $sxe ??= new \SimpleXMLElement('<SubstanceSpecification xmlns="http://hl7.org/fhir"></SubstanceSpecification>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->identifier)) {
             $this->identifier->xmlSerialize(true, $sxe->addChild('identifier'));

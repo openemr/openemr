@@ -80,67 +80,67 @@ class FHIRPaymentReconciliation extends FHIRDomainResource implements \JsonSeria
      * The status of the resource instance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRFinancialResourceStatusCodes
      */
-    public $status = null;
+    public $status;
 
     /**
      * The period of time for which payments have been gathered into this bulk payment for settlement.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * The date when the resource was created.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $created = null;
+    public $created;
 
     /**
      * The party who generated the payment.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $paymentIssuer = null;
+    public $paymentIssuer;
 
     /**
      * Original request resource reference.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $request = null;
+    public $request;
 
     /**
      * The practitioner who is responsible for the services rendered to the patient.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $requestor = null;
+    public $requestor;
 
     /**
      * The outcome of a request for a reconciliation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRemittanceOutcome
      */
-    public $outcome = null;
+    public $outcome;
 
     /**
      * A human readable description of the status of the request for the reconciliation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $disposition = null;
+    public $disposition;
 
     /**
      * The date of payment as indicated on the financial instrument.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $paymentDate = null;
+    public $paymentDate;
 
     /**
      * Total payment amount as indicated on the financial instrument.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney
      */
-    public $paymentAmount = null;
+    public $paymentAmount;
 
     /**
      * Issuer's unique identifier for the payment instrument.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $paymentIdentifier = null;
+    public $paymentIdentifier;
 
     /**
      * Distribution of the payment amount for a previously acknowledged payable.
@@ -152,7 +152,7 @@ class FHIRPaymentReconciliation extends FHIRDomainResource implements \JsonSeria
      * A code for the form to be used for printing the content.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $formCode = null;
+    public $formCode;
 
     /**
      * A note that describes or explains the processing in a human readable form.
@@ -627,9 +627,7 @@ class FHIRPaymentReconciliation extends FHIRDomainResource implements \JsonSeria
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<PaymentReconciliation xmlns="http://hl7.org/fhir"></PaymentReconciliation>');
-        }
+        $sxe ??= new \SimpleXMLElement('<PaymentReconciliation xmlns="http://hl7.org/fhir"></PaymentReconciliation>');
         parent::xmlSerialize(true, $sxe);
         if (0 < count($this->identifier)) {
             foreach ($this->identifier as $identifier) {

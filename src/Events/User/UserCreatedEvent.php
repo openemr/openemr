@@ -24,7 +24,6 @@ class UserCreatedEvent extends Event
 
     /**
      * UserCreatedEvent constructor.
-     * @param $userData
      */
     public function __construct(private $userData)
     {

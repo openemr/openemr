@@ -73,13 +73,13 @@ class FHIROperationDefinitionReferencedFrom extends FHIRBackboneElement implemen
      * The name of the parameter or dot-separated path of parameter names pointing to the resource parameter that is expected to contain a reference to this resource.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $source = null;
+    public $source;
 
     /**
      * The id of the element in the referencing resource that is expected to resolve to this resource.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $sourceId = null;
+    public $sourceId;
 
     /**
      * @var string
@@ -182,9 +182,7 @@ class FHIROperationDefinitionReferencedFrom extends FHIRBackboneElement implemen
      */
     public function xmlSerialize($returnSXE = false, $sxe = null)
     {
-        if (null === $sxe) {
-            $sxe = new \SimpleXMLElement('<OperationDefinitionReferencedFrom xmlns="http://hl7.org/fhir"></OperationDefinitionReferencedFrom>');
-        }
+        $sxe ??= new \SimpleXMLElement('<OperationDefinitionReferencedFrom xmlns="http://hl7.org/fhir"></OperationDefinitionReferencedFrom>');
         parent::xmlSerialize(true, $sxe);
         if (isset($this->source)) {
             $this->source->xmlSerialize(true, $sxe->addChild('source'));

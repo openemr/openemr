@@ -30,8 +30,6 @@ class BeforePatientCreatedEvent extends Event
      * BeforePatientUpdatedEvent constructor takes an array
      * of key/value pairs that represent fields of the patient_data
      * table
-     *
-     * @param array $patientData
      */
     public function __construct(private array $patientData)
     {
