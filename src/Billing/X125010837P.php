@@ -878,6 +878,12 @@ class X125010837P
                 "~\n";
         }
 
+        // An original claim to a payer that has already paid on the encounter is processed as a new one.
+        $paidOriginal = $claim->paidOriginal();
+        if ($paidOriginal !== null) {
+            $log .= $paidOriginal->logLine() . "\n";
+        }
+
         // Segment REF*F8 Payer Claim Control Number for claim re-submission,
         // from Misc Billing Options or else the payer's last 835.
         $icnResubmissionNumber = $claim->icnResubmissionNumber();

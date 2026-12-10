@@ -593,6 +593,40 @@ class X125010837PTest extends TestCase
         $this->assertSame([], array_values(array_filter($segments, static fn(string $s): bool => str_starts_with($s, 'REF*F8*'))));
     }
 
+    public function testAnOriginalClaimToAPayerThatHasPaidIsLogged(): void
+    {
+        $this->generate();
+        $this->assertStringNotContainsString('has already paid on this encounter', $this->log, 'nothing is paid yet');
+
+        $this->postThePrimarysPayment();
+        $this->setTheRemitsClaimNumber('ICN2026090100');
+
+        $this->generate();
+        $this->assertStringContainsString(
+            'has already paid on this encounter as claim ICN2026090100 and it is going out as an original claim',
+            $this->log
+        );
+    }
+
+    public function testAReplacementOrVoidToAPayerThatHasPaidIsNotLogged(): void
+    {
+        $this->postThePrimarysPayment();
+        $this->setTheRemitsClaimNumber('ICN2026090100');
+        $this->fileMiscBillingOptions(1, '');
+
+        $this->generate();
+        $this->assertStringNotContainsString('has already paid on this encounter', $this->log);
+    }
+
+    public function testAClaimToTheSecondaryIsNotLoggedForThePrimarysPayment(): void
+    {
+        $this->postThePrimarysPayment();
+        $this->setTheRemitsClaimNumber('ICN2026090100');
+
+        $this->generate(self::SECONDARY);
+        $this->assertStringNotContainsString('has already paid on this encounter', $this->log);
+    }
+
     public function testANumberFromAnotherPayersRemitIsNotSent(): void
     {
         // Posted as the primary's, but under a session for the payer that was primary before.
