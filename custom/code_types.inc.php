@@ -53,8 +53,10 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Codes\ExternalCodesCreatedEvent;
+use OpenEMR\Services\CodeTypes\Search\CodeSearchQueryBuilder;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 
 $isStaticAnalysis = defined('OPENEMR_STATIC_ANALYSIS') && OPENEMR_STATIC_ANALYSIS;
@@ -684,32 +686,31 @@ function code_set_search($form_code_type, $search_term = "", $count = false, $ac
                     $sql_bind_array[] = $search_term . "%";
                 }
             } elseif ($mode == "description") {
-                $description_keywords = preg_split("/ /", $search_term, -1, PREG_SPLIT_NO_EMPTY);
-                $query .= "(1=1 ";
-                if (strlen($search_term) >= 3) {
-                    $result = sqlQuery("SHOW INDEX FROM " . $table . " WHERE Column_name = ? AND Index_type = 'FULLTEXT'", [$code_text_col]);
-                    if (!empty($result)) {
-                        // Use FULLTEXT search
-                        $query .= "AND MATCH(" . $table_dot . $code_text_col . ") AGAINST (? IN BOOLEAN MODE)";
-                        if (str_starts_with($search_term, "") && str_ends_with($search_term, '"')) {
-                            $sql_bind_array[] = $search_term; // Exact match
-                        } else {
-                            // we believe people don't want OR conditions in their search, so we will use AND
-                            $sql_bind_array[] = '"' . $search_term . '*"'; // Add wildcard for partial matches
-                        }
-                    } else {
-                        foreach ($description_keywords as $keyword) {
-                            $query .= " AND " . $table_dot . $code_text_col . " LIKE ? ";
-                            $sql_bind_array[] = "%" . $keyword . "%";
-                        }
-                    }
-                } elseif (!empty($code_text_col)) {
-                    // do only a prefix search on small character codes
-                    $query .= " AND " . $table_dot . $code_text_col . " LIKE ? ";
-                    $sql_bind_array[] = $search_term . "%";
+                // Description search is built by the isolated, unit-tested query builder
+                // (OpenEMR\Services\CodeTypes\Search\CodeSearchQueryBuilder). It turns the
+                // raw term into a FULLTEXT boolean-mode prefix match ("+dia*", so "dia"
+                // matches "diabetes"), an explicit phrase match when the user quoted the
+                // whole term, or a LIKE fallback when the column has no FULLTEXT index.
+                // The caller still owns the one thing the builder cannot do without a
+                // database: detect whether the description column has a FULLTEXT index.
+                // $table comes from the legacy, untyped $table_info array; narrow it to a
+                // string before using it as an identifier. A non-string value (never
+                // expected) degrades safely to the LIKE path below.
+                $hasFulltextIndex = is_string($table) && QueryUtils::fetchRecords(
+                    "SHOW INDEX FROM " . QueryUtils::escapeTableName($table)
+                        . " WHERE Column_name = ? AND Index_type = 'FULLTEXT'",
+                    [$code_text_col]
+                ) !== [];
+                $descriptionWhere = (new CodeSearchQueryBuilder())
+                    ->buildDescriptionWhere(
+                        (string) $search_term,
+                        $table_dot . $code_text_col,
+                        $hasFulltextIndex
+                    );
+                $query .= $descriptionWhere->sql . " ";
+                foreach ($descriptionWhere->binds as $descriptionBind) {
+                    $sql_bind_array[] = $descriptionBind;
                 }
-
-                $query .= ")";
             } else { // $mode == "default"
                 $query .= "(" . $table_dot . $code_text_col . " LIKE ? OR " . $table_dot . $code_col . " LIKE ?) ";
                 array_push($sql_bind_array, "%" . $search_term . "%", "%" . $search_term . "%");
@@ -768,7 +769,7 @@ function code_set_search($form_code_type, $search_term = "", $count = false, $ac
  * @param  string $desc_detail Can choose either the normal description('code_text') or the brief description('code_text_short').
  * @return string         Is of the form "description;description; etc.".
  */
-function lookup_code_descriptions($codes, $desc_detail = "code_text")
+function lookup_code_descriptions($codes, $desc_detail = "code_text"): string
 {
     global $code_types, $code_external_tables;
 
@@ -1022,15 +1023,16 @@ function multiple_code_set_search(?array $form_code_types, $search_term, $limit 
  * @param int $start Query start limit (for pagination)
  * @param int $number Query number returned (for pagination)
  * @param bool $return_only_one if true, then will only return one perfect matching item
- * @return mixed recordset/integer
  */
-function limit_query_string($limit = null, $start = null, $number = null, $return_only_one = false)
+function limit_query_string($limit = null, $start = null, $number = null, $return_only_one = false): string
 {
     if (!is_null($start) && !is_null($number)) {
         // For pagination of results
-        $limit_query = " LIMIT " . escape_limit($start) . ", " . escape_limit($number) . " ";
+        // The @param int docblocks are not enforced at every call site, so clamp
+        // rather than trust them: MySQL rejects a negative LIMIT or OFFSET.
+        $limit_query = " LIMIT " . max(0, (int)$number) . " OFFSET " . max(0, (int)$start) . " ";
     } elseif (!is_null($limit)) {
-        $limit_query = " LIMIT " . escape_limit($limit) . " ";
+        $limit_query = " LIMIT " . max(0, (int)$limit) . " ";
     } else {
         // No pagination and no limit
         $limit_query = '';

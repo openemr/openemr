@@ -5,7 +5,7 @@
  *
  * @author Robert Down <robertdown@live.com>
  * @copyright Copyright (c) 2017-2022 Robert Down
- * @license https://github.com/openemr/openemr/blob/master/LICENSE General Public License 3
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 // Import Select2 BS4 Theme
@@ -36,6 +36,7 @@
 @import "core/reports";
 @import "core/list-table";
 @import "core/therapy-groups";
+@import "core/patient_tracker";
 @import "core/oe-mobile";
 @import "core/edit_globals";
 @import "login_page"; // Added to theme the login page

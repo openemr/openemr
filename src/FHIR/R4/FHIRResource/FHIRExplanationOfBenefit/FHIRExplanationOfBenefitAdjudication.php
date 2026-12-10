@@ -73,25 +73,25 @@ class FHIRExplanationOfBenefitAdjudication extends FHIRBackboneElement implement
      * A code to indicate the information type of this adjudication record. Information types may include: the value submitted, maximum values or percentages allowed or payable under the plan, amounts that the patient is responsible for in-aggregate or pertaining to this item, amounts paid by other coverages, and the benefit payable for this item.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $category = null;
+    public $category;
 
     /**
      * A code supporting the understanding of the adjudication result and explaining variance from expected amount.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $reason = null;
+    public $reason;
 
     /**
      * Monetary amount associated with the category.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney
      */
-    public $amount = null;
+    public $amount;
 
     /**
      * A non-monetary value associated with the category. Mutually exclusive to the amount element above.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $value = null;
+    public $value;
 
     /**
      * @var string

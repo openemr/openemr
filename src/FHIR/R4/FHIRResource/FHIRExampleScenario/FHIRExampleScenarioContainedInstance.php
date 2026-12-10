@@ -73,13 +73,13 @@ class FHIRExampleScenarioContainedInstance extends FHIRBackboneElement implement
      * Each resource contained in the instance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $resourceId = null;
+    public $resourceId;
 
     /**
      * A specific version of a resource contained in the instance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $versionId = null;
+    public $versionId;
 
     /**
      * @var string

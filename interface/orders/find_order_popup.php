@@ -8,23 +8,54 @@
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2013 Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 require_once("../globals.php");
 
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Core\Header;
+use OpenEMR\Core\OEGlobalsBag;
 
-$order = (int) ($_GET['order'] ?? null);
-$labid = (int) ($_GET['labid'] ?? null);
+// The picker's state travels in the URL; the search form posts its fields
+$request = CurrentRequest::get();
+$getParams = $request->query;
+$postParams = $request->request;
+
+// Callers send '' or 'null' when no lab is chosen. lab_id 0 means "use the
+// parent's lab", so anything but a positive ID means no lab, never lab 0.
+$labIdInput = $getParams->getString('labid');
+$labid = ctype_digit($labIdInput) && (int) $labIdInput > 0 ? (int) $labIdInput : null;
+$addFavorite = $getParams->has('addfav');
+$hasFormId = $getParams->has('formid');
+$formId = $getParams->getInt('formid');
+$formSeq = $getParams->getInt('formseq');
+
+// The picker reloads itself, by search or by selection, with the state it opened with
+$pickerParams = [];
+if ($labid !== null) {
+    $pickerParams['labid'] = $labid;
+}
+if ($addFavorite) {
+    $pickerParams['addfav'] = $getParams->getString('addfav');
+}
+if ($hasFormId) {
+    $pickerParams['formid'] = $formId;
+}
+if ($getParams->has('formseq')) {
+    $pickerParams['formseq'] = $formSeq;
+}
+$pickerUrl = 'find_order_popup.php?' . http_build_query($pickerParams);
 
 //////////////////////////////////////////////////////////////////////
 // The form was submitted with the selected code type.
-if (isset($_GET['typeid'])) {
+if ($getParams->has('typeid')) {
     $grporders = [];
-    $typeid = (int) $_GET['typeid'];
+    $typeid = $getParams->getInt('typeid');
     $name = '';
     $ptrow = [];
     $codes = '';
@@ -48,16 +79,18 @@ if (isset($_GET['typeid'])) {
         }
     }
     ?>
-    <script src="<?php echo \OpenEMR\Core\OEGlobalsBag::getInstance()->getWebRoot() ?>/interface/main/tabs/js/include_opener.js"></script>
+    <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot() ?>/interface/main/tabs/js/include_opener.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
     <script>
         if (opener.closed) {
             alert(<?php echo xlj('The destination form was closed; I cannot act on your selection.'); ?>);
         }
         else {
             <?php
-            if (isset($_GET['addfav'])) {
-                $order = json_encode($ptrow);
-                echo "opener.set_new_fav($order);\nwindow.close();";
+            if ($addFavorite) {
+                // Erase reloads with typeid 0, which leaves no order to copy
+                // into the favorite; close without touching the opener's form
+                $setFavorite = $typeid ? 'opener.set_new_fav(' . json_encode($ptrow) . ");\n" : '';
+                echo $setFavorite . "window.close();";
             }
             $i = 0;
             $t = 0;
@@ -76,13 +109,14 @@ if (isset($_GET['typeid'])) {
                 }
                 // This is to generate the "Questions at Order Entry" for the Procedure Order form.
                 // GET parms needed for this are: formid, formseq.
-                if (isset($_GET['formid'])) {
+                if ($hasFormId) {
                     if ($typeid) {
                         require_once("qoe.inc.php");
-                        $qoe_init_javascript = '';
-                        echo ' opener.set_proc_html("';
-                        echo generate_qoe_html($typeid, (int)$_GET['formid'], 0, (int)$_GET['formseq']);
-                        echo '", "' . $qoe_init_javascript . '");' . "\n";
+                        $qoeHtml = generate_qoe_html($typeid, $formId, 0, $formSeq);
+                        echo <<<JS
+                        opener.set_proc_html("{$qoeHtml}", "");
+
+                        JS;
                     } else {
                         echo ' opener.set_proc_html("", "");' . "\n";
                     }
@@ -108,61 +142,33 @@ if (isset($_GET['typeid'])) {
     <title><?php echo xlt('Procedure Picker'); ?></title>
 
     <script>
-        // AI-generated code start (GitHub Copilot) - Refactored to use URLSearchParams
-        // Reload the script with the select procedure type ID.
+        // Reload with the search form's state and the selected procedure type ID.
         function selcode(typeid) {
-            <?php
-            echo "const params = new URLSearchParams({";
-            echo "order: " . js_escape($order) . ", ";
-            echo "labid: " . js_escape($labid);
-            if (isset($_GET['addfav'])) {
-                echo ", addfav: " . js_escape($_GET['addfav']);
-            }
-            if (isset($_GET['formid'])) {
-                echo ", formid: " . js_escape($_GET['formid']);
-            }
-            if (isset($_GET['formseq'])) {
-                echo ", formseq: " . js_escape($_GET['formseq']);
-            }
-            echo ", typeid: typeid";
-            echo "});";
-            ?>
-
-            location.href = 'find_order_popup.php?' + params.toString();
+            const url = new URL(document.forms.theform.action);
+            url.searchParams.set('typeid', typeid);
+            location.href = url.href;
             return false;
         }
-        // AI-generated code end
     </script>
 </head>
 <body>
 <div class="container">
     <div class="row">
-        <form class="form-inline" method='post' name='theform' action='find_order_popup.php<?php echo "?order=" . attr_url($order) . "&labid=" . attr_url($labid);
-        if (isset($_GET['formid'])) {
-            echo '&formid=' . attr_url($_GET['formid']);
-        }
-
-        if (isset($_GET['formseq'])) {
-            echo '&formseq=' . attr_url($_GET['formseq']);
-        }
-        if (isset($_GET['addfav'])) {
-            echo '&addfav=' . attr_url($_GET['addfav']);
-        }
-        ?>'>
+        <form class="form-inline" method='post' name='theform' action='<?php echo attr($pickerUrl); ?>'>
         <div class="col-sm-12">
                 <div class="input-group">
-                <input type="hidden" name='isfav' value='<?php echo attr($_REQUEST['ordLookup'] ?? ''); ?>' />
-                <input class="form-control" id='search_term' name='search_term' value='<?php echo attr($_REQUEST['search_term'] ?? ''); ?>' title='<?php echo xla('Any part of the desired code or its description'); ?>' placeholder="<?php echo xla('Search for') ?>&hellip;"/>
+                <input type="hidden" name='isfav' value='<?php echo attr($getParams->getString('ordLookup')); ?>' />
+                <input class="form-control" id='search_term' name='search_term' value='<?php echo attr($postParams->getString('search_term')); ?>' title='<?php echo xla('Any part of the desired code or its description'); ?>' placeholder="<?php echo xla('Search for') ?>&hellip;"/>
                 <span class="input-group-append">
                     <button type="submit" class="btn btn-primary btn-search" name='bn_search' value="true"><?php echo xlt('Search'); ?></button>
-                        <?php if (!isset($_REQUEST['addfav'])) { ?>
+                        <?php if (!$addFavorite) { ?>
                         <button type="submit" class="btn btn-primary btn-search" name='bn_grpsearch' value="true"><?php echo xlt('Favorites'); ?></button>
                         <?php } ?>
                     <button type="button" class="btn btn-danger btn-delete" onclick="selcode(0)"><?php echo xlt('Erase'); ?></button>
                     </span>
             </div>
         </div>
-        <?php if (!empty($_REQUEST['bn_search']) || !empty($_REQUEST['bn_grpsearch'])) { ?>
+        <?php if ($postParams->getString('bn_search') !== '' || $postParams->getString('bn_grpsearch') !== '') { ?>
             <div class="table-responsive mt-3">
                 <table class="table table-striped table-sm">
                     <thead>
@@ -171,12 +177,15 @@ if (isset($_GET['typeid'])) {
                     <th><?php echo xlt('Description'); ?></th>
                     </thead>
                     <?php
-                    $ord = isset($_REQUEST['bn_search']) ? 'ord' : 'fgp';
+                    if ($labid === null) {
+                        echo '<tr><td colspan="3">' . xlt('No lab is selected. Choose a lab before searching.') . '</td></tr>';
+                    }
+                    $ord = $postParams->has('bn_search') ? 'ord' : 'fgp';
                     $sub = '';
                     if ($ord === 'ord') {
                         $sub = "OR procedure_type LIKE 'pro'";
                     }
-                    $search_term = '%' . $_REQUEST['search_term'] . '%';
+                    $search_term = '%' . $postParams->getString('search_term') . '%';
                     $query = "SELECT procedure_type_id, procedure_code, procedure_type, name " .
                         "FROM procedure_type WHERE " .
                         "lab_id = ? AND " .
@@ -184,9 +193,9 @@ if (isset($_GET['typeid'])) {
                         "activity = 1 AND " .
                         "(procedure_code LIKE ? OR name LIKE ?) " .
                         "ORDER BY seq, procedure_code";
-                    $res = sqlStatement($query, [$labid, $ord, $search_term, $search_term]);
+                    $res = $labid === null ? null : sqlStatement($query, [$labid, $ord, $search_term, $search_term]);
 
-                    while ($row = sqlFetchArray($res)) {
+                    while ($res !== null && ($row = sqlFetchArray($res))) {
                         $itertypeid = $row['procedure_type_id'];
                         $itertype = strtoupper((string) $row['procedure_type']);
                         $itercode = $row['procedure_code'];

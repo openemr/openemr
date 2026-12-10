@@ -365,8 +365,12 @@ function pnVarPrepHTMLDisplay()
 
     $resarray = [];
     foreach (func_get_args() as $ourvar) {
+        // \022 and \024 are internal tag markers; drop any present in the
+        // input so only the allowed-HTML preparse below can place them.
+        $ourvar = str_replace(["\022", "\024"], '', (string) $ourvar);
+
         // Preparse var to mark the HTML that we want
-        $ourvar = preg_replace($allowedhtml, "\022\\1\024", (string) $ourvar);
+        $ourvar = preg_replace($allowedhtml, "\022\\1\024", $ourvar);
 
         // Prepare var
         $ourvar = htmlspecialchars((string) $ourvar);
@@ -509,9 +513,9 @@ function pnGetBaseURI(): string
 /**
  * get base URL for PostNuke
  * @returns string
- * @return base URL for PostNuke
+ * @return string base URL for PostNuke
  */
-function pnGetBaseURL()
+function pnGetBaseURL(): string
 {
 
     // Removed majority of this function in 10/2017 to just use relative path

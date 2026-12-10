@@ -33,9 +33,6 @@ use OpenEMR\Services\FacilityService;
 $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
 $userauthorized = PatientSessionUtil::getUserAuthorized();
 
-require_once("$srcdir/forms.inc.php");
-require_once("$srcdir/encounter.inc.php");
-
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
@@ -153,7 +150,10 @@ if ($mode == 'new') {
     die("Unknown mode '" . text($mode) . "'");
 }
 
-$normalurl = "patient_file/encounter/encounter_top.php?set_encounter=" . urlencode((string) $encounter);
+$normalurl = 'patient_file/encounter/encounter_top.php?' . http_build_query([
+    'set_encounter' => $encounter,
+    'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session),
+]);
 
 $nexturl = $normalurl;
 

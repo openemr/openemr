@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * Multi Site Administration script.
  *
  * @package OpenEMR

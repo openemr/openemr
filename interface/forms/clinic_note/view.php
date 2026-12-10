@@ -8,21 +8,29 @@
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Daniel Ehrlich <daniel.ehrlich1@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2005 Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2018-2021 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2018 Daniel Ehrlich <daniel.ehrlich1@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 require_once("../../globals.php");
 
+use ESign\Api;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Forms\EncounterSensitivityGuard;
+use OpenEMR\Common\Forms\FormAclGuard;
+use OpenEMR\Common\Forms\FormLockGuard;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+
+FormAclGuard::assertCanView('clinic_note');
 
 // Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
 $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
@@ -30,9 +38,6 @@ $rootdir = OEGlobalsBag::getInstance()->getString('rootdir');
 $pid = PatientSessionUtil::getPid();
 $encounter = EncounterSessionUtil::getEncounter();
 $userauthorized = PatientSessionUtil::getUserAuthorized();
-
-require_once("$srcdir/api.inc.php");
-require_once("$srcdir/forms.inc.php");
 
 $row = [];
 
@@ -45,13 +50,18 @@ $formId = is_int($formIdInput) && $formIdInput >= 0 ? $formIdInput : 0;
 
 $formid = $formId;
 EncounterFormAccess::assertFormBelongsToSessionPatient($formId, 'clinic_note');
+$noteEncounter = EncounterFormAccess::fetchFormOwner($formId, 'clinic_note')['encounter'] ?? null;
+(new EncounterSensitivityGuard())->requireMayOpenForm($pid, $formId, $noteEncounter, $encounter);
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 // If Save was clicked, save the info.
 //
 if (!empty($_POST['bn_save'])) {
+    FormAclGuard::assertCanSave('clinic_note', $formid);
     $fu_timing = $_POST['fu_timing'];
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+    require_once $srcdir . '/ESign/Api.php';
+    (new FormLockGuard(new Api()))->assertNotLocked($formid, 'clinic_note');
 
  // If updating an existing form...
  //

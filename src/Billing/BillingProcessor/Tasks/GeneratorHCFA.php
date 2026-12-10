@@ -63,13 +63,12 @@ class GeneratorHCFA extends AbstractGenerator implements GeneratorInterface, Gen
         // Do the actual claim processing
         $log = 'HCFA ' . $claim->action . ' ';
         $hcfa = new Hcfa1500();
-        $lines = $hcfa->genHcfa1500($claim->getPid(), $claim->getEncounter(), $log);
+        $lines = $hcfa->genHcfa1500($claim->getPid(), $claim->getEncounter(), $log, $claim->getSelectedPayerId());
         $this->appendToLog($log);
         $this->batch->append_claim($lines, true);
     }
 
     /**
-     *
      * Do validation, mark claim as billed and tell the billing table
      * that the claim will be written to the given batch file name
      *

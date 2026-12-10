@@ -1,6 +1,7 @@
 <?php
 
-/* X125010837P Class
+/**
+ * X125010837P Class
  *
  * This program creates an X12 5010 837P file.
  *
@@ -8,35 +9,99 @@
  * @author Rod Roark <rod@sunsetsystems.com>
  * @author Stephen Waite <stephen.waite@cmsvt.com>
  * @author Daniel Pflieger <daniel@mi-squared.com>, <daniel@growlingflea.com>
+ * @author Simon Quigley <squigley@altispeed.com>
  * @copyright Copyright (c) 2009 Rod Roark <rod@sunsetsystems.com>
- * @copyright Copyright (c) 2018-2025 Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2018-2026 Stephen Waite <stephen.waite@cmsvt.com>
  * @copyright Copyright (c) 2021 Daniel Pflieger <daniel@mi-squared.com>, <daniel@growlingflea.com>
+ * @copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
  * @link https://github.com/openemr/openemr/tree/master
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Billing;
 
-use OpenEMR\Billing\BillingProcessor\BillingClaimBatchControlNumber;
 use OpenEMR\Billing\Claim;
 use OpenEMR\Core\OEGlobalsBag;
 
 class X125010837P
 {
-    /*
-     * @param  $pid
-     * @param  $encounter
-     * @param  $x12_partner
-     * @param  $log
-     * @param  bool $encounter_claim
-     * @param  $SEFLAG
-     * @param  $HLcount
-     * @param  $edicount
-     * @param  $HLBillingPayToProvider Place-holder for utilizing multiple billing providers
-     * @return string|string[]|null
+    /**
+     * Billing-provider ZIP, loop 2010AA. The 837P guide requires 9 digits for a US address.
      */
+    private const BILLING_ZIP_LOG = '*** Billing facility zip is not 9 digits. '
+        . '837P loop 2010AA requires a 9-digit ZIP for US addresses; payers may reject the claim.';
 
-    // removed $HLBillingPayToProvider until it's supported in the generators
+    /**
+     * Billing-facility postal code, loop 2010AA. Letters do not survive digit reduction.
+     */
+    private const BILLING_POSTAL_LOSS_LOG = '*** Billing facility postal code lost letters when reduced to digits. '
+        . 'This 837P does not send the country code (N404), so the stored postal code was not sent.';
+
+    /**
+     * Service-facility postal code, loop 2310C. Letters do not survive digit reduction.
+     */
+    private const SERVICE_POSTAL_LOSS_LOG = '*** Service facility postal code lost letters when reduced to digits. '
+        . 'This 837P does not send the country code (N404), so the stored postal code was not sent.';
+
+    /** SBR05 is required when Medicare is not the primary payer; payers reject the claim without it. */
+    private const MSP_TYPE_LOG = '*** Medicare is not the primary payer and its Secondary Medicare Type is empty.';
+
+    /**
+     * Service-facility ZIP, loop 2310C. The 837P guide requires 9 digits for a US address.
+     */
+    private const SERVICE_ZIP_LOG = '*** Service facility zip is not 9 digits. '
+        . '837P loop 2310C requires a 9-digit ZIP for US addresses; payers may reject the claim.';
+
+    /**
+     * Country names and codes whose postal code is a USPS ZIP, with punctuation removed.
+     * The British Virgin Islands are not in this list.
+     *
+     * @var list<non-empty-string>
+     */
+    private const UNITED_STATES_POSTAL = [
+        'US',
+        'USA',
+        'UNITEDSTATES',
+        'UNITEDSTATESOFAMERICA',
+        'PR',
+        'PRI',
+        'PUERTORICO',
+        'COMMONWEALTHOFPUERTORICO',
+        'GU',
+        'GUM',
+        'GUAM',
+        'VI',
+        'VIR',
+        'VIRGINISLANDSUS',
+        'USVI',
+        'USVIRGINISLANDS',
+        'UNITEDSTATESVIRGINISLANDS',
+        'AS',
+        'ASM',
+        'AMERICANSAMOA',
+        'MP',
+        'MNP',
+        'NORTHERNMARIANAISLANDS',
+        'CNMI',
+    ];
+
+    /**
+     * Build one X12 5010 837P claim.
+     *
+     * The billing pay-to provider HL argument was removed until the generators support it.
+     * The last argument is the patient segment count.
+     *
+     * @param mixed $pid
+     * @param mixed $encounter
+     * @param mixed $x12_partner
+     * @param mixed $log
+     * @param bool  $encounter_claim
+     * @param mixed $SEFLAG
+     * @param mixed $HLcount
+     * @param mixed $edicount
+     * @param mixed $patSegmentCount
+     * @return string
+     */
     public static function genX12837P(
         $pid,
         $encounter,
@@ -46,13 +111,19 @@ class X125010837P
         $SEFLAG = false,
         $HLcount = 0,
         &$edicount = 0,
-        &$patSegmentCount = 0
+        &$patSegmentCount = 0,
+        ?string $payerId = null
     ) {
+        // removed $HLBillingPayToProvider until it's supported in the generators
         $today = time();
         $out = '';
-        $claim = new Claim($pid, $encounter, $x12_partner);
+        $claim = new Claim($pid, $encounter, $x12_partner, $payerId);
 
-        $log .= $claim->patientFirstName() . ' ' .
+        // Name the claim in the billing log as the HCFA and 837I generators do.
+        $claimId = (is_int($pid) || is_string($pid) ? $pid : '') . '-'
+            . (is_int($encounter) || is_string($encounter) ? $encounter : '');
+        $log .= "Generating 837P claim $claimId for " .
+        $claim->patientFirstName() . ' ' .
         $claim->patientMiddleName() . ' ' .
         $claim->patientLastName() . ' on ' .
         date('Y-m-d H:i', $today) . ".\n";
@@ -288,8 +359,11 @@ class X125010837P
             }
             $out .= "*";
             // X12 requires a 9 digit zip in loop 2010AA but we output it anyways
-            if (strlen((string) $claim->billingFacilityZip()) != 9) {
-                $log .= "*** Billing facility zip is not 9 digits.\n";
+            if (self::nineDigitZipApplies($claim->billingFacilityCountry(), (string) $claim->billingFacilityZip())) {
+                $log .= self::BILLING_ZIP_LOG . "\n";
+            }
+            if (self::foreignPostalLosesLetters($claim->billingFacilityCountry(), $claim->billingFacilityPostalCode())) {
+                $log .= self::BILLING_POSTAL_LOSS_LOG . "\n";
             }
             $out .= $claim->billingFacilityZip();
             $out .= "~\n";
@@ -318,55 +392,44 @@ class X125010837P
 
             // Situational PER*1C segment omitted.
 
-            // Pay-To Address defaults to billing provider and is no longer required in 5010 but may be useful
-            if ($claim->pay_to_provider != '') {
+            // Loop 2010AB Pay-To Address: the billing facility's mailing address, sent
+            // only when it differs from the billing provider address in 2010AA.
+            // 5010 uses only NM101-NM102 here: the pay-to loop is an address, not a provider.
+            if ($claim->hasPayToAddress()) {
                 ++$edicount;
-                $billingFacilityName = substr((string) $claim->billingFacilityName(), 0, 60);
-                $out .= "NM1" .       // Loop 2010AB Pay-To Provider
+                $out .= "NM1" .       // Loop 2010AB Pay-To Address
                 "*" . "87" .
                 "*" . "2" .
-                "*" . $billingFacilityName .
-                "*" .
-                "*" .
-                "*" .
-                "*";
-                if ($claim->billingFacilityNPI()) {
-                    $out .= "*XX*" . $claim->billingFacilityNPI();
-                } else {
-                    $log .= "*** Pay to provider has no NPI.\n";
-                }
-                $out .= "~\n";
+                "~\n";
 
                 ++$edicount;
                 $out .= "N3" .
-                "*";
-                if ($claim->billingFacilityStreet()) {
-                    $out .= $claim->billingFacilityStreet();
-                } else {
-                    $log .= "*** Pay to provider has no street.\n";
+                "*" . $claim->payToFacilityStreet();
+                if ($claim->payToFacilityStreet2() !== '') {
+                    $out .= "*" . $claim->payToFacilityStreet2();
                 }
                 $out .= "~\n";
 
                 ++$edicount;
                 $out .= "N4" .
                 "*";
-                if ($claim->billingFacilityCity()) {
-                    $out .= $claim->billingFacilityCity();
+                if ($claim->payToFacilityCity()) {
+                    $out .= $claim->payToFacilityCity();
                 } else {
-                    $log .= "*** Pay to provider has no city.\n";
+                    $log .= "*** Pay to address has no city.\n";
                 }
                 $out .= "*";
-                if ($claim->billingFacilityState()) {
-                    $out .= $claim->billingFacilityState();
+                if ($claim->payToFacilityState()) {
+                    $out .= $claim->payToFacilityState();
                 } else {
-                    $log .= "*** Pay to provider has no state.\n";
+                    $log .= "*** Pay to address has no state.\n";
                 }
                 $out .= "*";
-                // X12 requires a 9 digit zip but we output it anyways
-                if (strlen((string) $claim->billingFacilityZip()) != 9) {
-                    $log .= "*** Pay to provider zip is not 9 digits.\n";
+                // Unlike 2010AA and 2310C, the TR3 doesn't require ZIP+4 here: 5 or 9 digits.
+                if (!in_array(strlen($claim->payToFacilityZip()), [5, 9], true)) {
+                    $log .= "*** Pay to address zip is not 5 or 9 digits.\n";
                 }
-                $out .= $claim->billingFacilityZip();
+                $out .= $claim->payToFacilityZip();
                 $out .= "~\n";
             }
 
@@ -409,6 +472,10 @@ class X125010837P
             "*" .
             "*" . $claim->claimType() .
             "~\n";
+
+        if ($claim->secondaryMedicareTypeMissing()) {
+            $log .= self::MSP_TYPE_LOG . "\n";
+        }
 
         // Segment PAT omitted.
 
@@ -528,42 +595,33 @@ class X125010837P
         }
         $out .= "~\n";
 
-        ++$edicount;
-        $out .= "N3" .
-            "*";
-        if ($claim->payerStreet()) {
-            $out .= $claim->payerStreet();
-        } else {
-            $log .= "*** Missing payer street.\n";
-        }
-        $out .= "~\n";
+        if ($claim->hasPayerAddress()) {
+            ++$edicount;
+            $out .= "N3" .
+                "*" . $claim->payerStreet() .
+                "~\n";
 
-        ++$edicount;
-        $out .= "N4" .
-            "*";
-        if ($claim->payerCity()) {
-            $out .= $claim->payerCity();
+            ++$edicount;
+            $out .= "N4" .
+                "*" . $claim->payerCity() .
+                "*" . $claim->payerState() .
+                "*" . $claim->x12Zip($claim->payerZip()) .
+                "~\n";
         } else {
-            $log .= "*** Missing payer city.\n";
+            if (!$claim->payerStreet()) {
+                $log .= "*** Missing payer street.\n";
+            }
+            if (!$claim->payerCity()) {
+                $log .= "*** Missing payer city.\n";
+            }
+            if (!$claim->payerState()) {
+                $log .= "*** Missing payer state.\n";
+            }
+            if (!in_array(strlen((string) $claim->payerZip()), [5, 9], true)) {
+                $log .= "*** Payer zip is not 5 or 9 digits.\n";
+            }
+            $log .= "*** Payer address is incomplete (street, city, state and a 5 or 9 digit zip are needed): N3/N4 omitted.\n";
         }
-        $out .= "*";
-        if ($claim->payerState()) {
-            $out .= $claim->payerState();
-        } else {
-            $log .= "*** Missing payer state.\n";
-        }
-        $out .= "*";
-        if (
-            !(
-                (strlen((string) $claim->payerZip()) == 5)
-                || (strlen((string) $claim->payerZip()) == 9)
-            )
-        ) {
-            $log .= "*** Payer zip is not 5 or 9 digits.\n";
-        }
-
-        $out .= $claim->x12Zip($claim->payerZip());
-        $out .= "~\n";
 
         // Segment REF (Payer Secondary Identification) omitted.
         // Segment REF (Billing Provider Secondary Identification) omitted.
@@ -680,15 +738,9 @@ class X125010837P
             "*" . "Y" .
             "*" . ($claim->billingFacilityAssignment() ? 'A' : 'C') .
             "*" . ($claim->billingFacilityAssignment() ? 'Y' : 'N') .
-            "*" . "Y" . "*" . "P"; // added patient signature source code CLM10
-        if ($claim->isRelatedEmployment()) {
-            $out .= "*" . "EM";
-        } elseif ($claim->isRelatedAuto()) {
-            $out .= "*" . "AA";
-        } elseif ($claim->isRelatedOther()) {
-            $out .= "*" . "OA";
-        }
-        $out .= "~\n";
+            "*" . "Y" .
+            $claim->x12SignatureAndRelatedCauses() .
+            "~\n";
 
         // above is for historical use of encounter onset date, now in misc_billing_options
         // Segment DTP*431 (Onset of Current Symptoms or Illness)
@@ -741,7 +793,7 @@ class X125010837P
                 "~\n";
         }
 
-        if (strcmp((string) $claim->facilityPOS(), '21') == 0 && $claim->onsetDateValid()) {
+        if (strcmp($claim->facilityPOS(), '21') == 0 && $claim->onsetDateValid()) {
             ++$edicount;
             $out .= "DTP" .     // Date of Hospitalization
                 "*" . "435" .
@@ -751,7 +803,7 @@ class X125010837P
         }
 
         // above is for historical use of encounter onset date, now in misc_billing_options
-        if (strcmp((string) $claim->facilityPOS(), '21') == 0 && $claim->hospitalizedFromDateValid()) {
+        if (strcmp($claim->facilityPOS(), '21') == 0 && $claim->hospitalizedFromDateValid()) {
             ++$edicount;
             $out .= "DTP" .     // Date of Admission
                 "*" . "435" .
@@ -761,10 +813,10 @@ class X125010837P
         }
 
         // Segment DTP*096 (Discharge Date)
-        if (strcmp((string) $claim->facilityPOS(), '21') == 0 && $claim->hospitalizedToDateValid()) {
+        if (strcmp($claim->facilityPOS(), '21') == 0 && $claim->hospitalizedToDateValid()) {
             ++$edicount;
             $out .= "DTP" .     // Date of Discharge
-                "*" . "96" .
+                "*" . "096" .
                 "*" . "D8" .
                 "*" . $claim->hospitalizedTo() .
                 "~\n";
@@ -780,16 +832,18 @@ class X125010837P
          * Hardcode OZ, support data for claim, PWK01 report type code
          * Hardcode EL, electronic, PWK02 report transmission code
          * Hardcode AC, attachment control number
-         * Billing claim batch control number 9 digits for PWK06
+         * The claim id of CLM01 for PWK06: the attachment is sent under a number
+         * the biller already has, the same one every time the claim is generated.
          */
         if ($claim->isRelatedEmployment()) {
-            $out .= "PWK" .
+            ++$edicount;
+            $out .= "PWK" .       // Claim Supplemental Information
                 "*" . "OZ" .
                 "*" . "EL" .
                 "*" . "*" .
                 "*" . "AC" .
-                "*" . BillingClaimBatchControlNumber::getIsa13() .
-                "~";
+                "*" . $claimId .
+                "~\n";
         }
 
         $patientpaid = $claim->patientPaidAmount();
@@ -803,7 +857,17 @@ class X125010837P
 
         // Segment REF*4N (Service Authorization Exception Code) omitted.
         // Segment REF*F5 (Mandatory Medicare Crossover Indicator) omitted.
-        // Segment REF*EW (Mammography Certification Number) omitted.
+
+        if ($claim->mammographyCertNumber() !== '') {
+            // The service facility's FDA certification number; Medicare requires it on a mammogram.
+            ++$edicount;
+            $out .= "REF" .     // Mammography Certification Number
+                "*" . "EW" .
+                "*" . $claim->mammographyCertNumber() .
+                "~
+";
+        }
+
         // Segment REF*9F (Referral Number) omitted.
 
         if ($claim->priorAuth()) {
@@ -814,18 +878,21 @@ class X125010837P
                 "~\n";
         }
 
-        // Segment REF*F8 Payer Claim Control Number for claim re-submission.icn_resubmission_number
-        if (strlen(trim($claim->billing_options['icn_resubmission_number'] ?? '')) > 3) {
+        // Segment REF*F8 Payer Claim Control Number for claim re-submission,
+        // from Misc Billing Options or else the payer's last 835.
+        $icnResubmissionNumber = $claim->icnResubmissionNumber();
+        if (strlen($icnResubmissionNumber) > 3) {
             ++$edicount;
-            error_log("Method 1: " . errorLogEscape($claim->billing_options['icn_resubmission_number']), 0);
             $out .= "REF" .
                 "*" . "F8" .
-                "*" . $claim->icnResubmissionNumber() .
+                "*" . $icnResubmissionNumber .
                 "~\n";
         }
 
-        if ($claim->cliaCode() && ($claim->claimType() === 'MB')) {
-            // Required by Medicare when in-house labs are done.
+        if ($claim->cliaCode() && ($claim->claimType() === 'MB' || $claim->hasLabService())) {
+            // The billing facility's CLIA certificate number. Medicare Part B always gets it (as before). The 837P
+            // guide asks for it on any other payer's claim only when the claim bills a CLIA-covered laboratory
+            // service, which the site marks by putting the code in the Laboratory service category.
             ++$edicount;
             $out .= "REF" .     // Clinical Laboratory Improvement Amendment Number
                 "*" . "X4" .
@@ -1040,8 +1107,11 @@ class X125010837P
                 $log .= "*** Missing service facility state.\n";
             }
             $out .= "*";
-            if (strlen((string) $claim->facilityZip()) != 9) {
-                $log .= "*** Service facility zip is not 9 digits.\n";
+            if (self::nineDigitZipApplies($claim->facilityCountry(), (string) $claim->facilityZip())) {
+                $log .= self::SERVICE_ZIP_LOG . "\n";
+            }
+            if (self::foreignPostalLosesLetters($claim->facilityCountry(), $claim->facilityPostalCode())) {
+                $log .= self::SERVICE_POSTAL_LOSS_LOG . "\n";
             }
             $out .= $claim->facilityZip();
             $out .= "~\n";
@@ -1125,6 +1195,10 @@ class X125010837P
                 "*" .
                 "*" . $claim->claimType($ins) .
                 "~\n";
+
+            if ($claim->secondaryMedicareTypeMissing($ins)) {
+                $log .= self::MSP_TYPE_LOG . "\n";
+            }
 
             // Things that apply only to previous payers, not future payers.
             if ($claim->payerSequence($ins) < $claim->payerSequence()) {
@@ -1254,55 +1328,66 @@ class X125010837P
             }
             $out .= "~\n";
 
-            ++$edicount;
-            $out .= "N3" .
-                "*";
-            if ($claim->payerStreet($ins)) {
-                $out .= $claim->payerStreet($ins);
-            } else {
-                $log .= "*** Missing other insco street.\n";
-            }
-            $out .= "~\n";
-
-            ++$edicount;
-            $out .= "N4" .
-                "*";
-            if ($claim->payerCity($ins)) {
-                $out .= $claim->payerCity($ins);
-            } else {
-                $log .= "*** Missing other insco city.\n";
-            }
-            $out .= "*";
-            if ($claim->payerState($ins)) {
-                $out .= $claim->payerState($ins);
-            } else {
-                $log .= "*** Missing other payer state.\n";
-            }
-            $out .= "*";
-            if (
-                !(
-                    (strlen((string) $claim->payerZip($ins)) == 5)
-                    || (strlen((string) $claim->payerZip($ins)) == 9)
-                )
-            ) {
-                $log .= "*** Other payer zip is not 5 or 9 digits.\n";
-            }
-
-            $out .= $claim->x12Zip($claim->payerZip($ins));
-            $out .= "~\n";
-
-            // Segment REF*F8 (Other Payer Claim Control Number).
-            if ($claim->medicaidOriginalReference()) {
+            if ($claim->hasPayerAddress($ins)) {
                 ++$edicount;
-                $out .= "REF" . "*" . "F8" . "*" . $claim->medicaidOriginalReference();
-                $out .= "~\n";
+                $out .= "N3" .
+                    "*" . $claim->payerStreet($ins) .
+                    "~\n";
+
+                ++$edicount;
+                $out .= "N4" .
+                    "*" . $claim->payerCity($ins) .
+                    "*" . $claim->payerState($ins) .
+                    "*" . $claim->x12Zip($claim->payerZip($ins)) .
+                    "~\n";
+            } else {
+                if (!$claim->payerStreet($ins)) {
+                    $log .= "*** Missing other insco street.\n";
+                }
+                if (!$claim->payerCity($ins)) {
+                    $log .= "*** Missing other insco city.\n";
+                }
+                if (!$claim->payerState($ins)) {
+                    $log .= "*** Missing other payer state.\n";
+                }
+                if (!in_array(strlen((string) $claim->payerZip($ins)), [5, 9], true)) {
+                    $log .= "*** Other payer zip is not 5 or 9 digits.\n";
+                }
+                $log .= "*** Other payer address is incomplete (street, city, state and a 5 or 9 digit zip are needed): N3/N4 omitted.\n";
             }
 
-            // Segment DTP*573 (Claim Check or Remittance Date) omitted.
+            // Segment DTP*573 (Claim Check or Remittance Date). Used only when this
+            // payer's adjudication is not reported by service line in loop 2430,
+            // which carries its own DTP*573.
+            $otherPayerAdjudicationDate = $claim->hasLineAdjudication($ins)
+                ? ''
+                : $claim->otherPayerAdjudicationDate($ins);
+            if ($otherPayerAdjudicationDate) {
+                ++$edicount;
+                $out .= "DTP" .
+                    "*" . "573" .
+                    "*" . "D8" .
+                    "*" . $otherPayerAdjudicationDate .
+                    "~\n";
+            }
+
             // Segment REF (Other Payer Secondary Identifier) omitted.
             // Segment REF*G1 (Other Payer Prior Authorization Number) omitted.
             // Segment REF*9F (Other Payer Referral Number) omitted.
             // Segment REF*T4 (Other Payer Claim Adjustment Indicator) omitted.
+
+            // Segment REF*F8 (Other Payer Claim Control Number).  Per the
+            // implementation guide this is the last REF of loop 2330B, so it
+            // must follow DTP*573 and the REFs above.
+            $otherPayerClaimControlNumber = $claim->otherPayerClaimControlNumber($ins);
+            if ($otherPayerClaimControlNumber) {
+                ++$edicount;
+                $out .= "REF" .
+                    "*" . "F8" .
+                    "*" . $otherPayerClaimControlNumber .
+                    "~\n";
+            }
+
             // Segment NM1 (Other Payer Referring Provider) omitted.
             // Segment REF (Other Payer Referring Provider Secondary Identification) omitted.
             // Segment NM1 (Other Payer Rendering Provider) omitted.
@@ -1367,7 +1452,7 @@ class X125010837P
                 $out .= "~\n";
             }
 
-            if (!$claim->cptCharges($prockey)) {
+            if ($claim->cptLacksCharge($prockey)) {
                 $log .= "*** Procedure '" . $claim->cptKey($prockey) . "' has no charges!\n";
             }
 
@@ -1389,6 +1474,16 @@ class X125010837P
                 "*" . "D8" .
                 "*" . $claim->serviceDate() .
                 "~\n";
+
+            // The REF segments of loop 2400 come before its NTE.
+            $lineItemControlNumber = $claim->lineItemControlNumber($prockey);
+            if ($lineItemControlNumber !== '') {
+                ++$edicount;
+                $out .= "REF" .     // Line Item Control Number.
+                    "*" . "6R" .
+                    "*" . $lineItemControlNumber .
+                    "~\n";
+            }
 
             $testnote = rtrim((string) $claim->cptNotecodes($prockey));
             if (!empty($testnote)) {
@@ -1415,8 +1510,6 @@ class X125010837P
             // Segment REF*9B (Repriced Line Item Reference Number) omitted.
             // Segment REF*9D (Adjusted Repriced Line Item Reference Number) omitted.
             // Segment REF*G1 (Prior Authorization) omitted.
-            // Segment REF*6R (Line Item Control Number) omitted.
-            //   (Really oughta have this for robust 835 posting!)
             // Segment REF*EW (Mammography Certification Number) omitted.
             // Segment REF*X4 (CLIA Number) omitted.
             // Segment REF*F4 (Referring CLIA Facility Identification) omitted.
@@ -1524,11 +1617,15 @@ class X125010837P
                     "*" .
                     "*" . "XX" .
                     "*" . $claim->ordererNPI() . "~\n";
-                ++$edicount;
-                $out .= "N3" . "*" . $claim->ordererStreet() . "~\n";
-                ++$edicount;
-                $out .= "N4" . "*" . $claim->ordererCity() . "*" .
-                    $claim->ordererState() . "*" . $claim->ordererZip() . "~\n";
+                // N3 and N4 are optional here, and an ordering provider from the address
+                // book often has no address: a segment without data elements is invalid.
+                if ($claim->hasOrdererAddress()) {
+                    ++$edicount;
+                    $out .= "N3" . "*" . $claim->ordererStreet() . "~\n";
+                    ++$edicount;
+                    $out .= "N4" . "*" . $claim->ordererCity() . "*" .
+                        $claim->ordererState() . "*" . $claim->x12Zip($claim->ordererZip()) . "~\n";
+                }
             }
 
             // Segment NM1 (Referring Provider Name) omitted.
@@ -1631,9 +1728,61 @@ class X125010837P
             "~\n";
 
         // Remove any trailing empty fields (delimiters) from each segment.
-        $out = preg_replace('/\*+~/', '~', $out);
+        $out = preg_replace('/\*+~/', '~', $out) ?? $out;
 
         $log .= "\n";
         return $out;
+    }
+
+    /**
+     * A short ZIP is logged for a blank country, the United States, or a US territory.
+     *
+     * Puerto Rico, Guam, American Samoa, the Northern Mariana Islands, and the
+     * US Virgin Islands use a USPS ZIP. A named country outside that list does not.
+     */
+    private static function nineDigitZipApplies(string $country, string $zip): bool
+    {
+        if (strlen($zip) === 9) {
+            return false;
+        }
+        $letters = self::countryLetters($country);
+        if ($letters === '') {
+            return true;
+        }
+
+        return self::isUnitedStates($letters);
+    }
+
+    /**
+     * A named country outside the United States and its territories whose stored
+     * postal code contains a letter. Digit reduction drops that letter. This
+     * generator does not send N404, so the stored code is not what goes out.
+     */
+    private static function foreignPostalLosesLetters(string $country, string $postal): bool
+    {
+        if (preg_match('/\p{L}/u', $postal) !== 1) {
+            return false;
+        }
+        $letters = self::countryLetters($country);
+        if ($letters === '') {
+            return false;
+        }
+
+        return !self::isUnitedStates($letters);
+    }
+
+    private static function countryLetters(string $country): string
+    {
+        $letters = preg_replace('/[^\p{L}]/u', '', $country) ?? '';
+
+        return mb_strtoupper($letters, 'UTF-8');
+    }
+
+    /**
+     * @param non-empty-string $letters country with punctuation and spaces removed
+     */
+    private static function isUnitedStates(string $letters): bool
+    {
+        return in_array($letters, self::UNITED_STATES_POSTAL, true);
     }
 }

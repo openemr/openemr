@@ -16,7 +16,6 @@
 
 require_once("../../globals.php");
 $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
-require_once($srcdir . "/patient.inc.php");
 require_once($srcdir . "/options.inc.php");
 
 use OpenEMR\BC\ServiceContainer;
@@ -43,11 +42,6 @@ global $pid;
 if ($pid) {
     if (!AclMain::aclCheckCore('patients', 'demo', '', 'write')) {
         AccessDeniedHelper::deny('Updating demographics is not authorized');
-    }
-
-    $tmp = getPatientData($pid, "squad");
-    if ($tmp['squad'] && ! AclMain::aclCheckCore('squads', $tmp['squad'])) {
-        AccessDeniedHelper::deny('Unauthorized access to patient squad');
     }
 } else {
     if (!AclMain::aclCheckCore('patients', 'demo', '', ['write','addonly'])) {

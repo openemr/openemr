@@ -22,7 +22,6 @@
  */
 
 require_once("../globals.php");
-require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/patient.inc.php");
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 require_once("../../custom/code_types.inc.php");
 
@@ -53,15 +52,6 @@ $insarray = [];
 /**
  * Render a line item for the receipts by method html table.
  *
- * @param int $patient_id
- * @param int $encounter_id
- * @param string $memo
- * @param string $transdate
- * @param string $rowmethod
- * @param float $rowpayamount
- * @param float $rowadjamount
- * @param int $payer_type
- * @param string $irnumber
  * @return void
  */
 function receiptsByMethodLineItem(
@@ -241,7 +231,7 @@ function showLineItem(
 
 // This is called by usort() when reporting by payer with details.
 // Sorts by payer/date/patient/encounter/memo.
-function payerCmp($a, $b)
+function payerCmp($a, $b): int
 {
     foreach ([4,3,0,1,2,7] as $i) {
         if ($a[$i] < $b[$i]) {
@@ -572,7 +562,7 @@ if (!empty($_POST['form_refresh'])) {
                 receiptsByMethodLineItem(
                     $row['pid'],
                     $row['encounter'],
-                    $row['code_text'],
+                    '', // Reference column: a co-pay's billing row holds none
                     substr((string) $row['date'], 0, 10),
                     $rowmethod,
                     0 - $row['fee'],

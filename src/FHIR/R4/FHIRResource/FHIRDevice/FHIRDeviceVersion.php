@@ -73,19 +73,19 @@ class FHIRDeviceVersion extends FHIRBackboneElement implements \JsonSerializable
      * The type of the device version.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * A single component of the device version.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $component = null;
+    public $component;
 
     /**
      * The version text.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $value = null;
+    public $value;
 
     /**
      * @var string

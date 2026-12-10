@@ -18,7 +18,6 @@ use PHPUnit\Framework\TestCase;
 class CapabilityFhirTest extends TestCase
 {
     const CAPABILITY_FHIR_ENDPOINT = "/apis/default/fhir/metadata";
-    const CAPABILITY_OAUTH_PREFIX = "/oauth2/default";
     const CAPABILITY_FHIR_ENDPOINT_INVALID_SITE = "/apis/baddefault/fhir/metadata";
 
     /**
@@ -26,23 +25,10 @@ class CapabilityFhirTest extends TestCase
      */
     private $testClient;
 
-    /**
-     * @var string
-     */
-    private $baseUrl;
-
-    /**
-     * Base url endpoint for oauth2 capability uris
-     * @var string
-     */
-    private $oauthBaseUrl;
-
     protected function setUp(): void
     {
         $baseUrl = getenv("OPENEMR_BASE_URL_API", true) ?: "https://localhost";
         $this->testClient = new ApiTestClient($baseUrl, false);
-        $this->baseUrl = $baseUrl;
-        $this->oauthBaseUrl = $baseUrl . self::CAPABILITY_OAUTH_PREFIX;
     }
 
     public function tearDown(): void
@@ -112,7 +98,7 @@ class CapabilityFhirTest extends TestCase
         return $result;
     }
 
-    public function getExtensionList($capabilityStatementRestDefinition, $extensionUri)
+    public function getExtensionList($capabilityStatementRestDefinition, $extensionUri): array
     {
         $list = [];
         if (!empty($capabilityStatementRestDefinition['extension'])) {

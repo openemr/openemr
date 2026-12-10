@@ -82,7 +82,6 @@
 //
 
 
-require_once(__DIR__ . "/../lists.inc.php");
 
 
 /**
@@ -90,6 +89,7 @@ require_once(__DIR__ . "/../lists.inc.php");
  */
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\ORDataObject\ORDataObject;
 use OpenEMR\Common\ORDataObject\Person;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -299,11 +299,10 @@ class Prescription extends ORDataObject
      */
     private function handle_medication_list_updates(): void
     {
-        global $ISSUE_TYPES;
-        /** @var array<string, mixed>|null $ISSUE_TYPES */
+        $issueTypes = IssueTypeRegistry::issueTypes();
 
         // Avoid making a mess if we are not using the "medication" issue type.
-        if (isset($ISSUE_TYPES) && !$ISSUE_TYPES['medication']) {
+        if (!($issueTypes['medication'] ?? false)) {
             return;
         }
 
@@ -456,11 +455,10 @@ class Prescription extends ORDataObject
             $this->updated_by = $this->get_provider_id();
         }
 
-
-        // Initialize original values for change tracking
+        // Track from loaded values. A medication-list Rx still resyncs its list entry on save (FeeSheet edits rely on it).
         $this->original_drug = $this->drug;
         $this->original_medication = $this->medication;
-
+        $this->needs_medication_list_update = $this->medication !== 0;
     }
 
     public function toString(bool $html = false): string
@@ -591,10 +589,15 @@ class Prescription extends ORDataObject
         return $this->refills;
     }
 
-    public function set_size($size): void
+    /**
+     * Strength is free text in the prescriber's notation ("2,5", "1:1000",
+     * "5/325"), so store it as entered. Stripping characters changes the dose.
+     * Null keeps the current strength.
+     */
+    public function set_size(?string $size): void
     {
-        if (is_string($size) || is_numeric($size)) {
-            $this->size = preg_replace("/[^0-9\/\.\-]/", "", (string) $size) ?? '';
+        if ($size !== null) {
+            $this->size = trim($size);
         }
     }
     public function get_size(): string

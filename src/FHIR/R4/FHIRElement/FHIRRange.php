@@ -74,13 +74,13 @@ class FHIRRange extends FHIRElement implements \JsonSerializable
      * The low limit. The boundary is inclusive.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $low = null;
+    public $low;
 
     /**
      * The high limit. The boundary is inclusive.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $high = null;
+    public $high;
 
     /**
      * @var string

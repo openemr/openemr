@@ -7,6 +7,13 @@ inputs:
     required: false
   php_version:
     required: false
+  services_exclude_filter:
+    description: >
+      PHPUnit --exclude-filter pattern for the services suite. Lets one
+      image opt out of a test the others must still run, rather than
+      weakening the assertion for everybody.
+    required: false
+    default: ''
 
 runs:
   using: 'composite'
@@ -92,7 +99,7 @@ runs:
 
   - name: Initialize MySQL
     run: |
-      docker compose exec "${OPENEMR_SERVICE_NAME}" mysql -u openemr --password="openemr" -h mysql -e '
+      docker compose exec "${OPENEMR_SERVICE_NAME}" mariadb -u openemr --password="openemr" -h mysql -e '
           INSERT INTO product_registration (opt_out) VALUES (1);
           UPDATE globals SET gl_value = 1 WHERE gl_name = "rest_api";
           UPDATE globals SET gl_value = 1 WHERE gl_name = "rest_fhir_api";
@@ -125,9 +132,17 @@ runs:
     working-directory: .github/docker
 
   - name: Services testing
+    env:
+      SERVICES_EXCLUDE_FILTER: ${{ inputs.services_exclude_filter }}
     run: |
+      exclude=()
+      if [ -n "${SERVICES_EXCLUDE_FILTER}" ]; then
+          exclude=(--exclude-filter "${SERVICES_EXCLUDE_FILTER}")
+          echo "::notice::Excluding from the services suite: ${SERVICES_EXCLUDE_FILTER}"
+      fi
       docker compose exec --workdir /var/www/localhost/htdocs/openemr "${OPENEMR_SERVICE_NAME}" \
-        php -d memory_limit=8G ./vendor/bin/phpunit --colors=always --testdox --stop-on-failure --testsuite services
+        php -d memory_limit=8G ./vendor/bin/phpunit --colors=always --testdox --stop-on-failure --testsuite services \
+        "${exclude[@]}"
     shell: bash
     working-directory: .github/docker
 

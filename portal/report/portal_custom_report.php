@@ -17,8 +17,10 @@
 use ESign\Api;
 use Mpdf\Mpdf;
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\FormLocator;
 use OpenEMR\Common\Forms\FormReportRenderer;
+use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Pdf\Config_Mpdf;
@@ -49,10 +51,7 @@ $web_root = $globalsBag->getString('web_root');
 
 $srcdir = $globalsBag->getString('srcdir');
 require_once('../../interface/globals.php');
-require_once("$srcdir/forms.inc.php");
-require_once("$srcdir/patient.inc.php");
 require_once("$srcdir/options.inc.php");
-require_once("$srcdir/lists.inc.php");
 require_once("$srcdir/report.inc.php");
 require_once(__DIR__ . "/../../custom/code_types.inc.php");
 require_once("$srcdir/ESign/Api.php");
@@ -102,7 +101,7 @@ $logger = ServiceContainer::getLogger();
 $formLocator = new FormLocator($logger);
 $formReportRenderer = new FormReportRenderer($formLocator, $logger);
 
-function postToGet($arin)
+function postToGet($arin): string
 {
     $getstring = "";
     foreach ($arin as $key => $val) {
@@ -661,7 +660,9 @@ foreach ($ar as $key => $val) {
                 echo "<h1>" . xlt("Issues") . "</h1>";
             }
 
-            preg_match('/^(.*)_(\d+)$/', (string) $key, $res);
+            if (preg_match('/^(.*)_(\d+)$/', (string) $key, $res) !== 1) {
+                continue;
+            }
             $rowid = $res[2];
             // Bind the lookup to the session patient so a supplied rowid
             // can only surface issues belonging to this chart.
@@ -675,7 +676,7 @@ foreach ($ar as $key => $val) {
             $diagnosis = $irow['diagnosis'];
             if ($prevIssueType != $irow['type']) {
                 // output a header for each Issue Type we encounter
-                $disptype = $ISSUE_TYPES[$irow['type']][0];
+                $disptype = IssueTypeRegistry::issueTypes()[$irow['type']][0] ?? '';
                 echo "<div class='issue_type'>" . attr($disptype) . ":</div>\n";
                 $prevIssueType = $irow['type'];
             }
@@ -718,8 +719,20 @@ foreach ($ar as $key => $val) {
 
             if (($auth_notes_a || $auth_notes || $auth_coding_a || $auth_coding || $auth_med || $auth_relaxed)) {
                 $form_encounter = $val;
-                preg_match('/^(.*)_(\d+)$/', (string) $key, $res);
+                if (preg_match('/^(.*)_(\d+)$/', (string) $key, $res) !== 1) {
+                    continue;
+                }
                 $form_id = $res[2];
+                // Render only forms registered to the session patient's own
+                // encounter; the encounter header and the form report below
+                // both read by the ids taken from the request.
+                $ownedForm = QueryUtils::querySingleRow(
+                    "SELECT 1 AS owned FROM `forms` WHERE `form_id` = ? AND `formdir` = ? AND `encounter` = ? AND `pid` = ? AND `deleted` = 0",
+                    [$form_id, $res[1], $form_encounter, $pid]
+                );
+                if (!is_array($ownedForm)) {
+                    continue;
+                }
                 $formres = getFormNameByFormdirAndFormid($res[1], $form_id);
                 $dateres = getEncounterDateByEncounter($form_encounter);
                 $formId = getFormIdByFormdirAndFormid($res[1], $form_id);

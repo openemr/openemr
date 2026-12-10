@@ -54,7 +54,7 @@ class UserVideoRegistrationRequest
     /**
      * @var int The unique database id of the record
      */
-    private $dbRecordId = null;
+    private $dbRecordId;
 
     /**
      * @var bool True if the registration request is for a patient or false if its a provider
@@ -75,7 +75,6 @@ class UserVideoRegistrationRequest
     }
 
     /**
-     * @param int $dbRecordId
      * @return UserVideoRegistrationRequest
      */
     public function setDbRecordId(int $dbRecordId): UserVideoRegistrationRequest
@@ -93,7 +92,6 @@ class UserVideoRegistrationRequest
     }
 
     /**
-     * @param bool $isPatient
      * @return UserVideoRegistrationRequest
      */
     public function setIsPatient(bool $isPatient): UserVideoRegistrationRequest
@@ -112,7 +110,6 @@ class UserVideoRegistrationRequest
     }
 
     /**
-     * @param string $username
      * @return UserVideoRegistrationRequest
      */
     public function setUsername(string $username): UserVideoRegistrationRequest
@@ -133,7 +130,6 @@ class UserVideoRegistrationRequest
     }
 
     /**
-     * @param string $password
      * @return UserVideoRegistrationRequest
      */
     public function setPassword(string $password): UserVideoRegistrationRequest
@@ -154,7 +150,6 @@ class UserVideoRegistrationRequest
     }
 
     /**
-     * @param string $instituationId
      * @return UserVideoRegistrationRequest
      */
     public function setInstituationId(string $instituationId): UserVideoRegistrationRequest
@@ -175,7 +170,6 @@ class UserVideoRegistrationRequest
     }
 
     /**
-     * @param string $institutionName
      * @return UserVideoRegistrationRequest
      */
     public function setInstitutionName(string $institutionName): UserVideoRegistrationRequest
@@ -196,7 +190,6 @@ class UserVideoRegistrationRequest
     }
 
     /**
-     * @param string $firstName
      * @return UserVideoRegistrationRequest
      */
     public function setFirstName(string $firstName): UserVideoRegistrationRequest
@@ -217,7 +210,6 @@ class UserVideoRegistrationRequest
     }
 
     /**
-     * @param string $lastName
      * @return UserVideoRegistrationRequest
      */
     public function setLastName(string $lastName): UserVideoRegistrationRequest
@@ -247,7 +239,6 @@ class UserVideoRegistrationRequest
     }
 
     /**
-     * @param string $registrationCode
      * @return UserVideoRegistrationRequest
      */
     public function setRegistrationCode(string $registrationCode): UserVideoRegistrationRequest
@@ -279,7 +270,7 @@ class UserVideoRegistrationRequest
         ];
     }
 
-    private function getArrayRole()
+    private function getArrayRole(): string
     {
         if ($this->isPatient) {
             return 'patient';

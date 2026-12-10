@@ -73,19 +73,19 @@ class FHIRCoverageEligibilityResponseInsurance extends FHIRBackboneElement imple
      * Reference to the insurance card level information contained in the Coverage resource. The coverage issuing insurer will use these details to locate the patient's actual coverage within the insurer's information system.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $coverage = null;
+    public $coverage;
 
     /**
      * Flag indicating if the coverage provided is inforce currently if no service date(s) specified or for the whole duration of the service dates.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $inforce = null;
+    public $inforce;
 
     /**
      * The term of the benefits documented in this response.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $benefitPeriod = null;
+    public $benefitPeriod;
 
     /**
      * Benefits and optionally current balances, and authorization details by category or service.

@@ -15,7 +15,6 @@
 /**
  * @param $pid
  * @param $encounter
- * @return mixed
  */
 function fetchProcedureId($pid, $encounter): mixed
 {
@@ -82,7 +81,7 @@ function getSelfPay($pid)
  * @param $prov_id
  * @return array
  */
-function getNPI($prov_id)
+function getNPI($prov_id): array
 {
     $sql = "SELECT `npi`, `upin` FROM `users` WHERE `id` = ?";
     $res = sqlQuery($sql, [$prov_id]);
@@ -149,7 +148,6 @@ function getBarId($lab_id, $pid): bool|array|string|null
 }
 
 /**
- *
  * @param mixed $facilityID
  * @return mixed the result set, false if the input is malformed
  */

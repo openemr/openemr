@@ -1,35 +1,40 @@
 <?php
 
-/* Copyright (C) 2005-2007 Rod Roark <rod@sunsetsystems.com>
+/**
+ * Patient finder popup, called when adding/editing a calendar event and from other patient pickers.
  *
- * This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
- */
-
-/*
- *
- * This popup is called when adding/editing a calendar event
- *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2005-2007 Rod Roark <rod@sunsetsystems.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 require_once('../../globals.php');
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 
-require_once(OEGlobalsBag::getInstance()->getSrcDir() . "/patient.inc.php");
+// The search returns patient demographics, so it takes the demographics permission.
+if (!AclMain::aclCheckCore('patients', 'demo')) {
+    AccessDeniedHelper::denyWithTemplate('find_patient_popup.php: patients/demo required', xl('Patient Finder'));
+}
+
+$request = CurrentRequest::get();
+$isSearch = $request->request->has('searchparm');
+$searchby = $request->request->getString('searchby');
+$searchparm = trim($request->request->getString('searchparm'));
+$pflag = $request->query->has('pflag');
 
 $info_msg = "";
 
 // If we are searching, search.
 // first set $result to empty
 $result = "";
-if (!empty($_REQUEST['searchby']) && !empty($_REQUEST['searchparm'])) {
-    $searchby = $_REQUEST['searchby'];
-    $searchparm = trim((string) $_REQUEST['searchparm']);
+if ($searchby !== '' && $searchparm !== '') {
 
     if ($searchby == "Last") {
         $result = getPatientLnames("$searchparm", "*");
@@ -111,7 +116,7 @@ if (!empty($_REQUEST['searchby']) && !empty($_REQUEST['searchparm'])) {
     </style>
 
     <!-- ViSolve: Verify the noresult parameter -->
-    <?php if (isset($_GET["res"])) {
+    <?php if ($request->query->has('res')) {
         echo '<script>
     // Pass the variable to parent hidden type and submit
     opener.document.theform.resname.value = "noresult";
@@ -125,7 +130,7 @@ if (!empty($_REQUEST['searchby']) && !empty($_REQUEST['searchparm'])) {
 <body class="body_top">
     <div class="table-responsive-sm">
         <div id="searchCriteria" class="bg-light p-2 pt-3">
-            <form method='post' name='theform' id="theform" action='find_patient_popup.php?<?php if (isset($_GET['pflag'])) {
+            <form method='post' name='theform' id="theform" action='find_patient_popup.php?<?php if ($pflag) {
                 echo "pflag=0";
                                                                                            } ?>'>
                 <div class="form-row">
@@ -147,7 +152,7 @@ if (!empty($_REQUEST['searchby']) && !empty($_REQUEST['searchparm'])) {
                                            } ?>><?php echo xlt('DOB'); ?></option>
                     </select>
                     <label for="searchparm" class="col-form-label col-form-label-sm col"><?php echo xlt('for:'); ?></label>
-                    <input type='text' class="form-control form-control-sm col" id='searchparm' name='searchparm' size='12' value='<?php echo attr($_REQUEST['searchparm'] ?? ''); ?>' title='<?php echo xla('If name, any part of lastname or lastname,firstname'); ?>' />
+                    <input type='text' class="form-control form-control-sm col" id='searchparm' name='searchparm' size='12' value='<?php echo attr($searchparm); ?>' title='<?php echo xla('If name, any part of lastname or lastname,firstname'); ?>' />
                     <div class="col">
                         <input class='btn btn-primary btn-sm' type='submit' id="submitbtn" value='<?php echo xla('Search'); ?>' />
                         <div id="searchspinner"><img src="<?php echo OEGlobalsBag::getInstance()->getWebRoot() ?>/interface/pic/ajax-loader.gif" /></div>
@@ -156,7 +161,7 @@ if (!empty($_REQUEST['searchby']) && !empty($_REQUEST['searchparm'])) {
             </form>
         </div>
 
-        <?php if (!isset($_REQUEST['searchparm'])) : ?>
+        <?php if (!$isSearch) : ?>
             <div id="searchstatus"><?php echo xlt('Enter your search criteria above'); ?></div>
         <?php elseif (!is_countable($result)) : ?>
             <div id="searchstatus" class="alert alert-danger rounded-0"><?php echo xlt('No records found. Please expand your search criteria.'); ?>
@@ -164,7 +169,7 @@ if (!empty($_REQUEST['searchby']) && !empty($_REQUEST['searchparm'])) {
                 <!--VicarePlus :: If pflag is set the new patient create link will not be displayed -->
                 <a class="noresult" href='find_patient_popup.php?res=noresult'
                     <?php
-                    if (isset($_GET['pflag']) || (!AclMain::aclCheckCore('patients', 'demo', '', ['write', 'addonly']))) {
+                    if ($pflag || (!AclMain::aclCheckCore('patients', 'demo', '', ['write', 'addonly']))) {
                         ?> style="display: none;"
                         <?php
                     }

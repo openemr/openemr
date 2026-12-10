@@ -17,7 +17,7 @@ x-includes:
 services:
   # ---------- cert generation (identical to TLS variant) ----------
   redis-tls-init:
-    image: alpine:3.24.1@sha256:28bd5fe8b56d1bd048e5babf5b10710ebe0bae67db86916198a6eec434943f8b
+    image: alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
     entrypoint: ["/bin/sh", "-c"]
     command:
     - |
@@ -26,7 +26,9 @@ services:
       # Idempotent: skip if certs already exist.  docker compose up may
       # restart this container on subsequent calls; regenerating would
       # invalidate certs the running Redis/Sentinel containers already loaded.
-      if [ -f /certs/ca.crt ]; then
+      # The marker is written only by the current cert layout (with
+      # IP:127.0.0.1), so a volume left by an older run is regenerated.
+      if [ -f /certs/ca.crt ] && [ -f /certs/.san-loopback ]; then
           echo "Certs already present — skipping generation."
           exit 0
       fi
@@ -39,7 +41,10 @@ services:
       openssl req -x509 -new -key ca.key -days 1 -out ca.crt -subj "/CN=test-ca"
 
       # --- Server cert (covers every Redis/Sentinel hostname) ---
-      echo "subjectAltName=DNS:redis-master,DNS:redis-replica-1,DNS:redis-replica-2,DNS:sentinel-1,DNS:sentinel-2,DNS:localhost" > /tmp/san.ext
+      # Redis 8.12+ redis-cli and Sentinel check that the cert names the
+      # address they dial. 127.0.0.1 covers the in-container redis-cli calls
+      # (healthchecks, ci/ciLibrary.source), which dial loopback by default.
+      echo 'subjectAltName=DNS:redis-master,DNS:redis-replica-1,DNS:redis-replica-2,DNS:sentinel-1,DNS:sentinel-2,DNS:sentinel-3,DNS:localhost,IP:127.0.0.1' > /tmp/san.ext
       openssl genrsa -out server.key 2048
       openssl req -new -key server.key -subj "/CN=redis" \
         | openssl x509 -req -CA ca.crt -CAkey ca.key -CAcreateserial \
@@ -60,6 +65,7 @@ services:
       ln -sf client.key redis-master-key
 
       chmod 644 *.crt *.key ca.key
+      touch .san-loopback
       ls -la /certs/
     volumes:
     - redis-certs:/certs
@@ -92,6 +98,9 @@ services:
     - "yes"
     - --tls-replication
     - "yes"
+    # A replica accepts only a master whose cert names a Redis server.
+    - --tls-expected-peer-name
+    - "redis-master redis-replica-1 redis-replica-2"
     - --replica-announce-ip
     - redis-master
     volumes:
@@ -100,7 +109,19 @@ services:
       redis-tls-init:
         condition: service_completed_successfully
     healthcheck:
-      test: ["CMD", "redis-cli", "--tls", "--cacert", "/certs/ca.crt", "--cert", "/certs/client.crt", "--key", "/certs/client.key", "-a", "strongpassword", "ping"]
+      test:
+      - CMD
+      - redis-cli
+      - --tls
+      - --cacert
+      - /certs/ca.crt
+      - --cert
+      - /certs/client.crt
+      - --key
+      - /certs/client.key
+      - -a
+      - strongpassword
+      - ping
 
   redis-replica-1:
     command:
@@ -132,6 +153,9 @@ services:
     - "yes"
     - --tls-replication
     - "yes"
+    # A replica accepts only a master whose cert names a Redis server.
+    - --tls-expected-peer-name
+    - "redis-master redis-replica-1 redis-replica-2"
     - --replica-announce-ip
     - redis-replica-1
     volumes:
@@ -170,6 +194,9 @@ services:
     - "yes"
     - --tls-replication
     - "yes"
+    # A replica accepts only a master whose cert names a Redis server.
+    - --tls-expected-peer-name
+    - "redis-master redis-replica-1 redis-replica-2"
     - --replica-announce-ip
     - redis-replica-2
     volumes:
@@ -183,59 +210,133 @@ services:
     entrypoint: ["/bin/sh", "-c"]
     command:
     - |
-      printf '%s\n' \
-        'port 0' \
-        'tls-port 26379' \
-        'tls-cert-file /certs/server.crt' \
-        'tls-key-file /certs/server.key' \
-        'tls-ca-cert-file /certs/ca.crt' \
-        'tls-auth-clients yes' \
-        'tls-replication yes' \
-        'daemonize no' \
-        'sentinel resolve-hostnames yes' \
-        'sentinel announce-hostnames yes' \
-        'sentinel monitor redis-master redis-master 6379 2' \
-        'sentinel auth-pass redis-master strongpassword' \
-        'sentinel down-after-milliseconds redis-master 5000' \
-        'sentinel failover-timeout redis-master 60000' \
-        'sentinel parallel-syncs redis-master 1' \
-        > /tmp/sentinel.conf && redis-sentinel /tmp/sentinel.conf
+      cat > /tmp/sentinel.conf <<'EOF'
+      port 0
+      tls-port 26379
+      tls-cert-file /certs/server.crt
+      tls-key-file /certs/server.key
+      tls-ca-cert-file /certs/ca.crt
+      tls-auth-clients yes
+      tls-replication yes
+      daemonize no
+      sentinel resolve-hostnames yes
+      sentinel announce-hostnames yes
+      sentinel announce-ip sentinel-1
+      sentinel monitor redis-master redis-master 6379 2
+      sentinel auth-pass redis-master strongpassword
+      sentinel down-after-milliseconds redis-master 5000
+      sentinel failover-timeout redis-master 10000
+      sentinel parallel-syncs redis-master 1
+      EOF
+      exec redis-sentinel /tmp/sentinel.conf
     volumes:
     - redis-certs:/certs:ro
     depends_on:
       redis-tls-init:
         condition: service_completed_successfully
     healthcheck:
-      test: ["CMD", "redis-cli", "--tls", "--cacert", "/certs/ca.crt", "--cert", "/certs/client.crt", "--key", "/certs/client.key", "-p", "26379", "SENTINEL", "masters"]
+      test:
+      - CMD
+      - redis-cli
+      - --tls
+      - --cacert
+      - /certs/ca.crt
+      - --cert
+      - /certs/client.crt
+      - --key
+      - /certs/client.key
+      - -p
+      - "26379"
+      - SENTINEL
+      - masters
 
   sentinel-2:
     entrypoint: ["/bin/sh", "-c"]
     command:
     - |
-      printf '%s\n' \
-        'port 0' \
-        'tls-port 26379' \
-        'tls-cert-file /certs/server.crt' \
-        'tls-key-file /certs/server.key' \
-        'tls-ca-cert-file /certs/ca.crt' \
-        'tls-auth-clients yes' \
-        'tls-replication yes' \
-        'daemonize no' \
-        'sentinel resolve-hostnames yes' \
-        'sentinel announce-hostnames yes' \
-        'sentinel monitor redis-master redis-master 6379 2' \
-        'sentinel auth-pass redis-master strongpassword' \
-        'sentinel down-after-milliseconds redis-master 5000' \
-        'sentinel failover-timeout redis-master 60000' \
-        'sentinel parallel-syncs redis-master 1' \
-        > /tmp/sentinel.conf && redis-sentinel /tmp/sentinel.conf
+      cat > /tmp/sentinel.conf <<'EOF'
+      port 0
+      tls-port 26379
+      tls-cert-file /certs/server.crt
+      tls-key-file /certs/server.key
+      tls-ca-cert-file /certs/ca.crt
+      tls-auth-clients yes
+      tls-replication yes
+      daemonize no
+      sentinel resolve-hostnames yes
+      sentinel announce-hostnames yes
+      sentinel announce-ip sentinel-2
+      sentinel monitor redis-master redis-master 6379 2
+      sentinel auth-pass redis-master strongpassword
+      sentinel down-after-milliseconds redis-master 5000
+      sentinel failover-timeout redis-master 10000
+      sentinel parallel-syncs redis-master 1
+      EOF
+      exec redis-sentinel /tmp/sentinel.conf
     volumes:
     - redis-certs:/certs:ro
     depends_on:
       redis-tls-init:
         condition: service_completed_successfully
     healthcheck:
-      test: ["CMD", "redis-cli", "--tls", "--cacert", "/certs/ca.crt", "--cert", "/certs/client.crt", "--key", "/certs/client.key", "-p", "26379", "SENTINEL", "masters"]
+      test:
+      - CMD
+      - redis-cli
+      - --tls
+      - --cacert
+      - /certs/ca.crt
+      - --cert
+      - /certs/client.crt
+      - --key
+      - /certs/client.key
+      - -p
+      - "26379"
+      - SENTINEL
+      - masters
+
+  sentinel-3:
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+    - |
+      cat > /tmp/sentinel.conf <<'EOF'
+      port 0
+      tls-port 26379
+      tls-cert-file /certs/server.crt
+      tls-key-file /certs/server.key
+      tls-ca-cert-file /certs/ca.crt
+      tls-auth-clients yes
+      tls-replication yes
+      daemonize no
+      sentinel resolve-hostnames yes
+      sentinel announce-hostnames yes
+      sentinel announce-ip sentinel-3
+      sentinel monitor redis-master redis-master 6379 2
+      sentinel auth-pass redis-master strongpassword
+      sentinel down-after-milliseconds redis-master 5000
+      sentinel failover-timeout redis-master 10000
+      sentinel parallel-syncs redis-master 1
+      EOF
+      exec redis-sentinel /tmp/sentinel.conf
+    volumes:
+    - redis-certs:/certs:ro
+    depends_on:
+      redis-tls-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+      - CMD
+      - redis-cli
+      - --tls
+      - --cacert
+      - /certs/ca.crt
+      - --cert
+      - /certs/client.crt
+      - --key
+      - /certs/client.key
+      - -p
+      - "26379"
+      - SENTINEL
+      - masters
 
   # ---------- OpenEMR: TLS + X.509 client certs ----------
   openemr:

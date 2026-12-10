@@ -154,7 +154,6 @@ class DownloadWenoPharmacies
 
     /**
      * @param string $filePath
-     * @param bool   $isFullRebuild
      * @return false|int
      */
     public function processWenoPharmacyCsv($filePath, bool $isFullRebuild = false): false|int
@@ -192,7 +191,7 @@ class DownloadWenoPharmacies
                 QueryUtils::sqlStatementThrowException('DELETE FROM weno_pharmacy');
             }
 
-            $csv = Reader::createFromPath($filePath, 'r');
+            $csv = Reader::from($filePath, 'r');
             $csv->setEscape('\\');
             $headerOffset = $this->detectHeaderOffset($filePath);
             $csv->setHeaderOffset($headerOffset);
@@ -471,10 +470,8 @@ class DownloadWenoPharmacies
         if ($kind === 'error_html') {
             $scrape = file_get_contents($storeLocation) ?: '';
             $scraped = $wenoLog->scrapeWenoErrorHtml($scrape);
-            $scraped = is_array($scraped) ? $scraped : [];
-            if (($scraped['is_error'] ?? false) === true) {
-                $messageText = $scraped['messageText'] ?? '';
-                $messageText = is_scalar($messageText) ? trim((string) $messageText) : '';
+            if ($scraped['is_error'] === true) {
+                $messageText = trim($scraped['messageText']);
                 $message = 'Pharmacy download failed: ' . ($messageText !== '' ? $messageText : 'Weno returned an error page');
                 $wenoLog->insertWenoLog($logContext, $message);
                 $this->logger->error($message);

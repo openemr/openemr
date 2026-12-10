@@ -17,6 +17,8 @@
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\LayoutColumnUpdate;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\CoreFormToPortalUtility;
 use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -35,10 +37,7 @@ if ($patientPortalSession) {
 }
 
 require_once "../../globals.php";
-require_once "$srcdir/api.inc.php";
-require_once "$srcdir/forms.inc.php";
 require_once "$srcdir/options.inc.php";
-require_once "$srcdir/patient.inc.php";
 require_once OEGlobalsBag::getInstance()->getProjectDir() . '/custom/code_types.inc.php';
 require_once "$srcdir/FeeSheetHtml.class.php";
 
@@ -233,6 +232,30 @@ if (
     !empty($_POST['bn_save_checkout']) ||
     !empty($_POST['bn_save_close'])
 ) {
+    $columnRows = QueryUtils::fetchRecords(
+        "SELECT field_id, source, data_type FROM layout_options "
+        . "WHERE form_id = ? AND uor > 0 AND field_id != '' AND "
+        . "edit_options != 'H' AND edit_options NOT LIKE '%0%' "
+        . "ORDER BY group_id, seq",
+        [$formname]
+    );
+    foreach ($columnRows as $checkRow) {
+        $dataType = $checkRow['data_type'] ?? null;
+        if ($dataType === 31 || $dataType === '31') {
+            continue;
+        }
+        $checkId = $checkRow['field_id'] ?? null;
+        if (!is_string($checkId)) {
+            throw new \OpenEMR\Common\Database\SqlQueryException('', 'The layout column cannot be saved.');
+        }
+        $checkSource = $checkRow['source'] ?? null;
+        if ($checkSource === 'D' && !str_starts_with($checkId, 'em_')) {
+            LayoutColumnUpdate::patientStatement($checkId);
+        } elseif ($checkSource === 'V') {
+            LayoutColumnUpdate::encounterStatement($checkId);
+        }
+    }
+
     $newid = 0;
     if (!$formid) {
         // Creating a new form. Get the new form_id by inserting and deleting a dummy row.
@@ -300,12 +323,11 @@ if (
                 $new = [$field_id => $value];
                 updateEmployerData($pid, $new);
             } else {
+                if (!is_string($field_id)) {
+                    throw new \OpenEMR\Common\Database\SqlQueryException('', 'The layout column cannot be saved.');
+                }
                 $newPatientData[$field_id] = $value;
-                $esc_field_id = escape_sql_column_name($field_id, ['patient_data']);
-                sqlStatement(
-                    "UPDATE patient_data SET `$esc_field_id` = ? WHERE pid = ?",
-                    [$value, $pid]
-                );
+                sqlStatement(LayoutColumnUpdate::patientStatement($field_id), [$value, $pid]);
             }
 
             continue;
@@ -321,12 +343,10 @@ if (
             continue;
         } elseif ($source == 'V') {
             // Save to form_encounter.
-            $esc_field_id = escape_sql_column_name($field_id, ['form_encounter']);
-            sqlStatement(
-                "UPDATE form_encounter SET `$esc_field_id` = ? WHERE " .
-                "pid = ? AND encounter = ?",
-                [$value, $pid, $visitid]
-            );
+            if (!is_string($field_id)) {
+                throw new \OpenEMR\Common\Database\SqlQueryException('', 'The layout column cannot be saved.');
+            }
+            sqlStatement(LayoutColumnUpdate::encounterStatement($field_id), [$value, $pid, $visitid]);
             continue;
         }
 
@@ -1109,6 +1129,19 @@ if (
                                 }
                             }
                         } // End "P" option logic.
+                    }
+
+                    // A new form has no stored data, so fall back to the field's
+                    // configured default value. Restrict this to fields stored with
+                    // the form: patient, history and visit fields belong to records
+                    // that already exist, and saving writes them straight back, so a
+                    // default there would overwrite a stored blank. An existing form
+                    // is left alone as well, so a value the user deliberately cleared
+                    // stays cleared.
+                    $is_form_field = !in_array($source, ['D', 'H', 'E', 'V'], true);
+                    $default_value = is_array($frow) ? ($frow['default_value'] ?? '') : '';
+                    if (!$formid && $is_form_field && $default_value !== '' && ($currvalue === '' || $currvalue === null)) {
+                        $currvalue = $default_value;
                     }
 
                     $this_levels = $this_group;
