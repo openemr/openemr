@@ -127,12 +127,12 @@ class X125010837PTest extends TestCase
         $globals = OEGlobalsBag::getInstance();
         $before = $globals->getBoolean('gen_x12_based_on_ins_co');
         $globals->set('gen_x12_based_on_ins_co', true);
-        QueryUtils::sqlStatementThrowException("UPDATE facility SET tax_id_type = 'SY' WHERE id = ?", [self::FACILITY]);
-        QueryUtils::sqlStatementThrowException(
-            "UPDATE x12_partners SET x12_submitter_name = 'TEST BILLING SERVICE' WHERE id = ?",
-            [self::PARTNER]
-        );
         try {
+            QueryUtils::sqlStatementThrowException("UPDATE facility SET tax_id_type = 'SY' WHERE id = ?", [self::FACILITY]);
+            QueryUtils::sqlStatementThrowException(
+                "UPDATE x12_partners SET x12_submitter_name = 'TEST BILLING SERVICE' WHERE id = ?",
+                [self::PARTNER]
+            );
             $this->generate();
         } finally {
             $globals->set('gen_x12_based_on_ins_co', $before);
