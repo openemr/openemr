@@ -19,10 +19,12 @@ use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEHttpKernel;
 use OpenEMR\RestControllers\Subscriber\ExceptionHandlerListener;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 
@@ -42,17 +44,39 @@ final class ExceptionHandlerListenerTest extends TestCase
 
         $response = $this->dispatch($kernel, $exception);
 
-        $this->assertGenericServerError($response);
+        $this->assertGenericServerError($response, Response::HTTP_INTERNAL_SERVER_ERROR);
     }
 
-    public function testErrorGetsGenericMessage(): void
+    #[DataProvider('serverSideFailureProvider')]
+    public function testServerSideFailureGetsGenericMessage(\Throwable $exception, int $expectedStatus): void
     {
-        $response = $this->dispatch(
-            $this->createMock(HttpKernelInterface::class),
-            new \TypeError(self::INTERNAL_DETAIL),
-        );
+        $response = $this->dispatch($this->createMock(HttpKernelInterface::class), $exception);
 
-        $this->assertGenericServerError($response);
+        $this->assertGenericServerError($response, $expectedStatus);
+    }
+
+    /**
+     * @return array<string, array{\Throwable, int}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function serverSideFailureProvider(): array
+    {
+        return [
+            'PHP error' => [new \TypeError(self::INTERNAL_DETAIL), Response::HTTP_INTERNAL_SERVER_ERROR],
+            'HTTP 500 wrapping a lower-level message' => [
+                new HttpException(Response::HTTP_INTERNAL_SERVER_ERROR, self::INTERNAL_DETAIL),
+                Response::HTTP_INTERNAL_SERVER_ERROR,
+            ],
+            'HTTP 503' => [
+                new HttpException(Response::HTTP_SERVICE_UNAVAILABLE, self::INTERNAL_DETAIL),
+                Response::HTTP_SERVICE_UNAVAILABLE,
+            ],
+            'OAuth server_error' => [
+                OAuthServerException::serverError(self::INTERNAL_DETAIL),
+                Response::HTTP_INTERNAL_SERVER_ERROR,
+            ],
+        ];
     }
 
     public function testHttpExceptionKeepsItsStatusAndMessage(): void
@@ -103,9 +127,9 @@ final class ExceptionHandlerListenerTest extends TestCase
         return $content;
     }
 
-    private function assertGenericServerError(Response $response): void
+    private function assertGenericServerError(Response $response, int $expectedStatus): void
     {
-        $this->assertSame(Response::HTTP_INTERNAL_SERVER_ERROR, $response->getStatusCode());
+        $this->assertSame($expectedStatus, $response->getStatusCode());
         $body = $this->content($response);
         $this->assertStringNotContainsString('SQLSTATE', $body);
         $this->assertSame(

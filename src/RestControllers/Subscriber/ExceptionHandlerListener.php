@@ -47,23 +47,24 @@ class ExceptionHandlerListener implements EventSubscriberInterface
     }
 
     /**
-     * HTTP and OAuth exceptions carry messages written for the client, so those pass through.
-     * Any other message can carry SQL fragments, file paths, or other internal detail,
-     * so the client gets a generic one and the log keeps the original.
+     * HTTP and OAuth exceptions with a 4xx status describe the client's mistake, so their
+     * messages pass through. Any other message, including a 5xx HTTP or OAuth exception
+     * that wraps a lower-level one, can carry SQL fragments, file paths, or other internal
+     * detail, so the client gets a generic one and the log keeps the original.
      */
     private static function createResponse(\Throwable $exception): JsonResponse
     {
         $status = match (true) {
             $exception instanceof HttpException => $exception->getStatusCode(),
             $exception instanceof OAuthServerException => $exception->getHttpStatusCode(),
-            default => null,
+            default => Response::HTTP_INTERNAL_SERVER_ERROR,
         };
-        if ($status === null) {
+        if ($status >= Response::HTTP_INTERNAL_SERVER_ERROR) {
             return new JsonResponse([
                 'error' => 'An error occurred',
                 'message' => self::UNEXPECTED_ERROR_MESSAGE,
                 'code' => 0,
-            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+            ], $status);
         }
         return new JsonResponse([
             'error' => 'An error occurred',
