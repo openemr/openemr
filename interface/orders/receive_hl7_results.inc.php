@@ -1116,11 +1116,15 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
 
                     // A report that leaves OBR-2 out can belong to an order keyed on
                     // its placer number, which still holds this OBR-3 in external_id.
+                    // An order still keyed on a filler ID was already checked above,
+                    // so skip those: a different filler can share their 20 characters.
                     if ($porow === false && !$has_placer) {
                         $porow = QueryUtils::querySingleRow(
                             <<<'SQL'
                             SELECT * FROM procedure_order
-                            WHERE lab_id = ? AND external_id = LEFT(?, 20) AND patient_id = ?
+                            WHERE
+                                lab_id = ? AND external_id = LEFT(?, 20) AND patient_id = ?
+                                AND LEFT(control_id, 20) <> external_id
                             ORDER BY procedure_order_id DESC LIMIT 1
                             SQL,
                             [$lab_id, rhl7Text($filler_order_id), $patient_id]
@@ -1157,6 +1161,26 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                         if (!empty($oprow)) {
                             $provider_id = (int)$oprow['id'];
                             $provider_username = $oprow['username'];
+                        }
+                    }
+
+                    // An order for another patient with this lab order ID may be this
+                    // order, filed on a chart that was since merged or corrected, or
+                    // matched differently. Keep them apart, but say so for staff.
+                    $other_patient_notice = '';
+                    if ($external_order_id !== '') {
+                        $other_patient_order = QueryUtils::querySingleRow(
+                            <<<'SQL'
+                            SELECT procedure_order_id FROM procedure_order
+                            WHERE lab_id = ? AND control_id = ? AND patient_id <> ?
+                            LIMIT 1
+                            SQL,
+                            [$lab_id, $external_order_id, $patient_id]
+                        );
+                        if ($other_patient_order !== false) {
+                            $other_patient_notice = xl('An order for another patient has the same lab order ID') .
+                                ": $external_order_id";
+                            rhl7LogMsg($other_patient_notice, false);
                         }
                     }
 
@@ -1205,6 +1229,9 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                             " with lab result file " .
                             "creation date on $datetime_report and specimen collections on $txdate has been created. " .
                             "Please review these items to ensure proper resolution of order results.";
+                        if ($other_patient_notice !== '') {
+                            $ptext .= ' ' . $other_patient_notice . '.';
+                        }
                         $dumb = labNotice($patient_id, $ptext, ($provider_username ?? ''), '', $in_message_lab_name);
                     }
                 } // end no $porow

@@ -126,7 +126,7 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
     #[Test]
     public function recycledAccessionForAnotherPatientDoesNotReuseTheirOrder(): void
     {
-        $this->receive($this->message('Secondaccession', '19800202', 'F', '95'));
+        $messages = $this->receive($this->message('Secondaccession', '19800202', 'F', '95'));
 
         $this->assertSame(
             [],
@@ -135,6 +135,9 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
         );
         $this->assertSame(1, $this->orderCount(self::SECOND_PUBPID), 'The result should file on a new order');
         $this->assertSame(['95'], $this->resultsForPatient(self::SECOND_PUBPID));
+        $notice = 'An order for another patient has the same lab order ID: ' . self::ACCESSION;
+        $this->assertContains('>' . $notice, $messages, 'The import output should flag the other order');
+        $this->assertSame(1, $this->noteCountContaining(self::SECOND_PUBPID, $notice), 'The lab notice should flag it too');
     }
 
     #[Test]
@@ -251,6 +254,18 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
     }
 
     #[Test]
+    public function reportWithoutPlacerNumberDoesNotMatchAnotherFillerSharingItsPrefix(): void
+    {
+        $fillerA = 'FILL-0001-2026-12-01-A';
+        $orderA = $this->insertOrder(self::FIRST_PUBPID, $fillerA, substr($fillerA, 0, 20));
+
+        $this->receive($this->message('Firstaccession', '19700101', 'M', '110', '', 'FILL-0001-2026-12-01-B'));
+
+        $this->assertSame([], $this->resultsOnOrder($orderA));
+        $this->assertSame(3, $this->orderCount(self::FIRST_PUBPID), 'The result should file on a new order');
+    }
+
+    #[Test]
     public function orderKeyedOnALongFillerIdIsFoundThroughItsTruncatedExternalId(): void
     {
         $longFiller = 'FILL-0001-2026-12-01-LAB';
@@ -277,12 +292,32 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
         $this->assertSame(3, $this->orderCount(self::FIRST_PUBPID), 'The result should file on a new order');
     }
 
-    private function receive(string $hl7, bool $dryRun = false): void
+    /**
+     * @return list<string> the non-fatal messages the receiver logged
+     */
+    private function receive(string $hl7, bool $dryRun = false): array
     {
         $matchRequests = [];
         $response = receive_hl7_results($hl7, $matchRequests, $this->labId, 'R', $dryRun);
         $this->assertFalse($response['needmatch'], 'The patient in PID should match exactly one test patient');
         $this->assertArrayNotHasKey('fatal', $response, 'Receiving the message should not fail');
+        $messages = $response['mssgs'];
+        $this->assertIsList($messages);
+        $this->assertContainsOnlyString($messages);
+        return $messages;
+    }
+
+    private function noteCountContaining(string $pubpid, string $text): int
+    {
+        return count(QueryUtils::fetchTableColumn(
+            <<<'SQL'
+            SELECT pn.id FROM pnotes AS pn
+            JOIN patient_data AS pd ON pn.pid = pd.pid
+            WHERE pd.pubpid = ? AND LOCATE(?, pn.body) > 0
+            SQL,
+            'id',
+            [$pubpid, $text]
+        ));
     }
 
     private function message(
