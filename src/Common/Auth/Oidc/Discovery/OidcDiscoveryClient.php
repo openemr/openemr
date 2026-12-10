@@ -6,10 +6,10 @@
  * Reads `<issuer>/.well-known/openid-configuration` and accepts it only when
  * the issuer and jwks_uri use https, its issuer matches the one asked for,
  * and its jwks_uri is on the issuer's host or on a host the caller trusts to
- * serve keys for another host (Firebase
- * and Google Cloud Identity Platform publish keys on www.googleapis.com for
- * issuers on securetoken.google.com). Otherwise a provider, or anyone who can
- * change its document, could point key fetches at an arbitrary host.
+ * serve keys for another host (Firebase and Google Cloud Identity Platform
+ * publish keys on www.googleapis.com for issuers on securetoken.google.com).
+ * Otherwise a provider, or anyone who can change its document, could point
+ * key fetches at an arbitrary host.
  *
  * The HTTP client decides which addresses the fetch may reach; pass an
  * SsrfSafeHttpClient in production.
@@ -98,8 +98,9 @@ final readonly class OidcDiscoveryClient
      */
     private function fetchDocument(string $url): string
     {
+        $request = new Request('GET', $url);
         try {
-            $response = $this->httpClient->sendRequest(new Request('GET', $url));
+            $response = $this->httpClient->sendRequest($request);
         } catch (ClientExceptionInterface $e) {
             throw new OidcDiscoveryException('Failed to fetch the OIDC discovery document', 0, $e);
         }
