@@ -555,7 +555,17 @@ class RestControllerHelper
     {
         $httpResponseBody = [];
         if (!$processingResult->isValid()) {
-            $httpResponseBody["validationErrors"] = $processingResult->getValidationMessages();
+            $validationMessages = $processingResult->getValidationMessages();
+            if (!is_array($validationMessages)) {
+                $validationMessages = [];
+            }
+            // The syntax-error marker is how a search controller recognizes a 400; it is internal,
+            // not something a read-one client asked for.
+            unset(
+                $validationMessages[FhirSearchSyntaxError::VALIDATION_KEY],
+                $validationMessages[FhirSearchSyntaxError::CLIENT_MESSAGE_KEY]
+            );
+            $httpResponseBody["validationErrors"] = $validationMessages;
             ServiceContainer::getLogger()->debug("RestControllerHelper::handleFhirProcessingResult() 400 error", ['validationErrors' => $processingResult->getValidationMessages()]);
             return new JsonResponse($httpResponseBody, Response::HTTP_BAD_REQUEST);
         } elseif ($processingResult->hasInternalErrors()) {

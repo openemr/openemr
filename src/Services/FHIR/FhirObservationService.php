@@ -27,6 +27,7 @@ use OpenEMR\Services\FHIR\Traits\VersionedProfileTrait;
 use OpenEMR\Services\Search\FhirSearchParameterDefinition;
 use OpenEMR\Services\Search\SearchFieldException;
 use OpenEMR\Services\Search\SearchFieldType;
+use OpenEMR\Services\Search\SearchParameterSyntaxException;
 use OpenEMR\Services\Search\TokenSearchField;
 use OpenEMR\Validators\ProcessingResult;
 
@@ -144,7 +145,7 @@ class FhirObservationService extends FhirServiceBase implements IResourceSearcha
             $systemLogger->error("FhirObservationService->getAll() exception thrown", ['message' => $exception->getMessage(),
                 'field' => $exception->getField(), 'trace' => $exception->getTraceAsString()]);
             // put our exception information here
-            $fhirSearchResult->setValidationMessages([$exception->getField() => $exception->getMessage()]);
+            FhirSearchSyntaxError::record($fhirSearchResult, $exception);
         }
         return $fhirSearchResult;
     }
@@ -156,6 +157,18 @@ class FhirObservationService extends FhirServiceBase implements IResourceSearcha
      */
     private function populateSurrogateSearchFieldsForUUID($fhirResourceId, &$search): ?ProcessingResult
     {
+        // The factory normally validates a uuid token before it reaches a service; this path reads
+        // the id itself, so it checks it here and reports the same syntax error.
+        if (!is_string($fhirResourceId) || !UuidRegistry::isValidStringUUID($fhirResourceId)) {
+            throw new SearchParameterSyntaxException(
+                '_id',
+                'UUID columns must be a valid UUID string',
+                0,
+                null,
+                SearchParameterSyntaxException::UUID_CLIENT_MESSAGE
+            );
+        }
+
         $processingResult = new ProcessingResult();
 
         // we first grab the uuid from our registry and find out if its a mapping observation resource
