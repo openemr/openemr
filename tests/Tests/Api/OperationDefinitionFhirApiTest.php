@@ -26,8 +26,8 @@ use Symfony\Component\HttpFoundation\Response;
  * The server defines one operation, $bulkdata-status, in code; there is no database state.
  *
  * OpenEMR vs FHIR conventions (tests pin current server behavior, not the spec):
- * - The list route is on the authorization skip list, so it answers without a token; the
- *   read-one route is not, and needs one.
+ * - The whole /fhir/OperationDefinition prefix is on the authorization skip list, so both the
+ *   list and read-one answer without a token.
  * - The list Bundle is typed "collection", and each entry holds the OperationDefinition
  *   itself rather than a BundleEntry with fullUrl and resource.
  * - The definition has no id; read-one looks it up by name.
@@ -124,22 +124,17 @@ class OperationDefinitionFhirApiTest extends TestCase
     }
 
     /**
-     * Read-one without a token is rejected with 401 and an OAuth denial body.
+     * Read-one answers without a token too: AuthorizationListener skips authorization for the
+     * whole /fhir/OperationDefinition prefix, so named operations are as public as the list.
      */
-    public function testGetOneUnauthorizedReturns401(): void
+    public function testGetOneWithoutTokenReturnsDefinition(): void
     {
         $unauthClient = new ApiTestClient(self::baseUrl(), false);
+        // Deliberately do NOT call setAuthToken().
         $result = $unauthClient->getOne(self::ENDPOINT, self::BULKDATA_STATUS);
-        $this->assertSame(Response::HTTP_UNAUTHORIZED, $result->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $result->getStatusCode());
 
-        $body = $this->decodeJsonArray($result);
-        $this->assertIsString($body['message'] ?? null);
-        $this->assertStringContainsString(
-            'denied the request',
-            $body['message'],
-            '401 should be an OAuth authorization denial, not a routing or server error'
-        );
-        $this->assertArrayNotHasKey('resourceType', $body, '401 body should not be a FHIR resource');
+        $this->assertBulkDataStatusDefinition($this->decodeJsonArray($result));
     }
 
     // ---------------------------------------------------------------------
