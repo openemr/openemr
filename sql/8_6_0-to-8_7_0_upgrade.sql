@@ -146,3 +146,41 @@ ALTER TABLE `billing` ADD COLUMN `referring_provider_id` bigint(20) DEFAULT NULL
 #IfMissingColumn billing ordering_provider_id
 ALTER TABLE `billing` ADD COLUMN `ordering_provider_id` bigint(20) DEFAULT NULL COMMENT 'users.id of the provider who ordered this charge; empty means the ordering provider of the encounter';
 #EndIf
+
+-- jwt_grant_history: make each jti unique per client, so concurrent requests with the same
+-- client assertion record it once, and widen jti so a long one is stored whole.
+-- First remove duplicate rows, keeping per client and jti the row that stays in force longest:
+-- a NULL jti_exp never expires, then the latest jti_exp, then the newest id. The join matches jti
+-- byte for byte, as the new key does.
+#IfMissingColumn jwt_grant_history jti_sha256
+DELETE old FROM jwt_grant_history old
+    INNER JOIN jwt_grant_history keep
+        ON old.client_id = keep.client_id AND old.jti = keep.jti
+        AND CAST(old.jti AS binary) = CAST(keep.jti AS binary)
+        AND (
+            (keep.jti_exp IS NULL AND old.jti_exp IS NOT NULL)
+            OR keep.jti_exp > old.jti_exp
+            OR (keep.jti_exp <=> old.jti_exp AND old.id < keep.id)
+        );
+#EndIf
+
+#IfIndex jwt_grant_history jti
+ALTER TABLE `jwt_grant_history` DROP INDEX `jti`;
+#EndIf
+
+#IfMissingColumn jwt_grant_history jti_sha256
+ALTER TABLE `jwt_grant_history`
+    MODIFY `jti` varchar(512) NOT NULL COMMENT 'JWT id, unique per client',
+    ADD COLUMN `jti_sha256` binary(32) GENERATED ALWAYS AS (UNHEX(SHA2(`jti`, 256))) STORED COMMENT 'SHA-256 of jti, so the unique key covers the whole value',
+    ADD UNIQUE KEY `uq_client_jti_hash` (`client_id`, `jti_sha256`);
+#EndIf
+
+-- Lets the hourly purge find expired rows without reading the whole table.
+#IfNotIndex jwt_grant_history jti_exp
+CREATE INDEX `jti_exp` ON `jwt_grant_history` (`jti_exp`);
+#EndIf
+
+#IfNotRow background_services name JWT_Grant_History_Purge
+INSERT INTO `background_services` (`name`, `title`, `active`, `running`, `next_run`, `execute_interval`, `function`, `require_once`, `sort_order`) VALUES
+('JWT_Grant_History_Purge', 'Purge Expired JWT Grant History', 1, 0, '2021-01-18 11:25:10', 60, 'OpenEMR\\Common\\Auth\\OpenIDConnect\\Repositories\\JWTRepository::runBackgroundService', NULL, 100);
+#EndIf
