@@ -24,7 +24,7 @@ final readonly class CollectionsReportPayers
 {
     /**
      * @param list<int> $payerIds insurance companies on file for the date of service, primary first
-     * @param int $lastLevelClosed form_encounter.last_level_closed
+     * @param int $lastLevelClosed form_encounter.last_level_closed; below zero counts as zero
      * @param int $statementCount form_encounter.stmt_count
      */
     public function __construct(
@@ -49,10 +49,11 @@ final readonly class CollectionsReportPayers
      */
     public function duePosition(): int
     {
-        if ($this->dunningCount() >= 0 || !isset($this->payerIds[$this->lastLevelClosed])) {
+        $closed = max(0, $this->lastLevelClosed);
+        if ($this->dunningCount() >= 0 || !isset($this->payerIds[$closed])) {
             return 0;
         }
-        return $this->lastLevelClosed + 1;
+        return $closed + 1;
     }
 
     /**

@@ -45,6 +45,9 @@ final class CollectionsReportPayersTest extends TestCase
             'moved back to the primary after a statement' => [$two, 0, 1, -2, 1, self::MEDICARE],
             'moved back to the secondary after three statements' => [$two, 1, 3, -1, 2, self::MEDEX],
             'closed past the plans on file' => [[self::MEDICARE], 3, 0, 0, 0, 0],
+            'level below zero after a deleted payment: due from the primary' => [$two, -1, 0, -2, 1, self::MEDICARE],
+            'self pay, level below zero, no statement yet' => [[], -1, 0, 0, 0, 0],
+            'self pay with a statement, level below zero' => [[], -1, 1, 1, 0, 0],
         ];
     }
 
@@ -78,14 +81,5 @@ final class CollectionsReportPayersTest extends TestCase
         $this->assertSame(self::MEDICARE, $dueFromSecondary->primaryPayerId());
         $this->assertSame(self::MEDICARE, $dueFromPatient->primaryPayerId());
         $this->assertSame(0, $selfPay->primaryPayerId());
-    }
-
-    #[Test]
-    public function aLevelClosedBelowZeroIsNotDueFromAnyPlan(): void
-    {
-        $payers = new CollectionsReportPayers([self::MEDICARE], -1, 0);
-
-        $this->assertSame(0, $payers->duePosition());
-        $this->assertSame(0, $payers->duePayerId());
     }
 }
