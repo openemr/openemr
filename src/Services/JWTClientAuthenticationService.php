@@ -23,6 +23,7 @@ use GuzzleHttp\Client;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\DroppingStream;
 use GuzzleHttp\Psr7\Utils;
+use Lcobucci\Clock\FrozenClock;
 use Lcobucci\JWT\Encoding\CannotDecodeContent;
 use Lcobucci\JWT\Encoding\JoseEncoder;
 use Lcobucci\JWT\Signer\Key\InMemory;
@@ -414,11 +415,15 @@ class JWTClientAuthenticationService
                 $publicKey = $this->resolveKeyWithoutKid($jsonWebKeySet, $clientId);
             }
 
+            // PermissiveValidAt and the exp check below read one instant, so the
+            // assertion can't expire between the two.
+            $now = $this->clock->now();
+
             // Configure JWT validation per RFC 7523 Section 3
             $constraints = [
                 // 1. Clock validation with 1 minute drift tolerance; exp is required
                 new PermissiveValidAt(
-                    $this->clock,
+                    new FrozenClock($now),
                     new DateInterval('PT' . self::MAX_CLOCK_DRIFT_MINUTES . 'M')
                 ),
                 // 2. Signature validation using RS384; SignedWith also requires the header alg to be RS384
@@ -443,6 +448,13 @@ class JWTClientAuthenticationService
                 throw $this->constraintViolation($request, $token, $clientId, $exception->getMessage());
             }
             // AI Generated - End
+
+            // PermissiveValidAt applies its drift tolerance to exp as well as to
+            // nbf and iat. Only nbf and iat need it: an assertion is expired
+            // from its exp onward.
+            if ($token->isExpired($now)) {
+                throw $this->constraintViolation($request, $token, $clientId, 'The token is expired');
+            }
 
             // Save JTI to prevent replay attacks
             $this->saveJwtHistory($token, $clientId);
