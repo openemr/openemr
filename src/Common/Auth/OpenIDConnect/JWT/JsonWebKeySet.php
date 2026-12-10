@@ -47,6 +47,18 @@ class JsonWebKeySet implements Key
     /** Smallest RSA modulus accepted for signature verification; lcobucci's RSA signers refuse shorter keys. */
     public const MIN_RSA_MODULUS_BITS = 2048;
 
+    /** Most keys a JWKS may hold. Providers publish a handful, current and previous; 50 leaves ample room. */
+    public const MAX_JWKS_KEYS = 50;
+
+    /** JSON nesting a JWKS may use. A key's array members ("key_ops", "x5c") sit at depth 5. */
+    public const MAX_JWKS_DEPTH = 8;
+
+    /** Largest decoded RSA modulus, in bytes: 8192 bits. */
+    public const MAX_RSA_MODULUS_BYTES = 1024;
+
+    /** Largest decoded RSA public exponent, in bytes. The usual 65537 takes 3. */
+    public const MAX_RSA_EXPONENT_BYTES = 32;
+
     /** How long a fetched set stays cached, in seconds, unless an unknown kid refreshes it sooner. */
     public const DEFAULT_CACHE_TTL_SECONDS = 86400;
 
@@ -219,7 +231,7 @@ class JsonWebKeySet implements Key
         }
 
         try {
-            $jwks = Json::decodeObjects($content);
+            $jwks = Json::decodeObjects($content, self::MAX_JWKS_DEPTH);
         } catch (\JsonException $exception) {
             throw new JWKValidatorException('Malformed jwks missing keys property', 0, $exception);
         }
@@ -227,6 +239,10 @@ class JsonWebKeySet implements Key
         // reach array_filter() below and throw a TypeError.
         if (!is_object($jwks) || !property_exists($jwks, 'keys') || !is_array($jwks->keys)) {
             throw new JWKValidatorException('Malformed jwks missing keys property');
+        }
+        // Count before filtering, so a hostile set costs no per-key work.
+        if (count($jwks->keys) > self::MAX_JWKS_KEYS) {
+            throw new JWKValidatorException(sprintf('JWKS holds more than %d keys', self::MAX_JWKS_KEYS));
         }
         $keys = array_values(array_filter($jwks->keys, is_object(...)));
         if ($keys === [] || array_filter($keys, self::isSelectable(...)) === []) {
@@ -283,7 +299,7 @@ class JsonWebKeySet implements Key
     }
 
     /**
-     * @throws JWKValidatorException When the RSA parameters are missing, malformed, or shorter than MIN_RSA_MODULUS_BITS.
+     * @throws JWKValidatorException When the RSA parameters are missing, malformed, too large, or shorter than MIN_RSA_MODULUS_BITS.
      */
     private function jwkToPem(object $jwk): InMemory
     {
@@ -304,6 +320,11 @@ class JsonWebKeySet implements Key
         }
         if ($decodedN === '' || $decodedE === '') {
             throw new JWKValidatorException('RSA JWK parameters decoded to empty bytes');
+        }
+        // Verification cost grows with the modulus and exponent sizes, so bound
+        // both before phpseclib loads the key.
+        if (strlen($decodedN) > self::MAX_RSA_MODULUS_BYTES || strlen($decodedE) > self::MAX_RSA_EXPONENT_BYTES) {
+            throw new JWKValidatorException('RSA JWK parameters exceed permitted size');
         }
 
         $rsaKey = PublicKeyLoader::load(['n' => new BigInteger($decodedN, 256), 'e' => new BigInteger($decodedE, 256)]);
