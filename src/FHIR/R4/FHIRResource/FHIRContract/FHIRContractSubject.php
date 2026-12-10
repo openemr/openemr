@@ -79,7 +79,7 @@ class FHIRContractSubject extends FHIRBackboneElement implements \JsonSerializab
      * Role type of agent assigned roles in this Contract.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $role = null;
+    public $role;
 
     /**
      * @var string

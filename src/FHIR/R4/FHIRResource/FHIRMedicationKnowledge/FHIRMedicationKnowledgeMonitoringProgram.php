@@ -73,13 +73,13 @@ class FHIRMedicationKnowledgeMonitoringProgram extends FHIRBackboneElement imple
      * Type of program under which the medication is monitored.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Name of the reviewing program.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * @var string

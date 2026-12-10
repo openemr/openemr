@@ -80,7 +80,7 @@ class FHIRCodeableConcept extends FHIRElement implements \JsonSerializable
      * A human language representation of the concept as seen/selected/uttered by the user who entered the data and/or which represents the intended meaning of the user.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $text = null;
+    public $text;
 
     /**
      * @var string

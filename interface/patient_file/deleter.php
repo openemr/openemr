@@ -26,10 +26,15 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\PatientFile\Deletion\DeletionKind;
+use OpenEMR\PatientFile\Deletion\DeletionRequest;
+use OpenEMR\Services\ReferralTaskService;
+use OpenEMR\Services\UserService;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
@@ -37,14 +42,22 @@ if (!empty($_GET)) {
     CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 }
 
-$patient     = filter_input(INPUT_GET, 'patient', FILTER_VALIDATE_INT) ?: 0;
-$encounterid = filter_input(INPUT_GET, 'encounterid', FILTER_VALIDATE_INT) ?: 0;
-$formid      = filter_input(INPUT_GET, 'formid', FILTER_VALIDATE_INT) ?: 0;
-$issue       = filter_input(INPUT_GET, 'issue') ?: '';
-$document    = filter_input(INPUT_GET, 'document', FILTER_VALIDATE_INT) ?: 0;
-$payment     = filter_input(INPUT_GET, 'payment') ?: '';
-$billing     = filter_input(INPUT_GET, 'billing') ?: '';
-$transaction = filter_input(INPUT_GET, 'transaction', FILTER_VALIDATE_INT) ?: 0;
+// One record. A document request that also names the patient is refused here,
+// before the confirmation and before either deletion branch can run.
+$deletion = DeletionRequest::parse(CurrentRequest::get()->query);
+if (!$deletion instanceof DeletionRequest) {
+    AccessDeniedHelper::deny('Delete request did not name exactly one record');
+}
+
+$patient = $deletion->kind === DeletionKind::Patient ? (int) $deletion->id : 0;
+$encounterid = $deletion->kind === DeletionKind::Encounter ? (int) $deletion->id : 0;
+$formid = $deletion->kind === DeletionKind::Form ? (int) $deletion->id : 0;
+$issue = $deletion->kind === DeletionKind::Issue ? $deletion->id : '';
+$document = $deletion->kind === DeletionKind::Document ? (int) $deletion->id : 0;
+$documentPid = $deletion->documentPid;
+$payment = $deletion->kind === DeletionKind::Payment ? $deletion->id : '';
+$billing = $deletion->kind === DeletionKind::Billing ? $deletion->id : '';
+$transaction = $deletion->kind === DeletionKind::Transaction ? (int) $deletion->id : 0;
 
 $info_msg = "";
 
@@ -215,11 +228,15 @@ function popup_close() {
         if (!empty($_POST['form_submit'])) {
             CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
-            if ($patient) {
+            if ($deletion->kind === DeletionKind::Patient) {
                 if (!AclMain::aclCheckCore('admin', 'super') || !OEGlobalsBag::getInstance()->getBoolean('allow_pat_delete')) {
                     AccessDeniedHelper::deny('Unauthorized patient deletion attempt');
                 }
 
+                // The patient's referrals' open Tasks are cancelled first, while their rows still say which they
+                // are, and before anything is deleted, so a failure here leaves the patient whole.
+                $deletedBy = $session->get('authUserID');
+                (new ReferralTaskService(new UserService()))->cancelForDeletedPatient($patient, is_numeric($deletedBy) ? (int)$deletedBy : null);
                 deleter_row_modify("billing", "activity = 0", "pid = ?", [$patient]);
                 deleter_row_modify("pnotes", "deleted = 1", "pid = ?", [$patient]);
                 deleter_row_delete("prescriptions", "patient_id = ?", [$patient]);
@@ -227,7 +244,7 @@ function popup_close() {
                 delete_drug_sales($patient);
                 deleter_row_delete("payments", "pid = ?", [$patient]);
                 deleter_row_modify("ar_activity", "deleted = NOW()", "pid = ? AND deleted IS NULL", [$patient]);
-                deleter_row_delete("openemr_postcalendar_events", "pc_pid = ?", [$patient]);
+                deleter_row_delete("openemr_postcalendar_events", "pc_pid = ?", [\OpenEMR\Services\AppointmentService::calendarPid($patient)]);
                 deleter_row_delete("immunizations", "patient_id = ?", [$patient]);
                 deleter_row_delete("issue_encounter", "pid = ?", [$patient]);
                 deleter_row_delete("lists", "pid = ?", [$patient]);
@@ -250,7 +267,7 @@ function popup_close() {
                 }
 
                 deleter_row_delete("patient_data", "pid = ?", [$patient]);
-            } elseif ($encounterid) {
+            } elseif ($deletion->kind === DeletionKind::Encounter) {
                 if (!AclMain::aclCheckCore('admin', 'super')) {
                     AccessDeniedHelper::deny('Unauthorized encounter deletion attempt');
                 }
@@ -266,7 +283,7 @@ function popup_close() {
                 }
 
                 deleter_row_delete("forms", "encounter = ?", [$encounterid]);
-            } elseif ($formid) {
+            } elseif ($deletion->kind === DeletionKind::Form) {
                 if (!AclMain::aclCheckCore('admin', 'super')) {
                     AccessDeniedHelper::deny('Unauthorized form deletion attempt');
                 }
@@ -274,42 +291,43 @@ function popup_close() {
                 $row = QueryUtils::querySingleRow("SELECT * FROM forms WHERE id = ?", [$formid]);
                 $formdir = $row['formdir'];
                 if (! $formdir) {
-                    throw new \RuntimeException("There is no form with id '" . text($formid) . "'");
+                    throw new \RuntimeException("There is no form with id '" . text((string) $formid) . "'");
                 }
                 form_delete($formdir, $row['form_id'], $row['pid'], $row['encounter']);
                 deleter_row_delete("forms", "id = ?", [$formid]);
-            } elseif ($issue) {
+            } elseif ($deletion->kind === DeletionKind::Issue) {
                 if (!AclMain::aclCheckCore('admin', 'super')) {
                     AccessDeniedHelper::deny('Unauthorized issue deletion attempt');
                 }
 
-                $ids = explode(",", (string) $issue);
+                $ids = explode(",", $issue);
                 foreach ($ids as $id) {
                     $id = (int) $id;
                     deleter_row_delete("issue_encounter", "list_id = ?", [$id]);
                     deleter_row_delete("lists_medication", "list_id = ?", [$id]);
                     deleter_row_delete("lists", "id = ?", [$id]);
                 }
-            } elseif ($document) {
+            } elseif ($deletion->kind === DeletionKind::Document) {
                 if (!AclMain::aclCheckCore('patients', 'docs_rm')) {
                     AccessDeniedHelper::deny('Unauthorized document deletion attempt');
                 }
 
                 // Scope the delete to the submitted patient context — the
-                // document's foreign_id must match. Mirrors the read/download
-                // path pattern so a mutation stays inside the caller's current
-                // patient rather than running against an arbitrary document id.
+                // document's foreign_id must match document_pid. Mirrors the
+                // read/download path pattern so a mutation stays inside the
+                // caller's current patient rather than running against an
+                // arbitrary document id.
                 $documentRow = QueryUtils::querySingleRow(
                     "SELECT foreign_id FROM documents WHERE id = ?",
                     [$document]
                 );
                 $documentForeignId = is_array($documentRow) ? ($documentRow['foreign_id'] ?? null) : null;
-                if (!is_numeric($documentForeignId) || (int) $documentForeignId !== $patient) {
+                if (!is_numeric($documentForeignId) || (int) $documentForeignId !== $documentPid) {
                     AccessDeniedHelper::deny('Unauthorized document deletion attempt - patient context mismatch');
                 }
 
                 delete_document($document);
-            } elseif ($payment) {
+            } elseif ($deletion->kind === DeletionKind::Payment) {
                 if (!AclMain::aclCheckCore('admin', 'super')) {
                     // allow biller to delete misapplied payments
                     if (!AclMain::aclCheckCore('acct', 'bill')) {
@@ -317,9 +335,7 @@ function popup_close() {
                     }
                 }
 
-                [$patient_id, $timestamp, $ref_id] = explode(".", (string) $payment);
-                $patient_id = (int) $patient_id;
-                $ref_id = (int) $ref_id;
+                [$patient_id, $timestamp, $ref_id] = $deletion->paymentParts();
                 // if (empty($ref_id)) $ref_id = -1;
                 $timestamp = decorateString('....-..-.. ..:..:..', $timestamp);
                 $payres = QueryUtils::sqlStatementThrowException("SELECT * FROM payments WHERE " .
@@ -393,14 +409,12 @@ function popup_close() {
 
                     deleter_row_delete("payments", "id = ?", [$payrow['id']]);
                 }
-            } elseif ($billing) {
+            } elseif ($deletion->kind === DeletionKind::Billing) {
                 if (!AclMain::aclCheckCore('acct', 'disc')) {
                     AccessDeniedHelper::deny('Unauthorized billing deletion attempt');
                 }
 
-                [$patient_id, $encounter_id] = explode(".", (string) $billing);
-                $patient_id = (int) $patient_id;
-                $encounter_id = (int) $encounter_id;
+                [$patient_id, $encounter_id] = $deletion->billingPatientAndEncounter();
 
                 deleter_row_modify(
                     "ar_activity",
@@ -431,11 +445,14 @@ function popup_close() {
                 QueryUtils::sqlStatementThrowException("UPDATE drug_sales SET billed = 0 WHERE " .
                 "pid = ? AND encounter = ?", [$patient_id, $encounter_id]);
                 BillingUtilities::updateClaim(true, $patient_id, $encounter_id, -1, -1, 1, 0, ''); // clears for rebilling
-            } elseif ($transaction) {
+            } elseif ($deletion->kind === DeletionKind::Transaction) {
                 if (!AclMain::aclCheckCore('admin', 'super')) {
                     AccessDeniedHelper::deny('Unauthorized transaction deletion attempt');
                 }
 
+                // A referral's open Tasks are cancelled while its row still says which they are.
+                $deletedBy = $session->get('authUserID');
+                (new ReferralTaskService(new UserService()))->cancelForDeletedReferral($transaction, is_numeric($deletedBy) ? (int)$deletedBy : null);
                 deleter_row_delete("transactions", "id = ?", [$transaction]);
             } else {
                 throw new \RuntimeException("Nothing was recognized to delete!");
@@ -446,8 +463,10 @@ function popup_close() {
             }
 
         // Close this window and tell our opener that it's done.
-        // Not sure yet if the callback can be used universally.
+        // If SQL debugging is enabled, preserve the output in the dialog but
+        // still notify the caller immediately so its view can refresh.
             echo "<script>\n";
+            $hideSql = OEGlobalsBag::getInstance()->getBoolean('sql_string_no_show_screen');
             if (!$encounterid) {
                 if ($info_msg) {
                     echo "let message = " . js_escape($info_msg) . ";
@@ -455,21 +474,27 @@ function popup_close() {
                     await asyncAlertMsg(message, time, 'success', 'lg');
                     })(message, 2000)
                     .then(res => {";
-                    // auto close on msg timeout with just enough time to show success or errors.
-                    if (OEGlobalsBag::getInstance()->getBoolean('sql_string_no_show_screen')) {
+                    if ($hideSql) {
                         echo "dlgclose();";
+                    } else {
+                        echo "if (opener && typeof opener.imdeleted === 'function') { opener.imdeleted(false); }";
                     }
-                    echo "});"; // close function.
-                    // any close will call below.
-                    echo " opener.dlgSetCallBack('imdeleted', false);\n";
+                    echo "});";
+                    if ($hideSql) {
+                        echo " opener.dlgSetCallBack('imdeleted', false);\n";
+                    }
                 } else {
-                    echo " dlgclose('imdeleted', false);\n";
+                    if ($hideSql) {
+                        echo " dlgclose('imdeleted', false);\n";
+                    } else {
+                        echo " if (opener && typeof opener.imdeleted === 'function') { opener.imdeleted(false); }\n";
+                    }
                 }
             } else {
-                if (OEGlobalsBag::getInstance()->getBoolean('sql_string_no_show_screen')) {
+                if ($hideSql) {
                     echo " dlgclose('imdeleted', " . js_escape($encounterid) . ");\n";
-                } else { // this allows dialog to stay open then close with button or X.
-                    echo " opener.dlgSetCallBack('imdeleted', " . js_escape($encounterid) . ");\n";
+                } else {
+                    echo " if (opener && typeof opener.imdeleted === 'function') { opener.imdeleted(" . js_escape($encounterid) . "); }\n";
                 }
             }
             echo "</script></body></html>\n";
@@ -477,47 +502,29 @@ function popup_close() {
         }
         ?>
 
-        <form method='post' name="deletefrm" action='deleter.php?patient=<?php echo $patient ?>&encounterid=<?php echo $encounterid ?>&formid=<?php echo $formid ?>&issue=<?php echo attr_url($issue) ?>&document=<?php echo $document ?>&payment=<?php echo attr_url($payment) ?>&billing=<?php echo attr_url($billing) ?>&transaction=<?php echo $transaction; ?>&csrf_token_form=<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>'>
+        <?php
+            $deleteQuery = $deletion->queryParameters();
+            $deleteQuery['csrf_token_form'] = CsrfUtils::collectCsrfToken(session: $session);
+            $deleteAction = 'deleter.php?' . http_build_query($deleteQuery, '', '&', PHP_QUERY_RFC3986);
+            $recordCount = $deletion->recordCount();
+            $recordNoun = match ($deletion->kind) {
+                DeletionKind::Patient => xl('patient'),
+                DeletionKind::Encounter => xl('encounter'),
+                DeletionKind::Form => xl('form'),
+                DeletionKind::Issue => $recordCount > 1 ? xl('issues') : xl('issue'),
+                DeletionKind::Document => xl('document'),
+                DeletionKind::Payment => xl('payment'),
+                DeletionKind::Billing => xl('invoice'),
+                DeletionKind::Transaction => xl('transaction'),
+            };
+            $msg = xl('You have selected to delete') . ' ' . $recordCount . ' ' . $recordNoun
+                . '. ' . xl('Are you sure you want to continue?');
+            ?>
+        <form method='post' name="deletefrm" action='<?php echo attr($deleteAction); ?>'>
             <input type="hidden" name="csrf_token_form"
                 value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
             <p>
-            <?php
-            $type = '';
-            $id = '';
-            if ($patient) {
-                $id = $patient;
-                $type = 'patient';
-            } elseif ($encounterid) {
-                $id = $encounterid;
-                $type = 'encounter';
-            } elseif ($formid) {
-                $id = $formid;
-                $type = 'form';
-            } elseif ($issue) {
-                $id = $issue;
-                $type = ('issue');
-            } elseif ($document) {
-                $id = $document;
-                $type = 'document';
-            } elseif ($payment) {
-                $id = $payment;
-                $type = 'payment';
-            } elseif ($billing) {
-                $id = $billing;
-                $type = 'invoice';
-            } elseif ($transaction) {
-                $id = $transaction;
-                $type = 'transaction';
-            }
-
-            $ids = explode(",", (string) $id);
-            if (count($ids) > 1) {
-                $type .= 's';
-            }
-
-            $msg = xl("You have selected to delete") . ' ' . count($ids) . ' ' . xl($type) . ". " . xl("Are you sure you want to continue?");
-            echo text($msg);
-            ?>
+            <?php echo text($msg); ?>
             </p>
             <div class="btn-group">
                 <button onclick="submit_form()" class="btn btn-sm btn-primary mr-2"><?php echo xlt('Yes'); ?></button>

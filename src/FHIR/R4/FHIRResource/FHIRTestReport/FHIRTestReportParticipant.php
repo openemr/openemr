@@ -73,19 +73,19 @@ class FHIRTestReportParticipant extends FHIRBackboneElement implements \JsonSeri
      * The type of participant.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRTestReportParticipantType
      */
-    public $type = null;
+    public $type;
 
     /**
      * The uri of the participant. An absolute URL is preferred.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $uri = null;
+    public $uri;
 
     /**
      * The display name of the participant.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $display = null;
+    public $display;
 
     /**
      * @var string

@@ -74,43 +74,43 @@ class FHIRSampledData extends FHIRElement implements \JsonSerializable
      * The base quantity that a measured value of zero represents. In addition, this provides the units of the entire measurement series.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $origin = null;
+    public $origin;
 
     /**
      * The length of time between sampling times, measured in milliseconds.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $period = null;
+    public $period;
 
     /**
      * A correction factor that is applied to the sampled data points before they are added to the origin.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $factor = null;
+    public $factor;
 
     /**
      * The lower limit of detection of the measured points. This is needed if any of the data points have the value "L" (lower than detection limit).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $lowerLimit = null;
+    public $lowerLimit;
 
     /**
      * The upper limit of detection of the measured points. This is needed if any of the data points have the value "U" (higher than detection limit).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $upperLimit = null;
+    public $upperLimit;
 
     /**
      * The number of sample points at each time point. If this value is greater than one, then the dimensions will be interlaced - all the sample points for a point in time will be recorded at once.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $dimensions = null;
+    public $dimensions;
 
     /**
      * A series of data points which are decimal values separated by a single space (character u20). The special values "E" (error), "L" (below detection limit) and "U" (above detection limit) can also be used in place of a decimal value.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRSampledDataDataType
      */
-    public $data = null;
+    public $data;
 
     /**
      * @var string

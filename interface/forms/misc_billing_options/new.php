@@ -1,6 +1,6 @@
 <?php
 
-/*
+/**
  * This program creates the misc_billing_form
  *
  * @package   OpenEMR
@@ -10,18 +10,27 @@
  * @author    Stephen Waite <stephen.waite@cmsvt.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Ranganath Pathak <pathak@scrs1.org>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (C) 2007 Bo Huynh
  * @copyright Copyright (C) 2016 Terry Hill <terry@lillysystems.com>
  * @copyright Copyright (C) 2017-2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (C) 2017-2021 Stephen Waite <stephen.waite@cmsvt.com>
  * @copyright Copyright (C) 2018 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2019 Ranganath Pathak <pathak@scrs1.org>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 require_once(__DIR__ . "/../../globals.php");
 
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Billing\MiscBillingOptions;
+use OpenEMR\Billing\PayerClaimNumber;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Forms\EncounterSensitivityGuard;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionUtil;
@@ -39,32 +48,42 @@ $encounter = EncounterSessionUtil::getEncounter();
 require_once("$srcdir/options.inc.php");
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
+$request = CurrentRequest::get();
+$isBilling = $request->query->has('isBilling');
 
-if (isset($_REQUEST['isBilling'])) {
-    $pid = $_REQUEST['pid'];
-    SessionUtil::setSession('billpid', $pid);
+if ($isBilling) {
+    // The billing report opens this for any claim's patient and encounter.
+    // Switching to another patient or encounter needs a CSRF token in the link.
+    $billPid = $request->query->getInt('pid');
+    $billEncounter = $request->query->getInt('enc');
+    PatientSessionUtil::requireCsrfForLinkSwitch($request, $billPid, $billEncounter);
+    // The switch makes this the session's encounter, which every encounter form then shows.
+    (new EncounterSensitivityGuard())->requireMayOpen($billPid, $billEncounter);
 
-    if ($pid != $session->get('pid')) {
-        setpid($pid);
+    // setpid() clears the global $encounter when the patient changes, so the
+    // link's encounter is kept in its own variable until the switch is done.
+    SessionUtil::setSession('billpid', $billPid);
+    if ($billPid !== PatientSessionUtil::getPid()) {
+        setpid($billPid);
     }
 
-    $encounter = $_REQUEST['enc'];
-    SessionUtil::setSession('billencounter', $encounter);
-
-    if ($encounter != $session->get('encounter')) {
-        setencounter($encounter);
+    SessionUtil::setSession('billencounter', $billEncounter);
+    if ($billEncounter !== EncounterSessionUtil::getEncounter()) {
+        setencounter($billEncounter);
     }
+    $pid = $billPid;
+    $encounter = $billEncounter;
 } elseif ($session->has('billencounter')) {
     SessionUtil::unsetSession(['billpid', 'billencounter']);
 }
 
-$MBO = new OpenEMR\Billing\MiscBillingOptions();
+$MBO = new MiscBillingOptions();
 
 if (!$encounter) { // comes from globals.php
     die(xlt("Internal error: we do not seem to be in an encounter!"));
 }
 //only one misc billing form per encounter so grab if exists
-$formid = (int) ($_GET['id'] ?? 0);
+$formid = $request->query->getInt('id');
 if (empty($formid)) {
     $mboquery = sqlquery("SELECT `id` FROM `form_misc_billing_options` WHERE
                           `encounter` = ?", [$encounter]);
@@ -72,7 +91,21 @@ if (empty($formid)) {
         $formid = (int) $mboquery['id'];
     }
 }
-$obj = $formid ? formFetch("form_misc_billing_options", $formid) : [];
+$fetched = $formid ? formFetch("form_misc_billing_options", $formid) : [];
+$obj = is_array($fetched) ? $fetched : [];
+
+// The ICN box, offering the claim numbers from this encounter's posted remits.
+$icnValue = $obj['icn_resubmission_number'] ?? '';
+$icnBoxHtml = ServiceContainer::getTwig()->render(
+    'billing/misc_billing_options_icn.html.twig',
+    [
+        'value' => is_string($icnValue) ? $icnValue : '',
+        'payerClaimNumbers' => PayerClaimNumber::forEncounter(
+            PatientSessionUtil::getPid(),
+            EncounterSessionUtil::getEncounter()
+        ),
+    ]
+);
 ?>
 <html>
 <head>
@@ -245,11 +278,13 @@ $obj = $formid ? formFetch("form_misc_billing_options", $formid) : [];
                         <div class="form-group">
                             <label class="form-inline"><?php echo xlt('Box 17. Provider') ?>:</label>
                             <?php
-                            if (!empty($obj["provider_id"])) {
-                                $MBO->genReferringProviderSelect('provider_id', '-- ' . xl("Please Select") . ' --', $obj["provider_id"]);
-                            } else { // default to the patient's ref_prov
-                                $MBO->genReferringProviderSelect('provider_id', '-- ' . xl("Please Select") . ' --', getPatientData($pid, "ref_providerID")['ref_providerID']);
-                            } ?>
+                            // The form's own provider, falling back to the patient's
+                            // referring provider. Either can be absent: the select posts an
+                            // empty string when nothing is chosen, which the int column
+                            // stores as 0, and patient_data.ref_providerID is nullable.
+                            $boxSeventeenProvider = MiscBillingOptions::providerId($obj["provider_id"] ?? null)
+                                ?? MiscBillingOptions::providerId(getPatientData($pid, "ref_providerID")['ref_providerID'] ?? null);
+                            $MBO->genReferringProviderSelect('provider_id', '-- ' . xl("Please Select") . ' --', $boxSeventeenProvider); ?>
                         </div>
                         <div class="form-group">
                             <label class="form-inline"><?php echo xlt('Box 17. Provider Qualifier'); ?>:</label>
@@ -311,15 +346,14 @@ $obj = $formid ? formFetch("form_misc_billing_options", $formid) : [];
                         </div>
                         <div class="form-row mt-3">
                             <div class="col-md">
-                                <label for="medicaid_resubmission_code"><?php echo xlt('Box 22. Resubmission Code'); ?>:</label>
-<!-- ai gen'ed code ends -->
-                                <input type="text" class="form-control" name="medicaid_resubmission_code" id="medicaid_resubmission_code"
-                                    value="<?php echo attr($obj["medicaid_resubmission_code"] ?? ''); ?>" />
+                                <label for="resubmission_code"><?php echo xlt('Box 22. Resubmission Code'); ?>:</label>
+                                <input type="text" class="form-control" name="resubmission_code" id="resubmission_code"
+                                    value="<?php echo attr($obj["resubmission_code"] ?? ''); ?>" />
                             </div>
                             <div class="col-md">
-                                <label><?php echo xlt('Medicaid Original Reference No.'); ?>:</label>
-                                <input type="text" class="form-control" name="medicaid_original_reference" id="medicaid_original_reference"
-                                    value="<?php echo attr($obj["medicaid_original_reference"] ?? ''); ?>" />
+                                <label><?php echo xlt('Box 22a. Original Ref. No.'); ?>:</label>
+                                <input type="text" class="form-control" name="original_reference_number" id="original_reference_number"
+                                    value="<?php echo attr($obj["original_reference_number"] ?? ''); ?>" />
                             </div>
                         </div>
                         <div class="form-group mt-3">
@@ -351,9 +385,7 @@ $obj = $formid ? formFetch("form_misc_billing_options", $formid) : [];
                                 <label class="btn btn-secondary" for="new_claim"><?php echo xlt('New Claim'); ?>:</label>
                             </div>
                             <div class="col-md">
-                                <label><?php echo xlt('X12 only ICN resubmission No.'); ?>:</label>
-                                <input type="text" class="form-control" name="icn_resubmission_number" id="icn_resubmission_number"
-                                    value="<?php echo attr($obj["icn_resubmission_number"] ?? ''); ?>" />
+                                <?php echo $icnBoxHtml; ?>
                             </div>
                         </div>
                     </div>
@@ -384,7 +416,7 @@ $obj = $formid ? formFetch("form_misc_billing_options", $formid) : [];
     // jQuery stuff to make the page a little easier to use
     $(function () {
         $(".dontsave").click(function () {
-            <?php if (isset($_REQUEST['isBilling'])) { ?>
+            <?php if ($isBilling) { ?>
                 dlgclose();
             <?php } else { ?>
                 parent.closeTab(window.name, false);

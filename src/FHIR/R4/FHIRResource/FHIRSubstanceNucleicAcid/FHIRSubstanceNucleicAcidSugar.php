@@ -73,19 +73,19 @@ class FHIRSubstanceNucleicAcidSugar extends FHIRBackboneElement implements \Json
      * The Substance ID of the sugar or sugar-like component that make up the nucleotide.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $identifier = null;
+    public $identifier;
 
     /**
      * The name of the sugar or sugar-like component that make up the nucleotide.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * The residues that contain a given sugar will be captured. The order of given residues will be captured in the 5‘-3‘direction consistent with the base sequences listed above.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $residueSite = null;
+    public $residueSite;
 
     /**
      * @var string

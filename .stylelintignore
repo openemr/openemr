@@ -11,6 +11,8 @@ Documentation/EHI_Export/**/*.css
 Documentation/EHI_Export/**/*.scss
 interface/modules/custom_modules/oe-module-claimrev-connect/**/*.css
 interface/modules/custom_modules/oe-module-claimrev-connect/**/*.scss
+interface/modules/custom_modules/oe-module-dorn/**/*.css
+interface/modules/custom_modules/oe-module-dorn/**/*.scss
 vendor/**/*.css
 vendor/**/*.scss
 
@@ -33,8 +35,6 @@ interface/modules/zend_modules/public/css/jquery-ui.css
 interface/themes/jquery.autocomplete.css
 
 # TODO: fix and remove from this list
-interface/forms/CAMOS/CAMOS.css
-interface/forms/CAMOS/rx.css
 interface/forms/eye_mag/css/report.css
 interface/forms/eye_mag/css/style.css
 interface/forms/questionnaire_assessments/assets/styles/styles_openemr_lforms.css

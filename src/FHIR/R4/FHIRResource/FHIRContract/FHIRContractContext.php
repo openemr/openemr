@@ -73,7 +73,7 @@ class FHIRContractContext extends FHIRBackboneElement implements \JsonSerializab
      * Asset context reference may include the creator, custodian, or owning Person or Organization (e.g., bank, repository),  location held, e.g., building,  jurisdiction.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $reference = null;
+    public $reference;
 
     /**
      * Coded representation of the context generally or of the Referenced entity, such as the asset holder type or location.
@@ -85,7 +85,7 @@ class FHIRContractContext extends FHIRBackboneElement implements \JsonSerializab
      * Context description.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $text = null;
+    public $text;
 
     /**
      * @var string

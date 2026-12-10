@@ -335,9 +335,6 @@ class ContactAddressService extends BaseService
         $address->set_plus_four($data['plus_four'] ?? '');
     }
 
-    /**
-     * Set dates on ContactAddress
-     */
     private function setDatesOnContactAddress(ContactAddress $contactAddress, array $data): void
     {
         // Period start
@@ -384,9 +381,6 @@ class ContactAddressService extends BaseService
         return QueryUtils::fetchRecords($sql, [$contactId]) ?? [];
     }
 
-    /**
-     * Get primary address for a contact
-     */
     public function getPrimaryAddressForContact(int $contactId): ?array
     {
         $sql = "SELECT ca.*, a.* FROM contact_address ca
@@ -401,9 +395,6 @@ class ContactAddressService extends BaseService
         return $result ?: null;
     }
 
-    /**
-     * Set primary address for a contact
-     */
     public function setPrimaryAddressForContact(int $contactAddressId, int $contactId): bool
     {
         try {
@@ -514,9 +505,6 @@ class ContactAddressService extends BaseService
         }
     }
 
-    /**
-     * Get addresses by type
-     */
     public function getAddressesByType(int $contactId, string $type, bool $includeInactive = false): array
     {
         $sql = "SELECT ca.*, a.* FROM contact_address ca
@@ -532,9 +520,6 @@ class ContactAddressService extends BaseService
         return QueryUtils::fetchRecords($sql, [$contactId, $type]) ?? [];
     }
 
-    /**
-     * Get addresses by use
-     */
     public function getAddressesByUse(int $contactId, string $use, bool $includeInactive = false): array
     {
         $sql = "SELECT ca.*, a.* FROM contact_address ca
@@ -609,9 +594,6 @@ class ContactAddressService extends BaseService
         return $processingResult;
     }
 
-    /**
-     * Get valid address types
-     */
     public function getValidAddressTypes(): array
     {
         static $types = null;
@@ -627,9 +609,6 @@ class ContactAddressService extends BaseService
         return $types;
     }
 
-    /**
-     * Get valid address uses
-     */
     public function getValidAddressUses(): array
     {
         static $uses = null;

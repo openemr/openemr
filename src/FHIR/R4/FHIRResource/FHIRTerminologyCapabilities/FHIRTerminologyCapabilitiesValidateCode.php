@@ -73,7 +73,7 @@ class FHIRTerminologyCapabilitiesValidateCode extends FHIRBackboneElement implem
      * Whether translations are validated.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $translations = null;
+    public $translations;
 
     /**
      * @var string

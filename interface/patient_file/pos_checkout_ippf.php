@@ -41,11 +41,13 @@
  * @author    Ranganath Pathak <pathak@scrs1.org>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Stephen Waite <stephen.waite@cmsvt.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2006-2021 Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2017-2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2018 Ranganath Pathak <pathak@scrs1.org>
  * @copyright Copyright (c) 2019 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2019 Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -56,6 +58,7 @@ require_once("../../custom/code_types.inc.php");
 require_once($srcdir . "/appointment_status.inc.php");
 
 use OpenEMR\Billing\BillingUtilities;
+use OpenEMR\Billing\IppfCheckoutPermission;
 use OpenEMR\Billing\SLEOB;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
@@ -95,11 +98,8 @@ $checkout_id  = empty($_GET['coid']) ?   '' : $_GET['coid']; // timestamp of che
 // This flag comes from the Fee Sheet form and perhaps later others.
 $rapid_data_entry = empty($_GET['rde']) ? 0 : 1;
 
-if (
-    !AclMain::aclCheckCore('admin', 'super') &&
-    !AclMain::aclCheckCore('acct', 'bill') &&
-    !AclMain::aclCheckCore('acct', 'disc')
-) {
+$ippfPermission = new IppfCheckoutPermission(AclMain::aclCheckCore(...));
+if (!$ippfPermission->canViewReceipt()) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/super or acct/bill or acct/disc: Client Receipt", xl("Client Receipt"));
 }
 
@@ -289,16 +289,7 @@ function pull_tax($lineid, &$aTaxes)
 /**
  * Output HTML for a receipt line item.
  *
- * @param string $code_type
- * @param string $code
- * @param string $description
- * @param int $quantity
- * @param float $charge
  * @param string &$aTotals
- * @param string $lineid
- * @param string $billtime
- * @param string $postdate
- * @param string $chargecat
  * @return void
  */
 function ippfReceiptDetailLine(
@@ -452,7 +443,7 @@ function receiptPaymentLineIppf($paydate, $amount, $description = '', $method = 
 
 // Compute a current checksum of this encounter's invoice-related data from the database.
 //
-function invoiceChecksum($pid, $encounter)
+function invoiceChecksum($pid, $encounter): int
 {
     $row1 = sqlQuery(
         "SELECT BIT_XOR(CRC32(CONCAT_WS(',', " .
@@ -1009,8 +1000,10 @@ function ippf_generate_receipt($patient_id, $encounter = 0): void
         "ORDER BY s.check_date, a.sequence_no",
         [$patient_id, $encounter]
     );
-    $payer = empty($inrow['payer_type']) ? 'Pt' : ('Ins' . $inrow['payer_type']);
     while ($inrow = sqlFetchArray($inres)) {
+        // Per row: $inrow is exhausted before the loop, so computing this
+        // above it labelled every payment 'Pt', insurance payments included.
+        $payer = empty($inrow['payer_type']) ? 'Pt' : ('Ins' . $inrow['payer_type']);
         $payments += formatMoneyNumber($inrow['pay_amount']);
         // Compute invoice number with payment suffix.
         $tmp = array_search($inrow['post_time'], $checkout_times);
@@ -1290,7 +1283,7 @@ function write_form_line_ippf(
         $units = 1;
     }
     $price = formatMoneyNumber($amount / $units, 2); // should be even cents, but...
-    if (str_ends_with((string) $price, '00')) {
+    if (str_ends_with($price, '00')) {
         $price = formatMoneyNumber($price);
     }
 
@@ -1810,7 +1803,7 @@ if (!$encounter_id) {
 }
 
 // Form requires billing permission.
-if (!AclMain::aclCheckCore('admin', 'super') && !AclMain::aclCheckCore('acct', 'bill')) {
+if (!$ippfPermission->canCheckout()) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/super or acct/bill: Patient Checkout", xl("Patient Checkout"));
 }
 

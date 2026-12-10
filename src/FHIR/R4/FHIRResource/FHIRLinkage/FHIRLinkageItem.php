@@ -73,13 +73,13 @@ class FHIRLinkageItem extends FHIRBackboneElement implements \JsonSerializable
      * Distinguishes which item is "source of truth" (if any) and which items are no longer considered to be current representations.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRLinkageType
      */
-    public $type = null;
+    public $type;
 
     /**
      * The resource instance being linked as part of the group.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $resource = null;
+    public $resource;
 
     /**
      * @var string

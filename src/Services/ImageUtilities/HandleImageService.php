@@ -7,7 +7,7 @@
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2024 Jerry Padgett <sjpadgett@gmail.com>
- * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General public License 3
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Services\ImageUtilities;
@@ -21,7 +21,6 @@ class HandleImageService
     /**
      * @param $imageContent
      * @param $pdfOutPath
-     * @return false|string
      */
     public function convertImageToPdfUseImagick($imageContent, $pdfOutPath = ''): false|string
     {
@@ -75,9 +74,6 @@ class HandleImageService
         return extension_loaded('imagick');
     }
 
-    /**
-     * @return bool
-     */
     public function isGdAvailable(): bool
     {
         return extension_loaded('gd');
@@ -88,7 +84,6 @@ class HandleImageService
      * @param $targetWidth
      * @param $targetHeight
      * @param $doSavePath
-     * @return string
      * @throws Exception
      */
     public function resizeImage($sourceImage, $targetWidth, $targetHeight, $doSavePath = false): string
@@ -174,7 +169,6 @@ class HandleImageService
      * @param $sourceImage
      * @param $targetImage
      * @param $imageType
-     * @return string
      */
     private function saveImageToFile($sourceImage, $targetImage, $imageType): string
     {
@@ -192,7 +186,6 @@ class HandleImageService
     /**
      * @param $targetImage
      * @param $imageType
-     * @return string
      */
     private function getImageAsBase64($targetImage, $imageType): string
     {
@@ -215,7 +208,6 @@ class HandleImageService
      * @param                    $imageData
      * @param string             $pdfPath
      * @param string             $useExt
-     * @return false|string
      * @throws Exception
      */
     public function convertImageToPdf($imageData, $pdfPath = '', $useExt = 'imagick'): false|string

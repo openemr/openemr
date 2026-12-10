@@ -81,11 +81,15 @@
 #                                                  would defeat the master-
 #                                                  freshest-harness intent).
 #                                                  No rel-branch copy needed.
-#   .github/workflows/docker-acceptance-only.yml   same rationale as the
-#                                                  workflow above (Phase 10c
-#                                                  docker-side recovery
-#                                                  workflow, same master-ref
-#                                                  guard, same design intent).
+# NOTE: docker-acceptance-only.yml was previously listed here as
+# master-only-firing (same rationale as acceptance-only.yml above).
+# G56 (openemr/openemr#15261) refactored acceptance-docker.yml's
+# workflow_call surface, and actionlint-docker on rel-branch copies
+# started catching the stale workflow_call contract in the rel-branch
+# docker-acceptance-only.yml copy. Moved to the synced list below
+# (see the docker-acceptance-only.yml entry alongside acceptance-
+# docker.yml). Runtime stays master-only via the workflow's own
+# --ref guard; sync just keeps the lint contract valid everywhere.
 #   .github/workflows/check-vendored-contracts.yml master-only-firing
 #                                                  (workflow_call reusable
 #                                                  invoked by external
@@ -230,6 +234,16 @@ files:
 # applies (that branch doesn't carry the reusable).
 - path: .github/scripts/create-release-tag.sh
   exclude-branches: [rel-800]
+# G45 (openemr/openemr#TBD, 2026-09-20): assert-inputs-nonempty.sh is
+# called from reusable-publish-release.yml's Preflight step (added by
+# G37, #14050). Same runtime-resolves-against-branch-checkout reason
+# as create-release-tag.sh above -- must be present on every branch
+# the reusable can fire from. Same rel-800 exclusion. Missing this
+# manifest entry crashed the 8.4.1 publish with exit 127 on
+# `.github/scripts/assert-inputs-nonempty.sh: No such file or
+# directory` after 8/8 acceptance cells green.
+- path: .github/scripts/assert-inputs-nonempty.sh
+  exclude-branches: [rel-800]
 - path: .github/workflows/build-patch.yml
   exclude-branches: [rel-800]
 - path: .github/actions/setup-php-composer/action.yml
@@ -254,6 +268,27 @@ files:
 # kept present solely so POST cleanup can resolve action.yml.
 # Operational cost: none (dormant file on 1 rel branch).
 - path: .github/actions/generate-app-token/**
+# G47 (openemr/openemr#TBD, 2026-09-22): run-acceptance-group and
+# api-enable-artifact composite actions (Item 3 of the post-8.4.0
+# acceptance-surface refactor, openemr/openemr#14168) are referenced
+# by acceptance-package.yml + acceptance-docker.yml -- both of which
+# are already in this manifest and sync to rel branches. Composites
+# themselves also need to sync so the referencing workflows can
+# resolve them at run time; otherwise every acceptance cell on the
+# rel branch fails with "Can't find 'action.yml' under
+# .github/actions/run-acceptance-group". Same class of gap as G45
+# (assert-inputs-nonempty.sh script was referenced by a synced
+# workflow but itself not synced).
+#
+# rel-800 excluded: it doesn't carry the acceptance-package.yml or
+# acceptance-docker.yml callers (the acceptance-surface section
+# below excludes rel-800), so the composites would be dormant there
+# with no invoker -- but present. Skip for now; can add later if a
+# caller ever appears on rel-800.
+- path: .github/actions/run-acceptance-group/**
+  exclude-branches: [rel-800]
+- path: .github/actions/api-enable-artifact/**
+  exclude-branches: [rel-800]
 - path: .github/PULL_REQUEST_TEMPLATE/release-prep.md
   exclude-branches: [rel-800]
 - path: .github/PULL_REQUEST_TEMPLATE/release-finalize.md
@@ -302,6 +337,21 @@ files:
 # active-release-line concern).
 - path: .github/workflows/acceptance-docker.yml
   exclude-branches: [rel-800]
+# docker-acceptance-only.yml only FIRES from master (Phase 10c
+# recovery workflow with a `--ref master` guard; dispatching from a
+# rel branch is refused by that guard). Pre-G56 (openemr/openemr#15261)
+# we intentionally left the file unsynced to rel branches since no
+# runtime invariant depended on the rel-branch copy. But the file is
+# a workflow_call consumer of acceptance-docker.yml: whenever that
+# reusable's input surface changes, actionlint-docker on EVERY rel
+# branch lints the stale copy against the NEW reusable contract and
+# flags any input that no longer exists -- failing the sync PR's
+# pre-commit even though the file would never actually run. Syncing
+# it preserves the runtime invariant (the --ref master guard still
+# refuses non-master dispatch) AND keeps the lint contract valid
+# everywhere. Same rel-800 exclusion as its sibling.
+- path: .github/workflows/docker-acceptance-only.yml
+  exclude-branches: [rel-800]
 - path: .github/workflows/acceptance-package.yml
   exclude-branches: [rel-800]
 # Phase 10e-4 (openemr/openemr#TBD, 2026-07-30): detect-acceptance-mode.sh
@@ -311,6 +361,27 @@ files:
 # workflow must also carry the script. Same rel-800 exclusion
 # applies (that branch doesn't carry acceptance-package.yml).
 - path: .github/scripts/detect-acceptance-mode.sh
+  exclude-branches: [rel-800]
+# Item 4 followup (openemr/openemr#TBD, 2026-09-22): three scripts
+# extracted from acceptance-docker.yml's inline shell/php-r logic so
+# they can be unit-tested (BATS + PHPUnit-isolated). Each is invoked
+# from acceptance-docker.yml at run-time against the branch's own
+# checkout, so every branch that carries the workflow must also carry
+# the scripts. Same rel-800 exclusion applies (that branch doesn't
+# carry acceptance-docker.yml).
+# Sourced lib used by detect-acceptance-mode.sh (package side, sql-
+# derivation) AND acceptance-docker.yml's resolve-from-tag step
+# (docker side, fsupgrade-derivation via derive_from_version_fsupgrade).
+# Both consumers derive per-row from_version from the checkout's
+# own scaffolding, so the lib must sync with every branch that
+# carries either consumer. Same rel-800 exclusion applies (rel-800
+# pre-dates the acceptance-docker.yml surface and detect-acceptance-
+# mode.sh too).
+- path: .github/scripts/lib/derive-from-version.sh
+  exclude-branches: [rel-800]
+- path: .github/scripts/parse-artifact-version.sh
+  exclude-branches: [rel-800]
+- path: .github/scripts/read-version-php.php
   exclude-branches: [rel-800]
 - path: .github/docker/acceptance-docker-compose.yml
   exclude-branches: [rel-800]

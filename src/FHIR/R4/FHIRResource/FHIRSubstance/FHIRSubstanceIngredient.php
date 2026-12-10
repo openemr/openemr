@@ -73,17 +73,17 @@ class FHIRSubstanceIngredient extends FHIRBackboneElement implements \JsonSerial
      * The amount of the ingredient in the substance - a concentration ratio.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio
      */
-    public $quantity = null;
+    public $quantity;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $substanceCodeableConcept = null;
+    public $substanceCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $substanceReference = null;
+    public $substanceReference;
 
     /**
      * @var string

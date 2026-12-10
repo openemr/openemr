@@ -13,9 +13,11 @@
  * @author    Ranganath Pathak <pathak@scrs1.org>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2019 Ranganath Pathak <pathak@scrs1.org>
  * @copyright Copyright (c) 2025 Mountain Valley Health <mvhinspire@mountainvalleyhealthinc.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  * @license   There are segments of code in this file that have been generated via Claude.ai and are licensed as Public Domain.  They have been marked with a header and footer.
  */
@@ -39,6 +41,7 @@ use OpenEMR\OeUI\RenderFormFieldHelper;
 use OpenEMR\Services\FacilityService;
 use OpenEMR\Services\ListService;
 use OpenEMR\Services\UserService;
+use OpenEMR\Services\UserTaxonomyService;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Twig\Environment;
 use Twig\TwigFunction;
@@ -56,19 +59,12 @@ class C_EncounterVisitForm
     private bool $viewmode = false;
 
     /**
-     * @param $templatePath
-     * @param Kernel $kernel
-     * @param array $issueTypes
-     * @param string $rootdir
-     * @param string $pageName The name to use when firing off any events for this page
      * @throws \Exception
      */
     public function __construct(
         $templatePath,
         Kernel $kernel,
         private array $issueTypes,
-        private readonly string $rootdir,
-        private readonly string $pageName = 'newpatient/common.php'
     ) {
         // Initialize Twig
         $twig = new TwigContainer($templatePath . '/templates/', OEGlobalsBag::getInstance()->getKernel());
@@ -110,8 +106,27 @@ class C_EncounterVisitForm
     }
 
 
+/**
+     * Providers with more than one taxonomy code: provider id => [code, name] pairs, primary first.
+     *
+     * @return array<int, list<array{code: string, name: string}>>
+     */
+    public function getProviderTaxonomiesForTemplate(): array
+    {
+        $service = new UserTaxonomyService();
+        $names = $service->getNames();
+        $choices = [];
+        foreach ($service->getChoicesByUser() as $userId => $codes) {
+            $choices[$userId] = array_map(
+                static fn(string $code): array => ['code' => $code, 'name' => $names[$code] ?? ''],
+                $codes
+            );
+        }
+        return $choices;
+    }
+
 // Get providers list
-    public function getProvidersForTemplate(UserService $userService, $encounter)
+    public function getProvidersForTemplate(UserService $userService, $encounter): array
     {
         $users = $userService->getActiveUsers();
         $provider_id = (int)$encounter['provider_id'];
@@ -167,7 +182,7 @@ class C_EncounterVisitForm
     }
 
 // START AI GENERATED CODE
-    public function getBillingFacilityForTemplate(FacilityService $facilityService, $default_bill_fac = null)
+    public function getBillingFacilityForTemplate(FacilityService $facilityService, $default_bill_fac = null): array
     {
         // Determine default billing facility
         if (empty($default_bill_fac)) {
@@ -202,7 +217,7 @@ class C_EncounterVisitForm
 
 
 // Get visit categories
-    public function getVisitCategoriesForTemplate($viewmode, $encounter, $default_visit_category)
+    public function getVisitCategoriesForTemplate($viewmode, $encounter, $default_visit_category): array
     {
         $visitSQL = "SELECT pc_catid, pc_catname, pc_cattype
                  FROM openemr_postcalendar_categories
@@ -241,13 +256,13 @@ class C_EncounterVisitForm
 
         return $categories;
     }
-    public function sensitivity_compare($a, $b)
+    public function sensitivity_compare($a, $b): int
     {
         return ($a[2] < $b[2]) ? -1 : 1;
     }
 
 // Get sensitivity options
-    public function getSensitivitiesForTemplate($encounter)
+    public function getSensitivitiesForTemplate($encounter): array
     {
         $viewmode = $this->viewmode;
 
@@ -282,7 +297,7 @@ class C_EncounterVisitForm
     }
 
 // Get issues for linking
-    public function getIssuesForTemplate($pid, $viewmode, $encounter_id, $selectedIssue = null)
+    public function getIssuesForTemplate($pid, $viewmode, $encounter_id, $selectedIssue = null): array
     {
 
         $issues = [];
@@ -339,7 +354,7 @@ class C_EncounterVisitForm
         return $encounter_type_option;
     }
 
-    public function getInCollectionOptionsForTemplate($encounter = null)
+    public function getInCollectionOptionsForTemplate($encounter = null): array
     {
         $options = [
             ['value' => '0', 'title' => xl('No')],
@@ -355,7 +370,7 @@ class C_EncounterVisitForm
         return $options;
     }
 
-    public function getDischargeDispositionsForTemplate($encounter = null)
+    public function getDischargeDispositionsForTemplate($encounter = null): array
     {
         $dispositions = [];
 
@@ -368,7 +383,7 @@ class C_EncounterVisitForm
 
         // Get list of discharge dispositions
         $dischargeService = new ListService();
-        $dispositionList = $dischargeService->getOptionsByListName('discharge-disposition') ?? [];
+        $dispositionList = $dischargeService->getOptionsByListName('discharge-disposition');
 
         foreach ($dispositionList as $disposition) {
             $dispositions[] = [
@@ -382,7 +397,7 @@ class C_EncounterVisitForm
         return $dispositions;
     }
 
-    public function getTherapyGroupCategoriesForTemplate()
+    public function getTherapyGroupCategoriesForTemplate(): array
     {
         $categories = [];
         $visitSQL = "SELECT pc_catid, pc_catname, pc_cattype
@@ -398,7 +413,7 @@ class C_EncounterVisitForm
         return $categories;
     }
 
-    public function getGroupDataForTemplate($encounter = null)
+    public function getGroupDataForTemplate($encounter = null): array
     {
         $groupData = [
             'name' => '',
@@ -429,7 +444,7 @@ class C_EncounterVisitForm
         return $groupData;
     }
 
-    public function getPosOptionsForTemplate($facilityPosCode = null)
+    public function getPosOptionsForTemplate($facilityPosCode = null): array
     {
         $pc = new \POSRef();
         $options = [];
@@ -444,7 +459,7 @@ class C_EncounterVisitForm
         return $options;
     }
 
-    public function getDuplicateEncounterRecords($viewmode, $pid)
+    public function getDuplicateEncounterRecords($viewmode, $pid): array
     {
         $duplicate = ['isDuplicate' => false];
         if (!$viewmode) {
@@ -466,7 +481,6 @@ class C_EncounterVisitForm
     }
 
     /**
-     * @param $pid
      * @return void
      * @throws \Twig\Error\LoaderError
      * @throws \Twig\Error\RuntimeError
@@ -601,7 +615,7 @@ class C_EncounterVisitForm
             $q = "SELECT pc_aid, pc_facility, pc_billing_location, pc_catid, pc_startTime" .
                 " FROM openemr_postcalendar_events WHERE pc_pid=? AND pc_eventDate=?" .
                 " ORDER BY pc_startTime ASC";
-            $q_events = sqlStatement($q, [$pid, $now]);
+            $q_events = sqlStatement($q, [\OpenEMR\Services\AppointmentService::calendarPidOrNull($pid), $now]);
             while ($override = sqlFetchArray($q_events)) {
                 $q = "SELECT fe.encounter as encounter FROM form_encounter AS fe " .
                     "JOIN forms AS f ON f.form_id = fe.id AND f.encounter = fe.encounter " .
@@ -632,18 +646,17 @@ class C_EncounterVisitForm
 
 
         $MBO = new MiscBillingOptions();
-        $refProviderId = QueryUtils::fetchSingleValue(
-            "SELECT ref_providerID FROM patient_data WHERE pid = ?",
-            'ref_ProviderID',
-            [$pid]
-        );
-        $referringProviders = array_map(function ($provider) use ($viewmode, $encounter, $refProviderId) {
-            if (!$viewmode || empty($encounter['referring_provider_id'])) {
-                $encounter["referring_provider_id"] = $refProviderId ?? 0;
-            }
-            if ($viewmode && !empty($encounter["referring_provider_id"])) {
-                $provider['selected'] = $provider['id'] == $encounter['referring_provider_id'];
-            }
+        // Preselect the encounter's saved referring provider, else the
+        // patient's referring provider from Demographics > Choices.
+        $referringProviderId = MiscBillingOptions::providerId($encounter['referring_provider_id'] ?? null)
+            ?? MiscBillingOptions::providerId(QueryUtils::fetchSingleValue(
+                'SELECT ref_providerID FROM patient_data WHERE pid = ?',
+                'ref_providerID',
+                [$pid]
+            ));
+        $referringProviders = array_map(function (array $provider) use ($referringProviderId): array {
+            $provider['selected'] = $referringProviderId !== null
+                && MiscBillingOptions::providerId($provider['id'] ?? null) === $referringProviderId;
             return $provider;
         }, $MBO->getReferringProviders());
 
@@ -666,7 +679,7 @@ class C_EncounterVisitForm
         }
 // START AI GENERATED CODE
 // If viewing an existing encounter, use its POS code instead of facility default
-        $facilityPosCode = $viewmode && !empty($encounter['pos_code']) ? $encounter['pos_code'] : null;
+        $facilityPosCode = EncounterPosCode::toSelect($viewmode, $encounter['pos_code'] ?? null, $posCode);
         $billingFacilities = $this->getBillingFacilityForTemplate($facilityService, $encounter['billing_facility'] ?? null);
         $inCollectionOptions = $this->getInCollectionOptionsForTemplate($encounter);
         $dischargeDispositions = $this->getDischargeDispositionsForTemplate($viewmode ? $encounter : null);
@@ -680,21 +693,19 @@ class C_EncounterVisitForm
             $encounter['onset_date'] = null;
         }
 
-        /**
-         * @global $rootdir
-         */
         $viewArgs = [
             'globals' => $GLOBALS,
             'viewmode' => $viewmode,
             'mode' => $mode,
             'saveMode' => $viewmode && $mode !== "followup" ? "update" : "new",
-            'rootdir' => $rootdir ?? '',
             'encounter' => $encounter,
             'encounter_followup' => $encounter_followup,
             'followup_date' => $followup_date,
             'pageTitle' => xl('Patient Encounter'),
             'facilities' => $facilities,
             'providers' => $this->getProvidersForTemplate(new UserService(), $encounter),
+            'providerTaxonomies' => $this->getProviderTaxonomiesForTemplate(),
+            'encounterTaxonomy' => $encounter['provider_taxonomy'] ?? '',
             'visitCategories' => $this->getVisitCategoriesForTemplate($viewmode, $encounter, OEGlobalsBag::getInstance()->getString('default_visit_category')),
             'sensitivities' => $this->getSensitivitiesForTemplate($encounter),
             'issuesEnabled' => $issuesEnabled,
