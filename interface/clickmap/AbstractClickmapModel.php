@@ -140,7 +140,7 @@ abstract class AbstractClickmapModel extends ORDataObject
 
     public function set_activity($tf)
     {
-        if (!empty($tf) && is_numeric($tf)) {
+        if (is_numeric($tf)) {
             $this->activity = $tf;
         } else {
             trigger_error('API violation: set function called with empty or non numeric string.', E_USER_WARNING);
@@ -174,7 +174,7 @@ abstract class AbstractClickmapModel extends ORDataObject
 
     public function set_user($u)
     {
-        if (!empty($u)) {
+        if (is_string($u)) {
             $this->user = $u;
         } else {
             trigger_error('API violation: set function called with empty string.', E_USER_WARNING);
@@ -188,7 +188,7 @@ abstract class AbstractClickmapModel extends ORDataObject
 
     public function set_data($data)
     {
-        if (!empty($data)) {
+        if (is_string($data)) {
             $this->data = $data;
         } else {
             trigger_error('API violation: set function called with empty string.', E_USER_WARNING);
