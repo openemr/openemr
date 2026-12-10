@@ -56,7 +56,8 @@ final class SsrfSafeHttpClientIsolatedTest extends TestCase
         $stack->push($this->recorder);
 
         return new SsrfSafeHttpClient(
-            new Client(['handler' => $stack]),
+            // The proxy default shows that each request overrides it.
+            new Client(['handler' => $stack, RequestOptions::PROXY => 'http://proxy.internal:3128']),
             $validator ?? new FixedDnsUrlValidator(['https'], $ipv4, $ipv6),
             self::MAX_BYTES,
             connectTimeoutSeconds: 2.0,
@@ -127,6 +128,7 @@ final class SsrfSafeHttpClientIsolatedTest extends TestCase
         $options = $this->sentOptions();
         $this->assertFalse($options[RequestOptions::ALLOW_REDIRECTS]);
         $this->assertFalse($options[RequestOptions::HTTP_ERRORS]);
+        $this->assertSame('', $options[RequestOptions::PROXY]);
         $this->assertSame(2.0, $options[RequestOptions::CONNECT_TIMEOUT]);
         $this->assertSame(4.0, $options[RequestOptions::TIMEOUT]);
         $this->assertInstanceOf(DroppingStream::class, $options[RequestOptions::SINK]);

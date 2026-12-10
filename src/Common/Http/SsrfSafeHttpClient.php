@@ -41,7 +41,8 @@ final readonly class SsrfSafeHttpClient implements ClientInterface
     private const DEFAULT_PORTS = ['http' => 80, 'https' => 443];
 
     /**
-     * @param GuzzleClientInterface $inner sends the request; Guzzle, because pinning needs its curl options
+     * @param GuzzleClientInterface $inner sends the request; must use Guzzle's curl handler (its default),
+     *   since only curl applies the pin
      * @param SsrfSafeUrlValidator $validator decides which schemes and addresses the client may reach
      * @param positive-int $maxResponseBytes the transfer fails once the body exceeds this size
      */
@@ -81,6 +82,9 @@ final readonly class SsrfSafeHttpClient implements ClientInterface
         return $this->inner->send($request, [
             RequestOptions::ALLOW_REDIRECTS => false,
             RequestOptions::HTTP_ERRORS => false,
+            // A proxy resolves the host itself and ignores the pin, so connect
+            // directly even when the client or the environment names a proxy.
+            RequestOptions::PROXY => '',
             RequestOptions::CONNECT_TIMEOUT => $this->connectTimeoutSeconds,
             RequestOptions::TIMEOUT => $this->timeoutSeconds,
             // curl's size limit trusts Content-Length; this sink also stops a

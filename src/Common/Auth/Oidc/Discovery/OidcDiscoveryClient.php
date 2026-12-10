@@ -4,8 +4,9 @@
  * Fetches and caches an OIDC provider's discovery document.
  *
  * Reads `<issuer>/.well-known/openid-configuration` and accepts it only when
- * its issuer matches the one asked for and its jwks_uri is on the issuer's
- * host or on a host the caller trusts to serve keys for another host (Firebase
+ * the issuer and jwks_uri use https, its issuer matches the one asked for,
+ * and its jwks_uri is on the issuer's host or on a host the caller trusts to
+ * serve keys for another host (Firebase
  * and Google Cloud Identity Platform publish keys on www.googleapis.com for
  * issuers on securetoken.google.com). Otherwise a provider, or anyone who can
  * change its document, could point key fetches at an arbitrary host.
@@ -79,6 +80,7 @@ final readonly class OidcDiscoveryClient
      */
     public function refreshMetadata(string $issuerUrl): OidcProviderMetadata
     {
+        self::httpsHost($issuerUrl);
         $document = $this->fetchDocument(rtrim($issuerUrl, '/') . self::WELL_KNOWN_PATH);
         $metadata = $this->metadataFor($issuerUrl, $document);
         $this->cache->set(self::cacheKey($issuerUrl), $document, $this->ttlSeconds);
@@ -97,12 +99,7 @@ final readonly class OidcDiscoveryClient
     private function fetchDocument(string $url): string
     {
         try {
-            $request = new Request('GET', $url);
-        } catch (MalformedUriException $e) {
-            throw new OidcDiscoveryException('OIDC URL is malformed', 0, $e);
-        }
-        try {
-            $response = $this->httpClient->sendRequest($request);
+            $response = $this->httpClient->sendRequest(new Request('GET', $url));
         } catch (ClientExceptionInterface $e) {
             throw new OidcDiscoveryException('Failed to fetch the OIDC discovery document', 0, $e);
         }
@@ -165,8 +162,8 @@ final readonly class OidcDiscoveryClient
             throw new OidcDiscoveryException('OIDC discovery document names a different issuer');
         }
 
-        $jwksHost = self::host($metadata->jwksUri);
-        if (strcasecmp($jwksHost, self::host($issuerUrl)) !== 0 && !$this->isCrossHostJwksHost($jwksHost)) {
+        $jwksHost = self::httpsHost($metadata->jwksUri);
+        if (strcasecmp($jwksHost, self::httpsHost($issuerUrl)) !== 0 && !$this->isCrossHostJwksHost($jwksHost)) {
             throw new OidcDiscoveryException('jwks_uri is on neither the issuer host nor an allowed host');
         }
 
@@ -185,15 +182,21 @@ final readonly class OidcDiscoveryClient
     }
 
     /**
-     * @throws OidcDiscoveryException when Guzzle can't parse the URL or the URL has no host
+     * Discovery 1.0 requires https for the issuer and RFC 8414 for jwks_uri.
+     *
+     * @throws OidcDiscoveryException when Guzzle can't parse the URL, or it isn't https, or it has no host
      */
-    private static function host(string $url): string
+    private static function httpsHost(string $url): string
     {
         try {
-            $host = (new Uri($url))->getHost();
+            $uri = new Uri($url);
         } catch (MalformedUriException $e) {
             throw new OidcDiscoveryException('OIDC URL is malformed', 0, $e);
         }
+        if ($uri->getScheme() !== 'https') {
+            throw new OidcDiscoveryException('OIDC URL must use https');
+        }
+        $host = $uri->getHost();
         if ($host === '') {
             throw new OidcDiscoveryException('OIDC URL has no host');
         }

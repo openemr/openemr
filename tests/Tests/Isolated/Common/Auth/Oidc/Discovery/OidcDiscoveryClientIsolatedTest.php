@@ -181,6 +181,18 @@ final class OidcDiscoveryClientIsolatedTest extends TestCase
         }
     }
 
+    public function testHttpIssuerIsRejectedBeforeAnyRequest(): void
+    {
+        $this->expectException(OidcDiscoveryException::class);
+        $this->expectExceptionMessage('OIDC URL must use https');
+
+        try {
+            $this->client()->getMetadata('http://accounts.example.com');
+        } finally {
+            $this->assertCount(0, $this->recorder->sent);
+        }
+    }
+
     public function testNon200ResponseIsRejected(): void
     {
         $this->responses->append(new Response(404));
@@ -214,6 +226,14 @@ final class OidcDiscoveryClientIsolatedTest extends TestCase
             ],
             'relative jwks_uri' => [
                 '{"issuer": "https://accounts.example.com", "jwks_uri": "/jwks"}',
+                'OIDC URL must use https',
+            ],
+            'http jwks_uri' => [
+                '{"issuer": "https://accounts.example.com", "jwks_uri": "http://accounts.example.com/jwks"}',
+                'OIDC URL must use https',
+            ],
+            'jwks_uri without a host' => [
+                '{"issuer": "https://accounts.example.com", "jwks_uri": "https:/jwks"}',
                 'OIDC URL has no host',
             ],
             'malformed jwks_uri' => [
