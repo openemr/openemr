@@ -161,6 +161,22 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
     }
 
     #[Test]
+    public function placerNumberWithANumericStartNeverReachesTheLegacyLookup(): void
+    {
+        $placer = '1234567890-CTHEAD';
+        $orderId = $this->insertOrder(self::FIRST_PUBPID, $placer, self::FIRST_FILLER);
+        // The legacy lookup would prefer this newer order keyed on the same OBR-3.
+        $legacyOrderId = $this->insertOrder(self::FIRST_PUBPID, self::FIRST_FILLER, self::FIRST_FILLER);
+
+        $this->receive($this->message('Firstaccession', '19700101', 'M', '110', $placer));
+
+        $this->assertSame(3, $this->orderCount(self::FIRST_PUBPID), 'No new order should be created');
+        $this->assertSame(['110'], $this->resultsOnOrder($orderId));
+        $this->assertSame([], $this->resultsOnOrder($legacyOrderId));
+        $this->assertSame(self::FIRST_FILLER, $this->controlId($legacyOrderId));
+    }
+
+    #[Test]
     #[DataProvider('placeholderPlacerProvider')]
     public function placeholderPlacerNumberDoesNotKeyTheOrder(string $placeholder): void
     {
