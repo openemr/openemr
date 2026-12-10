@@ -80,19 +80,19 @@ class FHIRImmunizationRecommendation extends FHIRDomainResource implements \Json
      * The patient the recommendation(s) are for.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $patient = null;
+    public $patient;
 
     /**
      * The date the immunization recommendation(s) were created.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $date = null;
+    public $date;
 
     /**
      * Indicates the authority who published the protocol (e.g. ACIP).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $authority = null;
+    public $authority;
 
     /**
      * Vaccine administration recommendations.

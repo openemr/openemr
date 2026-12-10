@@ -73,13 +73,13 @@ class FHIRTerminologyCapabilitiesImplementation extends FHIRBackboneElement impl
      * Information about the specific installation that this terminology capability statement relates to.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * An absolute base URL for the implementation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUrl
      */
-    public $url = null;
+    public $url;
 
     /**
      * @var string

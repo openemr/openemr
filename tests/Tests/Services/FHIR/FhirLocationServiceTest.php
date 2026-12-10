@@ -45,8 +45,6 @@ class FhirLocationServiceTest extends TestCase
      */
     private MockObject $mockStreamWriter;
 
-    private Session $mockSession;
-
     protected function setUp(): void
     {
         parent::setUp();
@@ -56,9 +54,9 @@ class FhirLocationServiceTest extends TestCase
 
         $this->fhirLocationService = new FhirLocationService();
         $this->fhirLocationService->setLocationService($this->mockLocationService);
-        $this->mockSession = new Session(new MockFileSessionStorage());
-        $this->mockSession->set("authUser", "admin"); // admin user
-        $this->fhirLocationService->setSession($this->mockSession);
+        $mockSession = new Session(new MockFileSessionStorage());
+        $mockSession->set("authUser", "admin"); // admin user
+        $this->fhirLocationService->setSession($mockSession);
     }
 
     /**

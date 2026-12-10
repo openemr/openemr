@@ -33,7 +33,6 @@ class FhirMedicationRequestServiceCrudTest extends TestCase
     private FixtureManager $fixtureManager;
     private FHIRMedicationRequest $fhirMedicationRequestFixture;
     private FhirMedicationRequestService $fhirMedicationRequestService;
-    private string $patientUuid;
     private ?string $previousAuthUser = null;
 
     protected function setUp(): void
@@ -62,10 +61,10 @@ class FhirMedicationRequestServiceCrudTest extends TestCase
             [$patientFixture['pubpid']]
         );
         $this->assertIsArray($patientRecord);
-        $this->patientUuid = UuidRegistry::uuidToString($patientRecord['uuid']);
+        $patientUuid = UuidRegistry::uuidToString($patientRecord['uuid']);
 
         $fixture = (array) $this->fixtureManager->getSingleFhirMedicationRequestFixture();
-        $fixture['subject'] = ['reference' => 'Patient/' . $this->patientUuid];
+        $fixture['subject'] = ['reference' => 'Patient/' . $patientUuid];
         $this->fhirMedicationRequestFixture = new FHIRMedicationRequest($fixture);
 
         $this->fhirMedicationRequestService = new FhirMedicationRequestService();
@@ -98,6 +97,25 @@ class FhirMedicationRequestServiceCrudTest extends TestCase
         $dataResult = $this->firstDataRow($processingResult);
         $this->assertArrayHasKey('uuid', $dataResult);
         $this->assertIsString($dataResult['uuid']);
+    }
+
+    #[Test]
+    public function testInsertWithUnresolvableEncounterIsRejected(): void
+    {
+        // The encounter is optional, but one the client names has to exist; dropping it would
+        // save the prescription unlinked and still answer success. Unregistered for the same
+        // teardown reason as the subject test below.
+        $bogusEncounterUuid = $this->fixtureManager->getUnregisteredUuid();
+        $this->fhirMedicationRequestFixture->setId(new FHIRId());
+        $payload = $this->fhirMedicationRequestFixture->jsonSerialize();
+        $payload['encounter'] = ['reference' => 'Encounter/' . $bogusEncounterUuid];
+
+        $processingResult = $this->fhirMedicationRequestService->insert(new FHIRMedicationRequest($payload));
+        $this->assertFalse($processingResult->isValid());
+        $messages = $processingResult->getValidationMessages();
+        $this->assertIsArray($messages);
+        $this->assertArrayHasKey('encounter', $messages);
+        $this->assertSame([], $processingResult->getData());
     }
 
     #[Test]

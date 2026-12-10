@@ -22,7 +22,7 @@ require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Viewer.php';
 
 class Form_Log implements LogIF
 {
-    protected $_viewer = null;
+    protected $_viewer;
 
     /**
      * Create a new instance of Form_Log.
@@ -58,7 +58,7 @@ class Form_Log implements LogIF
         return $this->_viewer->getHtml($this);
     }
 
-    public function getViewScript()
+    public function getViewScript(): string
     {
         return OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/views/default/esign_signature_log.php';
     }

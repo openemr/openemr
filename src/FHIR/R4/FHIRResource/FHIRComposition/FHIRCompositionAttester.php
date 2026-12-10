@@ -73,19 +73,19 @@ class FHIRCompositionAttester extends FHIRBackboneElement implements \JsonSerial
      * The type of attestation the authenticator offers.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCompositionAttestationMode
      */
-    public $mode = null;
+    public $mode;
 
     /**
      * When the composition was attested by the party.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $time = null;
+    public $time;
 
     /**
      * Who attested the composition in the specified way.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $party = null;
+    public $party;
 
     /**
      * @var string

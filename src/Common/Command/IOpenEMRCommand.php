@@ -30,7 +30,6 @@ interface IOpenEMRCommand
 
     /**
      * Returns a description of the command
-     * @return string
      */
     public function getDescription(CommandContext $context): string;
 

@@ -73,7 +73,7 @@ class FHIRMedicationKnowledgeMedicineClassification extends FHIRBackboneElement 
      * The type of category for the medication (for example, therapeutic classification, therapeutic sub-classification).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Specific category assigned to the medication (e.g. anti-infective, anti-hypertensive, antibiotic, etc.).

@@ -17,32 +17,32 @@ class ProcedureRecommended extends QDMBaseType
     /**
      * @property BaseTypes\DateTime $authorDatetime
      */
-    public $authorDatetime = null;
+    public $authorDatetime;
 
     /**
      * @property BaseTypes\Code $reason
      */
-    public $reason = null;
+    public $reason;
 
     /**
      * @property BaseTypes\Code $anatomicalLocationSite
      */
-    public $anatomicalLocationSite = null;
+    public $anatomicalLocationSite;
 
     /**
      * @property BaseTypes\Integer $rank
      */
-    public $rank = null;
+    public $rank;
 
     /**
      * @property BaseTypes\Any $requester
      */
-    public $requester = null;
+    public $requester;
 
     /**
      * @property BaseTypes\Code $negationRationale
      */
-    public $negationRationale = null;
+    public $negationRationale;
 
     /**
      * @property string $qdmTitle

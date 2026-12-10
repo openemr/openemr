@@ -80,25 +80,25 @@ class FHIRBasic extends FHIRDomainResource implements \JsonSerializable
      * Identifies the 'type' of resource - equivalent to the resource name for other resources.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * Identifies the patient, practitioner, device or any other resource that is the "focus" of this resource.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * Identifies when the resource was first created.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $created = null;
+    public $created;
 
     /**
      * Indicates who was responsible for creating the resource instance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $author = null;
+    public $author;
 
     /**
      * @var string

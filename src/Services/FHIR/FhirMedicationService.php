@@ -7,6 +7,7 @@ use OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCoding;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRId;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRInstant;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRMeta;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRDomainResource;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRMedication\FHIRMedicationBatch;
@@ -55,7 +56,7 @@ class FhirMedicationService extends FhirServiceBase implements IResourceUSCIGPro
      *
      * @return array The search parameters
      */
-    protected function loadSearchParameters()
+    protected function loadSearchParameters(): array
     {
         return  [
             '_id' => new FhirSearchParameterDefinition('uuid', SearchFieldType::TOKEN, [new ServiceField('uuid', ServiceField::TYPE_UUID)]),
@@ -82,9 +83,9 @@ class FhirMedicationService extends FhirServiceBase implements IResourceUSCIGPro
         $meta = new FHIRMeta();
         $meta->setVersionId('1');
         if (!empty($dataRecord['drug_last_updated'])) {
-            $meta->setLastUpdated(UtilsService::getLocalDateAsUTC($dataRecord['drug_last_updated']));
+            $meta->setLastUpdated(new FHIRInstant(UtilsService::getLocalDateAsUTC($dataRecord['drug_last_updated'])));
         } else {
-            $meta->setLastUpdated(UtilsService::getDateFormattedAsUTC());
+            $meta->setLastUpdated(new FHIRInstant(UtilsService::getDateFormattedAsUTC()));
         }
         $medicationResource->setMeta($meta);
 
@@ -98,16 +99,12 @@ class FhirMedicationService extends FhirServiceBase implements IResourceUSCIGPro
             $medicationResource->setStatus("inactive");
         }
 
-        if (!empty($dataRecord['drug_code'])) {
-            $medicationCoding = new FHIRCoding();
-            $medicationCode = new FHIRCodeableConcept();
-            foreach ($dataRecord['drug_code'] as $code => $codeValues) {
-                $medicationCoding->setSystem($codeValues['system']);
-                $medicationCoding->setCode($code);
-                $medicationCoding->setDisplay($codeValues['description']);
-                $medicationCode->addCoding($medicationCoding);
-            }
-            $medicationResource->setCode($medicationCode);
+        $drugCodes = $dataRecord['drug_code'] ?? null;
+        if (is_array($drugCodes) && $drugCodes !== []) {
+            // drug_code is keyed by code, so PHP turns numeric codes (all RxNorm codes) into int
+            // keys. createCodeableConcept() writes them back as strings, as FHIR requires, and
+            // builds a separate coding for each code.
+            $medicationResource->setCode(UtilsService::createCodeableConcept($drugCodes));
         }
 
         //alternative for switch case
@@ -170,7 +167,7 @@ class FhirMedicationService extends FhirServiceBase implements IResourceUSCIGPro
      * @param FHIRDomainResource $fhirResource
      * @return array<string, mixed>
      */
-    public function parseFhirResource(FHIRDomainResource $fhirResource)
+    public function parseFhirResource(FHIRDomainResource $fhirResource): array
     {
         if (!($fhirResource instanceof FHIRMedication)) {
             throw new \InvalidArgumentException(
@@ -354,7 +351,6 @@ class FhirMedicationService extends FhirServiceBase implements IResourceUSCIGPro
      * Searches for OpenEMR records using OpenEMR search parameters
      *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {

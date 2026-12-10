@@ -73,13 +73,13 @@ class FHIRClaimPayee extends FHIRBackboneElement implements \JsonSerializable
      * Type of Party to be reimbursed: subscriber, provider, other.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Reference to the individual or organization to whom any payment will be made.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $party = null;
+    public $party;
 
     /**
      * @var string

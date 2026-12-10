@@ -75,13 +75,13 @@ class FHIRAccountCoverage extends FHIRBackboneElement implements \JsonSerializab
 A coverage may only be responsible for specific types of charges, and the sequence of the coverages in the account could be important when processing billing.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $coverage = null;
+    public $coverage;
 
     /**
      * The priority of the coverage in the context of this account.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $priority = null;
+    public $priority;
 
     /**
      * @var string

@@ -12,6 +12,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
 */
 
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Calendar\Month;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -22,9 +23,11 @@ use OpenEMR\Events\Core\ScriptFilterEvent;
 use OpenEMR\Events\Core\StyleFilterEvent;
 use OpenEMR\PostCalendar\CalendarRenderer;
 use OpenEMR\PostCalendar\LegacyInputNarrowing;
+use OpenEMR\PostCalendar\ViewModel\CalendarHoverDetails;
 use OpenEMR\PostCalendar\ViewModel\CalendarRenderDataBuilder;
 use OpenEMR\PostCalendar\ViewModel\CalendarViewModel;
 use OpenEMR\PostCalendar\ViewModel\ViewType;
+use OpenEMR\PostCalendar\ViewModel\VisitListLoader;
 use OpenEMR\Services\PatientService;
 use OpenEMR\Services\UserService;
 
@@ -70,14 +73,12 @@ require_once("modules/$pcDir/common.api.php");
 unset($pcModInfo, $pcDir);
 
 /**
- *  postcalendar_userapi_buildView
- *
  *  Builds the calendar display
  *  @param string $Date mm/dd/yyyy format (we should use timestamps)
  *  @return string generated html output
  *  @access public
  */
-function postcalendar_userapi_buildView($args)
+function postcalendar_userapi_buildView($args): string
 {
     $print = pnVarCleanFromInput('print');
     $show_days = pnVarCleanFromInput('show_days');
@@ -165,9 +166,9 @@ function postcalendar_userapi_buildView($args)
         //=================================================================
         //  Let's just finish setting things up
         //=================================================================
-        $the_year   = substr((string) $Date, 0, 4);
-        $the_month  = substr((string) $Date, 4, 2);
-        $the_day    = substr((string) $Date, 6, 2);
+        $the_year   = substr($Date, 0, 4);
+        $the_month  = substr($Date, 4, 2);
+        $the_day    = substr($Date, 6, 2);
         $last_day = Date_Calc::daysInMonth($the_month, $the_year);
 
         //=================================================================
@@ -552,9 +553,13 @@ function postcalendar_userapi_buildView($args)
         // PHPStan level. Narrow each into the typed shape the builder
         // methods expect via LegacyInputNarrowing.
         $aEvents = LegacyInputNarrowing::dateEvents($eventsByDate ?? null);
+        $aEvents = (new CalendarHoverDetails(withPatientDetails: AclMain::aclCheckCore('patients', 'demo')))->attach($aEvents);
         $providersList = LegacyInputNarrowing::rowList($provinfo ?? null);
         $shortDayNames = LegacyInputNarrowing::stringList($pc_short_day_names);
         $dateStr = LegacyInputNarrowing::stringValue($Date);
+        $isTwelveHourFormat = OEGlobalsBag::getInstance()->getInt('time_display_format') === 1;
+        $visitListLoader = new VisitListLoader();
+        $visitLists = $visitListLoader->schedule(array_keys($aEvents), $providersList);
         // TPL_IMAGE_PATH is what pcSmarty's constructor builds at
         // pcSmarty.class.php:120. Re-build it here from the same inputs
         // so the new path doesn't depend on the legacy class.
@@ -570,14 +575,15 @@ function postcalendar_userapi_buildView($args)
                 $dateStr,
                 $shortDayNames,
                 $apptStyle,
-                $tplImagePath
+                $tplImagePath,
+                $visitLists,
+                $isTwelveHourFormat
             );
         } elseif ($vmType === ViewType::DayPrint) {
             $intervalInt = LegacyInputNarrowing::intValue(
                 OEGlobalsBag::getInstance()->get('calendar_interval'),
                 30
             );
-            $isTwelveHourFormat = OEGlobalsBag::getInstance()->getInt('time_display_format') === 1;
             $renderData = $builder->buildDayPrintRenderData(
                 $aEvents,
                 $providersList,
@@ -587,7 +593,8 @@ function postcalendar_userapi_buildView($args)
                 $shortDayNames,
                 $apptStyle,
                 $tplImagePath,
-                $isTwelveHourFormat
+                $isTwelveHourFormat,
+                $visitLists
             );
         } elseif ($vmType === ViewType::Month) {
             // Screen view — needs the picker + nav scaffolding.
@@ -598,7 +605,7 @@ function postcalendar_userapi_buildView($args)
 
             // monthSelector.php is the legacy jump-to-month dropdown.
             // The Twig template renders it via {{ monthSelectorHtml|raw }}.
-            $caldate = strtotime((string) $Date);
+            $caldate = strtotime($Date);
             $cMonth = $caldate !== false ? date('m', $caldate) : '';
             $cYear = $caldate !== false ? date('Y', $caldate) : '';
             $cDay = $caldate !== false ? date('d', $caldate) : '';
@@ -614,7 +621,7 @@ function postcalendar_userapi_buildView($args)
 
             // Month-screen page header — month name via Month::label() (translated +
             // statically-extractable), year via text(date('Y')).
-            $currentMonthLabelTs = strtotime((string) $Date);
+            $currentMonthLabelTs = strtotime($Date);
             $currentMonthLabel = $currentMonthLabelTs !== false
                 ? text(Month::from((int) date('n', $currentMonthLabelTs))->label())
                     . ' ' . text(date('Y', $currentMonthLabelTs))
@@ -637,7 +644,10 @@ function postcalendar_userapi_buildView($args)
                 $chevRight,
                 LegacyInputNarrowing::stringValue($monthSelectorHtml),
                 !OEGlobalsBag::getInstance()->getBoolean('restrict_user_facility'),
-                $currentMonthLabel
+                $currentMonthLabel,
+                $visitLists,
+                $visitListLoader->statuses(),
+                $isTwelveHourFormat
             );
         } elseif ($vmType === ViewType::Day) {
             // Day-screen: same scaffolding as month-screen plus timed-view
@@ -647,7 +657,7 @@ function postcalendar_userapi_buildView($args)
             $chevLeft = $languageDirection === 'ltr' ? 'fa-chevron-circle-left' : 'fa-chevron-circle-right';
             $chevRight = $languageDirection === 'ltr' ? 'fa-chevron-circle-right' : 'fa-chevron-circle-left';
 
-            $caldate = strtotime((string) $Date);
+            $caldate = strtotime($Date);
             $cMonth = $caldate !== false ? date('m', $caldate) : '';
             $cYear = $caldate !== false ? date('Y', $caldate) : '';
             $cDay = $caldate !== false ? date('d', $caldate) : '';
@@ -663,14 +673,13 @@ function postcalendar_userapi_buildView($args)
 
             // Day-screen page header — legacy used dateformat(strtotime($atmp[0]), true)
             // which respects user language for day/month names and date ordering.
-            $dayHeaderTs = strtotime((string) $Date);
+            $dayHeaderTs = strtotime($Date);
             $dayHeaderLabel = $dayHeaderTs !== false ? dateformat($dayHeaderTs, true) : '';
 
             $intervalInt = LegacyInputNarrowing::intValue(
                 OEGlobalsBag::getInstance()->get('calendar_interval'),
                 30
             );
-            $isTwelveHourFormat = OEGlobalsBag::getInstance()->getInt('time_display_format') === 1;
 
             $renderData = $builder->buildDayScreenRenderData(
                 $aEvents,
@@ -692,7 +701,9 @@ function postcalendar_userapi_buildView($args)
                 LegacyInputNarrowing::stringValue($monthSelectorHtml),
                 !OEGlobalsBag::getInstance()->getBoolean('restrict_user_facility'),
                 $dayHeaderLabel,
-                $isTwelveHourFormat
+                $isTwelveHourFormat,
+                $visitLists,
+                $visitListLoader->statuses()
             );
         } elseif ($vmType === ViewType::Week) {
             // Week-screen: like day-screen but 7 day-columns per provider.
@@ -701,7 +712,7 @@ function postcalendar_userapi_buildView($args)
             $chevLeft = $languageDirection === 'ltr' ? 'fa-chevron-circle-left' : 'fa-chevron-circle-right';
             $chevRight = $languageDirection === 'ltr' ? 'fa-chevron-circle-right' : 'fa-chevron-circle-left';
 
-            $caldate = strtotime((string) $Date);
+            $caldate = strtotime($Date);
             $cMonth = $caldate !== false ? date('m', $caldate) : '';
             $cYear = $caldate !== false ? date('Y', $caldate) : '';
             $cDay = $caldate !== false ? date('d', $caldate) : '';
@@ -732,7 +743,6 @@ function postcalendar_userapi_buildView($args)
                 OEGlobalsBag::getInstance()->get('calendar_interval'),
                 30
             );
-            $isTwelveHourFormat = OEGlobalsBag::getInstance()->getInt('time_display_format') === 1;
 
             $renderData = $builder->buildWeekScreenRenderData(
                 $aEvents,
@@ -754,7 +764,9 @@ function postcalendar_userapi_buildView($args)
                 LegacyInputNarrowing::stringValue($monthSelectorHtml),
                 !OEGlobalsBag::getInstance()->getBoolean('restrict_user_facility'),
                 $weekHeaderLabel,
-                $isTwelveHourFormat
+                $isTwelveHourFormat,
+                visitLists: $visitLists,
+                appointmentStatuses: $visitListLoader->statuses()
             );
         } else {
             $renderData = $builder->buildMonthPrintRenderData(
@@ -762,11 +774,17 @@ function postcalendar_userapi_buildView($args)
                 $providersList,
                 $dateStr,
                 $shortDayNames,
-                $apptStyle
+                $apptStyle,
+                $visitLists,
+                $isTwelveHourFormat
             );
         }
         $renderData['PRINT_VIEW'] = $print ? 1 : 0;
         $renderData['viewtype'] = $viewtype;
+        // Whether a drag asks before it saves, and whether its times are 9:15am or 09:15
+        // (library/js/calendarDragDrop.js).
+        $renderData['dragConfirm'] = OEGlobalsBag::getInstance()->getString('calendar_drag_confirm', 'date_or_provider');
+        $renderData['twelveHourTimes'] = $isTwelveHourFormat;
         // body_class for header.html.twig <body> tag — legacy template
         // read this from session.language_direction inside a [-php-]
         // block. Pass it explicitly here so the screen views show the
@@ -813,7 +831,7 @@ function postcalendar_userapi_buildView($args)
  *  @params int value -1 == hidden ; 0 == queued ; 1 == approved
  *  @return array $events[][]
  */
-function &postcalendar_userapi_pcQueryEventsFA($args)
+function &postcalendar_userapi_pcQueryEventsFA($args): array
 {
 
     $end = '0000-00-00';
@@ -843,11 +861,11 @@ function &postcalendar_userapi_pcQueryEventsFA($args)
     "a.pc_topic, a.pc_alldayevent, a.pc_location, a.pc_conttel, " .
     "a.pc_contname, a.pc_contemail, a.pc_website, a.pc_fee, a.pc_sharing, " .
     "a.pc_prefcatid, " .
-    "b.pc_catcolor, b.pc_catname, b.pc_catdesc, a.pc_pid, a.pc_aid, " .
+    "b.pc_catcolor, b.pc_catname, b.pc_catdesc, b.pc_cattype, a.pc_pid, a.pc_aid, " .
     "concat(u.fname,' ',u.lname) as provider_name, " .
     "concat(pd.fname,' ',pd.lname) as patient_name, " .
     "concat(u2.fname, ' ', u2.lname) as owner_name,  " .
-    "concat (pd.street, ',', pd.street_line_2) as patient_address,"  . "pd.DOB as patient_dob, " .
+    "CONCAT_WS(CHAR(10), NULLIF(CONCAT_WS(', ', NULLIF(pd.street, ''), NULLIF(pd.street_line_2, '')), ''), NULLIF(CONCAT_WS(', ', NULLIF(pd.city, ''), NULLIF(CONCAT_WS(' ', NULLIF(pd.state, ''), NULLIF(pd.postal_code, '')), '')), '')) as patient_address,"  . "pd.DOB as patient_dob, " .
     "a.pc_facility" .
     "FROM  $table AS a " .
     "LEFT JOIN $cattable AS b ON b.pc_catid = a.pc_catid " .
@@ -913,7 +931,7 @@ function &postcalendar_userapi_pcQueryEventsFA($args)
         // get the results from the query
         //RM include address
         $tmp = [];
-        [$tmp['eid'], $tmp['uname'], $tmp['catid'], $tmp['title'], $tmp['time'], $tmp['hometext'], $tmp['eventDate'], $tmp['duration'], $tmp['endDate'], $tmp['startTime'], $tmp['recurrtype'], $tmp['recurrfreq'], $tmp['recurrspec'], $tmp['topic'], $tmp['alldayevent'], $tmp['location'], $tmp['conttel'], $tmp['contname'], $tmp['contemail'], $tmp['website'], $tmp['fee'], $tmp['sharing'], $tmp['prefcatid'], $tmp['catcolor'], $tmp['catname'], $tmp['catdesc'], $tmp['pid'], $tmp['aid'], $tmp['provider_name'], $tmp['patient_name'], $tmp['owner_name'], $tmp['patient_address'], $tmp['patient_dob'], $tmp['facility']] = $row;
+        [$tmp['eid'], $tmp['uname'], $tmp['catid'], $tmp['title'], $tmp['time'], $tmp['hometext'], $tmp['eventDate'], $tmp['duration'], $tmp['endDate'], $tmp['startTime'], $tmp['recurrtype'], $tmp['recurrfreq'], $tmp['recurrspec'], $tmp['topic'], $tmp['alldayevent'], $tmp['location'], $tmp['conttel'], $tmp['contname'], $tmp['contemail'], $tmp['website'], $tmp['fee'], $tmp['sharing'], $tmp['prefcatid'], $tmp['catcolor'], $tmp['catname'], $tmp['catdesc'], $tmp['pccattype'], $tmp['pid'], $tmp['aid'], $tmp['provider_name'], $tmp['patient_name'], $tmp['owner_name'], $tmp['patient_address'], $tmp['patient_dob'], $tmp['facility']] = $row;
 
         // grab the name of the topic
         $topicname = pcGetTopicName($tmp['topic']);
@@ -958,6 +976,7 @@ function &postcalendar_userapi_pcQueryEventsFA($args)
         $events[$i]['catcolor']    = $tmp['catcolor'];
         $events[$i]['catname']     = $tmp['catname'];
         $events[$i]['catdesc']     = $tmp['catdesc'];
+        $events[$i]['pccattype']   = CalendarRenderDataBuilder::categoryTypeToken($tmp['pccattype'] ?? null);
         $events[$i]['pid']         = $tmp['pid'];
         $events[$i]['patient_name'] = $tmp['patient_name'];
         $events[$i]['provider_name'] = $tmp['provider_name'];
@@ -977,6 +996,7 @@ function &postcalendar_userapi_pcQueryEventsFA($args)
         // is this a public event to be shown as busy?
         if ($tmp['sharing'] == SHARING_BUSY && $cuserid != $userid) {
               // make it not display any information
+              $events[$i]['busy_only']   = true; // the hover box shows no patient details
               $events[$i]['title']       = _USER_BUSY_TITLE;
               $events[$i]['hometext']    = _USER_BUSY_MESSAGE;
               $events[$i]['desc']        = _USER_BUSY_MESSAGE;
@@ -992,6 +1012,8 @@ function &postcalendar_userapi_pcQueryEventsFA($args)
               $events[$i]['state']       = '';
               $events[$i]['postal']      = '';
         } else {
+              // As stored, for the hover box to change it from (CalendarHoverCard).
+              $events[$i]['comment_raw'] = is_string($tmp['hometext']) ? $tmp['hometext'] : '';
               $display_type = substr((string) $tmp['hometext'], 0, 6);
             if ($display_type == ':text:') {
                 $prepFunction = 'pcVarPrepForDisplay';
@@ -1051,7 +1073,7 @@ function &postcalendar_userapi_pcQueryEventsFA($args)
  *  @params int value -1 == hidden ; 0 == queued ; 1 == approved
  *  @return array $events[][]
  */
-function &postcalendar_userapi_pcQueryEvents($args)
+function &postcalendar_userapi_pcQueryEvents($args): array
 {
     $end = '0000-00-00';
     extract($args);
@@ -1104,11 +1126,11 @@ function &postcalendar_userapi_pcQueryEvents($args)
     "a.pc_recurrspec, a.pc_topic, a.pc_alldayevent, a.pc_location, " .
     "a.pc_conttel, a.pc_contname, a.pc_contemail, a.pc_website, a.pc_fee, " .
     "a.pc_sharing, a.pc_prefcatid, b.pc_catcolor, b.pc_catname, " .
-    "b.pc_catdesc, a.pc_pid, a.pc_apptstatus, a.pc_aid, " .
+    "b.pc_catdesc, b.pc_cattype, a.pc_pid, a.pc_apptstatus, a.pc_aid, " .
     "concat(u.fname,' ',u.lname) as provider_name, " .
     "concat(pd.lname,', ',pd.fname) as patient_name, " .
     "concat(u.fname, ' ', u.lname) as owner_name, " .
-    "concat (pd.street, ', ', pd.street_line_2) as patient_address," .
+    "CONCAT_WS(CHAR(10), NULLIF(CONCAT_WS(', ', NULLIF(pd.street, ''), NULLIF(pd.street_line_2, '')), ''), NULLIF(CONCAT_WS(', ', NULLIF(pd.city, ''), NULLIF(CONCAT_WS(' ', NULLIF(pd.state, ''), NULLIF(pd.postal_code, '')), '')), '')) as patient_address," .
     "DOB as patient_dob, a.pc_facility, pd.pubpid, a.pc_gid, " .
     "tg.group_name, tg.group_type, tg.group_status " .
     "FROM $table AS a " .
@@ -1273,6 +1295,7 @@ function &postcalendar_userapi_pcQueryEvents($args)
             $tmp['catcolor'],
             $tmp['catname'],
             $tmp['catdesc'],
+            $tmp['pccattype'],
             $tmp['pid'],
             $tmp['apptstatus'],
             $tmp['aid'],
@@ -1325,6 +1348,7 @@ function &postcalendar_userapi_pcQueryEvents($args)
         // Modified 06-2009 by BM to translate the category if applicable
         $events[$i]['catname']     = xl_appt_category($tmp['catname']);
         $events[$i]['catdesc']     = $tmp['catdesc'];
+        $events[$i]['pccattype']   = CalendarRenderDataBuilder::categoryTypeToken($tmp['pccattype'] ?? null);
         $events[$i]['pid']         = $tmp['pid'];
         $events[$i]['apptstatus']  = $tmp['apptstatus'];
         $events[$i]['pubpid']      = $tmp['pubpid'];
@@ -1349,6 +1373,7 @@ function &postcalendar_userapi_pcQueryEvents($args)
         // is this a public event to be shown as busy?
         if ($tmp['sharing'] == SHARING_BUSY && $cuserid != $userid) {
               // make it not display any information
+              $events[$i]['busy_only']   = true; // the hover box shows no patient details
               $events[$i]['title']       = _USER_BUSY_TITLE;
               $events[$i]['hometext']    = _USER_BUSY_MESSAGE;
               $events[$i]['desc']        = _USER_BUSY_MESSAGE;
@@ -1364,6 +1389,8 @@ function &postcalendar_userapi_pcQueryEvents($args)
               $events[$i]['state']       = '';
               $events[$i]['postal']      = '';
         } else {
+              // As stored, for the hover box to change it from (CalendarHoverCard).
+              $events[$i]['comment_raw'] = is_string($tmp['hometext']) ? $tmp['hometext'] : '';
               $display_type = substr((string) $tmp['hometext'], 0, 6);
             if ($display_type == ':text:') {
                 $prepFunction = 'pcVarPrepForDisplay';
@@ -1461,7 +1488,7 @@ function &postcalendar_userapi_pcQueryEvents($args)
 }
 
 
-function getBlockTime($time)
+function getBlockTime($time): string
 {
 
     if ($time == 0 || strlen((string) $time) == 0) {
@@ -1500,9 +1527,9 @@ function &postcalendar_userapi_pcGetEvents($args)
     $patient_id ??= 0;
 
     $date = postcalendar_getDate();
-    $cy = substr((string) $date, 0, 4);
-    $cm = substr((string) $date, 4, 2);
-    $cd = substr((string) $date, 6, 2);
+    $cy = substr($date, 0, 4);
+    $cm = substr($date, 4, 2);
+    $cd = substr($date, 6, 2);
     if (isset($start) && isset($end)) {
         // parse start date
         [$sm, $sd, $sy] = explode('/', $start);
@@ -1578,17 +1605,21 @@ function &postcalendar_userapi_pcGetEvents($args)
     return $eventsByDays;
 }
 
-//===========================
-// Given an array of events, an array of days, and a view type
-// fill days with events (recurring is the challenge)
-//===========================
-function calculateEvents($days, $events, $viewtype)
+/**
+ * Fill the requested days with events, including a repeat series.
+ *
+ * @return mixed[]
+ */
+function calculateEvents($days, $events, $viewtype): array
 {
+    if (!is_array($days) || !is_array($events)) {
+        return [];
+    }
   //
     $date = postcalendar_getDate();
-    $cy = substr((string) $date, 0, 4);
-    $cm = substr((string) $date, 4, 2);
-    $cd = substr((string) $date, 6, 2);
+    $cy = substr($date, 0, 4);
+    $cm = substr($date, 4, 2);
+    $cd = substr($date, 6, 2);
 
   // here the start_date value is set to whatever comes in
   // on postcalendar_getDate() which is not always the first
@@ -1631,14 +1662,18 @@ function calculateEvents($days, $events, $viewtype)
             //  Events that do not repeat only have a startday
             //==============================================================
             case NO_REPEAT:
-                if (isset($days[$event['eventDate']])) {
-                    array_push($days[$event['eventDate']], $event);
+                $eventDateKey = $event['eventDate'] ?? null;
+                if (!is_string($eventDateKey)) {
+                    break;
+                }
+                if (isset($days[$eventDateKey])) {
+                    array_push($days[$eventDateKey], $event);
                     if ($viewtype == "week") {
                         //echo "non repeating date eventdate: $eventD  startime:$eventS block #: " . getBlockTime($eventS) ."<br />";
-                        fillBlocks($eventD, $days);
+                        fillBlocks($eventDateKey, $days);
                         //echo "for $eventD loading " . getBlockTime($eventS) . "<br /><br />";
                         $gbt = getBlockTime($eventS);
-                        $days[$eventD]['blocks'][$gbt][$eventD][] = $event;
+                        $days[$eventDateKey]['blocks'][$gbt][$eventDateKey][] = $event;
                         //echo "event is: " . print_r($days[$eventD]['blocks'][$gbt],true) . " <br />";
                         //echo "begin printing blocks for $eventD<br />";
                         //print_r($days[$eventD]['blocks']);
@@ -1675,11 +1710,16 @@ function calculateEvents($days, $events, $viewtype)
                 $nd = $esD;
                 $occurance = Date_Calc::dateFormat($nd, $nm, $ny, '%Y-%m-%d');
                 while ($occurance < $start_date) {
-                    $occurance =& __increment($nd, $nm, $ny, $rfreq, $rtype);
-                    [$ny, $nm, $nd] = explode('-', (string) $occurance);
+                    $nextOccurance = \OpenEMR\Common\Calendar\RepeatAdvance::nextDate($nd, $nm, $ny, $rfreq, $rtype, $occurance);
+                    if ($nextOccurance === null) {
+                        $occurance = null;
+                        break;
+                    }
+                    $occurance = $nextOccurance;
+                    [$ny, $nm, $nd] = explode('-', $occurance);
                 }
 
-                while ($occurance <= $stop) {
+                while ($occurance !== null && $occurance <= $stop) {
                     if (isset($days[$occurance])) {
                         // check for date exceptions before pushing the event into the days array -- JRM
                         $excluded = false;
@@ -1687,7 +1727,7 @@ function calculateEvents($days, $events, $viewtype)
                             foreach (explode(",", (string) $exdate) as $exception) {
                                 // occurrence format == yyyy-mm-dd
                                 // exception format == yyyymmdd
-                                if (preg_replace("/-/", "", (string) $occurance) == $exception) {
+                                if (preg_replace("/-/", "", $occurance) == $exception) {
                                     $excluded = true;
                                 }
                             }
@@ -1702,15 +1742,39 @@ function calculateEvents($days, $events, $viewtype)
                             fillBlocks($occurance, $days);
                             //echo "for $occurance loading " . getBlockTime($eventS) . "<br /><br />";
                             $gbt = getBlockTime($eventS);
-                            $days[$occurance]['blocks'][$gbt][$occurance][] = $event;
+                            $dayRow = $days[$occurance] ?? null;
+                            if (!is_array($dayRow)) {
+                                $dayRow = [];
+                            }
+                            $blocks = $dayRow['blocks'] ?? null;
+                            if (!is_array($blocks)) {
+                                $blocks = [];
+                            }
+                            $slot = $blocks[$gbt] ?? null;
+                            if (!is_array($slot)) {
+                                $slot = [];
+                            }
+                            $listed = $slot[$occurance] ?? null;
+                            if (!is_array($listed)) {
+                                $listed = [];
+                            }
+                            $listed[] = $event;
+                            $slot[$occurance] = $listed;
+                            $blocks[$gbt] = $slot;
+                            $dayRow['blocks'] = $blocks;
+                            $days[$occurance] = $dayRow;
                             //echo "begin printing blocks for $eventD<br />";
                             //print_r($days[$occurance]['blocks']);
                             //echo "end printing blocks<br />";
                         }
                     }
 
-                    $occurance =& __increment($nd, $nm, $ny, $rfreq, $rtype);
-                    [$ny, $nm, $nd] = explode('-', (string) $occurance);
+                    $nextOccurance = \OpenEMR\Common\Calendar\RepeatAdvance::nextDate($nd, $nm, $ny, $rfreq, $rtype, $occurance);
+                    if ($nextOccurance === null) {
+                        break;
+                    }
+                    $occurance = $nextOccurance;
+                    [$ny, $nm, $nd] = explode('-', $occurance);
                 }
                 break;
 
@@ -1753,26 +1817,28 @@ function calculateEvents($days, $events, $viewtype)
                 // since $nd has no influence past the mktime functions - epsdky 2016.
 
                 // make us current
+                $monthWalk = true;
                 while ($ny < $cy) {
-                    $occurance = date('Y-m-d', mktime(0, 0, 0, $nm + $rfreq, $nd, $ny));
-                    [$ny, $nm, $nd] = explode('-', $occurance);
+                    $nextMonth = \OpenEMR\Common\Calendar\RepeatAdvance::nextMonth($ny, $nm, $nd, $rfreq, sprintf('%04d-%02d', (int) $ny, (int) $nm));
+                    if ($nextMonth === null) {
+                        $monthWalk = false;
+                        break;
+                    }
+                    [$ny, $nm, $nd] = explode('-', $nextMonth);
                 }
 
                 // populate the event array
-                while ($ny <= $cy) {
-                    $dnum = $rnum; // get day event repeats on
-                    do {
-                        $occurance = Date_Calc::NWeekdayOfMonth($dnum--, $rday, $nm, $ny, $format = "%Y-%m-%d");
-                    } while ($occurance === -1);
+                while ($monthWalk && $ny <= $cy) {
+                    $occurance = \OpenEMR\Common\Calendar\RepeatAdvance::onDate($rnum, $rday, $nm, $ny);
 
-                    if (isset($days[$occurance]) && $occurance <= $stop) {
+                    if (is_string($occurance) && isset($days[$occurance]) && $occurance <= $stop) {
                         // check for date exceptions before pushing the event into the days array -- JRM
                         $excluded = false;
                         if (isset($exdate)) {
                             foreach (explode(",", (string) $exdate) as $exception) {
                                 // occurrence format == yyyy-mm-dd
                                 // exception format == yyyymmdd
-                                if (preg_replace("/-/", "", (string) $occurance) == $exception) {
+                                if (preg_replace("/-/", "", $occurance) == $exception) {
                                     $excluded = true;
                                 }
                             }
@@ -1791,8 +1857,11 @@ function calculateEvents($days, $events, $viewtype)
                         }
                     }
 
-                    $occurance = date('Y-m-d', mktime(0, 0, 0, $nm + $rfreq, $nd, $ny));
-                    [$ny, $nm, $nd] = explode('-', $occurance);
+                    $nextMonth = \OpenEMR\Common\Calendar\RepeatAdvance::nextMonth($ny, $nm, $nd, $rfreq, sprintf('%04d-%02d', (int) $ny, (int) $nm));
+                    if ($nextMonth === null) {
+                        break;
+                    }
+                    [$ny, $nm, $nd] = explode('-', $nextMonth);
                 }
                 break;
         } // <- end of switch($event['recurrtype'])
@@ -1802,12 +1871,16 @@ function calculateEvents($days, $events, $viewtype)
 
 function fillBlocks($td, $ar): void
 {
-    if (strlen((string) $td) > 0 && !isset($ar[$td]['blocks'])) {
+    if (!is_array($ar) || (!is_string($td) && !is_int($td))) {
+        return;
+    }
+    $td = (string) $td;
+    if ($td !== '' && !isset($ar[$td]['blocks'])) {
             $ar[$td]['blocks'] = [];
         for ($j = 0; $j < 48; $j++) {
-            $ar[strval($td)]['blocks'][strval($j)] = [];
+            $ar[$td]['blocks'][strval($j)] = [];
         }
 
-            $ar[strval($td)]['blocks']["all_day"] = [];
+            $ar[$td]['blocks']["all_day"] = [];
     }
 }

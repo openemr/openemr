@@ -32,6 +32,9 @@ class QueryUtils
     /** @var array<string, list<array<mixed>>> */
     private static array $autoIncrementCache = [];
 
+    /** @var array<string, list<string>> */
+    private static array $nullableFieldsCache = [];
+
     /**
      * Drop memoized schema reads. Required after any DDL executed within the
      * same request (which really shouldn't happen), otherwise subsequent reads
@@ -42,6 +45,7 @@ class QueryUtils
         self::$tableListCache = null;
         self::$tableFieldsCache = [];
         self::$autoIncrementCache = [];
+        self::$nullableFieldsCache = [];
     }
 
     /**
@@ -113,6 +117,27 @@ class QueryUtils
         return self::$autoIncrementCache[$table];
     }
 
+    /**
+     * Names of the columns in a table that accept NULL.
+     *
+     * @return list<string>
+     */
+    public static function listNullableTableFields(string $table): array
+    {
+        if (!array_key_exists($table, self::$nullableFieldsCache)) {
+            self::$nullableFieldsCache[$table] = array_values(array_filter(
+                self::fetchTableColumn(
+                    'SHOW COLUMNS FROM ' . self::escapeTableName($table) . ' WHERE `Null` = ?',
+                    'Field',
+                    ['YES'],
+                ),
+                is_string(...),
+            ));
+        }
+
+        return self::$nullableFieldsCache[$table];
+    }
+
     public static function escapeTableName(string $table): string
     {
         // Reject table names containing backticks to prevent identifier-context injection
@@ -135,11 +160,29 @@ class QueryUtils
     }
 
     /**
+     * Escape the LIKE wildcard characters (% and _) and the escape character itself in a
+     * user-supplied value so that a parameterised LIKE matches the value literally.
+     *
+     * Binding a parameter quotes the value but does NOT neutralise LIKE wildcards: a bound
+     * "50%" still matches "50" followed by anything. Doctrine DBAL behaves the same way - it
+     * has no automatic LIKE-wildcard escaping - so these metacharacters must be escaped by
+     * hand regardless of the driver. The caller still supplies the surrounding "%"/"_" that
+     * define the match shape (prefix, suffix, contains); this escapes only the literal part.
+     *
+     * Uses the backslash escape character that MySQL/MariaDB apply to LIKE by default, so no
+     * explicit ESCAPE clause is required.
+     */
+    public static function escapeForLike(string $value): string
+    {
+        return addcslashes($value, '%_\\');
+    }
+
+    /**
      * @param string $sqlStatement
      * @param mixed[] $binds
      * @return list<array<mixed>>
      */
-    public static function fetchRecordsNoLog($sqlStatement, $binds = [])
+    public static function fetchRecordsNoLog($sqlStatement, $binds = []): array
     {
         // Below line is to avoid a nasty bug in windows.
         if (empty($binds)) {
@@ -170,7 +213,7 @@ class QueryUtils
      * @throws SqlQueryException Thrown if there is an error in the database executing the statement
      * @return list<mixed>
      */
-    public static function fetchTableColumn($sqlStatement, $column, $binds = [])
+    public static function fetchTableColumn($sqlStatement, $column, $binds = []): array
     {
         $recordSet = self::sqlStatementThrowException($sqlStatement, $binds);
         $list = [];
@@ -197,7 +240,7 @@ class QueryUtils
      * @param bool $noLog
      * @return list<array<mixed>>
      */
-    public static function fetchRecords($sqlStatement, $binds = [], $noLog = false)
+    public static function fetchRecords($sqlStatement, $binds = [], $noLog = false): array
     {
         $result = self::sqlStatementThrowException($sqlStatement, $binds, $noLog);
         $list = [];
@@ -215,7 +258,7 @@ class QueryUtils
      * @throws SqlQueryException Thrown if there is an error in the database executing the statement
      * @return array<mixed>
      */
-    public static function fetchTableColumnAssoc($sqlStatement, $column, $binds = [])
+    public static function fetchTableColumnAssoc($sqlStatement, $column, $binds = []): array
     {
         $recordSet = self::sqlStatementThrowException($sqlStatement, $binds);
         $list = [];
@@ -231,7 +274,7 @@ class QueryUtils
      * Function that will allow use of the adodb binding
      * feature to prevent sql-injection.
      * It will act upon the object returned from the
-     * sqlStatement() function (and sqlQ() function).
+     * sqlStatement() function.
      *
      * @param ADORecordSet|false $resultSet
      * @return array<mixed>|false
@@ -300,7 +343,6 @@ class QueryUtils
 
     /**
      * @param string $tableName Table name to check if it exists must conform to the following regex ^[a-zA-Z_]{1}[a-zA-Z0-9_]{1,63}$
-     * @return bool
      */
     public static function existsTable($tableName): bool
     {
@@ -380,9 +422,9 @@ class QueryUtils
      *   limit?: int,
      * } $map - Query information (where clause(s), join clause(s), order, data, etc).
      * @throws SqlQueryException If the query is invalid
-     * @return array of associative arrays | one associative array.
+     * @return ?array list of associative arrays, or for a limit of 1 the single row (null if none matched)
      */
-    public static function selectHelper($sqlUpToFromStatement, $map)
+    public static function selectHelper($sqlUpToFromStatement, $map): ?array
     {
         $where = $map["where"] ?? null;
         $data  = isset($map["data"]) && is_array($map['data']) ? $map["data"]  : [];
@@ -406,7 +448,7 @@ class QueryUtils
         }
 
         if ($limit === 1) {
-            return $results[0];
+            return $results[0] ?? null;
         }
 
         return $results;
@@ -467,6 +509,42 @@ class QueryUtils
     }
 
     /**
+     * Like inTransaction(), but transactions that $action's own callees
+     * start (inTransaction(), startTransaction() and so on, as many services
+     * do) join this one instead of committing it.
+     *
+     * Plain transactions don't nest: each one sends BEGIN, which commits
+     * whatever came before it. This uses ADODB's smart transactions, which
+     * turn the inner begin, commit and rollback calls into no-ops, so
+     * everything $action writes is committed or rolled back together.
+     *
+     * An inner rollback is one of those no-ops: it undoes nothing until this
+     * block ends, and then only if the exception reaches it. A callee that
+     * catches its own failure and carries on has its writes committed with
+     * the rest.
+     *
+     * @phpstan-template T
+     * @param callable(): T $action
+     * @return T
+     */
+    public static function inOuterTransaction(callable $action): mixed
+    {
+        $database = self::getADODB();
+        $database->StartTrans();
+        try {
+            $return = $action();
+        } catch (Throwable $e) {
+            $database->FailTrans();
+            $database->CompleteTrans();
+            throw $e;
+        }
+        if ($database->CompleteTrans() !== true) {
+            throw new \RuntimeException('The transaction was rolled back after a database error');
+        }
+        return $return;
+    }
+
+    /**
      * @return int
      */
     public static function getLastInsertId()
@@ -519,6 +597,18 @@ class QueryUtils
         return !empty(OEGlobalsBag::getInstance()->get('last_mysql_error'))
             ? (string) OEGlobalsBag::getInstance()->get('last_mysql_error')
             : (string) OEGlobalsBag::getInstance()->get('adodb')['db']->ErrorMsg();
+    }
+
+    /**
+     * Whether a transaction is open on the application connection, from startTransaction(),
+     * inTransaction() or inOuterTransaction().
+     */
+    public static function isInTransaction(): bool
+    {
+        $database = self::getADODB();
+
+        return (is_int($database->transOff) && $database->transOff > 0)
+            || (is_int($database->transCnt) && $database->transCnt > 0);
     }
 
     /**

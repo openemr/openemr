@@ -24,8 +24,6 @@ class FacilityUpdatedEvent extends Event
 
     /**
      * FacilityUpdatedEvent constructor.
-     * @param $dataBeforeUpdate
-     * @param $newFacilityData
      */
     public function __construct(private $dataBeforeUpdate, private $newFacilityData)
     {

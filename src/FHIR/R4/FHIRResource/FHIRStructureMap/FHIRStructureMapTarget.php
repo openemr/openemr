@@ -73,25 +73,25 @@ class FHIRStructureMapTarget extends FHIRBackboneElement implements \JsonSeriali
      * Type or variable this rule applies to.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRId
      */
-    public $context = null;
+    public $context;
 
     /**
      * How to interpret the context.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRStructureMapContextType
      */
-    public $contextType = null;
+    public $contextType;
 
     /**
      * Field to create in the context.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $element = null;
+    public $element;
 
     /**
      * Named context for field, if desired, and a field is specified.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRId
      */
-    public $variable = null;
+    public $variable;
 
     /**
      * If field is a list, how to manage the list.
@@ -103,13 +103,13 @@ class FHIRStructureMapTarget extends FHIRBackboneElement implements \JsonSeriali
      * Internal rule reference for shared list items.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRId
      */
-    public $listRuleId = null;
+    public $listRuleId;
 
     /**
      * How the data is copied / created.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRStructureMapTransform
      */
-    public $transform = null;
+    public $transform;
 
     /**
      * Parameters to the transform.

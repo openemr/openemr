@@ -198,7 +198,7 @@ class Kernel
      *
      * @return bool
      */
-    public function isDev()
+    public function isDev(): bool
     {
         return ($_ENV['OPENEMR__ENVIRONMENT'] ?? '') === 'dev';
     }
@@ -218,8 +218,6 @@ class Kernel
     }
 
     /**
-     * Get the Event Dispatcher
-     *
      * @return EventDispatcherInterface
      * @throws \Exception
      */

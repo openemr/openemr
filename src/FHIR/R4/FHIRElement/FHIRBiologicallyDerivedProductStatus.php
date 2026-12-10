@@ -73,7 +73,7 @@ class FHIRBiologicallyDerivedProductStatus extends FHIRElement implements \JsonS
     /**
      * @var string
      */
-    public $value = null;
+    public $value;
 
     /**
      * @var string

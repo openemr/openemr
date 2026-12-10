@@ -130,9 +130,6 @@ class FhirMedicationDispenseUSCore8ComplianceTest extends TestCase
         }
     }
 
-    /**
-     * Test medication coding system compliance
-     */
     public function testMedicationCodingSystemCompliance(): void
     {
         // Test RxNorm coding

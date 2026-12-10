@@ -13,17 +13,6 @@
 
 use OpenEMR\Services\Globals\UserSettingsService;
 
-// Set effective user - If no user id is provided, then use the currently logged in user
-/**
- * @param $user
- * @deprecated 7.0.3 see UserSettingsService::effectiveUser
- * @return mixed
- */
-function effectiveUser($user)
-{
-    return UserSettingsService::effectiveUser($user);
-}
-
 /**
  * Return user setting(s) from the 'users' table
  *
@@ -53,8 +42,6 @@ function checkUserSetting($label, $value, $user = null)
 }
 
 /**
- * Set a user setting
- *
  * @param string $label - Setting key
  * @param string $value - Setting value
  * @param int $user - user id number from users table

@@ -8,14 +8,18 @@
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Tyler Wrenn <tyler@tylerwrenn.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2010-2017 Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2018 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2020 Tyler Wrenn <tyler@tylerwrenn.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 require_once("../globals.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -26,6 +30,10 @@ use OpenEMR\Core\OEGlobalsBag;
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST)) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+}
+
+if (!AclMain::aclCheckCore('patients', 'demo')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/demo: Patient Search", xl("Patient Search"));
 }
 
 // The form posts fstart, but the pager links pass it on the query string.
@@ -261,12 +269,16 @@ $simpleSearch = $_GET['simple_search'] ?? null;
         <?php
         // The layout loads just the demographics frame here, which in turn
         // will set the pid and load all the other frames.
-        $newPage = "../patient_file/summary/demographics.php?set_pid=";
+        $newPage = '../patient_file/summary/demographics.php';
         $target = "document";
         ?>
         objID = eObj.id;
         var parts = objID.split("~");
-        opener.<?php echo $target; ?>.location.href = '<?php echo $newPage; ?>' + parts[0];
+        const params = new URLSearchParams({
+            set_pid: parts[0],
+            csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
+        });
+        opener.<?php echo $target; ?>.location.href = <?php echo js_escape($newPage); ?> + '?' + params;
         dlgclose();
         return true;
     }
