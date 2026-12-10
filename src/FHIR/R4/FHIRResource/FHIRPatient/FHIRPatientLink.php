@@ -73,13 +73,13 @@ class FHIRPatientLink extends FHIRBackboneElement implements \JsonSerializable
      * The other patient resource that the link refers to.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $other = null;
+    public $other;
 
     /**
      * The type of link between this patient resource and another patient resource.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRLinkType
      */
-    public $type = null;
+    public $type;
 
     /**
      * @var string

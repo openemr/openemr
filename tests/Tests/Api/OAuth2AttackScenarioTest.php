@@ -160,7 +160,7 @@ class OAuth2AttackScenarioTest extends TestCase
             'redirect_uris' => ['com.openemr.attacktest:/oauth2redirect/example-provider'],
         ]);
         $this->assertSame(
-            200,
+            201,
             $resp['status'],
             'DCR must accept an RFC 8252 private-use scheme redirect_uri. Body: ' . $resp['body']
         );
@@ -232,7 +232,7 @@ class OAuth2AttackScenarioTest extends TestCase
         $keyLocation = __DIR__ . '/../data/Unit/Common/Auth/Grant/';
         $foreignPrivateKey = InMemory::file($keyLocation . 'openemr-rsa384-private.key');
         $signer = new RsaSha256Signer();
-        $assertion = (new JwtTokenBuilder(new JoseEncoder(), ChainedFormatter::default()))
+        $assertion = (JwtTokenBuilder::new(new JoseEncoder(), ChainedFormatter::default()))
             ->issuedBy($cid)
             ->relatedTo($cid)
             ->permittedFor($this->baseUrl . '/oauth2/default/token')
@@ -348,6 +348,176 @@ class OAuth2AttackScenarioTest extends TestCase
         $this->assertRejected($resp, 'Basic-auth password grant must reject a wrong client_secret');
     }
 
+    // ----- Authorize endpoint — response_type coverage -----
+
+    #[Test]
+    public function testAuthorizeRejectsImplicitResponseType(): void
+    {
+        // response_type=token selects the implicit grant per RFC 6749
+        // §4.2. The implicit grant is deprecated by RFC 9700 (OAuth 2.0
+        // Security BCP) §2.1.2 and OAuth 2.1 drops it entirely. OpenEMR
+        // does not enable the implicit grant in its authorization
+        // server, so a /authorize GET with response_type=token must be
+        // rejected rather than issue a token in the redirect fragment.
+        [$cid, $_csec] = $this->dcrConfidentialAuthCodeClient('ImplicitResponseType');
+        $resp = $this->authorizeGet($cid, ['response_type' => 'token']);
+        $this->assertAuthorizeRejected(
+            $resp,
+            'Authorize must reject response_type=token (implicit grant disabled)',
+            'unsupported_response_type'
+        );
+    }
+
+    #[Test]
+    public function testAuthorizeRejectsIdTokenResponseType(): void
+    {
+        // response_type=id_token is the OIDC implicit flow (OIDC Core
+        // §3.2) and inherits the implicit-grant deprecation per RFC
+        // 9700 §2.1.2. OpenEMR enables only the auth-code grant for
+        // SMART-on-FHIR, so id_token must be rejected rather than
+        // return an id_token in the fragment.
+        [$cid, $_csec] = $this->dcrConfidentialAuthCodeClient('IdTokenResponseType');
+        $resp = $this->authorizeGet($cid, ['response_type' => 'id_token']);
+        $this->assertAuthorizeRejected(
+            $resp,
+            'Authorize must reject response_type=id_token (OIDC implicit flow disabled)',
+            'unsupported_response_type'
+        );
+    }
+
+    #[Test]
+    public function testAuthorizeRejectsUnknownResponseType(): void
+    {
+        // RFC 6749 §4.1.2.1 requires rejection of unrecognized
+        // response_type values. "foo" matches no registered grant and
+        // must be rejected rather than default to any known behavior.
+        [$cid, $_csec] = $this->dcrConfidentialAuthCodeClient('UnknownResponseType');
+        $resp = $this->authorizeGet($cid, ['response_type' => 'foo']);
+        $this->assertAuthorizeRejected(
+            $resp,
+            'Authorize must reject an unknown response_type value',
+            'unsupported_response_type'
+        );
+    }
+
+    #[Test]
+    public function testAuthorizeRejectsEmptyResponseType(): void
+    {
+        // An empty response_type is a malformed request per RFC 6749
+        // §4.1.1 (response_type is REQUIRED). The server must reject
+        // rather than default to response_type=code.
+        [$cid, $_csec] = $this->dcrConfidentialAuthCodeClient('EmptyResponseType');
+        $resp = $this->authorizeGet($cid, ['response_type' => '']);
+        // RFC 6749 §4.1.2.1 — empty REQUIRED parameter is
+        // `invalid_request`, not `unsupported_response_type`.
+        // AuthorizationController short-circuits ahead of league's
+        // no-grant-matches path so the empty/missing cases emit the
+        // spec-correct code; the three unknown-value cases above
+        // continue to emit `unsupported_response_type` via the
+        // remap in the OAuthServerException catch arm.
+        $this->assertAuthorizeRejected(
+            $resp,
+            'Authorize must reject an empty response_type parameter',
+            'invalid_request'
+        );
+    }
+
+    #[Test]
+    public function testAuthorizeRejectsMissingResponseType(): void
+    {
+        // RFC 6749 §4.1.1 makes response_type REQUIRED. A request that
+        // omits it entirely must be rejected rather than default to
+        // response_type=code.
+        [$cid, $_csec] = $this->dcrConfidentialAuthCodeClient('MissingResponseType');
+        $resp = $this->authorizeGet($cid, ['response_type' => null]);
+        // Shares the AuthorizationController's response_type guard
+        // with the empty-string case above — missing REQUIRED param
+        // emits `invalid_request` per RFC 6749 §4.1.2.1.
+        $this->assertAuthorizeRejected(
+            $resp,
+            'Authorize must reject a request that omits response_type entirely',
+            'invalid_request'
+        );
+    }
+
+    #[Test]
+    public function testAuthorizePreservesInvalidClientErrorCode(): void
+    {
+        // The remap in AuthorizationController::remapAuthorizeEndpointErrorCode
+        // targets `unsupported_grant_type` specifically; every other
+        // OAuth error code must pass through unchanged. An authorize
+        // request with a well-formed but unregistered client_id trips
+        // the `invalid_client` path inside league's validateAuthorizationRequest
+        // (not the no-grant-matches path the remap handles). A
+        // regression that widened the remap to swallow every error
+        // type would silently relabel this `invalid_client` as
+        // `unsupported_response_type` — this test catches that.
+        $bogusClientId = 'nonexistent-client-' . bin2hex(random_bytes(8));
+        $resp = $this->authorizeGet($bogusClientId, ['response_type' => 'code']);
+        $this->assertAuthorizeRejected(
+            $resp,
+            'Authorize must reject an unregistered client_id with invalid_client',
+            'invalid_client'
+        );
+    }
+
+    #[Test]
+    public function testAuthorizeBogusClientNoResponseTypeReturnsInvalidRequest(): void
+    {
+        // When a request is BOTH malformed (missing response_type) AND
+        // uses a bogus client_id, two error codes could fire —
+        // invalid_request from the response_type guard at the top of
+        // AuthorizationController::oauthAuthorizationFlow, or
+        // invalid_client from league's validateAuthorizationRequest.
+        // RFC 6749 §4.1.2.1 does not fix the order. OpenEMR's guard
+        // runs first because it is purely a request-structure check
+        // that does not require any database lookup; the league
+        // client resolution runs after. Pin the current ordering so
+        // a refactor that swaps the two checks surfaces here rather
+        // than silently flipping the diagnostic code.
+        $bogusClientId = 'nonexistent-client-' . bin2hex(random_bytes(8));
+        $resp = $this->authorizeGet($bogusClientId, ['response_type' => null]);
+        $this->assertAuthorizeRejected(
+            $resp,
+            'Authorize with bogus client + missing response_type should emit invalid_request first (structure check before client lookup)',
+            'invalid_request'
+        );
+    }
+
+    #[Test]
+    public function testAuthorizeCodeResponseTypeIsAcceptedControl(): void
+    {
+        // Positive control for the four deny-path tests above. With
+        // the registered redirect_uri + a valid response_type=code,
+        // the server must proceed to the login/consent flow rather
+        // than reject. Without this control, a URI mismatch (or any
+        // request-level validation that fires before response_type
+        // is inspected) could cause the deny-path tests to pass
+        // vacuously — assertAuthorizeRejected would accept the
+        // mismatch error and the response_type logic would never be
+        // exercised. Expected behavior: 302 to the login form (not a
+        // JSON error, not a 302 to redirect_uri?error=...).
+        [$cid, $_csec] = $this->dcrConfidentialAuthCodeClient('CodeResponseControl');
+        $resp = $this->authorizeGet($cid, ['response_type' => 'code']);
+        // The server either answers 200 (renders login/consent) or
+        // 302 to its own login path (not to the client's redirect_uri
+        // with error=). Both are "proceeded to the flow"; neither is
+        // a deny-path rejection.
+        $this->assertContains(
+            $resp['status'],
+            [200, 302, 307],
+            'Authorize must proceed to login/consent for response_type=code with registered redirect_uri. Status: ' . $resp['status'] . ', body: ' . $resp['body']
+        );
+        if ($resp['status'] === 302 || $resp['status'] === 307) {
+            $location = $resp['headers']['Location'][0] ?? '';
+            $this->assertStringNotContainsString(
+                'attacker-regression.example',
+                $location,
+                'response_type=code with registered redirect_uri must not redirect to the client with an error parameter. Location: ' . $location
+            );
+        }
+    }
+
     // ----- Refresh-token deny-paths -----
 
     #[Test]
@@ -392,7 +562,7 @@ class OAuth2AttackScenarioTest extends TestCase
         $keyLocation = __DIR__ . '/../data/Unit/Common/Auth/Grant/';
         $foreignPrivateKey = InMemory::file($keyLocation . 'openemr-rsa384-private.key');
         $signer = new RsaSha256Signer();
-        $forged = (new JwtTokenBuilder(new JoseEncoder(), ChainedFormatter::default()))
+        $forged = (JwtTokenBuilder::new(new JoseEncoder(), ChainedFormatter::default()))
             ->issuedBy('http://attacker.example/oauth2/default')
             ->relatedTo('admin')
             ->permittedFor('attacker-client-id')
@@ -485,6 +655,32 @@ class OAuth2AttackScenarioTest extends TestCase
         $this->assertFalse(
             $body['active'] ?? null,
             'Introspection must report active=false for a token issued to a different client. Body: ' . $resp['body']
+        );
+    }
+
+    #[Test]
+    public function testIntrospectionRejectsAnAssertionOfTheWrongType(): void
+    {
+        // A request that carries client_assertion and client_assertion_type
+        // takes the JWT authentication path, so it must not fall through to
+        // token inspection when the assertion type is not the JWT bearer type.
+        // Otherwise a caller holding a token could introspect it with no client
+        // secret and no valid assertion.
+        [$cid, $csec] = $this->dcrConfidentialPasswordGrantClient('IntrospectWrongAssertionType');
+        $tokens = $this->passwordGrantForTest($cid, $csec, 'openid api:oemr');
+
+        $resp = $this->rawPostForm('/oauth2/default/introspect', [
+            'client_id' => $cid,
+            'client_assertion' => 'not-a-jwt',
+            'client_assertion_type' => 'urn:example:not-the-jwt-bearer-type',
+            'token' => $tokens['access_token'],
+        ]);
+        $this->assertSame(200, $resp['status'], 'Introspection should answer with the RFC 7662 shape. Body: ' . $resp['body']);
+        $body = json_decode($resp['body'], true);
+        $this->assertIsArray($body);
+        $this->assertFalse(
+            $body['active'] ?? null,
+            'Introspection must report active=false when the client did not authenticate. Body: ' . $resp['body']
         );
     }
 
@@ -1080,7 +1276,7 @@ class OAuth2AttackScenarioTest extends TestCase
      * DCR + enable password grant + fix is_enabled=1 (admin-UI equivalent).
      *
      * @param array<string, mixed> $overrides
-     * @return array{0: string, 1: string}
+     * @return array{0: non-empty-string, 1: string}
      */
     private function dcrConfidentialPasswordGrantClient(string $tag, array $overrides = []): array
     {
@@ -1088,6 +1284,23 @@ class OAuth2AttackScenarioTest extends TestCase
         QueryUtils::sqlStatementThrowException(
             'UPDATE `oauth_clients` SET `grant_types` = ?, `is_enabled` = 1 WHERE `client_id` = ?',
             ['password', $cid]
+        );
+        return [$cid, $csec];
+    }
+
+    /**
+     * DCR + enable authorization_code grant + is_enabled=1. Suitable
+     * for /authorize endpoint deny-path tests.
+     *
+     * @param array<string, mixed> $overrides
+     * @return array{0: non-empty-string, 1: string}
+     */
+    private function dcrConfidentialAuthCodeClient(string $tag, array $overrides = []): array
+    {
+        [$cid, $csec, $_body] = $this->dcrFull($tag, $overrides);
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE `oauth_clients` SET `grant_types` = ?, `is_enabled` = 1 WHERE `client_id` = ?',
+            ['authorization_code', $cid]
         );
         return [$cid, $csec];
     }
@@ -1120,7 +1333,7 @@ class OAuth2AttackScenarioTest extends TestCase
 
     /**
      * @param array<string, mixed> $overrides
-     * @return array{0: string, 1: string, 2: string}
+     * @return array{0: non-empty-string, 1: string, 2: string}
      */
     private function dcrFull(string $tag, array $overrides = []): array
     {
@@ -1128,10 +1341,11 @@ class OAuth2AttackScenarioTest extends TestCase
             'client_name' => 'OAuth2AttackScenarioTest-' . $tag . '-' . bin2hex(random_bytes(3)),
             'scope' => 'openid api:oemr offline_access',
         ], $overrides));
-        $this->assertSame(200, $resp['status'], 'DCR for the attack-suite fixture must succeed. Body: ' . $resp['body']);
+        $this->assertSame(201, $resp['status'], 'DCR for the attack-suite fixture must succeed. Body: ' . $resp['body']);
         $data = json_decode($resp['body'], true);
         $this->assertIsArray($data);
         $this->assertIsString($data['client_id'] ?? null);
+        $this->assertNotSame('', $data['client_id']);
         $this->assertIsString($data['client_secret'] ?? null);
         return [$data['client_id'], $data['client_secret'], $resp['body']];
     }
@@ -1178,6 +1392,93 @@ class OAuth2AttackScenarioTest extends TestCase
             'body' => (string) $response->getBody(),
             'headers' => $response->getHeaders(),
         ];
+    }
+
+    /**
+     * GET /oauth2/default/authorize with a baseline set of valid
+     * parameters plus caller-supplied overrides. A null value for a
+     * key omits that parameter entirely from the query string —
+     * useful for exercising "missing response_type" vs
+     * "response_type=".
+     *
+     * No redirect-following: the deny-path assertions compare the
+     * status and body of the immediate response, not what the server
+     * would redirect to.
+     *
+     * @param array<string, string|null> $overrides
+     * @return AttackResponse
+     */
+    private function authorizeGet(string $clientId, array $overrides = []): array
+    {
+        $params = array_merge([
+            'client_id' => $clientId,
+            // Match the redirect_uri registered by dcr() at line 1118.
+            // A mismatch here would cause the server to reject every
+            // request for URI mismatch regardless of response_type,
+            // and assertAuthorizeRejected() would accept that error
+            // — the tests would pass without actually validating the
+            // response_type logic.
+            'redirect_uri' => 'https://attacker-regression.example/cb',
+            'response_type' => 'code',
+            'scope' => 'openid api:oemr',
+            'state' => 'attack-' . bin2hex(random_bytes(4)),
+            'nonce' => 'n-' . bin2hex(random_bytes(4)),
+        ], $overrides);
+        $params = array_filter($params, static fn ($v): bool => $v !== null);
+        $response = $this->buildClient()->get(
+            $this->baseUrl . '/oauth2/default/authorize?' . http_build_query($params),
+            ['allow_redirects' => false]
+        );
+        return [
+            'status' => $response->getStatusCode(),
+            'body' => (string) $response->getBody(),
+            'headers' => $response->getHeaders(),
+        ];
+    }
+
+    /**
+     * Assert an /authorize deny-path response. The authorize endpoint
+     * may reject either as a direct 4xx with a JSON error body, or as
+     * a 302 redirect to the client's redirect_uri with error+
+     * error_description parameters (RFC 6749 §4.1.2.1). Both shapes
+     * are acceptable — the invariant is "server did not proceed to
+     * the login/consent flow for the bad response_type."
+     *
+     * @param AttackResponse $response
+     */
+    private function assertAuthorizeRejected(array $response, string $context, ?string $expectedError = null): void
+    {
+        $status = $response['status'];
+        if ($status >= 300 && $status < 400) {
+            $location = $response['headers']['Location'][0] ?? '';
+            $query = [];
+            parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
+            $this->assertArrayHasKey(
+                'error',
+                $query,
+                $context . ' — 3xx redirect must carry an `error` query parameter. Location: ' . $location
+            );
+            if ($expectedError !== null) {
+                $this->assertSame(
+                    $expectedError,
+                    $query['error'],
+                    $context . ' — 3xx redirect error= must match RFC-specified code. Location: ' . $location
+                );
+            }
+            return;
+        }
+        $this->assertGreaterThanOrEqual(400, $status, $context . ' — status ' . $status . ' body: ' . $response['body']);
+        $this->assertLessThan(500, $status, $context . ' — status ' . $status . ' body: ' . $response['body']);
+        $body = json_decode($response['body'], true);
+        $this->assertIsArray($body, $context . ' — response body is not JSON: ' . $response['body']);
+        $this->assertArrayHasKey('error', $body, $context . ' — response body has no `error` field: ' . $response['body']);
+        if ($expectedError !== null) {
+            $this->assertSame(
+                $expectedError,
+                $body['error'],
+                $context . ' — JSON error body `error` must match RFC-specified code. Body: ' . $response['body']
+            );
+        }
     }
 
     /**

@@ -1,11 +1,14 @@
 <?php
 
-/*
- * FhirMedicationDispenseLocalDispensaryService.php
- * @package openemr
+/**
+ * Maps local dispensary drug sales to FHIR MedicationDispense resources.
+ *
+ * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2025 Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -19,8 +22,10 @@ use OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCoding;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRId;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRInstant;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRMeta;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRReference;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRString;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRDosage;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRDosage\FHIRDosageDoseAndRate;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRMedicationDispense\FHIRMedicationDispensePerformer;
@@ -142,10 +147,11 @@ class FhirMedicationDispenseLocalDispensaryService extends FhirServiceBase imple
                 // Dose: {value} {unit} {timing} {route} {additionalInstructions}
                 $instructions = [];
                 foreach ($fhirResource->getDosageInstruction() as $fhirDosage) {
-                    $dosageText = $fhirDosage->getText();
-                    if ($dosageText !== null) {
+                    $dosageText = self::sigText($fhirDosage->getText());
+                    if ($dosageText === '') {
                         $dosageText = 'Dose: ';
-                        $doseQuantity = $fhirDosage->getDoseAndRate()[0]->getDoseQuantity();
+                        // A strength that isn't a finite number ("2,5", "1e309", blank) leaves doseAndRate out.
+                        $doseQuantity = ($fhirDosage->getDoseAndRate()[0] ?? null)?->getDoseQuantity();
                         if ($doseQuantity) {
                             $dosageText .= $doseQuantity->getValue() . ' ' . $doseQuantity->getUnit() . ' ';
                         }
@@ -155,7 +161,12 @@ class FhirMedicationDispenseLocalDispensaryService extends FhirServiceBase imple
                         }
                         $route = $fhirDosage->getRoute();
                         if ($route) {
-                            $dosageText .= ' via ' . $route->getCoding()[0]->getDisplay() . ' ';
+                            // A route without codes (route_codes empty) has no coding, so fall back to its text.
+                            $routeCoding = $route->getCoding()[0] ?? null;
+                            $routeName = trim((string) ($routeCoding?->getDisplay() ?? $route->getText()));
+                            if ($routeName !== '') {
+                                $dosageText .= ' via ' . $routeName . ' ';
+                            }
                         }
                         $additionalInstructions = $fhirDosage->getAdditionalInstruction();
                         if ($additionalInstructions) {
@@ -194,6 +205,18 @@ class FhirMedicationDispenseLocalDispensaryService extends FhirServiceBase imple
             }
         }
         return $medications;
+    }
+
+    /**
+     * The generated model types Dosage.text as an FHIRString, but mapDosageInstruction() stores a
+     * plain string and leaves it null when there is no SIG. Returns '' when there is no SIG.
+     */
+    private static function sigText(FHIRString|string|null $text): string
+    {
+        if ($text instanceof FHIRString) {
+            $text = $text->getValue();
+        }
+        return trim($text ?? '');
     }
 
     /**
@@ -241,7 +264,7 @@ class FhirMedicationDispenseLocalDispensaryService extends FhirServiceBase imple
 
         $meta = new FHIRMeta();
         $meta->setVersionId('1');
-        $meta->setLastUpdated(UtilsService::getLocalDateAsUTC($dataRecord['bill_date'] ?? $dataRecord['sale_date']));
+        $meta->setLastUpdated(new FHIRInstant(UtilsService::getLocalDateAsUTC($dataRecord['bill_date'] ?? $dataRecord['sale_date'])));
         $meta->addProfile(self::USCGI_PROFILE_URI);
         $medicationDispenseResource->setMeta($meta);
 
@@ -470,11 +493,15 @@ class FhirMedicationDispenseLocalDispensaryService extends FhirServiceBase imple
         }
 
         if (!empty($dataRecord['prescription_drug_size']) && is_numeric($dataRecord['prescription_drug_size'])) {
-            $quantity = intval($dataRecord['prescription_drug_size']); // should be an integer value for dosage
-            $doseQuantity = UtilsService::createQuantity($quantity, $dataRecord['unit_title'] ?? '', $dataRecord['unit_title'] ?? '');
-            $doseAndRate = new FHIRDosageDoseAndRate();
-            $doseAndRate->setDoseQuantity($doseQuantity);
-            $dosage->addDoseAndRate($doseAndRate);
+            // Adding 0 keeps the strength's value: "10" stays an int and "2.5" a float, where intval() made it 2.
+            $quantity = $dataRecord['prescription_drug_size'] + 0;
+            // A strength past float range ("1e309") becomes INF, which json_encode() refuses, so leave it out.
+            if (is_finite($quantity)) {
+                $doseQuantity = UtilsService::createQuantity($quantity, $dataRecord['unit_title'] ?? '', $dataRecord['unit_title'] ?? '');
+                $doseAndRate = new FHIRDosageDoseAndRate();
+                $doseAndRate->setDoseQuantity($doseQuantity);
+                $dosage->addDoseAndRate($doseAndRate);
+            }
         }
 
         // Route if available

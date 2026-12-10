@@ -21,8 +21,6 @@ interface SmsChannelInterface
 {
     /**
      * Send an SMS through the vendor.
-     *
-     * @return mixed
      */
     public function sendSMS(): mixed;
 }

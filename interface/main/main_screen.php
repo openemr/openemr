@@ -9,23 +9,36 @@
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Ranganath Pathak <pathak@scrs1.org>
  * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @author    Simon Quigley <squigley@altispeed.com>
  * @copyright Copyright (c) 2018 Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2018-2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2019 Ranganath Pathak <pathak@scrs1.org>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 // Set $sessionAllowWrite to true to prevent session concurrency issues during authorization and app setup related code
 $sessionAllowWrite = true;
+// This page checks the second factor, so auth.inc.php may resume a login held for it
+$resumesPendingMfaLogin = true;
 require_once('../globals.php');
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\AuthEvent;
 use OpenEMR\Common\Auth\AuthUtils;
+use OpenEMR\Common\Auth\FirstFactor;
+use OpenEMR\Common\Auth\LoginFacility;
+use OpenEMR\Common\Auth\MfaChallengeUser;
 use OpenEMR\Common\Auth\MfaUtils;
+use OpenEMR\Common\Auth\PendingMfaLogin;
+use OpenEMR\Common\Auth\U2fAnswer;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionTracker;
+use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\RandomGenUtils;
 use OpenEMR\Core\Header;
@@ -38,13 +51,6 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 ///////////////////////////////////////////////////////////////////////
 // Functions to support MFA.
 ///////////////////////////////////////////////////////////////////////
-
-function posted_to_hidden($name): void
-{
-    if (isset($_POST[$name])) {
-        echo "<input type='hidden' name='" . attr($name) . "' value='" . attr($_POST[$name]) . "' />\r\n";
-    }
-}
 
 function generate_html_start(): void
 {
@@ -114,26 +120,19 @@ function generate_html_top(): void
     echo '<body>';
 }
 
-function generate_html_middle(): void
+// The challenge form sends back only what marks it as a login and which
+// challenge it answers. The session remembers who passed the first factor
+// (PendingMfaLogin), so the password and any external sign-in token never
+// travel through the form.
+function generate_html_middle(PendingMfaLogin $pendingMfaLogin): void
 {
-    posted_to_hidden('new_login_session_management');
-    posted_to_hidden('languageChoice');
-    posted_to_hidden('authUser');
-    posted_to_hidden('clearPass');
+    echo '<input type="hidden" name="new_login_session_management" value="1" />'
+        . '<input type="hidden" name="' . attr(PendingMfaLogin::CHALLENGE_ID_FIELD) . '" value="' . attr($pendingMfaLogin->challengeId) . '" />';
 }
 
 function generate_html_end(): int
 {
-    // to be safe, remove clearPass from memory now (if it is not empty yet)
-    if (!empty($_POST["clearPass"])) {
-        if (function_exists('sodium_memzero')) {
-            sodium_memzero($_POST["clearPass"]);
-        } else {
-            $_POST["clearPass"] = '';
-        }
-    }
     echo "</div></body></html>\n";
-    SessionWrapperFactory::getInstance()->destroyCoreSession();
     return 0;
 }
 
@@ -141,13 +140,21 @@ if (isset($_POST['new_login_session_management'])) {
 ///////////////////////////////////////////////////////////////////////
 // Begin code to support U2F and APP Based TOTP logic.
 ///////////////////////////////////////////////////////////////////////
+    $pendingMfaLogin = PendingMfaLogin::resumeForChallengeAnswer(CurrentRequest::get(), $session, ServiceContainer::getClock());
+    $mfaUser = MfaChallengeUser::of($pendingMfaLogin, $session);
+    if (!$mfaUser instanceof MfaChallengeUser) {
+        // As when the held login expired between auth.inc.php and here
+        authCloseSession();
+        authLoginScreen();
+    }
+
     $errormsg = '';
     $regs = [];          // for mapping device handles to their names
     $registrations = []; // the array of stored registration objects
     $res1 = sqlStatement(
         "SELECT a.name, a.method, a.var1 FROM login_mfa_registrations AS a " .
         "WHERE a.user_id = ? AND (a.method = 'TOTP' OR a.method = 'U2F') ORDER BY a.name",
-        [$session->get('authUserID')]
+        [$mfaUser->id]
     );
 
     $registrationAttempt = false;
@@ -165,6 +172,14 @@ if (isset($_POST['new_login_session_management'])) {
         }
     }
 
+    if (!$registrationAttempt && $pendingMfaLogin instanceof PendingMfaLogin) {
+        // The user's second factors were removed while the challenge was
+        // open. Only a second factor may complete a held login.
+        PendingMfaLogin::discard($session);
+        authCloseSession();
+        authLoginScreen();
+    }
+
     if ($registrationAttempt) {
         $requests = '';
         $errortype = '';
@@ -175,11 +190,15 @@ if (isset($_POST['new_login_session_management'])) {
             $appId = $scheme . $_SERVER['HTTP_HOST'];
             $u2f = new u2flib_server\U2F($appId);
         }
-        $userid = $session->get('authUserID');
-        $form_response = empty($_POST['form_response']) ? '' : $_POST['form_response'];
+        $userid = $mfaUser->id;
+        $mfaPost = CurrentRequest::get()->request;
+        $form_response = InputString::of($mfaPost, 'form_response') ?? '';
         if ($form_response) {
             // TOTP METHOD enabled if TOTP is visible in post request
-            if (isset($_POST['totp']) && trim((string) $_POST['totp']) != "" && $isTOTP) {
+            $totp = InputString::of($mfaPost, 'totp') ?? '';
+            // Null for anything but a U2F answer, such as a TOTP field posted as an array
+            $u2fAnswer = $isU2F ? U2fAnswer::decode($form_response) : null;
+            if (trim($totp) !== '' && $isTOTP) {
                 $errormsg = false;
 
                 // Delegate TOTP verification to MfaUtils::check so both the
@@ -191,30 +210,27 @@ if (isset($_POST['new_login_session_management'])) {
                 // for free — a code observed via shoulder-surfing or a
                 // screenshot can no longer be replayed on the web form.
                 $mfa = new MfaUtils($userid);
-                $form_response = $mfa->check($_POST['totp'], MfaUtils::TOTP);
+                $form_response = $mfa->check($totp, MfaUtils::TOTP);
 
                 if ($form_response) {
                     // Keep track of when challenges were last answered correctly.
                     privStatement(
                         "UPDATE users_secure SET last_challenge_response = NOW() WHERE id = ?",
-                        [$session->get('authUserID')]
+                        [$mfaUser->id]
                     );
                     // Full auth (password + MFA) succeeded — zero the
                     // MFA-specific counters so the next login session
                     // starts fresh.
                     $ip = collectIpAddresses();
-                    $mfaUsername = $session->get('authUser');
                     AuthUtils::resetMfaChallengeCounters(
-                        is_string($mfaUsername) ? $mfaUsername : null,
-                        $ip['ip_string']
+                        $mfaUser->username,
+                        $ip['ip']
                     );
                 } else {
-                    $mfaUsername = $session->get('authUser');
-                    $mfaAuthGroup = $session->get('authProvider');
                     EventAuditLogger::getInstance()->logAuthFailure(
                         AuthEvent::mfa(),
-                        is_string($mfaUsername) ? $mfaUsername : null,
-                        is_string($mfaAuthGroup) ? $mfaAuthGroup : '',
+                        $mfaUser->username,
+                        $mfaUser->authGroup,
                         'TOTP code incorrect'
                     );
                     // MfaUtils::checkTOTP / checkU2F both bump the
@@ -224,14 +240,14 @@ if (isset($_POST['new_login_session_management'])) {
                     $errormsg = xl("The code you entered was not valid");
                     $errortype = "TOTP";
                 }
-            } elseif ($isU2F) { // Otherwise use U2F METHOD
+            } elseif ($u2fAnswer instanceof \stdClass) { // Otherwise use U2F METHOD
                 // We have key data, check if it matches what was registered.
                 $tmprow = sqlQuery("SELECT login_work_area FROM users_secure WHERE id = ?", [$userid]);
                 try {
                     $registration = $u2f->doAuthenticate(
                         json_decode((string) $tmprow['login_work_area']), // these are the original challenge requests
                         $registrations,
-                        json_decode((string) $_POST['form_response'])
+                        $u2fAnswer
                     );
                     // Stored registration data needs to be updated because the usage count has changed.
                     // We have to use the matching registered key.
@@ -248,28 +264,42 @@ if (isset($_POST['new_login_session_management'])) {
                     // Keep track of when challenges were last answered correctly.
                     sqlStatement(
                         "UPDATE users_secure SET last_challenge_response = NOW() WHERE id = ?",
-                        [$session->get('authUserID')]
+                        [$mfaUser->id]
                     );
                 } catch (\u2flib_server\Error $e) {
                     // Authentication failed so we will build the U2F form again.
                     $form_response = '';
-                    $mfaUsername = $session->get('authUser');
-                    $mfaAuthGroup = $session->get('authProvider');
                     EventAuditLogger::getInstance()->logAuthFailure(
                         AuthEvent::mfa(),
-                        is_string($mfaUsername) ? $mfaUsername : null,
-                        is_string($mfaAuthGroup) ? $mfaAuthGroup : '',
+                        $mfaUser->username,
+                        $mfaUser->authGroup,
                         'U2F authentication error: ' . $e->getMessage()
                     );
                     $errormsg = xl('U2F Key Authentication error') . ": " . $e->getMessage();
                     $errortype = "U2F";
                 }
             } else {
-                // do nothing
+                // No answer this user can give, so ask again
                 $form_response = '';
             }
         }
         if (!$form_response) {
+            if (!$pendingMfaLogin instanceof PendingMfaLogin) {
+                $firstFactor = FirstFactor::ofLoginPost($mfaPost, OEGlobalsBag::getInstance());
+                if (!$firstFactor instanceof FirstFactor) {
+                    // Only a first factor this request proved may start a challenge.
+                    authCloseSession();
+                    authLoginScreen();
+                }
+                // Hold the first factor until the second passes, so the
+                // session does not count as signed in meanwhile.
+                $pendingMfaLogin = PendingMfaLogin::hold(
+                    $session,
+                    InputString::of($mfaPost, 'facility') ?? '',
+                    $firstFactor,
+                    ServiceContainer::getClock()
+                );
+            }
             generate_html_start();
             if ($isU2F) {
                 generate_html_u2f();
@@ -299,7 +329,7 @@ if (isset($_POST['new_login_session_management'])) {
                 echo '                          <label for="totp">' . xlt('Enter the code from your authentication application on your device') . ':</label>';
                 echo '                          <input type="text" name="totp" class="form-control input-lg" id="totp" maxlength="12" required>';
                 echo '                          <input type="hidden" name="form_response" value="true" />';
-                generate_html_middle();
+                generate_html_middle($pendingMfaLogin);
                 echo '                  </div>';
                 echo '              </fieldset>';
                 echo '                  <div class="form-group clearfix">';
@@ -348,7 +378,7 @@ if (isset($_POST['new_login_session_management'])) {
                 echo '                          <button type="button"  id="authutf" class="btn btn-secondary btn-save" onclick="doAuth()">' . xlt('Authenticate U2F') . '</button>';
                 echo '                          <input type="hidden" name="form_requests" value="' . attr($requests) . '" />';
                 echo '                          <input type="hidden" name="form_response" value="" />';
-                generate_html_middle();
+                generate_html_middle($pendingMfaLogin);
                 echo '                      </div>';
                 echo '                  </div>';
                 echo '          </form>';
@@ -356,6 +386,22 @@ if (isset($_POST['new_login_session_management'])) {
                 echo '</div>';
             }
             exit(generate_html_end());
+        }
+
+        if ($pendingMfaLogin instanceof PendingMfaLogin) {
+            $pendingMfaLogin->complete($session);
+            // The first factor passed up to TIMEOUT_SECONDS ago. Refuse an account
+            // disabled, or a password changed, since then.
+            if (!AuthUtils::authCheckSession()) {
+                EventAuditLogger::getInstance()->logAuthFailure(
+                    AuthEvent::mfa(),
+                    $mfaUser->username,
+                    $mfaUser->authGroup,
+                    'account disabled or password changed while the challenge was open'
+                );
+                authCloseSession();
+                authLoginScreen();
+            }
         }
     }
     ///////////////////////////////////////////////////////////////////////
@@ -373,12 +419,6 @@ if (isset($_POST['new_login_session_management'])) {
 
     // This is a new login, so create a new session id and remove the old session
     $session->migrate(true);
-    // Also need to delete clearPass from memory
-    if (function_exists('sodium_memzero')) {
-        sodium_memzero($_POST["clearPass"]);
-    } else {
-        $_POST["clearPass"] = '';
-    }
     // Set up the csrf private_key
     //  Note this key always remains private and never leaves server session. It is used to create
     //  the csrf tokens.
@@ -386,6 +426,21 @@ if (isset($_POST['new_login_session_management'])) {
     //  invalidates CSRF tokens already embedded in long-lived iframes (e.g. dated_reminders,
     //  which polls every 60s with the token captured at render time).
     CsrfUtils::setupCsrfKey($session);
+    // Only a new login picks the facility. Other posts here (a patient opened in a new
+    // window) keep the facility the session already has.
+    if (OEGlobalsBag::getInstance()->getBoolean('login_into_facility')) {
+        $authUserId = $session->get('authUserID');
+        $session->set('facilityId', (new LoginFacility(new FacilityService()))->chosen(
+            $pendingMfaLogin instanceof PendingMfaLogin
+                ? $pendingMfaLogin->facility
+                : InputString::of(CurrentRequest::get()->request, 'facility') ?? '',
+            is_numeric($authUserId) ? (int) $authUserId : 0,
+        ));
+        if (OEGlobalsBag::getInstance()->getBoolean('set_facility_cookie')) {
+            // set cookie with facility for the calendar screens
+            setcookie("pc_facility", (string) $session->get('facilityId'), ['expires' => time() + (3600 * 365), 'path' => OEGlobalsBag::getInstance()->getWebRoot()]);
+        }
+    }
 } else {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
     $session->migrate(false);
@@ -395,21 +450,6 @@ if (isset($_POST['new_login_session_management'])) {
 SessionTracker::setupSessionDatabaseTracker();
 
 $session->set("encounter", '');
-
-if (OEGlobalsBag::getInstance()->getBoolean('login_into_facility')) {
-    $facility_id = $_POST['facility'];
-    if ($facility_id === 'user_default') {
-        //get the default facility of login user from users table
-        $facilityService = new FacilityService();
-        $facility = $facilityService->getFacilityForUser($session->get('authUserID'));
-        $facility_id = $facility['id'];
-    }
-    $session->set('facilityId', $facility_id);
-    if (OEGlobalsBag::getInstance()->getBoolean('set_facility_cookie')) {
-        // set cookie with facility for the calendar screens
-        setcookie("pc_facility", (string) $session->get('facilityId'), ['expires' => time() + (3600 * 365), 'path' => OEGlobalsBag::getInstance()->getWebRoot()]);
-    }
-}
 
 // Fetch the password expiration date (note LDAP skips this)
 $is_expired = false;
@@ -435,6 +475,8 @@ if ((!AuthUtils::useActiveDirectory()) && (OEGlobalsBag::getInstance()->getInt('
 
 $listSvc = new ListService();
 $_tabs = $listSvc->getOptionsByListName('default_open_tabs', ['activity' => 1]);
+// Set below when a patient opens in a new window; main.php shows it once.
+$session->remove('open_patient_tab');
 
 if ($is_expired) {
     //display the php file containing the password expiration message.
@@ -444,18 +486,24 @@ if ($is_expired) {
         "label" => xl("Password Reset"),
     ]);
 } elseif (!empty($_POST['patientID'])) {
-    // Patient is open, so add this to the list of tabs, at the end
+    // A patient opened in a new window, as from the Patient Finder or Patient Tracker:
+    // main.php shows this Dashboard first, and only on the window's first load. It is kept
+    // out of default_open_tabs, which main.php reloads from: a reload would otherwise run
+    // set_pid again and switch the window back to this patient.
     $patientID = (int) $_POST['patientID'];
-    $_notes = "../patient_file/summary/demographics.php?set_pid=" . attr_url($patientID);
+    $dashboardQuery = ['set_pid' => $patientID];
     if (!empty($_POST['encounterID'])) {
-        $encounterID = (int) $_POST['encounterID'];
-        $_notes = $_notes . "&set_encounterid=" . attr_url($encounterID);
+        $dashboardQuery['set_encounterid'] = (int) $_POST['encounterID'];
     }
-    $_tabs[] = [
+    $dashboardQuery['csrf_token_form'] = CsrfUtils::collectCsrfToken(session: $session);
+    // Tab paths start at the project root: main.php puts the web root in front of them
+    // and drops any that DefaultTabsFilter cannot find under the root.
+    $_notes = 'interface/patient_file/summary/demographics.php?' . http_build_query($dashboardQuery);
+    $session->set('open_patient_tab', [
         'notes' => $_notes,
         'id' => "pat",
         'label' => xl("Dashboard"),
-    ];
+    ]);
 } elseif (isset($_GET['mode']) && $_GET['mode'] == "loadcalendar") {
     // Load the calendar, at the end
     $_notes = "calendar/index.php?pid=" . attr_url($_GET['pid']);
@@ -477,6 +525,8 @@ if ((isset($_POST['appChoice'])) && ($_POST['appChoice'] !== '*OpenEMR')) {
 // Pass a unique token, so main.php script can not be run on its own
 $tokenMainPhp = RandomGenUtils::createUniqueToken();
 $session->set('token_main_php', $tokenMainPhp);
+// The previous acceptance time belongs to the previous token.
+SessionUtil::unsetSession('token_main_php_at');
 $siteId = $session->get('site_id');
 header(
     'Location: ' . OEGlobalsBag::getInstance()->getWebRoot() .

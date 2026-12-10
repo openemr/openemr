@@ -52,6 +52,10 @@ class InstallerController extends AbstractActionController
      */
     public function indexAction()
     {
+        if (!AclMain::aclCheckCore('admin', 'manage_modules')) {
+            AccessDeniedHelper::deny('Installer indexAction: admin/manage_modules');
+        }
+
         $this->scanAndRegisterCustomModules();
         //get the list of installed and new modules
         $result = $this->InstallerTable->allModules();
@@ -274,7 +278,6 @@ class InstallerController extends AbstractActionController
      * @param $modId
      * @param $dirModule
      * @param $currentStatus
-     * @return mixed
      */
     private function notifyModuleListener($action, $modId, $dirModule, $currentStatus): mixed
     {

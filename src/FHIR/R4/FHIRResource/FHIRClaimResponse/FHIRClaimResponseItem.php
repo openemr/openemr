@@ -73,7 +73,7 @@ class FHIRClaimResponseItem extends FHIRBackboneElement implements \JsonSerializ
      * A number to uniquely reference the claim item entries.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $itemSequence = null;
+    public $itemSequence;
 
     /**
      * The numbers associated with notes below which apply to the adjudication of this item.

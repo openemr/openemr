@@ -39,7 +39,6 @@ abstract class AbstractModuleActionListener
     private $_query;
     private $_post;
     private $_server;
-    private $_cookies;
 
     public function __construct()
     {
@@ -47,7 +46,6 @@ abstract class AbstractModuleActionListener
         $this->_query = &$_GET;
         $this->_post = &$_POST;
         $this->_server = &$_SERVER;
-        $this->_cookies = &$_COOKIE;
     }
 
     /**

@@ -278,7 +278,6 @@ class SessionUtil
 
     /**
      * Get the session handler based on environment settings.
-     * @return SessionHandlerInterface|null
      */
     public static function getSessionHandler(): ?SessionHandlerInterface {
         if (!isset(self::$sessionHandler)) {

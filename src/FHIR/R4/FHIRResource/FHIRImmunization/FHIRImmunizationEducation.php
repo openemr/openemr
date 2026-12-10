@@ -73,25 +73,25 @@ class FHIRImmunizationEducation extends FHIRBackboneElement implements \JsonSeri
      * Identifier of the material presented to the patient.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $documentType = null;
+    public $documentType;
 
     /**
      * Reference pointer to the educational material given to the patient if the information was on line.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $reference = null;
+    public $reference;
 
     /**
      * Date the educational material was published.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $publicationDate = null;
+    public $publicationDate;
 
     /**
      * Date the educational material was given to the patient.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $presentationDate = null;
+    public $presentationDate;
 
     /**
      * @var string

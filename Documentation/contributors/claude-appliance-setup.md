@@ -10,6 +10,8 @@
 
 A jailed Ubuntu LXC container running on the host Linux machine, connected to the host's git directory via bind mount (mirrored path). The container uses LXC's default NAT bridge (`lxcbr0`) rather than a separate LAN/host bridge such as `br0`, with a static IP inside the container and a single `/etc/hosts` entry on the host for name resolution.
 
+> **See also:** [`claude-appliance-vm-setup.md`](claude-appliance-vm-setup.md) — an Incus VM sibling of this guide. Same workflow, with a hypervisor boundary between agent and host kernel as defense-in-depth on top of the shared `.git/` path discussed in the threat model below. Costs ~10-20 s boot and virtiofs-speed metadata operations on the shared git path; makes `kind` (and the full `openemr-devops` Kubernetes dev-stack) runnable inside the sandbox. Both appliances can coexist on the same host.
+
 **Key design decisions:**
 - PHP, Composer, and Node for OpenEMR work are **not** installed in the LXC — all PHP/JS/CSS work runs inside the demo stacks via `openemr-cmd` commands (`docker exec`). Node is installed only to run the agent CLI itself (Claude Code).
 - LXC provides the jail — agents cannot reach host Docker, host filesystem outside the bind mount, or host localhost services
@@ -208,24 +210,9 @@ curl -fsSL https://get.docker.com | sh
 systemctl enable docker
 systemctl start docker
 
-# kubectl
-# Note: this fetches the current stable release. Pin to a specific version
-# and verify the published .sha256 file if you want stricter supply-chain guarantees.
-curl -fsSL https://dl.k8s.io/release/$(curl -fsSL https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl \
-  -o /usr/local/bin/kubectl
-chmod +x /usr/local/bin/kubectl
-
-# kind (Kubernetes IN Docker — for openemr-devops kubernetes work)
-# Note: this fetches the latest release. Pin to a specific version and verify the
-# SHA from https://github.com/kubernetes-sigs/kind/releases for stricter supply-chain guarantees.
-curl -fsSL https://kind.sigs.k8s.io/dl/latest/kind-linux-amd64 \
-  -o /usr/local/bin/kind
-chmod +x /usr/local/bin/kind
-
-# helm (used by kub-up to install cert-manager and NFS provisioner)
-# Note: piping a remote install script to a shell is convenient but trusts the upstream;
-# pin a specific Helm release if you want stricter supply-chain guarantees.
-curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+# No kubectl/kind/helm — the k8s dev-stack (kind-based) does not run inside
+# the LXC appliance (documented in openemr-devops/kubernetes/README.md).
+# Use the Incus VM appliance for Kubernetes work — see claude-appliance-vm-setup.md.
 
 # openemr-cmd (clone openemr-devops into the bind-mounted git dir if not already present)
 if [ ! -d "<git-dir>/openemr-devops" ]; then
@@ -330,10 +317,11 @@ Select only the repos agents will work on (e.g. `openemr/openemr`, `openemr/open
 | Permission | Level |
 |------------|-------|
 | Metadata | Read (always required) |
+| Contents | Read |
 | Pull requests | Read and write |
 | Issues | Read and write |
 
-> `Contents` is **not** needed — agents push branches via `git push` using the existing repo remote, not via the token. The token is only used by `gh` CLI for API operations (opening PRs, reading issues).
+> `Contents: Write` is **not** needed — agents push branches via `git push` using the existing repo remote (SSH deploy key), not via the token. `Contents: Read` *is* needed because the PR-creation API internally resolves the base/head refs; without it, `gh pr create` fails with "not all refs are readable." Read grants `git clone`/`fetch` via the token path, but push paths still fail without `Contents: Write`, so the deploy key stays the only mechanism that can push.
 
 Set a 90-day expiration and rotate periodically. Then authenticate:
 
@@ -343,7 +331,7 @@ gh auth login
 # Select: GitHub.com → HTTPS → Paste token
 ```
 
-> The token alone does **not** grant `git push`. The fine-grained PAT has no `Contents` permission by design — it only authorizes API operations (PR creation, issue access). Pushes to your fork are handled separately by the deploy key set up in Step 10a.
+> The token alone does **not** grant `git push`. The fine-grained PAT has no `Contents: Write` permission by design — it only authorizes API operations (PR creation, issue access) and ref-reading needed to validate those API calls. Pushes to your fork are handled separately by the deploy key set up in Step 10a.
 
 ---
 
@@ -426,7 +414,7 @@ The greeting naming the **repo** (not your username) confirms the key is repo-sc
 
 If host-side amending is more friction than you want, you can let the agent sign inside the container. Two trade-offs to weigh first:
 
-- **Attestation blurs.** Agent commits will show as "verified" on GitHub under your name. The `Assisted-by: Claude Code` trailer still records AI involvement, but reviewers can no longer infer "human attested" from the signature alone.
+- **Attestation blurs.** Agent commits will show as "verified" on GitHub under your name. The `Generated-By: Claude Code` trailer still records AI involvement, but reviewers can no longer infer "human attested" from the signature alone.
 - **Use a separate key.** Generate a fresh signing key for this purpose only — not your main identity's signing key. If the appliance is ever exposed, revocation is targeted to the container key and your main signing identity stays untouched.
 
 If you accept those, generate the key in batch (loopback) mode:
@@ -513,9 +501,10 @@ openemr-cmd worktree add test-appliance -b --env easy --start
 # Check assigned ports
 openemr-cmd worktree list
 
-# Verify PHP tooling runs inside the stack, not the appliance
-openemr-cmd pp
-openemr-cmd ut
+# Verify PHP tooling runs inside the stack, not the appliance.
+# Target test-appliance explicitly in case another worktree's stack is also running.
+openemr-cmd worktree exec test-appliance pp
+openemr-cmd worktree exec test-appliance ut
 ```
 
 > 💻 **On the host** — open browser and visit the HTTPS URL for `test-appliance` using its assigned port from `openemr-cmd worktree list`. For offset 1, use:
@@ -534,7 +523,7 @@ echo "y" | openemr-cmd worktree remove test-appliance
 
 > **Why `remove` here and not `down`?** This is a human-driven setup verification — the test worktree has no purpose afterwards. `worktree remove` (default, without `--keep-volumes`) runs `docker compose down --volumes`, which deletes the ~10 branch-scoped named volumes that openemr-cmd creates per worktree (`openemr-<slug>_db`, `_assets`, `_themes`, `_sites`, `_nodemodules`, `_vendor`, `_ccdanodemodules`, `_ccdanodemodules2`, `_logs`, `_couchdb`, plus `_mailpit` on non-light envs). Each worktree's volumes are fully namespaced — nothing is shared between worktrees — so removing `test-appliance` cleans up only its own volumes and leaves any other worktrees untouched. Using `worktree down --keep-volumes` here would orphan those volumes on disk indefinitely.
 >
-> Note: `CLAUDE.md` instructs *agents* never to run `openemr-cmd worktree remove`. This step is run by you, the human setting up the appliance, before any agent ever attaches.
+> Note: `AGENTS.md` instructs *agents* never to run `openemr-cmd worktree remove`. This step is run by you, the human setting up the appliance, before any agent ever attaches.
 
 ---
 
@@ -599,7 +588,7 @@ That's it — go to town.
 
 ### Running multiple sessions in parallel
 
-Open a second terminal on the host, repeat steps 2 and 3 there. Run as many concurrent sessions as you want — each just needs to drive its worktrees via `openemr-cmd worktree` per the rules in [`CLAUDE.md`](../../CLAUDE.md). `openemr-cmd` assigns each worktree a distinct port offset and namespaces its Docker volumes, so parallel stacks do not collide — whether a session works one worktree at a time or several.
+Open a second terminal on the host, repeat steps 2 and 3 there. Run as many concurrent sessions as you want — each just needs to drive its worktrees via `openemr-cmd worktree` per the rules in [`AGENTS.md`](../../AGENTS.md). `openemr-cmd` assigns each worktree a distinct port offset and namespaces its Docker volumes, so parallel stacks do not collide — whether a session works one worktree at a time or several.
 
 > **Why `--dangerously-skip-permissions` is acceptable here.** Claude Code's per-action permission prompts are the guardrail for agents running directly on your host. Inside this appliance the LXC + NAT boundary is the security model — see the [threat model](#threat-model) section at the top for what that does and does not protect. Outside this context, leave the prompts on.
 
@@ -607,7 +596,7 @@ Open a second terminal on the host, repeat steps 2 and 3 there. Run as many conc
 
 ## Service quick reference
 
-Full port-derivation formulas (any offset) live in [`CLAUDE.md`](../../CLAUDE.md#working-in-a-git-worktree). This table shows the offset-1/2/3 examples for the services `openemr-cmd` brings up on each worktree:
+Full port-derivation formulas (any offset) live in [`AGENTS.md`](../../AGENTS.md#working-in-a-git-worktree). This table shows the offset-1/2/3 examples for the services `openemr-cmd` brings up on each worktree:
 
 | Service | Worktree 1 | Worktree 2 | Worktree 3 |
 |---------|-----------|-----------|-----------|

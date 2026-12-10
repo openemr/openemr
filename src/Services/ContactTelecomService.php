@@ -203,7 +203,6 @@ class ContactTelecomService extends BaseService
      *
      * @param int $contactId
      * @param bool $includeInactive
-     * @return array
      */
     public function getTelecomsForContact(int $contactId, bool $includeInactive = false): array
     {
@@ -224,7 +223,6 @@ class ContactTelecomService extends BaseService
      *
      * @param int $contactId
      * @param string $system
-     * @return array|null
      */
     public function getPrimaryTelecomForContact(int $contactId, string $system = 'phone'): ?array
     {
@@ -246,7 +244,6 @@ class ContactTelecomService extends BaseService
      * @param int $contactTelecomId
      * @param int $contactId
      * @param string $system
-     * @return bool
      */
     public function setPrimaryTelecomForContact(int $contactTelecomId, int $contactId, string $system): bool
     {
@@ -276,7 +273,6 @@ class ContactTelecomService extends BaseService
      *
      * @param int $contactTelecomId
      * @param string $reason
-     * @return bool
      */
     public function deactivateTelecom(int $contactTelecomId, string $reason = ''): bool
     {
@@ -303,7 +299,6 @@ class ContactTelecomService extends BaseService
      * Delete a contact telecom
      *
      * @param int $contactTelecomId
-     * @return bool
      */
     public function deleteTelecom(int $contactTelecomId): bool
     {
@@ -324,7 +319,6 @@ class ContactTelecomService extends BaseService
      * @param int $contactId
      * @param string $system
      * @param bool $includeInactive
-     * @return array
      */
     public function getTelecomsBySystem(int $contactId, string $system, bool $includeInactive = false): array
     {
@@ -346,7 +340,6 @@ class ContactTelecomService extends BaseService
      * @param int $contactId
      * @param string $use
      * @param bool $includeInactive
-     * @return array
      */
     public function getTelecomsByUse(int $contactId, string $use, bool $includeInactive = false): array
     {
@@ -367,7 +360,6 @@ class ContactTelecomService extends BaseService
      * Validate telecom data
      *
      * @param array $telecomData
-     * @return ProcessingResult
      */
     public function validateTelecom(array $telecomData): ProcessingResult
     {
@@ -436,8 +428,6 @@ class ContactTelecomService extends BaseService
 
     /**
      * Get valid telecom systems
-     *
-     * @return array
      */
     public function getValidTelecomSystems(): array
     {
@@ -457,8 +447,6 @@ class ContactTelecomService extends BaseService
 
     /**
      * Get valid telecom uses
-     *
-     * @return array
      */
     public function getValidTelecomUses(): array
     {
@@ -481,7 +469,6 @@ class ContactTelecomService extends BaseService
      *
      * @param int $sourceTelecomId
      * @param int $destinationContactId
-     * @return ContactTelecom|null
      */
     public function copyTelecom(int $sourceTelecomId, int $destinationContactId): ?ContactTelecom
     {
@@ -524,7 +511,6 @@ class ContactTelecomService extends BaseService
      * Get telecom history for a contact
      *
      * @param int $contactId
-     * @return array
      */
     public function getTelecomHistory(int $contactId): array
     {

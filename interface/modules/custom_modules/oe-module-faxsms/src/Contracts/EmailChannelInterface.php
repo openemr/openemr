@@ -21,8 +21,6 @@ interface EmailChannelInterface
 {
     /**
      * Send an email through the vendor.
-     *
-     * @return mixed
      */
     public function sendEmail(): mixed;
 }

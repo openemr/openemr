@@ -23,10 +23,10 @@ use OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCoding;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRId;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRInstant;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRMeta;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRObservationStatus;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod;
-use OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRReference;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRString;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRUri;
@@ -155,7 +155,6 @@ trait FhirObservationTrait
 
     /**
      * @param FHIRObservation $observation
-     * @return string
      * @throws \JsonException
      */
     protected function encodeObservation(FHIRObservation $observation): string
@@ -177,9 +176,9 @@ trait FhirObservationTrait
 
         // Set lastUpdated
         if (!empty($dataRecord['last_updated_time'])) {
-            $meta->setLastUpdated(UtilsService::getLocalDateAsUTC($dataRecord['last_updated_time']));
+            $meta->setLastUpdated(new FHIRInstant(UtilsService::getLocalDateAsUTC($dataRecord['last_updated_time'])));
         } else {
-            $meta->setLastUpdated(UtilsService::getDateFormattedAsUTC());
+            $meta->setLastUpdated(new FHIRInstant(UtilsService::getDateFormattedAsUTC()));
         }
 
         $observation->setMeta($meta);
@@ -224,8 +223,8 @@ trait FhirObservationTrait
             $valueType = 'Quantity';
         }
 
-        // Set value based on type
-        if (!empty($value)) {
+        // Set value based on type; a value of 0 is a value (a score of 0), not an absent one
+        if ($value !== null && $value !== '') {
             switch ($valueType) {
                 case 'string':
                     $valueString = new FHIRString();
@@ -251,19 +250,8 @@ trait FhirObservationTrait
 
                 case 'Quantity':
                 default:
-                    $valueQuantity = new FHIRQuantity();
-                    // must be an integer or decimal
-                    $valueQuantity->setValue(floatval($value));
-
-                    if (!empty($valueUnit)) {
-                        $valueQuantity->setUnit($valueUnit);
-                        // Apply UCUM constraint (us-core-3) for standard units
-                        if ($this->shouldUseUCUM($valueUnit)) {
-                            $valueQuantity->setSystem(new FHIRUri(FhirCodeSystemConstants::UNITS_OF_MEASURE));
-                            $valueQuantity->setCode($valueUnit);
-                        }
-                    }
-                    $observation->setValueQuantity($valueQuantity);
+                    // must be an integer or decimal; UCUM's system only for a UCUM unit (us-core-3)
+                    $observation->setValueQuantity(UtilsService::createQuantity(floatval($value), $valueUnit, $valueUnit));
                     break;
             }
         } elseif (empty($children)) {
@@ -362,7 +350,6 @@ trait FhirObservationTrait
      * issued date (optional for US Core 7+ but mustSupport for US Core 3.1.1)
      * @param FHIRObservation $observation
      * @param array $dataRecord
-     * @return void
      */
     protected function setObservationIssued(FHIRObservation $observation, array $dataRecord): void
     {
@@ -432,19 +419,9 @@ trait FhirObservationTrait
             if (empty($component['value'])) {
                 $comp->setDataAbsentReason(UtilsService::createDataAbsentUnknownCodeableConcept());
             } elseif (is_numeric($component['value'])) {
-                $valueQuantity = new FHIRQuantity();
-                // must be an integer or decimal
-                $valueQuantity->setValue(floatval($component['value']));
-
-                if (!empty($component['value_unit'])) {
-                    $valueQuantity->setUnit($component['value_unit']);
-                    // Apply UCUM constraint (us-core-3) for standard units
-                    if ($this->shouldUseUCUM($component['value_unit'])) {
-                        $valueQuantity->setSystem(new FHIRUri(FhirCodeSystemConstants::UNITS_OF_MEASURE));
-                        $valueQuantity->setCode($component['value_unit']);
-                    }
-                }
-                $comp->setValueQuantity($valueQuantity);
+                // must be an integer or decimal; UCUM's system only for a UCUM unit (us-core-3)
+                $unit = $component['value_unit'] ?? null;
+                $comp->setValueQuantity(UtilsService::createQuantity(floatval($component['value']), $unit, $unit));
             } elseif (!empty($component['value_code_description']) && str_contains((string) $component['value'], ':')) {
                 $parsedCode = $this->getCodeTypesService()->parseCode($component['value']);
                 $code = $parsedCode['code'];
@@ -494,15 +471,14 @@ trait FhirObservationTrait
      */
     protected function setObservationDerivedFrom(FHIRObservation $observation, array $dataRecord): void
     {
-        // Order: QuestionnaireResponse first, then Observation
-        // TODO: @adunsulag our questionnaires appear to be failing on validation as the validator throws a 500 exception
-        // local validation appears to show some minor errors but perhaps its failing to fetch the Questionnaire since
-        // the Questionnaire is access controlled... not sure if we need to open that up or not.
-//        if (!empty($dataRecord['questionnaire_response_uuid'])) {
-//            $qrRef = new FHIRReference();
-//            $qrRef->setReference(new FHIRString('QuestionnaireResponse/' . $dataRecord['questionnaire_response_uuid']));
-//            $observation->addDerivedFrom($qrRef);
-//        }
+        // Order: QuestionnaireResponse first, then Observation. US Core Screening Assessment marks
+        // derivedFrom must-support: an observation recorded from answers names the response.
+        $questionnaireResponseUuid = $dataRecord['questionnaire_response_uuid'] ?? null;
+        if (is_string($questionnaireResponseUuid) && $questionnaireResponseUuid !== '') {
+            $qrRef = new FHIRReference();
+            $qrRef->setReference(new FHIRString('QuestionnaireResponse/' . $questionnaireResponseUuid));
+            $observation->addDerivedFrom($qrRef);
+        }
 
         if (!empty($dataRecord['parent_observation_uuid'])) {
             // an observation could potentially have many parent observations if for example the observation
@@ -521,9 +497,6 @@ trait FhirObservationTrait
         }
     }
 
-    /**
-     * Set optional fields
-     */
     protected function setOptionalFields(FHIRObservation $observation, array $dataRecord): void
     {
         // Set encounter
@@ -593,16 +566,6 @@ trait FhirObservationTrait
     {
         $system = $this->getCodeTypesService()->getSystemForCodeType($prefix);
         return $system ?? FhirCodeSystemConstants::LOINC;
-    }
-
-    /**
-     * Check if unit should use UCUM system (us-core-3 constraint)
-     */
-    protected function shouldUseUCUM($unit): bool
-    {
-        // Common non-UCUM units that shouldn't trigger UCUM system
-        $nonUCUMUnits = ['{score}', '{count}', '{ratio}', '{index}'];
-        return !in_array($unit, $nonUCUMUnits);
     }
 
     public function getProvenanceService(): FhirProvenanceService

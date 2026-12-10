@@ -12,9 +12,12 @@
 
 set -xeuo pipefail
 
-coverage_filter_dirs=(apis gacl interface library modules oauth2 portal sites src tests)
+# Documentation holds the in-app help pages (Documentation/help_files), which are PHP that the
+# web server runs, so the e2e tests that open them need their coverage kept.
+coverage_filter_dirs=(Documentation apis gacl interface library modules oauth2 portal sites src tests)
 
 coverage_args=(
+    --coverage-filter Documentation
     --coverage-filter apis
     --coverage-filter gacl
     --coverage-filter interface
@@ -231,6 +234,25 @@ configure_coverage() {
     fi
 }
 
+##
+# Opt out of product registration and turn on the APIs and services the
+# CI suites exercise. The client runs in the openemr container, where
+# `mysql` is a deprecated alias for `mariadb`.
+apply_ci_globals() {
+    local stmt
+    for stmt in \
+        'INSERT INTO product_registration (opt_out) VALUES (1)' \
+        'UPDATE globals SET gl_value = 1 WHERE gl_name = "rest_api"' \
+        'UPDATE globals SET gl_value = 1 WHERE gl_name = "rest_fhir_api"' \
+        'UPDATE globals SET gl_value = 1 WHERE gl_name = "rest_portal_api"' \
+        'UPDATE globals SET gl_value = 3 WHERE gl_name = "oauth_password_grant"' \
+        'UPDATE globals SET gl_value = 1 WHERE gl_name = "rest_system_scopes_api"' \
+        'UPDATE globals SET gl_value = 3 WHERE gl_name = "ccda_alt_service_enable"'
+    do
+        _exec mariadb -u openemr --password=openemr --ssl=false -h mysql -e "${stmt}" openemr
+    done
+}
+
 install_configure() {
     (
         toplevel="$(git rev-parse --show-toplevel)"
@@ -249,13 +271,7 @@ install_configure() {
     local web_user
     web_user=$(web_user_in_openemr)
     _exec sh -c "OPENEMR_ENABLE_INSTALLER_AUTO=1 su -p -s /bin/sh ${web_user} -c 'php -f ./contrib/util/installScripts/InstallerAuto.php rootpass=root server=mysql loginhost=%'"
-    _exec mysql -u openemr --password=openemr --ssl=false -h mysql -e 'INSERT INTO product_registration (opt_out) VALUES (1)' openemr
-    _exec mysql -u openemr --password=openemr --ssl=false -h mysql -e 'UPDATE globals SET gl_value = 1 WHERE gl_name = "rest_api"' openemr
-    _exec mysql -u openemr --password=openemr --ssl=false -h mysql -e 'UPDATE globals SET gl_value = 1 WHERE gl_name = "rest_fhir_api"' openemr
-    _exec mysql -u openemr --password=openemr --ssl=false -h mysql -e 'UPDATE globals SET gl_value = 1 WHERE gl_name = "rest_portal_api"' openemr
-    _exec mysql -u openemr --password=openemr --ssl=false -h mysql -e 'UPDATE globals SET gl_value = 3 WHERE gl_name = "oauth_password_grant"' openemr
-    _exec mysql -u openemr --password=openemr --ssl=false -h mysql -e 'UPDATE globals SET gl_value = 1 WHERE gl_name = "rest_system_scopes_api"' openemr
-    _exec mysql -u openemr --password=openemr --ssl=false -h mysql -e 'UPDATE globals SET gl_value = 3 WHERE gl_name = "ccda_alt_service_enable"' openemr
+    apply_ci_globals
 }
 
 ##
@@ -289,13 +305,7 @@ post_install_upgrade() {
     # demoData drops all tables and reseeds from the 5.0.0 dump (which
     # has its own globals values), so the CI-specific globals that
     # install_configure set originally are gone. Re-apply.
-    _exec mysql -u openemr --password=openemr --ssl=false -h mysql -e 'INSERT INTO product_registration (opt_out) VALUES (1)' openemr
-    _exec mysql -u openemr --password=openemr --ssl=false -h mysql -e 'UPDATE globals SET gl_value = 1 WHERE gl_name = "rest_api"' openemr
-    _exec mysql -u openemr --password=openemr --ssl=false -h mysql -e 'UPDATE globals SET gl_value = 1 WHERE gl_name = "rest_fhir_api"' openemr
-    _exec mysql -u openemr --password=openemr --ssl=false -h mysql -e 'UPDATE globals SET gl_value = 1 WHERE gl_name = "rest_portal_api"' openemr
-    _exec mysql -u openemr --password=openemr --ssl=false -h mysql -e 'UPDATE globals SET gl_value = 3 WHERE gl_name = "oauth_password_grant"' openemr
-    _exec mysql -u openemr --password=openemr --ssl=false -h mysql -e 'UPDATE globals SET gl_value = 1 WHERE gl_name = "rest_system_scopes_api"' openemr
-    _exec mysql -u openemr --password=openemr --ssl=false -h mysql -e 'UPDATE globals SET gl_value = 3 WHERE gl_name = "ccda_alt_service_enable"' openemr
+    apply_ci_globals
 }
 
 ##
@@ -697,6 +707,32 @@ dump_error_log() {
             exit 255
             ;;
     esac
+}
+
+##
+# Fail when the webserver logged an exception that reached OpenEMR's top-level
+# handler (src/Core/ErrorHandler.php). Each one is a request that died with
+# "An error has occurred.", which no test sees unless it asserts on that page.
+# Arguments:
+#   $1 - webserver type (apache or nginx)
+assert_no_uncaught_exceptions() {
+    local logs matches count
+    # Keep xtrace from echoing every log line again; `local -` restores it on return.
+    local -
+    set +x
+    logs=$(dc logs --no-color openemr 2>&1)
+    if [[ ${1} = apache ]]; then
+        logs=$(printf '%s\n' "${logs}"; dump_error_log apache 2>&1)
+    fi
+    matches=$(grep -F 'OpenEMR.CRITICAL: Uncaught exception!' <<< "${logs}") || true
+    if [[ -z ${matches} ]]; then
+        echo 'No uncaught exceptions in the webserver logs.'
+        return 0
+    fi
+    count=$(grep -c '' <<< "${matches}")
+    printf '::error::%d request(s) died on an uncaught exception. The first is below; the E2e container and error logs steps have all of them.\n' "${count}"
+    head -n 1 <<< "${matches}" | cut -c 1-2000
+    return 1
 }
 
 ##
@@ -1257,19 +1293,21 @@ phpunit() {
 
 ##
 # Run the tests, enabling coverage if set.
-# API and E2E tests use ci/auto_prepend.php for coverage collection.
+# API, E2E, and WebUi tests use ci/auto_prepend.php for coverage collection.
 # Other tests use PHPUnit's native coverage collection.
 build_test() {
     local testsuite=$1
     local -a args=( --testsuite "${testsuite}" )
+    local -A test_dirs=( [api]=tests/Tests/Api [webui]=tests/Tests/WebUi )
     shift
     case "${testsuite}" in
-        api) # API tests collect server-side coverage via auto_prepend.php.
+        api|webui)
+             # These suites collect server-side coverage via auto_prepend.php.
              # Also collect test file coverage to verify tests actually ran.
              if [[ ${ENABLE_COVERAGE:-false} = true ]]; then
                  args+=(
-                     --coverage-clover coverage.api-tests.clover.xml
-                     --coverage-filter tests/Tests/Api
+                     --coverage-clover "coverage.${testsuite}-tests.clover.xml"
+                     --coverage-filter "${test_dirs[${testsuite}]}"
                      --coverage-text
                  )
              fi

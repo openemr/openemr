@@ -65,7 +65,6 @@ class CalendarUserGetEventsFilter extends Event
     }
 
     /**
-     * @param array $eventsByDays
      * @return CalendarUserGetEventsFilter
      */
     public function setEventsByDays(array $eventsByDays): CalendarUserGetEventsFilter

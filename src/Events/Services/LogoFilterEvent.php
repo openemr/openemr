@@ -63,7 +63,6 @@ class LogoFilterEvent extends Event
     }
 
     /**
-     * @param string $webPath
      * @return LogoFilterEvent
      */
     public function setWebPath(string $webPath): LogoFilterEvent

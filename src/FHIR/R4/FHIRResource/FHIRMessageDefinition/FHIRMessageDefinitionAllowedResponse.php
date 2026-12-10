@@ -73,13 +73,13 @@ class FHIRMessageDefinitionAllowedResponse extends FHIRBackboneElement implement
      * A reference to the message definition that must be adhered to by this supported response.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $message = null;
+    public $message;
 
     /**
      * Provides a description of the circumstances in which this response should be used (as opposed to one of the alternative responses).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $situation = null;
+    public $situation;
 
     /**
      * @var string
