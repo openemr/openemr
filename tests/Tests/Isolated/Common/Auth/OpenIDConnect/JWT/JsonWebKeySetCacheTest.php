@@ -1,0 +1,413 @@
+<?php
+
+/**
+ * Isolated tests for JsonWebKeySet's cache of fetched key sets and its unknown-kid refetch.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Tests\Isolated\Common\Auth\OpenIDConnect\JWT;
+
+use GuzzleHttp\Psr7\Response;
+use OpenEMR\Common\Auth\OpenIDConnect\JWT\JsonWebKeySet;
+use OpenEMR\Common\Auth\OpenIDConnect\JWT\JWKValidatorException;
+use OpenEMR\Common\Utils\Json;
+use OpenEMR\Tests\Support\Crypto\RsaTestKeyPair;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use Psr\Http\Client\ClientInterface;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
+use Psr\SimpleCache\CacheInterface;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\Cache\Exception\CacheException;
+use Symfony\Component\Cache\Psr16Cache;
+
+final class JsonWebKeySetCacheTest extends TestCase
+{
+    private const JWKS_URI = 'https://client.example/jwks.json';
+    private const KID = 'current-key';
+    private const ROTATED_KID = 'rotated-in-key';
+
+    private static RsaTestKeyPair $keyPair;
+    private static RsaTestKeyPair $rotatedKeyPair;
+
+    /** @var list<ResponseInterface> */
+    private array $responses = [];
+    private int $requestCount = 0;
+    private ArrayAdapter $pool;
+    private Psr16Cache $cache;
+
+    public static function setUpBeforeClass(): void
+    {
+        self::$keyPair = RsaTestKeyPair::generate();
+        self::$rotatedKeyPair = RsaTestKeyPair::generate();
+    }
+
+    protected function setUp(): void
+    {
+        // Unserialized storage lets the tests read back exactly what was cached.
+        $this->pool = new ArrayAdapter(0, false);
+        $this->cache = new Psr16Cache($this->pool);
+    }
+
+    public function testFetchesEveryTimeWithoutACache(): void
+    {
+        $this->respond(200, $this->jwksJson(self::KID), $this->jwksJson(self::KID));
+
+        $this->uriSet(null);
+        $this->uriSet(null);
+
+        self::assertSame(2, $this->requestCount);
+    }
+
+    public function testCachesAFetchedSetForTheNextInstance(): void
+    {
+        $this->respond(200, $this->jwksJson(self::KID));
+
+        $first = $this->uriSet($this->cache);
+        $second = $this->uriSet($this->cache);
+
+        self::assertSame(1, $this->requestCount);
+        self::assertSame($first->contents(), $second->contents());
+        self::assertSame(self::$keyPair->publicKeyPem, $second->getSigningKeyAsPem(self::KID, 'RS384')->contents());
+    }
+
+    public function testRejectsAnErrorStatusWithoutCachingIt(): void
+    {
+        // The body is a valid key set on purpose: the status alone must reject it.
+        $this->respond(503, $this->jwksJson(self::KID));
+
+        $exception = $this->captureRejection(fn (): JsonWebKeySet => $this->uriSet($this->cache));
+
+        self::assertSame('JWKS endpoint returned HTTP status 503', $exception->getMessage());
+        self::assertSame([], $this->cachedValues());
+    }
+
+    public function testRejectsAnErrorStatusWithoutACache(): void
+    {
+        $this->respond(404, $this->jwksJson(self::KID));
+
+        $exception = $this->captureRejection(fn (): JsonWebKeySet => $this->uriSet(null));
+
+        self::assertSame('JWKS endpoint returned HTTP status 404', $exception->getMessage());
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function unusableDocumentProvider(): array
+    {
+        return [
+            'error page' => ['<html>Service Unavailable</html>', 'Malformed jwks missing keys property'],
+            'empty key list' => ['{"keys":[]}', 'JWKS holds no key usable for signature verification'],
+            'encryption key only' => [
+                '{"keys":[{"kty":"RSA","kid":"k","use":"enc","n":"AQAB","e":"AQAB"}]}',
+                'JWKS holds no key usable for signature verification',
+            ],
+        ];
+    }
+
+    #[DataProvider('unusableDocumentProvider')]
+    public function testDoesNotCacheADocumentThatIsNotAUsableKeySet(string $body, string $message): void
+    {
+        $this->respond(200, $body);
+
+        $exception = $this->captureRejection(fn (): JsonWebKeySet => $this->uriSet($this->cache));
+
+        self::assertSame($message, $exception->getMessage());
+        self::assertSame([], $this->cachedValues());
+    }
+
+    #[DataProvider('unusableDocumentProvider')]
+    public function testRejectsAnInlineDocumentThatIsNotAUsableKeySet(string $body, string $message): void
+    {
+        $exception = $this->captureRejection(
+            fn (): JsonWebKeySet => new JsonWebKeySet($this->httpClient(), null, $body, new NullLogger()),
+        );
+
+        self::assertSame($message, $exception->getMessage());
+    }
+
+    public function testRejectsANonStringJwksUri(): void
+    {
+        $exception = $this->captureRejection(
+            fn (): JsonWebKeySet => new JsonWebKeySet($this->httpClient(), ['not' => 'a uri'], null, new NullLogger()),
+        );
+
+        self::assertSame('jwks_uri is not a string', $exception->getMessage());
+        self::assertSame(0, $this->requestCount);
+    }
+
+    public function testFetchesAgainWhenTheCachedEntryIsNotAUsableKeySet(): void
+    {
+        // An entry that no longer parses must not keep failing sign-ins until it expires.
+        $this->respond(200, $this->jwksJson(self::KID));
+        $this->uriSet($this->cache);
+        $key = array_key_first($this->cachedValues());
+        self::assertIsString($key);
+        $this->cache->set($key, '<html>Service Unavailable</html>');
+        $this->respond(200, $this->jwksJson(self::KID));
+
+        $set = $this->uriSet($this->cache);
+
+        self::assertSame(2, $this->requestCount);
+        self::assertSame($set->contents(), $this->cache->get($key));
+    }
+
+    public function testFetchesAgainWhenTheCachedEntryIsNotAString(): void
+    {
+        $this->respond(200, $this->jwksJson(self::KID));
+        $this->uriSet($this->cache);
+        $key = array_key_first($this->cachedValues());
+        self::assertIsString($key);
+        $this->cache->set($key, ['keys' => []]);
+        $this->respond(200, $this->jwksJson(self::KID));
+
+        $this->uriSet($this->cache);
+
+        self::assertSame(2, $this->requestCount);
+    }
+
+    public function testFetchesWhenTheCacheCannotBeRead(): void
+    {
+        $cache = $this->createStub(CacheInterface::class);
+        $cache->method('get')->willThrowException(new \RuntimeException('cache backend down'));
+        $cache->method('set')->willReturn(true);
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('warning')
+            ->with('JWKS cache read failed; fetching instead', $this->anything());
+        $this->respond(200, $this->jwksJson(self::KID));
+
+        $set = new JsonWebKeySet($this->httpClient(), self::JWKS_URI, null, $logger, $cache);
+
+        self::assertSame(self::$keyPair->publicKeyPem, $set->getSigningKeyAsPem(self::KID, 'RS384')->contents());
+    }
+
+    public function testLoadsTheSetWhenTheCacheCannotBeWritten(): void
+    {
+        $cache = $this->createStub(CacheInterface::class);
+        $cache->method('get')->willReturn(null);
+        $cache->method('set')->willThrowException(new CacheException('cache backend down'));
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('warning')->with('JWKS cache write failed', $this->anything());
+        $this->respond(200, $this->jwksJson(self::KID));
+
+        $set = new JsonWebKeySet($this->httpClient(), self::JWKS_URI, null, $logger, $cache);
+
+        self::assertSame(self::$keyPair->publicKeyPem, $set->getSigningKeyAsPem(self::KID, 'RS384')->contents());
+    }
+
+    public function testInlineContentNeverTouchesTheCacheOrTheNetwork(): void
+    {
+        $cache = $this->createMock(CacheInterface::class);
+        $cache->expects($this->never())->method($this->anything());
+
+        $set = new JsonWebKeySet($this->httpClient(), null, $this->jwksJson(self::KID), new NullLogger(), $cache);
+        $set->refresh();
+
+        self::assertSame(0, $this->requestCount);
+        $this->expectException(JWKValidatorException::class);
+        $set->getSigningKeyAsPem(self::ROTATED_KID, 'RS384');
+    }
+
+    public function testUnknownKidRefetchesACachedSetAndFindsTheRotatedKey(): void
+    {
+        $this->respond(200, $this->jwksJson(self::KID));
+        $this->uriSet($this->cache);
+        $this->respond(200, $this->jwksJson(self::KID, self::ROTATED_KID));
+        $set = $this->uriSet($this->cache);
+
+        $pem = $set->getSigningKeyAsPem(self::ROTATED_KID, 'RS384');
+
+        self::assertSame(self::$rotatedKeyPair->publicKeyPem, $pem->contents());
+        self::assertSame(2, $this->requestCount);
+        // The refetched set replaces the cached one, so the next instance has the new key without a fetch.
+        $next = $this->uriSet($this->cache);
+        $nextPem = $next->getSigningKeyAsPem(self::ROTATED_KID, 'RS384');
+        self::assertSame(self::$rotatedKeyPair->publicKeyPem, $nextPem->contents());
+        self::assertSame(2, $this->requestCount);
+    }
+
+    public function testUnknownKidFailsAfterOneRefetch(): void
+    {
+        $this->respond(200, $this->jwksJson(self::KID));
+        $this->uriSet($this->cache);
+        $this->respond(200, $this->jwksJson(self::KID));
+        $set = $this->uriSet($this->cache);
+
+        $exception = $this->captureRejection(fn (): object => $set->getSigningKeyAsPem('unknown-kid', 'RS384'));
+
+        self::assertSame('No signing key found for the requested kid', $exception->getMessage());
+        self::assertSame(2, $this->requestCount);
+    }
+
+    public function testUnknownKidDoesNotRefetchASetThisInstanceFetched(): void
+    {
+        $this->respond(200, $this->jwksJson(self::KID));
+        $set = $this->uriSet($this->cache);
+
+        $this->captureRejection(fn (): object => $set->getSigningKeyAsPem('unknown-kid', 'RS384'));
+
+        self::assertSame(1, $this->requestCount);
+    }
+
+    public function testUnknownKidsRefetchAtMostOncePerCooldown(): void
+    {
+        // The kid comes from an unverified token header, so a stream of unknown
+        // kids must not turn into a stream of fetches.
+        $this->respond(200, $this->jwksJson(self::KID));
+        $this->uriSet($this->cache);
+        $this->respond(200, $this->jwksJson(self::KID));
+
+        for ($attempt = 1; $attempt <= 5; $attempt++) {
+            $set = $this->uriSet($this->cache);
+            $this->captureRejection(fn (): object => $set->getSigningKeyAsPem('attacker-kid-' . $attempt, 'RS384'));
+        }
+
+        self::assertSame(2, $this->requestCount, 'One fetch to fill the cache and one refetch');
+    }
+
+    public function testAKidlessLookupNeverRefetches(): void
+    {
+        $this->respond(200, $this->jwksJson(self::KID, self::ROTATED_KID));
+        $this->uriSet($this->cache);
+        $set = $this->uriSet($this->cache);
+
+        $this->captureRejection(fn (): object => $set->getSoleSigningKeyAsPem('RS384'));
+
+        self::assertSame(1, $this->requestCount);
+    }
+
+    public function testFailedRefetchKeepsTheCurrentAndCachedSets(): void
+    {
+        $this->respond(200, $this->jwksJson(self::KID));
+        $this->uriSet($this->cache);
+        $cachedBefore = $this->cachedValues();
+        $set = $this->uriSet($this->cache);
+        $this->respond(500, 'upstream error');
+
+        $exception = $this->captureRejection(fn (): object => $set->getSigningKeyAsPem('unknown-kid', 'RS384'));
+
+        self::assertSame('JWKS endpoint returned HTTP status 500', $exception->getMessage());
+        self::assertSame(self::$keyPair->publicKeyPem, $set->getSigningKeyAsPem(self::KID, 'RS384')->contents());
+        $cachedAfter = array_filter($this->cachedValues(), is_string(...));
+        self::assertSame(array_filter($cachedBefore, is_string(...)), $cachedAfter);
+    }
+
+    public function testNoRefetchWhenTheCooldownCannotBeRead(): void
+    {
+        $this->respond(200, $this->jwksJson(self::KID));
+        $this->uriSet($this->cache);
+        $cache = $this->delegatingCache();
+        $cache->method('has')->willThrowException(new CacheException('cache backend down'));
+        $cache->method('set')->willReturn(true);
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('warning')
+            ->with('JWKS refresh cooldown unavailable; not refetching', $this->anything());
+        $set = new JsonWebKeySet($this->httpClient(), self::JWKS_URI, null, $logger, $cache);
+
+        $this->captureRejection(fn (): object => $set->getSigningKeyAsPem('unknown-kid', 'RS384'));
+
+        self::assertSame(1, $this->requestCount);
+    }
+
+    public function testNoRefetchWhenTheCooldownCannotBeRecorded(): void
+    {
+        $this->respond(200, $this->jwksJson(self::KID));
+        $this->uriSet($this->cache);
+        $cache = $this->delegatingCache();
+        $cache->method('has')->willReturn(false);
+        $cache->method('set')->willReturn(false);
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('warning')
+            ->with('JWKS refresh cooldown could not be recorded; not refetching', $this->anything());
+        $set = new JsonWebKeySet($this->httpClient(), self::JWKS_URI, null, $logger, $cache);
+
+        $this->captureRejection(fn (): object => $set->getSigningKeyAsPem('unknown-kid', 'RS384'));
+
+        self::assertSame(1, $this->requestCount);
+    }
+
+    /**
+     * A cache stub whose reads come from $this->cache; the test configures has() and set().
+     *
+     * @return CacheInterface&\PHPUnit\Framework\MockObject\Stub
+     */
+    private function delegatingCache(): CacheInterface
+    {
+        $cache = $this->createStub(CacheInterface::class);
+        $cache->method('get')->willReturnCallback(fn (string $key): mixed => $this->cache->get($key));
+        return $cache;
+    }
+
+    /**
+     * @param callable(): object $action
+     */
+    private function captureRejection(callable $action): JWKValidatorException
+    {
+        try {
+            $action();
+        } catch (JWKValidatorException $exception) {
+            return $exception;
+        }
+        // @codeCoverageIgnoreStart
+        // Reached only when the code under test fails to reject, which a passing run never does.
+        self::fail('Expected a JWKValidatorException');
+        // @codeCoverageIgnoreEnd
+    }
+
+    /**
+     * The stored entries; ArrayAdapter also records each miss as a null entry, which this leaves out.
+     *
+     * @return array<mixed>
+     */
+    private function cachedValues(): array
+    {
+        return array_filter($this->pool->getValues(), static fn (mixed $value): bool => $value !== null);
+    }
+
+    private function respond(int $status, string ...$bodies): void
+    {
+        foreach ($bodies as $body) {
+            $this->responses[] = new Response($status, [], $body);
+        }
+    }
+
+    private function httpClient(): ClientInterface
+    {
+        $client = $this->createStub(ClientInterface::class);
+        $client->method('sendRequest')->willReturnCallback(function (): ResponseInterface {
+            $this->requestCount++;
+            $response = array_shift($this->responses);
+            self::assertInstanceOf(ResponseInterface::class, $response, 'Unexpected JWKS request');
+            return $response;
+        });
+        return $client;
+    }
+
+    private function uriSet(?CacheInterface $cache): JsonWebKeySet
+    {
+        return new JsonWebKeySet($this->httpClient(), self::JWKS_URI, null, new NullLogger(), $cache);
+    }
+
+    private function jwksJson(string ...$kids): string
+    {
+        $keys = [];
+        foreach ($kids as $kid) {
+            $pair = $kid === self::ROTATED_KID ? self::$rotatedKeyPair : self::$keyPair;
+            $keys[] = ['kty' => 'RSA', 'kid' => $kid, 'n' => $pair->modulus, 'e' => $pair->exponent];
+        }
+        return Json::encode(['keys' => $keys]);
+    }
+}

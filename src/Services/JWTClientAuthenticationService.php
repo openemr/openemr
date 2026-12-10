@@ -54,6 +54,7 @@ use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
+use Psr\SimpleCache\CacheInterface;
 
 // AI Generated - Start
 class JWTClientAuthenticationService
@@ -87,6 +88,7 @@ class JWTClientAuthenticationService
      * @param ClockInterface $clock Clock for time-based claim checks
      * @param LoggerInterface $logger Receives validation failures and debug traces
      * @param ClientInterface|null $httpClient HTTP client for fetching JWKS
+     * @param CacheInterface|null $jwksCache Cache for key sets fetched from a jwks_uri
      */
     public function __construct(
         private readonly string $authTokenUrl,
@@ -98,6 +100,11 @@ class JWTClientAuthenticationService
          * The http client that retrieves JWK URIs
          */
         private ?ClientInterface $httpClient = null,
+        /**
+         * Caches key sets fetched from a client's jwks_uri. Without it, every
+         * assertion from such a client fetches its keys.
+         */
+        private readonly ?CacheInterface $jwksCache = null,
     ) {
     }
 
@@ -371,21 +378,6 @@ class JWTClientAuthenticationService
         }
 
         try {
-            // Get the JSON Web Key Set for signature validation. When the
-            // validator returned resolved addresses (hostname URL, not an IP
-            // literal), hand JsonWebKeySet a client whose curl transport is
-            // pinned to those addresses so the connect step targets the same
-            // IP the validator classified.
-            $jwksClient = ($pinResult !== null && $pinResult['ips'] !== [])
-                ? $this->buildPinnedHttpClient($pinResult)
-                : $this->getHttpClient();
-            $jsonWebKeySet = new JsonWebKeySet(
-                $jwksClient,
-                $client->getJwksUri(),
-                $client->getJwks(),
-                $this->logger,
-            );
-
             // Parse the JWT
             $token = (new Parser(new JoseEncoder()))->parse($jwt);
             if (!$token instanceof UnencryptedToken) {
@@ -401,7 +393,7 @@ class JWTClientAuthenticationService
                 throw $this->constraintViolation($request, $token, $clientId, 'Token signer mismatch');
             }
 
-            // Pick the verification key by the token's kid header before validating.
+            $kid = null;
             if ($headers->has('kid')) {
                 $kid = $headers->get('kid');
                 // RFC 7515 section 4.1.4 makes kid a string. Reject a malformed kid
@@ -409,10 +401,30 @@ class JWTClientAuthenticationService
                 if (!is_string($kid) || $kid === '') {
                     throw new JWKValidatorException('JWT kid header must be a non-empty string');
                 }
-                $publicKey = $jsonWebKeySet->getSigningKeyAsPem($kid, self::ALG_RS384);
-            } else {
-                $publicKey = $this->resolveKeyWithoutKid($jsonWebKeySet, $clientId);
             }
+
+            // Get the JSON Web Key Set for signature validation. When the
+            // validator returned resolved addresses (hostname URL, not an IP
+            // literal), hand JsonWebKeySet a client whose curl transport is
+            // pinned to those addresses so the connect step targets the same
+            // IP the validator classified.
+            $jwksClient = ($pinResult !== null && $pinResult['ips'] !== [])
+                ? $this->buildPinnedHttpClient($pinResult)
+                : $this->getHttpClient();
+            $jsonWebKeySet = new JsonWebKeySet(
+                $jwksClient,
+                $client->getJwksUri(),
+                $client->getJwks(),
+                $this->logger,
+                // Only an unknown kid refetches a cached set, so a kid-less token
+                // reads a fresh one; a cached set would hide a rotated key.
+                $kid === null ? null : $this->jwksCache,
+            );
+
+            // Pick the verification key by the token's kid header before validating.
+            $publicKey = $kid === null
+                ? $this->resolveKeyWithoutKid($jsonWebKeySet, $clientId)
+                : $jsonWebKeySet->getSigningKeyAsPem($kid, self::ALG_RS384);
 
             // Configure JWT validation per RFC 7523 Section 3
             $constraints = [
