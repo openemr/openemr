@@ -160,6 +160,7 @@ ALTER TABLE `jwt_grant_history` DROP INDEX `jti`;
 
 #IfMissingColumn jwt_grant_history jti_sha256
 ALTER TABLE `jwt_grant_history`
+    MODIFY `id` int NOT NULL AUTO_INCREMENT COMMENT 'Surrogate id of the grant history row',
     MODIFY `jti` varchar(512) NOT NULL COMMENT 'JWT id, unique per client',
     ADD COLUMN `jti_sha256` binary(32) GENERATED ALWAYS AS (UNHEX(SHA2(`jti`, 256))) STORED COMMENT 'SHA-256 of jti, so the unique key covers the whole value',
     ADD UNIQUE KEY `uq_client_jti_hash` (`client_id`, `jti_sha256`);

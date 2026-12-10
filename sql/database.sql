@@ -14579,7 +14579,7 @@ CREATE TABLE `form_vitals_calculation_form_vitals` (
 
 DROP TABLE IF EXISTS `jwt_grant_history`;
 CREATE TABLE `jwt_grant_history` (
-  `id` int NOT NULL AUTO_INCREMENT,
+  `id` int NOT NULL AUTO_INCREMENT COMMENT 'Surrogate id of the grant history row',
   `jti` varchar(512) NOT NULL COMMENT 'JWT id, unique per client',
   `jti_sha256` binary(32) GENERATED ALWAYS AS (UNHEX(SHA2(`jti`, 256))) STORED COMMENT 'SHA-256 of jti, so the unique key covers the whole value',
   `client_id` varchar(80) NOT NULL COMMENT 'FK oauth2_clients.client_id',

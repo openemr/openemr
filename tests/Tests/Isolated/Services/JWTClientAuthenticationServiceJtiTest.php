@@ -101,7 +101,10 @@ final class JWTClientAuthenticationServiceJtiTest extends TestCase
         } catch (OAuthServerException $exception) {
             return $exception;
         }
+        // @codeCoverageIgnoreStart
+        // Defensive: runs only when the service accepts an assertion these tests expect it to reject.
         self::fail('Expected the assertion to be rejected');
+        // @codeCoverageIgnoreEnd
     }
 
     private function loggerExpectingConstraintError(): LoggerInterface

@@ -70,7 +70,7 @@ class UniqueID implements Constraint
         $existing = $this->jwtRepository->getClientJwtGrantHistory($clientId, $jti, $this->clock->now()->getTimestamp());
         if ($existing !== []) {
             $this->logger->emergency(
-                static::class . '->assert() Attempted duplicate usage of JWT token.  This could be a replay attack',
+                'Client assertion jti has already been used by this client',
                 OAuthLogContext::forJwtAssertion($token, $clientId),
             );
             throw new ConstraintViolation('jti claim has already been used');
