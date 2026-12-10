@@ -56,11 +56,6 @@ class CarePlanService extends BaseService
      */
     private $carePlanType;
 
-    /**
-     * @var CodeTypesService
-     */
-    private $codeTypesService;
-
     public function getUuidFields(): array
     {
         return ['puuid', 'euuid', 'provider_uuid'];
@@ -77,7 +72,6 @@ class CarePlanService extends BaseService
         UuidRegistry::createMissingUuidsForTables([self::PATIENT_TABLE, self::ENCOUNTER_TABLE]);
 
         parent::__construct(self::CARE_PLAN_TABLE);
-        $this->codeTypesService = new CodeTypesService();
     }
 
     public function getOne($uuid, $puuid = null)
@@ -331,7 +325,7 @@ class CarePlanService extends BaseService
      * @param array $record An array containing a 'form_id' and 'euuid' element.
      * @return string The surrogate key.
      */
-    public function getSurrogateKeyForRecord(array $record)
+    public function getSurrogateKeyForRecord(array $record): string
     {
         // Only form_id + encounter = ONE CarePlan
         $form_id = $record['form_id'] ?? '';
@@ -351,7 +345,7 @@ class CarePlanService extends BaseService
      * @param $key string the key to parse
      * @return array The broken up key parts.
      */
-    public function splitSurrogateKeyIntoParts($key)
+    public function splitSurrogateKeyIntoParts($key): array
     {
         $delimiter = self::SURROGATE_KEY_SEPARATOR_V2;
         if (str_contains((string)$key, self::SURROGATE_KEY_SEPARATOR_V1)) {
@@ -515,7 +509,6 @@ class CarePlanService extends BaseService
      * @param int $formId form_care_plan form id (already validated to exist by caller).
      * @param array<int, array<string, mixed>> $items
      * @param array<string, mixed> $context Optional user/groupname overrides.
-     * @return ProcessingResult
      */
     public function replace(
         int $encounterId,

@@ -396,6 +396,7 @@ function saveAcl() {
     url: ajax_path,
     dataType: "html",
     data: {
+      csrf_token_form: window.csrfTokenForm,
       ajax_mode: 'save_acl',
       selected_module: selected_module,
       allowed_users: allowed_users,
@@ -420,6 +421,7 @@ function rebuild() {
     url: ajax_path,
     dataType: "html",
     data: {
+      csrf_token_form: window.csrfTokenForm,
       ajax_mode: 'rebuild',
       selected_module: selected_component,
     },
@@ -495,6 +497,7 @@ function saveGroupAcl() {
     url: ajax_path,
     dataType: "html",
     data: {
+      csrf_token_form: window.csrfTokenForm,
       ajax_mode: 'save_acl_advanced',
       acl_data: JSON.stringify(ACL_DATA),
       module_id: module_id
@@ -528,6 +531,7 @@ function getSectionById(mod_id) {
     url: ajax_path,
     dataType: "html",
     data: {
+      csrf_token_form: window.csrfTokenForm,
       ajax_mode: 'get_sections_by_module',
       module_id: mod_id,
     },
@@ -558,6 +562,7 @@ function addSectionSave() {
     url: ajax_path,
     dataType: "html",
     data: {
+      csrf_token_form: window.csrfTokenForm,
       ajax_mode: 'save_sections_by_module',
       mod_id: mod_id,
       parent_id: parent_id,

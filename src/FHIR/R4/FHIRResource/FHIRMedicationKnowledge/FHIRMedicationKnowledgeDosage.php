@@ -73,7 +73,7 @@ class FHIRMedicationKnowledgeDosage extends FHIRBackboneElement implements \Json
      * The type of dosage (for example, prophylaxis, maintenance, therapeutic, etc.).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Dosage for the medication for the specific guidelines.

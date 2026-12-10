@@ -73,32 +73,32 @@ class FHIRExplanationOfBenefitFinancial extends FHIRBackboneElement implements \
      * Classification of benefit being provided.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUnsignedInt
      */
-    public $allowedUnsignedInt = null;
+    public $allowedUnsignedInt;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $allowedString = null;
+    public $allowedString;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney
      */
-    public $allowedMoney = null;
+    public $allowedMoney;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUnsignedInt
      */
-    public $usedUnsignedInt = null;
+    public $usedUnsignedInt;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney
      */
-    public $usedMoney = null;
+    public $usedMoney;
 
     /**
      * @var string

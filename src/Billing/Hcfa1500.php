@@ -143,14 +143,14 @@ class Hcfa1500
         $hcfa_entries[] = new HCFAInfo($row_pos, $col_pos, 8, $diag);
     }
 
-    public function genHcfa1500($pid, $encounter, &$log)
+    public function genHcfa1500($pid, $encounter, &$log, ?string $payerId = null): string
     {
         $this->hcfa_data = '';
         $this->hcfa_proc_index = 0;
 
         $today = time();
 
-        $claim = new Claim($pid, $encounter, false);
+        $claim = new Claim($pid, $encounter, false, $payerId);
 
         $log .= "Generating HCFA claim $pid-$encounter for " .
             $claim->patientFirstName() . ' ' .
@@ -531,7 +531,7 @@ class Hcfa1500
         for ($svccount = 0; $svccount < 6 && $this->hcfa_proc_index < $proccount; ++$this->hcfa_proc_index) {
             $dia = $claim->diagIndexArray($this->hcfa_proc_index);
 
-            if (!$claim->cptCharges($this->hcfa_proc_index)) {
+            if (is_int($this->hcfa_proc_index) && $claim->cptLacksCharge($this->hcfa_proc_index)) {
                 $log .= "*** Procedure '" . $claim->cptKey($this->hcfa_proc_index) .
                     "' has no charges!\n";
             }
@@ -589,7 +589,7 @@ class Hcfa1500
                 $this->putHcfa($lino, 68, 10, $claim->providerNumber($this->hcfa_proc_index));
             } elseif ($claim->claimType() == 'MC') {
                 $this->putHcfa($lino, 65, 2, 'ZZ');
-                $this->putHcfa($lino, 68, 14, $claim->providerTaxonomy());
+                $this->putHcfa($lino, 68, 14, $claim->providerTaxonomy($this->hcfa_proc_index));
             }
 
             ++$lino;

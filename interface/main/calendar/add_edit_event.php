@@ -38,7 +38,9 @@
  * @author Rod Roark <rod@sunsetsystems.com>
  * @author Brady Miller <brady.g.miller@gmail.com>
  * @author Jerry Padgett <sjpadgett@gmail.com>
+ * @author David Eschelbacher <psoas@tampabay.rr.com>
  * @link https://www.open-emr.org
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 require_once(__DIR__ . '/../../globals.php');
@@ -47,12 +49,14 @@ require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/encounte
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/patient_tracker.inc.php');
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/group.inc.php');
 
+use OpenEMR\Appointment\VisitList\VisitListEditor;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\BC\Utilities;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Calendar\DayOfWeek;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -79,7 +83,9 @@ if (isset($_GET['group'])) {
     $_GET['group'] = $_GET['group'] == "true";
 }
 if (isset($_GET['prov'])) {
-    $_GET['prov'] = $_GET['prov'] == "true";
+    // The calendar passes the category type (1). The provider tab link passes the word true.
+    $provFlag = $_GET['prov'];
+    $_GET['prov'] = $provFlag === true || $provFlag === 'true' || $provFlag === '1' || $provFlag === 1;
 }
 $_POST['form_date'] = DateToYYYYMMDD($_POST['form_date'] ?? null);
 $_POST['form_enddate'] = DateToYYYYMMDD($_POST['form_enddate'] ?? null) ?: null;
@@ -458,6 +464,9 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "duplicate")) {
     DOBandEncounter($eid);
 }
 
+$visitListEditor = new VisitListEditor(calendarInterval: max(1, OEGlobalsBag::getInstance()->getInt('calendar_interval', 15)));
+$visitListBefore = $visitListEditor->beforeSave(CurrentRequest::get()->request, VisitListEditor::eventId($eid));
+
 // If we are saving, then save and close the window.
 //
 if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
@@ -648,7 +657,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                         WHERE pc_aid = ? AND pc_multiple = ?",
                         [
                             $_POST['form_category'],
-                            $_POST['form_pid'],
+                            \OpenEMR\Services\AppointmentService::calendarPidOrNull($_POST['form_pid']),
                             $_POST['form_title'],
                             $_POST['form_comments'],
                             $_POST['form_room'],
@@ -771,7 +780,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                     [
                         $_POST['form_category'],
                         $prov,
-                        $_POST['form_pid'],
+                        \OpenEMR\Services\AppointmentService::calendarPidOrNull($_POST['form_pid']),
                         $_POST['form_title'],
                         $_POST['form_comments'],
                         $_POST['form_room'],
@@ -824,6 +833,12 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
     $appointmentService->deleteAppointment($eid, $_POST['recurr_affect'], $_POST['selected_date']);
 }
 
+// One transaction, so the Visit Lists it locks and renumbers stay locked until all of it is
+// written; another save on those lists waits for it rather than leaving duplicate numbers.
+$info_msg .= QueryUtils::inOuterTransaction(
+    static fn(): string => $visitListEditor->afterSave(CurrentRequest::get()->request, VisitListEditor::eventId($eid), $visitListBefore)
+);
+
 if (!empty($_POST['form_action'])) {
     $closeEvent = new AppointmentDialogCloseEvent();
     $closeEvent->setDialogAction($_POST['form_action']);
@@ -844,12 +859,29 @@ if (!empty($_POST['form_action'])) {
     if ($info_msg) {
         echo " alert(" . js_escape($info_msg) . ");\n";
     }
-    echo " if (opener && !opener.closed && opener.refreshme) {\n " .
-      "  opener.refreshme();\n " . // This is for standard calendar page refresh
-      " } else {\n " .
-      " if(window.opener.pattrk){" .
-     "  window.opener.pattrk.submit()\n " . // This is for patient flow board page refresh}
-      " }};\n";
+    // Wrap the opener-refresh chain in a try/catch so a null
+    // window.opener (which is the case whenever add_edit_event.php
+    // is loaded inside a dlgopen()'d modal iframe rather than a
+    // window.open()'d popup -- iframes don't get an opener) cannot
+    // throw and prevent the dlgclose() call below.
+    //
+    // Prior symptom: successful save via the nested find_appt_popup
+    // "provider not available, use anyway?" confirm flow left the
+    // modal white and persistent. Server-side save committed cleanly,
+    // but the echoed JS threw TypeError at `window.opener.pattrk`
+    // (else branch) because opener was null in the iframe context.
+    // dlgclose() never fired -> modal stayed open showing the empty
+    // (script-only) response body. Guard + always-close pattern fixes
+    // the hang. Also caught by acceptance harness:
+    // AppointmentPersistenceAcceptanceTest hits this path when
+    // form_hour falls outside normal availability.
+    echo " try {\n" .
+      "  if (opener && !opener.closed && opener.refreshme) {\n" .
+      "   opener.refreshme();\n" . // Standard calendar page refresh
+      "  } else if (window.opener && window.opener.pattrk) {\n" .
+      "   window.opener.pattrk.submit();\n" . // Patient flow board page refresh
+      "  }\n" .
+      " } catch (e) {}\n"; // opener-refresh is best-effort; never block dlgclose
     echo " dlgclose();\n";
     echo "</script>\n</body>\n</html>\n";
 
@@ -1007,6 +1039,10 @@ if ($_GET['group'] == true) {
     $cattype = 3;
 }
 
+$visitListForm = $visitListEditor->form($cattype, VisitListEditor::eventId($eid), $row, CurrentRequest::get()->query, $date);
+$visitListMode = $visitListForm->active;
+$visitListHidden = $visitListForm->hiddenClass();
+
 $cres = sqlStatement("SELECT pc_catid, pc_cattype, pc_catname, " .
 "pc_recurrtype, pc_duration, pc_end_all_day " .
 "FROM openemr_postcalendar_categories where pc_active = 1 ORDER BY pc_seq");
@@ -1056,6 +1092,7 @@ while ($crow = sqlFetchArray($cres)) {
 
     $catoptions .= ">" . text(xl_appt_category($crow['pc_catname'])) . "</option>\n";
 }
+$thisduration = $visitListMode ? 0 : $thisduration;
 ?>
 <!-- Configuration object: pass PHP values to external JS (Issue #8057) -->
 <script>
@@ -1071,6 +1108,9 @@ $addEditEventConfig = [
     'webRoot' => OEGlobalsBag::getInstance()->getWebRoot(),
     'eid' => $eid,
     'userId' => $userid,
+    'visitList' => $visitListMode,
+    'visitListBlock' => $visitListForm->blockWarning,
+    'visitListPastBlock' => $visitListForm->pastBlock,
     'translations' => [
         'patientSearch' => xl('Patient Search'),
         'groupSearch' => xl('Group Search'),
@@ -1096,6 +1136,7 @@ window.addEditEventConfig = <?php echo json_encode($addEditEventConfig); ?>;
 <!-- Extracted JS functions (Issue #8057) — loaded before event dispatch
      so that RENDER_JAVASCRIPT listeners can call these functions immediately -->
 <script src="add_edit_event.js?v=<?php echo OEGlobalsBag::getInstance()->getString('v_js_includes'); ?>"></script>
+<script src="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot()); ?>/library/js/calendarVisitListBlock.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
 
 <!-- Event listener dispatch (must remain inline for PHP event system) -->
 <script>
@@ -1138,6 +1179,7 @@ $eventDispatcher->dispatch(new AppointmentRenderEvent($row), AppointmentRenderEv
         $cid     = filter_input(INPUT_GET, 'catid', FILTER_VALIDATE_INT) ?: 0;
 
         $tabParams = array_filter([
+            'eid'        => $eid,
             'startampm'  => $startm,
             'starttimeh' => $starth,
             'userid'     => $uid,
@@ -1424,28 +1466,29 @@ function isRegularRepeat($repeat): bool
 ?>
 <div class="jumbotron jumbotron-fluid px-3 py-4 my-2">
     <div class="form-row mb-sm-2">
-        <div class='col-sm-2 form-check form-check-inline'>
+        <div class='col-sm-2 form-check form-check-inline<?php echo attr($visitListHidden); ?>'>
             <input type='radio' class='form-check-input' name='form_allday' onclick='set_allday()' value='1' id='rballday1'<?php echo ($thisduration == 1440) ? " checked" : ""; ?> />
             <label for="rballday1" class='form-check-label' id='tdallday1'><?php echo xlt('All day event'); ?></label>
         </div>
-        <label class='col-sm col-form-label' for='form_date'><?php echo xlt('Date'); ?>:</label>
+        <label class='<?php echo $visitListMode ? 'col-sm-2' : 'col-sm'; ?> col-form-label' for='form_date'><?php echo xlt('Date'); ?>:</label>
         <input class="col-sm-2 form-control datepicker" type='text' size='10' name='form_date' id='form_date' value='<?php echo attr(oeFormatShortDate($date)) ?>' title='<?php echo xla('event date or starting date'); ?>' onchange='dateChanged()' />
-        <div class='col-sm form-check form-check-inline'>
+        <div class='col-sm form-check form-check-inline<?php echo attr($visitListHidden); ?>'>
             <input class="form-check-input" type='radio' name='form_allday' onclick='set_allday()' value='0' id='rballday2'<?php echo ($thisduration != 1440) ? " checked " : ""; ?> />
             <label class="form-check-label" for="rballday2" id='tdallday2'><?php echo xlt('Time'); ?></label>
         </div>
-        <input class='col-sm form-control' type='text' size='2' name='form_hour' value='<?php echo attr($starttimeh) ?>' title='<?php echo xla('Event start time'); ?>' />
-        <input class='col-sm form-control' type='text' size='2' name='form_minute' value='<?php echo attr($starttimem) ?>' title='<?php echo xla('Event start time'); ?>' />
+        <input class='col-sm form-control<?php echo attr($visitListHidden); ?>' type='text' size='2' name='form_hour' value='<?php echo attr($starttimeh) ?>' title='<?php echo xla('Event start time'); ?>' />
+        <input class='col-sm form-control<?php echo attr($visitListHidden); ?>' type='text' size='2' name='form_minute' value='<?php echo attr($starttimem) ?>' title='<?php echo xla('Event start time'); ?>' />
         <?php if (OEGlobalsBag::getInstance()->get('time_display_format') == 1) : ?>
-        <select class='input-sm' name='form_ampm' title='<?php echo xla("Note: 12:00 noon is PM, not AM"); ?>'>
+        <select class='input-sm<?php echo attr($visitListHidden); ?>' name='form_ampm' title='<?php echo xla("Note: 12:00 noon is PM, not AM"); ?>'>
             <option value='1'><?php echo xlt('AM'); ?></option>
             <option value='2'<?php echo ($startampm == '2') ? " selected" : ""; ?>><?php echo xlt('PM'); ?></option>
         </select>
         <?php endif ?>
-        <label class='col-sm col-form-label' id='tdallday4'><?php echo xlt('duration'); ?></label>
-        <input class="col-sm form-control" id='tdallday5' type='text' size='4' name='form_duration' value='<?php echo attr($thisduration) ?>' title='<?php echo xla('Event duration in minutes'); ?>' />
+        <label class='col-sm col-form-label<?php echo attr($visitListHidden); ?>' id='tdallday4'><?php echo xlt('duration'); ?></label>
+        <input class="col-sm form-control<?php echo attr($visitListHidden); ?>" id='tdallday5' type='text' size='4' name='form_duration' value='<?php echo attr($thisduration) ?>' title='<?php echo xla('Event duration in minutes'); ?>' />
     </div>
-    <div class="form-row mb-sm-2">
+    <?php echo ServiceContainer::getTwig()->render('calendar/add_edit_event/visit_list_fields.html.twig', ['form' => $visitListForm]); ?>
+    <div class="form-row mb-sm-2<?php echo attr($visitListHidden); ?>">
         <div class="col-sm form-check-inline">
             <input class='form-check-input' type='checkbox' name='form_repeat' id="form_repeat" onclick='set_repeat(this)' value='1'<?php echo (isRegularRepeat($repeats)) ? " checked" : ""; ?>/>
             <label class='form-check-label' id='tdrepeat1'><?php echo xlt('Repeats'); ?></label>
@@ -1502,7 +1545,7 @@ function isRegularRepeat($repeat): bool
         ?>
     </div>
     <!-- Days of Week -->
-    <div class="form-row" id="days_every_week_row">
+    <div class="form-row<?php echo attr($visitListHidden); ?>" id="days_every_week_row">
         <div class="col-sm-4 form-check-inline">
             <input class="form-check-input" type='checkbox' id='days_every_week' name='days_every_week' onclick='set_days_every_week()' <?php echo (isDaysEveryWeek($repeats)) ? " checked" : ""; ?>/>
             <label class="form-check-label" for="days_every_week" id="days_label"><?php echo xlt('Days Of Week') . ": "; ?></label>
@@ -1591,7 +1634,7 @@ if (empty($_GET['prov'])) { ?>
 </div>
 <div class="form-row mx-2 mt-3">
     <input class="col-sm mx-sm-2 my-2 my-sm-auto btn btn-primary" type='button' name='form_save' id='form_save' value='<?php echo xla('Save'); ?>' />
-    <?php if (!(OEGlobalsBag::getInstance()->getBoolean('select_multi_providers'))) { //multi providers appt is not supported by check slot avail window, so skip ?>
+    <?php if (!(OEGlobalsBag::getInstance()->getBoolean('select_multi_providers')) && !$visitListMode) { //multi providers appt is not supported by check slot avail window, so skip ?>
         <input class="col-sm mx-sm-2 my-2 my-sm-auto btn btn-secondary" type='button' id='find_available' value='<?php echo xla('Find Available{{Provider}}'); ?>' />
     <?php } ?>
     <input class="col-sm mx-sm-2 my-2 my-sm-auto btn btn-danger" type='button' name='form_delete' id='form_delete' value='<?php echo xla('Delete'); ?>'<?php echo (!$eid) ? " disabled" : ""; ?> />
@@ -1718,7 +1761,7 @@ function validateform(event,value){
         }
     };
 
-    if (allDay == true || isInOffice == true || isOutOfOffice == true) {
+    if (allDay == true || isInOffice == true || isOutOfOffice == true || addEditEventConfig.visitList) {
         collectvalidation.form_duration ={};
     } else {
     collectvalidation.form_duration = {
@@ -1821,7 +1864,7 @@ function HideRecurrPopup() {
 }
 
 function deleteEvent() {
-    if (confirm(<?php echo xlj('Deleting this event cannot be undone. It cannot be recovered once it is gone. Are you sure you wish to delete this event?'); ?>)) {
+    if (pcVisitListBlockAsksLater(addEditEventConfig.visitListBlock) || confirm(<?php echo xlj('Deleting this event cannot be undone. It cannot be recovered once it is gone. Are you sure you wish to delete this event?'); ?>)) {
         $('#form_action').val("delete");
 
         <?php if ($repeats) : ?>
@@ -1841,9 +1884,10 @@ function deleteEvent() {
 
 function SubmitForm() {
     var f = document.forms[0];
+    if (!pcVisitListPastBlockConfirm(addEditEventConfig.visitListPastBlock, f, DateToYYYYMMDD_js(f.form_date.value)) || !pcVisitListBlockConfirm(addEditEventConfig.visitListBlock, f)) return false;
     <?php if (!(OEGlobalsBag::getInstance()->getBoolean('select_multi_providers')) && empty($_GET['prov'])) { // multi providers appt is not supported by check slot avail window, so skip. && is not provider tab. ?>
-    if (f.form_action.value != 'delete') {
-        // Check slot availability.
+    if (f.form_action.value != 'delete' && !addEditEventConfig.visitList) {
+        // Check slot availability (a Visit List patient has no slot of its own).
         var mins = parseInt(f.form_hour.value) * 60 + parseInt(f.form_minute.value);
         <?php if (OEGlobalsBag::getInstance()->get('time_display_format')  == 1) :
             ?>if (f.form_ampm.value == '2' && mins < 720) mins += 720;<?php endif ?>

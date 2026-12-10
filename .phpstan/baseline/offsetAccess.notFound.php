@@ -3,7 +3,7 @@
 $ignoreErrors = [];
 $ignoreErrors[] = [
     'message' => '#^Offset \'extension\' might not exist on array\\{dirname\\?\\: string, basename\\: string, extension\\?\\: string, filename\\: string\\}\\.$#',
-    'count' => 2,
+    'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
@@ -33,7 +33,7 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Offset \'NUMER\' might not exist on array\\{\'Numerator 1\'\\: array\\{IPP\\: \'1C936855\\-E644\\-44C0…\', DENOM\\: \'27F1591C\\-2060\\-462C…\', DENEX\\: \'9B0C3C26\\-D621\\-4EA3…\', NUMER\\: \'3095531C\\-24D7\\-4AFB…\'\\}, \'Numerator 2\'\\: array\\{IPP\\: \'6E701B1C\\-6CA5\\-4AD5…\', DENOM\\: \'E4DC29B8\\-EB26\\-4A01…\', DENEX\\: \'BB1B4301\\-C275\\-4BAC…\', NUMER\\: \'7669026D\\-3683\\-44CC…\'\\}\\}\\|array\\{\'Population Criteria 1\'\\: array\\{\'Numerator 1\'\\: array\\{IPP\\: \'10127790\\-AE94\\-4070…\', DENOM\\: \'3B3C1568\\-F875\\-49B1…\', DENEX\\: \'B288D5A4\\-D573\\-4FAA…\', NUMER\\: \'FD4649BD\\-B962\\-4CBE…\'\\}, \'Numerator 2\'\\: array\\{IPP\\: \'10127790\\-AE94\\-4070…\', DENOM\\: \'3B3C1568\\-F875\\-49B1…\', DENEX\\: \'B288D5A4\\-D573\\-4FAA…\', NUMER\\: \'52FBD726\\-4DD1\\-48F5…\'\\}, \'Numerator 3\'\\: array\\{IPP\\: \'10127790\\-AE94\\-4070…\', DENOM\\: \'3B3C1568\\-F875\\-49B1…\', DENEX\\: \'B288D5A4\\-D573\\-4FAA…\', NUMER\\: \'C43CE779\\-C5EE\\-4C15…\'\\}\\}, \'Population Criteria 2\'\\: array\\{\'Numerator 1\'\\: array\\{IPP\\: \'10127790\\-AE94\\-4070…\', DENOM\\: \'3B3C1568\\-F875\\-49B1…\', DENEX\\: \'B288D5A4\\-D573\\-4FAA…\', NUMER\\: \'FD4649BD\\-B962\\-4CBE…\', STRAT\\: \'40280381\\-3D61\\-56A7…\', DISPLAY_TEXT\\: \'BMI Recorded, RS1\\:…\'\\}, \'Numerator 2\'\\: array\\{IPP\\: \'10127790\\-AE94\\-4070…\', DENOM\\: \'3B3C1568\\-F875\\-49B1…\', DENEX\\: \'B288D5A4\\-D573\\-4FAA…\', NUMER\\: \'52FBD726\\-4DD1\\-48F5…\', STRAT\\: \'40280381\\-3D61\\-56A7…\', DISPLAY_TEXT\\: \'BMI Recorded, RS2\\:…\'\\}, \'Numerator 3\'\\: array\\{IPP\\: \'10127790\\-AE94\\-4070…\', DENOM\\: \'3B3C1568\\-F875\\-49B1…\', DENEX\\: \'B288D5A4\\-D573\\-4FAA…\', NUMER\\: \'C43CE779\\-C5EE\\-4C15…\', STRAT\\: \'40280381\\-3D61\\-56A7…\', DISPLAY_TEXT\\: \'Nutrition…\'\\}\\}, \'Population Criteria 3\'\\: array\\{\'Numerator 1\'\\: array\\{IPP\\: \'10127790\\-AE94\\-4070…\', DENOM\\: \'3B3C1568\\-F875\\-49B1…\', DENEX\\: \'B288D5A4\\-D573\\-4FAA…\', NUMER\\: \'FD4649BD\\-B962\\-4CBE…\', STRAT\\: \'40280381\\-3D61\\-56A7…\', DISPLAY_TEXT\\: \'Nutrition…\'\\}, \'Numerator 2\'\\: array\\{IPP\\: \'10127790\\-AE94\\-4070…\', DENOM\\: \'3B3C1568\\-F875\\-49B1…\', DENEX\\: \'B288D5A4\\-D573\\-4FAA…\', NUMER\\: \'52FBD726\\-4DD1\\-48F5…\', STRAT\\: \'40280381\\-3D61\\-56A7…\', DISPLAY_TEXT\\: \'Physical Activity…\'\\}, \'Numerator 3\'\\: array\\{IPP\\: \'10127790\\-AE94\\-4070…\', DENOM\\: \'3B3C1568\\-F875\\-49B1…\', DENEX\\: \'B288D5A4\\-D573\\-4FAA…\', NUMER\\: \'C43CE779\\-C5EE\\-4C15…\', STRAT\\: \'40280381\\-3D61\\-56A7…\', DISPLAY_TEXT\\: \'Physical Activity…\'\\}\\}, STRAT1\\: \'40280381\\-3D61\\-56A7…\', STRAT2\\: \'40280381\\-3D61\\-56A7…\'\\}\\|array\\{IPP\\: \'2448B0C6\\-6848\\-4DCB…\', DENOM\\: \'EC400908\\-35BE\\-439B…\', NUMER\\: \'663FB12B\\-0FF4\\-49AB…\', DENEXCEP\\: \'FEC7251A\\-BF8D\\-4472…\'\\}\\|array\\{IPP\\: \'4E118B62\\-2AF8\\-4F51…\', DENOM\\: \'FA1B3953\\-AE58\\-4541…\', NUMER\\: \'35B1A6DF\\-1871\\-4633…\', DENEXCEP\\: \'3EE6DFF5\\-AB17\\-482F…\'\\}\\|array\\{IPP\\: \'6ED6A787\\-C871\\-49B9…\', DENOM\\: \'545DA813\\-89ED\\-4DCD…\', NUMER\\: \'00193FC7\\-AEE4\\-4507…\'\\}\\|array\\{IPP\\: \'873AECC7\\-E15B\\-49E7…\', DENOM\\: \'FF7016E1\\-E8C7\\-43BA…\', NUMER\\: \'201F5A6E\\-4DDE\\-43A2…\'\\}\\|array\\{IPP\\: \'9D1135EA\\-BA90\\-45E7…\', DENOM\\: \'D04EFECB\\-A901\\-4565…\', NUMER\\: \'3F4CDE57\\-1C5C\\-4250…\', DENEX\\: \'0525FBA2\\-F068\\-4706…\'\\}\\|array\\{IPP\\: \'A72855CE\\-3C60\\-41F9…\', DENOM\\: \'26046A5C\\-E2CC\\-4A27…\', NUMER\\: \'0899A359\\-0CD8\\-4977…\', DENEX\\: \'4327D845\\-6194\\-410D…\'\\}\\|array\\{IPP\\: \'C29B6555\\-3BC7\\-416F…\', DENOM\\: \'E5F80C25\\-6816\\-4992…\', NUMER\\: \'C948D0D2\\-D6E9\\-4099…\'\\}\\|array\\{IPP\\: \'EDED90E9\\-E4FE\\-47E6…\', DENOM\\: \'6721D6DA\\-E87D\\-4E42…\', NUMER\\: \'7549BA9E\\-1841\\-4231…\'\\}\\|array\\{IPP\\: \'F48702E6\\-D39A\\-49D8…\', DENOM\\: \'B61EC2DC\\-0841\\-4906…\', NUMER\\: \'0ED7B212\\-369B\\-489A…\', DENEXCEP\\: \'B5C9EC50\\-3011\\-43DC…\'\\}\\.$#',
-    'count' => 1,
+    'count' => 2,
     'path' => __DIR__ . '/../../custom/export_qrda_xml.php',
 ];
 $ignoreErrors[] = [
@@ -52,11 +52,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../custom/qrda_category1_functions.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Offset 7 does not exist on array\\{0\\: array\\{\\}, 2\\: string, 4\\: string, 8\\: non\\-falsy\\-string, 10\\: non\\-falsy\\-string, 3\\: non\\-falsy\\-string, 6\\: mixed\\}\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/billing/ub04_dispose.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Offset 1 might not exist on array\\{\\}\\|array\\{non\\-falsy\\-string, string\\}\\.$#',
     'count' => 2,
     'path' => __DIR__ . '/../../interface/eRx_xml.php',
@@ -73,7 +68,7 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Offset \'ODMACULA\'\\|\'OSMACULA\' does not exist on string\\.$#',
-    'count' => 6,
+    'count' => 5,
     'path' => __DIR__ . '/../../interface/forms/eye_mag/php/eye_mag_functions.php',
 ];
 $ignoreErrors[] = [
@@ -82,8 +77,13 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/forms/eye_mag/php/eye_mag_functions.php',
 ];
 $ignoreErrors[] = [
+    'message' => '#^Offset \'ODSPH\' might not exist on \'\'\\|non\\-empty\\-array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/php/eye_mag_functions.php',
+];
+$ignoreErrors[] = [
     'message' => '#^Offset \'ODVESSELS\'\\|\'OSVESSELS\' does not exist on string\\.$#',
-    'count' => 8,
+    'count' => 6,
     'path' => __DIR__ . '/../../interface/forms/eye_mag/php/eye_mag_functions.php',
 ];
 $ignoreErrors[] = [
@@ -102,9 +102,194 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/forms/eye_mag/php/eye_mag_functions.php',
 ];
 $ignoreErrors[] = [
+    'message' => '#^Offset \'ODSPH\' might not exist on \'\'\\|non\\-empty\\-array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/report.php',
+];
+$ignoreErrors[] = [
     'message' => '#^Offset \'address\' does not exist on array\\{name\\: non\\-falsy\\-string\\}\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/eye_mag/save.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'BPDD\' might not exist on \'\'\\|non\\-empty\\-array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'BPDN\' might not exist on \'\'\\|non\\-empty\\-array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'COMMENTS\' might not exist on \'\'\\|non\\-empty\\-array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'LENS_MATERIAL\' might not exist on \'\'\\|non\\-empty\\-array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'LENS_TREATMENTS\' might not exist on \'\'\\|non\\-empty\\-array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'ODADD\' might not exist on \'\'\\|non\\-empty\\-array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'ODAXIS\' might not exist on \'\'\\|non\\-empty\\-array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'ODCYL\' might not exist on \'\'\\|non\\-empty\\-array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'ODHBASE\' might not exist on \'\'\\|non\\-empty\\-array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'ODHPD\' might not exist on \'\'\\|non\\-empty\\-array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'ODMIDADD\' might not exist on \'\'\\|non\\-empty\\-array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'ODMPDD\' might not exist on \'\'\\|non\\-empty\\-array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'ODMPDN\' might not exist on \'\'\\|non\\-empty\\-array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'ODNEARVA\' might not exist on \'\'\\|non\\-empty\\-array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'ODSLABOFF\' might not exist on \'\'\\|non\\-empty\\-array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'ODSPH\' might not exist on \'\'\\|non\\-empty\\-array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'ODVA\' might not exist on \'\'\\|non\\-empty\\-array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'ODVBASE\' might not exist on \'\'\\|non\\-empty\\-array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'ODVERTEXDIST\' might not exist on \'\'\\|non\\-empty\\-array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'ODVPD\' might not exist on \'\'\\|non\\-empty\\-array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'OSADD\' might not exist on \'\'\\|non\\-empty\\-array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'OSAXIS\' might not exist on \'\'\\|non\\-empty\\-array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'OSCYL\' might not exist on \'\'\\|non\\-empty\\-array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'OSHBASE\' might not exist on \'\'\\|non\\-empty\\-array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'OSHPD\' might not exist on \'\'\\|non\\-empty\\-array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'OSMIDADD\' might not exist on \'\'\\|non\\-empty\\-array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'OSMPDD\' might not exist on \'\'\\|non\\-empty\\-array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'OSMPDN\' might not exist on \'\'\\|non\\-empty\\-array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'OSNEARVA\' might not exist on \'\'\\|non\\-empty\\-array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'OSSLABOFF\' might not exist on \'\'\\|non\\-empty\\-array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'OSSPH\' might not exist on \'\'\\|non\\-empty\\-array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'OSVA\' might not exist on \'\'\\|non\\-empty\\-array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'OSVBASE\' might not exist on \'\'\\|non\\-empty\\-array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'OSVERTEXDIST\' might not exist on \'\'\\|non\\-empty\\-array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'OSVPD\' might not exist on \'\'\\|non\\-empty\\-array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'RX_TYPE\' might not exist on \'\'\\|non\\-empty\\-array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/forms/eye_mag/view.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Offset \'form_id\' might not exist on array\\|null\\.$#',
@@ -132,16 +317,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/forms/requisition/new.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Offset 1 might not exist on array\\{\\}\\|array\\{1\\: non\\-falsy\\-string\\}\\.$#',
-    'count' => 2,
-    'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-dorn/src/DornGenHl7Order.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Offset \'facility\' does not exist on array\\{result_data_type\\: string, comments\\: "\\\\n", document_id\\?\\: mixed, date\\: mixed, result_code\\: mixed, result_text\\: mixed, units\\: mixed, range\\: mixed, \\.\\.\\.\\}\\|array\\{result_data_type\\: string, comments\\: non\\-falsy\\-string, result\\: mixed, result_code\\: mixed, result_text\\: mixed, date\\: mixed, units\\: mixed, range\\: mixed, \\.\\.\\.\\}\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-dorn/src/ReceiveHl7Results.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Offset 0 might not exist on array\\|null\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-ehi-exporter/src/Services/EhiExportJobService.php',
@@ -167,57 +342,117 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-weno/templates/indexrx.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Offset \'care_plan\' might not exist on array\\{\\}\\|array\\{care_plan\\?\\: array\\<int\\<1, max\\>, array\\{extension\\: mixed, root\\: mixed, text\\: mixed, code\\: mixed, description\\: mixed, plan_type\\: mixed\\}\\>\\}\\.$#',
+    'message' => '#^Offset \'care_plan\' might not exist on array\\{\\}\\|array\\{care_plan\\?\\: non\\-empty\\-array\\<int\\<1, max\\>, array\\{extension\\: mixed, root\\: mixed, text\\: mixed, code\\: mixed, description\\: mixed, plan_type\\: mixed\\}\\>\\}\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Model/CarecoordinationTable.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Offset \'encounter\' might not exist on array\\{\\}\\|array\\{encounter\\?\\: array\\<int\\<1, max\\>, array\\{extension\\: mixed, root\\: mixed, date\\: mixed, provider_npi\\: mixed, provider_name\\: mixed, provider_address\\: mixed, provider_city\\: mixed, provider_state\\: mixed, \\.\\.\\.\\}\\>\\}\\.$#',
+    'message' => '#^Offset \'encounter\' might not exist on array\\{\\}\\|\\(array\\<literal\\-string&non\\-falsy\\-string, non\\-empty\\-array\\<mixed\\>\\>\\)\\.$#',
+    'count' => 22,
+    'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Model/CarecoordinationTable.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'encounter\' might not exist on array\\{\\}\\|array\\{encounter\\?\\: non\\-empty\\-array\\<int\\<1, max\\>, array\\{extension\\: mixed, root\\: mixed, date\\: mixed, provider_npi\\: mixed, provider_name\\: mixed, provider_address\\: mixed, provider_city\\: mixed, provider_state\\: mixed, \\.\\.\\.\\}\\>\\}\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Model/CarecoordinationTable.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Offset \'functional_cognitive_status\' might not exist on array\\{\\}\\|array\\{functional_cognitive_status\\?\\: array\\<int\\<1, max\\>, array\\{extension\\: mixed, root\\: mixed, text\\: mixed, code\\: mixed, date\\: mixed, description\\: mixed\\}\\>\\}\\.$#',
+    'message' => '#^Offset \'functional_cognitive_status\' might not exist on array\\{\\}\\|\\(array\\<literal\\-string&non\\-falsy\\-string, non\\-empty\\-array\\<mixed\\>\\>\\)\\.$#',
+    'count' => 7,
+    'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Model/CarecoordinationTable.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'functional_cognitive_status\' might not exist on array\\{\\}\\|array\\{functional_cognitive_status\\?\\: non\\-empty\\-array\\<int\\<1, max\\>, array\\{extension\\: mixed, root\\: mixed, text\\: mixed, code\\: mixed, date\\: mixed, description\\: mixed\\}\\>\\}\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Model/CarecoordinationTable.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Offset \'immunization\' might not exist on array\\{\\}\\|array\\{immunization\\?\\: array\\<int\\<1, max\\>, array\\{extension\\: mixed, root\\: mixed, administered_date\\: mixed, route_code\\: mixed, route_code_text\\: mixed, cvx_code\\: mixed, cvx_code_text\\: mixed, amount_administered\\: mixed, \\.\\.\\.\\}\\>\\}\\.$#',
+    'message' => '#^Offset \'immunization\' might not exist on array\\{\\}\\|\\(array\\<literal\\-string&non\\-falsy\\-string, non\\-empty\\-array\\<mixed\\>\\>\\)\\.$#',
+    'count' => 22,
+    'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Model/CarecoordinationTable.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'immunization\' might not exist on array\\{\\}\\|array\\{immunization\\?\\: non\\-empty\\-array\\<int\\<1, max\\>, array\\{extension\\: mixed, root\\: mixed, administered_date\\: mixed, route_code\\: mixed, route_code_text\\: mixed, cvx_code\\: mixed, cvx_code_text\\: mixed, amount_administered\\: mixed, \\.\\.\\.\\}\\>\\}\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Model/CarecoordinationTable.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Offset \'lists1\' might not exist on array\\{\\}\\|array\\{lists1\\?\\: array\\<int\\<1, max\\>, array\\{extension\\: mixed, root\\: mixed, begdate\\: mixed, enddate\\: mixed, list_code\\: mixed, list_code_text\\: mixed, status\\: mixed, observation_text\\: mixed, \\.\\.\\.\\}\\>\\}\\.$#',
+    'message' => '#^Offset \'import_file\' might not exist on array\\{\\}\\|\\(array\\<literal\\-string&non\\-falsy\\-string, non\\-empty\\-array\\<mixed\\>\\>\\)\\.$#',
+    'count' => 2,
+    'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Model/CarecoordinationTable.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'lists1\' might not exist on array\\{\\}\\|array\\{lists1\\?\\: non\\-empty\\-array\\<int\\<1, max\\>, array\\{extension\\: mixed, root\\: mixed, begdate\\: mixed, enddate\\: mixed, list_code\\: mixed, list_code_text\\: mixed, status\\: mixed, observation_text\\: mixed, \\.\\.\\.\\}\\>\\}\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Model/CarecoordinationTable.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Offset \'lists2\' might not exist on array\\{\\}\\|array\\{lists2\\?\\: array\\<int\\<1, max\\>, array\\{extension\\: mixed, begdate\\: mixed, enddate\\: mixed, list_code\\: mixed, list_code_text\\: mixed, severity_al\\: mixed, status\\: mixed, reaction\\: mixed, \\.\\.\\.\\}\\>\\}\\.$#',
+    'message' => '#^Offset \'lists2\' might not exist on array\\{\\}\\|array\\{lists2\\?\\: non\\-empty\\-array\\<int\\<1, max\\>, array\\{extension\\: mixed, begdate\\: mixed, enddate\\: mixed, list_code\\: mixed, list_code_text\\: mixed, severity_al\\: mixed, status\\: mixed, reaction\\: mixed, \\.\\.\\.\\}\\>\\}\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Model/CarecoordinationTable.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Offset \'lists3\' might not exist on array\\{\\}\\|array\\{lists3\\?\\: array\\<int\\<1, max\\>, array\\{extension\\: mixed, root\\: mixed, begdate\\: mixed, enddate\\: mixed, route\\: mixed, note\\: mixed, indication\\: mixed, route_display\\: mixed, \\.\\.\\.\\}\\>\\}\\.$#',
+    'message' => '#^Offset \'lists3\' might not exist on array\\{\\}\\|\\(array\\<literal\\-string&non\\-falsy\\-string, non\\-empty\\-array\\<mixed\\>\\>\\)\\.$#',
+    'count' => 23,
+    'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Model/CarecoordinationTable.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'lists3\' might not exist on array\\{\\}\\|array\\{lists3\\?\\: non\\-empty\\-array\\<int\\<1, max\\>, array\\{extension\\: mixed, root\\: mixed, begdate\\: mixed, enddate\\: mixed, route\\: mixed, note\\: mixed, indication\\: mixed, route_display\\: mixed, \\.\\.\\.\\}\\>\\}\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Model/CarecoordinationTable.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Offset \'procedure\' might not exist on array\\{\\}\\|array\\{procedure\\?\\: array\\<int\\<1, max\\>, array\\{extension\\: mixed, root\\: mixed, codeSystemName\\: mixed, code\\: mixed, code_text\\: mixed, date\\: mixed, represented_organization1\\: mixed, represented_organization_address1\\: mixed, \\.\\.\\.\\}\\>\\}\\.$#',
+    'message' => '#^Offset \'observation_preformed\' might not exist on array\\{\\}\\|\\(array\\<literal\\-string&non\\-falsy\\-string, non\\-empty\\-array\\<mixed\\>\\>\\)\\.$#',
+    'count' => 16,
+    'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Model/CarecoordinationTable.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'patient_data\' might not exist on array\\{\\}\\|\\(array\\<literal\\-string&non\\-falsy\\-string, non\\-empty\\-array\\<mixed\\>\\>\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Model/CarecoordinationTable.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Offset \'procedure_result\' might not exist on array\\{\\}\\|array\\{procedure_result\\?\\: array\\<int\\<1, max\\>, array\\{proc_text\\: mixed, proc_code\\: mixed, extension\\: mixed, date\\: mixed, status\\: mixed, results_text\\: mixed, results_code\\: mixed, results_range\\: mixed, \\.\\.\\.\\}\\>\\}\\.$#',
+    'message' => '#^Offset \'payer\' might not exist on array\\{\\}\\|\\(array\\<literal\\-string&non\\-falsy\\-string, non\\-empty\\-array\\<mixed\\>\\>\\)\\.$#',
+    'count' => 4,
+    'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Model/CarecoordinationTable.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'procedure\' might not exist on array\\{\\}\\|\\(array\\<literal\\-string&non\\-falsy\\-string, non\\-empty\\-array\\<mixed\\>\\>\\)\\.$#',
+    'count' => 18,
+    'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Model/CarecoordinationTable.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'procedure\' might not exist on array\\{\\}\\|array\\{procedure\\?\\: non\\-empty\\-array\\<int\\<1, max\\>, array\\{extension\\: mixed, root\\: mixed, codeSystemName\\: mixed, code\\: mixed, code_text\\: mixed, date\\: mixed, represented_organization1\\: mixed, represented_organization_address1\\: mixed, \\.\\.\\.\\}\\>\\}\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Model/CarecoordinationTable.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Offset \'referral\' might not exist on array\\{\\}\\|array\\{referral\\?\\: array\\<int\\<1, max\\>, array\\{body\\: mixed, root\\: mixed\\}\\>\\}\\.$#',
+    'message' => '#^Offset \'procedure_result\' might not exist on array\\{\\}\\|\\(array\\<literal\\-string&non\\-falsy\\-string, non\\-empty\\-array\\<mixed\\>\\>\\)\\.$#',
+    'count' => 11,
+    'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Model/CarecoordinationTable.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'procedure_result\' might not exist on array\\{\\}\\|array\\{procedure_result\\?\\: non\\-empty\\-array\\<int\\<1, max\\>, array\\{proc_text\\: mixed, proc_code\\: mixed, extension\\: mixed, date\\: mixed, status\\: mixed, results_text\\: mixed, results_code\\: mixed, results_range\\: mixed, \\.\\.\\.\\}\\>\\}\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Model/CarecoordinationTable.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Offset \'vitals\' might not exist on array\\{\\}\\|array\\{vitals\\?\\: array\\<int\\<1, max\\>, array\\{extension\\: mixed, date\\: mixed, temperature\\: mixed, bpd\\: mixed, bps\\: mixed, head_circ\\: mixed, pulse\\: mixed, height\\: mixed, \\.\\.\\.\\}\\>\\}\\.$#',
+    'message' => '#^Offset \'referral\' might not exist on array\\{\\}\\|\\(array\\<literal\\-string&non\\-falsy\\-string, non\\-empty\\-array\\<mixed\\>\\>\\)\\.$#',
+    'count' => 2,
+    'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Model/CarecoordinationTable.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'referral\' might not exist on array\\{\\}\\|array\\{referral\\?\\: non\\-empty\\-array\\<int\\<1, max\\>, array\\{body\\: mixed, root\\: mixed\\}\\>\\}\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Model/CarecoordinationTable.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'vital_sign\' might not exist on array\\{\\}\\|\\(array\\<literal\\-string&non\\-falsy\\-string, non\\-empty\\-array\\<mixed\\>\\>\\)\\.$#',
+    'count' => 2,
+    'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Model/CarecoordinationTable.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Offset \'vitals\' might not exist on array\\{\\}\\|array\\{vitals\\?\\: non\\-empty\\-array\\<int\\<1, max\\>, array\\{extension\\: mixed, date\\: mixed, temperature\\: mixed, bpd\\: mixed, bps\\: mixed, head_circ\\: mixed, pulse\\: mixed, height\\: mixed, \\.\\.\\.\\}\\>\\}\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Model/CarecoordinationTable.php',
 ];
@@ -227,7 +462,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Model/EncounterccdadispatchTable.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Offset \'field_name_value_array\' might not exist on array\\{approval_status\\: 1, type\\: 11, ip_address\\: mixed, field_name_value_array\\?\\: non\\-empty\\-array\\<non\\-empty\\-array\\<array\\>\\>, entry_identification_array\\?\\: non\\-empty\\-array\\<non\\-empty\\-array\\>\\}\\.$#',
+    'message' => '#^Offset \'field_name_value_array\' might not exist on array\\{approval_status\\: 1, type\\: 11, ip_address\\: mixed, field_name_value_array\\?\\: non\\-empty\\-array\\<non\\-empty\\-array\\<int, array\\<string, mixed\\>\\>\\>, entry_identification_array\\: non\\-empty\\-array\\<non\\-empty\\-array\\<int, int\\>\\>\\}\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Ccr/src/Ccr/Controller/CcrController.php',
 ];
@@ -262,14 +497,9 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Ccr/src/Ccr/Model/CcrTable.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Offset \'facility\' does not exist on array\\{result_data_type\\: string, comments\\: "\\\\n", document_id\\?\\: mixed, date\\: mixed, result_code\\: mixed, result_text\\: mixed, units\\: mixed, range\\: mixed, \\.\\.\\.\\}\\|array\\{result_data_type\\: string, comments\\: non\\-falsy\\-string, result\\: mixed, result_code\\: mixed, result_text\\: mixed, date\\: mixed, units\\: mixed, range\\: mixed, \\.\\.\\.\\}\\.$#',
+    'message' => '#^Offset \'facility\' does not exist on array\\{result_data_type\\: string, comments\\: "\\\\n", document_id\\?\\: mixed, date\\: string, result_code\\: mixed, result_text\\: mixed, units\\: mixed, range\\: mixed, \\.\\.\\.\\}\\|array\\{result_data_type\\: string, comments\\: non\\-falsy\\-string, result\\: mixed, result_code\\: mixed, result_text\\: mixed, date\\: string, units\\: mixed, range\\: mixed, \\.\\.\\.\\}\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/orders/receive_hl7_results.inc.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Offset \'date\' does not exist on non\\-empty\\-list\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/orders/single_order_results.inc.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Offset \'extension\' might not exist on array\\{dirname\\?\\: string, basename\\: string, extension\\?\\: string, filename\\: string\\}\\.$#',
@@ -282,17 +512,12 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/patient_file/encounter/find_code_dynamic_ajax.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Offset \'encounter\' might not exist on array\\{pid\\: int, encounter\\: int\\}\\|null\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/patient_file/encounter/load_form.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Offset \'code\' might not exist on array\\{encounter\\: mixed, date\\: mixed, last_level_closed\\: mixed, charges\\: float, payments\\: 0\\}\\|array\\{encounter\\: mixed, date\\: mixed, last_level_closed\\: mixed, code\\: mixed, code_type\\: mixed, charges\\: float, payments\\: 0\\}\\.$#',
+    'message' => '#^Offset \'code\' might not exist on array\\{encounter\\: mixed, date\\: mixed, last_level_closed\\: mixed, charges\\: float, payments\\: 0\\}\\|array\\{encounter\\: mixed, date\\: mixed, last_level_closed\\: mixed, code\\: mixed, code_type\\: mixed, charges\\: 0\\|float, payments\\: 0\\}\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/patient_file/front_payment.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Offset \'code_type\' might not exist on array\\{encounter\\: mixed, date\\: mixed, last_level_closed\\: mixed, charges\\: float, payments\\: 0\\}\\|array\\{encounter\\: mixed, date\\: mixed, last_level_closed\\: mixed, code\\: mixed, code_type\\: mixed, charges\\: float, payments\\: 0\\}\\.$#',
+    'message' => '#^Offset \'code_type\' might not exist on array\\{encounter\\: mixed, date\\: mixed, last_level_closed\\: mixed, charges\\: float, payments\\: 0\\}\\|array\\{encounter\\: mixed, date\\: mixed, last_level_closed\\: mixed, code\\: mixed, code_type\\: mixed, charges\\: 0\\|float, payments\\: 0\\}\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/patient_file/front_payment.php',
 ];
@@ -462,26 +687,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/reports/ippf_daily.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Offset \'date\' does not exist on array\\{\\}\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/reports/pat_ledger.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Offset \'provider_id\' does not exist on array\\{\\}\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/reports/pat_ledger.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Offset \'reason\' does not exist on array\\{\\}\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/reports/pat_ledger.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Offset \'name\' might not exist on array\\{name\\?\\: string, phone\\?\\: string, fax\\?\\: string, street\\?\\: string, city\\?\\: string, state\\?\\: string, postal_code\\?\\: string, country_code\\?\\: string, \\.\\.\\.\\}\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/usergroup/facilities.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Offset \'username\' might not exist on array\\{password\\: \'NoLongerUsed\', username\\?\\: string, fname\\?\\: string, mname\\?\\: string, lname\\?\\: string, suffix\\?\\: string, email\\?\\: string, valedictory\\?\\: string, \\.\\.\\.\\}\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/usergroup/usergroup_admin.php',
@@ -525,26 +730,6 @@ $ignoreErrors[] = [
     'message' => '#^Offset \'total_patients\' might not exist on array\\{pass_target\\: \\(array\\|float\\|int\\), percentage\\: string\\}\\|array\\{total_patients\\: \\(array\\|float\\|int\\), excluded\\: \\(array\\|float\\|int\\), pass_filter\\: \\(array\\|float\\|int\\), pass_target\\: \\(array\\|float\\|int\\), percentage\\: string\\}\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/clinical_rules.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Offset \'host\' might not exist on array\\{scheme\\: \'http\'\\|\'tcp\', host\\?\\: string, port\\?\\: int\\<0, 65535\\>, user\\?\\: string, pass\\?\\: string, path\\?\\: string, query\\?\\: string, fragment\\?\\: string\\}\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/direct_message_check.inc.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Offset \'host\' might not exist on array\\{scheme\\: \'https\', host\\?\\: string, port\\?\\: int\\<0, 65535\\>, user\\?\\: string, pass\\?\\: string, path\\?\\: string, query\\?\\: string, fragment\\?\\: string\\}\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/direct_message_check.inc.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Offset \'port\' might not exist on array\\{scheme\\: \'http\'\\|\'https\'\\|\'ssl\'\\|\'sslv3\'\\|\'tcp\'\\|\'tls\', host\\?\\: string, port\\?\\: int\\<0, 65535\\>, user\\?\\: string, pass\\?\\: string, path\\?\\: string, query\\?\\: string, fragment\\?\\: string\\}\\.$#',
-    'count' => 2,
-    'path' => __DIR__ . '/../../library/direct_message_check.inc.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Offset \'port\' might not exist on array\\{scheme\\: \'https\', host\\?\\: string, port\\?\\: int\\<0, 65535\\>, user\\?\\: string, pass\\?\\: string, path\\?\\: string, query\\?\\: string, fragment\\?\\: string\\}\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/direct_message_check.inc.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Offset 1 might not exist on array\\{\\}\\|array\\{non\\-empty\\-string, non\\-empty\\-string, string\\}\\.$#',
@@ -672,59 +857,19 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../portal/lib/paylib.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Offset \'extension\' might not exist on array\\{dirname\\?\\: string, basename\\: string, extension\\?\\: string, filename\\: string\\}\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../portal/patient/fwk/libs/util/thumbnail.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Offset \'extension\' might not exist on array\\{dirname\\?\\: string, basename\\: string, extension\\?\\: string, filename\\: string\\}\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../portal/patient/fwk/libs/verysimple/HTTP/RequestUtil.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Offset \'class\' might not exist on array\\{function\\: string, line\\?\\: int, file\\?\\: string, class\\?\\: class\\-string, type\\?\\: \'\\-\\>\'\\|\'\\:\\:\', args\\?\\: list\\<mixed\\>, object\\?\\: object\\}\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../portal/patient/fwk/libs/verysimple/Phreeze/PortalController.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Offset \'code\' might not exist on array\\{encounter\\: mixed, date\\: mixed, last_level_closed\\: mixed, charges\\: float, payments\\: 0, reason\\: mixed, code_type\\: mixed, code\\: mixed\\}\\|array\\{encounter\\: mixed, date\\: mixed, last_level_closed\\: mixed, charges\\: float, payments\\: 0\\}\\.$#',
+    'message' => '#^Offset \'code\' might not exist on array\\{encounter\\: mixed, date\\: mixed, last_level_closed\\: mixed, charges\\: 0\\|float, payments\\: 0, reason\\: mixed, code_type\\: mixed, code\\: mixed\\}\\|array\\{encounter\\: mixed, date\\: mixed, last_level_closed\\: mixed, charges\\: float, payments\\: 0\\}\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../portal/portal_payment.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Offset \'code_type\' might not exist on array\\{encounter\\: mixed, date\\: mixed, last_level_closed\\: mixed, charges\\: float, payments\\: 0, reason\\: mixed, code_type\\: mixed, code\\: mixed\\}\\|array\\{encounter\\: mixed, date\\: mixed, last_level_closed\\: mixed, charges\\: float, payments\\: 0\\}\\.$#',
+    'message' => '#^Offset \'code_type\' might not exist on array\\{encounter\\: mixed, date\\: mixed, last_level_closed\\: mixed, charges\\: 0\\|float, payments\\: 0, reason\\: mixed, code_type\\: mixed, code\\: mixed\\}\\|array\\{encounter\\: mixed, date\\: mixed, last_level_closed\\: mixed, charges\\: float, payments\\: 0\\}\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../portal/portal_payment.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Offset \'reason\' might not exist on array\\{encounter\\: mixed, date\\: mixed, last_level_closed\\: mixed, charges\\: float, payments\\: 0, reason\\: mixed, code_type\\: mixed, code\\: mixed\\}\\|array\\{encounter\\: mixed, date\\: mixed, last_level_closed\\: mixed, charges\\: float, payments\\: 0\\}\\.$#',
+    'message' => '#^Offset \'reason\' might not exist on array\\{encounter\\: mixed, date\\: mixed, last_level_closed\\: mixed, charges\\: 0\\|float, payments\\: 0, reason\\: mixed, code_type\\: mixed, code\\: mixed\\}\\|array\\{encounter\\: mixed, date\\: mixed, last_level_closed\\: mixed, charges\\: float, payments\\: 0\\}\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../portal/portal_payment.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Offset \'date\' does not exist on array\\{\\}\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../portal/report/pat_ledger.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Offset \'provider_id\' does not exist on array\\{\\}\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../portal/report/pat_ledger.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Offset \'reason\' does not exist on array\\{\\}\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../portal/report/pat_ledger.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Offset 1 might not exist on array\\{\\}\\|array\\{non\\-falsy\\-string, string, numeric\\-string\\}\\.$#',
-    'count' => 3,
-    'path' => __DIR__ . '/../../portal/report/portal_custom_report.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Offset 2 might not exist on array\\{\\}\\|array\\{non\\-falsy\\-string, string, numeric\\-string\\}\\.$#',
-    'count' => 2,
-    'path' => __DIR__ . '/../../portal/report/portal_custom_report.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Offset \'data\' might not exist on array\\{\\}\\|array\\{data\\: non\\-empty\\-array, company\\?\\: array\\|false, object\\?\\: InsuranceCompany\\}\\.$#',
@@ -732,39 +877,9 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../src/Billing/Claim.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Offset \'context\' might not exist on array\\{id\\: int, parent\\: int, error\\: int, start_date\\?\\: string, end_date\\?\\: string, context\\?\\: literal\\-string&non\\-falsy\\-string, 1\\?\\: string\\}\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/EDI270.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Offset \'context\' might not exist on array\\{id\\: int\\<min, 0\\>\\|int\\<3, max\\>, parent\\: int, error\\: int, start_date\\?\\: string, end_date\\?\\: string, context\\?\\: literal\\-string&non\\-falsy\\-string, 1\\?\\: string\\}\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/EDI270.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Offset \'end_date\' might not exist on array\\{id\\: int, parent\\: int, error\\: int, start_date\\?\\: string, end_date\\?\\: string, context\\: \'EB\', 1\\?\\: string\\}\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/EDI270.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Offset \'message\' might not exist on array\\{type\\?\\: string, benefit_type\\?\\: mixed, start_date\\: mixed, end_date\\: mixed, coverage_level\\?\\: mixed, coverage_type\\?\\: mixed, plan_type\\?\\: mixed, plan_description\\?\\: string, \\.\\.\\.\\}\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Billing/EDI270.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Offset \'start_date\' might not exist on array\\{id\\: int, parent\\: int, error\\: int, start_date\\?\\: string, end_date\\?\\: string, context\\: \'EB\', 1\\?\\: string\\}\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/EDI270.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Offset \'bal\' might not exist on array\\{chg\\: float\\|int, bal\\: float\\|int, code_type\\: mixed, code_value\\: mixed, modifier\\: mixed, code_text\\: mixed, dtl\\?\\: array\\<literal\\-string&non\\-falsy\\-string&numeric\\-string, array\\{chg\\: numeric\\-string\\}\\>\\}\\|array\\{chg\\: float\\|int, bal\\?\\: float\\|int\\}\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/InvoiceSummary.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Offset \'dtl\' might not exist on array\\{chg\\: float\\|int, bal\\: float\\|int, code_type\\: mixed, code_value\\: mixed, modifier\\: mixed, code_text\\: mixed, dtl\\?\\: array\\<literal\\-string&non\\-falsy\\-string&numeric\\-string, array\\{chg\\: numeric\\-string\\}\\>\\}\\|array\\{chg\\: float\\|int, bal\\: float\\|int\\}\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/InvoiceSummary.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Offset 1 might not exist on array\\{\\}\\|array\\{non\\-falsy\\-string, \'\'\\|numeric\\-string\\}\\.$#',
@@ -790,11 +905,6 @@ $ignoreErrors[] = [
     'message' => '#^Offset \'display\' might not exist on array\\{\\}\\|array\\{type\\: \'boolean\'\\|\'date\'\\|\'datetime\'\\|\'decimal\'\\|\'integer\'\\|\'quantity\'\\|\'string\'\\|\'time\'\\|\'uri\', display\\: mixed\\}\\|array\\{type\\: \'coding\', system\\: mixed, code\\: mixed, display\\: mixed\\}\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Services/QuestionnaireService.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Offset 4 does not exist on array\\{non\\-falsy\\-string, non\\-empty\\-string, non\\-empty\\-string, non\\-empty\\-string\\}\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Services/Utils/SQLUpgradeService.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Offset \'type\' does not exist on non\\-empty\\-list\\<array\\<mixed\\>\\>\\.$#',

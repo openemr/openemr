@@ -73,7 +73,7 @@ class FHIRFinancialResourceStatusCodes extends FHIRElement implements \JsonSeria
     /**
      * @var string
      */
-    public $value = null;
+    public $value;
 
     /**
      * @var string

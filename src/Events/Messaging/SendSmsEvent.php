@@ -50,7 +50,6 @@ class SendSmsEvent extends Event
     }
 
     /**
-     * @param $id
      * @return bool|array|string
      */
     public function fetchPatientPhone($id): bool|array|string
@@ -68,9 +67,6 @@ class SendSmsEvent extends Event
     }
 
     /**
-     * @param $sect
-     * @param $v
-     * @param $u
      * @return bool
      */
     public function verifyAcl($sect = 'patients', $v = 'docs', $u = ''): bool

@@ -73,19 +73,19 @@ class FHIRSubstanceSpecificationMolecularWeight extends FHIRBackboneElement impl
      * The method by which the molecular weight was determined.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $method = null;
+    public $method;
 
     /**
      * Type of molecular weight such as exact, average (also known as. number average), weight average.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Used to capture quantitative values for a variety of elements. If only limits are given, the arithmetic mean would be the average. If only a single definite value for a given element is given, it would be captured in this field.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $amount = null;
+    public $amount;
 
     /**
      * @var string

@@ -77,7 +77,7 @@ class FHIRElement implements \JsonSerializable, \Stringable
     /**
      * @var string
      */
-    public $id = null;
+    public $id;
 
     /**
      * @var string

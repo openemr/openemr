@@ -25,23 +25,21 @@ use PHPUnit\Framework\TestCase;
 #[Small]
 class CipherSuiteTest extends TestCase
 {
-    private KeychainInterface&MockObject $keychain;
     private CipherInterface&MockObject $cipher;
 
     private CipherSuite $suite;
-    private KeyId $keyId;
 
     protected function setUp(): void
     {
         $this->cipher = $this->createMock(CipherInterface::class);
 
-        $this->keyId = new KeyId('005');
+        $keyId = new KeyId('005');
 
-        $this->keychain = $this->createMock(KeychainInterface::class);
-        $this->keychain->method('getCurrentKeyId')->willReturn($this->keyId);
-        $this->keychain->method('getCipher')->with($this->keyId)->willReturn($this->cipher);
+        $keychain = $this->createMock(KeychainInterface::class);
+        $keychain->method('getCurrentKeyId')->willReturn($keyId);
+        $keychain->method('getCipher')->with($keyId)->willReturn($this->cipher);
 
-        $this->suite = new CipherSuite($this->keychain);
+        $this->suite = new CipherSuite($keychain);
     }
 
     public function testRoundtripWithStringInput(): void

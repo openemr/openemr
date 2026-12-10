@@ -73,19 +73,19 @@ class FHIRLocationPosition extends FHIRBackboneElement implements \JsonSerializa
      * Longitude. The value domain and the interpretation are the same as for the text of the longitude element in KML (see notes below).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $longitude = null;
+    public $longitude;
 
     /**
      * Latitude. The value domain and the interpretation are the same as for the text of the latitude element in KML (see notes below).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $latitude = null;
+    public $latitude;
 
     /**
      * Altitude. The value domain and the interpretation are the same as for the text of the altitude element in KML (see notes below).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $altitude = null;
+    public $altitude;
 
     /**
      * @var string

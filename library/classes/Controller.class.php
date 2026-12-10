@@ -77,7 +77,7 @@ class Controller extends Smarty implements ControllerInterface
     public string $_current_action; // seems to be unneeded in practice
     public bool $_state;
     public $_args = [];
-    protected $form = null;
+    protected $form;
     protected TwigEnvironment $twig;
 
     public function __construct(?TwigEnvironment $twig = null)
@@ -315,14 +315,16 @@ class Controller extends Smarty implements ControllerInterface
         return '';
     }
 
-    public function _link($action = "default", $inlining = false)
+    public function _link($action = "default", $inlining = false): string
     {
          $url_parts = explode("&", (string) $_SERVER['REQUEST_URI']);
          $link = array_shift($url_parts);
          //print_r($url_parts);
 
-        if (!str_contains($url_parts[0], "=")) {
-            $inline_arg = $url_parts[0];
+        $inline_arg = '';
+        $first_part = $url_parts[0] ?? '';
+        if (!str_contains($first_part, "=")) {
+            $inline_arg = $first_part;
             $url_parts[0] = $action;
         } else {
             array_unshift($url_parts, $action);

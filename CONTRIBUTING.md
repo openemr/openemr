@@ -21,6 +21,17 @@ OpenEMR is split across multiple repositories. Make sure your contribution targe
 
 When in doubt, ask on the forum or open an issue to discuss where the work belongs.
 
+## Where New Code Goes
+
+The `interface/`, `portal/` and `library/` directories, including `interface/modules/`, are frozen. Code written next to legacy code tends to copy its patterns, so new work goes elsewhere:
+
+- **Logic** goes in classes under `src/`. To fix a bug in a legacy file, move the code you need to change into a `src/` class and call it from the legacy file.
+- **Markup** goes in Twig templates. Twig is the only template engine for new work; do not add Smarty (`.tpl`) templates.
+- **Static assets** such as JavaScript, CSS and images go under `public/`, for example in `public/js/` and `public/css/`. JavaScript modules get Jest tests in `tests/js/`. Do not add inline JavaScript to pages or templates, either as `<script>` blocks or as event-handler attributes such as `onclick`. Load modules with `<script src>` and pass page data through `data-` attributes.
+- **New modules** belong in their own repositories, installed with Composer (as `oe-module-claimrev-connect` is). Do not add modules under `interface/modules/`.
+
+Pull requests that grow `interface/`, `portal/` or `library/` without moving at least as much code out to `src/` may be closed without review. A repository admin can override this by approving the pull request, so a bugfix that can't reasonably extract code can still land. See [#14764](https://github.com/openemr/openemr/issues/14764) for the rationale.
+
 ## Commit Messages
 
 OpenEMR uses [Conventional Commits](https://www.conventionalcommits.org/) for all commits merged to `master` and `rel-*` branches. Your PR title must follow this format:
@@ -87,7 +98,7 @@ If the AI made the commit directly (e.g., Claude Code), the trailer is typically
 You will need a "local" version of OpenEMR to make changes to the source code. Two paths:
 
 - **Recommended:** the [Docker development environment](https://hub.docker.com/r/openemr/openemr/) described below. Single Docker dependency on the host; the openemr container provides PHP, Node, Composer, the test runners, the pre-commit hooks, and all the validation tooling. This is the path most contributors use and the rest of this section walks through.
-- **Alternative:** install OpenEMR's full dependency stack directly on your host (PHP 8.3+, Composer, Node, Python 3 (if using pre-commit over prek), MySQL/MariaDB, etc.) and run everything natively without Docker. See [Working without Docker](#working-without-docker) at the bottom of this document for the host-toolchain workflow.
+- **Alternative:** install OpenEMR's full dependency stack directly on your host (PHP 8.4+, Composer, Node, Python 3 (if using pre-commit over prek), MySQL/MariaDB, etc.) and run everything natively without Docker. See [Working without Docker](#working-without-docker) at the bottom of this document for the host-toolchain workflow.
 
 ---
 
@@ -413,7 +424,7 @@ The OpenEMR development docker environment has a very rich advanced feature set.
           openemr-cmd register-oauth2-client-demo https://eleven.openemr.io/a/openemr
           ```
 5. <a name="other_php_versions"></a>Testing other PHP versions.
-    - The standard `flex` docker used in the easy development environments is PHP 8.5. This can be modified by changing the image (`image: openemr/openemr:flex`) used in the docker-compose.yml script. To use PHP 8.3 then change it to `image: openemr/openemr:flex-3.24-php-8.3`. To use PHP 8.4 then change it to `image: openemr/openemr:flex-3.24-php-8.4`.
+    - The standard `flex` docker used in the easy development environments is PHP 8.5. This can be modified by changing the image (`image: openemr/openemr:flex`) used in the docker-compose.yml script. To use PHP 8.4 then change it to `image: openemr/openemr:flex-3.24-php-8.4`.
 6. <a name="dev_tools_tests"></a>Php syntax checking, psr12 checking, and automated testing.
     - To check PHP error logs:
       ```sh
@@ -733,9 +744,40 @@ The OpenEMR development docker environment has a very rich advanced feature set.
       openemr-cmd change-webroot-openemr
       ```
 
+## AI Agent Development Environment
+
+If you contribute with the help of AI coding agents (Claude Code, Codex, and
+similar), you may want a sandboxed environment that lets agents work against
+OpenEMR — each in its own git worktree with its own Docker stack — without
+exposing your host filesystem or host Docker daemon to the agent.
+
+The repository's [`AGENTS.md`](AGENTS.md) documents the universal rules every
+agent environment must satisfy: required tools, the git directory layout, and
+the golden rules for worktree and stack lifecycle. Any environment that meets
+those rules will work.
+
+Reference configurations:
+
+| Configuration      | Isolation                                                                           | Supported workloads                                                              | Host requirements                      | Guide                                                         |
+|--------------------|-------------------------------------------------------------------------------------|----------------------------------------------------------------------------------|----------------------------------------|---------------------------------------------------------------|
+| LXC appliance      | Jailed LXC container, NAT networking, own Docker daemon                             | Worktree stacks (`openemr-cmd`)                                                  | Linux host with LXC                    | [Setup guide](Documentation/contributors/claude-appliance-setup.md)    |
+| Incus VM appliance | KVM guest with its own kernel (hypervisor boundary), NAT networking, own Docker daemon | Worktree stacks + Kubernetes dev-stack (`openemr-devops/kubernetes/` via `kind`) | Linux host with Incus + KVM (`/dev/kvm`) | [Setup guide](Documentation/contributors/claude-appliance-vm-setup.md) |
+
+Other approaches — devcontainers, full VMs, and remote development hosts — work
+too. These guides are starting points, not requirements.
+
+Whichever you choose, two things are worth doing regardless:
+
+- **Scope the agent's credentials.** Give it a token limited to your own fork
+  rather than one that inherits your access to upstream repositories or to
+  organization accounts.
+- **Keep the permission prompts on unless the environment is a real boundary.**
+  Skipping approval prompts is reasonable inside an isolated sandbox. It is not
+  reasonable on a host with access to production systems or patient data.
+
 ## Working without Docker
 
-The sections above describe the recommended Docker-based workflow. If you maintain a full host toolchain (PHP 8.3+, Composer with `composer install` populated `vendor/`, Node, Python 3 (if using pre-commit over prek)), you can run validation, code-quality checks, and isolated tests directly on your machine without invoking the openemr container.
+The sections above describe the recommended Docker-based workflow. If you maintain a full host toolchain (PHP 8.4+, Composer with `composer install` populated `vendor/`, Node, Python 3 (if using pre-commit over prek)), you can run validation, code-quality checks, and isolated tests directly on your machine without invoking the openemr container.
 
 ### Pre-commit hooks on host
 
@@ -746,7 +788,7 @@ pre-commit install --hook-type commit-msg  # Validates commit message format
 pre-commit install                          # Enables all code quality hooks
 ```
 
-This is mutually exclusive with `openemr-cmd prek-install` (both write to the same `.git/hooks/` files; most recent install wins). Requires PHP 8.3+, Composer, `composer install` populated `vendor/`, Python 3 (if using pre-commit over prek) installed, plus a binary for any hook that uses `language: system` outside the composer scripts (e.g. `actionlint`).
+This is mutually exclusive with `openemr-cmd prek-install` (both write to the same `.git/hooks/` files; most recent install wins). Requires PHP 8.4+, Composer, `composer install` populated `vendor/`, Python 3 (if using pre-commit over prek) installed, plus a binary for any hook that uses `language: system` outside the composer scripts (e.g. `actionlint`).
 
 ### Code-quality checks on host
 

@@ -57,16 +57,6 @@ class AclExtended
         return self::$gaclApiObject;
     }
 
-    // Return an array keyed on squad ACO names.
-    // This is only applicable for sports team use.
-    //
-    public static function aclGetSquads()
-    {
-        $squads = self::aclGetSectionAcos('squads');
-        uasort($squads, self::aclSquadCompare(...));
-        return $squads;
-    }
-
     // Return an array keyed on encounter sensitivity level ACO names.
     // Sensitivities are useful when some encounter notes are not
     // medically sensitive (e.g. a physical fitness test), and/or if
@@ -84,10 +74,11 @@ class AclExtended
         return self::aclGetSectionAcos('sensitivities');
     }
 
-    // Get the ACO name/value pairs for a designated section.  Each value
-    // is an array (section_value, value, order_value, name, hidden).
-    //
-    private static function aclGetSectionAcos($section)
+    /**
+     * Get the ACO name/value pairs for a designated section.  Each value
+     * is an array (section_value, value, order_value, name, hidden).
+     */
+    private static function aclGetSectionAcos($section): array
     {
         $gacl = self::collectGaclApiObject();
         $arr1 = $gacl->get_objects($section, 1, 'ACO');
@@ -99,19 +90,6 @@ class AclExtended
             }
         }
         return $arr;
-    }
-
-    // Sort squads by their order value.  Used only by aclGetSquads().
-    private static function aclSquadCompare($a, $b)
-    {
-        if ($a[2] == $b[2]) {
-            // If order value is the same, sort by squad name.
-            if ($a[3] == $b[3]) {
-                return 0;
-            }
-            return ($a[3] < $b[3]) ? -1 : 1;
-        }
-        return ($a[2] < $b[2]) ? -1 : 1;
     }
 
     //
@@ -132,7 +110,7 @@ class AclExtended
     //
     // Returns a sorted array of all available Group Titles.
     //
-    public static function aclGetGroupTitleList($include_superusers = true)
+    public static function aclGetGroupTitleList($include_superusers = true): array
     {
         $gacl = self::collectGaclApiObject();
         $parent_id = $gacl->get_root_group_id();
@@ -512,7 +490,7 @@ class AclExtended
     //   $acl_title = title of acl (string)
     //   $return_value = return value of acl (string)
     //
-    private static function aclCountAcos($acl_title, $return_value)
+    private static function aclCountAcos($acl_title, $return_value): int
     {
         $gacl = self::collectGaclApiObject();
         $acl_id = $gacl->search_acl(false, false, false, false, $acl_title, false, false, false, $return_value);
@@ -524,10 +502,10 @@ class AclExtended
         return $aco_count;
     }
 
-    //
-    // Function to remove an element from an array
-    //
-    private static function removeElement($arr, $val)
+    /**
+     * Function to remove an element from an array
+     */
+    private static function removeElement($arr, $val): array
     {
         $arr2 = [];
         foreach ($arr as $value) {
@@ -541,7 +519,7 @@ class AclExtended
     // This generates an HTML options list for all ACOs.
     // The caller inserts this between <select> and </select> tags.
     //
-    public static function genAcoHtmlOptions($default = '')
+    public static function genAcoHtmlOptions($default = ''): string
     {
         $acoArray = self::genAcoArray();
         $s = '';
@@ -563,7 +541,7 @@ class AclExtended
 
 
     // Returns array of all ACOs
-    public static function genAcoArray()
+    public static function genAcoArray(): array
     {
         $acoArray = [];
         $gacl = self::collectGaclApiObject();
@@ -590,7 +568,7 @@ class AclExtended
     }
 
     // check if aro group have superuser rule
-    public static function isGroupIncludeSuperuser($aro_group_name)
+    public static function isGroupIncludeSuperuser($aro_group_name): bool
     {
         $gacl = self::collectGaclApiObject();
         return !empty($gacl->search_acl('admin', 'super', false, false, $aro_group_name));
@@ -600,7 +578,7 @@ class AclExtended
     // Returns acl listings(including return value) via xml message.
     //   $err = error strings (array)
     //
-    public static function aclListingsXml($err)
+    public static function aclListingsXml($err): string
     {
         $gacl = self::collectGaclApiObject();
 
@@ -645,7 +623,7 @@ class AclExtended
     //   $return_value = return value (string)
     //   $err = error strings (array)
     //
-    public static function acoListingsXml($group, $return_value, $err)
+    public static function acoListingsXml($group, $return_value, $err): string
     {
         $gacl = self::collectGaclApiObject();
 
@@ -748,7 +726,7 @@ class AclExtended
     // Returns listing of all possible return values via xml message.
     //   $err = error strings (array)
     //
-    public static function returnValuesXml($err)
+    public static function returnValuesXml($err): string
     {
         $gacl = self::collectGaclApiObject();
         $returns = [];
@@ -1013,7 +991,6 @@ class AclExtended
     }
 
     /**
-     * Update the ACL.
      * It will check to ensure the ACL hasn't already been updated.
      *
      * @param  array   $array_acl_id_number   Array containing hopefully one element, which is an integer, and is identifier of acl to be updated.
@@ -1120,7 +1097,7 @@ class AclExtended
      * @param  string  $username              Name of user
      * @return array                          The array of ACOs
      */
-    public static function getUserPermissions($username = '')
+    public static function getUserPermissions($username = ''): array
     {
         if (!$username) {
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -1155,7 +1132,6 @@ class AclExtended
      * Test if the logged-in user has all of the permissions of the specified user.
      *
      * @param  string  $username              Name of user
-     * @return bool
      */
     public static function iHavePermissionsOf($username): bool
     {
@@ -1180,7 +1156,6 @@ class AclExtended
      * Test if the logged-in user has all of the permissions of the specified group.
      *
      * @param  string  $group_name            Name of group
-     * @return bool
      */
     public static function iHaveGroupPermissions($group_name): bool
     {

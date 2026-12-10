@@ -12,11 +12,19 @@
 
 require_once(__DIR__ . "/../../interface/globals.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
+
+// Used by the clinical quality report (patients/med) and the patient reminder
+// batch (admin/batchcom).
+if (!AclMain::aclCheckCore('patients', 'med') && !AclMain::aclCheckCore('admin', 'batchcom')) {
+    AccessDeniedHelper::deny('collect_new_report_id.php: patients/med or admin/batchcom required');
+}
 
 //  Collect/bookmark a new report id in report_results sql table and send it back.
 echo bookmarkReportDatabase();

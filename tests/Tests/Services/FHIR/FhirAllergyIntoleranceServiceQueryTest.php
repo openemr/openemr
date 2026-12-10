@@ -28,8 +28,6 @@ class FhirAllergyIntoleranceServiceQueryTest extends TestCase
      * @var FixtureManager
      */
     private $fixtureManager;
-    private $patientFixture;
-    private $fhirPatientFixture;
 
     /**
      * @var FhirAllergyIntoleranceService
@@ -84,7 +82,7 @@ class FhirAllergyIntoleranceServiceQueryTest extends TestCase
         }
     }
 
-    private static function getReferenceURL($reference)
+    private static function getReferenceURL($reference): string
     {
         $url = self::getFhirUrl() . $reference;
         return $url;

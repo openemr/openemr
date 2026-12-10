@@ -84,7 +84,8 @@ if ($session->has('pid') && $session->has('patient_portal_onsite_two')) {
     $staffSenderId = is_string($authUser) ? $authUser : '';
     $staffDisplayName = QueryUtils::fetchSingleValue(
         <<<'SQL'
-        SELECT CONCAT(fname, ' ', lname) AS display_name FROM users WHERE username = ?
+        SELECT CONCAT(fname, ' ', lname) AS display_name FROM users
+        WHERE username = ?
         SQL,
         'display_name',
         [$staffSenderId]

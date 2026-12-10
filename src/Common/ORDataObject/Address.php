@@ -53,7 +53,7 @@ class Address extends ORDataObject implements \JsonSerializable
             $this->populate();
         }
     }
-    public static function factory_address($foreign_id = "")
+    public static function factory_address($foreign_id = ""): Address
     {
         $sqlArray = [];
 
@@ -75,7 +75,7 @@ class Address extends ORDataObject implements \JsonSerializable
         return $a;
     }
 
-    public function toString($html = false)
+    public function toString($html = false): string
     {
         $string = "\n"
         . "ID: " . $this->id . "\n"
@@ -119,7 +119,7 @@ class Address extends ORDataObject implements \JsonSerializable
     {
         return $this->line2;
     }
-    public function get_lines_display()
+    public function get_lines_display(): string
     {
         $string = $this->get_line1();
         $string .= " " . $this->get_line2();
@@ -209,9 +209,6 @@ class Address extends ORDataObject implements \JsonSerializable
         return $this->jsonSerialize();
     }
 
-    /**
-     * @return string
-     */
     public function get_district(): string
     {
         return $this->district;
@@ -219,7 +216,6 @@ class Address extends ORDataObject implements \JsonSerializable
 
     /**
      * @param string $district
-     * @return Address
      */
     public function set_district(string $district): Address
     {

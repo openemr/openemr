@@ -73,13 +73,13 @@ class FHIRDiagnosticReportMedia extends FHIRBackboneElement implements \JsonSeri
      * A comment about the image. Typically, this is used to provide an explanation for why the image is included, or to draw the viewer's attention to important features.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $comment = null;
+    public $comment;
 
     /**
      * Reference to the image source.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $link = null;
+    public $link;
 
     /**
      * @var string

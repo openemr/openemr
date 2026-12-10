@@ -80,7 +80,7 @@ class FHIRResearchStudy extends FHIRDomainResource implements \JsonSerializable
      * A short, descriptive user-friendly label for the study.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $title = null;
+    public $title;
 
     /**
      * The set of steps expected to be performed as part of the execution of the study.
@@ -98,19 +98,19 @@ class FHIRResearchStudy extends FHIRDomainResource implements \JsonSerializable
      * The current state of the study.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRResearchStudyStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * The type of study based upon the intent of the study's activities. A classification of the intent of the study.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $primaryPurposeType = null;
+    public $primaryPurposeType;
 
     /**
      * The stage in the progression of a therapy from initial experimental use in humans in clinical trials to post-market evaluation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $phase = null;
+    public $phase;
 
     /**
      * Codes categorizing the type of study such as investigational vs. observational, type of blinding, type of randomization, safety vs. efficacy, etc.
@@ -158,7 +158,7 @@ class FHIRResearchStudy extends FHIRDomainResource implements \JsonSerializable
      * A full description of how the study is being conducted.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $description = null;
+    public $description;
 
     /**
      * Reference to a Group that defines the criteria for and quantity of subjects participating in the study.  E.g. " 200 female Europeans between the ages of 20 and 45 with early onset diabetes".
@@ -170,19 +170,19 @@ class FHIRResearchStudy extends FHIRDomainResource implements \JsonSerializable
      * Identifies the start date and the expected (or actual, depending on status) end date for the study.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * An organization that initiates the investigation and is legally responsible for the study.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $sponsor = null;
+    public $sponsor;
 
     /**
      * A researcher in a study who oversees multiple aspects of the study, such as concept development, protocol writing, protocol submission for IRB approval, participant recruitment, informed consent, data collection, analysis, interpretation and presentation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $principalInvestigator = null;
+    public $principalInvestigator;
 
     /**
      * A facility in which study activities are conducted.
@@ -194,7 +194,7 @@ class FHIRResearchStudy extends FHIRDomainResource implements \JsonSerializable
      * A description and/or code explaining the premature termination of the study.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $reasonStopped = null;
+    public $reasonStopped;
 
     /**
      * Comments made about the study by the performer, subject or other participants.

@@ -8,7 +8,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Davit Mnatsakanyan
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 OpenEMR Foundation
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -131,5 +133,41 @@ class VitalsFieldRangesTest extends TestCase
         $this->assertLessThanOrEqual($range['metricWarningMin'], $range['metricMin'], "metricMin <= metricWarningMin for {$field}");
         $this->assertLessThanOrEqual($range['metricWarningMax'], $range['metricWarningMin'], "metricWarningMin <= metricWarningMax for {$field}");
         $this->assertLessThanOrEqual($range['metricMax'], $range['metricWarningMax'], "metricWarningMax <= metricMax for {$field}");
+    }
+
+    /**
+     * @return array<string, array{string, \Closure(float): float}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function usaToMetricProvider(): array
+    {
+        $inchesToCm = static fn(float $inches): float => $inches * 2.54;
+        return [
+            'weight' => ['weight', static fn(float $pounds): float => $pounds * 0.45359237],
+            'height' => ['height', $inchesToCm],
+            'temperature' => ['temperature', static fn(float $fahrenheit): float => ($fahrenheit - 32) * 5 / 9],
+            'head_circ' => ['head_circ', $inchesToCm],
+            'waist_circ' => ['waist_circ', $inchesToCm],
+        ];
+    }
+
+    /**
+     * The form validates both unit boxes, so every value the USA range allows must
+     * convert to one the metric range allows. The form shows converted values to
+     * two decimals, so compare at that precision.
+     *
+     * @param \Closure(float): float $toMetric
+     */
+    #[DataProvider('usaToMetricProvider')]
+    public function testMetricRangeCoversTheConvertedUsaRange(string $field, \Closure $toMetric): void
+    {
+        $range = VitalsFieldRanges::getRangeForField($field);
+        $this->assertNotNull($range);
+        $this->assertArrayHasKey('metricMin', $range);
+        $this->assertArrayHasKey('metricMax', $range);
+
+        $this->assertLessThanOrEqual(round($toMetric($range['min']), 2), $range['metricMin'], "metricMin covers min for {$field}");
+        $this->assertGreaterThanOrEqual(round($toMetric($range['max']), 2), $range['metricMax'], "metricMax covers max for {$field}");
     }
 }
