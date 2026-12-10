@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Checks that the HTTP clients built for jwks_uri downloads stop at the JWKS size limit.
+ * Checks that the HTTP clients built for jwks_uri downloads stop at the JWKS size and time limits.
  *
  * @package   openemr
  * @link      https://www.open-emr.org
@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Services;
 
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Exception\RequestException;
 use GuzzleHttp\Psr7\Request;
 use Lcobucci\Clock\FrozenClock;
@@ -172,6 +173,40 @@ final class JWTClientAuthenticationServiceJwksDownloadLimitTest extends TestCase
 
         self::assertSame(200, $response->getStatusCode());
         self::assertSame('{"keys":[]}', (string) $response->getBody());
+    }
+
+    /**
+     * @return array<string, array{string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function clientKindProvider(): array
+    {
+        return [
+            'default client' => ['default'],
+            'pinned client' => ['pinned'],
+        ];
+    }
+
+    /**
+     * The server keeps sending bytes, so only the overall timeout ends the
+     * download, not an idle timeout.
+     */
+    #[DataProvider('clientKindProvider')]
+    public function testSlowJwksDownloadStopsAtTheTimeout(string $clientKind): void
+    {
+        [$client, $baseUrl] = $this->client($clientKind);
+
+        $start = hrtime(true);
+        try {
+            $client->sendRequest(new Request('GET', $baseUrl . '/slow'));
+        } catch (ConnectException $exception) {
+            $elapsedSeconds = (hrtime(true) - $start) / 1e9;
+            self::assertSame(CURLE_OPERATION_TIMEDOUT, $exception->getHandlerContext()['errno'] ?? null);
+            self::assertLessThan(JWTClientAuthenticationService::JWKS_TIMEOUT_SECONDS + 2, $elapsedSeconds);
+            return;
+        }
+        self::fail('The download should have stopped at the JWKS timeout');
     }
 
     /**
