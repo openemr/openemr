@@ -55,9 +55,11 @@
 # — values containing quotes, spaces, `$`, `;`, backticks, control
 # characters, or any other shell-special bytes are passed through
 # unparsed, which the equivalent `su -c "string"` form cannot do
-# without double-shell-parsing risk. su-exec also preserves the env
-# (HOME / PATH / MYSQL_* / OPENEMR_ENABLE_INSTALLER_AUTO etc.), so
-# no `-p` flag analog is needed.
+# without double-shell-parsing risk. su-exec preserves the rest of the
+# env (PATH / MYSQL_* / OPENEMR_ENABLE_INSTALLER_AUTO etc.), so no
+# `-p` flag analog is needed. It does reset HOME to apache's passwd
+# home, /var/www; see run_tool_as_apache when a tool needs a
+# writable HOME.
 #
 # We chose su-exec over busybox `su` because busybox `su` rescans
 # its option flags across the entire arg list (not just up to USER),
@@ -67,6 +69,51 @@
 # and alpine doesn't ship its `su` binary anyway.
 run_php_as_apache() {
     su-exec apache "$@"
+}
+
+# ============================================================================
+# Run a development tool (composer, phpstan, rector, phpcs, phpunit, npm …)
+# as apache, with a HOME apache can write to.
+#
+# The tools write into the bind-mounted checkout (fixers, baselines,
+# fixtures) and into caches (tmp-phpstan/, /tmp/rector, .phpunit.cache).
+# Run as root, they leave root-owned files that the host user cannot
+# change or remove. apache owns the checkout and, via HOST_UID, has the
+# host user's uid, so files written as apache stay host-owned.
+#
+# su-exec sets HOME to apache's passwd home, /var/www, which root owns,
+# so composer, npm and git would have nowhere to write caches or config.
+# DEVTOOLS_APACHE_HOME is created and chowned on each call rather than in
+# the image, because the entrypoint may change apache's uid (HOST_UID)
+# after the image is built.
+#
+# The phpstan and rector caches are shared with the git commit hooks,
+# which still run as root. A hook run leaves root-owned cache files that
+# apache cannot overwrite, so each call hands any such files back to
+# apache first. find stops at the first root-owned file, so the check is
+# cheap when there is nothing to repair. If the scan or the chown fails,
+# the tool does not run.
+DEVTOOLS_APACHE_HOME=/var/cache/devtools-apache-home
+DEVTOOLS_SHARED_CACHES="/var/www/localhost/htdocs/openemr/tmp-phpstan /tmp/rector"
+
+repair_shared_caches() {
+    local cache root_owned
+    for cache in ${DEVTOOLS_SHARED_CACHES}; do
+        [[ -d "${cache}" ]] || continue
+        # A failed scan is not proof the cache is clean, so stop.
+        root_owned=$(find "${cache}" -user root -print -quit) || return 1
+        if [[ -n "${root_owned}" ]]; then
+            chown -R apache:apache "${cache}" || return 1
+        fi
+    done
+}
+
+run_tool_as_apache() {
+    mkdir -p "${DEVTOOLS_APACHE_HOME}" \
+        && chown apache:apache "${DEVTOOLS_APACHE_HOME}" \
+        && repair_shared_caches \
+        || return 1
+    su-exec apache env HOME="${DEVTOOLS_APACHE_HOME}" "$@"
 }
 
 # ============================================================================

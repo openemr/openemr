@@ -17,7 +17,6 @@ declare(strict_types=1);
 namespace OpenEMR\Modules\FaxSMS\Service;
 
 use OpenEMR\BC\ServiceContainer;
-use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Modules\FaxSMS\Controller\AppDispatch;
 use OpenEMR\Modules\FaxSMS\Controller\ClickatellSMSClient;
 use OpenEMR\Modules\FaxSMS\Controller\EmailClient;
@@ -28,6 +27,7 @@ use OpenEMR\Modules\FaxSMS\Controller\TwilioSMSClient;
 use OpenEMR\Modules\FaxSMS\Controller\VoiceClient;
 use OpenEMR\Modules\FaxSMS\Enums\ServiceType;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Maps a (module type, enabled-vendor) pair to a concrete service client.
@@ -44,24 +44,24 @@ class ServiceFactory
      * @param mixed  $serviceTypeKey The enabled vendor key (ServiceType value).
      * @return AppDispatch
      */
-    public static function create(string $moduleType, $serviceTypeKey): AppDispatch
+    public static function create(string $moduleType, $serviceTypeKey, Request $request): AppDispatch
     {
         $factoryMap = [
             'sms' => [
-                ServiceType::RINGCENTRAL->value => fn(): RCFaxClient => new RCFaxClient(CurrentRequest::get(), ServiceContainer::getLogger()),
-                ServiceType::TWILIO_SMS->value => fn(): TwilioSMSClient => new TwilioSMSClient(CurrentRequest::get()),
-                ServiceType::CLICKATELL_SMS->value => fn(): ClickatellSMSClient => new ClickatellSMSClient(CurrentRequest::get()),
+                ServiceType::RINGCENTRAL->value => fn(): RCFaxClient => new RCFaxClient($request, ServiceContainer::getLogger()),
+                ServiceType::TWILIO_SMS->value => fn(): TwilioSMSClient => new TwilioSMSClient($request),
+                ServiceType::CLICKATELL_SMS->value => fn(): ClickatellSMSClient => new ClickatellSMSClient($request),
             ],
             'fax' => [
-                ServiceType::RINGCENTRAL->value => fn(): RCFaxClient => new RCFaxClient(CurrentRequest::get(), ServiceContainer::getLogger()),
-                ServiceType::ETHERFAX->value => fn(): EtherFaxActions => new EtherFaxActions(),
-                ServiceType::SIGNALWIRE->value => fn(): SignalWireClient => new SignalWireClient(),
+                ServiceType::RINGCENTRAL->value => fn(): RCFaxClient => new RCFaxClient($request, ServiceContainer::getLogger()),
+                ServiceType::ETHERFAX->value => fn(): EtherFaxActions => new EtherFaxActions($request),
+                ServiceType::SIGNALWIRE->value => fn(): SignalWireClient => new SignalWireClient($request),
             ],
             'email' => [
-                ServiceType::EMAIL->value => fn(): EmailClient => new EmailClient(),
+                ServiceType::EMAIL->value => fn(): EmailClient => new EmailClient($request),
             ],
             'voice' => [
-                ServiceType::VOICE->value => fn(): VoiceClient => new VoiceClient(),
+                ServiceType::VOICE->value => fn(): VoiceClient => new VoiceClient($request),
             ],
         ];
 

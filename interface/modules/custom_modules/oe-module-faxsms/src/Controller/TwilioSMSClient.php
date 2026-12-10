@@ -39,7 +39,7 @@ class TwilioSMSClient extends AppDispatch implements SmsChannelInterface
      */
     private mixed $authToken;
 
-    public function __construct(private readonly Request $request)
+    public function __construct(Request $request)
     {
         if (empty(OEGlobalsBag::getInstance()->get('oefax_enable_sms') ?? null)) {
             throw new RuntimeException(xlt("Access denied! Module not enabled"));
@@ -48,7 +48,7 @@ class TwilioSMSClient extends AppDispatch implements SmsChannelInterface
         $this->baseDir = OEGlobalsBag::getInstance()->getString('temporary_files_dir');
         $this->uriDir = OEGlobalsBag::getInstance()->get('OE_SITE_WEBROOT');
         $this->credentials = $this->getCredentials();
-        parent::__construct();
+        parent::__construct($request);
     }
 
     /**

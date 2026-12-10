@@ -23,7 +23,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 Discover and Change, Inc.
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -67,6 +69,7 @@ namespace OpenEMR\Tests\Isolated\Modules\FaxSMS\Controller {
     use PHPUnit\Framework\Attributes\DataProvider;
     use PHPUnit\Framework\MockObject\MockObject;
     use PHPUnit\Framework\TestCase;
+    use Symfony\Component\HttpFoundation\Request;
 
     final class FaxDisposeDocumentContainmentTest extends TestCase
     {
@@ -332,7 +335,7 @@ namespace OpenEMR\Tests\Isolated\Modules\FaxSMS\Controller {
          */
         private function setRequest(MockObject $client, array $request): void
         {
-            $this->setProp($client, '_request', $request);
+            $this->setProp($client, 'request', Request::create('/', 'POST', $request));
         }
 
         /**
