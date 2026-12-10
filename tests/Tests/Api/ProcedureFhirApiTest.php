@@ -361,7 +361,11 @@ class ProcedureFhirApiTest extends TestCase
 
         $rows = QueryUtils::fetchRecords(
             <<<'SQL'
-            SELECT po.patient_id, pd.uuid AS patient_uuid, fe.uuid AS encounter_uuid, u.uuid AS practitioner_uuid
+            SELECT
+                po.patient_id,
+                pd.uuid AS patient_uuid,
+                fe.uuid AS encounter_uuid,
+                u.uuid AS practitioner_uuid
             FROM procedure_order po
             JOIN patient_data pd ON pd.pid = po.patient_id
             JOIN form_encounter fe ON fe.encounter = po.encounter_id
@@ -377,7 +381,8 @@ class ProcedureFhirApiTest extends TestCase
         $this->surgeryIds[] = QueryUtils::sqlInsert(
             <<<'SQL'
             INSERT INTO lists
-            SET uuid = ?, pid = ?, type = 'surgery', title = ?, begdate = ?, diagnosis = ?,
+            SET
+                uuid = ?, pid = ?, type = 'surgery', title = ?, begdate = ?, diagnosis = ?,
                 activity = 1, user = 'admin', date = ?
             SQL,
             [$surgeryUuid, $order['patient_id'], self::SURGERY_TITLE, self::SURGERY_BEGDATE, self::SURGERY_DIAGNOSIS, self::SURGERY_BEGDATE]
@@ -413,7 +418,8 @@ class ProcedureFhirApiTest extends TestCase
         $this->surgeryIds[] = QueryUtils::sqlInsert(
             <<<'SQL'
             INSERT INTO lists
-            SET uuid = ?, pid = ?, type = 'surgery', title = ?, begdate = ?, diagnosis = ?,
+            SET
+                uuid = ?, pid = ?, type = 'surgery', title = ?, begdate = ?, diagnosis = ?,
                 activity = 1, user = 'admin', date = ?
             SQL,
             [$surgeryUuid, $this->otherPid, self::SURGERY_TITLE, self::SURGERY_BEGDATE, self::SURGERY_DIAGNOSIS, self::SURGERY_BEGDATE]
