@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Appointment\Reschedule;
 
 use DateTimeImmutable;
+use DateTimeZone;
 use DomainException;
 use OpenEMR\Appointment\Reschedule\CalendarSlot;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -62,6 +63,15 @@ final class CalendarSlotTest extends TestCase
     public function testAnEndFitsUpToTheLongestTimeThatCanBeStored(string $time, int $duration, bool $fits): void
     {
         $this->assertSame($fits, (new CalendarSlot(new DateTimeImmutable('2026-03-09'), $time, 7))->endFits($duration));
+    }
+
+    public function testAnEndIsCountedFromTheTimeAsItIsStoredOnADayThatSkipsIt(): void
+    {
+        // New York's clocks skip 02:30 that day, so as a moment it is 03:30; 02:30 is saved.
+        $slot = new CalendarSlot(new DateTimeImmutable('2026-03-08', new DateTimeZone('America/New_York')), '02:30', 7);
+
+        $this->assertTrue($slot->endFits(3011399));
+        $this->assertFalse($slot->endFits(3011400));
     }
 
     /**

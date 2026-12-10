@@ -68,12 +68,13 @@ final readonly class CalendarSlot
 
     /**
      * Whether an appointment starting here, $duration seconds long, has an end that can be
-     * stored: pc_endTime counts on from the start's midnight, up to LONGEST_DURATION.
+     * stored: pc_endTime counts on from the start's midnight, up to LONGEST_DURATION. Counted
+     * from the time as it is stored, not start(), which a daylight saving change can move.
      */
     public function endFits(int $duration): bool
     {
-        $start = $this->start();
-        return (int) $start->format('G') * 3600 + (int) $start->format('i') * 60 + $duration <= self::LONGEST_DURATION;
+        [$hour, $minute] = explode(':', $this->time === '' ? '00:00' : $this->time);
+        return (int) $hour * 3600 + (int) $minute * 60 + $duration <= self::LONGEST_DURATION;
     }
 
     public function sameDate(DateTimeImmutable $date): bool
