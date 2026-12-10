@@ -12,6 +12,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
 */
 
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Calendar\Month;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -22,6 +23,7 @@ use OpenEMR\Events\Core\ScriptFilterEvent;
 use OpenEMR\Events\Core\StyleFilterEvent;
 use OpenEMR\PostCalendar\CalendarRenderer;
 use OpenEMR\PostCalendar\LegacyInputNarrowing;
+use OpenEMR\PostCalendar\ViewModel\CalendarHoverDetails;
 use OpenEMR\PostCalendar\ViewModel\CalendarRenderDataBuilder;
 use OpenEMR\PostCalendar\ViewModel\CalendarViewModel;
 use OpenEMR\PostCalendar\ViewModel\ViewType;
@@ -71,8 +73,6 @@ require_once("modules/$pcDir/common.api.php");
 unset($pcModInfo, $pcDir);
 
 /**
- *  postcalendar_userapi_buildView
- *
  *  Builds the calendar display
  *  @param string $Date mm/dd/yyyy format (we should use timestamps)
  *  @return string generated html output
@@ -553,6 +553,7 @@ function postcalendar_userapi_buildView($args): string
         // PHPStan level. Narrow each into the typed shape the builder
         // methods expect via LegacyInputNarrowing.
         $aEvents = LegacyInputNarrowing::dateEvents($eventsByDate ?? null);
+        $aEvents = (new CalendarHoverDetails(withPatientDetails: AclMain::aclCheckCore('patients', 'demo')))->attach($aEvents);
         $providersList = LegacyInputNarrowing::rowList($provinfo ?? null);
         $shortDayNames = LegacyInputNarrowing::stringList($pc_short_day_names);
         $dateStr = LegacyInputNarrowing::stringValue($Date);
@@ -780,6 +781,10 @@ function postcalendar_userapi_buildView($args): string
         }
         $renderData['PRINT_VIEW'] = $print ? 1 : 0;
         $renderData['viewtype'] = $viewtype;
+        // Whether a drag asks before it saves, and whether its times are 9:15am or 09:15
+        // (library/js/calendarDragDrop.js).
+        $renderData['dragConfirm'] = OEGlobalsBag::getInstance()->getString('calendar_drag_confirm', 'date_or_provider');
+        $renderData['twelveHourTimes'] = $isTwelveHourFormat;
         // body_class for header.html.twig <body> tag — legacy template
         // read this from session.language_direction inside a [-php-]
         // block. Pass it explicitly here so the screen views show the
@@ -860,7 +865,7 @@ function &postcalendar_userapi_pcQueryEventsFA($args): array
     "concat(u.fname,' ',u.lname) as provider_name, " .
     "concat(pd.fname,' ',pd.lname) as patient_name, " .
     "concat(u2.fname, ' ', u2.lname) as owner_name,  " .
-    "concat (pd.street, ',', pd.street_line_2) as patient_address,"  . "pd.DOB as patient_dob, " .
+    "CONCAT_WS(CHAR(10), NULLIF(CONCAT_WS(', ', NULLIF(pd.street, ''), NULLIF(pd.street_line_2, '')), ''), NULLIF(CONCAT_WS(', ', NULLIF(pd.city, ''), NULLIF(CONCAT_WS(' ', NULLIF(pd.state, ''), NULLIF(pd.postal_code, '')), '')), '')) as patient_address,"  . "pd.DOB as patient_dob, " .
     "a.pc_facility" .
     "FROM  $table AS a " .
     "LEFT JOIN $cattable AS b ON b.pc_catid = a.pc_catid " .
@@ -991,6 +996,7 @@ function &postcalendar_userapi_pcQueryEventsFA($args): array
         // is this a public event to be shown as busy?
         if ($tmp['sharing'] == SHARING_BUSY && $cuserid != $userid) {
               // make it not display any information
+              $events[$i]['busy_only']   = true; // the hover box shows no patient details
               $events[$i]['title']       = _USER_BUSY_TITLE;
               $events[$i]['hometext']    = _USER_BUSY_MESSAGE;
               $events[$i]['desc']        = _USER_BUSY_MESSAGE;
@@ -1006,6 +1012,8 @@ function &postcalendar_userapi_pcQueryEventsFA($args): array
               $events[$i]['state']       = '';
               $events[$i]['postal']      = '';
         } else {
+              // As stored, for the hover box to change it from (CalendarHoverCard).
+              $events[$i]['comment_raw'] = is_string($tmp['hometext']) ? $tmp['hometext'] : '';
               $display_type = substr((string) $tmp['hometext'], 0, 6);
             if ($display_type == ':text:') {
                 $prepFunction = 'pcVarPrepForDisplay';
@@ -1122,7 +1130,7 @@ function &postcalendar_userapi_pcQueryEvents($args): array
     "concat(u.fname,' ',u.lname) as provider_name, " .
     "concat(pd.lname,', ',pd.fname) as patient_name, " .
     "concat(u.fname, ' ', u.lname) as owner_name, " .
-    "concat (pd.street, ', ', pd.street_line_2) as patient_address," .
+    "CONCAT_WS(CHAR(10), NULLIF(CONCAT_WS(', ', NULLIF(pd.street, ''), NULLIF(pd.street_line_2, '')), ''), NULLIF(CONCAT_WS(', ', NULLIF(pd.city, ''), NULLIF(CONCAT_WS(' ', NULLIF(pd.state, ''), NULLIF(pd.postal_code, '')), '')), '')) as patient_address," .
     "DOB as patient_dob, a.pc_facility, pd.pubpid, a.pc_gid, " .
     "tg.group_name, tg.group_type, tg.group_status " .
     "FROM $table AS a " .
@@ -1365,6 +1373,7 @@ function &postcalendar_userapi_pcQueryEvents($args): array
         // is this a public event to be shown as busy?
         if ($tmp['sharing'] == SHARING_BUSY && $cuserid != $userid) {
               // make it not display any information
+              $events[$i]['busy_only']   = true; // the hover box shows no patient details
               $events[$i]['title']       = _USER_BUSY_TITLE;
               $events[$i]['hometext']    = _USER_BUSY_MESSAGE;
               $events[$i]['desc']        = _USER_BUSY_MESSAGE;
@@ -1380,6 +1389,8 @@ function &postcalendar_userapi_pcQueryEvents($args): array
               $events[$i]['state']       = '';
               $events[$i]['postal']      = '';
         } else {
+              // As stored, for the hover box to change it from (CalendarHoverCard).
+              $events[$i]['comment_raw'] = is_string($tmp['hometext']) ? $tmp['hometext'] : '';
               $display_type = substr((string) $tmp['hometext'], 0, 6);
             if ($display_type == ':text:') {
                 $prepFunction = 'pcVarPrepForDisplay';

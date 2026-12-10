@@ -153,16 +153,17 @@ function logoutUrl(timedOut)
     return webroot_url + "/interface/logout.php" + (query ? "?" + query : "");
 }
 
+// main.php sets smsInboxUrl and faxInboxUrl from the messaging module's ServiceInboxEvent listener.
 function viewSmsCount()
 {
-    navigateTab(webroot_url+"/interface/modules/custom_modules/oe-module-faxsms/messageUI.php?type=sms","sms", function () {
+    navigateTab(smsInboxUrl, "sms", function () {
         activateTabByName("sms",true);
     });
 }
 
 function viewFaxCount()
 {
-    navigateTab(webroot_url+"/interface/modules/custom_modules/oe-module-faxsms/messageUI.php?type=fax","fax", function () {
+    navigateTab(faxInboxUrl, "fax", function () {
         activateTabByName("fax",true);
     });
 }

@@ -55,8 +55,6 @@ class CustomAuthCodeGrant extends AuthCodeGrant
 
 
     /**
-     * Set the JWT authentication service
-     *
      * @param JWTClientAuthenticationService $jwtAuthService
      */
     public function setJWTAuthenticationService(JWTClientAuthenticationService $jwtAuthService): void
@@ -66,7 +64,6 @@ class CustomAuthCodeGrant extends AuthCodeGrant
 
     /**
      * @param ServerRequestInterface $request
-     * @return AuthorizationRequest
      * @throws OAuthServerException
      */
     public function validateAuthorizationRequest(ServerRequestInterface $request): AuthorizationRequest
@@ -191,10 +188,6 @@ class CustomAuthCodeGrant extends AuthCodeGrant
             try {
                 // Extract client ID from JWT
                 $clientId = $this->jwtAuthService->extractClientIdFromJWT($request);
-
-                if (empty($clientId)) {
-                    throw OAuthServerException::invalidClient($request);
-                }
 
                 // Get the client entity from repository
                 $client = $this->clientRepository->getClientEntity($clientId);

@@ -72,24 +72,24 @@ class FHIRMedicationKnowledgeIngredient extends FHIRBackboneElement implements \
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $itemCodeableConcept = null;
+    public $itemCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $itemReference = null;
+    public $itemReference;
 
     /**
      * Indication of whether this ingredient affects the therapeutic action of the drug.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $isActive = null;
+    public $isActive;
 
     /**
      * Specifies how many (or how much) of the items there are in this Medication.  For example, 250 mg per tablet.  This is expressed as a ratio where the numerator is 250mg and the denominator is 1 tablet.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio
      */
-    public $strength = null;
+    public $strength;
 
     /**
      * @var string

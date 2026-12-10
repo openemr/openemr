@@ -80,31 +80,31 @@ class FHIRSpecimen extends FHIRDomainResource implements \JsonSerializable
      * The identifier assigned by the lab when accessioning specimen(s). This is not necessarily the same as the specimen identifier, depending on local lab procedures.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $accessionIdentifier = null;
+    public $accessionIdentifier;
 
     /**
      * The availability of the specimen.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRSpecimenStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * The kind of material that forms the specimen.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Where the specimen came from. This may be from patient(s), from a location (e.g., the source of an environmental sample), or a sampling of a substance or a device.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * Time when specimen was received for processing or testing.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $receivedTime = null;
+    public $receivedTime;
 
     /**
      * Reference to the parent (source) specimen which is used when the specimen was either derived from or a component of another specimen.
@@ -122,7 +122,7 @@ class FHIRSpecimen extends FHIRDomainResource implements \JsonSerializable
      * Details concerning the specimen collection.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRSpecimen\FHIRSpecimenCollection
      */
-    public $collection = null;
+    public $collection;
 
     /**
      * Details concerning processing and processing steps for the specimen.

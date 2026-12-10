@@ -155,7 +155,6 @@ trait FhirObservationTrait
 
     /**
      * @param FHIRObservation $observation
-     * @return string
      * @throws \JsonException
      */
     protected function encodeObservation(FHIRObservation $observation): string
@@ -224,8 +223,8 @@ trait FhirObservationTrait
             $valueType = 'Quantity';
         }
 
-        // Set value based on type
-        if (!empty($value)) {
+        // Set value based on type; a value of 0 is a value (a score of 0), not an absent one
+        if ($value !== null && $value !== '') {
             switch ($valueType) {
                 case 'string':
                     $valueString = new FHIRString();
@@ -351,7 +350,6 @@ trait FhirObservationTrait
      * issued date (optional for US Core 7+ but mustSupport for US Core 3.1.1)
      * @param FHIRObservation $observation
      * @param array $dataRecord
-     * @return void
      */
     protected function setObservationIssued(FHIRObservation $observation, array $dataRecord): void
     {
@@ -473,15 +471,14 @@ trait FhirObservationTrait
      */
     protected function setObservationDerivedFrom(FHIRObservation $observation, array $dataRecord): void
     {
-        // Order: QuestionnaireResponse first, then Observation
-        // TODO: @adunsulag our questionnaires appear to be failing on validation as the validator throws a 500 exception
-        // local validation appears to show some minor errors but perhaps its failing to fetch the Questionnaire since
-        // the Questionnaire is access controlled... not sure if we need to open that up or not.
-//        if (!empty($dataRecord['questionnaire_response_uuid'])) {
-//            $qrRef = new FHIRReference();
-//            $qrRef->setReference(new FHIRString('QuestionnaireResponse/' . $dataRecord['questionnaire_response_uuid']));
-//            $observation->addDerivedFrom($qrRef);
-//        }
+        // Order: QuestionnaireResponse first, then Observation. US Core Screening Assessment marks
+        // derivedFrom must-support: an observation recorded from answers names the response.
+        $questionnaireResponseUuid = $dataRecord['questionnaire_response_uuid'] ?? null;
+        if (is_string($questionnaireResponseUuid) && $questionnaireResponseUuid !== '') {
+            $qrRef = new FHIRReference();
+            $qrRef->setReference(new FHIRString('QuestionnaireResponse/' . $questionnaireResponseUuid));
+            $observation->addDerivedFrom($qrRef);
+        }
 
         if (!empty($dataRecord['parent_observation_uuid'])) {
             // an observation could potentially have many parent observations if for example the observation
@@ -500,9 +497,6 @@ trait FhirObservationTrait
         }
     }
 
-    /**
-     * Set optional fields
-     */
     protected function setOptionalFields(FHIRObservation $observation, array $dataRecord): void
     {
         // Set encounter

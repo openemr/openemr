@@ -118,7 +118,6 @@ class CompositeSearchField implements ISearchField, \Stringable
 
     /**
      * Useful for debugging, you can echo the object to see its values.
-     * @return string
      */
     public function __toString(): string
     {

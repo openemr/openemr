@@ -225,10 +225,10 @@ class Document extends ORDataObject
     public $list_id;
 
     // For name (used in OpenEMR 6.0.0+)
-    public $name = null;
+    public $name;
 
     // For label on drive (used in OpenEMR 6.0.0+)
-    public $drive_uuid = null;
+    public $drive_uuid;
 
     // For tagging with the encounter
     public $encounter_id;
@@ -320,7 +320,6 @@ class Document extends ORDataObject
     }
 
     /**
-     *
      * @return bool true if the document expiration date has expired
      */
     public function has_expired(): bool

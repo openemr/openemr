@@ -51,19 +51,15 @@ class CustomClientCredentialsGrant extends ClientCredentialsGrant
     /**
      * CustomClientCredentialsGrant constructor.
      * @param SessionInterface $session
-     * @param string $authTokenUrl The OAUTH2 token issuing url to be used as the audience parameter for JWT validation
      */
     public function __construct(
         private readonly SessionInterface $session,
-        private readonly string $authTokenUrl
     ) {
         $this->trustedUserService = new TrustedUserService();
         $this->userService = new UserService();
     }
 
     /**
-     * Set the JWT authentication service
-     *
      * @param JWTClientAuthenticationService $jwtAuthService
      */
     public function setJWTAuthenticationService(JWTClientAuthenticationService $jwtAuthService): void
@@ -71,9 +67,6 @@ class CustomClientCredentialsGrant extends ClientCredentialsGrant
         $this->jwtAuthService = $jwtAuthService;
     }
 
-    /**
-     * @return UserService
-     */
     public function getUserService(): UserService
     {
         return $this->userService;
@@ -145,8 +138,6 @@ class CustomClientCredentialsGrant extends ClientCredentialsGrant
      * the Http Basic Authorization header
      *
      * @param ServerRequestInterface $request
-     *
-     * @return array
      */
     protected function getClientCredentials(ServerRequestInterface $request): array
     {

@@ -121,7 +121,6 @@ class CcdaUserPreferencesTransformer
     }
 
     /**
-     * @param array $sortPreferences
      * @return CcdaUserPreferencesTransformer
      */
     public function setSortPreferences(array $sortPreferences): CcdaUserPreferencesTransformer
@@ -139,7 +138,6 @@ class CcdaUserPreferencesTransformer
     }
 
     /**
-     * @param int $maxSections
      * @return CcdaUserPreferencesTransformer
      */
     public function setMaxSections(int $maxSections): CcdaUserPreferencesTransformer

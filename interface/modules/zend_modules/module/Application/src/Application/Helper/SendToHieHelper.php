@@ -53,7 +53,6 @@ class SendToHieHelper extends \Laminas\View\Helper\AbstractHelper
   /**
    * Set the service locator.
    *
-   * @param ServiceLocatorInterface $serviceLocator
    * @return AbstractHelper
    *
    */

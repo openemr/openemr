@@ -24,10 +24,12 @@ use OpenEMR\Common\Crypto\KeyVersion;
 use OpenEMR\Common\Crypto\PasswordBasedCrypto;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Documents\UploadErrors;
 use OpenEMR\Common\Http\RequestTerminator;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Zip\DicomZip;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\PatientDocuments\PatientDocumentTreeViewFilterEvent;
 use OpenEMR\Events\PatientDocuments\PatientRetrieveOffsiteDocument;
@@ -46,7 +48,6 @@ class C_Document extends Controller
     public $facilityService;
     public $patientService;
     public $_last_node;
-    private $Document;
     private readonly CryptoInterface $cryptoGen;
     private bool $skip_acl_check = false;
     private readonly DocumentTemplateService $templateService;
@@ -84,7 +85,6 @@ class C_Document extends Controller
         $t = new CategoryTree(1);
         //print_r($t->tree);
         $this->tree = $t;
-        $this->Document = new Document();
 
         // Create a crypto object that will be used for for encryption/decryption
         $this->cryptoGen = $crypto ?? ServiceContainer::getCrypto();
@@ -203,12 +203,15 @@ class C_Document extends Controller
             $patient_id = $_POST['patient_id'];
         }
 
+        // errors of every file of this request are collected here
+        $errors = new UploadErrors();
+
         // ensure user has access to the category that is being uploaded to
         $skipUpload = false;
         if (!$this->isSkipAclCheck()) {
             $acoSpec = sqlQuery("SELECT `aco_spec` from `categories` WHERE `id` = ?", [$category_id])['aco_spec'];
             if (AclMain::aclCheckAcoSpec($acoSpec) === false) {
-                $error = xl("Not authorized to upload to the selected category.\n");
+                $errors->add(xl("Not authorized to upload to the selected category.\n"));
                 $skipUpload = true;
                 ServiceContainer::getLogger()->debug("An attempt was made to upload a document to an unauthorized category", ['user-id' => $session->get('authUserID'), 'patient-id' => $patient_id, 'category-id' => $category_id]);
             }
@@ -235,48 +238,25 @@ class C_Document extends Controller
 
             foreach ($_FILES['file']['name'] as $key => $value) {
                 $fname = $value;
-                $error = "";
+                // the type found for the previous file must not carry over to this one
+                $mimetype = '';
+                $nameForError = is_string($fname) ? $fname : '';
                 if ($_FILES['file']['error'][$key] > 0 || empty($fname) || $_FILES['file']['size'][$key] == 0) {
                     $fname = $value;
                     if (empty($fname)) {
                         $fname = htmlentities("<empty>");
                     }
-                    $error = xl("Error number") . ": " . $_FILES['file']['error'][$key] . " " . xl("occurred while uploading file named") . ": " . $fname . "\n";
-                    if ($_FILES['file']['size'][$key] == 0) {
-                        $error .= xl("The system does not permit uploading files of with size 0.") . "\n";
-                    }
+                    $errors->uploadFailed($_FILES['file']['error'][$key], $fname, $_FILES['file']['size'][$key] == 0);
                 } elseif (OEGlobalsBag::getInstance()->getBoolean('secure_upload') && !isWhiteFile($_FILES['file']['tmp_name'][$key])) {
-                    $error = xl("The system does not permit uploading files with MIME content type") . " - " . mime_content_type($_FILES['file']['tmp_name'][$key]) . ".\n";
+                    $errors->contentTypeNotPermitted(mime_content_type($_FILES['file']['tmp_name'][$key]), $nameForError);
                 } else {
                     // Test for a zip of DICOM images
                     if (stripos((string) $_FILES['file']['type'][$key], 'zip') !== false) {
                         $za = new ZipArchive();
                         $handler = $za->open($_FILES['file']['tmp_name'][$key]);
                         if ($handler) {
-                            $mimetype = "application/dicom+zip";
-                            for ($i = 0; $i < $za->numFiles; $i++) {
-                                $stat = $za->statIndex($i);
-                                $fp = $za->getStream($stat['name']);
-                                if ($fp) {
-                                    $head = fread($fp, 256);
-                                    fclose($fp);
-                                    if (substr((string) $head, 128, 4) !== 'DICM') { // Fixed at offset 128. even one non DICOM makes zip invalid.
-                                        $mimetype = "application/zip";
-                                        break;
-                                    }
-                                    unset($head);
-                                    // if here -then a DICOM
-                                    $parts = pathinfo($stat['name']);
-                                    if ($parts['extension'] != "dcm" || empty($parts['extension'])) { // required extension for viewer
-                                        $new_name = $parts['filename'] . ".dcm";
-                                        $za->renameIndex($i, $new_name);
-                                        $za->renameName($parts['filename'], $new_name);
-                                    }
-                                } else { // Rarely here
-                                    $mimetype = "application/zip";
-                                    break;
-                                }
-                            }
+                            // Folders and macOS metadata do not count; one non DICOM file makes the zip invalid.
+                            $mimetype = DicomZip::normalizeIfDicom($za) ? "application/dicom+zip" : "application/zip";
                             $za->close();
                             if ($mimetype == "application/dicom+zip") {
                                 sleep(1); // Timing insurance in case of re-compression. Only acted on index so...!
@@ -314,7 +294,7 @@ class C_Document extends Controller
                     }
                     // if mimetype still empty, then do not upload the file
                     if (empty($mimetype)) {
-                        $error = xl("Unable to discover mimetype, so did not upload " . $_FILES['file']['tmp_name'][$key]) . ".\n";
+                        $errors->mimeTypeNotFound($nameForError);
                         continue;
                     }
                     $d = new Document();
@@ -330,7 +310,7 @@ class C_Document extends Controller
                         $_FILES['file']['tmp_name'][$key]
                     );
                     if ($rc) {
-                        $error .= $rc . "\n";
+                        $errors->addIfText($rc);
                     } else {
                         $this->assign("upload_success", "true");
                     }
@@ -346,15 +326,12 @@ class C_Document extends Controller
                 }
                 $upload_plugin_pp = 'documentUploadPostProcess';
                 if (function_exists($upload_plugin_pp)) {
-                    $tmp = $upload_plugin_pp($value, $d);
-                    if ($tmp) {
-                        $error = $tmp;
-                    }
+                    $errors->addIfText($upload_plugin_pp($value, $d));
                 }
             }
         }
 
-        $this->assign("error", $error);
+        $this->assign("error", $errors->text());
         $_POST['process'] = "";
     }
 

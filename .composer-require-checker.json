@@ -9,6 +9,7 @@
         "Document",
         "Carecoordination\\Model\\CcdaGenerator",
         "Carecoordination\\Model\\EncounterccdadispatchTable",
+        "ESign\\Api",
         "FPDF_FONTPATH",
         "GenericProductRegistrationException",
         "HelpfulDie",
@@ -110,7 +111,6 @@
         "sqlInsertClean_audit",
         "sqlListFields",
         "sqlNumRows",
-        "sqlQ",
         "sqlQuery",
         "sqlQueryCdrEngine",
         "sqlQueryNoLog",
@@ -119,6 +119,7 @@
         "sqlStatementCdrEngine",
         "sqlStatementNoLog",
         "sqlStatementThrowException",
+        "todaysEncounterCheck",
         "ub04Dispose",
         "ub04_dispose"
     ],

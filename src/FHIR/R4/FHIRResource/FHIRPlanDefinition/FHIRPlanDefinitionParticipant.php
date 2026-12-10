@@ -73,13 +73,13 @@ class FHIRPlanDefinitionParticipant extends FHIRBackboneElement implements \Json
      * The type of participant in the action.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRActionParticipantType
      */
-    public $type = null;
+    public $type;
 
     /**
      * The role the participant should play in performing the described action.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $role = null;
+    public $role;
 
     /**
      * @var string

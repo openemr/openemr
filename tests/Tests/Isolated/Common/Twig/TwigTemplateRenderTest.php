@@ -19,10 +19,14 @@
 
 namespace OpenEMR\Tests\Isolated\Common\Twig;
 
+use OpenEMR\Billing\EraPosting\ClaimPayment;
+use OpenEMR\Billing\EraWorklist\InsuranceCompanyOption;
+use OpenEMR\Billing\PayerClaimNumber;
 use OpenEMR\Common\DirectMessaging\DirectMessageLogRecord;
 use OpenEMR\Common\DirectMessaging\DirectMessageLogStatus;
 use OpenEMR\Common\DirectMessaging\DirectMessageType;
 use OpenEMR\Common\Twig\TwigContainer;
+use OpenEMR\Controllers\Interface\Billing\EraWorklistController;
 use OpenEMR\Controllers\Interface\PatientFile\Assessment\AssessmentDashboardController;
 use OpenEMR\Controllers\Interface\PatientFile\Assessment\AssessmentWorkspaceController;
 use OpenEMR\Controllers\Interface\Reports\DirectMessageLogController;
@@ -37,6 +41,7 @@ use OpenEMR\Services\Patient\DuplicatePatientGroup;
 use OpenEMR\Services\Patient\DuplicatePatientRow;
 use OpenEMR\Services\Patient\PatientMergeResult;
 use OpenEMR\Tabs\PatientNameDisplay;
+use OpenEMR\Tests\Isolated\Controllers\Interface\Billing\EraWorklistRows;
 use OpenEMR\Tests\Isolated\Controllers\Interface\PatientFile\Assessment\AssessmentDashboardControllerTest;
 use OpenEMR\Tests\Isolated\Controllers\Interface\PatientFile\Assessment\FakeAssessmentStore;
 use OpenEMR\Tests\Isolated\Controllers\Interface\Super\FakeAvailabilityLookups;
@@ -500,6 +505,23 @@ class TwigTemplateRenderTest extends TestCase
             $fixtureDir . '/calendar-day-screen-empty.html',
         ];
 
+        // Hover boxes, as CalendarHoverCard builds them; the second has characters the
+        // data-hover attribute must escape.
+        $blockHover = [
+            'kind'    => 'block',
+            'heading' => 'Visit List',
+            'pid'     => 0,
+            'gid'     => 0,
+            'fields'  => ['time' => '9:00am–5:00pm', 'patients' => '2'],
+        ];
+        $rowHover = [
+            'kind'    => 'patient',
+            'heading' => 'O\'Brien, Pat <Jr>',
+            'pid'     => 542,
+            'gid'     => 0,
+            'fields'  => ['visitList' => 'Visit List 9:00am–5:00pm', 'order' => '2', 'comment' => 'Gate "B" & <dog>'],
+        ];
+
         // One Visit List, as VisitListDayColumn builds it, shown by every calendar view.
         $visitList = [
             'title'       => 'Visit List',
@@ -537,8 +559,10 @@ class TwigTemplateRenderTest extends TestCase
                     'bgColor'       => '#a2d9e2',
                     'tooltip'       => "O'Brien, Pat <Jr>\nNew Patient",
                     'patientTooltip' => "O'Brien, Pat <Jr>\n(Click to view)",
+                    'hover'         => $rowHover,
                 ],
             ],
+            'hover'       => $blockHover,
         ];
 
         yield 'calendar day-screen with a Visit List' => [
@@ -573,6 +597,7 @@ class TwigTemplateRenderTest extends TestCase
                                 'divWidthCss'        => '',
                                 'divLeftCss'         => '',
                                 'visitList'          => $visitList,
+                                'hover'              => $blockHover,
                             ],
                         ],
                     ],
@@ -611,6 +636,7 @@ class TwigTemplateRenderTest extends TestCase
             'divWidthCss'        => '',
             'divLeftCss'         => '',
             'visitList'          => $visitList,
+            'hover'              => $blockHover,
         ];
 
         yield 'calendar week-screen with a Visit List' => [
@@ -680,6 +706,7 @@ class TwigTemplateRenderTest extends TestCase
                                     'displayContentHtml' => 'Visit List',
                                     'tooltip'            => 'Visit List',
                                     'visitList'          => $visitList,
+                                    'hover'              => $blockHover,
                                 ]],
                             ],
                         ],
@@ -1084,6 +1111,115 @@ class TwigTemplateRenderTest extends TestCase
             $fixtureDir . '/direct-message-log-populated.html',
         ];
 
+        // Posting Payments after an ERA upload: the company unattended posting would choose comes
+        // chosen; names and the file name are escaped.
+        yield 'billing/era_process a company chosen' => [
+            'billing/era_process.html.twig',
+            [
+                'payers' => [
+                    new InsuranceCompanyOption(12, 'PLAN <B> & "SONS"'),
+                    new InsuranceCompanyOption(40, 'OTHER PAYER'),
+                ],
+                'chosen' => 40,
+                'eraname' => "20261021_77_60054'x",
+                'csrfToken' => 'token"1',
+            ],
+            $fixtureDir . '/era-process-chosen.html',
+        ];
+
+        yield 'billing/era_process no company chosen' => [
+            'billing/era_process.html.twig',
+            ['payers' => [new InsuranceCompanyOption(12, 'ONLY PAYER')], 'chosen' => 0, 'eraname' => '20261021_77_60054', 'csrfToken' => 'token'],
+            $fixtureDir . '/era-process-none.html',
+        ];
+
+        // ERA posting report: nothing is added to it when every claim was one of ours.
+        yield 'billing/era_claims_billed_elsewhere none' => [
+            'billing/era_claims_billed_elsewhere.html.twig',
+            ['claims' => [], 'totalPaid' => 0.0],
+            $fixtureDir . '/era-claims-billed-elsewhere-none.html',
+        ];
+
+        // Two claims another system billed, one with no date of service; what the payer sent is escaped.
+        yield 'billing/era_claims_billed_elsewhere' => [
+            'billing/era_claims_billed_elsewhere.html.twig',
+            [
+                'claims' => [
+                    new ClaimPayment('CHK <1>', '20261020', '20261019', 'SMI00123RR', '1', 'ICN1', '20261001', 'ANNE', 'O\'SAMPLE <B>', '', 0, [], 80.10),
+                    new ClaimPayment('CHK <1>', '20261020', '20261019', 'JON&456RR', '4', 'ICN2', '', 'JOHN', 'JONES', '', 0, [], 0.0),
+                ],
+                'totalPaid' => 80.10,
+            ],
+            $fixtureDir . '/era-claims-billed-elsewhere.html',
+        ];
+
+        yield 'billing/misc_billing_options_icn no remits' => [
+            'billing/misc_billing_options_icn.html.twig',
+            ['value' => '', 'payerClaimNumbers' => []],
+            $fixtureDir . '/misc-billing-options-icn-empty.html',
+        ];
+
+        // A saved number, a reprocessed claim's two numbers, and one posted without a payer session.
+        yield 'billing/misc_billing_options_icn' => [
+            'billing/misc_billing_options_icn.html.twig',
+            [
+                'value' => 'ICN"SAVED',
+                'payerClaimNumbers' => [
+                    new PayerClaimNumber('ICNNEW000002', 'MEDICARE <B>', '2026-09-30'),
+                    new PayerClaimNumber('ICNOLD000001', 'MEDICARE <B>', '2026-09-15'),
+                    new PayerClaimNumber('ICNMANUAL001', '', '2026-09-20'),
+                ],
+            ],
+            $fixtureDir . '/misc-billing-options-icn.html',
+        ];
+
+        yield 'billing/era_worklist review empty' => [
+            EraWorklistController::TEMPLATE,
+            EraWorklistRows::page('review', []),
+            $fixtureDir . '/era-worklist-review-empty.html',
+        ];
+
+        // A claim payment for each reason and claim status, one not found, one marked worked;
+        // more match than are listed.
+        yield 'billing/era_worklist review' => [
+            EraWorklistController::TEMPLATE,
+            EraWorklistRows::page(
+                'review',
+                EraWorklistRows::reviewClaims(),
+                total: 612,
+                shown: ['payer' => 'PLAN <B>', 'check' => 'EFT"5', 'from' => '2026-11-01', 'to' => '2026-11-30', 'reason' => 'denied', 'worked' => '1'],
+                review: 9,
+                files: 6,
+            ),
+            $fixtureDir . '/era-worklist-review.html',
+        ];
+
+        yield 'billing/era_worklist posted empty' => [
+            EraWorklistController::TEMPLATE,
+            EraWorklistRows::page('posted', []),
+            $fixtureDir . '/era-worklist-posted-empty.html',
+        ];
+
+        yield 'billing/era_worklist posted' => [
+            EraWorklistController::TEMPLATE,
+            EraWorklistRows::page('posted', EraWorklistRows::postedChecks(), shown: ['check' => 'EFT'], review: 9),
+            $fixtureDir . '/era-worklist-posted.html',
+        ];
+
+        yield 'billing/era_worklist files empty' => [
+            EraWorklistController::TEMPLATE,
+            EraWorklistRows::page('files', []),
+            $fixtureDir . '/era-worklist-files-empty.html',
+        ];
+
+        // A file in each state unattended posting can leave it in, a held check for each hold
+        // reason, and a file marked worked.
+        yield 'billing/era_worklist files' => [
+            EraWorklistController::TEMPLATE,
+            EraWorklistRows::page('files', EraWorklistRows::receivedFiles(), shown: ['worked' => '1'], files: 6),
+            $fixtureDir . '/era-worklist-files.html',
+        ];
+
         yield 'forms/care_plan report' => [
             '/forms/care_plan/templates/care_plan_report.html.twig',
             [
@@ -1277,10 +1413,49 @@ class TwigTemplateRenderTest extends TestCase
         foreach (PatientNameDisplay::cases() as $display) {
             yield 'interface/main/tabs/patient_name ' . $display->value => [
                 'interface/main/tabs/patient_name.html.twig',
-                ['display' => $display],
+                ['display' => $display, 'openNewWindow' => true],
                 $fixtureDir . '/patient-name-' . $display->value . '.html',
             ];
         }
+
+        yield 'interface/main/tabs/patient_name without opening in a new window' => [
+            'interface/main/tabs/patient_name.html.twig',
+            ['display' => PatientNameDisplay::LargeText, 'openNewWindow' => false],
+            $fixtureDir . '/patient-name-no-new-window.html',
+        ];
+
+        yield 'interface/main/messages/fax_attachment_link with a viewer' => [
+            'interface/main/messages/fax_attachment_link.html.twig',
+            [
+                'title' => 'fax_attachment-42',
+                'viewerRequest' => ['url' => '/openemr/viewFax?type=fax', 'fields' => ['csrf_token_form' => 'token', 'docid' => '42']],
+            ],
+            $fixtureDir . '/fax-attachment-link-with-viewer.html',
+        ];
+
+        yield 'interface/main/messages/fax_attachment_link without a viewer' => [
+            'interface/main/messages/fax_attachment_link.html.twig',
+            ['title' => 'fax_attachment-42', 'viewerRequest' => null],
+            $fixtureDir . '/fax-attachment-link-without-viewer.html',
+        ];
+
+        yield 'forms/fee_sheet/ippf_save_close_button with charges, may check out' => [
+            'forms/fee_sheet/ippf_save_close_button.html.twig',
+            ['hasCharges' => true, 'canCheckout' => true],
+            $fixtureDir . '/ippf-save-close-button-checkout.html',
+        ];
+
+        yield 'forms/fee_sheet/ippf_save_close_button with charges, may not check out' => [
+            'forms/fee_sheet/ippf_save_close_button.html.twig',
+            ['hasCharges' => true, 'canCheckout' => false],
+            $fixtureDir . '/ippf-save-close-button-no-checkout.html',
+        ];
+
+        yield 'forms/fee_sheet/ippf_save_close_button without charges' => [
+            'forms/fee_sheet/ippf_save_close_button.html.twig',
+            ['hasCharges' => false, 'canCheckout' => true],
+            $fixtureDir . '/ippf-save-close-button-no-charges.html',
+        ];
     }
 
     /**

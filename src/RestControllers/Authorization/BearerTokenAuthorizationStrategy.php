@@ -31,7 +31,6 @@ use OpenEMR\Common\Http\Psr17Factory;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Common\Uuid\UuidRegistry;
-use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\Config\ServerConfig;
 use OpenEMR\FHIR\SMART\SmartLaunchController;
 use OpenEMR\Services\PatientService;
@@ -64,7 +63,7 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
     /**
      * @var callable|null
      */
-    private $uuidUserAccountFactory = null;
+    private $uuidUserAccountFactory;
 
     private CryptKey $publicKey;
 
@@ -72,7 +71,7 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
 
     private PatientService $patientService;
 
-    public function __construct(private OEGlobalsBag $globalsBag, private EventAuditLogger $auditLogger, ?LoggerInterface $logger = null)
+    public function __construct(private EventAuditLogger $auditLogger, ?LoggerInterface $logger = null)
     {
         if ($logger) {
             $this->setSystemLogger($logger);
@@ -586,7 +585,7 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
         $patientUuid = $context['patient'] ?? null;
         if (!empty($patientUuid)) {
             // we only set the bound patient access if the underlying user can still access the patient
-            if ($this->checkUserHasAccessToPatient($restRequest->getRequestUserId(), $patientUuid)) {
+            if ($this->checkUserHasAccessToPatient($restRequest->getRequestUserUUIDString(), $patientUuid)) {
                 $restRequest->setPatientUuidString($patientUuid);
             } else {
                 $this->getSystemLogger()->error("OpenEMR Error: api had patient launch scope but user did not have access to patient uuid."
@@ -735,7 +734,9 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
     protected function findPatientByUuid(string $patientUuid): ?array
     {
         $patientService = $this->getPatientService();
-        $pid = $patientService->getPidByUuid($patientUuid);
+        // patient_data.uuid is binary(16) and getPidByUuid() compares as given,
+        // so convert the string UUID the way every other getPidByUuid() caller does.
+        $pid = $patientService->getPidByUuid(UuidRegistry::uuidToBytes($patientUuid));
         if (!is_numeric($pid) || (int) $pid <= 0) {
             return null;
         }

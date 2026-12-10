@@ -432,7 +432,6 @@ class SmokingStatusType implements IOptionFormType {
 
     /**
      * @param ?string $currvalue
-     * @return array
      */
     private function getSmokingData(?string $currvalue): array
     {

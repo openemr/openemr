@@ -19,6 +19,7 @@ use OpenEMR\Billing\Statement\StatementOutput;
 use OpenEMR\Billing\Statement\StatementRun;
 use OpenEMR\Billing\Statement\StatementRunHandler;
 use OpenEMR\Billing\Statement\StatementRunSteps;
+use OpenEMR\Billing\Statement\StatementVisit;
 use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -265,8 +266,9 @@ final class HandlerTestSteps implements StatementRunSteps
         return in_array($pid, $this->emptyFor, true) ? '' : 'statement ' . $pid . '|';
     }
 
-    public function saveDocument(int $pid, string $statement): void
+    public function saveDocument(int $pid, string $statement): ?int
     {
+        return null;
     }
 
     public function email(int $pid, string $statement): void
@@ -286,9 +288,9 @@ final class HandlerTestSteps implements StatementRunSteps
         return !$this->portalFails;
     }
 
-    public function recordStatementRun(array $encounterIds): void
+    public function recordStatement(int $pid, StatementDelivery $delivery, array $visits, ?int $documentId): void
     {
-        $this->recorded[] = $encounterIds;
+        $this->recorded[] = array_map(static fn(StatementVisit $visit): int => $visit->invoiceId, $visits);
     }
 }
 

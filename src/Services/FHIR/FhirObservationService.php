@@ -7,7 +7,6 @@ use OpenEMR\Common\Uuid\UuidMapping;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRObservation;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRDomainResource;
-use OpenEMR\Services\BaseService;
 use OpenEMR\Services\FHIR\Observation\FhirObservationAdvanceDirectiveService;
 use OpenEMR\Services\FHIR\Observation\FhirObservationCareExperiencePreferenceService;
 use OpenEMR\Services\FHIR\Observation\FhirObservationEmployerService;
@@ -49,15 +48,9 @@ class FhirObservationService extends FhirServiceBase implements IResourceSearcha
     use FhirBulkExportDomainResourceTrait;
     use VersionedProfileTrait;
 
-    /**
-     * @var BaseService[]
-     */
-    private $innerServices;
-
     public function __construct()
     {
         parent::__construct();
-        $this->innerServices = [];
         $this->addMappedService(new FhirObservationSocialHistoryService());
         $this->addMappedService(new FhirObservationVitalsService());
         $this->addMappedService(new FhirObservationLaboratoryService());
@@ -334,8 +327,6 @@ class FhirObservationService extends FhirServiceBase implements IResourceSearcha
 
     /**
      * Picks the sub-service that should handle a write, or the rejection to return instead.
-     *
-     * @return FhirServiceBase|ProcessingResult
      */
     private function getWriteServiceForResource(FHIRDomainResource $fhirResource): FhirServiceBase|ProcessingResult
     {

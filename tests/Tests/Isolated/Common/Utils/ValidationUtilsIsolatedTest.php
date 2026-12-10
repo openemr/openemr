@@ -399,6 +399,62 @@ class ValidationUtilsIsolatedTest extends TestCase
         ];
     }
 
+    #[DataProvider('positiveIntProvider')]
+    public function testParsePositiveIntAcceptsPositiveIntegers(mixed $input, int $expected): void
+    {
+        $this->assertSame($expected, ValidationUtils::parsePositiveInt($input));
+    }
+
+    /**
+     * @return array<string, array{mixed, int}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function positiveIntProvider(): array
+    {
+        return [
+            'one' => [1, 1],
+            'integer' => [42, 42],
+            'digit string' => ['42', 42],
+            'largest int' => [PHP_INT_MAX, PHP_INT_MAX],
+            'largest int string' => [(string) PHP_INT_MAX, PHP_INT_MAX],
+        ];
+    }
+
+    #[DataProvider('nonPositiveIntProvider')]
+    public function testParsePositiveIntRejectsEverythingElse(mixed $input): void
+    {
+        $this->assertNull(ValidationUtils::parsePositiveInt($input));
+    }
+
+    /**
+     * @return array<string, array{mixed}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function nonPositiveIntProvider(): array
+    {
+        return [
+            'zero' => [0],
+            'zero string' => ['0'],
+            'negative' => [-1],
+            'negative string' => ['-1'],
+            'plus sign' => ['+1'],
+            'leading zero' => ['007'],
+            'leading whitespace' => [' 42'],
+            'trailing whitespace' => ['42 '],
+            'decimal string' => ['4.2'],
+            'float' => [4.0],
+            'scientific notation' => ['1e3'],
+            'hex' => ['0x1A'],
+            'past PHP_INT_MAX' => ['9223372036854775808'],
+            'empty string' => [''],
+            'null' => [null],
+            'bool' => [true],
+            'array' => [[]],
+        ];
+    }
+
     public function testNpiValidationWithValidNpis(): void
     {
         // These NPIs pass the Luhn check with 80840 prefix

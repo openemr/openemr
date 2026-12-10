@@ -17,17 +17,11 @@ class SearchFieldOrder
     {
     }
 
-    /**
-     * @return string
-     */
     public function getField(): string
     {
         return $this->field;
     }
 
-    /**
-     * @return bool
-     */
     public function isAscending(): bool
     {
         return $this->ascending;

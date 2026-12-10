@@ -85,7 +85,17 @@ class DirectMessageLogRepository
     public function recordSent(string $messageId, string $sender, string $recipient, ?int $patientId, ?int $userId, ?int $referralId = null): void
     {
         $sql = <<<'SQL'
-            INSERT INTO direct_message_log (msg_type, msg_id, sender, recipient, status, status_ts, patient_id, user_id, referral_id)
+            INSERT INTO direct_message_log (
+                msg_type,
+                msg_id,
+                sender,
+                recipient,
+                status,
+                status_ts,
+                patient_id,
+                user_id,
+                referral_id
+            )
             VALUES ('S', ?, ?, ?, 'S', NOW(), ?, ?, ?)
             SQL;
         QueryUtils::sqlStatementThrowException($sql, [$messageId, $sender, $recipient, $patientId, $userId, $referralId], noLog: true);
@@ -109,7 +119,18 @@ class DirectMessageLogRepository
         ?int $noteId = null,
     ): void {
         $sql = <<<'SQL'
-            INSERT INTO direct_message_log (msg_type, msg_id, sender, recipient, status, status_ts, user_id, patient_id, referral_id, note_id)
+            INSERT INTO direct_message_log (
+                msg_type,
+                msg_id,
+                sender,
+                recipient,
+                status,
+                status_ts,
+                user_id,
+                patient_id,
+                referral_id,
+                note_id
+            )
             VALUES ('R', ?, ?, ?, 'R', NOW(), ?, ?, ?, ?)
             SQL;
         QueryUtils::sqlStatementThrowException($sql, [$messageId, $sender, $recipient, $userId, $patientId, $referralId, $noteId], noLog: true);
@@ -167,7 +188,15 @@ class DirectMessageLogRepository
     public function findLatest(int $limit): array
     {
         $sql = <<<'SQL'
-            SELECT id, msg_type, create_ts, sender, recipient, status, status_ts FROM direct_message_log
+            SELECT
+                id,
+                msg_type,
+                create_ts,
+                sender,
+                recipient,
+                status,
+                status_ts
+            FROM direct_message_log
             ORDER BY id DESC LIMIT ?
             SQL;
         return array_map(DirectMessageLogRecord::fromRow(...), QueryUtils::fetchRecords($sql, [$limit]));
@@ -182,8 +211,17 @@ class DirectMessageLogRepository
     public function findByIdRange(int $lowestId, int $highestId): array
     {
         $sql = <<<'SQL'
-            SELECT id, msg_type, create_ts, sender, recipient, status, status_ts FROM direct_message_log
-            WHERE id BETWEEN ? AND ? ORDER BY id DESC
+            SELECT
+                id,
+                msg_type,
+                create_ts,
+                sender,
+                recipient,
+                status,
+                status_ts
+            FROM direct_message_log
+            WHERE id BETWEEN ? AND ?
+            ORDER BY id DESC
             SQL;
         return array_map(DirectMessageLogRecord::fromRow(...), QueryUtils::fetchRecords($sql, [$lowestId, $highestId]));
     }

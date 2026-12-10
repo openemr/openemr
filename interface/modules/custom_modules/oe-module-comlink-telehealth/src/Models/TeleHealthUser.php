@@ -140,9 +140,6 @@ class TeleHealthUser
         return $this;
     }
 
-    /**
-     * @return mixed
-     */
     public function getDateCreated(): \DateTime
     {
         return $this->dateCreated;
@@ -176,9 +173,6 @@ class TeleHealthUser
         return $this;
     }
 
-    /**
-     * @return mixed
-     */
     public function getDateUpdated(): \DateTime
     {
         return $this->dateUpdated;

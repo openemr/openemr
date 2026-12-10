@@ -19,6 +19,7 @@
 // itself, so this is the same instance, not a second one.
 require_once dirname(__DIR__, 3) . '/vendor/autoload.php';
 
+use OpenEMR\Common\Forms\EncounterSensitivityGuard;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -48,6 +49,9 @@ if ($request->query->has('set_encounter')) {
     $setEncounter = $request->query->getInt('set_encounter');
     // Switching to another patient or encounter needs a CSRF token in the link.
     PatientSessionUtil::requireCsrfForLinkSwitch($request, $setPid ?: PatientSessionUtil::getPid(), $setEncounter);
+    // Encounter forms show whatever encounter the session names, so the session may only
+    // name one whose sensitivity the user holds.
+    (new EncounterSensitivityGuard())->requireMayOpen($setPid ?: PatientSessionUtil::getPid(), $setEncounter);
 
     if ($setPid > 0 && $setPid !== PatientSessionUtil::getPid()) {
         setpid($setPid);
