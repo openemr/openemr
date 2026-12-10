@@ -45,6 +45,7 @@ use OpenEMR\Common\Auth\OAuth2KeyConfig;
 use OpenEMR\Common\Auth\OAuth2KeyException;
 use OpenEMR\Common\Auth\OpenIDConnect\ClaimExtractor;
 use OpenEMR\Common\Auth\OpenIDConnect\ClientGrantTypePolicy;
+use OpenEMR\Common\Auth\OpenIDConnect\ClientRegistrationJwks;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClaimSetEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
@@ -77,6 +78,7 @@ use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Twig\TwigContainer;
 use OpenEMR\Common\Utils\HttpUtils;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Core\OEHttpKernel;
@@ -368,39 +370,7 @@ class AuthorizationController implements LoggerAwareInterface
                         $params[$key] = $data->all($key);
                     } elseif ($key === 'jwks') {
                         $payload = $data->all();
-                        $jwks = $payload['jwks'] ?? null;
-                        if (is_string($jwks)) {
-                            $jwks = json_decode($jwks, true, 512, JSON_THROW_ON_ERROR);
-                        }
-                        if (
-                            !is_array($jwks)
-                            || array_is_list($jwks)
-                            || !isset($jwks['keys'])
-                            || !is_array($jwks['keys'])
-                            || !array_is_list($jwks['keys'])
-                        ) {
-                            throw new OAuthServerException(
-                                'jwks must be a JSON object containing a keys array',
-                                0,
-                                'invalid_client_metadata'
-                            );
-                        }
-                        foreach ($jwks['keys'] as $jwk) {
-                            if (
-                                !is_array($jwk)
-                                || array_is_list($jwk)
-                                || !isset($jwk['kty'])
-                                || !is_string($jwk['kty'])
-                                || $jwk['kty'] === ''
-                            ) {
-                                throw new OAuthServerException(
-                                    'jwks contains an invalid JSON Web Key',
-                                    0,
-                                    'invalid_client_metadata'
-                                );
-                            }
-                        }
-                        $params[$key] = json_encode($jwks, JSON_THROW_ON_ERROR);
+                        $params[$key] = Json::encode(ClientRegistrationJwks::parse($payload['jwks'] ?? null));
                     } elseif ($key === 'jwks_uri') {
                         // Reject jwks_uri values that point at loopback /
                         // private / cloud-metadata endpoints. The value is
@@ -882,11 +852,9 @@ class AuthorizationController implements LoggerAwareInterface
             $httpRequest->getSession()->invalidate();
             return $exception->generateHttpResponse($response);
         } catch (\Throwable $exception) {
-            $logger->error("AuthorizationController->oauthAuthorizationFlow() Exception message: " . $exception->getMessage());
+            $logger->error('AuthorizationController->oauthAuthorizationFlow() unexpected exception', ['exception' => $exception]);
             $httpRequest->getSession()->invalidate();
-            $body = $response->getBody();
-            $body->write($exception->getMessage());
-            return $response->withStatus(Response::HTTP_INTERNAL_SERVER_ERROR)->withBody($body);
+            return $this->createUnexpectedServerErrorResponse($response);
         }
     }
 
@@ -1681,12 +1649,14 @@ class AuthorizationController implements LoggerAwareInterface
             $this->logger->debug("AuthorizationController->authorizeUser() sending server response");
             $this->session->invalidate();
             return $result;
-        } catch (\Throwable $exception) {
-            $this->logger->error("AuthorizationController->authorizeUser() Exception thrown", ["message" => $exception->getMessage()]);
+        } catch (OAuthServerException $exception) {
+            $this->logger->error('AuthorizationController->authorizeUser() OAuthServerException', ['exception' => $exception]);
             $this->session->invalidate();
-            $body = $response->getBody();
-            $body->write($exception->getMessage());
-            return $response->withStatus(Response::HTTP_INTERNAL_SERVER_ERROR)->withBody($body);
+            return $exception->generateHttpResponse($response);
+        } catch (\Throwable $exception) {
+            $this->logger->error('AuthorizationController->authorizeUser() unexpected exception', ['exception' => $exception]);
+            $this->session->invalidate();
+            return $this->createUnexpectedServerErrorResponse($response);
         }
     }
 
@@ -1967,27 +1937,28 @@ class AuthorizationController implements LoggerAwareInterface
             $this->session->invalidate();
             return $exception->generateHttpResponse($response);
         } catch (\Throwable $exception) {
-            $this->logger->error(
-                "AuthorizationController->oauthAuthorizeToken() Exception occurred",
-                ["message" => $exception->getMessage(), 'trace' => $exception->getTraceAsString()]
-            );
+            $this->logger->error('AuthorizationController->oauthAuthorizeToken() unexpected exception', ['exception' => $exception]);
             $this->session->invalidate();
-            // Never surface $exception->getMessage() to the caller —
-            // it can carry SQL fragments, file paths, or other
-            // internal detail that a token-endpoint client (potentially
-            // unauthenticated) should not see. The message is already
-            // logged for admin diagnosis; return the OAuth2-shaped
-            // generic error instead.
-            $body = $response->getBody();
-            $body->write((string) json_encode([
-                'error' => 'server_error',
-                'error_description' => 'An unexpected server error occurred processing the request.',
-            ]));
-            return $response
-                ->withStatus(Response::HTTP_INTERNAL_SERVER_ERROR)
-                ->withHeader('Content-Type', 'application/json')
-                ->withBody($body);
+            return $this->createUnexpectedServerErrorResponse($response);
         }
+    }
+
+    /**
+     * Respond to an unexpected failure with the OAuth2 `server_error` shape.
+     * Exception messages can carry SQL fragments, file paths, or other internal detail,
+     * so they go to the log and never to the client.
+     */
+    private function createUnexpectedServerErrorResponse(ResponseInterface $response): ResponseInterface
+    {
+        $body = $response->getBody();
+        $body->write(Json::encode([
+            'error' => 'server_error',
+            'error_description' => 'An unexpected server error occurred processing the request.',
+        ]));
+        return $response
+            ->withStatus(Response::HTTP_INTERNAL_SERVER_ERROR)
+            ->withHeader('Content-Type', 'application/json')
+            ->withBody($body);
     }
 
     public function trustedUser($clientId, $userId): array|false

@@ -23,6 +23,7 @@ use GuzzleHttp\Client;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\DroppingStream;
 use GuzzleHttp\Psr7\Utils;
+use Lcobucci\Clock\FrozenClock;
 use Lcobucci\JWT\Encoding\CannotDecodeContent;
 use Lcobucci\JWT\Encoding\JoseEncoder;
 use Lcobucci\JWT\Signer\Key\InMemory;
@@ -73,6 +74,16 @@ class JWTClientAuthenticationService
      * Maximum allowed clock drift (1 minute)
      */
     const MAX_CLOCK_DRIFT_MINUTES = 1;
+
+    /**
+     * Seconds a jwks_uri download may spend connecting (DNS, TCP and TLS).
+     */
+    public const JWKS_CONNECT_TIMEOUT_SECONDS = 3;
+
+    /**
+     * Seconds a whole jwks_uri download may take, connecting included.
+     */
+    public const JWKS_TIMEOUT_SECONDS = 5;
 
     /**
      * The only signing algorithm accepted for client assertions (SMART Backend Services).
@@ -175,7 +186,8 @@ class JWTClientAuthenticationService
     }
 
     /**
-     * Build Guzzle options that cap a JWKS download at JsonWebKeySet::MAX_JWKS_BYTES.
+     * Build Guzzle options that cap a JWKS download at JsonWebKeySet::MAX_JWKS_BYTES
+     * and at JWKS_TIMEOUT_SECONDS.
      *
      * curl rejects a larger Content-Length before it reads the body. Every
      * request also writes into a sink that stops accepting bytes at the
@@ -184,8 +196,12 @@ class JWTClientAuthenticationService
      * Content-Length on curl older than 8.4 and a compressed body that
      * expands past the limit, neither of which curl's own limit catches.
      *
+     * The overall timeout also covers reading the body, so it stops a server
+     * that sends the body slowly. Guzzle's read_timeout would not: it applies
+     * only to streamed bodies.
+     *
      * @param array<int, mixed> $curlOptions additional curl options for the client
-     * @return array{curl: array<int, mixed>, handler: HandlerStack}
+     * @return array{connect_timeout: int, timeout: int, curl: array<int, mixed>, handler: HandlerStack}
      */
     private static function jwksClientConfig(array $curlOptions = []): array
     {
@@ -198,6 +214,8 @@ class JWTClientAuthenticationService
             'jwks_size_limit',
         );
         return [
+            'connect_timeout' => self::JWKS_CONNECT_TIMEOUT_SECONDS,
+            'timeout' => self::JWKS_TIMEOUT_SECONDS,
             'curl' => [CURLOPT_MAXFILESIZE_LARGE => JsonWebKeySet::MAX_JWKS_BYTES] + $curlOptions,
             'handler' => $handler,
         ];
@@ -416,8 +434,8 @@ class JWTClientAuthenticationService
                 $client->getJwksUri(),
                 $client->getJwks(),
                 $this->logger,
-                // Only an unknown kid refetches a cached set, so a kid-less token
-                // reads a fresh one; a cached set would hide a rotated key.
+                // A kid-less lookup never refetches a cached set, so a kid-less
+                // token reads a fresh one; a cached set would hide a rotated key.
                 $kid === null ? null : $this->jwksCache,
             );
 
@@ -426,11 +444,15 @@ class JWTClientAuthenticationService
                 ? $this->resolveKeyWithoutKid($jsonWebKeySet, $clientId)
                 : $jsonWebKeySet->getSigningKeyAsPem($kid, self::ALG_RS384);
 
+            // PermissiveValidAt and the exp check below read one instant, so the
+            // assertion can't expire between the two.
+            $now = $this->clock->now();
+
             // Configure JWT validation per RFC 7523 Section 3
             $constraints = [
                 // 1. Clock validation with 1 minute drift tolerance; exp is required
                 new PermissiveValidAt(
-                    $this->clock,
+                    new FrozenClock($now),
                     new DateInterval('PT' . self::MAX_CLOCK_DRIFT_MINUTES . 'M')
                 ),
                 // 2. Signature validation using RS384; SignedWith also requires the header alg to be RS384
@@ -455,6 +477,13 @@ class JWTClientAuthenticationService
                 throw $this->constraintViolation($request, $token, $clientId, $exception->getMessage());
             }
             // AI Generated - End
+
+            // PermissiveValidAt applies its drift tolerance to exp as well as to
+            // nbf and iat. Only nbf and iat need it: an assertion is expired
+            // from its exp onward.
+            if ($token->isExpired($now)) {
+                throw $this->constraintViolation($request, $token, $clientId, 'The token is expired');
+            }
 
             // Save JTI to prevent replay attacks
             $this->saveJwtHistory($token, $clientId);
