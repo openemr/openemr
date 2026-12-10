@@ -136,7 +136,8 @@ class TwigInlineStyleTest extends TestCase
 
     /**
      * @return iterable<string, array{string, int}>
-     * @codeCoverageIgnore Data providers run before coverage instrumentation.
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
     public static function inlineStyleCases(): iterable
     {

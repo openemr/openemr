@@ -1,6 +1,7 @@
 {
     "interface/forms/clinical_notes/templates/partials/new/_clinical-notes-row.html.twig": 6,
     "interface/forms/newpatient/templates/newpatient/common.html.twig": 1,
+    "interface/forms/newpatient/templates/newpatient/partials/common/fields/_provider-taxonomy.html.twig": 1,
     "interface/forms/newpatient/templates/newpatient/report.html.twig": 2,
     "interface/forms/observation/templates/observation_edit.html.twig": 1,
     "interface/forms/observation/templates/observation_list.html.twig": 1,
@@ -32,6 +33,7 @@
     "templates/patient/demographics/telecom_display.html.twig": 7,
     "templates/patient/demographics/telecom_form.html.twig": 23,
     "templates/patient/insurance/_insurance_edit_screen_edit.html.twig": 1,
+    "templates/patient/issues/medication_search.html.twig": 2,
     "templates/patient_file/manage_dup_patients.html.twig": 2,
     "templates/patient_review/patient_app_submissions.html.twig": 1,
     "templates/portal/partial/_signer_modal_inner_content.html.twig": 2,
