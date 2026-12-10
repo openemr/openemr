@@ -152,7 +152,6 @@ assets:
     script:
     - src: tab-scroll-init.js
       type: module
-    loadInFile: interface/main/tabs/main.php
   topdialog:
     basePath: '%webroot%/library/'
     script: topdialog.js

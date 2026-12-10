@@ -9,7 +9,6 @@
 namespace OpenEMR\Core;
 
 use OpenEMR\BC\ServiceContainer;
-use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Core\ScriptFilterEvent;
@@ -424,8 +423,8 @@ class Header
      */
     private static function getCurrentFile()
     {
-        // Remove the web root and query string. With no request (CLI, tests) the URI is ''.
-        $uriPath = strtok(CurrentRequest::get()->getRequestUri(), '?') ?: '';
+        //remove web root and query string
+        $uriPath = strtok($_SERVER["REQUEST_URI"], '?') ?: '';
         $webRoot = OEGlobalsBag::getInstance()->getKernel()->getWebRoot();
         return $webRoot !== ''
             ? str_replace($webRoot . '/', '', $uriPath)

@@ -19,8 +19,6 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Unit\Core;
 
-use OpenEMR\Common\Http\CurrentRequest;
-use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\TestCase;
@@ -48,7 +46,6 @@ class HeaderTest extends TestCase
 
     protected function tearDown(): void
     {
-        CurrentRequest::reset();
         if ($this->compileDir !== '' && is_dir($this->compileDir)) {
             $iterator = new \RecursiveIteratorIterator(
                 new \RecursiveDirectoryIterator($this->compileDir, \FilesystemIterator::SKIP_DOTS),
@@ -143,35 +140,13 @@ class HeaderTest extends TestCase
     }
 
     /**
-     * An asset with loadInFile (config.yaml's tab-scroll) is added on that page only, as a module.
+     * The tabbed shell asks for tab-scroll by name; it is a module and no other page gets it.
      */
-    public function testLoadInFileAssetIsAddedOnItsPageOnly(): void
+    public function testTabScrollIsAModuleLoadedOnlyWhenAskedFor(): void
     {
-        $webRoot = OEGlobalsBag::getInstance()->getKernel()->getWebRoot();
+        $selected = Header::setupHeader(['tab-scroll'], false);
+        $this->assertMatchesRegularExpression('#<script[^>]*tab-scroll-init\.js[^>]*type="module"#', $selected);
 
-        CurrentRequest::set(HttpRestRequest::create($webRoot . '/interface/main/tabs/main.php?token_main=x'));
-        $onPage = Header::setupHeader([], false);
-        $this->assertMatchesRegularExpression('#<script[^>]*type="module"[^>]*tab-scroll-init\.js|tab-scroll-init\.js[^>]*type="module"#', $onPage);
-
-        CurrentRequest::set(HttpRestRequest::create($webRoot . '/interface/billing/billing_report.php'));
         $this->assertStringNotContainsString('tab-scroll-init.js', Header::setupHeader([], false));
-    }
-
-    /**
-     * With no web request (CLI, console commands) there is no page, so no loadInFile asset, and no
-     * warning about a missing REQUEST_URI.
-     */
-    public function testNoRequestUriAddsNoLoadInFileAsset(): void
-    {
-        $saved = $_SERVER['REQUEST_URI'] ?? null;
-        unset($_SERVER['REQUEST_URI']);
-        CurrentRequest::reset();
-        try {
-            $this->assertStringNotContainsString('tab-scroll-init.js', Header::setupHeader([], false));
-        } finally {
-            if ($saved !== null) {
-                $_SERVER['REQUEST_URI'] = $saved;
-            }
-        }
     }
 }
