@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Common\Http;
 
+use GuzzleHttp\Promise\PromiseInterface;
 use Psr\Http\Message\RequestInterface;
 
 final class RequestRecorder
@@ -24,9 +25,13 @@ final class RequestRecorder
     /** @var list<array{request: RequestInterface, options: array<mixed>}> */
     public array $sent = [];
 
+    /**
+     * @param callable(RequestInterface, array<mixed>): PromiseInterface $next
+     * @return callable(RequestInterface, array<mixed>): PromiseInterface
+     */
     public function __invoke(callable $next): callable
     {
-        return function (RequestInterface $request, array $options) use ($next): mixed {
+        return function (RequestInterface $request, array $options) use ($next): PromiseInterface {
             $this->sent[] = ['request' => $request, 'options' => $options];
             return $next($request, $options);
         };

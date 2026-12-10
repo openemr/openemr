@@ -1,7 +1,8 @@
 <?php
 
 /**
- * Thrown when an OIDC provider's discovery document can't be fetched or trusted.
+ * Signals that OidcDiscoveryClient could not fetch a provider's discovery
+ * document, or that the document failed a check.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org

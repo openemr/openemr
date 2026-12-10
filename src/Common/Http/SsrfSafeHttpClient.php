@@ -42,7 +42,7 @@ final readonly class SsrfSafeHttpClient implements ClientInterface
 
     /**
      * @param GuzzleClientInterface $inner sends the request; Guzzle, because pinning needs its curl options
-     * @param SsrfSafeUrlValidator $validator decides which schemes and addresses are allowed
+     * @param SsrfSafeUrlValidator $validator decides which schemes and addresses the client may reach
      * @param positive-int $maxResponseBytes the transfer fails once the body exceeds this size
      */
     public function __construct(

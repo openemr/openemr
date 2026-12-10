@@ -2,8 +2,8 @@
 
 /**
  * Isolated tests for SsrfSafeHttpClient. DNS answers come from a validator
- * subclass, and Guzzle's mock handler records the options each request was
- * sent with, so no test touches the network.
+ * subclass, and a recording middleware in front of Guzzle's mock handler
+ * captures each request's options, so no test touches the network.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -47,8 +47,11 @@ final class SsrfSafeHttpClientIsolatedTest extends TestCase
      * @param list<string> $ipv4
      * @param list<string> $ipv6
      */
-    private function client(array $ipv4 = [], array $ipv6 = [], ?SsrfSafeUrlValidator $validator = null): SsrfSafeHttpClient
-    {
+    private function client(
+        array $ipv4 = [],
+        array $ipv6 = [],
+        ?SsrfSafeUrlValidator $validator = null,
+    ): SsrfSafeHttpClient {
         $stack = HandlerStack::create($this->responses);
         $stack->push($this->recorder);
 
@@ -68,6 +71,18 @@ final class SsrfSafeHttpClientIsolatedTest extends TestCase
     {
         $this->assertCount(1, $this->recorder->sent);
         return $this->recorder->sent[0]['options'];
+    }
+
+    private function sendExpectingBlock(SsrfSafeHttpClient $client, Request $request): SsrfBlockedException
+    {
+        $blocked = null;
+        try {
+            $client->sendRequest($request);
+        } catch (SsrfBlockedException $e) {
+            $blocked = $e;
+        }
+        $this->assertInstanceOf(SsrfBlockedException::class, $blocked);
+        return $blocked;
     }
 
     /**
@@ -164,17 +179,29 @@ final class SsrfSafeHttpClientIsolatedTest extends TestCase
     public static function blockedProvider(): array
     {
         return [
-            'http scheme' => ['http://idp.example.com/jwks', ['93.184.215.14'], SsrfSafeUrlValidator::REASON_DISALLOWED_SCHEME],
+            'http scheme' => [
+                'http://idp.example.com/jwks',
+                ['93.184.215.14'],
+                SsrfSafeUrlValidator::REASON_DISALLOWED_SCHEME,
+            ],
             'loopback literal' => ['https://127.0.0.1/jwks', [], SsrfSafeUrlValidator::REASON_LOOPBACK],
             'metadata host' => ['https://metadata.google.internal/', [], SsrfSafeUrlValidator::REASON_CLOUD_METADATA],
-            'resolves to a private address' => ['https://idp.example.com/jwks', ['10.0.0.5'], SsrfSafeUrlValidator::REASON_DNS_UNSAFE],
+            'resolves to a private address' => [
+                'https://idp.example.com/jwks',
+                ['10.0.0.5'],
+                SsrfSafeUrlValidator::REASON_DNS_UNSAFE,
+            ],
             'one private address among public ones' => [
                 'https://idp.example.com/jwks',
                 ['93.184.215.14', '169.254.169.254'],
                 SsrfSafeUrlValidator::REASON_DNS_UNSAFE,
             ],
             'does not resolve' => ['https://idp.example.com/jwks', [], SsrfSafeUrlValidator::REASON_DNS_UNRESOLVABLE],
-            'userinfo' => ['https://user:pass@idp.example.com/jwks', ['93.184.215.14'], SsrfSafeUrlValidator::REASON_USERINFO],
+            'userinfo' => [
+                'https://user:pass@idp.example.com/jwks',
+                ['93.184.215.14'],
+                SsrfSafeUrlValidator::REASON_USERINFO,
+            ],
         ];
     }
 
@@ -186,14 +213,11 @@ final class SsrfSafeHttpClientIsolatedTest extends TestCase
     {
         $request = new Request('GET', $url);
 
-        try {
-            $this->client($ipv4)->sendRequest($request);
-            $this->fail('Expected SsrfBlockedException'); // @codeCoverageIgnore
-        } catch (SsrfBlockedException $e) {
-            $this->assertSame($reason, $e->reason);
-            $this->assertSame('Outbound request blocked: ' . $reason, $e->getMessage());
-            $this->assertSame($request, $e->getRequest());
-        }
+        $blocked = $this->sendExpectingBlock($this->client($ipv4), $request);
+
+        $this->assertSame($reason, $blocked->reason);
+        $this->assertSame('Outbound request blocked: ' . $reason, $blocked->getMessage());
+        $this->assertSame($request, $blocked->getRequest());
         $this->assertCount(0, $this->recorder->sent);
     }
 
@@ -221,16 +245,22 @@ final class SsrfSafeHttpClientIsolatedTest extends TestCase
 
             public function validateAndPin(string $url): array
             {
-                return ['reason' => null, 'host' => $this->pinHost, 'port' => $this->pinPort, 'scheme' => 'https', 'ips' => ['93.184.215.14']];
+                return [
+                    'reason' => null,
+                    'host' => $this->pinHost,
+                    'port' => $this->pinPort,
+                    'scheme' => 'https',
+                    'ips' => ['93.184.215.14'],
+                ];
             }
         };
 
-        try {
-            $this->client(validator: $validator)->sendRequest(new Request('GET', 'https://idp.example.com/jwks'));
-            $this->fail('Expected SsrfBlockedException'); // @codeCoverageIgnore
-        } catch (SsrfBlockedException $e) {
-            $this->assertSame(SsrfSafeHttpClient::REASON_TARGET_MISMATCH, $e->reason);
-        }
+        $blocked = $this->sendExpectingBlock(
+            $this->client(validator: $validator),
+            new Request('GET', 'https://idp.example.com/jwks'),
+        );
+
+        $this->assertSame(SsrfSafeHttpClient::REASON_TARGET_MISMATCH, $blocked->reason);
         $this->assertCount(0, $this->recorder->sent);
     }
 }

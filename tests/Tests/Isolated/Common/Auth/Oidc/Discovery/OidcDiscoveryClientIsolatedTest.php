@@ -70,6 +70,18 @@ final class OidcDiscoveryClientIsolatedTest extends TestCase
         ])));
     }
 
+    private function metadataFailure(): OidcDiscoveryException
+    {
+        $failure = null;
+        try {
+            $this->client()->getMetadata(self::ISSUER);
+        } catch (OidcDiscoveryException $e) {
+            $failure = $e;
+        }
+        $this->assertInstanceOf(OidcDiscoveryException::class, $failure);
+        return $failure;
+    }
+
     private function requestedUrl(int $index): string
     {
         return (string) $this->recorder->sent[$index]['request']->getUri();
@@ -151,13 +163,10 @@ final class OidcDiscoveryClientIsolatedTest extends TestCase
     {
         $this->responses->append(new ConnectException('refused', new Request('GET', self::ISSUER)));
 
-        try {
-            $this->client()->getMetadata(self::ISSUER);
-            $this->fail('Expected OidcDiscoveryException'); // @codeCoverageIgnore
-        } catch (OidcDiscoveryException $e) {
-            $this->assertSame('Failed to fetch the OIDC discovery document', $e->getMessage());
-            $this->assertInstanceOf(ConnectException::class, $e->getPrevious());
-        }
+        $failure = $this->metadataFailure();
+
+        $this->assertSame('Failed to fetch the OIDC discovery document', $failure->getMessage());
+        $this->assertInstanceOf(ConnectException::class, $failure->getPrevious());
     }
 
     public function testMalformedIssuerUrlIsRejectedBeforeAnyRequest(): void
@@ -191,7 +200,10 @@ final class OidcDiscoveryClientIsolatedTest extends TestCase
         return [
             'not JSON' => ['{not json', 'OIDC discovery document is not valid JSON'],
             'JSON string' => ['"https://accounts.example.com"', 'OIDC discovery document is not a JSON object'],
-            'missing fields' => ['{"response_types_supported": ["code"]}', 'Discovery document missing required fields: issuer, jwks_uri'],
+            'missing fields' => [
+                '{"response_types_supported": ["code"]}',
+                'Discovery document missing required fields: issuer, jwks_uri',
+            ],
             'issuer mismatch' => [
                 '{"issuer": "https://evil.example.com", "jwks_uri": "https://evil.example.com/jwks"}',
                 'OIDC discovery document names a different issuer',
@@ -200,8 +212,14 @@ final class OidcDiscoveryClientIsolatedTest extends TestCase
                 '{"issuer": "https://accounts.example.com", "jwks_uri": "https://evil.example.com/jwks"}',
                 'jwks_uri is on neither the issuer host nor an allowed host',
             ],
-            'relative jwks_uri' => ['{"issuer": "https://accounts.example.com", "jwks_uri": "/jwks"}', 'OIDC URL has no host'],
-            'malformed jwks_uri' => ['{"issuer": "https://accounts.example.com", "jwks_uri": "https://"}', 'OIDC URL is malformed'],
+            'relative jwks_uri' => [
+                '{"issuer": "https://accounts.example.com", "jwks_uri": "/jwks"}',
+                'OIDC URL has no host',
+            ],
+            'malformed jwks_uri' => [
+                '{"issuer": "https://accounts.example.com", "jwks_uri": "https://"}',
+                'OIDC URL is malformed',
+            ],
         ];
     }
 
@@ -210,12 +228,7 @@ final class OidcDiscoveryClientIsolatedTest extends TestCase
     {
         $this->responses->append(new Response(200, [], $body));
 
-        try {
-            $this->client()->getMetadata(self::ISSUER);
-            $this->fail('Expected OidcDiscoveryException'); // @codeCoverageIgnore
-        } catch (OidcDiscoveryException $e) {
-            $this->assertSame($message, $e->getMessage());
-        }
+        $this->assertSame($message, $this->metadataFailure()->getMessage());
         $this->assertFalse($this->cache->has('oidc_discovery_' . hash('sha256', self::ISSUER)));
     }
 

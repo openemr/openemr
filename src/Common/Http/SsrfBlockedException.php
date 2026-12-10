@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Thrown by SsrfSafeHttpClient when it refuses to send a request.
+ * SsrfSafeHttpClient throws this when it refuses to send a request.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org

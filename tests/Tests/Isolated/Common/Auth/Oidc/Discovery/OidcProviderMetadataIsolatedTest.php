@@ -50,7 +50,10 @@ final class OidcProviderMetadataIsolatedTest extends TestCase
             'list' => [['https://issuer.example.com'], 'issuer, jwks_uri'],
             'missing jwks_uri' => [['issuer' => 'https://issuer.example.com'], 'jwks_uri'],
             'empty issuer' => [['issuer' => '', 'jwks_uri' => 'https://issuer.example.com/jwks'], 'issuer'],
-            'non-string issuer' => [['issuer' => ['https://issuer.example.com'], 'jwks_uri' => 'https://issuer.example.com/jwks'], 'issuer'],
+            'non-string issuer' => [
+                ['issuer' => ['https://issuer.example.com'], 'jwks_uri' => 'https://issuer.example.com/jwks'],
+                'issuer',
+            ],
             'non-string jwks_uri' => [['issuer' => 'https://issuer.example.com', 'jwks_uri' => 42], 'jwks_uri'],
         ];
     }

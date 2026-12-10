@@ -10,7 +10,7 @@
  * issuers on securetoken.google.com). Otherwise a provider, or anyone who can
  * change its document, could point key fetches at an arbitrary host.
  *
- * The HTTP client decides which addresses may be reached; pass an
+ * The HTTP client decides which addresses the fetch may reach; pass an
  * SsrfSafeHttpClient in production.
  *
  * @see https://openid.net/specs/openid-connect-discovery-1_0.html
@@ -72,8 +72,8 @@ final readonly class OidcDiscoveryClient
     }
 
     /**
-     * Fetches the document even when it is cached, for example after the
-     * provider rotated its keys.
+     * Fetches the document even when the cache holds it, for example after
+     * the provider rotated its keys.
      *
      * @throws OidcDiscoveryException
      */
@@ -160,7 +160,7 @@ final readonly class OidcDiscoveryClient
         $metadata = OidcProviderMetadata::fromDiscoveryDocument($decoded);
 
         // Discovery 1.0 section 4.3: the document's issuer must be the issuer
-        // whose URL it was fetched from.
+        // whose URL the client fetched it from.
         if (rtrim($metadata->issuer, '/') !== rtrim($issuerUrl, '/')) {
             throw new OidcDiscoveryException('OIDC discovery document names a different issuer');
         }
@@ -185,7 +185,7 @@ final readonly class OidcDiscoveryClient
     }
 
     /**
-     * @throws OidcDiscoveryException when the URL can't be parsed or has no host
+     * @throws OidcDiscoveryException when Guzzle can't parse the URL or the URL has no host
      */
     private static function host(string $url): string
     {
