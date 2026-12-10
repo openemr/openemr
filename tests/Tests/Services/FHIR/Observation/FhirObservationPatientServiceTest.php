@@ -16,9 +16,7 @@ use OpenEMR\Common\Uuid\UuidMapping;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRObservation;
 use OpenEMR\Services\FHIR\Observation\FhirObservationPatientService;
-use OpenEMR\Services\ListService;
 use OpenEMR\Services\PatientService;
-use OpenEMR\Services\UserService;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -34,9 +32,6 @@ class FhirObservationPatientServiceTest extends TestCase
 {
     private FhirObservationPatientService $fhirService;
     private PatientService $patientService;
-    private UserService $userService;
-    private ListService $listService;
-    private array $createdRecords = [];
     private array $testPatientData = [];
     private array $testUserData = [];
 
@@ -50,8 +45,6 @@ class FhirObservationPatientServiceTest extends TestCase
         $this->fhirService->setSystemLogger($mockLogger);
         $this->patientService = new PatientService();
         $this->patientService->setLogger($mockLogger);
-        $this->userService = new UserService();
-        $this->listService = new ListService();
         // AI GENERATED CODE - END
 
         // Create test patient and user data for our tests
@@ -348,9 +341,6 @@ class FhirObservationPatientServiceTest extends TestCase
         // AI GENERATED CODE - END
     }
 
-    /**
-     * Test patient context filtering
-     */
     public function testPatientContextFiltering(): void
     {
         // AI GENERATED CODE - START: Test patient context filtering
@@ -442,9 +432,6 @@ class FhirObservationPatientServiceTest extends TestCase
         // AI GENERATED CODE - END
     }
 
-    /**
-     * Test category filtering
-     */
     public function testCategoryFiltering(): void
     {
         // AI GENERATED CODE - START: Test category filtering
@@ -484,9 +471,6 @@ class FhirObservationPatientServiceTest extends TestCase
         // AI GENERATED CODE - END
     }
 
-    /**
-     * Test code filtering
-     */
     public function testCodeFiltering(): void
     {
         // AI GENERATED CODE - START: Test code filtering

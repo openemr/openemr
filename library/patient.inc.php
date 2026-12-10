@@ -213,7 +213,6 @@ function genFacilityTitle($repname = '', $facid = 0, $logo = ""): string
 }
 
 /**
-GET FACILITIES
 
 returns all facilities or just the id for the first one
 (FACILITY FILTERING (lemonsoftware))
@@ -272,13 +271,6 @@ function getProviderInfo($providerID = "%", $providers_only = true, $facility = 
     $rez = QueryUtils::sqlStatementThrowException($query, $sqlBindArray);
     for ($iter = 0; $row = sqlFetchArray($rez); $iter++) {
         $returnval[$iter] = $row;
-    }
-
-    //if only one result returned take the key/value pairs in array [0] and merge them down into
-    // the base array so that $resultval[0]['key'] is also accessible from $resultval['key']
-
-    if ($iter == 1) {
-        $akeys = array_keys($returnval[0]);
     }
 
     return ($returnval ?? null);

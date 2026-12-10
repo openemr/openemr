@@ -41,8 +41,6 @@ class FhirPractitionerRoleServiceCrudTest extends TestCase
     private FacilityFixtureManager $facilityFixtureManager;
     private FHIRPractitionerRole $fhirPractitionerRoleFixture;
     private FhirPractitionerRoleService $fhirPractitionerRoleService;
-    private string $practitionerUuid;
-    private string $facilityUuid;
 
     protected function setUp(): void
     {
@@ -64,7 +62,7 @@ class FhirPractitionerRoleServiceCrudTest extends TestCase
         if (($practitionerRow['uuid'] ?? '') === '') {
             $this->markTestSkipped('Practitioner fixture did not produce a queryable row');
         }
-        $this->practitionerUuid = UuidRegistry::uuidToString($practitionerRow['uuid']);
+        $practitionerUuid = UuidRegistry::uuidToString($practitionerRow['uuid']);
 
         $this->facilityFixtureManager->installFacilityFixtures();
         $facilityRow = QueryUtils::querySingleRow(
@@ -75,11 +73,11 @@ class FhirPractitionerRoleServiceCrudTest extends TestCase
         if (($facilityRow['uuid'] ?? '') === '') {
             $this->markTestSkipped('Facility fixture did not produce a queryable row');
         }
-        $this->facilityUuid = UuidRegistry::uuidToString($facilityRow['uuid']);
+        $facilityUuid = UuidRegistry::uuidToString($facilityRow['uuid']);
 
         $fixture = (array) $this->fixtureManager->getSingleFhirPractitionerRoleFixture();
-        $fixture['practitioner'] = ['reference' => 'Practitioner/' . $this->practitionerUuid];
-        $fixture['organization'] = ['reference' => 'Organization/' . $this->facilityUuid];
+        $fixture['practitioner'] = ['reference' => 'Practitioner/' . $practitionerUuid];
+        $fixture['organization'] = ['reference' => 'Organization/' . $facilityUuid];
         $this->fhirPractitionerRoleFixture = new FHIRPractitionerRole($fixture);
 
         $this->fhirPractitionerRoleService = new FhirPractitionerRoleService();

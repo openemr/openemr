@@ -42,9 +42,6 @@ class ClientRepository implements ClientRepositoryInterface
         return $this->cryptoGen;
     }
 
-    /**
-     * @return ClientRepository
-     */
     public function setCryptoGen(CryptoInterface $cryptoGen): ClientRepository
     {
         $this->cryptoGen = $cryptoGen;
@@ -136,6 +133,20 @@ class ClientRepository implements ClientRepositoryInterface
     public function generateClientSecret(): string
     {
         return HttpUtils::base64url_encode(random_bytes(64));
+    }
+
+    /**
+     * The client's `oauth_clients` row as stored, without hydrating a ClientEntity.
+     *
+     * @return array<mixed>|null null when no client has this id
+     */
+    public function getRawClientRow(string $clientId): ?array
+    {
+        $row = QueryUtils::querySingleRow('SELECT * FROM `oauth_clients` WHERE `client_id` = ?', [$clientId]);
+        if ($row === false || $row === []) {
+            return null;
+        }
+        return $row;
     }
 
     /**
@@ -272,7 +283,6 @@ class ClientRepository implements ClientRepositoryInterface
 
     /**
      * @param $client_record
-     * @return ClientEntity
      */
     private function hydrateClientEntityFromArray($client_record): ClientEntity
     {

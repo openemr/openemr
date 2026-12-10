@@ -73,19 +73,19 @@ class FHIRTestScriptCapability extends FHIRBackboneElement implements \JsonSeria
      * Whether or not the test execution will require the given capabilities of the server in order for this test script to execute.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $required = null;
+    public $required;
 
     /**
      * Whether or not the test execution will validate the given capabilities of the server in order for this test script to execute.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $validated = null;
+    public $validated;
 
     /**
      * Description of the capabilities that this test script is requiring the server to support.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * Which origin server these requirements apply to.
@@ -97,7 +97,7 @@ class FHIRTestScriptCapability extends FHIRBackboneElement implements \JsonSeria
      * Which server these requirements apply to.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $destination = null;
+    public $destination;
 
     /**
      * Links to the FHIR specification that describes this interaction and the resources involved in more detail.
@@ -109,7 +109,7 @@ class FHIRTestScriptCapability extends FHIRBackboneElement implements \JsonSeria
      * Minimum capabilities required of server for test script to execute successfully.   If server does not meet at a minimum the referenced capability statement, then all tests in this script are skipped.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $capabilities = null;
+    public $capabilities;
 
     /**
      * @var string

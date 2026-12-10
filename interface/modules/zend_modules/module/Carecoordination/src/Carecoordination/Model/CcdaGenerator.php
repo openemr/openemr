@@ -46,18 +46,6 @@ class CcdaGenerator
 
     /**
      * Generates the CCDA document
-     * @param $patient_id
-     * @param $encounter_id
-     * @param $sent_by
-     * @param $send
-     * @param $view
-     * @param $emr_transfer
-     * @param $components
-     * @param $sections
-     * @param $recipients
-     * @param $params
-     * @param $document_type
-     * @param $referral_reason
      * @param $date_options has the format of ['date_start' => 'YYYY-MM-DD HH:mm:ss', 'date_end' => 'YYYY-MM-DD HH:mm:ss', 'filter_content' => boolean]
      * @param ?int $referralId the referral staff chose this C-CDA for, or null for the patient's most recent
      * @return GeneratedCcdaResult

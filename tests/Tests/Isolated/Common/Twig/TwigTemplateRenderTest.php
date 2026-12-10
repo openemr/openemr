@@ -1413,10 +1413,49 @@ class TwigTemplateRenderTest extends TestCase
         foreach (PatientNameDisplay::cases() as $display) {
             yield 'interface/main/tabs/patient_name ' . $display->value => [
                 'interface/main/tabs/patient_name.html.twig',
-                ['display' => $display],
+                ['display' => $display, 'openNewWindow' => true],
                 $fixtureDir . '/patient-name-' . $display->value . '.html',
             ];
         }
+
+        yield 'interface/main/tabs/patient_name without opening in a new window' => [
+            'interface/main/tabs/patient_name.html.twig',
+            ['display' => PatientNameDisplay::LargeText, 'openNewWindow' => false],
+            $fixtureDir . '/patient-name-no-new-window.html',
+        ];
+
+        yield 'interface/main/messages/fax_attachment_link with a viewer' => [
+            'interface/main/messages/fax_attachment_link.html.twig',
+            [
+                'title' => 'fax_attachment-42',
+                'viewerRequest' => ['url' => '/openemr/viewFax?type=fax', 'fields' => ['csrf_token_form' => 'token', 'docid' => '42']],
+            ],
+            $fixtureDir . '/fax-attachment-link-with-viewer.html',
+        ];
+
+        yield 'interface/main/messages/fax_attachment_link without a viewer' => [
+            'interface/main/messages/fax_attachment_link.html.twig',
+            ['title' => 'fax_attachment-42', 'viewerRequest' => null],
+            $fixtureDir . '/fax-attachment-link-without-viewer.html',
+        ];
+
+        yield 'forms/fee_sheet/ippf_save_close_button with charges, may check out' => [
+            'forms/fee_sheet/ippf_save_close_button.html.twig',
+            ['hasCharges' => true, 'canCheckout' => true],
+            $fixtureDir . '/ippf-save-close-button-checkout.html',
+        ];
+
+        yield 'forms/fee_sheet/ippf_save_close_button with charges, may not check out' => [
+            'forms/fee_sheet/ippf_save_close_button.html.twig',
+            ['hasCharges' => true, 'canCheckout' => false],
+            $fixtureDir . '/ippf-save-close-button-no-checkout.html',
+        ];
+
+        yield 'forms/fee_sheet/ippf_save_close_button without charges' => [
+            'forms/fee_sheet/ippf_save_close_button.html.twig',
+            ['hasCharges' => false, 'canCheckout' => true],
+            $fixtureDir . '/ippf-save-close-button-no-charges.html',
+        ];
     }
 
     /**

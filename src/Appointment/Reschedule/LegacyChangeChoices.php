@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace OpenEMR\Appointment\Reschedule;
 
 use DateTimeImmutable;
+use OpenEMR\Appointment\VisitList\VisitListService;
 use OpenEMR\Common\Database\QueryUtils;
 
 final readonly class LegacyChangeChoices implements ChangeChoices
@@ -35,12 +36,15 @@ final readonly class LegacyChangeChoices implements ChangeChoices
         private int $dayEnd,
         private int $interval,
         private ?int $facilityUserId,
+        private VisitListService $visitLists,
     ) {
     }
 
     public function options(ChangeField $field, RescheduleAppointment $appointment): array
     {
         return match ($field) {
+            ChangeField::Order => $this->places($appointment->eventId),
+            ChangeField::Stop => $this->stops($appointment->eventId),
             ChangeField::Time => $this->times($appointment->duration),
             ChangeField::Provider => self::providers(),
             ChangeField::Facility => $this->facilities(),
@@ -49,6 +53,22 @@ final readonly class LegacyChangeChoices implements ChangeChoices
             // Typed, not picked.
             ChangeField::Comment => [],
         };
+    }
+
+    /**
+     * None, then 1 to the number of patients on the patient's Visit List: patients at one
+     * address share a stop, so a list never needs more stops than patients.
+     *
+     * @return list<ChangeOption>
+     */
+    private function stops(int $eventId): array
+    {
+        $list = $eventId > 0 ? $this->visitLists->listOf($eventId) : null;
+        $options = [new ChangeOption('', xl('None'), '')];
+        for ($stop = 1; $stop <= count($list->entries ?? []); $stop++) {
+            $options[] = new ChangeOption((string) $stop, (string) $stop, (string) $stop);
+        }
+        return $options;
     }
 
     /**
@@ -67,6 +87,21 @@ final readonly class LegacyChangeChoices implements ChangeChoices
             $label = $time->format($format);
             $text = $duration > 0 ? $label . '–' . $time->modify('+' . $duration . ' seconds')->format($format) : $label;
             $options[] = new ChangeOption($time->format('H:i'), $label, $text);
+        }
+        return $options;
+    }
+
+    /**
+     * The places on the Visit List the patient is on: #1 to the number of patients on it.
+     *
+     * @return list<ChangeOption>
+     */
+    private function places(int $eventId): array
+    {
+        $list = $this->visitLists->listOf($eventId);
+        $options = [];
+        for ($place = 1; $place <= count($list->entries ?? []); $place++) {
+            $options[] = new ChangeOption((string) $place, '#' . $place, (string) $place);
         }
         return $options;
     }

@@ -191,6 +191,7 @@ class ClientGrantTypeEnforcementTest extends TestCase
             'jwks' => $this->testJwks(),
         ]);
         $this->assertSame(201, $registration['status'], 'Body: ' . json_encode($registration['body']));
+        $this->assertNotSame('', $registration['client_id']);
         QueryUtils::sqlStatementThrowException(
             'UPDATE `oauth_clients` SET `is_enabled` = 1 WHERE `client_id` = ?',
             [$registration['client_id']]

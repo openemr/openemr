@@ -63,7 +63,6 @@ class FHIRSearchFieldFactory
     /**
      * Checks whethere the factory has a search definition for the passed in search field name
      * @param $fhirSearchField
-     * @return bool
      */
     public function hasSearchField($fhirSearchField): bool
     {
@@ -139,7 +138,6 @@ class FHIRSearchFieldFactory
     /**
      * Given a user provided search field that may contain search modifiers we extract the search name from the field.
      * @param $fhirSearchField
-     * @return string
      */
     private function extractSearchFieldName($fhirSearchField): string
     {
@@ -284,7 +282,6 @@ class FHIRSearchFieldFactory
      * Returns the relative url
      * @throws \BadMethodCallException if the FhirUrlResolver is not setup for this class
      * @throws \InvalidArgumentException if the URL does not match the server base URL
-     * @return string
      */
     private function resolveReferenceRelativeUrl(string $urlToResolve): string
     {

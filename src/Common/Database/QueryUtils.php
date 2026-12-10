@@ -32,6 +32,9 @@ class QueryUtils
     /** @var array<string, list<array<mixed>>> */
     private static array $autoIncrementCache = [];
 
+    /** @var array<string, list<string>> */
+    private static array $nullableFieldsCache = [];
+
     /**
      * Drop memoized schema reads. Required after any DDL executed within the
      * same request (which really shouldn't happen), otherwise subsequent reads
@@ -42,6 +45,7 @@ class QueryUtils
         self::$tableListCache = null;
         self::$tableFieldsCache = [];
         self::$autoIncrementCache = [];
+        self::$nullableFieldsCache = [];
     }
 
     /**
@@ -111,6 +115,27 @@ class QueryUtils
         }
 
         return self::$autoIncrementCache[$table];
+    }
+
+    /**
+     * Names of the columns in a table that accept NULL.
+     *
+     * @return list<string>
+     */
+    public static function listNullableTableFields(string $table): array
+    {
+        if (!array_key_exists($table, self::$nullableFieldsCache)) {
+            self::$nullableFieldsCache[$table] = array_values(array_filter(
+                self::fetchTableColumn(
+                    'SHOW COLUMNS FROM ' . self::escapeTableName($table) . ' WHERE `Null` = ?',
+                    'Field',
+                    ['YES'],
+                ),
+                is_string(...),
+            ));
+        }
+
+        return self::$nullableFieldsCache[$table];
     }
 
     public static function escapeTableName(string $table): string
@@ -249,7 +274,7 @@ class QueryUtils
      * Function that will allow use of the adodb binding
      * feature to prevent sql-injection.
      * It will act upon the object returned from the
-     * sqlStatement() function (and sqlQ() function).
+     * sqlStatement() function.
      *
      * @param ADORecordSet|false $resultSet
      * @return array<mixed>|false
@@ -318,7 +343,6 @@ class QueryUtils
 
     /**
      * @param string $tableName Table name to check if it exists must conform to the following regex ^[a-zA-Z_]{1}[a-zA-Z0-9_]{1,63}$
-     * @return bool
      */
     public static function existsTable($tableName): bool
     {
@@ -573,6 +597,18 @@ class QueryUtils
         return !empty(OEGlobalsBag::getInstance()->get('last_mysql_error'))
             ? (string) OEGlobalsBag::getInstance()->get('last_mysql_error')
             : (string) OEGlobalsBag::getInstance()->get('adodb')['db']->ErrorMsg();
+    }
+
+    /**
+     * Whether a transaction is open on the application connection, from startTransaction(),
+     * inTransaction() or inOuterTransaction().
+     */
+    public static function isInTransaction(): bool
+    {
+        $database = self::getADODB();
+
+        return (is_int($database->transOff) && $database->transOff > 0)
+            || (is_int($database->transCnt) && $database->transCnt > 0);
     }
 
     /**

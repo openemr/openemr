@@ -14,13 +14,77 @@ require_once("../../globals.php");
 $session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Logging\EventAuditLogger;
+use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\UserService;
 
+// The advance directive status is part of the patient's demographics.
+if (!AclMain::aclCheckCore('patients', 'demo')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/demo: Advance Directives", xl("Advance Directives"));
+}
 
+$pid = PatientSessionUtil::getPid();
+$request = CurrentRequest::get();
+
+$form_yesno = $request->request->getString('form_yesno');
+if ($form_yesno !== '') {
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+    if (!AclMain::aclCheckCore('patients', 'demo', '', ['write', 'addonly'])) {
+        AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/demo write: Advance Directives", xl("Advance Directives"));
+    }
+
+    $form_adreviewed = DateTimeToYYYYMMDDHHMMSS($request->request->getString('form_adreviewed'));
+    $previous = QueryUtils::querySingleRow("SELECT completed_ad, ad_reviewed FROM patient_data WHERE pid = ?", [$pid]);
+    QueryUtils::sqlStatementThrowException(
+        "UPDATE patient_data SET completed_ad = ?, ad_reviewed = ?, advance_directive_user_authenticator = ? WHERE pid = ?",
+        [$form_yesno, $form_adreviewed, $session->get('authUserID'), $pid]
+    );
+    $previousCompleted = is_array($previous) && is_string($previous['completed_ad'] ?? null) ? $previous['completed_ad'] : '';
+    $previousReviewed = is_array($previous) && is_string($previous['ad_reviewed'] ?? null) ? $previous['ad_reviewed'] : '';
+    $authUser = $session->get('authUser');
+    $authProvider = $session->get('authProvider');
+    EventAuditLogger::getInstance()->newEvent(
+        'patient-record-update',
+        is_string($authUser) ? $authUser : '',
+        is_string($authProvider) ? $authProvider : '',
+        1,
+        sprintf(
+            'Advance directive changed from completed "%s" reviewed "%s" to completed "%s" reviewed "%s"',
+            $previousCompleted,
+            $previousReviewed,
+            $form_yesno,
+            $form_adreviewed
+        ),
+        $pid
+    );
+    // Close this window and refresh the calendar display.
+    echo "<html><head>\n";
+    Header::setupHeader(['opener']);
+    echo "</head><body>\n<script>\n"
+        . " if (!opener.closed && opener.refreshme) opener.refreshme();\n"
+        . " dlgclose();\n"
+        . "</script>\n</body>\n</html>\n";
+    exit();
+}
+
+$sql = "select completed_ad, ad_reviewed from patient_data where pid = ?";
+$userService = new UserService();
+$userRecord = $userService->getUser($session->get('authUserID'));
+$myrow = sqlQuery($sql, [$pid]);
+$form_completedad = '';
+$form_adreviewed = '';
+if ($myrow) {
+    $form_completedad = $myrow['completed_ad'];
+    $form_adreviewed = $myrow['ad_reviewed'];
+}
+$web_root = OEGlobalsBag::getInstance()->getWebRoot();
 ?>
 
 <html>
@@ -28,37 +92,6 @@ use OpenEMR\Services\UserService;
     <title><?php echo xlt('Advance Directives'); ?></title>
 
     <?php Header::setupHeader(['datetime-picker','opener']); ?>
-
-    <?php
-    $pid ??= $session->get('pid');
-    if ($_POST['form_yesno']) {
-        CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
-
-        $form_yesno = filter_input(INPUT_POST, 'form_yesno');
-        $form_adreviewed = DateTimeToYYYYMMDDHHMMSS(filter_input(INPUT_POST, 'form_adreviewed'));
-        QueryUtils::sqlStatementThrowException("UPDATE patient_data SET completed_ad = ?, ad_reviewed = ?"
-        . " ,advance_directive_user_authenticator = ? where pid = ?"
-            , [$form_yesno,$form_adreviewed, $session->get('authUserID'), $pid]);
-        // Close this window and refresh the calendar display.
-        echo "</head><body>\n<script>\n";
-        echo " if (!opener.closed && opener.refreshme) opener.refreshme();\n";
-        echo " dlgclose();\n";
-        echo "</script>\n</body>\n</html>\n";
-        exit();
-    }
-
-    $sql = "select completed_ad, ad_reviewed from patient_data where pid = ?";
-    $userService = new UserService();
-    $userRecord = $userService->getUser($session->get('authUserID'));
-    $myrow = sqlQuery($sql, [$pid]);
-    $form_completedad = '';
-    $form_adreviewed = '';
-    if ($myrow) {
-        $form_completedad = $myrow['completed_ad'];
-        $form_adreviewed = $myrow['ad_reviewed'];
-    }
-    $web_root = OEGlobalsBag::getInstance()->getWebRoot();
-    ?>
 
     <script>
         function validate(f) {
@@ -139,7 +172,7 @@ use OpenEMR\Services\UserService;
                             $idDoc = $myrows4['id'];
                             ?>
                             <br />
-                            <a href='<?php echo $web_root; ?>/controller.php?document&retrieve&patient_id=<?php echo attr_url($pid); ?>&document_id=<?php echo attr_url($idDoc); ?>&as_file=true'>
+                            <a href='<?php echo $web_root; ?>/controller.php?document&retrieve&patient_id=<?php echo attr_url((string) $pid); ?>&document_id=<?php echo attr_url($idDoc); ?>&as_file=true'>
                                 <?php echo text(xl_document_category($nameDoc)); ?>
                             </a>
                             <?php echo text($dateTimeDoc);

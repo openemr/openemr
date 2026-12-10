@@ -34,7 +34,8 @@ class UniqueInstallationUuid
 
         // Otherwise read it from the globals table
         $select = <<<'SQL'
-            SELECT `gl_value` FROM `globals` WHERE `gl_name` = 'unique_installation_id'
+            SELECT `gl_value` FROM `globals`
+            WHERE `gl_name` = 'unique_installation_id'
             SQL;
         $row = QueryUtils::querySingleRow($select);
         $stored = is_array($row) ? $row['gl_value'] ?? null : null;
@@ -45,7 +46,8 @@ class UniqueInstallationUuid
         // Neither has one yet, so create it and store it
         $uuid = ServiceContainer::getUuidFactory()->uuid4()->toString();
         $update = <<<'SQL'
-            UPDATE `globals` SET `gl_value` = ? WHERE `gl_name` = 'unique_installation_id'
+            UPDATE `globals` SET `gl_value` = ?
+            WHERE `gl_name` = 'unique_installation_id'
             SQL;
         QueryUtils::sqlStatementThrowException($update, [$uuid]);
         return $uuid;

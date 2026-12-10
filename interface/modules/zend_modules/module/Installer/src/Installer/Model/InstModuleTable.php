@@ -609,9 +609,6 @@ class InstModuleTable
         }
     }
 
-    /**
-     * Save Module Hook settings
-     */
     public function saveModuleHookSettings($modId, $hook)
     {
         $sql = "INSERT INTO modules_settings SET mod_id = ?,
@@ -1014,8 +1011,6 @@ class InstModuleTable
     }
 
     /**
-     * validateNickName
-     *
      * @param String $name nickname
      * @return int Number of modules already using the nickname.
      **/

@@ -73,41 +73,41 @@ class FHIRSpecimenDefinitionContainer extends FHIRBackboneElement implements \Js
      * The type of material of the container.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $material = null;
+    public $material;
 
     /**
      * The type of container used to contain this kind of specimen.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Color of container cap.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $cap = null;
+    public $cap;
 
     /**
      * The textual description of the kind of container.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * The capacity (volume or other measure) of this kind of container.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $capacity = null;
+    public $capacity;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $minimumVolumeQuantity = null;
+    public $minimumVolumeQuantity;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $minimumVolumeString = null;
+    public $minimumVolumeString;
 
     /**
      * Substance introduced in the kind of container to preserve, maintain or enhance the specimen. Examples: Formalin, Citrate, EDTA.
@@ -119,7 +119,7 @@ class FHIRSpecimenDefinitionContainer extends FHIRBackboneElement implements \Js
      * Special processing that should be applied to the container for this kind of specimen.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $preparation = null;
+    public $preparation;
 
     /**
      * @var string

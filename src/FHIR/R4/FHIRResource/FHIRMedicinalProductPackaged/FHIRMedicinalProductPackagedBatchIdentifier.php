@@ -73,13 +73,13 @@ class FHIRMedicinalProductPackagedBatchIdentifier extends FHIRBackboneElement im
      * A number appearing on the outer packaging of a specific batch.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $outerPackaging = null;
+    public $outerPackaging;
 
     /**
      * A number appearing on the immediate packaging (and not the outer packaging).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $immediatePackaging = null;
+    public $immediatePackaging;
 
     /**
      * @var string

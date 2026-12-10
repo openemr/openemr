@@ -139,6 +139,7 @@ $USER_SPECIFIC_GLOBALS = ['default_top_pane',
     'ledger_begin_date',
     'print_next_appointment_on_ledger',
     'calendar_view_type',
+    'calendar_drag_confirm',
     'event_color',
     'pat_trkr_timer',
     'ptkr_visit_reason',
@@ -344,6 +345,13 @@ $GLOBALS_METADATA = [
             ],
             '10',
             xl('Number of patients to display per page in the patient list.')
+        ],
+
+        'gbl_pt_open_new_window' => [
+            xl('Allow Opening Patients in a New Window'),
+            'bool',                           // data type
+            '1',                              // default = true
+            xl('Show the patient bar\'s menu to open the patient in a new window or tab, and the Patient Finder\'s Open in New Browser Tab checkbox. Turn off to hide both.')
         ],
 
         'gbl_pt_list_new_window' => [
@@ -1806,6 +1814,17 @@ $GLOBALS_METADATA = [
             xl('Your first day of the week.')
         ],
 
+        'calendar_drag_confirm' => [
+            xl('Ask Before Saving a Drag and Drop Move'),
+            [
+                'never' => xl('Never'),
+                'date_or_provider' => xl('When the date or provider changes'),
+                'always' => xl('Always'),
+            ],
+            'date_or_provider',                // default
+            xl('Whether the calendar asks before it saves an appointment dragged to another place. A move is saved on drop otherwise, with Undo.')
+        ],
+
         'calendar_appt_style' => [
             xl('Appointment Display Style'),
             [
@@ -2230,6 +2249,13 @@ $GLOBALS_METADATA = [
             'num',                            // data type
             '3600',                           // default to 1 hour
             xl('Time (seconds) to Reset Maximum Failed Login Attempts Counter From IP Address (0 for no reset).')
+        ],
+
+        'trusted_proxies' => [
+            xl('Trusted Reverse Proxies'),
+            'text',                           // data type
+            '',                               // default: trust no proxy
+            xl('Comma-separated IP addresses or CIDR ranges of the reverse proxies or load balancers in front of OpenEMR, or PRIVATE_SUBNETS for all private ranges. The failed-login limits per IP address use the client address from the X-Forwarded-For header only when a request comes from one of these. Leave blank when OpenEMR is not behind a proxy. When it is, list the proxy here; otherwise every user shares the address of the proxy, and one IP block locks everyone out.')
         ],
 
         'clear_ip_counter_on_auth_success' => [

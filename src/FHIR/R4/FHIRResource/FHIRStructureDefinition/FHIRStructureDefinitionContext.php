@@ -73,13 +73,13 @@ class FHIRStructureDefinitionContext extends FHIRBackboneElement implements \Jso
      * Defines how to interpret the expression that defines what the context of the extension is.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRExtensionContextType
      */
-    public $type = null;
+    public $type;
 
     /**
      * An expression that defines where an extension can be used in resources.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $expression = null;
+    public $expression;
 
     /**
      * @var string

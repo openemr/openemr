@@ -25,6 +25,7 @@ use OpenEMR\Tests\E2e\Email\EmailTestData;
 use OpenEMR\Tests\E2e\Email\EmailTestingTrait;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\Request;
 
 class FaxSmsEmailTest extends TestCase
 {
@@ -75,7 +76,7 @@ class FaxSmsEmailTest extends TestCase
     public function testFaxSmsModuleEmailReminderFunction(): void
     {
         // Test the emailReminder method from EmailClient
-        $emailClient = new EmailClient();
+        $emailClient = new EmailClient(new Request());
 
         $testEmail = EmailTestData::TEST_RECIPIENT;
         $testBody = "Dear Patient, this is a reminder for your upcoming appointment.";
@@ -109,19 +110,17 @@ class FaxSmsEmailTest extends TestCase
     #[Test]
     public function testFaxSmsModuleEmailSendFunction(): void
     {
-        // Test the sendEmail method from EmailClient
-        // This method uses $_REQUEST parameters, so we need to simulate them
-        $_REQUEST['email'] = EmailTestData::TEST_RECIPIENT;
-        $_REQUEST['subject'] = 'Test Subject from FaxSMS Module';
-        $_REQUEST['comments'] = 'This is a test message body.';
-        $_REQUEST['html_content'] = '';
-
         // Mock the logged-in user
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $session->get('authUser', 'testuser');
         $session->get('authUserID', 1);
 
-        $emailClient = new EmailClient();
+        $emailClient = new EmailClient(Request::create('/', 'POST', [
+            'email' => EmailTestData::TEST_RECIPIENT,
+            'subject' => 'Test Subject from FaxSMS Module',
+            'comments' => 'This is a test message body.',
+            'html_content' => '',
+        ]));
 
         $result = $emailClient->sendEmail();
 
@@ -135,9 +134,6 @@ class FaxSmsEmailTest extends TestCase
         // Verify email was received
         $email = $this->waitForEmail(EmailTestData::TEST_RECIPIENT, 'Test Subject from FaxSMS Module', 30);
         $this->assertNotNull($email, 'Email from sendEmail should be received');
-
-        // Clean up
-        unset($_REQUEST['email'], $_REQUEST['subject'], $_REQUEST['comments'], $_REQUEST['html_content']);
     }
 
     #[Test]
@@ -154,7 +150,7 @@ class FaxSmsEmailTest extends TestCase
         // development tools like mailpit or IP-based authentication relays)
         $globals->set('SMTP_HOST', '');
 
-        $emailClient = new EmailClient();
+        $emailClient = new EmailClient(new Request());
 
         $testEmail = EmailTestData::TEST_RECIPIENT;
         $testBody = "Test message";
@@ -178,7 +174,7 @@ class FaxSmsEmailTest extends TestCase
         $tempFile = tempnam(sys_get_temp_dir(), 'test_document_');
         file_put_contents($tempFile, 'This is a test document for email attachment.');
 
-        $emailClient = new EmailClient();
+        $emailClient = new EmailClient(new Request());
 
         $testEmail = EmailTestData::TEST_RECIPIENT;
         $testBody = "Please find the attached document.";
@@ -217,7 +213,7 @@ class FaxSmsEmailTest extends TestCase
     #[Test]
     public function testFaxSmsModuleEmailValidationBadEmail(): void
     {
-        $emailClient = new EmailClient();
+        $emailClient = new EmailClient(new Request());
 
         // Test with invalid email address
         $invalidEmail = 'not-a-valid-email';
@@ -245,7 +241,7 @@ class FaxSmsEmailTest extends TestCase
     #[Test]
     public function testFaxSmsModuleEmailValidationBlankEmail(): void
     {
-        $emailClient = new EmailClient();
+        $emailClient = new EmailClient(new Request());
 
         // Test with invalid email address
         $invalidEmail = 'not-a-valid-email';
@@ -268,7 +264,7 @@ class FaxSmsEmailTest extends TestCase
     #[Test]
     public function testMultipleRecipientsFromFaxSmsModule(): void
     {
-        $emailClient = new EmailClient();
+        $emailClient = new EmailClient(new Request());
 
         $recipients = [
             EmailTestData::TEST_RECIPIENT,

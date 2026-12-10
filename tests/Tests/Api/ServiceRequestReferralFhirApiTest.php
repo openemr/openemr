@@ -42,9 +42,6 @@ class ServiceRequestReferralFhirApiTest extends TestCase
     /** @var array{uuid: string, pid: int} */
     private array $patient;
 
-    /** @var array{uuid: string, pid: int} */
-    private array $otherPatient;
-
     /** @var array<string, array{uuid: string, id: int}> referrals by name */
     private array $referrals = [];
 
@@ -61,7 +58,7 @@ class ServiceRequestReferralFhirApiTest extends TestCase
         $this->testClient->setAuthToken(ApiTestClient::OPENEMR_AUTH_ENDPOINT);
         $this->fixtures = new ConditionFixtureManager();
         $this->patient = self::patientOf($this->fixtures->createTestPatient());
-        $this->otherPatient = self::patientOf($this->fixtures->createTestPatient());
+        $otherPatient = self::patientOf($this->fixtures->createTestPatient());
 
         // A specialist FHIR serves as a Practitioner (an NPI and an address book type
         // PractitionerService includes), and a community organization it doesn't.
@@ -82,7 +79,7 @@ class ServiceRequestReferralFhirApiTest extends TestCase
             'body' => 'Food insecurity',
             'reply_date' => '2026-10-12',
         ]);
-        $this->referrals['other'] = $this->insertReferral($this->otherPatient['pid'], ['refer_date' => '2026-10-05', 'body' => 'Other patient']);
+        $this->referrals['other'] = $this->insertReferral($otherPatient['pid'], ['refer_date' => '2026-10-05', 'body' => 'Other patient']);
     }
 
     protected function tearDown(): void

@@ -85,19 +85,19 @@ class FHIRContractOffer extends FHIRBackboneElement implements \JsonSerializable
      * The owner of an asset has the residual control rights over the asset: the right to decide all usages of the asset in any way not inconsistent with a prior contract, custom, or law (Hart, 1995, p. 30).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $topic = null;
+    public $topic;
 
     /**
      * Type of Contract Provision such as specific requirements, purposes for actions, obligations, prohibitions, e.g. life time maximum benefit.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Type of choice made by accepting party with respect to an offer made by an offeror/ grantee.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $decision = null;
+    public $decision;
 
     /**
      * How the decision about a Contract was conveyed.
@@ -115,7 +115,7 @@ class FHIRContractOffer extends FHIRBackboneElement implements \JsonSerializable
      * Human readable form of this Contract Offer.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $text = null;
+    public $text;
 
     /**
      * The id of the clause or question text of the offer in the referenced questionnaire/response.

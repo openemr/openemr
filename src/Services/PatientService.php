@@ -87,7 +87,7 @@ class PatientService extends BaseService
      * Key of translated suffix values that can be in a patient's name.
      * @var array|null
      */
-    private $patientSuffixKeys = null;
+    private $patientSuffixKeys;
 
     /**
      * Default constructor.
@@ -997,7 +997,6 @@ class PatientService extends BaseService
      * first out list.
      *
      * @param Array $patient
-     * @return void
      */
     public function touchRecentPatientList(array $patient): void
     {
@@ -1048,9 +1047,14 @@ class PatientService extends BaseService
         // uppercase (COLUMN_NAME, DATA_TYPE) unless the query names them.
         $rows = QueryUtils::fetchRecords(
             <<<'SQL'
-                SELECT column_name AS column_name, data_type AS data_type
+                SELECT
+                    column_name AS column_name,
+                    data_type AS data_type
                 FROM information_schema.columns
-                WHERE table_schema = DATABASE() AND table_name = 'patient_data' AND data_type IN ('date', 'datetime')
+                WHERE
+                    table_schema = DATABASE()
+                    AND table_name = 'patient_data'
+                    AND data_type IN ('date', 'datetime')
                 SQL
         );
         $columns = ['date' => [], 'datetime' => []];
@@ -1077,7 +1081,6 @@ class PatientService extends BaseService
      * Admin > Config > Appearance.
      *
      * @param int $user_id The id of a given user, defaults to the currently logged in user
-     * @return array
      */
     public function getRecentPatientList(int $user_id = 0): array
     {

@@ -96,21 +96,12 @@ class TeleconferenceRoomController
     private readonly TeleHealthUserRepository $telehealthUserRepo;
 
     /**
-     * @param Environment $twig
-     * @param LoggerInterface $logger
-     * @param TeleHealthVideoRegistrationController $telehealthRegistrationController
-     * @param TeleHealthParticipantInvitationMailerService $mailerService
-     * @param TeleHealthFrontendSettingsController $settingsController
-     * @param TelehealthGlobalConfig $config
-     * @param TeleHealthProvisioningService $provisioningService
-     * @param ParticipantListService $participantListService
      * @param string $assetPath The location where the module assets are stored
      * @param bool $isPatient Whether we are running as a patient in the portal context
      */
     public function __construct(
         private readonly Environment $twig,
         private readonly LoggerInterface $logger,
-        private readonly TeleHealthVideoRegistrationController $telehealthRegistrationController,
         private readonly TeleHealthParticipantInvitationMailerService $mailerService,
         private readonly TeleHealthFrontendSettingsController $settingsController,
         private readonly TelehealthGlobalConfig $config,
@@ -126,8 +117,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $action
-     * @param $queryVars
      * @return void|null
      */
     public function dispatch($action, $queryVars)
@@ -168,7 +157,6 @@ class TeleconferenceRoomController
         };
     }
     /**
-     * @param $queryVars
      * @return void
      */
     public function getParticipantListAction($queryVars)
@@ -211,8 +199,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $userName
-     * @param $session
      * @throws AccessDeniedException
      */
     private function verifyUsernameCanAccessSession($userName, $session)
@@ -227,8 +213,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $pid
-     * @param $session
      * @return void
      * @throws AccessDeniedException
      */
@@ -244,7 +228,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $queryVars
      * @return void
      */
     public function launchPatientSessionAction($queryVars)
@@ -374,7 +357,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $queryVars
      * @return void
      */
     public function validatePatientIsTelehealthReadyAction($queryVars)
@@ -450,7 +432,6 @@ class TeleconferenceRoomController
 
 
     /**
-     * @param $queryVars
      * @return void
      */
     public function generateParticipantLinkAction($queryVars)
@@ -523,7 +504,6 @@ class TeleconferenceRoomController
     // TODO: @adunsulag we need to break this up into another class, however there's a lot of tight coupling here
     // that will require some refactoring.
     /**
-     * @param $queryVars
      * @return void
      */
     public function saveSessionParticipantAction($queryVars)
@@ -584,7 +564,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $data
      * @return mixed
      */
     private function createPatientFromSessionInvitationData($data)
@@ -649,9 +628,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $session
-     * @param $pid
-     * @param $isNewPatient
      * @return void
      */
     private function sendSessionInvitationToRelatedParty($session, $pid, $isNewPatient = false)
@@ -669,7 +645,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $queryVars
      * @return void
      */
     public function verifyInstallationSettings($queryVars)
@@ -696,7 +671,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $queryVars
      * @return void
      */
     public function setAppointmentStatusAction($queryVars)
@@ -762,7 +736,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $queryVars
      * @return void
      */
     public function getTeleHealthLaunchDataAction($queryVars)
@@ -802,7 +775,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $queryVars
      * @return void
      */
     public function getTeleHealthFrontendSettingsAction($queryVars)
@@ -811,7 +783,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $queryVars
      * @return void
      */
     public function conferenceSessionUpdateAction($queryVars)
@@ -860,7 +831,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $queryVars
      * @return void
      */
     public function patientAppointmentReadyAction($queryVars)
@@ -944,7 +914,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $queryVars
      * @return void
      */
     public function checkRegistrationAction($queryVars)
@@ -979,8 +948,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $appt
-     * @param $userId
      * @return bool
      */
     public function shouldChangeProvider($appt, $userId): bool
@@ -992,8 +959,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $appt
-     * @param $user
      * @return mixed
      * @throws AccessDeniedException
      */
@@ -1041,7 +1006,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $queryVars
      * @return void
      */
     public function setCurrentAppointmentEncounter($queryVars)
@@ -1159,7 +1123,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param EncounterService $service
      * @return void
      */
     public function setEncounterService(EncounterService $service)
@@ -1168,7 +1131,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param AppointmentService $service
      * @return void
      */
     public function setAppointmentService(AppointmentService $service)
@@ -1177,7 +1139,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $pid
      * @return mixed
      */
     private function getPatientForPid($pid)
@@ -1188,7 +1149,6 @@ class TeleconferenceRoomController
 
 
     /**
-     * @param $queryVars
      * @throws AccessDeniedException
      * @throws TelehealthProvisioningServiceRequestException
      */
@@ -1214,7 +1174,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $appointment
      * @return bool
      */
     public function isPendingAppointment($appointment)
@@ -1223,8 +1182,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $appointment
-     * @param $userId
      * @return mixed
      */
     public function removeAppointmentPendingStatus($appointment, $userId)
@@ -1249,7 +1206,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $pc_eid
      * @return mixed
      */
     public function initalizeAppointmentForTelehealth($pc_eid)
@@ -1293,10 +1249,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $pc_eid
-     * @param $user_id
-     * @param $encounter
-     * @param $pid
      * @return array|null
      */
     private function initalizeTelehealthSession($pc_eid, $user_id, $encounter, $pid)
@@ -1310,7 +1262,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $queryVars
      * @throws AccessDeniedException
      * @throws TelehealthProvisioningServiceRequestException
      */
@@ -1348,7 +1299,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $queryVars
      * @throws AccessDeniedException
      * @throws TelehealthProvisioningServiceRequestException
      */
@@ -1432,7 +1382,6 @@ class TeleconferenceRoomController
 
 
     /**
-     * @param $queryVars
      * @throws TelehealthProvisioningServiceRequestException
      */
     private function getPatientSettings($queryVars): array
@@ -1503,8 +1452,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $pid
-     * @param $session
      * @return bool
      */
     private function isPatientPidAuthorizedForSession($pid, $session): bool
@@ -1520,8 +1467,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $user
-     * @param $session
      * @return array[]
      */
     private function getParticipantListForAppointment($user, $session)
@@ -1540,7 +1485,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $patient
      * @return \Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser|null
      * @throws TelehealthProvisioningServiceRequestException
      */
@@ -1550,7 +1494,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @param $password
      * @return string
      */
     private function getApiKeyForPassword($password): string

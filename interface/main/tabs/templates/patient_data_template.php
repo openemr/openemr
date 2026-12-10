@@ -70,6 +70,7 @@ switch ($search_any_type) {
                 <!-- ko if: patient -->
                 <?php echo ServiceContainer::getTwig()->render('interface/main/tabs/patient_name.html.twig', [
                     'display' => PatientNameDisplay::fromSetting(OEGlobalsBag::getInstance()->getString('patient_name_display')),
+                    'openNewWindow' => OEGlobalsBag::getInstance()->getBoolean('gbl_pt_open_new_window'),
                 ]); ?>
 
                 <div class="patient-bar-info" data-bind="foreach: patient().infoParts()"><span data-bind="text: $data"></span></div>
@@ -189,14 +190,14 @@ switch ($search_any_type) {
                     <span class="caret"></span>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-right" aria-labelledby="servicesMsgAlerts">
-                    <li>
+                    <li data-bind="visible: faxInboxUrl !== ''">
                         <a class="dropdown-item" href="#" data-bind="click: viewFaxCount">
                             <i class="fa fa-solid fa-fax"></i>&nbsp;<?php echo xlt("Pending Faxes"); ?>&nbsp;
                             <span class="badge badge-success" style="display:inline" data-bind="text: faxAlerts()"></span>
                         </a>
                     </li>
-                    <li class="dropdown-divider"></li>
-                    <li>
+                    <li class="dropdown-divider" data-bind="visible: faxInboxUrl !== '' && smsInboxUrl !== ''"></li>
+                    <li data-bind="visible: smsInboxUrl !== ''">
                         <a class="dropdown-item" href="#" data-bind="click: viewSmsCount">
                             <i class="fa fa-sms"></i>&nbsp;<?php echo xlt("Pending SMS"); ?>&nbsp;
                             <span class="badge badge-success" style="display:inline" data-bind="text: smsAlerts()"></span>

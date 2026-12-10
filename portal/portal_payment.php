@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * namespace OnsitePortal
  *
  * @package   OpenEMR
@@ -276,18 +275,19 @@ if ($isSave) {
             $payment_id = sqlInsert(
                 <<<'SQL'
                 INSERT INTO ar_session
-                SET payer_id = ?,
+                SET
+                    payer_id = ?,
                     patient_id = ?,
                     user_id = ?,
                     closed = ?,
                     reference = ?,
-                    check_date = now(),
-                    deposit_date = now(),
+                    check_date = NOW(),
+                    deposit_date = NOW(),
                     pay_total = ?,
                     payment_type = 'patient',
                     description = ?,
                     adjustment_code = 'pre_payment',
-                    post_to_date = now(),
+                    post_to_date = NOW(),
                     payment_method = ?
                 SQL,
                 [0, $form_pid, $session->get('authUserID'), 0, $form_source, $prepayment, $NameNew, $form_method]

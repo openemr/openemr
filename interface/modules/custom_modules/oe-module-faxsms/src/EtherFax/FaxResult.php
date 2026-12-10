@@ -20,7 +20,7 @@ use ReflectionClass;
 class FaxResult
 {
     // private data
-    private static $_constants = null;
+    private static $_constants;
     // FaxResult constants
     const Success = 0;
     const Error = 1;
@@ -55,7 +55,6 @@ class FaxResult
 
     /**
      * Returns the constant name for the value provided.
-     * @param $result
      * @return int|string|null
      */
     public static function getFaxResult($result)

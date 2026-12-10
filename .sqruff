@@ -1,0 +1,37 @@
+# sqruff configuration for the SQL in nowdocs tagged SQL.
+# Run it with: php bin/console --skip-globals openemr:sql-lint --fix <files>
+#
+# These rules only format: they change layout and the case of keywords, never
+# what a query means. CP02 is left out because it changes the case of unquoted
+# identifiers, and MySQL table names are case-sensitive on Linux.
+
+[sqruff]
+dialect = mysql
+templater = placeholder
+rules = layout, capitalisation
+exclude_rules = CP02
+# sqruff skips larger files without a word by default; check every nowdoc.
+large_file_skip_byte_limit = 0
+
+# Queries bind values with ? placeholders.
+[sqruff:templater:placeholder]
+param_style = question_mark
+
+[sqruff:layout:type:comma]
+line_position = trailing
+
+# sqruff cannot wrap a comment, so a long one would need wrapping by hand.
+[sqruff:rules:layout.long_lines]
+ignore_comment_lines = True
+
+[sqruff:rules:capitalisation.keywords]
+capitalisation_policy = upper
+
+[sqruff:rules:capitalisation.functions]
+extended_capitalisation_policy = upper
+
+[sqruff:rules:capitalisation.literals]
+capitalisation_policy = upper
+
+[sqruff:rules:capitalisation.types]
+extended_capitalisation_policy = upper

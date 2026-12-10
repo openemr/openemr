@@ -35,4 +35,15 @@ final class Json
     {
         return json_decode($json, true, 512, JSON_THROW_ON_ERROR);
     }
+
+    /**
+     * Decodes objects as stdClass instances.
+     *
+     * @param int<1, max> $depth Maximum nesting depth, counting scalars; lower it to bound untrusted input
+     * @throws \JsonException when the text is not valid JSON or nests deeper than $depth
+     */
+    public static function decodeObjects(string $json, int $depth = 512): mixed
+    {
+        return json_decode($json, false, $depth, JSON_THROW_ON_ERROR);
+    }
 }

@@ -18,7 +18,9 @@
 
 require_once("../../globals.php");
 
+use Lcobucci\Clock\FrozenClock;
 use OpenEMR\Appointment\Reschedule\AppointmentChange;
+use OpenEMR\Appointment\Reschedule\AppointmentMove;
 use OpenEMR\Appointment\Reschedule\AppointmentReschedule;
 use OpenEMR\Appointment\Reschedule\AppointmentSetNotice;
 use OpenEMR\Appointment\Reschedule\LegacyChangeChoices;
@@ -42,8 +44,9 @@ require_once 'includes/pnAPI.php';
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
-// A move or a line change from the hover box (library/js/calendarHoverCard.js).
-if (CurrentRequest::get()->request->has('pc_reschedule') || CurrentRequest::get()->request->has('pc_change')) {
+// A move or a line change from the hover box (library/js/calendarHoverCard.js), or a drag
+// (library/js/calendarDragDrop.js).
+if (array_intersect(['pc_reschedule', 'pc_change', 'pc_move'], CurrentRequest::get()->request->keys()) !== []) {
     if (!AclMain::aclCheckCore('patients', 'appt', '', ['write', 'wsome'])) {
         AccessDeniedHelper::deny('Calendar reschedule: patients/appt write required');
     }
@@ -54,6 +57,11 @@ if (CurrentRequest::get()->request->has('pc_reschedule') || CurrentRequest::get(
     $globals = OEGlobalsBag::getInstance();
     $rescheduleUser = $session->get('authUserID');
     $rescheduleUserName = $session->get('authUser');
+    // One instant for the whole request: whether a block's date has passed is asked before the
+    // save (the confirmation) and again when its patients move, and both must give one answer,
+    // even when the request runs across midnight.
+    $requestClock = new FrozenClock(ServiceContainer::getClock()->now());
+    $visitLists = new VisitListService(clock: $requestClock);
     $rescheduleStore = new LegacyRescheduleStore(
         is_scalar($rescheduleUser) ? (string) $rescheduleUser : '',
         new LegacyStatusTracker(
@@ -62,7 +70,7 @@ if (CurrentRequest::get()->request->has('pc_reschedule') || CurrentRequest::get(
             ServiceContainer::getClock(),
             new PatientTrackerService()
         ),
-        new VisitListService()
+        $visitLists
     );
     $scheduleCheck = new LegacyScheduleCheck(
         HolidayService::createForLegacyContext(),
@@ -73,15 +81,18 @@ if (CurrentRequest::get()->request->has('pc_reschedule') || CurrentRequest::get(
     $appointmentSet = new AppointmentSetNotice($rescheduleStore, $globals->getKernel()->getEventDispatcher());
     // The user's own facilities when the calendar limits them, as it does below.
     $limitFacilities = $session->get('userauthorized') != 1 && $globals->getBoolean('restrict_user_facility');
+    $changeChoices = new LegacyChangeChoices(
+        $globals->getInt('time_display_format') === 1,
+        $globals->getInt('schedule_start'),
+        $globals->getInt('schedule_end'),
+        $globals->getInt('calendar_interval'),
+        $limitFacilities && is_numeric($rescheduleUser) ? (int) $rescheduleUser : null,
+        new VisitListService()
+    );
     (new RescheduleEndpoint(
-        new AppointmentReschedule($rescheduleStore, $scheduleCheck, $appointmentSet),
-        new AppointmentChange($rescheduleStore, new LegacyChangeChoices(
-            $globals->getInt('time_display_format') === 1,
-            $globals->getInt('schedule_start'),
-            $globals->getInt('schedule_end'),
-            $globals->getInt('calendar_interval'),
-            $limitFacilities && is_numeric($rescheduleUser) ? (int) $rescheduleUser : null
-        ), $scheduleCheck, $appointmentSet),
+        new AppointmentReschedule($rescheduleStore, $scheduleCheck, $appointmentSet, $requestClock),
+        new AppointmentChange($rescheduleStore, $changeChoices, $scheduleCheck, $appointmentSet, $requestClock),
+        new AppointmentMove($rescheduleStore, $scheduleCheck, $appointmentSet, $changeChoices, $requestClock),
         static fn(string $token): bool => CsrfUtils::verifyCsrfToken($token, $session),
         AclMain::aclCheckCore('patients', 'appt', '', 'write')
     ))->respond(CurrentRequest::get())->send();

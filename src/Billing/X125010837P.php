@@ -816,7 +816,7 @@ class X125010837P
         if (strcmp($claim->facilityPOS(), '21') == 0 && $claim->hospitalizedToDateValid()) {
             ++$edicount;
             $out .= "DTP" .     // Date of Discharge
-                "*" . "96" .
+                "*" . "096" .
                 "*" . "D8" .
                 "*" . $claim->hospitalizedTo() .
                 "~\n";

@@ -6,7 +6,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    SignalWire Integration
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2024
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -24,6 +26,7 @@ use OpenEMR\Modules\FaxSMS\RestClient\SignalWire\Rest\Client;
 use OpenEMR\Modules\FaxSMS\RestClient\SignalWire\Rest\FaxInstance;
 use OpenEMR\Modules\FaxSMS\Service\FaxMailer;
 use OpenEMR\Modules\FaxSMS\Service\FaxUploadStaging;
+use Symfony\Component\HttpFoundation\Request;
 
 class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDocumentDisposalInterface
 {
@@ -48,7 +51,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
     protected CryptoInterface $crypto;
     private readonly FaxUploadStaging $uploadStaging;
     private ?Client $client = null;
-    private $spaceUrl;
     private $projectId;
     private $apiToken;
     private $faxNumber;
@@ -56,7 +58,7 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
     /**
      * @throws Exception
      */
-    public function __construct()
+    public function __construct(Request $request)
     {
         // Initialize properties before calling parent (like other controllers)
         $globals = OEGlobalsBag::getInstance();
@@ -86,19 +88,16 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
         }
 
         // Call parent constructor last - it handles routing/dispatch and may exit
-        parent::__construct();
+        parent::__construct($request);
     }
 
     /**
      * Get and decrypt credentials
-     *
-     * @return mixed
      */
     public function getCredentials(): mixed
     {
         $credentials = AppDispatch::getSetup();
 
-        $this->spaceUrl = $credentials['space_url'] ?? '';
         $this->projectId = $credentials['project_id'] ?? '';
         $this->apiToken = $credentials['api_token'] ?? '';
         // Ensure 'from' fax number is always in E.164 format
@@ -180,10 +179,10 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
         // need not resolve locally (CouchDB storage); it is read by document
         // id below, so the value isn't used.
         if (!$isDocuments && !empty($file)) {
-            if (str_starts_with((string)$file, 'file://')) {
-                $file = substr((string)$file, 7);
+            if (str_starts_with($file, 'file://')) {
+                $file = substr($file, 7);
             }
-            if (is_string($file) && is_file($file)) {
+            if (is_file($file)) {
                 $realPath = realpath($file);
                 if ($realPath === false) {
                     return xlt('Error: Invalid file location');
@@ -201,7 +200,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
         // below and are exempt.
         if (
             !$isDocuments
-            && is_string($file)
             && is_file($file)
             && !$this->uploadStaging->isStagedUploadPath($file)
         ) {
@@ -218,7 +216,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
         if (
             empty($isContent)
             && !$isDocuments
-            && is_string($file)
             && is_file($file)
             && $this->uploadStaging->isStagedUploadPath($file)
         ) {
@@ -320,7 +317,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
      * deletes it. Abandoned stagings are swept here on each send.
      *
      * @param string $file Plaintext file path, or raw content when $isDocuments
-     * @param bool   $isDocuments
      * @return string|null Public token URL, or null on failure
      */
     private function uploadFileForFax(string $file, bool $isDocuments = false): ?string
@@ -432,7 +428,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
     /**
      * Validate phone number format
      *
-     * @param string $n
      * @return bool
      */
     public function validatePhone(string $n): bool

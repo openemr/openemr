@@ -66,6 +66,7 @@ class SingletonTraitTest extends TestCase
         $this->assertInstanceOf(SingletonA::class, $a);
         $this->assertInstanceOf(SingletonB::class, $b);
         $this->assertInstanceOf(SingletonC::class, $c);
+        $this->assertSame('argument', $c->argument, 'createInstance override builds the instance');
         $this->assertNotSame($a, $b);
         $this->assertNotSame($a, $c);
         $this->assertNotSame($b, $c);
@@ -81,7 +82,7 @@ class SingletonB extends SingletonA {}
 
 class SingletonC extends SingletonB
 {
-    protected function __construct(private readonly string $argument) {}
+    protected function __construct(public readonly string $argument) {}
 
     protected static function createInstance(): static {
         return new self('argument');
