@@ -129,6 +129,35 @@ final class JsonWebKeySetCacheTest extends TestCase
         self::assertSame([], $this->cachedValues());
     }
 
+    public function testDoesNotCacheASetWhoseKeysDoNotConvertToPublicKeys(): void
+    {
+        // The kid matches, so a cached copy would never refetch: every lookup would fail until the entry expired.
+        $noKeyMaterial = '{"keys":[{"kty":"RSA","kid":"' . self::KID . '"}]}';
+        $this->respond(200, $noKeyMaterial, $this->jwksJson(self::KID));
+
+        $first = $this->uriSet($this->cache);
+        $exception = $this->captureRejection(fn (): object => $first->getSigningKeyAsPem(self::KID, 'RS384'));
+        self::assertSame('RSA JWK missing "n" or "e" parameter', $exception->getMessage());
+        self::assertSame([], $this->cachedValues());
+
+        $second = $this->uriSet($this->cache);
+        self::assertSame(2, $this->requestCount);
+        self::assertSame(self::$keyPair->publicKeyPem, $second->getSigningKeyAsPem(self::KID, 'RS384')->contents());
+    }
+
+    public function testCachesASetWhenAnyOfItsKeysConverts(): void
+    {
+        $content = Json::encode(['keys' => [
+            ['kty' => 'RSA', 'kid' => 'no-key-material'],
+            ['kty' => 'RSA', 'kid' => self::KID, 'n' => self::$keyPair->modulus, 'e' => self::$keyPair->exponent],
+        ]]);
+        $this->respond(200, $content);
+
+        $this->uriSet($this->cache);
+
+        self::assertSame([$content], array_values($this->cachedValues()));
+    }
+
     #[DataProvider('unusableDocumentProvider')]
     public function testRejectsAnInlineDocumentThatIsNotAUsableKeySet(string $body, string $message): void
     {

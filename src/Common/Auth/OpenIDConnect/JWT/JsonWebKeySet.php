@@ -175,7 +175,7 @@ class JsonWebKeySet implements Key
             $this->logger->debug('No JWK matches the requested kid and alg', ['kid' => $kid, 'alg' => $alg]);
             throw new JWKValidatorException('No signing key found for the requested kid');
         }
-        return $this->jwkToPem($jwk);
+        return self::jwkToPem($jwk);
     }
 
     /**
@@ -198,7 +198,7 @@ class JsonWebKeySet implements Key
             throw new JWKValidatorException('JWT has no kid and the JWKS does not hold exactly one usable signing key');
         }
 
-        return $this->jwkToPem($candidates[0]);
+        return self::jwkToPem($candidates[0]);
     }
 
     private function findSigningKey(string $kid, string $alg): ?object
@@ -301,7 +301,7 @@ class JsonWebKeySet implements Key
     /**
      * @throws JWKValidatorException When the RSA parameters are missing, malformed, too large, or shorter than MIN_RSA_MODULUS_BITS.
      */
-    private function jwkToPem(object $jwk): InMemory
+    private static function jwkToPem(object $jwk): InMemory
     {
         $props = get_object_vars($jwk);
         $n = $props['n'] ?? null;
@@ -415,6 +415,15 @@ class JsonWebKeySet implements Key
         if (!$this->cache instanceof CacheInterface) {
             return [$content, $keys];
         }
+        // Lookup errors still come from the key itself, but a set that could verify
+        // nothing stays out of the cache, so the next request fetches it again.
+        if (!self::hasUsableKeyMaterial($keys)) {
+            $this->logger->warning(
+                'JWKS holds no key that converts to a public key; not caching',
+                ['jwks_uri' => $jwksUri],
+            );
+            return [$content, $keys];
+        }
         try {
             $this->cache->set(self::cacheKey(self::CACHE_KEY_PREFIX, $jwksUri), $content, $this->cacheTtlSeconds);
         } catch (CacheException | CacheArgumentException | \RuntimeException $exception) {
@@ -493,6 +502,24 @@ class JsonWebKeySet implements Key
             );
         }
         return $recorded;
+    }
+
+    /**
+     * Whether any selectable key in the set converts to a public key.
+     *
+     * @param list<object> $keys
+     */
+    private static function hasUsableKeyMaterial(array $keys): bool
+    {
+        foreach (array_filter($keys, self::isSelectable(...)) as $jwk) {
+            try {
+                self::jwkToPem($jwk);
+                return true;
+            } catch (JWKValidatorException) {
+                continue;
+            }
+        }
+        return false;
     }
 
     private static function cacheKey(string $prefix, string $jwksUri): string
