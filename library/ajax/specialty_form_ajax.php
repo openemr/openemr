@@ -14,6 +14,8 @@
 
 require_once(__DIR__ . "/../../interface/globals.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Services\PatientNameHistoryService;
@@ -22,6 +24,14 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
 $post_items = $_POST;
+
+// Mirror the hosting demographics edit page ACL (demographics_full.php):
+// saving previous names requires write or addonly; deleting requires write.
+$requiredAccess = (($post_items['task_name_history'] ?? '') === 'delete') ? 'write' : ['write', 'addonly'];
+if (!AclMain::aclCheckCore('patients', 'demo', '', $requiredAccess)) {
+    AccessDeniedHelper::deny('Updating patient name history is not authorized');
+}
+
 if ($post_items['task_name_history'] === 'save') {
     nameHistorySave($post_items);
 }
