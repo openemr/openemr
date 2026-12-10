@@ -14583,8 +14583,8 @@ CREATE TABLE `jwt_grant_history` (
   `jti` varchar(512) NOT NULL COMMENT 'JWT id, unique per client',
   `jti_sha256` binary(32) GENERATED ALWAYS AS (UNHEX(SHA2(`jti`, 256))) STORED COMMENT 'SHA-256 of jti, so the unique key covers the whole value',
   `client_id` varchar(80) NOT NULL COMMENT 'FK oauth2_clients.client_id',
-  `jti_exp` TIMESTAMP NULL DEFAULT NULL COMMENT 'jwt exp claim when the jwt expires',
-  `creation_date` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'datetime the grant authorization was requested',
+  `jti_exp` timestamp NULL DEFAULT NULL COMMENT 'jwt exp claim when the jwt expires',
+  `creation_date` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'datetime the grant authorization was requested',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_client_jti_hash` (`client_id`, `jti_sha256`),
   KEY `jti_exp` (`jti_exp`)

@@ -17,6 +17,7 @@ namespace OpenEMR\Tests\Services\Common\Auth\OpenIDConnect\Repositories;
 
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\JWTRepository;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Database\SqlQueryException;
 use PHPUnit\Framework\TestCase;
 
 final class JWTRepositoryTest extends TestCase
@@ -71,6 +72,18 @@ final class JWTRepositoryTest extends TestCase
         self::assertTrue($this->repository->saveJwtHistory('once', self::CLIENT, $exp));
         self::assertFalse($this->repository->saveJwtHistory('once', self::CLIENT, $exp));
         self::assertCount(1, $this->repository->getClientJwtGrantHistory(self::CLIENT, 'once'));
+    }
+
+    public function testTheTableRefusesASecondRowForTheSameClientAndJti(): void
+    {
+        // A lookup-then-insert without the unique key would pass the test
+        // above, yet let two concurrent requests each insert a row. Only the
+        // key makes the database pick one, so check the key itself.
+        $insert = 'INSERT INTO jwt_grant_history (jti, client_id, jti_exp, creation_date) VALUES (?, ?, NULL, NOW())';
+        QueryUtils::sqlStatementThrowException($insert, ['raced', self::CLIENT], true);
+
+        $this->expectException(SqlQueryException::class);
+        QueryUtils::sqlStatementThrowException($insert, ['raced', self::CLIENT], true);
     }
 
     public function testEachClientHasItsOwnJtis(): void
