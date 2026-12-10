@@ -4,6 +4,8 @@
  * Fail-open dispatcher for PatientDocumentCreatedEvent.
  *
  * A throwing listener is logged and swallowed so document storage still succeeds.
+ * Nested createDocument() calls from a listener are skipped (re-entrancy guard)
+ * so a signature-sidecar store cannot recurse forever.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -16,85 +18,61 @@ declare(strict_types=1);
 
 namespace OpenEMR\Events\PatientDocuments;
 
-use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Events\FailOpenEventDispatch;
 use Psr\Log\LoggerInterface;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
-final readonly class PatientDocumentCreatedEventNotifier
+final class PatientDocumentCreatedEventNotifier
 {
+    private static int $dispatchDepth = 0;
+
     public function __construct(
-        private EventDispatcherInterface $dispatcher,
-        private LoggerInterface $logger,
+        private readonly EventDispatcherInterface $dispatcher,
+        private readonly LoggerInterface $logger,
     ) {
-    }
-
-    /**
-     * Narrow legacy Document::createDocument() fields and dispatch.
-     *
-     * @param callable(): string $plaintextProvider
-     */
-    public function notifyAfterPersist(
-        mixed $documentId,
-        mixed $uuidBytes,
-        mixed $foreignId,
-        mixed $fallbackPatientId,
-        mixed $mimetype,
-        mixed $hash,
-        callable $plaintextProvider,
-    ): void {
-        if (!is_int($documentId) && !is_string($documentId)) {
-            return;
-        }
-
-        $uuidString = '';
-        if (is_string($uuidBytes)) {
-            $uuidString = (strlen($uuidBytes) === 16)
-                ? UuidRegistry::uuidToString($uuidBytes)
-                : $uuidBytes;
-        }
-
-        $pid = (is_int($foreignId) || is_string($foreignId)) ? $foreignId : $fallbackPatientId;
-        if (!is_int($pid) && !is_string($pid)) {
-            return;
-        }
-
-        $this->notify(
-            $documentId,
-            $uuidString,
-            $pid,
-            is_string($mimetype) ? $mimetype : '',
-            is_string($hash) ? $hash : '',
-            $plaintextProvider,
-        );
     }
 
     /**
      * @param callable(): string $plaintextProvider
      */
     public function notify(
-        int|string $documentId,
+        int $documentId,
         string $uuid,
         int|string $pid,
         string $mimetype,
         string $hash,
         callable $plaintextProvider,
     ): void {
+        if (self::$dispatchDepth > 0) {
+            $this->logger->debug('Skipping nested patient.document.created dispatch', [
+                'document_id' => $documentId,
+                'depth' => self::$dispatchDepth,
+            ]);
+            return;
+        }
+
         $event = new PatientDocumentCreatedEvent(
             $documentId,
             $uuid,
             $pid,
             $mimetype,
             $hash,
-            $plaintextProvider,
+            $plaintextProvider instanceof \Closure
+                ? $plaintextProvider
+                : \Closure::fromCallable($plaintextProvider),
         );
 
-        FailOpenEventDispatch::dispatch(
-            $this->dispatcher,
-            $this->logger,
-            $event,
-            PatientDocumentCreatedEvent::EVENT_NAME,
-            ['document_id' => $documentId],
-        );
+        self::$dispatchDepth++;
+        try {
+            FailOpenEventDispatch::dispatch(
+                $this->dispatcher,
+                $this->logger,
+                $event,
+                PatientDocumentCreatedEvent::EVENT_NAME,
+                ['document_id' => $documentId],
+            );
+        } finally {
+            self::$dispatchDepth--;
+        }
     }
 }

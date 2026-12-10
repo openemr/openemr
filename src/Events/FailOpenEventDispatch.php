@@ -3,9 +3,10 @@
 /**
  * Shared fail-open dispatch helper for optional module listeners.
  *
- * Catches RuntimeException and LogicException only so \Error / \TypeError
- * (and ErrorException) still propagate. Logs event name and best-effort
- * listener class — never swallows silently.
+ * Catches listener failures so a throwing listener cannot undo work that
+ * already succeeded (for example a persisted document). Includes plain
+ * `\Exception` subclasses such as CryptoGenException. `\Error` / `\TypeError`
+ * and `\ErrorException` are re-thrown (`openemr.forbiddenCatchType`).
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -37,7 +38,10 @@ final class FailOpenEventDispatch
         try {
             $dispatcher->dispatch($event, $eventName);
             return true;
-        } catch (\RuntimeException | \LogicException $e) {
+        } catch (\Throwable $e) { // @phpstan-ignore openemr.forbiddenCatchType (fail-open; Error/ErrorException re-thrown)
+            if ($e instanceof \Error || $e instanceof \ErrorException) {
+                throw $e;
+            }
             $logger->error($eventName . ' listener failed', [
                 ...$context,
                 'event' => $eventName,

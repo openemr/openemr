@@ -6,6 +6,11 @@
  *
  * With no listeners attached, document storage behaviour is unchanged.
  *
+ * Not dispatched when createDocument() stores the file only via
+ * PatientDocumentStoreOffsite remote storage (that path returns before
+ * persist). Not dispatched for non-patient documents (foreign_id 0) or when
+ * persist did not yield a positive document id.
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Supermagnum <krbjhvee@online.no>
@@ -23,20 +28,26 @@ final class PatientDocumentCreatedEvent extends Event
 {
     public const EVENT_NAME = 'patient.document.created';
 
+    /** @var \Closure(): string */
+    private readonly \Closure $plaintextProvider;
+
     /**
      * @param callable(): string $plaintextProvider Returns the plaintext document bytes
      */
     public function __construct(
-        private readonly int|string $documentId,
+        private readonly int $documentId,
         private readonly string $uuid,
         private readonly int|string $pid,
         private readonly string $mimetype,
         private readonly string $hash,
-        private $plaintextProvider,
+        callable $plaintextProvider,
     ) {
+        $this->plaintextProvider = $plaintextProvider instanceof \Closure
+            ? $plaintextProvider
+            : \Closure::fromCallable($plaintextProvider);
     }
 
-    public function getDocumentId(): int|string
+    public function getDocumentId(): int
     {
         return $this->documentId;
     }
@@ -69,8 +80,10 @@ final class PatientDocumentCreatedEvent extends Event
      */
     public function getPlaintext(): string
     {
-        /** @var callable(): string $provider */
-        $provider = $this->plaintextProvider;
-        return $provider();
+        $plaintext = ($this->plaintextProvider)();
+        if (!is_string($plaintext)) {
+            throw new \TypeError('Plaintext provider must return a string');
+        }
+        return $plaintext;
     }
 }

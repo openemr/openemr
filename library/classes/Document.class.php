@@ -22,6 +22,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\ORDataObject\ORDataObject;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Documents\DocumentStoragePath;
@@ -35,6 +36,8 @@ class Document extends ORDataObject
      * @var EventDispatcherInterface $eventDispatcher
      */
     private $eventDispatcher;
+
+    private readonly PatientDocumentCreatedEventNotifier $documentCreatedNotifier;
 
     public const TABLE_NAME = "documents";
 
@@ -79,9 +82,6 @@ class Document extends ORDataObject
      * @param int|string $patientId Patient ID or identifier string
      * @param int $pathDepth Current path depth
      * @param int $randomSubdir Random subdirectory number (1-10000) for non-patient docs
-     * @return array{relativePath: string, depth: int, patientId: int|string}
-     */
-    /**
      * @return array{relativePath: string, depth: int, patientId: int|string}
      */
     public static function calculateStoragePath(
@@ -280,6 +280,10 @@ class Document extends ORDataObject
         }
 
         $this->eventDispatcher = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
+        $this->documentCreatedNotifier = new PatientDocumentCreatedEventNotifier(
+            $this->eventDispatcher,
+            ServiceContainer::getLogger(),
+        );
     }
 
     /**
@@ -1135,16 +1139,37 @@ class Document extends ORDataObject
 
         // Notify listeners after the document row exists. Fail-open: a throwing
         // listener must not undo storage (see PatientDocumentCreatedEventNotifier).
-        (new PatientDocumentCreatedEventNotifier(
-            $this->eventDispatcher,
-            ServiceContainer::getLogger(),
-        ))->notifyAfterPersist(
-            $this->get_id(),
-            $this->get_uuid(),
-            $this->get_foreign_id(),
-            $patient_id,
-            $this->mimetype ?? '',
-            $this->hash ?? '',
+        // Offsite-only storage returned earlier and never reaches here.
+        $documentId = ValidationUtils::validateInt($this->get_id(), min: 1);
+        if ($documentId === false) {
+            return '';
+        }
+
+        $rawPid = $this->get_foreign_id();
+        if ($rawPid === '' || $rawPid === null || $rawPid === 0 || $rawPid === '0') {
+            $rawPid = $patient_id;
+        }
+        if (!is_int($rawPid) && !is_string($rawPid)) {
+            return '';
+        }
+        // Patient-document event only: skip non-patient docs (foreign_id 0).
+        if ($rawPid === 0 || $rawPid === '0' || $rawPid === '') {
+            return '';
+        }
+
+        $uuidBytes = $this->get_uuid();
+        $uuidString = strlen($uuidBytes) === 16
+            ? UuidRegistry::uuidToString($uuidBytes)
+            : $uuidBytes;
+
+        $mimetype = $this->mimetype;
+        $hash = $this->hash;
+        $this->documentCreatedNotifier->notify(
+            $documentId,
+            $uuidString,
+            $rawPid,
+            is_string($mimetype) ? $mimetype : '',
+            is_string($hash) ? $hash : '',
             static fn(): string => $data,
         );
 

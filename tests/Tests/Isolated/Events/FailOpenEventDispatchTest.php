@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Events;
 
+use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Events\FailOpenEventDispatch;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -74,6 +75,74 @@ final class FailOpenEventDispatchTest extends TestCase
                     && str_contains($context['listener'], '{closure}')),
             );
 
+        FailOpenEventDispatch::dispatch(
+            $dispatcher,
+            $logger,
+            new GenericEvent(),
+            'test.event',
+        );
+    }
+
+    public function testPlainExceptionFromListenerIsCaughtAndLogged(): void
+    {
+        $dispatcher = new EventDispatcher();
+        $dispatcher->addListener('test.event', static function (): void {
+            throw new \Exception('plain exception');
+        });
+
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())
+            ->method('error')
+            ->with(
+                'test.event listener failed',
+                $this->callback(static fn(array $context): bool => ($context['exception'] ?? null) instanceof \Exception
+                    && !(($context['exception'] ?? null) instanceof \RuntimeException)),
+            );
+
+        $ok = FailOpenEventDispatch::dispatch(
+            $dispatcher,
+            $logger,
+            new GenericEvent(),
+            'test.event',
+        );
+        $this->assertFalse($ok);
+    }
+
+    public function testCryptoGenExceptionFromListenerIsCaughtAndLogged(): void
+    {
+        $dispatcher = new EventDispatcher();
+        $dispatcher->addListener('test.event', static function (): void {
+            throw new CryptoGenException('crypto failed');
+        });
+
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())
+            ->method('error')
+            ->with(
+                'test.event listener failed',
+                $this->callback(static fn(array $context): bool => ($context['exception'] ?? null) instanceof CryptoGenException),
+            );
+
+        $ok = FailOpenEventDispatch::dispatch(
+            $dispatcher,
+            $logger,
+            new GenericEvent(),
+            'test.event',
+        );
+        $this->assertFalse($ok);
+    }
+
+    public function testErrorExceptionFromListenerPropagates(): void
+    {
+        $dispatcher = new EventDispatcher();
+        $dispatcher->addListener('test.event', static function (): void {
+            throw new \ErrorException('converted warning');
+        });
+
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->never())->method('error');
+
+        $this->expectException(\ErrorException::class);
         FailOpenEventDispatch::dispatch(
             $dispatcher,
             $logger,
