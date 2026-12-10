@@ -1680,10 +1680,7 @@ class AuthorizationController implements LoggerAwareInterface
             $this->session->invalidate();
             return $result;
         } catch (OAuthServerException $exception) {
-            $this->logger->error(
-                'AuthorizationController->authorizeUser() OAuthServerException',
-                ['errorType' => $exception->getErrorType(), 'hint' => $exception->getHint()]
-            );
+            $this->logger->error('AuthorizationController->authorizeUser() OAuthServerException', ['exception' => $exception]);
             $this->session->invalidate();
             return $exception->generateHttpResponse($response);
         } catch (\Throwable $exception) {

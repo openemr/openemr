@@ -94,7 +94,11 @@ final class AuthorizationControllerErrorResponseTest extends TestCase
     {
         $session = $this->createConsentSession();
         $exception = OAuthServerException::accessDenied(self::INTERNAL_DETAIL, self::REDIRECT_URI);
-        $controller = $this->createController($session, $exception, $this->createMock(LoggerInterface::class));
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())
+            ->method('error')
+            ->with('AuthorizationController->authorizeUser() OAuthServerException', ['exception' => $exception]);
+        $controller = $this->createController($session, $exception, $logger);
 
         $response = $controller->authorizeUser($this->createConsentRequest($session));
 
