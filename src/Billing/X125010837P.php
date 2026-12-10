@@ -194,6 +194,8 @@ class X125010837P
                 "*";
                 // check for 3rd party submitter name entered in practice settings x12 partner
                 if ($claim->x12_submitter_name()) {
+                    // x12_sender_id() is padded to the ISA06 width; NM109 takes the ID alone
+                    $senderId = $claim->x12_sender_id();
                     // non-person entity
                     $out .= "2" .
                     "*" . $claim->x12_submitter_name() .
@@ -202,7 +204,7 @@ class X125010837P
                     "*" .
                     "*" .
                     "*" . "46" .
-                    "*" . $claim->x12_sender_id();
+                    "*" . (is_string($senderId) ? trim($senderId) : '');
                 // use provider name since using ssn as tax id
                 // insurance companies may be deprecating use of ssn 7-10-21
                 } else {
