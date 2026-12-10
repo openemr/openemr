@@ -1096,7 +1096,10 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                                 'UPDATE procedure_order SET control_id = ? WHERE procedure_order_id = ?',
                                 [$external_order_id, $porow['procedure_order_id']]
                             );
-                            rhl7LogMsg(xl('Lab order ID changed') . ": $filler_order_id -> $external_order_id", false);
+                            rhl7LogMsg(
+                                xl('Lab order ID changed') . ': ' . $filler_order_id . ' -> ' . $external_order_id,
+                                false
+                            );
                         }
                     }
 
@@ -1179,7 +1182,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                         );
                         if ($other_patient_order !== false) {
                             $other_patient_notice = xl('An order for another patient has the same lab order ID') .
-                                ": $external_order_id";
+                                ': ' . $external_order_id;
                             rhl7LogMsg($other_patient_notice, false);
                         }
                     }
