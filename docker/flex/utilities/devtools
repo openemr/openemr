@@ -133,13 +133,15 @@
 
 source /root/devtoolsLibrary.source
 
-# Run a command from the openemr web root. Lets handlers say what they're
-# doing in one line instead of the cd-then-cmd two-step. `cd || exit 1`
-# aborts the script if the webroot is missing rather than silently invoking
-# from a wrong cwd (devtools has no `set -e`).
+# Run a command from the openemr web root, as apache. Lets handlers say
+# what they're doing in one line instead of the cd-then-cmd two-step.
+# `cd || exit 1` aborts the script if the webroot is missing rather than
+# silently invoking from a wrong cwd (devtools has no `set -e`). Running
+# as apache keeps the files these tools write owned by the host user;
+# see run_tool_as_apache in devtoolsLibrary.source.
 run_at_openemr_root() {
     cd /var/www/localhost/htdocs/openemr || exit 1
-    "$@"
+    run_tool_as_apache "$@"
 }
 
 # Composer-specific convenience wrapper; equivalent to
