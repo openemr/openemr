@@ -1,17 +1,34 @@
 <?php
 
+/**
+ * Turns an exception that escaped an API controller into a JSON error response.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2025 Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
 namespace OpenEMR\RestControllers\Subscriber;
 
 use League\OAuth2\Server\Exception\OAuthServerException;
 use OpenEMR\Core\OEHttpKernel;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\KernelEvents;
 
 class ExceptionHandlerListener implements EventSubscriberInterface
 {
+    public const UNEXPECTED_ERROR_MESSAGE = 'An unexpected server error occurred.';
+
     public static function getSubscribedEvents(): array
     {
         return [
@@ -21,38 +38,37 @@ class ExceptionHandlerListener implements EventSubscriberInterface
 
     public function onExceptionEvent(ExceptionEvent $event): void
     {
-        // this is where we handle exceptions that occur during the request
-        // we can log the exception, return a custom response, etc.
         $exception = $event->getThrowable();
-        if ($event->getKernel() instanceof OEHttpKernel) {
-            $data = [
-                'trace' => $exception->getTraceAsString()
-            ];
-            if ($exception->getPrevious() !== null) {
-                $data['previous'] = [
-                    'message' => $exception->getPrevious()->getMessage(),
-                    'code' => $exception->getPrevious()->getCode(),
-                    'trace' => $exception->getPrevious()->getTraceAsString()
-                ];
-            }
-            $event->getKernel()->getSystemLogger()->error(
-                "ExceptionHandlerListener exception " . $exception->getMessage(),
-                $data
-            );
+        $kernel = $event->getKernel();
+        if ($kernel instanceof OEHttpKernel) {
+            $kernel->getSystemLogger()->error('ExceptionHandlerListener unhandled exception', ['exception' => $exception]);
         }
-        $code = 500; // Default to 500 Internal Server Error
-        if ($exception instanceof HttpException) {
-            $code = $exception->getStatusCode();
+        $event->setResponse(self::createResponse($exception));
+    }
+
+    /**
+     * HTTP and OAuth exceptions carry messages written for the client, so those pass through.
+     * Any other message can carry SQL fragments, file paths, or other internal detail,
+     * so the client gets a generic one and the log keeps the original.
+     */
+    private static function createResponse(\Throwable $exception): JsonResponse
+    {
+        $status = match (true) {
+            $exception instanceof HttpException => $exception->getStatusCode(),
+            $exception instanceof OAuthServerException => $exception->getHttpStatusCode(),
+            default => null,
+        };
+        if ($status === null) {
+            return new JsonResponse([
+                'error' => 'An error occurred',
+                'message' => self::UNEXPECTED_ERROR_MESSAGE,
+                'code' => 0,
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
-        if ($exception instanceof OAuthServerException) {
-            $code = $exception->getHttpStatusCode();
-        }
-        $data = [
+        return new JsonResponse([
             'error' => 'An error occurred',
             'message' => $exception->getMessage(),
             'code' => $exception->getCode(),
-        ];
-        $response = new JsonResponse($data, $code);
-        $event->setResponse($response);
+        ], $status);
     }
 }
