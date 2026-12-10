@@ -89,7 +89,7 @@ class Recorder
             `post_to_date`,
             `patient_id`,
             `payment_method`
-        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         SQL;
         $params = [
             $data['payerId'], // `payer_id`
@@ -164,7 +164,7 @@ class Recorder
                 `reason_code`,
                 `post_date`,
                 `payer_claim_number`
-            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?);
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
             SQL;
         QueryUtils::inTransaction(function () use ($query, $data): void {
             $now = date('Y-m-d H:i:s');
@@ -207,9 +207,9 @@ class Recorder
     private function getNextSequenceNumber(int|string $patientId, int|string $encounterId): int
     {
         $result = QueryUtils::querySingleRow(<<<'SQL'
-            SELECT IFNULL(MAX(sequence_no),0) + 1 AS increment
-            FROM ar_activity
-            WHERE pid = ? AND encounter = ?
+        SELECT IFNULL(MAX(sequence_no), 0) + 1 AS increment
+        FROM ar_activity
+        WHERE pid = ? AND encounter = ?
         SQL, [$patientId, $encounterId]);
         $increment = is_array($result) ? ($result['increment'] ?? null) : null;
         if (!is_numeric($increment)) {

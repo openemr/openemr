@@ -33,9 +33,10 @@ enum SelfContainedHookLanguage: string
     // `additional_dependencies:` in the hook config populates that venv
     // from PyPI at first use (same mechanism external Python-based hooks
     // like codespell and pre-commit-hooks already rely on and which the
-    // pre-commit workflow demonstrably supports today). No project
-    // toolchain (PHP, Composer, Node) is involved, so local Python hooks
-    // are safe to run in the pre-commit workflow -- they don't need SKIP.
+    // pre-commit workflow demonstrably supports today). The language needs
+    // no project toolchain (PHP, Composer, Node), so a local Python hook
+    // needs SKIP only when its entry calls one, which the SKIP-list test
+    // checks separately.
     case Python = 'python';
 
     /**

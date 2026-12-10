@@ -511,7 +511,7 @@ YAML;
         $this->copyFixture('canonical_input.yml');
         $context = MutatorContext::fromVersionString($this->tmpDir, '8.1.1');
 
-        $this->expectException(\RuntimeException::class);
+        $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessageMatches('/--rel-branch/');
         (new PostReleaseTargetsMutator())->apply($context);
     }

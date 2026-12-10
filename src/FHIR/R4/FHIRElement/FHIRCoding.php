@@ -74,31 +74,31 @@ class FHIRCoding extends FHIRElement implements \JsonSerializable
      * The identification of the code system that defines the meaning of the symbol in the code.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $system = null;
+    public $system;
 
     /**
      * The version of the code system which was used when choosing this code. Note that a well-maintained code system does not need the version reported, because the meaning of codes is consistent across versions. However this cannot consistently be assured, and when the meaning is not guaranteed to be consistent, the version SHOULD be exchanged.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $version = null;
+    public $version;
 
     /**
      * A symbol in syntax defined by the system. The symbol may be a predefined code or an expression in a syntax defined by the coding system (e.g. post-coordination).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $code = null;
+    public $code;
 
     /**
      * A representation of the meaning of the code in the system, following the rules of the system.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $display = null;
+    public $display;
 
     /**
      * Indicates that this coding was chosen by a user directly - e.g. off a pick list of available items (codes or displays).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $userSelected = null;
+    public $userSelected;
 
     /**
      * @var string

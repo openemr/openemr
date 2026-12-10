@@ -128,25 +128,42 @@ function changeMFA()
 function logout()
 {
     top.restoreSession();
-    document.getElementById("logoutinnerframe").src=webroot_url+"/interface/logout.php";
+    document.getElementById("logoutinnerframe").src = logoutUrl(false);
 }
 
 function timeoutLogout()
 {
     top.restoreSession();
-    document.getElementById("logoutinnerframe").src=webroot_url+"/interface/logout.php?timeout=1";
+    document.getElementById("logoutinnerframe").src = logoutUrl(true);
 }
 
+// Pass the window's site along: when the session is already gone (expired and
+// garbage collected, or ended elsewhere) logout.php has no other way to know it,
+// and would send the window to the default site's login page.
+function logoutUrl(timedOut)
+{
+    const params = new URLSearchParams();
+    if (timedOut) {
+        params.set('timeout', '1');
+    }
+    if (typeof site_id_js === 'string' && site_id_js !== '') {
+        params.set('site', site_id_js);
+    }
+    const query = params.toString();
+    return webroot_url + "/interface/logout.php" + (query ? "?" + query : "");
+}
+
+// main.php sets smsInboxUrl and faxInboxUrl from the messaging module's ServiceInboxEvent listener.
 function viewSmsCount()
 {
-    navigateTab(webroot_url+"/interface/modules/custom_modules/oe-module-faxsms/messageUI.php?type=sms","sms", function () {
+    navigateTab(smsInboxUrl, "sms", function () {
         activateTabByName("sms",true);
     });
 }
 
 function viewFaxCount()
 {
-    navigateTab(webroot_url+"/interface/modules/custom_modules/oe-module-faxsms/messageUI.php?type=fax","fax", function () {
+    navigateTab(faxInboxUrl, "fax", function () {
         activateTabByName("fax",true);
     });
 }

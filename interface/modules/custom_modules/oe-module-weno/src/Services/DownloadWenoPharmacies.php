@@ -154,7 +154,6 @@ class DownloadWenoPharmacies
 
     /**
      * @param string $filePath
-     * @param bool   $isFullRebuild
      * @return false|int
      */
     public function processWenoPharmacyCsv($filePath, bool $isFullRebuild = false): false|int
@@ -192,7 +191,7 @@ class DownloadWenoPharmacies
                 QueryUtils::sqlStatementThrowException('DELETE FROM weno_pharmacy');
             }
 
-            $csv = Reader::createFromPath($filePath, 'r');
+            $csv = Reader::from($filePath, 'r');
             $csv->setEscape('\\');
             $headerOffset = $this->detectHeaderOffset($filePath);
             $csv->setHeaderOffset($headerOffset);

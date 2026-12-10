@@ -2,6 +2,7 @@
  * Copyright (C) 2016 Kevin Yeh <kevin.y@integralemr.com>
  * Copyright (C) 2019 Brady Miller <brady.g.miller@gmail.com>
  * Copyright (C) 2020 Tyler Wrenn <tyler@tylerwrenn.com>
+ * Copyright (C) 2026 David Eschelbacher <psoas@tampabay.rr.com>
  *
  * LICENSE: This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -19,12 +20,20 @@
  * @author  Robert Down <robertdown@live.com>
  * @author  Brady Miller <brady.g.miller@gmail.com>
  * @author  Tyler Wrenn <tyler@tylerwrenn.com>
+ * @author  David Eschelbacher <psoas@tampabay.rr.com>
  * @link    https://www.open-emr.org
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 /* TODO: Fully redesign the navbar to be better supported with BS4 */
 
 @import "directional";
+// Cancels this layout's dropdown padding-top and border
+$oe-menu-dropdown-top: calc(-0.25rem - 1px);
+// Collapsed-menu sidebar items: a little tighter than the bar's labels
+$oe-collapsed-menu-item-padding-block: 0.5rem;
+$oe-collapsed-menu-item-padding-inline: 0.75rem;
+@import "oe-common/tabs-collapsed-menu";
 
 html {
   border: 0;
@@ -179,11 +188,51 @@ body {
 }
 
 .patientPicture img {
-  height: 75px;
+  height: 55px; // ends level with the line under the name
 }
 
 .patientCurrentEncounter {
   display: inline;
+}
+
+// The patient's name in the text styles: bold, a little tighter, still a blue link.
+.patient-name-link {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+// The open-elsewhere and close links after the patient's name, raised like a superscript
+// with a small gap after the name.
+.patient-name-actions {
+  margin-inline-start: 0.5rem;
+  vertical-align: super;
+}
+
+// Its square fills the whole icon box, so it looks bigger than the close X at the same size.
+.patient-name-open-icon {
+  transform: scale(0.85);
+}
+
+// Keeps the line under the name close to it: the name line's height comes from the h3 it sits in.
+.patient-bar-name {
+  line-height: 1.1;
+}
+
+// The line under the patient's name: its parts, never split across lines, with a bullet
+// and a little space between them, in a gray as dark as the open and close icons look.
+.patient-bar-info {
+  color: var(--gray600);
+  font-size: 0.9rem; // the size of the tab titles below it
+  line-height: 1.2;
+}
+
+.patient-bar-info > span {
+  white-space: nowrap;
+}
+
+.patient-bar-info > span + span::before {
+  content: "\2022";
+  margin-inline: 0.5em;
 }
 
 .patientCurrentEncounter a {
@@ -297,21 +346,79 @@ body {
   display: block;
 }
 
+/*
+ * Main menu
+ *
+ * Hover and open states tint the item with the theme's primary color and
+ * keep the text color, so contrast stays the same as the resting state.
+ * Tints, borders and shadows are mixed from theme variables so the light,
+ * dark, solar and manila themes all follow along.
+ */
+#mainBox > nav {
+  border-bottom: 1px solid color-mix(in srgb, var(--dark) 12%, transparent);
+}
+
+// The brand holds only a 16px logo image; Bootstrap sizes it for brand text.
+#mainBox > nav > .navbar-brand {
+  line-height: 1;
+  padding-bottom: 0;
+  padding-top: 0;
+}
+
 .menuSection {
   position: relative;
 }
 
-.menuSection:hover {
-  background-color: #cce3f8;
+.menuLabel {
+  color: var(--dark);
+  cursor: pointer;
+  padding: 0.3125rem 1.25rem;
+  transition: background-color 0.12s ease, box-shadow 0.12s ease;
+  width: 100%;
 }
 
+.menuLabel:hover,
+.menuSection:hover > .menuLabel,
+.menuSection.show > .menuLabel {
+  background-color: color-mix(in srgb, var(--primary) 10%, transparent);
+}
+
+/* Top level */
+.appMenu > div > .menuLabel,
+.appMenu > div > .menuSection > .menuLabel {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.25;
+  padding: 0.5rem 0.75rem;
+  // Shrink the spacing on narrower screens so the standard English menu, the
+  // search box and the user menu still share one row down to the xl collapse
+  // point (1200px). 71rem is roughly the labels plus everything else in the bar.
+  padding-inline: clamp(0.25rem, calc((100vw - 71rem) / 26), 0.75rem);
+  white-space: nowrap;
+
+  @media (max-width: 1365.98px) {
+    font-size: 0.875rem;
+    padding-inline: clamp(0.25rem, calc((100vw - 68rem) / 26), 0.75rem);
+  }
+}
+
+.appMenu > div > .menuLabel:hover,
+.appMenu > div > .menuSection:hover > .menuLabel,
+.appMenu > div > .menuSection.show > .menuLabel {
+  box-shadow: inset 0 -3px 0 var(--primary);
+}
+
+/* Dropdowns */
 .menuSection > .menuEntries {
-  box-shadow: 0 5px 5px var(--gray);
+  border: 1px solid color-mix(in srgb, var(--dark) 15%, transparent);
+  border-radius: 0.375rem;
+  box-shadow: 0 0.5rem 1rem color-mix(in srgb, var(--dark) 15%, transparent);
   display: none;
-  min-width: 175px;
-  padding: 0;
+  margin: 0;
+  min-width: 12rem;
+  padding: 0.25rem 0;
   position: absolute;
-  top: 40px;
+  top: 100%;
   white-space: nowrap;
   z-index: 1000;
 }
@@ -319,8 +426,8 @@ body {
 .menuSection > .menuEntries .menuEntries {
   display: none;
   position: absolute;
-  top: -3px;
-  #{$left}: 161px;
+  top: calc(-0.25rem - 1px);
+  #{$left}: 100%;
 }
 
 .menuSection:hover > .menuEntries {
@@ -329,61 +436,53 @@ body {
 
 /* Needed for things that require it */
 .menu-shadow-ovr {
-  box-shadow: 0 5px 5px var(--gray) !important;
+  box-shadow: 0 0.5rem 1rem color-mix(in srgb, var(--dark) 15%, transparent) !important;
 }
 
-
-/* Need separate styling for top level vs submenu items
- * This currently controls ALL links in menu, no bueno
- * --Robert Down */
-.menuLabel {
-  color: var(--dark);
-  font-weight: 700;
-  padding: 0.9375rem 0.625rem;
-  transition: background-color 0.1s ease;
-  width: 100%;
-}
-
-/**
- * The colors of --light and --dark are flipped.
- * Instead of making changes to --dark and --light, which may have unintended consequences,
- * this localized change was made to ensure the nav bar met contrast requirements when hovering.
- */
-
-.menuLabel:hover {
-  background-color: var(--dark);
-  color: var(--light);
-}
-
-/** Only apply if not an actual link **/
-div.menuLabel:hover {
-  cursor: default !important;
-}
-
-/** Sub menu **/
 .menuEntries li .menuLabel {
   display: block;
   float: none;
-  padding: 10px 20px;
+  font-size: 0.9375rem;
+  font-weight: 400;
+  line-height: 1.25;
+  padding-#{$right}: 2rem;
 }
 
-.menuEntries li .menuLabel:hover {
-  background-color: var(--dark);
-  color: var(--light);
+/* Caret beside an entry that opens a submenu */
+.menuEntries .closeButton {
+  color: var(--gray);
+  top: 0.4375rem;
+  #{$right}: 0.75rem;
+}
+
+// On a hovered row, follow the row's text color so the caret stays visible
+// against theme hover backgrounds (the dark theme's is close to --gray).
+.menuEntries li:hover > .closeButton {
+  color: inherit;
 }
 
 .logo {
   padding: 10px 0;
 }
 
-.menuDisabled {
+.menuDisabled,
+.menuDisabled:hover {
   background-color: transparent;
-  color: var(--gray300) !important;
+  color: color-mix(in srgb, var(--dark) 45%, transparent);
+  font-style: italic;
   pointer-events: none;
 }
 
 #username {
   cursor: pointer;
+  padding-bottom: 0.25rem;
+  padding-top: 0.25rem;
+}
+
+// The user icon is a Font Awesome stack (2em square). Size it so it stays
+// shorter than the menu labels and no longer sets the bar height.
+#username .fa-stack {
+  font-size: 0.8125rem;
 }
 
 .userSection {

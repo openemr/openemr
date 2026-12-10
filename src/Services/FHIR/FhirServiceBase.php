@@ -297,7 +297,6 @@ abstract class FhirServiceBase implements
      * Executes a FHIR Resource search given a set of parameters.
      * @param array $fhirSearchParameters The FHIR resource search parameters
      * @param string|null $puuidBind Optional variable to only allow visibility of the patient with this puuid.
-     * @return ProcessingResult
      */
     public function getAll($fhirSearchParameters, $puuidBind = null): ProcessingResult
     {
@@ -352,7 +351,7 @@ abstract class FhirServiceBase implements
             $systemLogger->error(static::class . "->getAll() exception thrown", ['message' => $exception->getMessage(),
                 'field' => $exception->getField(), 'trace' => $exception->getTraceAsString()]);
             // put our exception information here
-            $fhirSearchResult->setValidationMessages([$exception->getField() => $exception->getMessage()]);
+            FhirSearchSyntaxError::record($fhirSearchResult, $exception);
         }
         return $fhirSearchResult;
     }

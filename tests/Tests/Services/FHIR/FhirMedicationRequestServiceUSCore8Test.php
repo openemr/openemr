@@ -10,7 +10,11 @@
  * @link      https://www.open-emr.org
  * @copyright Elements marked with AI GENERATED CODE - are in the public domain
  * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Syed Muhammad Minhal Rizvi <154814405+Minhal128@users.noreply.github.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2025 Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2026 Syed Muhammad Minhal Rizvi
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -486,6 +490,63 @@ class FhirMedicationRequestServiceUSCore8Test extends TestCase
                 $this->assertEquals($this->compliantMedicationRequestData['quantity'], $quantity->getValue(), "Dispense quantity value must match input data");
             }
         }
+    }
+
+    #[Test]
+    public function testDispenseQuantityUsesPrescribedForm(): void
+    {
+        // 10 mg per dose, 30 tablets dispensed: the form counts the dispense amount.
+        $data = array_merge($this->compliantMedicationRequestData, [
+            'prescription_drug_size' => 10,
+            'unit_title' => 'mg',
+            'quantity' => 30,
+            'drug_form_title' => 'tablet',
+        ]);
+
+        $medicationRequest = $this->fhirMedicationRequestService->parseOpenEMRRecord($data);
+        $this->assertInstanceOf(FHIRMedicationRequest::class, $medicationRequest);
+
+        $dispenseQuantity = $medicationRequest->getDispenseRequest()->getQuantity();
+        $this->assertEquals(30, $dispenseQuantity->getValue(), 'Dispense quantity value must match input data');
+        $this->assertEquals('tablet', $dispenseQuantity->getUnit()->getValue(), 'Dispense quantity must use the prescribed form');
+
+        $dosageInstructions = $medicationRequest->getDosageInstruction();
+        $this->assertNotEmpty($dosageInstructions, 'Dosage instruction must be present');
+        $doseQuantity = $dosageInstructions[0]->getDoseAndRate()[0]->getDoseQuantity();
+        $this->assertEquals('mg', $doseQuantity->getUnit()->getValue(), 'Dose quantity must keep the dose unit');
+    }
+
+    /**
+     * A prescription with no form joins to the blank drug_form option, and a medication list
+     * entry has no form at all.
+     *
+     * @return array<string, array{?string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function noFormProvider(): array
+    {
+        return [
+            'blank form option' => [''],
+            'no form' => [null],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('noFormProvider')]
+    public function testDispenseQuantityFallsBackToDoseUnitWithoutForm(?string $formTitle): void
+    {
+        $data = array_merge($this->compliantMedicationRequestData, [
+            'unit_title' => 'mg',
+            'quantity' => 30,
+            'drug_form_title' => $formTitle,
+        ]);
+
+        $medicationRequest = $this->fhirMedicationRequestService->parseOpenEMRRecord($data);
+        $this->assertInstanceOf(FHIRMedicationRequest::class, $medicationRequest);
+
+        $dispenseQuantity = $medicationRequest->getDispenseRequest()->getQuantity();
+        $this->assertEquals('mg', $dispenseQuantity->getUnit()->getValue(), 'Without a recorded form the dispense unit must be unchanged');
     }
 
     #[Test]

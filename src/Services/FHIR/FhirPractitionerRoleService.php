@@ -7,8 +7,10 @@ use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPractitionerRole;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRId;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRInstant;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRMeta;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRReference;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRString;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRDomainResource;
 use OpenEMR\Services\FHIR\Traits\FhirServiceBaseEmptyTrait;
 use OpenEMR\Services\FHIR\Traits\VersionedProfileTrait;
@@ -88,9 +90,9 @@ class FhirPractitionerRoleService extends FhirServiceBase implements IResourceUS
         $meta = new FHIRMeta();
         $meta->setVersionId('1');
         if (!empty($dataRecord['role_last_updated'])) {
-            $meta->setLastUpdated(UtilsService::getLocalDateAsUTC($dataRecord['role_last_updated']));
+            $meta->setLastUpdated(new FHIRInstant(UtilsService::getLocalDateAsUTC($dataRecord['role_last_updated'])));
         } else {
-            $meta->setLastUpdated(UtilsService::getDateFormattedAsUTC());
+            $meta->setLastUpdated(new FHIRInstant(UtilsService::getDateFormattedAsUTC()));
         }
         $practitionerRoleResource->setMeta($meta);
 
@@ -117,18 +119,17 @@ class FhirPractitionerRoleService extends FhirServiceBase implements IResourceUS
         }
 
 
-        if (!empty($dataRecord['role_code'])) {
-            $reason = new FHIRCodeableConcept();
-            $reason->addCoding($dataRecord['role_code']);
-            $reason->setText($dataRecord['role_title']);
-            $practitionerRoleResource->addCode($reason);
+        // Both codes come from list_options lists of NUCC provider taxonomy codes
+        // (us-core-provider-role and us-core-provider-specialty), the same codes the write side
+        // accepts. Each one needs a Coding with its system, not the bare code string.
+        $roleConcept = $this->createNuccConcept($dataRecord['role_code'] ?? null, $dataRecord['role_title'] ?? null);
+        if ($roleConcept !== null) {
+            $practitionerRoleResource->addCode($roleConcept);
         }
 
-        if (!empty($dataRecord['specialty_code'])) {
-            $reason = new FHIRCodeableConcept();
-            $reason->addCoding($dataRecord['specialty_code']);
-            $reason->setText($dataRecord['specialty_title']);
-            $practitionerRoleResource->addCode($reason);
+        $specialtyConcept = $this->createNuccConcept($dataRecord['specialty_code'] ?? null, $dataRecord['specialty_title'] ?? null);
+        if ($specialtyConcept !== null) {
+            $practitionerRoleResource->addSpecialty($specialtyConcept);
         }
 
         if (!empty($dataRecord['location_uuid'])) {
@@ -150,10 +151,27 @@ class FhirPractitionerRoleService extends FhirServiceBase implements IResourceUS
     }
 
     /**
+     * Builds a CodeableConcept holding one NUCC provider taxonomy Coding, with the list option's
+     * title as both the Coding display and the concept text. Returns null when there is no code.
+     */
+    private function createNuccConcept(mixed $code, mixed $title): ?FHIRCodeableConcept
+    {
+        if (!is_string($code) || $code === '') {
+            return null;
+        }
+        $display = is_string($title) && $title !== '' ? $title : null;
+        $concept = new FHIRCodeableConcept();
+        $concept->addCoding(UtilsService::createCoding($code, $display, FhirCodeSystemConstants::NUCC_PROVIDER));
+        if ($display !== null) {
+            $concept->setText(new FHIRString($display));
+        }
+        return $concept;
+    }
+
+    /**
      * Searches for OpenEMR records using OpenEMR search parameters
      *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {

@@ -22,13 +22,15 @@ use DOMDocument;
 use Exception;
 use OpenEMR\Common\Command\Trait\CommandLineDebugStylerTrait;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Cda\CdaComponentParseHelpers;
+use OpenEMR\Services\Cda\CdaSocialHistoryWriter;
 use OpenEMR\Services\Cda\CdaTemplateImportDispose;
 use OpenEMR\Services\Cda\CdaTemplateParse;
 use OpenEMR\Services\Cda\CdaValidateDocuments;
 use OpenEMR\Services\Cda\XmlExtended;
-use OpenEMR\Services\CodeTypesService;
+use OpenEMR\Services\SocialHistoryService;
 
 class CarecoordinationTable
 {
@@ -43,14 +45,12 @@ class CarecoordinationTable
     protected $documentData;
     protected $validateDocument;
     private $parseTemplates;
-    private $codeService;
     private $importService;
     public $conditionedXmlContent;
 
-    public function __construct()
+    public function __construct(private ?CdaSocialHistoryWriter $socialHistoryWriter = null)
     {
         $this->resetData();
-        $this->codeService = new CodeTypesService();
         $this->importService = new CdaTemplateImportDispose();
         $this->validateDocument = new CdaValidateDocuments();
         $this->validationIsDisabled = OEGlobalsBag::getInstance()->getBoolean('ccda_validation_disable');
@@ -64,6 +64,15 @@ class CarecoordinationTable
         return $this->importService;
     }
 
+    /**
+     * The writer given to the constructor, or one built on first use: the history service registers missing
+     * history uuids when it's constructed, so it's built only for a document that carries social history.
+     */
+    private function getSocialHistoryWriter(): CdaSocialHistoryWriter
+    {
+        return $this->socialHistoryWriter ??= new CdaSocialHistoryWriter(new SocialHistoryService());
+    }
+
     /*
      * Fetch the category ID using category name
      *
@@ -71,7 +80,6 @@ class CarecoordinationTable
      * @return      $records    Array       Category ID
      */
     /**
-     * @param $title
      * @return array
      */
     public function fetch_cat_id($title): array
@@ -92,7 +100,6 @@ class CarecoordinationTable
      * @return records       Array     List of documents uploaded by the user during a particular time
      */
     /**
-     * @param $data
      * @return array
      */
     public function fetch_uploaded_documents($data): array
@@ -111,7 +118,6 @@ class CarecoordinationTable
      * @return   records     Array   List of CCDA imported to the system, pending approval
      */
     /**
-     * @param $data
      * @return array
      */
     public function document_fetch($data): array
@@ -169,7 +175,6 @@ class CarecoordinationTable
      * @param   $document     Path to xml document
      */
     /**
-     * @param $document
      * @return void
      * @throws Exception
      */
@@ -185,8 +190,6 @@ class CarecoordinationTable
     }
 
     /**
-     * @param $xml_content
-     * @param $doc_id
      * @return void
      * @throws Exception
      */
@@ -254,7 +257,7 @@ class CarecoordinationTable
                         $index = $i;
                     }
                 }
-                if ($iValue['given'][0]['qualifier'] ?? '' === 'BR') {
+                if (($iValue['given'][0]['qualifier'] ?? '') === 'BR') {
                     $this->documentData['field_name_value_array']['patient_data'][1]['birth_fname'] = $iValue['given'][0]['_'] ?? null;
                     $this->documentData['field_name_value_array']['patient_data'][1]['birth_lname'] = $iValue['family'] ?? null;
                 }
@@ -457,8 +460,6 @@ class CarecoordinationTable
      */
 
     /**
-     * @param $audit_master_id
-     * @param $document_id
      * @return void
      */
     public function insert_patient($audit_master_id, $document_id)
@@ -493,6 +494,7 @@ class CarecoordinationTable
         $arr_referral = [];
         $arr_observation_preformed = [];
         $arr_clinical_note = [];
+        $socialHistoryChanges = [];
 
         $pres = QueryUtils::fetchRecords("SELECT IFNULL(MAX(pid)+1,1) AS pid FROM patient_data");
         foreach ($pres as $prow) {
@@ -769,7 +771,9 @@ class CarecoordinationTable
                     '82581004' => 'Quit',
                     '228274009' => 'Never'
                 ];
-                $alcohol = explode("|", $newdata['social_history']['alcohol'] ?? '');
+                // note|status|date; a document may carry only one of the two.
+                $alcoholRecord = $newdata['social_history']['alcohol'] ?? '';
+                $alcohol = array_pad(explode("|", $alcoholRecord), 3, '');
                 $alcohol_date = !empty($alcohol[2]) ? $this->formatDate($alcohol[2], 1) : $alcohol[2];
 
                 $alcohol_date_value = fixDate($alcohol_date);
@@ -781,7 +785,8 @@ class CarecoordinationTable
 
                 $alcohol_value = $alcohol[0] . "|" . $alcohol[1] . "|" . $alcohol_date_value;
 
-                $tobacco = explode("|", $newdata['social_history']['smoking'] ?? '');
+                $smokingRecord = $newdata['social_history']['smoking'] ?? '';
+                $tobacco = array_pad(explode("|", $smokingRecord), 3, '');
                 $smoking_date = !empty($tobacco[2]) ? $this->formatDate($tobacco[2], 1) : $tobacco[2];
 
                 $smoking_date_value = fixDate($smoking_date);
@@ -793,24 +798,15 @@ class CarecoordinationTable
 
                 $smoking_value = $tobacco[0] . "|" . $tobacco[1] . "|" . $smoking_date_value;
 
-                $query_insert = "INSERT INTO history_data
-                         (
-                          pid,
-                          alcohol,
-                          tobacco,
-                          date
-                         )
-                         VALUES
-                         (
-                          ?,
-                          ?,
-                          ?,
-                          ?
-                         )";
-                QueryUtils::sqlStatementThrowException($query_insert, [$pid,
-                    $alcohol_value,
-                    $smoking_value,
-                    date('Y-m-d H:i:s')]);
+                // Only what the document carries; CdaSocialHistoryWriter keeps the rest of the patient's history.
+                $changes = [];
+                if ($smokingRecord !== '') {
+                    $changes['tobacco'] = $smoking_value;
+                }
+                if ($alcoholRecord !== '') {
+                    $changes['alcohol'] = $alcohol_value;
+                }
+                $socialHistoryChanges = $changes;
             } elseif ($table == 'procedure_result') {
                 if (!empty($newdata['procedure_result']['date'])) {
                     $proc_date = $this->formatDate($newdata['procedure_result']['date'], 1);
@@ -947,6 +943,11 @@ class CarecoordinationTable
             }
         }
 
+        // After the loop, as the other sections are: the patient_data entry, which comes last, can make $pid a
+        // patient imported before, and written in the loop the history went to a pid no patient had yet.
+        if ($socialHistoryChanges !== []) {
+            $this->getSocialHistoryWriter()->write($pid, $socialHistoryChanges);
+        }
         $this->importService->InsertImmunization(($arr_immunization['immunization'] ?? null), $pid, $this, 0);
         $this->importService->InsertPrescriptions(($arr_prescriptions['lists3'] ?? null), $pid, $this, 0);
         $this->importService->InsertAllergies(($arr_allergies['lists2'] ?? null), $pid, $this, 0);
@@ -979,8 +980,6 @@ class CarecoordinationTable
     } // insert_patient
 
     /**
-     * @param $unformatted_date
-     * @param $ymd
      * @return string
      */
     public function formatDate($unformatted_date, $ymd = 1): string
@@ -1001,9 +1000,6 @@ class CarecoordinationTable
      */
 
     /**
-     * @param $list_id
-     * @param $title
-     * @param $codes
      * @return mixed|null
      */
     public function getOptionId($list_id, $title, $codes = null)
@@ -1029,9 +1025,6 @@ class CarecoordinationTable
     }
 
     /**
-     * @param string|null $option_id
-     * @param             $list_id
-     * @param             $codes
      * @return mixed|null
      */
     public function getListTitle(?string $option_id, $list_id, $codes = '')
@@ -1056,9 +1049,6 @@ class CarecoordinationTable
         return ($res_cur['title'] ?? null);
     }
 
-    /**
-     * @param $lab_array
-     */
     public function buildLabArray($lab_array): array
     {
         // nothing to build if we are empty here.
@@ -1092,7 +1082,6 @@ class CarecoordinationTable
     // hmm, can't find where this is used.
 
     /**
-     * @param      $document_id
      * @return void
      * @throws Exception
      */
@@ -1108,7 +1097,6 @@ class CarecoordinationTable
     }
 
     /**
-     * @param $document_id
      * @return string
      */
     public static function getDocument($document_id): string
@@ -1117,10 +1105,6 @@ class CarecoordinationTable
     }
 
     /**
-     * @param $document_id
-     * @param $audit_master_id
-     * @param $audit_master_approval_status
-     * @param $documentationOf
      * @return void
      */
     public function update_document_table($document_id, $audit_master_id, $audit_master_approval_status, $documentationOf): void
@@ -1157,7 +1141,6 @@ class CarecoordinationTable
     }
 
     /**
-     * @param $data
      * @return array
      */
     public function getDemographics($data): array
@@ -1174,7 +1157,6 @@ class CarecoordinationTable
     }
 
     /**
-     * @param $data
      * @return array
      */
     public function getDemographicsOld($data)
@@ -1186,7 +1168,6 @@ class CarecoordinationTable
     }
 
     /**
-     * @param $data
      * @return array
      */
     public function getProblems($data): array
@@ -1198,7 +1179,6 @@ class CarecoordinationTable
     }
 
     /**
-     * @param $data
      * @return array
      */
     public function getAllergies($data): array
@@ -1210,7 +1190,6 @@ class CarecoordinationTable
     }
 
     /**
-     * @param $data
      * @return array
      */
     public function getMedications($data): array
@@ -1222,7 +1201,6 @@ class CarecoordinationTable
     }
 
     /**
-     * @param $data
      * @return array
      */
     public function getImmunizations($data): array
@@ -1234,7 +1212,6 @@ class CarecoordinationTable
     }
 
     /**
-     * @param $data
      * @return array
      */
     public function getLabResults($data): array
@@ -1259,7 +1236,6 @@ class CarecoordinationTable
     }
 
     /**
-     * @param $data
      * @return array
      */
     public function getVitals($data): array
@@ -1271,7 +1247,6 @@ class CarecoordinationTable
     }
 
     /**
-     * @param $data
      * @return array
      */
     public function getSocialHistory($data): array
@@ -1284,7 +1259,6 @@ class CarecoordinationTable
     }
 
     /**
-     * @param $data
      * @return array
      */
     public function getEncounterData($data): array
@@ -1298,7 +1272,6 @@ class CarecoordinationTable
     }
 
     /**
-     * @param $data
      * @return array
      */
     public function getProcedure($data): array
@@ -1310,7 +1283,6 @@ class CarecoordinationTable
     }
 
     /**
-     * @param $data
      * @return array
      */
     public function getCarePlan($data): array
@@ -1322,7 +1294,6 @@ class CarecoordinationTable
     }
 
     /**
-     * @param $data
      * @return array
      */
     public function getFunctionalCognitiveStatus($data): array
@@ -1334,8 +1305,6 @@ class CarecoordinationTable
     }
 
     /**
-     * @param $am_id
-     * @param $table_name
      * @return array
      */
     public function createAuditArray($am_id, $table_name): array
@@ -1378,7 +1347,6 @@ class CarecoordinationTable
     }
 
     /**
-     * @param $data
      * @return void
      */
     public function insertApprovedData($data)
@@ -1517,29 +1485,21 @@ class CarecoordinationTable
                                 $arr_vitals['vitals'][$q]['weight'] = $data['vital_sign-weight'][$i];
                                 $q++;
                             } elseif (substr((string) $key, 0, -4) == 'social_history') {
-                                $tobacco = $data['social_history-tobacco_note'][$i] . "|" .
-                                    $data['social_history-tobacco_status'][$i] . "|" .
-                                    ApplicationTable::fixDate($data['social_history-tobacco_date'][$i], 'yyyy-mm-dd', 'dd/mm/yyyy') . "|" . $data['social_history-tobacco_snomed'][$i];
-                                $alcohol = $data['social_history-alcohol_note'][$i] . "|" .
-                                    $data['social_history-alcohol_status'][$i] . "|" .
-                                    ApplicationTable::fixDate($data['social_history-alcohol_date'][$i], 'yyyy-mm-dd', 'dd/mm/yyyy');
-                                $query = "INSERT INTO history_data
-                                            ( pid,
-                                              tobacco,
-                                              alcohol,
-                                              date
-                                            )
-                                            VALUES
-                                            (
-                                              ?,
-                                              ?,
-                                              ?,
-                                              ?
-                                            )";
-                                QueryUtils::sqlStatementThrowException($query, [$data['pid'],
-                                    $tobacco,
-                                    $alcohol,
-                                    date('Y-m-d H:i:s')]);
+                                // Only what the document carries; CdaSocialHistoryWriter keeps the rest of the patient's history.
+                                // The screen has no tobacco note field, and a status radio with none checked posts nothing.
+                                $changes = CdaSocialHistoryWriter::reviewedChanges([
+                                    $data['social_history-tobacco_note'][$i] ?? null,
+                                    $data['social_history-tobacco_status'][$i] ?? null,
+                                    ApplicationTable::fixDate($data['social_history-tobacco_date'][$i] ?? '', 'yyyy-mm-dd', 'dd/mm/yyyy'),
+                                    $data['social_history-tobacco_snomed'][$i] ?? null,
+                                ], [
+                                    $data['social_history-alcohol_note'][$i] ?? null,
+                                    $data['social_history-alcohol_status'][$i] ?? null,
+                                    ApplicationTable::fixDate($data['social_history-alcohol_date'][$i] ?? '', 'yyyy-mm-dd', 'dd/mm/yyyy'),
+                                ]);
+                                if ($changes !== []) {
+                                    $this->getSocialHistoryWriter()->write($data['pid'], $changes);
+                                }
                             } elseif (substr((string) $key, 0, -4) == 'encounter') {
                                 $arr_encounter['encounter'][$k]['extension'] = $data['encounter-extension'][$i];
                                 $arr_encounter['encounter'][$k]['root'] = $data['encounter-root'][$i];
@@ -1915,11 +1875,16 @@ class CarecoordinationTable
                             }
                         }
                     }
-                } elseif (str_starts_with((string) $key, 'patient_data')) {
+                } elseif (is_string($key) && str_starts_with($key, 'patient_data')) {
                     if ($val == 'update') {
-                        $var_name = substr((string) $key, 0, -4);
+                        $var_name = substr($key, 0, -4);
                         $field_name = substr($var_name, 13);
-                        $patient_data_fields .= $field_name . '=?,';
+                        try {
+                            $escaped = escape_sql_column_name($field_name, ['patient_data'], false, true);
+                        } catch (SqlQueryException) {
+                            continue;
+                        }
+                        $patient_data_fields .= "$escaped=?,";
                         array_push($patient_data_values, $data[$var_name]);
                     }
                 }
@@ -1961,7 +1926,6 @@ class CarecoordinationTable
     /**
      * Method for review discard. Soft delete.
      *
-     * @param $data
      * @return void
      */
     public function discardCCDAData($data)
@@ -1978,7 +1942,6 @@ class CarecoordinationTable
     /**
      * Method hard delete audit data.
      *
-     * @param $data
      * @return void
      */
     public function deleteImportAuditData($data)
@@ -1998,8 +1961,6 @@ class CarecoordinationTable
     }
 
     /**
-     * @param $option_id
-     * @param $list_id
      * @return mixed
      */
     public function getCodes($option_id, $list_id)
@@ -2023,7 +1984,6 @@ class CarecoordinationTable
      * @return   records   Array  list of list details
      */
     /**
-     * @param $list
      * @return array
      */
     public function getList($list)
@@ -2040,7 +2000,6 @@ class CarecoordinationTable
      */
 
     /**
-     * @param $data
      * @return array
      */
     public function getReferralReason($data)
@@ -2057,7 +2016,6 @@ class CarecoordinationTable
  * @param audit_master_id   Integer  ID from audi_master table
  */
     /**
-     * @param $audit_master_id
      * @return mixed
      */
     public function getdocumentationOf($audit_master_id)
@@ -2079,7 +2037,6 @@ class CarecoordinationTable
      * @return   Array       $components
      */
     /**
-     * @param $type
      * @return string[]
      */
     public function getCCDAComponents($type): array
@@ -2096,7 +2053,6 @@ class CarecoordinationTable
     }
 
     /**
-     * @param $m
      * @return string|void
      */
     public function getMonthString($m)
@@ -2130,8 +2086,6 @@ class CarecoordinationTable
     }
 
     /**
-     * @param $option_id
-     * @param $list_id
      * @return mixed|string
      */
     public function getListCodes($option_id, $list_id)

@@ -31,6 +31,7 @@ use PHPUnit\Framework\TestCase;
 class ClientCredentialsDisabledClientTest extends TestCase
 {
     private string $baseUrl;
+    /** @var ?non-empty-string */
     private ?string $clientId = null;
 
     protected function setUp(): void
@@ -82,10 +83,11 @@ class ClientCredentialsDisabledClientTest extends TestCase
                 'jwks' => $jwks,
             ],
         ]);
-        $this->assertSame(200, $reg->getStatusCode(), 'DCR should succeed');
+        $this->assertSame(201, $reg->getStatusCode(), 'DCR should succeed');
         $clientData = json_decode((string) $reg->getBody(), true);
         $this->assertIsArray($clientData);
         $this->assertIsString($clientData['client_id']);
+        $this->assertNotSame('', $clientData['client_id']);
         $this->clientId = $clientData['client_id'];
 
         // Flip is_enabled directly in oauth_clients so the JWT auth

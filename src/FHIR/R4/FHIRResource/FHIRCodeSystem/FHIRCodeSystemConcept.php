@@ -73,19 +73,19 @@ class FHIRCodeSystemConcept extends FHIRBackboneElement implements \JsonSerializ
      * A code - a text symbol - that uniquely identifies the concept within the code system.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $code = null;
+    public $code;
 
     /**
      * A human readable string that is the recommended default way to present this concept to a user.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $display = null;
+    public $display;
 
     /**
      * The formal definition of the concept. The code system resource does not make formal definitions required, because of the prevalence of legacy systems. However, they are highly recommended, as without them there is no formal meaning associated with the concept.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $definition = null;
+    public $definition;
 
     /**
      * Additional representations for the concept - other languages, aliases, specialized purposes, used for particular purposes, etc.

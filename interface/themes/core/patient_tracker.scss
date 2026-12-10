@@ -1,0 +1,496 @@
+/**
+ * Flow Board (interface/patient_tracker/patient_tracker.php)
+ *
+ * Short rows, one line tall where the content allows, names left-aligned, a header that stays
+ * in view, and the status and room badges and the provider and visit type cells with their
+ * menus (library/js/flowBoard.js).
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    David Eschelbacher <psoas@tampabay.rr.com>
+ * @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+// The filter rows: groups and menus side by side, each as wide as its content.
+#flb_selectors {
+  .flb-filters,
+  .flb-filter-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .flb-filters {
+    column-gap: 2rem;
+    text-align: left;
+
+    // From, To, Patient ID and Patient Name, at the size of the text in the boxes.
+    label {
+      font-weight: bold;
+      font-size: 0.875rem;
+    }
+
+  }
+
+  // From and To, set apart from the patient boxes.
+  .flb-dates {
+    margin-right: 1.5rem;
+  }
+
+  #form_apptcat_menu {
+    width: 13rem;
+  }
+
+  #form_provider_menu {
+    width: 15.5rem;
+  }
+}
+
+// A filter or the date range (templates/patient_tracker/menu_select.html.twig): the current
+// choice and a caret, opening the menu below. A long choice ends in "…"; the menu shows it in full.
+.flb-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: auto;
+  max-width: 20rem;
+  text-align: left;
+  cursor: pointer;
+
+  .flb-select-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .flb-select-caret {
+    flex: none;
+    font-size: 0.625rem;
+    color: var(--gray);
+    transition: transform 0.15s;
+  }
+
+  &[aria-expanded='true'] .flb-select-caret {
+    transform: rotate(180deg);
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+// Clear filters, and Setting, Refresh, Print and Kiosk: as tall as the boxes and menus.
+.flb-tool {
+  display: inline-flex;
+  align-items: center;
+  height: calc(1.5em + 0.5rem + 2px);
+  padding-top: 0;
+  padding-bottom: 0;
+  vertical-align: middle;
+}
+
+// Above the board: the filters button on the left, the date range menu centered, and the icon
+// buttons on the right.
+.flb-toolbar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  margin-bottom: 0.5rem;
+
+  .flb-toolbar-right {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.25rem;
+  }
+}
+
+// Settings: a box over the page, under its button.
+.flb-settings-host {
+  position: relative;
+}
+
+.flb-settings {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 1050;
+  min-width: 12rem;
+  text-align: left;
+
+  .flb-settings-title {
+    margin-bottom: 0.25rem;
+    font-size: 0.875rem;
+    font-weight: bold;
+  }
+
+  .form-check {
+    font-size: 0.875rem;
+  }
+}
+
+#flb_table {
+  // The status counts, just above the table, with when the board was loaded at the right.
+  .flb-summary {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    margin-bottom: 0.25rem;
+
+    #status_summary {
+      flex: 1;
+      text-align: center;
+    }
+  }
+
+  // The table scrolls within the window, so its header can stay in view.
+  .table-responsive {
+    max-height: calc(100vh - 1rem);
+    overflow-y: auto;
+  }
+
+  // While a change of dates or filters reloads the board.
+  &.flb-loading .table {
+    opacity: 0.6;
+  }
+
+  .table {
+    // The line under "Appointment" and under "Time", across the columns each heads. Drawn
+    // inside the cell: the table's own borders don't stay with a sticky header.
+    thead td.flb-group {
+      box-shadow: inset 0 -2px 0 var(--dark);
+    }
+
+    td {
+      vertical-align: middle;
+      padding-top: 0.1rem;
+      padding-bottom: 0.1rem;
+    }
+
+    // Both header rows stay at the top as the rows scroll under them.
+    thead {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+
+    // Headings that span both header rows sit at the top, level with "Appointment" and "Time".
+    // The header's color is on thead; the cells take it, so rows don't show through them.
+    thead tr,
+    thead td {
+      vertical-align: top;
+      background-color: inherit;
+    }
+
+    // Row text at the size of the status and room badges.
+    tbody td {
+      font-size: 85%;
+    }
+
+    // Header cells may wrap, so columns that are often empty stay narrow.
+    td.detail {
+      white-space: nowrap;
+    }
+
+    td.flb-comment {
+      min-width: 12rem;
+      white-space: normal;
+    }
+
+    // A row whose status or room changed since the last load, or that is new.
+    tr.flb-changed td {
+      animation: flb-changed 2.5s ease-out;
+    }
+
+    .flb-name {
+      text-align: left;
+    }
+
+    .flb-provider {
+      padding-left: 0.75rem;
+      padding-right: 0.75rem;
+    }
+  }
+
+  // Appt Date, Appt Time and Order open the appointment dialog; PID and Patient open the chart;
+  // Status, Room, Provider and Visit Type open a menu, from anywhere in the cell.
+  .flb-appt,
+  .flb-chart,
+  td.flb-cell {
+    cursor: pointer;
+  }
+
+  // A cell that acts on a click is shaded under the pointer, over the row's status color.
+  .table tbody td.flb-appt:hover,
+  .table tbody td.flb-chart:hover,
+  .table tbody td.flb-cell:hover {
+    box-shadow: inset 0 0 0 100vmax rgb(0 0 0 / 6%);
+  }
+
+  // Provider and Visit Type: plain text that opens a menu (or the appointment dialog).
+  .flb-pick {
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    background: none;
+    border: 0;
+    cursor: pointer;
+
+    &:focus {
+      outline: none;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--dark);
+      outline-offset: 2px;
+    }
+  }
+
+  // A date or time the row above already shows.
+  .flb-repeat .flb-when {
+    visibility: hidden;
+  }
+
+  // The time's button stays reachable from the keyboard on such a row: only its text is hidden,
+  // and it shows while the button has focus.
+  .flb-repeat button.flb-when {
+    color: transparent;
+    visibility: visible;
+
+    &:focus-visible {
+      color: inherit;
+    }
+  }
+
+  .flb-badge {
+    padding: 0.15em 0.65em;
+    font-size: 100%;
+    border-width: 0;
+    cursor: pointer;
+
+    &:focus {
+      outline: none;
+    }
+
+    // Plain to see when reached by keyboard.
+    &:focus-visible {
+      outline: 2px solid var(--dark);
+      outline-offset: 2px;
+    }
+  }
+
+  // The title above the table: print only.
+  .flb-print-title {
+    display: none;
+  }
+}
+
+@keyframes flb-changed {
+  from {
+    background-color: rgb(255 193 7 / 55%);
+  }
+
+  to {
+    background-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #flb_table .table tr.flb-changed td {
+    animation: none;
+  }
+}
+
+// Kiosk mode: the board fills the screen, on the page's background rather than the browser's
+// black.
+#flb_table:fullscreen {
+  overflow-y: auto;
+  background-color: var(--body-bg, var(--white));
+}
+
+// Kiosk mode: the way out, in the bottom left corner (toasts use the bottom right), faint while
+// nobody is using the screen.
+.flb-kiosk-exit {
+  position: fixed;
+  bottom: 0.75rem;
+  left: 0.75rem;
+  z-index: 1070;
+  transition: opacity 0.5s;
+
+  &.flb-kiosk-idle {
+    opacity: 0.15;
+  }
+
+  &:focus-visible {
+    opacity: 1;
+  }
+}
+
+.flb-toasts {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 1070;
+  max-width: 22rem;
+}
+
+// The Status, Room, Provider and Visit Type menu, and the filter and date range menus: a rounded card with a soft shadow, a small
+// heading, a search box for long lists, and the current value marked with a check. Its own
+// classes rather than Bootstrap's dropdown ones, which bootstrap_navbar.css colors grey.
+.flb-menu {
+  z-index: 1060;
+  display: flex;
+  flex-direction: column;
+  min-width: max(12rem, var(--flb-menu-opener-width, 0px));
+  max-width: 24rem;
+  max-height: min(24rem, 60vh);
+  padding: 0.375rem;
+  margin: 0;
+  font-size: 0.875rem;
+  background-color: var(--body-bg, var(--white));
+  border: 1px solid rgb(0 0 0 / 8%);
+  border-radius: 0.625rem;
+  box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 16%), 0 0.125rem 0.375rem rgb(0 0 0 / 8%);
+  color: var(--dark);
+  text-align: left;
+  animation: flb-menu-in 0.12s ease-out;
+
+  .flb-menu-header {
+    padding: 0.25rem 0.625rem 0.375rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    color: var(--gray);
+    text-transform: uppercase;
+  }
+
+  .flb-menu-search {
+    flex: none;
+    margin: 0 0.25rem 0.375rem;
+    width: auto;
+    border-radius: 0.375rem;
+  }
+
+  // Scrolls within the menu's height (min-height lets it shrink below its content).
+  .flb-menu-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .flb-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.375rem 0.625rem;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    white-space: normal;
+    background: none;
+    border: 0;
+    border-radius: 0.375rem;
+    cursor: pointer;
+    transition: background-color 0.1s;
+
+    &:hover,
+    &:focus {
+      background-color: rgb(0 0 0 / 6%);
+      outline: none;
+    }
+
+    &:focus-visible {
+      box-shadow: inset 0 0 0 2px var(--primary);
+    }
+
+    // The current value: bold and checked, rather than a solid block of color.
+    &.active,
+    &:active {
+      font-weight: 600;
+      color: var(--primary);
+      background-color: rgb(0 0 0 / 4%);
+    }
+  }
+
+  .flb-menu-check {
+    flex: none;
+    width: 1rem;
+    font-size: 0.75rem;
+    visibility: hidden;
+  }
+
+  .active .flb-menu-check {
+    visibility: visible;
+  }
+
+  .flb-menu-empty {
+    padding: 0.5rem 0.625rem;
+    color: var(--gray);
+  }
+}
+
+@keyframes flb-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.25rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flb-menu {
+    animation: none;
+  }
+}
+
+@media print {
+  // The table without the filters and buttons, narrow enough for the page.
+  #flb_selectors .jumbotron,
+  .flb-toolbar,
+  .flb-updated,
+  .flb-toasts {
+    display: none;
+  }
+
+  #flb_table {
+    .flb-print-title {
+      display: table-caption;
+      caption-side: top;
+      font-weight: bold;
+      color: var(--dark);
+    }
+
+    .table-responsive {
+      max-height: none;
+      overflow: visible;
+    }
+
+    .table thead {
+      position: static;
+    }
+
+    .table {
+      font-size: 0.8rem;
+
+      td.detail {
+        white-space: normal;
+      }
+    }
+
+    // Backgrounds don't print, so a badge's white text would vanish.
+    .flb-badge {
+      color: var(--dark);
+      border: 1px solid var(--dark);
+    }
+  }
+}

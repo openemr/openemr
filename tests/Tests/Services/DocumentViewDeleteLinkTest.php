@@ -83,7 +83,7 @@ final class DocumentViewDeleteLinkTest extends TestCase
             (int) $systemUser['id']
         );
         $documentId = $document->get_id();
-        $this->assertTrue(is_numeric($documentId));
+        $this->assertIsNumeric($documentId);
         $this->documentId = (int) $documentId;
         $documentFile = $document->get_url_filepath();
         $this->assertIsString($documentFile);

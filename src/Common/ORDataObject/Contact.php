@@ -80,7 +80,6 @@ class Contact extends ORDataObject
 
     /**
      * @param int $id
-     * @return Contact
      */
     public function set_id(int $id): Contact
     {
@@ -98,7 +97,6 @@ class Contact extends ORDataObject
 
     /**
      * @param string $foreign_table_name
-     * @return Contact
      */
     public function set_foreign_table_name(string $foreign_table_name): Contact
     {
@@ -116,7 +114,6 @@ class Contact extends ORDataObject
 
     /**
      * @param int $foreign_id
-     * @return Contact
      */
     public function set_foreign_id(int $foreign_id): Contact
     {

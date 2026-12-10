@@ -29,6 +29,7 @@ if (!AclMain::aclCheckCore('admin', 'acl')) {
 }
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
+$canEditAcl = AclMain::aclCheckCore('admin', 'acl', '', 'write');
 ?>
 
 <html>
@@ -510,7 +511,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
         'include_patient_name' => false,//include only if appropriate
         'expandable' => false,
         'expandable_files' => [],//all file names need suffix _xpd
-        'action' => "link",//conceal, reveal, search, reset, link or back
+        'action' => $canEditAcl ? "link" : "",//conceal, reveal, search, reset, link or back
         'action_title' => "",
         'action_href' => "../../gacl/admin/acl_admin.php",//only for actions - reset, link or back
         'show_help_icon' => true,

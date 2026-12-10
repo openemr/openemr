@@ -74,7 +74,7 @@ class FHIRSubstanceReferenceInformation extends FHIRDomainResource implements \J
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $comment = null;
+    public $comment;
 
     /**
      * Todo.

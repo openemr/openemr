@@ -45,7 +45,7 @@ class SendToHieHelper extends \Laminas\View\Helper\AbstractHelper
             $arr['download_format'] = $download_format;
         }
 
-        $this->getView()->layout('carecoordination/layout/encountermanager');
+        $this->getView()->layout($layoutName);
         echo $this->getView()->partial("application/sendto/send", $arr);
         return '';
     }
@@ -53,7 +53,6 @@ class SendToHieHelper extends \Laminas\View\Helper\AbstractHelper
   /**
    * Set the service locator.
    *
-   * @param ServiceLocatorInterface $serviceLocator
    * @return AbstractHelper
    *
    */

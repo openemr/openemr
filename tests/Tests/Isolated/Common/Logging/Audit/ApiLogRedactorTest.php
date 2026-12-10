@@ -6,7 +6,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -15,6 +17,8 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Common\Logging\Audit;
 
 use OpenEMR\Common\Logging\Audit\ApiLogRedactor;
+use OpenEMR\Common\Utils\Json;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class ApiLogRedactorTest extends TestCase
@@ -44,8 +48,70 @@ final class ApiLogRedactorTest extends TestCase
         parse_str($redacted, $parsed);
         self::assertSame(ApiLogRedactor::SENTINEL, $parsed['client_secret']);
         self::assertSame(ApiLogRedactor::SENTINEL, $parsed['code_verifier']);
+        self::assertSame(ApiLogRedactor::SENTINEL, $parsed['code']);
         self::assertSame('cid', $parsed['client_id']);
-        self::assertSame('abc', $parsed['code']);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function tokenRequestCredentialFieldProvider(): iterable
+    {
+        foreach (['client_assertion', 'client_secret', 'code', 'code_verifier', 'device_code', 'password', 'refresh_token'] as $field) {
+            yield $field => [$field];
+        }
+    }
+
+    #[DataProvider('tokenRequestCredentialFieldProvider')]
+    public function testTokenRequestCredentialFieldRedacted(string $field): void
+    {
+        $body = http_build_query(['grant_type' => 'refresh_token', 'client_id' => 'cid', $field => 'secret-value']);
+        $redacted = $this->redactor->redactRequest('/oauth2/default/token', $body);
+        parse_str($redacted, $parsed);
+        self::assertSame(ApiLogRedactor::SENTINEL, $parsed[$field] ?? null);
+        self::assertSame('refresh_token', $parsed['grant_type'] ?? null);
+        self::assertSame('cid', $parsed['client_id'] ?? null);
+        self::assertStringNotContainsString('secret-value', $redacted);
+    }
+
+    public function testMalformedJsonTokenRequestIsReplacedWhole(): void
+    {
+        $body = '{"grant_type":"password","password":"hunter2",';
+        self::assertSame(ApiLogRedactor::SENTINEL, $this->redactor->redactRequest('/oauth2/default/token', $body));
+    }
+
+    public function testMalformedJsonRegistrationRequestIsReplacedWhole(): void
+    {
+        $body = '  [{"client_secret":"s"}';
+        self::assertSame(ApiLogRedactor::SENTINEL, $this->redactor->redactRequest('/oauth2/default/registration', $body));
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function otherOAuth2RequestProvider(): iterable
+    {
+        yield 'login' => ['/oauth2/default/provider/login', 'username=admin&password=hunter2&csrf_token_form=x'];
+        yield 'login with mfa' => ['/oauth2/default/provider/login', 'username=admin&password=hunter2&mfa_token=123456'];
+        yield 'introspect' => ['/oauth2/default/introspect', 'token=rt-abc&client_id=cid&client_secret=s'];
+        yield 'logout' => ['/oauth2/default/logout?id_token_hint=x', 'id_token_hint=eyJ'];
+        yield 'json body' => ['/oauth2/default/introspect', '{"token":"rt-abc"}'];
+    }
+
+    #[DataProvider('otherOAuth2RequestProvider')]
+    public function testOtherOAuth2RequestBodiesAreReplacedWhole(string $url, string $body): void
+    {
+        self::assertSame(ApiLogRedactor::SENTINEL, $this->redactor->redactRequest($url, $body));
+    }
+
+    public function testOtherOAuth2ResponseBodiesPassThrough(): void
+    {
+        $body = Json::encode(['active' => true, 'scope' => 'openid']);
+        self::assertSame($body, $this->redactor->redactResponse('/oauth2/default/introspect', $body));
     }
 
     public function testTokenRequestJsonBodyAlsoRedacted(): void
@@ -182,5 +248,26 @@ final class ApiLogRedactorTest extends TestCase
     {
         $body = 'this is neither JSON nor x-www-form-urlencoded shaped data';
         self::assertSame($body, $this->redactor->redactRequest('/oauth2/default/token', $body));
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function urlProvider(): iterable
+    {
+        yield 'oauth2 logout query' => ['/oauth2/default/logout?id_token_hint=eyJ.x.y', '/oauth2/default/logout?[REDACTED]'];
+        yield 'oauth2 authorize query' => ['/oauth2/default/authorize?state=s&nonce=n&launch=l', '/oauth2/default/authorize?[REDACTED]'];
+        yield 'oauth2 without query' => ['/oauth2/default/token', '/oauth2/default/token'];
+        yield 'oauth2 with empty query' => ['/oauth2/default/token?', '/oauth2/default/token?'];
+        yield 'fhir query' => ['/apis/default/fhir/Patient?name=Smith', '/apis/default/fhir/Patient?name=Smith'];
+        yield 'oauth2 only in query' => ['/apis/default/api/patient?next=/oauth2/x', '/apis/default/api/patient?next=/oauth2/x'];
+    }
+
+    #[DataProvider('urlProvider')]
+    public function testRedactUrl(string $url, string $expected): void
+    {
+        self::assertSame($expected, $this->redactor->redactUrl($url));
     }
 }

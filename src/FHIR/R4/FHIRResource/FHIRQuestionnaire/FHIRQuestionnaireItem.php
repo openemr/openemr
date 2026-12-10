@@ -73,7 +73,7 @@ class FHIRQuestionnaireItem extends FHIRBackboneElement implements \JsonSerializ
      * An identifier that is unique within the Questionnaire allowing linkage to the equivalent item in a QuestionnaireResponse resource.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $linkId = null;
+    public $linkId;
 
     /**
      * This element is a URI that refers to an [[[ElementDefinition]]] that provides information about this item, including information that might otherwise be included in the instance of the Questionnaire resource. A detailed description of the construction of the URI is shown in Comments, below. If this element is present then the following element values MAY be derived from the Element Definition if the corresponding elements of this Questionnaire resource instance have no value:
@@ -87,7 +87,7 @@ class FHIRQuestionnaireItem extends FHIRBackboneElement implements \JsonSerializ
 * options (ElementDefinition.binding).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $definition = null;
+    public $definition;
 
     /**
      * A terminology code that corresponds to this group or question (e.g. a code from LOINC, which defines many questions and answers).
@@ -99,19 +99,19 @@ class FHIRQuestionnaireItem extends FHIRBackboneElement implements \JsonSerializ
      * A short label for a particular group, question or set of display text within the questionnaire used for reference by the individual completing the questionnaire.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $prefix = null;
+    public $prefix;
 
     /**
      * The name of a section, the text of a question or text content for a display item.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $text = null;
+    public $text;
 
     /**
      * The type of questionnaire item this is - whether text for display, a grouping of other items or a particular type of data to be captured (string, integer, coded choice, etc.).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuestionnaireItemType
      */
-    public $type = null;
+    public $type;
 
     /**
      * A constraint indicating that this item should only be enabled (displayed/allow answers to be captured) when the specified condition is true.
@@ -123,37 +123,37 @@ class FHIRQuestionnaireItem extends FHIRBackboneElement implements \JsonSerializ
      * Controls how multiple enableWhen values are interpreted -  whether all or any must be true.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIREnableWhenBehavior
      */
-    public $enableBehavior = null;
+    public $enableBehavior;
 
     /**
      * An indication, if true, that the item must be present in a "completed" QuestionnaireResponse.  If false, the item may be skipped when answering the questionnaire.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $required = null;
+    public $required;
 
     /**
      * An indication, if true, that the item may occur multiple times in the response, collecting multiple answers for questions or multiple sets of answers for groups.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $repeats = null;
+    public $repeats;
 
     /**
      * An indication, when true, that the value cannot be changed by a human respondent to the Questionnaire.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $readOnly = null;
+    public $readOnly;
 
     /**
      * The maximum number of characters that are permitted in the answer to be considered a "valid" QuestionnaireResponse.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $maxLength = null;
+    public $maxLength;
 
     /**
      * A reference to a value set containing a list of codes representing permitted answers for a "choice" or "open-choice" question.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $answerValueSet = null;
+    public $answerValueSet;
 
     /**
      * One of the permitted answers for a "choice" or "open-choice" question.

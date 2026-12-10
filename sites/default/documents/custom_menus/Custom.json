@@ -455,6 +455,34 @@
                 ]
             },
             {
+                "label": "ERA Worklist",
+                "menu_id": "erawl",
+                "target": "erawl",
+                "url": "/interface/billing/era_worklist.php",
+                "children": [],
+                "requirement": 0,
+                "global_req": "enable_posting",
+                "acl_req": [
+                    "acct",
+                    "eob",
+                    "write"
+                ]
+            },
+            {
+                "label": "Patient Statements",
+                "menu_id": "stmt",
+                "target": "stm",
+                "url": "/interface/billing/patient_statements.php",
+                "children": [],
+                "requirement": 0,
+                "global_req": "enable_posting",
+                "acl_req": [
+                    "acct",
+                    "eob",
+                    "write"
+                ]
+            },
+            {
                 "label": "EDI History",
                 "menu_id": "edi0",
                 "target": "edi",
@@ -511,8 +539,14 @@
         ],
         "requirement": 0,
         "acl_req": [
-            "menus",
-            "modle"
+            [
+                "menus",
+                "modle"
+            ],
+            [
+                "admin",
+                "manage_modules"
+            ]
         ]
     },
     {
@@ -1294,7 +1328,7 @@
                         "requirement": 0,
                         "acl_req": [
                             "patients",
-                            "demo"
+                            "pat_rep"
                         ]
                     },
                     {
@@ -1590,7 +1624,11 @@
                         "target": "rep",
                         "url": "/interface/reports/services_by_category.php",
                         "children": [],
-                        "requirement": 0
+                        "requirement": 0,
+                        "acl_req": [
+                            "acct",
+                            "rep_a"
+                        ]
                     },
                     {
                         "label": "Syndromic Surveillance",
@@ -1839,7 +1877,7 @@
                         "requirement": 0,
                         "acl_req": [
                             "patients",
-                            "demo"
+                            "pat_rep"
                         ]
                     }
                 ],
@@ -2020,6 +2058,18 @@
                 ]
             },
             {
+                "label": "Patient App Submissions",
+                "menu_id": "pas0",
+                "target": "pas",
+                "url": "/interface/main/patient_app_submissions.php",
+                "children": [],
+                "requirement": 0,
+                "acl_req": [
+                    "patients",
+                    "med"
+                ]
+            },
+            {
                 "label": "Dicom Viewer",
                 "menu_id": "dvwr",
                 "target": "msc",
@@ -2037,7 +2087,11 @@
                 "target": "msc",
                 "url": "/interface/reports/patient_edu_web_lookup.php",
                 "children": [],
-                "requirement": 0
+                "requirement": 0,
+                "acl_req": [
+                    "patients",
+                    "med"
+                ]
             },
             {
                 "label": "Authorizations",

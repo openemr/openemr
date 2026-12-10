@@ -51,19 +51,15 @@ class CustomClientCredentialsGrant extends ClientCredentialsGrant
     /**
      * CustomClientCredentialsGrant constructor.
      * @param SessionInterface $session
-     * @param string $authTokenUrl The OAUTH2 token issuing url to be used as the audience parameter for JWT validation
      */
     public function __construct(
         private readonly SessionInterface $session,
-        private readonly string $authTokenUrl
     ) {
         $this->trustedUserService = new TrustedUserService();
         $this->userService = new UserService();
     }
 
     /**
-     * Set the JWT authentication service
-     *
      * @param JWTClientAuthenticationService $jwtAuthService
      */
     public function setJWTAuthenticationService(JWTClientAuthenticationService $jwtAuthService): void
@@ -71,9 +67,6 @@ class CustomClientCredentialsGrant extends ClientCredentialsGrant
         $this->jwtAuthService = $jwtAuthService;
     }
 
-    /**
-     * @return UserService
-     */
     public function getUserService(): UserService
     {
         return $this->userService;
@@ -145,8 +138,6 @@ class CustomClientCredentialsGrant extends ClientCredentialsGrant
      * the Http Basic Authorization header
      *
      * @param ServerRequestInterface $request
-     *
-     * @return array
      */
     protected function getClientCredentials(ServerRequestInterface $request): array
     {
@@ -202,6 +193,25 @@ class CustomClientCredentialsGrant extends ClientCredentialsGrant
             $this->getSystemLogger()->error("CustomClientCredentialsGrant->validateClient() client returned was not a valid ClientEntity ", ['client' => $clientId]);
             throw OAuthServerException::invalidClient($request);
         }
+
+        // Mirror the enabled-flag check performed by the other three custom
+        // grants (CustomAuthCodeGrant, CustomPasswordGrant, CustomRefreshTokenGrant).
+        if (!$client->isEnabled()) {
+            // SystemLoggerAwareTrait::getSystemLogger() is deprecated with a
+            // "read from the ->logger property" notice, so the modernized
+            // path is $this->logger?->error, not the sibling grants'
+            // getSystemLogger() calls. The nullsafe is intentional: the
+            // trait's own getSystemLogger() lazily materializes a
+            // SystemLogger when ->logger is null, but once this class
+            // migrates to constructor-injected logging the trait will go
+            // away entirely.
+            $this->logger?->error(
+                "CustomClientCredentialsGrant->validateClient() client was not enabled",
+                ['client' => $client->getIdentifier()]
+            );
+            throw OAuthServerException::invalidClient($request);
+        }
+
         // validate everything to do with the JWT...
         // Check if JWT authentication service is available and request has JWT assertion
         if (!isset($this->jwtAuthService)) {
