@@ -12,12 +12,15 @@
 
 namespace OpenEMR\Services\FHIR;
 
+use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRSpecimen;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCoding;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRId;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRInstant;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRMeta;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRSpecimen\FHIRSpecimenCollection;
@@ -25,7 +28,6 @@ use OpenEMR\FHIR\R4\FHIRResource\FHIRSpecimen\FHIRSpecimenContainer;
 use OpenEMR\Services\FHIR\Traits\BulkExportSupportAllOperationsTrait;
 use OpenEMR\Services\FHIR\Traits\FhirBulkExportDomainResourceTrait;
 use OpenEMR\Services\FHIR\Traits\FhirServiceBaseEmptyTrait;
-use OpenEMR\Services\ProcedureService;
 use OpenEMR\Services\Search\FhirSearchParameterDefinition;
 use OpenEMR\Services\Search\FhirSearchWhereClauseBuilder;
 use OpenEMR\Services\Search\ISearchField;
@@ -44,21 +46,17 @@ class FhirSpecimenService extends FhirServiceBase implements IPatientCompartment
 
     const USCDI_PROFILE = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-specimen';
 
-    /**
-     * @var ProcedureService
-     */
-    private ProcedureService $procedureService;
-
     public function __construct($fhirApiURL = null)
     {
         parent::__construct($fhirApiURL);
-        $this->procedureService = new ProcedureService();
+        // Search reads ps.uuid and p.uuid, so backfill any rows still missing one.
+        UuidRegistry::createMissingUuidsForTables(['procedure_specimen', 'patient_data']);
     }
 
     /**
      * Returns an array mapping FHIR Resource search parameters to OpenEMR search parameters
      */
-    protected function loadSearchParameters()
+    protected function loadSearchParameters(): array
     {
         return [
             'patient' => $this->getPatientContextSearchField(),
@@ -76,7 +74,6 @@ class FhirSpecimenService extends FhirServiceBase implements IPatientCompartment
      * Searches for OpenEMR records using OpenEMR search parameters
      *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {
@@ -149,7 +146,6 @@ class FhirSpecimenService extends FhirServiceBase implements IPatientCompartment
      * Search for specimens across all procedure orders
      *
      * @param array $searchParams OpenEMR search parameters (as ISearchField objects)
-     * @return array
      */
     private function searchSpecimens(array $searchParams): array
     {
@@ -205,7 +201,6 @@ class FhirSpecimenService extends FhirServiceBase implements IPatientCompartment
      * Maps database columns to internal array structure
      *
      * @param array $row
-     * @return array
      */
     private function createSpecimenRecordFromDatabaseResult(array $row): array
     {
@@ -254,11 +249,11 @@ class FhirSpecimenService extends FhirServiceBase implements IPatientCompartment
         $meta->setVersionId('1');
 
         if (!empty($dataRecord['updated_at'])) {
-            $meta->setLastUpdated(UtilsService::getLocalDateAsUTC($dataRecord['updated_at']));
+            $meta->setLastUpdated(new FHIRInstant(UtilsService::getLocalDateAsUTC($dataRecord['updated_at'])));
         } elseif (!empty($dataRecord['created_at'])) {
-            $meta->setLastUpdated(UtilsService::getLocalDateAsUTC($dataRecord['created_at']));
+            $meta->setLastUpdated(new FHIRInstant(UtilsService::getLocalDateAsUTC($dataRecord['created_at'])));
         } else {
-            $meta->setLastUpdated(UtilsService::getDateFormattedAsUTC());
+            $meta->setLastUpdated(new FHIRInstant(UtilsService::getDateFormattedAsUTC()));
         }
 
         $meta->addProfile(self::USCDI_PROFILE);
@@ -329,16 +324,16 @@ class FhirSpecimenService extends FhirServiceBase implements IPatientCompartment
             // Collection time
             if (!empty($dataRecord['collected_date'])) {
                 $collection->setCollectedDateTime(
-                    UtilsService::getLocalDateAsUTC($dataRecord['collected_date'])
+                    new FHIRDateTime(UtilsService::getLocalDateAsUTC($dataRecord['collected_date']))
                 );
             } elseif (!empty($dataRecord['collection_start']) || !empty($dataRecord['collection_end'])) {
                 // Use period if available
                 $period = new FHIRPeriod();
                 if (!empty($dataRecord['collection_start'])) {
-                    $period->setStart(UtilsService::getLocalDateAsUTC($dataRecord['collection_start']));
+                    $period->setStart(new FHIRDateTime(UtilsService::getLocalDateAsUTC($dataRecord['collection_start'])));
                 }
                 if (!empty($dataRecord['collection_end'])) {
-                    $period->setEnd(UtilsService::getLocalDateAsUTC($dataRecord['collection_end']));
+                    $period->setEnd(new FHIRDateTime(UtilsService::getLocalDateAsUTC($dataRecord['collection_end'])));
                 }
                 $collection->setCollectedPeriod($period);
             }
@@ -450,7 +445,6 @@ class FhirSpecimenService extends FhirServiceBase implements IPatientCompartment
      *
      * @param string $fhirStatus
      * @param mixed $requestedStatus
-     * @return bool
      */
     private function matchesRequestedStatus(string $fhirStatus, $requestedStatus): bool
     {
@@ -492,8 +486,6 @@ class FhirSpecimenService extends FhirServiceBase implements IPatientCompartment
 
     /**
      * Get patient context search field
-     *
-     * @return FhirSearchParameterDefinition
      */
     public function getPatientContextSearchField(): FhirSearchParameterDefinition
     {
@@ -506,8 +498,6 @@ class FhirSpecimenService extends FhirServiceBase implements IPatientCompartment
 
     /**
      * Get profile URIs for US Core Specimen
-     *
-     * @return array
      */
     public function getProfileURIs(): array
     {

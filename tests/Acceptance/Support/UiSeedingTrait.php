@@ -992,6 +992,13 @@ trait UiSeedingTrait
     protected const PERSIST_APPT_DATE = '2099-06-15';
 
     /**
+     * First release whose library/dialog.js dialogID() has the #15247
+     * fix. Images older than this get the test-side workaround in
+     * patchLegacyDialogIdOnPreFixRelease().
+     */
+    protected const FIRST_FIXED_DIALOG_ID_VERSION = '8.6.0';
+
+    /**
      * In-office slot bracketing the appointment — 08:00 for 540
      * minutes (9 hours) covers standard business hours + the 10:00
      * appointment time below. Prevents any "appointment scheduled
@@ -1064,6 +1071,27 @@ trait UiSeedingTrait
             self::PERSIST_PATIENT_LNAME,
             self::PERSIST_PATIENT_DOB,
             self::PERSIST_PATIENT_SEX,
+        );
+        return $this->currentPatientPidFromPatIframe();
+    }
+
+    /**
+     * Assert the persist patient exists WITHOUT falling back to
+     * create-if-missing. Post-condition on success: browser is on the
+     * patient's dashboard and the pid is returned.
+     *
+     * Companion to seedPersistPatientIfMissing for post-upgrade
+     * verification: a persistence test's post-upgrade phase must
+     * prove data from the post-install phase survived, so calling
+     * the seed helper would silently re-create anything the upgrade
+     * dropped and mask the very bug being tested. Use this instead
+     * in post-upgrade methods.
+     */
+    protected function assertPersistPatientExists(string $failureMessage): int
+    {
+        self::assertTrue(
+            $this->persistPatientExists(),
+            $failureMessage,
         );
         return $this->currentPatientPidFromPatIframe();
     }
@@ -1175,10 +1203,11 @@ trait UiSeedingTrait
         // flow). Setting form_category to a value not in the
         // dropdown's options renders as blank + fails save.
         //
-        // The outside-hours prompt that would otherwise fire on
-        // save (find_appt_popup.php:479 "Provider not available,
-        // use it anyway?") is a native browser confirm(), which
-        // muzzleBrowserPrompts() overrides to return true — so the
+        // Save opens find_appt_popup.php in a nested dialog to check
+        // slot availability. When the slot is outside provider hours
+        // that popup asks "Provider not available, use it anyway?"
+        // with a native browser confirm(), which
+        // muzzleBrowserPrompts() overrides to return true, so the
         // save proceeds regardless of provider availability.
         $this->createCalendarEvent(
             date: self::PERSIST_APPT_DATE,
@@ -1328,6 +1357,7 @@ trait UiSeedingTrait
         $client->wait(30)->until(
             fn(JavaScriptExecutor $d): bool => (bool) $d->executeScript('return typeof newEvt === "function";'),
         );
+        $this->patchLegacyDialogIdOnPreFixRelease();
         $client->executeScript(
             sprintf('newEvt(1, %d, %d, "%s", 0, 0);', $hour, $minute, $compactDate),
         );
@@ -1366,6 +1396,15 @@ trait UiSeedingTrait
             );
         }
 
+        // Save opens a second dialog. SubmitForm() calls
+        // find_available('&cktime=...'), which opens find_appt_popup.php
+        // to check slot availability, and that popup is what submits
+        // the form and closes the modal. It's opened by this iframe's
+        // own dlgopen(), so its name comes from this iframe's copy of
+        // dialogID(), which the patch in the calendar frame didn't
+        // reach. Patch it here too.
+        $this->patchLegacyDialogIdOnPreFixRelease();
+
         // Save. Muzzle handles any confirm() for outside-hours checks.
         $client->findElement(WebDriverBy::xpath("//input[@id='form_save']"))->click();
 
@@ -1382,6 +1421,49 @@ trait UiSeedingTrait
     }
 
     /**
+     * Work around the pre-8.6.0 dialogID() bug on older release images.
+     *
+     * Before #15247, library/dialog.js built dialog names with a stray
+     * unary plus on one segment, so about 1% of names came out in
+     * exponent form (e.g. "...1e+46..."). dlgclose() looks its dialog
+     * up with top.$("div#" + name), where "+" is a sibling combinator,
+     * so such a dialog can never close. The add-event modal, or the
+     * find_appt_popup.php dialog its Save opens, then stays open and
+     * the close wait in createCalendarEvent() times out.
+     *
+     * The "Fresh install of from_tag" and upgrade cells boot released
+     * images that still carry the bug and will never get a patch
+     * release, so on those versions only, replace dialogID() with the
+     * fixed implementation in the current frame (and top). Each frame
+     * loads its own copy of dialog.js, so this runs twice: in the
+     * calendar frame before newEvt() opens the add-event modal, and in
+     * the add-event frame before Save opens find_appt_popup.php.
+     * Versions from FIRST_FIXED_DIALOG_ID_VERSION
+     * on, and runs with no expected version, keep the shipped function.
+     * Delete this once every from_tag is at or above that version.
+     *
+     * Caller context: switched into the frame whose dlgopen() opens
+     * the next dialog.
+     */
+    private function patchLegacyDialogIdOnPreFixRelease(): void
+    {
+        if (!AcceptanceContext::hasExpectedVersion()) {
+            return;
+        }
+        if (version_compare(AcceptanceContext::expectedVersion(), self::FIRST_FIXED_DIALOG_ID_VERSION, '>=')) {
+            return;
+        }
+        $this->requireClient()->executeScript(
+            'var fixed = function () {'
+            . '  function s4() { return Math.floor((1 + Math.random()) * 0x10000).toString(16).substring(1); }'
+            . '  return s4() + s4() + s4() + s4() + s4() + s4() + s4() + s4();'
+            . '};'
+            . 'window.dialogID = fixed;'
+            . 'if (top !== window && typeof top.dialogID === "function") { top.dialogID = fixed; }',
+        );
+    }
+
+    /**
      * Idempotent: if the persist document already exists in the
      * patient's Medical Record category, skip. Otherwise generate a
      * small in-memory PNG and upload it.
@@ -1392,6 +1474,21 @@ trait UiSeedingTrait
             return;
         }
         $this->uploadPersistDocument($patientPid);
+    }
+
+    /**
+     * Assert the persist document exists in the patient's Medical
+     * Record category WITHOUT falling back to upload-if-missing.
+     * Companion to seedPersistDocumentIfMissing for post-upgrade
+     * verification -- see assertPersistPatientExists for the
+     * rationale.
+     */
+    protected function assertPersistDocumentExists(int $patientPid, string $failureMessage): void
+    {
+        self::assertTrue(
+            $this->persistDocumentExists($patientPid),
+            $failureMessage,
+        );
     }
 
     /**

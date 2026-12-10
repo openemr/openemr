@@ -18,14 +18,86 @@
 
 require_once("../../globals.php");
 
+use Lcobucci\Clock\FrozenClock;
+use OpenEMR\Appointment\Reschedule\AppointmentChange;
+use OpenEMR\Appointment\Reschedule\AppointmentMove;
+use OpenEMR\Appointment\Reschedule\AppointmentReschedule;
+use OpenEMR\Appointment\Reschedule\AppointmentSetNotice;
+use OpenEMR\Appointment\Reschedule\LegacyChangeChoices;
+use OpenEMR\Appointment\Reschedule\LegacyRescheduleStore;
+use OpenEMR\Appointment\Reschedule\LegacyScheduleCheck;
+use OpenEMR\Appointment\Reschedule\LegacyStatusTracker;
+use OpenEMR\Appointment\Reschedule\RescheduleEndpoint;
+use OpenEMR\Appointment\VisitList\VisitListService;
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\HolidayService;
+use OpenEMR\Services\PatientTrackerService;
 
 require_once 'includes/pnAPI.php';
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
+
+// A move or a line change from the hover box (library/js/calendarHoverCard.js), or a drag
+// (library/js/calendarDragDrop.js).
+if (array_intersect(['pc_reschedule', 'pc_change', 'pc_move'], CurrentRequest::get()->request->keys()) !== []) {
+    if (!AclMain::aclCheckCore('patients', 'appt', '', ['write', 'wsome'])) {
+        AccessDeniedHelper::deny('Calendar reschedule: patients/appt write required');
+    }
+    // todaysEncounterCheck(), for a check-in status that opens the day's encounter.
+    require_once OEGlobalsBag::getInstance()->getString('srcdir') . '/encounter_events.inc.php';
+    // fetchEvents(), for the provider's schedule.
+    require_once OEGlobalsBag::getInstance()->getString('srcdir') . '/appointments.inc.php';
+    $globals = OEGlobalsBag::getInstance();
+    $rescheduleUser = $session->get('authUserID');
+    $rescheduleUserName = $session->get('authUser');
+    // One instant for the whole request: whether a block's date has passed is asked before the
+    // save (the confirmation) and again when its patients move, and both must give one answer,
+    // even when the request runs across midnight.
+    $requestClock = new FrozenClock(ServiceContainer::getClock()->now());
+    $visitLists = new VisitListService(clock: $requestClock);
+    $rescheduleStore = new LegacyRescheduleStore(
+        is_scalar($rescheduleUser) ? (string) $rescheduleUser : '',
+        new LegacyStatusTracker(
+            is_string($rescheduleUserName) ? $rescheduleUserName : '',
+            $globals->getInt('auto_create_new_encounters') !== 0,
+            ServiceContainer::getClock(),
+            new PatientTrackerService()
+        ),
+        $visitLists
+    );
+    $scheduleCheck = new LegacyScheduleCheck(
+        HolidayService::createForLegacyContext(),
+        $globals->getInt('calendar_interval'),
+        $globals->getInt('schedule_start'),
+        $globals->getInt('schedule_end')
+    );
+    $appointmentSet = new AppointmentSetNotice($rescheduleStore, $globals->getKernel()->getEventDispatcher());
+    // The user's own facilities when the calendar limits them, as it does below.
+    $limitFacilities = $session->get('userauthorized') != 1 && $globals->getBoolean('restrict_user_facility');
+    $changeChoices = new LegacyChangeChoices(
+        $globals->getInt('time_display_format') === 1,
+        $globals->getInt('schedule_start'),
+        $globals->getInt('schedule_end'),
+        $globals->getInt('calendar_interval'),
+        $limitFacilities && is_numeric($rescheduleUser) ? (int) $rescheduleUser : null,
+        new VisitListService()
+    );
+    (new RescheduleEndpoint(
+        new AppointmentReschedule($rescheduleStore, $scheduleCheck, $appointmentSet, $requestClock),
+        new AppointmentChange($rescheduleStore, $changeChoices, $scheduleCheck, $appointmentSet, $requestClock),
+        new AppointmentMove($rescheduleStore, $scheduleCheck, $appointmentSet, $changeChoices, $requestClock),
+        static fn(string $token): bool => CsrfUtils::verifyCsrfToken($token, $session),
+        AclMain::aclCheckCore('patients', 'appt', '', 'write')
+    ))->respond(CurrentRequest::get())->send();
+    exit();
+}
 
 // these will be used in below SessionUtil::setSession to set applicable session variables
 $sessionSetArray = [];

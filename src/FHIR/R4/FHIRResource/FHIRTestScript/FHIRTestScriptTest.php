@@ -73,13 +73,13 @@ class FHIRTestScriptTest extends FHIRBackboneElement implements \JsonSerializabl
      * The name of this test used for tracking/logging purposes by test engines.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * A short description of the test used by test engines for tracking and reporting purposes.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * Action would contain either an operation or an assertion.

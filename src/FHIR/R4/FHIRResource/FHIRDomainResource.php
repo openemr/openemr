@@ -74,7 +74,7 @@ class FHIRDomainResource extends FHIRResource implements \JsonSerializable
      * A human-readable narrative that contains a summary of the resource and can be used to represent the content of the resource to a human. The narrative need not encode all the structured data, but is required to contain sufficient detail to make it "clinically safe" for a human to just read the narrative. Resource definitions may define what content should be represented in the narrative to ensure clinical safety.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRNarrative
      */
-    public $text = null;
+    public $text;
 
     /**
      * These resources do not have an independent existence apart from the resource that contains them - they cannot be identified independently, and nor can they have their own independent transaction scope.
@@ -125,7 +125,7 @@ Modifier extensions SHALL NOT change the meaning of any elements on Resource or 
      * These resources do not have an independent existence apart from the resource that contains them - they cannot be identified independently, and nor can they have their own independent transaction scope.
      * @return array
      */
-    public function getContained()
+    public function getContained(): array
     {
         if (count($this->contained) > 0) {
             $resources = [];

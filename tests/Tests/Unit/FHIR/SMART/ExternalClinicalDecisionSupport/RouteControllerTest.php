@@ -1,5 +1,17 @@
 <?php
 
+/**
+ * Tests for the external clinical decision support RouteController
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2024 Discover and Change, Inc. <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Tests\Unit\FHIR\SMART\ExternalClinicalDecisionSupport;
 
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
@@ -42,7 +54,7 @@ class RouteControllerTest extends TestCase
         $this->dsiService->method('getClientRepository')->willReturn($this->mockRepository);
         $this->session = new Session(new MockArraySessionStorage());
         CsrfUtils::setupCsrfKey($this->session);
-        $this->controller = new RouteController($this->session, $this->mockRepository, $this->mockLogger, $this->mockTwig, $this->actionUrlBuilder, $this->dsiService);
+        $this->controller = new RouteController($this->session, $this->mockLogger, $this->mockTwig, $this->actionUrlBuilder, $this->dsiService);
     }
 
     public function testSupportsRequest(): void

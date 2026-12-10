@@ -60,6 +60,14 @@ groups:
     - drug_sales
     - ar_activity
     - ar_session
+    # Unattended ERA posting: what a run did with a patient's claim payment, the check it came on and the
+    # received 835 file. Reached from the patient through era_auto_post_claim.pid.
+    - era_auto_post_claim
+    - era_auto_post_check
+    - x12_remote_received
+    # Statements sent to the patient: one row per visit on each statement. Reached from the patient
+    # through patient_statements.pid.
+    - patient_statements
     - insurance_data
     - eligibility_verification
     - benefit_eligibility
@@ -149,6 +157,11 @@ groups:
     - questionnaire_response
     - questionnaire_repository
 
+  task:
+    - task
+    - task_input
+    - task_output
+
   therapy_patient:
     - therapy_groups_participant_attendance
     - therapy_groups_participants
@@ -174,3 +187,7 @@ groups:
     - onsite_documents
     - onsite_signatures
     - onsite_portal_activity
+    # Patient-submitted requests and their review history. patient_review_secret is left
+    # out: it holds encrypted payment card data only while a request is open.
+    - patient_review_request
+    - patient_review_event

@@ -137,7 +137,7 @@ for ($TPSCriteriaIndex = 0; $TPSCriteriaIndex < count($TPSCriteriaDataType); $TP
                             <option value="<?php echo attr($TPSCriteriaQueryDropDownDefaultKey[$TPSCriteriaIndex]) ?>" ><?php echo text($TPSCriteriaQueryDropDownDefault[$TPSCriteriaIndex]) ?></option>
                             <?php
                             foreach ($array_query_drop_down as $array_query_drop_down_key => $array_query_drop_down_value) {
-                                if ($_REQUEST["query_drop_down_master_" . $QueryDropDownNamePart] == $array_query_drop_down_key) {
+                                if (($_REQUEST["query_drop_down_master_" . $QueryDropDownNamePart] ?? '') == $array_query_drop_down_key) {
                                     $Selected = ' selected ';
                                 } else {
                                     $Selected = '';
@@ -296,7 +296,7 @@ for ($TPSCriteriaIndex = 0; $TPSCriteriaIndex < count($TPSCriteriaDataType); $TP
                     </li>
                     <li class="list-group-item bg-light"><a class="link_submit" href="JavaScript:void(0);" onclick="select_all(); return false;"><strong><?php echo xlt('Select All'); ?></strong></a>
                     </li>
-                    <li class="list-group-item bg-light"><a id="clear-log" href="#" title='<?php xla('Clear the log'); ?>'><strong><?php echo xlt('Clear Log') ?></strong></a>
+                    <li class="list-group-item bg-light"><a id="clear-log" href="#" title='<?php echo xla('Clear the log'); ?>'><strong><?php echo xlt('Clear Log') ?></strong></a>
                     </li>
                 </ul>
             </div>

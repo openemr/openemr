@@ -12,7 +12,7 @@
  * @copyright Copyright (C) 2016 Terry Hill <terry@lillysystems.com>
  * @copyright Copyright (C) 2018 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (C) 2019 Brady Miller <brady.g.miller@gmail.com>
- * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General P
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 
@@ -89,8 +89,8 @@ $sets = "pid = ?,
     is_hospitalized = ?,
     hospitalization_date_from = ?,
     hospitalization_date_to = ?,
-    medicaid_resubmission_code = ?,
-    medicaid_original_reference = ?,
+    resubmission_code = ?,
+    original_reference_number = ?,
     prior_auth_number = ?,
     replacement_claim = ?,
     icn_resubmission_number = ?,
@@ -125,8 +125,8 @@ if (empty($id)) {
             ($_POST["is_hospitalized"] ?? ''),
             ($_POST["hospitalization_date_from"] ?? ''),
             ($_POST["hospitalization_date_to"] ?? ''),
-            ($_POST["medicaid_resubmission_code"] ?? ''),
-            ($_POST["medicaid_original_reference"] ?? ''),
+            ($_POST["resubmission_code"] ?? ''),
+            ($_POST["original_reference_number"] ?? ''),
             ($_POST["prior_auth_number"] ?? ''),
             ($_POST["replacement_claim"] ?? ''),
             ($_POST["icn_resubmission_number"] ?? ''),
@@ -164,8 +164,8 @@ if (empty($id)) {
             ($_POST["is_hospitalized"] ?? ''),
             ($_POST["hospitalization_date_from"] ?? ''),
             ($_POST["hospitalization_date_to"] ?? ''),
-            ($_POST["medicaid_resubmission_code"] ?? ''),
-            ($_POST["medicaid_original_reference"] ?? ''),
+            ($_POST["resubmission_code"] ?? ''),
+            ($_POST["original_reference_number"] ?? ''),
             ($_POST["prior_auth_number"] ?? ''),
             ($_POST["replacement_claim"] ?? ''),
             ($_POST["icn_resubmission_number"] ?? ''),

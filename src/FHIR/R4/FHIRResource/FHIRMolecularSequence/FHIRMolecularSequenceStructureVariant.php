@@ -73,31 +73,31 @@ class FHIRMolecularSequenceStructureVariant extends FHIRBackboneElement implemen
      * Information about chromosome structure variation DNA change type.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $variantType = null;
+    public $variantType;
 
     /**
      * Used to indicate if the outer and inner start-end values have the same meaning.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $exact = null;
+    public $exact;
 
     /**
      * Length of the variant chromosome.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $length = null;
+    public $length;
 
     /**
      * Structural variant outer.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRMolecularSequence\FHIRMolecularSequenceOuter
      */
-    public $outer = null;
+    public $outer;
 
     /**
      * Structural variant inner.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRMolecularSequence\FHIRMolecularSequenceInner
      */
-    public $inner = null;
+    public $inner;
 
     /**
      * @var string

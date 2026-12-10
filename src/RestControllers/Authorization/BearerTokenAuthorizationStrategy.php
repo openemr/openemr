@@ -1,15 +1,29 @@
 <?php
 
+/**
+ * Authorizes an API request from its bearer token.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\RestControllers\Authorization;
 
+use League\OAuth2\Server\AuthorizationValidators\BearerTokenValidator;
 use League\OAuth2\Server\CryptKey;
 use League\OAuth2\Server\Exception\OAuthServerException;
 use League\OAuth2\Server\ResourceServer;
 use LogicException;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\AccessTokenRepository;
+use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Validators\ScopeValidatorFactory;
 use OpenEMR\Common\Auth\UuidUserAccount;
 use OpenEMR\Common\Http\HttpRestRequest;
@@ -17,7 +31,6 @@ use OpenEMR\Common\Http\Psr17Factory;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Common\Uuid\UuidRegistry;
-use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\Config\ServerConfig;
 use OpenEMR\FHIR\SMART\SmartLaunchController;
 use OpenEMR\Services\PatientService;
@@ -34,14 +47,23 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
 {
     use SystemLoggerAwareTrait;
 
+    /**
+     * Tolerance applied to the access token's iat/nbf/exp claims, to absorb host clock skew
+     * between the request that issued the token and the request that presents it.
+     * See verifyAccessToken() for why this cannot be left at League's zero default.
+     */
+    private const JWT_CLOCK_SKEW_LEEWAY = 'PT60S';
+
     private AccessTokenRepository $accessTokenRepository;
 
     private TrustedUserService $trustedUserService;
 
+    private ?ClientRepository $clientRepository = null;
+
     /**
      * @var callable|null
      */
-    private $uuidUserAccountFactory = null;
+    private $uuidUserAccountFactory;
 
     private CryptKey $publicKey;
 
@@ -49,11 +71,22 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
 
     private PatientService $patientService;
 
-    public function __construct(private OEGlobalsBag $globalsBag, private EventAuditLogger $auditLogger, ?LoggerInterface $logger = null)
+    public function __construct(private EventAuditLogger $auditLogger, ?LoggerInterface $logger = null)
     {
         if ($logger) {
             $this->setSystemLogger($logger);
         }
+    }
+
+    public function getClientRepository(): ClientRepository
+    {
+        $this->clientRepository ??= new ClientRepository();
+        return $this->clientRepository;
+    }
+
+    public function setClientRepository(ClientRepository $clientRepository): void
+    {
+        $this->clientRepository = $clientRepository;
     }
 
     public function getTrustedUserService(): TrustedUserService
@@ -72,8 +105,10 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
     public function setPublicKey(CryptKey|string $publicKey): void
     {
         if (is_string($publicKey)) {
-            // If the public key is a string, we can convert it to a CryptKey instance.
-            $publicKey = new CryptKey($publicKey);
+            // Convert a key path to a CryptKey. Skip League's file permission check: it guards
+            // secrets, and a public key is not one. Left on, it logs a notice on every API request
+            // wherever the key is world-readable, which is also all some filesystems can report.
+            $publicKey = new CryptKey($publicKey, keyPermissionsCheck: false);
         }
         $this->publicKey = $publicKey;
     }
@@ -143,7 +178,7 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
         $attributes = $tokenRaw->getAttributes();
         // collect openemr user uuid
         $userId = $attributes['oauth_user_id'];
-        // collect client id (will be empty for PKCE)
+        // collect client id: every token this server issues names its client in aud, PKCE ones included
         $clientId = $attributes['oauth_client_id'] ?? null;
         // collect token id
         $tokenId = $attributes['oauth_access_token_id'];
@@ -152,11 +187,48 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
             $this->getSystemLogger()->error("OpenEMR Error - userid or tokenid not available, so forced exit", ['attributes' => $attributes]);
             throw new HttpException(400, "OpenEMR Error: userid or tokenid not available, so forced exit. Please ensure that the access token is valid and contains the necessary attributes.");
         }
+        $logger = $this->getSystemLogger();
+
         // now verify the token has not been revoked in the database
         if ($repository->isAccessTokenRevokedInDatabase($tokenId)) {
+            // Logged as well as thrown: every accessDenied() renders to the client as the same
+            // generic "The resource owner or authorization server denied the request.", so the
+            // log is the only place this can be told apart from the causes verifyAccessToken()
+            // reports.
+            $logger->error(
+                "BearerTokenAuthorizationStrategy->authorizeRequest() access denied: token revoked in database",
+                ['tokenId' => $tokenId, 'clientId' => $clientId, 'userId' => $userId]
+            );
             throw OAuthServerException::accessDenied('Access token has been revoked');
         }
-        $this->getSystemLogger()->debug("BearerTokenAuthorizationStrategy->authorizeRequest() - Access token verified, authenticating user");
+        // A token that names no client can't be held to its client's limits, so it is refused.
+        if (!is_string($clientId) || $clientId === '') {
+            $logger->error(
+                "BearerTokenAuthorizationStrategy->authorizeRequest() access denied: token names no client",
+                ['tokenId' => $tokenId, 'userId' => $userId]
+            );
+            throw OAuthServerException::accessDenied('Access token names no client');
+        }
+        // A client an administrator disabled (or deleted) loses API access now, not when the
+        // tokens it already holds expire; disabling a client does not revoke its tokens.
+        $client = $this->getClientRepository()->getClientEntity($clientId);
+        if (!$client instanceof ClientEntity || !$client->isEnabled()) {
+            $logger->error(
+                "BearerTokenAuthorizationStrategy->authorizeRequest() access denied: client disabled or not registered",
+                ['tokenId' => $tokenId, 'clientId' => $clientId, 'userId' => $userId]
+            );
+            throw OAuthServerException::accessDenied('Client is not enabled');
+        }
+        $addressBookUuid = $client->getAddressBookUuid();
+        if ($addressBookUuid !== null && !self::addressBookClientMayCall($request->getMethod(), $request->getRequestPathWithoutSite())) {
+            $logger->error(
+                "BearerTokenAuthorizationStrategy->authorizeRequest() access denied: route is outside what a client limited to an address book entry may call",
+                ['tokenId' => $tokenId, 'clientId' => $clientId, 'userId' => $userId]
+            );
+            throw new HttpException(403, "This client is limited to its own Tasks and referrals.");
+        }
+        $request->setClientAddressBookUuid($addressBookUuid);
+        $logger->debug("BearerTokenAuthorizationStrategy->authorizeRequest() - Access token verified, authenticating user");
 
         // verify that user tokens haven't been revoked
         // this is done by verifying the user is trusted with active auth session.
@@ -196,6 +268,28 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
             throw new HttpException(400);
         }
 
+        // Interactive staff accounts (USER_ROLE_USERS) carry an `active`
+        // flag that the admin can toggle at any time through the user-admin
+        // UI. A token issued while the account was active must stop
+        // working as soon as the admin flips it off — otherwise an
+        // outstanding access token keeps minting responses until its
+        // natural expiry, and a refresh request that raced the admin's
+        // revoke can still persist successor tokens. Gate the request
+        // directly on `users.active` so this holds regardless of when the
+        // token was issued or whether any revoke UPDATE caught it.
+        // USER_ROLE_SYSTEM is the non-interactive `oe-system` account used
+        // by the client_credentials grant; it ships with `active = 0` by
+        // design and is excluded from this check.
+        $activeValue = is_array($user) ? ($user['active'] ?? null) : null;
+        $isActiveStaff = is_numeric($activeValue) && (int) $activeValue === 1;
+        if ($userRole === UuidUserAccount::USER_ROLE_USERS && !$isActiveStaff) {
+            $logger->error(
+                "BearerTokenAuthorizationStrategy->authorizeRequest() access denied: staff user is not active",
+                ['tokenId' => $tokenId, 'clientId' => $clientId, 'userId' => $userId]
+            );
+            throw OAuthServerException::accessDenied('Access token belongs to an account that is no longer active');
+        }
+
         if (!$this->isValidRequestForUserRole($request, $attributes['oauth_scopes'], $userRole)) {
             throw new HttpException(403, "User role does not have permission to access this resource.");
         }
@@ -229,6 +323,20 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
         return true;
     }
 
+
+    /**
+     * What a client limited to an address book entry may call, whatever its scopes say: reading and
+     * updating Tasks, and reading ServiceRequests. Each of those keeps to the entry's own (FhirTaskService,
+     * FhirServiceRequestReferralService). Anything else is refused, a route added later included.
+     */
+    public static function addressBookClientMayCall(?string $method, ?string $path): bool
+    {
+        return match ($method) {
+            'GET' => preg_match('#^/fhir/(Task|ServiceRequest)(/[^/]+)?$#D', (string)$path) === 1,
+            'PUT' => preg_match('#^/fhir/Task/[^/]+$#D', (string)$path) === 1,
+            default => false,
+        };
+    }
 
     private function setupSessionForUserRole(string $userRole, string $userUuid, array $user, HttpRestRequest $request): void
     {
@@ -327,7 +435,22 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
             // if we there's a key problem need to catch the exception
             $server = new ResourceServer(
                 $accessTokenRepository,
-                $publicKey
+                $publicKey,
+                // ResourceServer's own default BearerTokenValidator is built with a null leeway,
+                // which makes lcobucci/jwt's LooseValidAt compare iat/nbf/exp against the clock
+                // with zero tolerance. A token is routinely presented in the same wall-clock
+                // second it was issued in, so any backwards step of the host clock between the
+                // token endpoint's request and the API request -- NTP correction, or a
+                // virtualised clock resyncing after the VM is descheduled -- makes iat land
+                // fractionally ahead of "now" and the token is rejected as
+                // "The token was issued in the future". That surfaces as an intermittent 401
+                // carrying OAuth's generic access-denied message, on whichever endpoint happened
+                // to be called, so it reads as a scope or ACL failure rather than a clock one.
+                // RFC 7519 s4.1.4 provides for exactly this ("some small leeway, usually no more
+                // than a few minutes, to account for clock skew"). The same tolerance also
+                // applies to exp, so a token stays usable for this long past its expiry -- a
+                // deliberate trade against a one-hour lifetime.
+                new BearerTokenValidator($accessTokenRepository, new \DateInterval(self::JWT_CLOCK_SKEW_LEEWAY))
             );
             $psr17Factory = new Psr17Factory();
             $psrHttpFactory = new PsrHttpFactory($psr17Factory, $psr17Factory, $psr17Factory, $psr17Factory);
@@ -335,7 +458,26 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
 
             $raw = $server->validateAuthenticatedRequest($psrRequest);
         } catch (OAuthServerException $exception) {
-            $this->getSystemLogger()->error("RestConfig->verifyAccessToken() OAuthServerException", ["message" => $exception->getMessage()]);
+            // getMessage() on an accessDenied() is always the generic "The resource owner or
+            // authorization server denied the request.". The reason lives in the hint, which
+            // League sets to one of "Missing \"Authorization\" header", a JWT parse error,
+            // "Access token could not be verified" (bad signature, or iat/nbf/exp outside the
+            // validator's zero leeway) or "Access token has been revoked". Without the hint the
+            // four are indistinguishable in the log as well as in the response, so record it --
+            // the client still gets only the generic message.
+            $previous = $exception->getPrevious();
+            $this->getSystemLogger()->error("RestConfig->verifyAccessToken() OAuthServerException", [
+                "message" => $exception->getMessage(),
+                "hint" => $exception->getHint(),
+                "cause" => $previous instanceof \Throwable ? $previous->getMessage() : null,
+            ]);
+            // The exception's own message, not a fixed one. League's text on this path is the
+            // generic "The resource owner or authorization server denied the request." -- it
+            // carries no internal detail -- and six API tests across four files use it to tell
+            // an OAuth denial apart from a routing or server error. Substituting a fixed string
+            // breaks that discriminator. Narrowing what the 401 body exposes is worth doing,
+            // but it changes an auth-layer contract and belongs with the test updates in a
+            // change of its own rather than inside the FHIR write path.
             throw new HttpException(401, $exception->getMessage(), $exception);
         } catch (\Throwable $exception) {
             if ($exception instanceof LogicException) {
@@ -443,7 +585,7 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
         $patientUuid = $context['patient'] ?? null;
         if (!empty($patientUuid)) {
             // we only set the bound patient access if the underlying user can still access the patient
-            if ($this->checkUserHasAccessToPatient($restRequest->getRequestUserId(), $patientUuid)) {
+            if ($this->checkUserHasAccessToPatient($restRequest->getRequestUserUUIDString(), $patientUuid)) {
                 $restRequest->setPatientUuidString($patientUuid);
             } else {
                 $this->getSystemLogger()->error("OpenEMR Error: api had patient launch scope but user did not have access to patient uuid."
@@ -466,7 +608,7 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
         try {
             return json_decode($context, true);
         } catch (\Throwable $exception) {
-            $this->getSystemLogger()->error("OpenEMR Error: failed to decode token context json", ['exception' => $exception->getMessage()
+            $this->auditLogger()->error("OpenEMR Error: failed to decode token context json", ['exception' => $exception->getMessage()
                 , 'tokenId' => $restRequest->getAccessTokenId()]);
         }
         return [];
@@ -483,9 +625,6 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
      *      at `PatientContextSearchController::checkUserAccessPatientData` for the
      *      SMART patient picker and at `interface/patient_file/summary/demographics.php`
      *      for chart access in the core UI).
-     *   4. If the patient carries a `squad` tag, the user must additionally hold
-     *      the matching `squads / <squad>` ACL, mirroring the squad-gate enforced
-     *      by `interface/patient_file/summary/demographics.php`.
      *
      * Returns false on any missing input, invalid UUID, unresolved user, or
      * unresolved patient. Called during SMART launch context mapping in
@@ -544,8 +683,7 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
             return false;
         }
 
-        // Resolve the patient. We need the row (not just the pid) so we can check
-        // the optional per-patient `squad` ACL scope.
+        // Resolve the patient to confirm the UUID is a real patient row.
         $patient = $this->findPatientByUuid($patientUuid);
         if ($patient === null) {
             $this->auditLogger()->error(
@@ -562,10 +700,8 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
             );
             return false;
         }
-        $squadRaw = $patient['squad'] ?? '';
-        $squad = is_string($squadRaw) ? $squadRaw : '';
 
-        return $this->aclCheckUserPatientAccess($username, $squad);
+        return $this->aclCheckUserPatientAccess($username);
     }
 
     /**
@@ -598,7 +734,9 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
     protected function findPatientByUuid(string $patientUuid): ?array
     {
         $patientService = $this->getPatientService();
-        $pid = $patientService->getPidByUuid($patientUuid);
+        // patient_data.uuid is binary(16) and getPidByUuid() compares as given,
+        // so convert the string UUID the way every other getPidByUuid() caller does.
+        $pid = $patientService->getPidByUuid(UuidRegistry::uuidToBytes($patientUuid));
         if (!is_numeric($pid) || (int) $pid <= 0) {
             return null;
         }
@@ -609,22 +747,14 @@ class BearerTokenAuthorizationStrategy implements IAuthorizationStrategy
     }
 
     /**
-     * Applies OpenEMR's user-to-patient ACL policy: base `patients / demo`
-     * plus, when the patient carries a squad tag, the matching `squads / <squad>`
-     * ACL. Split out so isolated tests can stub the AclMain interaction without
-     * standing up the gACL database.
+     * Applies OpenEMR's user-to-patient ACL policy: `patients / demo`. Split
+     * out so isolated tests can stub the AclMain interaction without standing
+     * up the gACL database.
      *
      * @param string $username The user whose access is being checked.
-     * @param string $squad    The patient's squad tag (empty string when unset).
      */
-    protected function aclCheckUserPatientAccess(string $username, string $squad): bool
+    protected function aclCheckUserPatientAccess(string $username): bool
     {
-        if (!AclMain::aclCheckCore('patients', 'demo', $username)) {
-            return false;
-        }
-        if ($squad !== '' && !AclMain::aclCheckCore('squads', $squad, $username)) {
-            return false;
-        }
-        return true;
+        return AclMain::aclCheckCore('patients', 'demo', $username);
     }
 }

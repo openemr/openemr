@@ -73,7 +73,7 @@ class FHIRMeasureSupplementalData extends FHIRBackboneElement implements \JsonSe
      * Indicates a meaning for the supplemental data. This can be as simple as a unique identifier, or it can establish meaning in a broader context by drawing from a terminology, allowing supplemental data to be correlated across measures.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * An indicator of the intended usage for the supplemental data element. Supplemental data indicates the data is additional information requested to augment the measure information. Risk adjustment factor indicates the data is additional information used to calculate risk adjustment factors when applying a risk model to the measure calculation.
@@ -85,13 +85,13 @@ class FHIRMeasureSupplementalData extends FHIRBackboneElement implements \JsonSe
      * The human readable description of this supplemental data.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * The criteria for the supplemental data. This is typically the name of a valid expression defined within a referenced library, but it may also be a path to a specific data element. The criteria defines the data to be returned for this element.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRExpression
      */
-    public $criteria = null;
+    public $criteria;
 
     /**
      * @var string

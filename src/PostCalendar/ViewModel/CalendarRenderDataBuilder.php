@@ -12,6 +12,9 @@ declare(strict_types=1);
 
 namespace OpenEMR\PostCalendar\ViewModel;
 
+use OpenEMR\Appointment\VisitList\VisitListSchedule;
+use OpenEMR\PostCalendar\LegacyInputNarrowing;
+
 /**
  * Orchestration layer that turns the legacy consumer's raw inputs
  * (the existing `$A_EVENTS`, `$providers`, `$times`, etc. that
@@ -29,12 +32,37 @@ namespace OpenEMR\PostCalendar\ViewModel;
  * buildDayScreenRenderData, buildWeekScreenRenderData, and the
  * three matching print variants. Each is called from pnuserapi.php
  * by viewtype dispatch.
+ *
+ * Every view shows Visit Lists the same way: VisitListDayColumn takes a list's patients out of
+ * one provider's day, and attachVisitLists() gives the list to its block's event.
+ *
+ * @phpstan-import-type AppointmentStatus from VisitListDayColumn
+ * @phpstan-import-type VisitListData from VisitListDayColumn
  */
 final readonly class CalendarRenderDataBuilder
 {
     public function __construct(
         public CalendarViewModel $viewModel,
     ) {
+    }
+
+    /**
+     * Category type carried on the calendar event id.
+     *
+     * The edit dialog uses 0 for a patient visit and 1 for a provider
+     * appointment. Database values arrive as ints. An empty value opens
+     * the patient tab.
+     */
+    public static function categoryTypeToken(mixed $value): string
+    {
+        if (is_int($value)) {
+            return (string) $value;
+        }
+        if (is_string($value) && preg_match('/^[0-9]+$/', $value) === 1) {
+            return $value;
+        }
+
+        return '';
     }
 
     /**
@@ -49,6 +77,7 @@ final readonly class CalendarRenderDataBuilder
      * @param  string                                    $dateYmd     YYYYMMDD form of the current date.
      * @param  list<string>                              $shortDayNames Localized day-name labels indexed 0..6.
      * @param  int                                       $calendarApptStyle  $GLOBALS['calendar_appt_style'] passed in.
+     * @param  ?VisitListSchedule                        $visitLists  the Visit Lists of the dates shown; null shows none
      *
      * @return array<string, mixed>
      */
@@ -57,7 +86,9 @@ final readonly class CalendarRenderDataBuilder
         array $providers,
         string $dateYmd,
         array $shortDayNames,
-        int $calendarApptStyle
+        int $calendarApptStyle,
+        ?VisitListSchedule $visitLists = null,
+        bool $isTwelveHourFormat = false
     ): array {
         // Mini-calendars for the current month and the subsequent
         // month. Anchor = YYYY-MM-15 to guarantee mktime success
@@ -99,6 +130,23 @@ final readonly class CalendarRenderDataBuilder
         foreach ($aEvents as $date => $events) {
             $eventDateYmd = substr($date, 0, 4) . substr($date, 5, 2) . substr($date, 8, 2);
             $decoratedEvents[$date] = [];
+            // One cell holds every provider's events (the template picks each provider's),
+            // so take out the patients on each provider's Visit Lists in turn.
+            $lists = [];
+            foreach ($providers as $provider) {
+                $visitListDay = VisitListDayColumn::build(
+                    $this->viewModel,
+                    $events,
+                    $visitLists,
+                    self::providerId($provider),
+                    $date,
+                    $eventDateYmd,
+                    [],
+                    $isTwelveHourFormat
+                );
+                $events = $visitListDay->gridEvents;
+                $lists += $visitListDay->lists;
+            }
             foreach ($events as $event) {
                 $catidRaw = $event['catid'] ?? 0;
                 $catid = is_int($catidRaw) || is_string($catidRaw) ? (int) $catidRaw : 0;
@@ -122,6 +170,7 @@ final readonly class CalendarRenderDataBuilder
                     'content'      => $content,
                 ]);
             }
+            $decoratedEvents[$date] = self::attachVisitLists($decoratedEvents[$date], $lists);
         }
 
         // Date label "March 2026" — single combined string for the
@@ -153,6 +202,7 @@ final readonly class CalendarRenderDataBuilder
      * @param  array<string, list<array<string, mixed>>> $aEvents       Date-keyed events array.
      * @param  list<array<string, mixed>>                $providers
      * @param  list<string>                              $shortDayNames
+     * @param  ?VisitListSchedule                        $visitLists    the Visit Lists of the dates shown; null shows none
      *
      * @return array<string, mixed>
      */
@@ -162,7 +212,9 @@ final readonly class CalendarRenderDataBuilder
         string $dateYmd,
         array $shortDayNames,
         int $calendarApptStyle,
-        string $tplImagePath
+        string $tplImagePath,
+        ?VisitListSchedule $visitLists = null,
+        bool $isTwelveHourFormat = false
     ): array {
         $year = substr($dateYmd, 0, 4);
         $month = substr($dateYmd, 4, 2);
@@ -197,8 +249,7 @@ final readonly class CalendarRenderDataBuilder
         // breaks at iter 4).
         $providersGrid = [];
         foreach ($providers as $provider) {
-            $providerIdRaw = $provider['id'] ?? null;
-            $providerId = is_int($providerIdRaw) || is_string($providerIdRaw) ? (int) $providerIdRaw : 0;
+            $providerId = self::providerId($provider);
 
             $dayPairs = [];
             $loopcount = 0;
@@ -212,9 +263,25 @@ final readonly class CalendarRenderDataBuilder
                 $datePlusFourTs = $dateTs !== false ? $dateTs + (4 * 86400) : false;
                 $datePlusFour = $datePlusFourTs !== false ? date('Y-m-d', $datePlusFourTs) : '';
 
-                $leftEvents = $this->decorateWeekPrintEventsForDay($events, $date, $providerId, $calendarApptStyle, $tplImagePath);
+                $leftEvents = $this->decorateWeekPrintDay(
+                    $events,
+                    $date,
+                    $providerId,
+                    $calendarApptStyle,
+                    $tplImagePath,
+                    $visitLists,
+                    $isTwelveHourFormat
+                );
                 $rightDayEvents = $aEvents[$datePlusFour] ?? [];
-                $rightEvents = $this->decorateWeekPrintEventsForDay($rightDayEvents, $datePlusFour, $providerId, $calendarApptStyle, $tplImagePath);
+                $rightEvents = $this->decorateWeekPrintDay(
+                    $rightDayEvents,
+                    $datePlusFour,
+                    $providerId,
+                    $calendarApptStyle,
+                    $tplImagePath,
+                    $visitLists,
+                    $isTwelveHourFormat
+                );
 
                 $left = [
                     'weekdayLabel' => $dateTs !== false ? date('D', $dateTs) : '',
@@ -262,6 +329,7 @@ final readonly class CalendarRenderDataBuilder
      * @param  list<array<string, mixed>>                $providers
      * @param  list<array{hour: int|string, minute: int|string, mer?: string}> $times
      * @param  list<string>                              $shortDayNames
+     * @param  ?VisitListSchedule                        $visitLists  the day's Visit Lists; null shows none
      *
      * @return array<string, mixed>
      */
@@ -274,7 +342,8 @@ final readonly class CalendarRenderDataBuilder
         array $shortDayNames,
         int $calendarApptStyle,
         string $tplImagePath,
-        bool $isTwelveHourFormat
+        bool $isTwelveHourFormat,
+        ?VisitListSchedule $visitLists = null
     ): array {
         $year = substr($dateYmd, 0, 4);
         $month = substr($dateYmd, 4, 2);
@@ -336,17 +405,28 @@ final readonly class CalendarRenderDataBuilder
         // Per-provider decoration. Each provider gets a list of decorated
         // events with geometry, overlap-positions, and bodyContent.
         $providersGrid = [];
+        $hasVisitList = false;
         foreach ($providers as $provider) {
-            $providerIdRaw = $provider['id'] ?? null;
-            $providerId = is_int($providerIdRaw) || is_string($providerIdRaw) ? (int) $providerIdRaw : 0;
+            $providerId = self::providerId($provider);
 
-            $rawDayEvents = $aEvents[$eventDate] ?? [];
+            // Patients shown on a Visit List leave the timed grid; their blocks show the list.
+            $visitListColumn = VisitListDayColumn::build(
+                $this->viewModel,
+                $aEvents[$eventDate] ?? [],
+                $visitLists,
+                $providerId,
+                $eventDate,
+                $eventDateYmd,
+                [],
+                $isTwelveHourFormat,
+                0,
+                $intervalMinutes
+            );
+            $rawDayEvents = $visitListColumn->gridEvents;
 
-            $overlapPositions = $this->viewModel->detectEventOverlap(
-                $rawDayEvents,
-                $times,
-                $intervalMinutes,
-                $providerId
+            $overlapPositions = $visitListColumn->overlapPositions(
+                fn (array $events): array => $this->viewModel->detectEventOverlap($events, $times, $intervalMinutes, $providerId),
+                $intervalMinutes
             );
 
             $decoratedEvents = $this->decorateDayPrintEvents(
@@ -372,12 +452,14 @@ final readonly class CalendarRenderDataBuilder
                 'lname'    => is_string($provider['lname'] ?? null) ? $provider['lname'] : '',
                 'username' => is_string($provider['username'] ?? null) ? $provider['username'] : '',
                 'classForWeekend' => 'work-day', // print views don't legacy-distinguish; preserved as work-day
-                'events'   => $decoratedEvents,
+                'events'   => self::attachVisitLists($decoratedEvents, $visitListColumn->lists),
             ];
+            $hasVisitList = $hasVisitList || $visitListColumn->lists !== [];
         }
 
         return [
             'providers'         => $providersGrid,
+            'hasVisitList'      => $hasVisitList,
             'dowList'           => $this->viewModel->dayOfWeekList(),
             'A_SHORT_DAY_NAMES' => $shortDayNames,
             'dateHeader'        => $dateHeader,
@@ -528,6 +610,8 @@ final readonly class CalendarRenderDataBuilder
      * @param  list<array<string, mixed>>                $provinfo    All providers (for the picker dropdown).
      * @param  list<array<string, mixed>>                $facilities
      * @param  list<string>                              $shortDayNames
+     * @param  ?VisitListSchedule                        $visitLists  the Visit Lists of the dates shown; null shows none
+     * @param  array<string, AppointmentStatus>          $appointmentStatuses apptstat titles and colors by option_id
      *
      * @return array<string, mixed>
      */
@@ -548,10 +632,14 @@ final readonly class CalendarRenderDataBuilder
         string $chevronIconRight,
         string $monthSelectorHtml,
         bool $showAllFacilitiesOption,
-        string $currentMonthLabel
+        string $currentMonthLabel,
+        ?VisitListSchedule $visitLists = null,
+        array $appointmentStatuses = [],
+        bool $isTwelveHourFormat = false
     ): array {
         $year = substr($dateYmd, 0, 4);
         $month = substr($dateYmd, 4, 2);
+        $hoverCards = new CalendarHoverCard($appointmentStatuses, $isTwelveHourFormat);
         $currentMini = $this->viewModel->buildMiniCalendar(
             "{$year}-{$month}-15",
             $dateYmd
@@ -587,8 +675,7 @@ final readonly class CalendarRenderDataBuilder
         $dowList = $this->viewModel->dayOfWeekList();
         $providersGrid = [];
         foreach ($providers as $provider) {
-            $providerIdRaw = $provider['id'] ?? null;
-            $providerId = is_int($providerIdRaw) || is_string($providerIdRaw) ? (int) $providerIdRaw : 0;
+            $providerId = self::providerId($provider);
 
             $days = [];
             foreach ($aEvents as $date => $dateEvents) {
@@ -600,8 +687,20 @@ final readonly class CalendarRenderDataBuilder
                 $eventDateYmd = substr($date, 0, 4) . substr($date, 5, 2) . substr($date, 8, 2);
 
                 $isWeekend = $dayOfWeek === 0 || $dayOfWeek === 6;
-                $decoratedEvents = $this->decorateMonthScreenEvents(
+                // Patients shown on a Visit List leave the cell's events; their blocks show the list.
+                $visitListDay = VisitListDayColumn::build(
+                    $this->viewModel,
                     $dateEvents,
+                    $visitLists,
+                    $providerId,
+                    $date,
+                    $eventDateYmd,
+                    $appointmentStatuses,
+                    $isTwelveHourFormat,
+                    $pcFacility
+                );
+                $decoratedEvents = $this->decorateMonthScreenEvents(
+                    $visitListDay->gridEvents,
                     $date,
                     $eventDateYmd,
                     $providerId,
@@ -622,7 +721,13 @@ final readonly class CalendarRenderDataBuilder
                     'classForWeekend' => $isWeekend ? 'weekend-day' : 'work-day',
                     'isStartOfWeek'   => $dayOfWeek === $dowList[0],
                     'isEndOfWeek'     => $dayOfWeek === $dowList[6],
-                    'events'          => $decoratedEvents,
+                    'isHolidayDay'    => $this->dayHasHolidayOrClosed($dateEvents),
+                    'events'          => self::attachHoverCards(
+                        self::attachVisitLists($decoratedEvents, $visitListDay->lists),
+                        $visitListDay->gridEvents,
+                        $hoverCards,
+                        (string) $date
+                    ),
                 ];
             }
 
@@ -641,6 +746,8 @@ final readonly class CalendarRenderDataBuilder
             ];
         }
 
+        $selectableFacilities = self::selectableFacilities($facilities, $pcFacility);
+
         return [
             'viewtype'                => 'month',
             'Date'                    => $dateYmd,
@@ -658,10 +765,10 @@ final readonly class CalendarRenderDataBuilder
             'nextMonthName'           => $nextMonthName,
             'currentMiniCal'          => $currentMini,
             'monthSelectorHtml'       => $monthSelectorHtml,
-            'showFacilitySelect'      => count($facilities) > 1,
+            'showFacilitySelect'      => self::showFacilitySelect($selectableFacilities, $showAllFacilitiesOption),
             'showAllFacilitiesOption' => $showAllFacilitiesOption,
             'pc_facility'             => $pcFacility,
-            'facilities'              => self::sanitizeFacilityColors($facilities),
+            'facilities'              => self::sanitizeFacilityColors($selectableFacilities),
             'provinfo'                => $provinfo,
             'selectedUsernames'       => $selectedUsernames,
             'providersGrid'           => $providersGrid,
@@ -742,7 +849,7 @@ final readonly class CalendarRenderDataBuilder
                 $facilityRow
             );
 
-            $pccattype = is_string($event['pccattype'] ?? null) ? $event['pccattype'] : '';
+            $pccattype = self::categoryTypeToken($event['pccattype'] ?? null);
 
             $decorated[] = [
                 'eid'                 => $eidRaw,
@@ -772,6 +879,8 @@ final readonly class CalendarRenderDataBuilder
      * @param  list<array<string, mixed>>                $facilities
      * @param  list<array{hour: int|string, minute: int|string, mer?: string}> $times
      * @param  list<string>                              $shortDayNames
+     * @param  ?VisitListSchedule                        $visitLists  the day's Visit Lists; null shows none
+     * @param  array<string, array{title: string, color: string}> $appointmentStatuses apptstat titles and colors by option_id
      *
      * @return array<string, mixed>
      */
@@ -795,10 +904,13 @@ final readonly class CalendarRenderDataBuilder
         string $monthSelectorHtml,
         bool $showAllFacilitiesOption,
         string $dayHeaderLabel,
-        bool $isTwelveHourFormat
+        bool $isTwelveHourFormat,
+        ?VisitListSchedule $visitLists = null,
+        array $appointmentStatuses = []
     ): array {
         $year = substr($dateYmd, 0, 4);
         $month = substr($dateYmd, 4, 2);
+        $hoverCards = new CalendarHoverCard($appointmentStatuses, $isTwelveHourFormat);
         $currentMini = $this->viewModel->buildMiniCalendar("{$year}-{$month}-15", $dateYmd);
 
         $isToday = $dateYmd === date('Ymd');
@@ -835,17 +947,28 @@ final readonly class CalendarRenderDataBuilder
         $isHolidayDay = $this->dayHasHolidayOrClosed($aEvents[$eventDate] ?? []);
 
         $providersGrid = [];
+        $hasVisitList = false;
         foreach ($providers as $provider) {
-            $providerIdRaw = $provider['id'] ?? null;
-            $providerId = is_int($providerIdRaw) || is_string($providerIdRaw) ? (int) $providerIdRaw : 0;
+            $providerId = self::providerId($provider);
 
-            $rawDayEvents = $aEvents[$eventDate] ?? [];
+            // Patients shown on a Visit List leave the timed grid; their blocks show the list.
+            $visitListColumn = VisitListDayColumn::build(
+                $this->viewModel,
+                $aEvents[$eventDate] ?? [],
+                $visitLists,
+                $providerId,
+                $eventDate,
+                $eventDateYmd,
+                $appointmentStatuses,
+                $isTwelveHourFormat,
+                $pcFacility,
+                $intervalMinutes
+            );
+            $rawDayEvents = $visitListColumn->gridEvents;
 
-            $overlapPositions = $this->viewModel->detectEventOverlap(
-                $rawDayEvents,
-                $times,
-                $intervalMinutes,
-                $providerId
+            $overlapPositions = $visitListColumn->overlapPositions(
+                fn (array $events): array => $this->viewModel->detectEventOverlap($events, $times, $intervalMinutes, $providerId),
+                $intervalMinutes
             );
 
             $decoratedEvents = $this->decorateDayScreenEvents(
@@ -866,6 +989,8 @@ final readonly class CalendarRenderDataBuilder
                 $webroot,
                 $isTwelveHourFormat
             );
+            $decoratedEvents = self::attachVisitLists($decoratedEvents, $visitListColumn->lists);
+            $decoratedEvents = self::attachHoverCards($decoratedEvents, $rawDayEvents, $hoverCards, $eventDate);
 
             $providersGrid[] = [
                 'id'              => $providerId,
@@ -876,6 +1001,8 @@ final readonly class CalendarRenderDataBuilder
                 'events'          => $decoratedEvents,
             ];
         }
+
+        $selectableFacilities = self::selectableFacilities($facilities, $pcFacility);
 
         return [
             'viewtype'                => 'day',
@@ -894,10 +1021,10 @@ final readonly class CalendarRenderDataBuilder
             'nextMonthName'           => $nextMonthName,
             'currentMiniCal'          => $currentMini,
             'monthSelectorHtml'       => $monthSelectorHtml,
-            'showFacilitySelect'      => count($facilities) > 1,
+            'showFacilitySelect'      => self::showFacilitySelect($selectableFacilities, $showAllFacilitiesOption),
             'showAllFacilitiesOption' => $showAllFacilitiesOption,
             'pc_facility'             => $pcFacility,
-            'facilities'              => self::sanitizeFacilityColors($facilities),
+            'facilities'              => self::sanitizeFacilityColors($selectableFacilities),
             'provinfo'                => $provinfo,
             'selectedUsernames'       => $selectedUsernames,
             'timeRows'                => $timeRows,
@@ -923,6 +1050,8 @@ final readonly class CalendarRenderDataBuilder
      * @param  list<array<string, mixed>>                $facilities
      * @param  list<array{hour: int|string, minute: int|string, mer?: string}> $times
      * @param  list<string>                              $shortDayNames
+     * @param  ?VisitListSchedule                        $visitLists  the week's Visit Lists; null shows none
+     * @param  array<string, AppointmentStatus>          $appointmentStatuses apptstat titles and colors by option_id
      *
      * @return array<string, mixed>
      */
@@ -947,10 +1076,13 @@ final readonly class CalendarRenderDataBuilder
         bool $showAllFacilitiesOption,
         string $weekHeaderLabel,
         bool $isTwelveHourFormat,
-        string $apptToggle = ''
+        string $apptToggle = '',
+        ?VisitListSchedule $visitLists = null,
+        array $appointmentStatuses = []
     ): array {
         $year = substr($dateYmd, 0, 4);
         $month = substr($dateYmd, 4, 2);
+        $hoverCards = new CalendarHoverCard($appointmentStatuses, $isTwelveHourFormat);
         $currentMini = $this->viewModel->buildMiniCalendar("{$year}-{$month}-15", $dateYmd);
 
         $isToday = $dateYmd === date('Ymd');
@@ -989,8 +1121,7 @@ final readonly class CalendarRenderDataBuilder
 
         $providersGrid = [];
         foreach ($providers as $provider) {
-            $providerIdRaw = $provider['id'] ?? null;
-            $providerId = is_int($providerIdRaw) || is_string($providerIdRaw) ? (int) $providerIdRaw : 0;
+            $providerId = self::providerId($provider);
 
             $dayColumns = [];
             foreach ($aEvents as $columnDate => $dateEvents) {
@@ -1002,15 +1133,28 @@ final readonly class CalendarRenderDataBuilder
                 $dayOfWeek = (int) date('w', $columnTs);
                 $isWeekend = $dayOfWeek === 0 || $dayOfWeek === 6;
 
-                $overlapPositions = $this->viewModel->detectEventOverlap(
+                // Patients shown on a Visit List leave the timed grid; their blocks show the list.
+                $visitListColumn = VisitListDayColumn::build(
+                    $this->viewModel,
                     $dateEvents,
-                    $times,
-                    $intervalMinutes,
-                    $providerId
+                    $visitLists,
+                    $providerId,
+                    $columnDate,
+                    $columnYmd,
+                    $appointmentStatuses,
+                    $isTwelveHourFormat,
+                    $pcFacility,
+                    $intervalMinutes
+                );
+                $gridEvents = $visitListColumn->gridEvents;
+
+                $overlapPositions = $visitListColumn->overlapPositions(
+                    fn (array $events): array => $this->viewModel->detectEventOverlap($events, $times, $intervalMinutes, $providerId),
+                    $intervalMinutes
                 );
 
                 $columnEvents = $this->decorateWeekScreenEvents(
-                    $dateEvents,
+                    $gridEvents,
                     $columnYmd,
                     $columnDate,
                     $providerId,
@@ -1040,7 +1184,12 @@ final readonly class CalendarRenderDataBuilder
                     'classForWeekend' => $isWeekend ? 'weekend-day' : 'work-day',
                     'isCurrentDay'    => $columnYmd === $dateYmd,
                     'isHolidayDay'    => $this->dayHasHolidayOrClosed($dateEvents),
-                    'events'          => $columnEvents,
+                    'events'          => self::attachHoverCards(
+                        self::attachVisitLists($columnEvents, $visitListColumn->lists),
+                        $gridEvents,
+                        $hoverCards,
+                        (string) $columnDate
+                    ),
                 ];
             }
 
@@ -1052,6 +1201,8 @@ final readonly class CalendarRenderDataBuilder
                 'dayColumns' => $dayColumns,
             ];
         }
+
+        $selectableFacilities = self::selectableFacilities($facilities, $pcFacility);
 
         return [
             'viewtype'                => 'week',
@@ -1070,10 +1221,10 @@ final readonly class CalendarRenderDataBuilder
             'nextMonthName'           => $nextMonthName,
             'currentMiniCal'          => $currentMini,
             'monthSelectorHtml'       => $monthSelectorHtml,
-            'showFacilitySelect'      => count($facilities) > 1,
+            'showFacilitySelect'      => self::showFacilitySelect($selectableFacilities, $showAllFacilitiesOption),
             'showAllFacilitiesOption' => $showAllFacilitiesOption,
             'pc_facility'             => $pcFacility,
-            'facilities'              => self::sanitizeFacilityColors($facilities),
+            'facilities'              => self::sanitizeFacilityColors($selectableFacilities),
             'provinfo'                => $provinfo,
             'selectedUsernames'       => $selectedUsernames,
             'timeRows'                => $timeRows,
@@ -1201,7 +1352,7 @@ final readonly class CalendarRenderDataBuilder
                 $facilityRow
             );
 
-            $pccattype = is_string($event['pccattype'] ?? null) ? $event['pccattype'] : '';
+            $pccattype = self::categoryTypeToken($event['pccattype'] ?? null);
 
             $entry = [
                 'eid'                => $eidRaw,
@@ -1349,7 +1500,7 @@ final readonly class CalendarRenderDataBuilder
                 $facilityRow
             );
 
-            $pccattype = is_string($event['pccattype'] ?? null) ? $event['pccattype'] : '';
+            $pccattype = self::categoryTypeToken($event['pccattype'] ?? null);
 
             $entry = [
                 'eid'                => $eidRaw,
@@ -1445,6 +1596,63 @@ final readonly class CalendarRenderDataBuilder
     }
 
     /**
+     * The facilities the calendar offers: the active ones, plus the selected one even if it has
+     * since been deactivated, so the picker still shows what the calendar is filtered on.
+     *
+     * Rows without an `inactive` key count as active.
+     *
+     * @param  list<array<string, mixed>> $facilities
+     * @return list<array<string, mixed>>
+     */
+    private static function selectableFacilities(array $facilities, int $pcFacility): array
+    {
+        $result = [];
+        foreach ($facilities as $facility) {
+            $id = $facility['id'] ?? null;
+            $isSelected = is_numeric($id) && (int) $id === $pcFacility;
+            if (self::isInactiveFacility($facility) && !$isSelected) {
+                continue;
+            }
+            $result[] = $facility;
+        }
+        return $result;
+    }
+
+    /**
+     * Whether the calendar shows its facility picker: when there is more than one facility to
+     * choose from, or when the only one left is the selected facility, since deactivated, and
+     * "All Facilities" is offered to clear that selection.
+     *
+     * @param  list<array<string, mixed>> $selectableFacilities
+     */
+    private static function showFacilitySelect(array $selectableFacilities, bool $showAllFacilitiesOption): bool
+    {
+        if (count($selectableFacilities) > 1) {
+            return true;
+        }
+        if (!$showAllFacilitiesOption) {
+            return false;
+        }
+        foreach ($selectableFacilities as $facility) {
+            if (self::isInactiveFacility($facility)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Whether a facility row is marked inactive; the database hands the flag back as an int or a string.
+     *
+     * @param  array<string, mixed> $facility
+     */
+    private static function isInactiveFacility(array $facility): bool
+    {
+        $inactive = $facility['inactive'] ?? 0;
+        return $inactive === 1 || $inactive === '1';
+    }
+
+    /**
      * Sanitize the `color` field of each facility row so the templates
      * can safely embed it into inline style attributes.
      *
@@ -1475,7 +1683,7 @@ final readonly class CalendarRenderDataBuilder
      * `background-color: ;` — visually equivalent to "no color" rather
      * than letting an admin escape into the surrounding style.
      */
-    private static function sanitizeCssColor(string $value): string
+    public static function sanitizeCssColor(string $value): string
     {
         $trimmed = trim($value);
         if ($trimmed === '') {
@@ -1670,5 +1878,107 @@ final readonly class CalendarRenderDataBuilder
         }
 
         return $decorated;
+    }
+
+    /**
+     * One provider's day of week_print events, with the patients shown on a Visit List
+     * taken out and each list given to its block.
+     *
+     * @param  list<array<string, mixed>> $events
+     * @return list<array<string, mixed>>
+     */
+    private function decorateWeekPrintDay(
+        array $events,
+        string $date,
+        int $providerId,
+        int $calendarApptStyle,
+        string $tplImagePath,
+        ?VisitListSchedule $visitLists,
+        bool $isTwelveHourFormat
+    ): array {
+        $visitListDay = VisitListDayColumn::build(
+            $this->viewModel,
+            $events,
+            $visitLists,
+            $providerId,
+            $date,
+            substr($date, 0, 4) . substr($date, 5, 2) . substr($date, 8, 2),
+            [],
+            $isTwelveHourFormat
+        );
+        return self::attachVisitLists(
+            $this->decorateWeekPrintEventsForDay(
+                $visitListDay->gridEvents,
+                $date,
+                $providerId,
+                $calendarApptStyle,
+                $tplImagePath
+            ),
+            $visitListDay->lists
+        );
+    }
+
+    /**
+     * Mark each Visit List block among a day's decorated events and give it its list, which
+     * the templates show in place of the block's usual content.
+     *
+     * @param  list<array<string, mixed>> $decoratedEvents
+     * @param  array<int, VisitListData>  $lists each shown list, keyed by its block's pc_eid
+     * @return list<array<string, mixed>>
+     */
+    private static function attachVisitLists(array $decoratedEvents, array $lists): array
+    {
+        foreach ($decoratedEvents as $index => $event) {
+            $eid = $event['eid'] ?? null;
+            $list = is_int($eid) || is_string($eid) ? ($lists[$eid] ?? null) : null;
+            if ($list !== null) {
+                $decoratedEvents[$index]['evtClass'] = 'event_visit_list';
+                $decoratedEvents[$index]['visitList'] = $list;
+            }
+        }
+        return $decoratedEvents;
+    }
+
+    /**
+     * Give each decorated event the hover box of the event it was built from; a Visit List
+     * block gets its list's box.
+     *
+     * @param  list<array<string, mixed>> $decoratedEvents
+     * @param  list<array<string, mixed>> $sourceEvents the events they were built from
+     * @param  string                     $date         the date they are shown on (Y-m-d)
+     * @return list<array<string, mixed>>
+     */
+    private static function attachHoverCards(array $decoratedEvents, array $sourceEvents, CalendarHoverCard $hoverCards, string $date): array
+    {
+        $sources = [];
+        foreach ($sourceEvents as $event) {
+            $eid = $event['eid'] ?? null;
+            if (is_int($eid) || is_string($eid)) {
+                $sources[(string) $eid] = $event;
+            }
+        }
+        foreach ($decoratedEvents as $index => $event) {
+            $eid = $event['eid'] ?? null;
+            $list = $event['visitList'] ?? null;
+            if (is_array($list) && isset($list['hover'])) {
+                $decoratedEvents[$index]['hover'] = $list['hover'];
+                continue;
+            }
+            $source = is_int($eid) || is_string($eid) ? ($sources[(string) $eid] ?? null) : null;
+            if ($source !== null) {
+                $decoratedEvents[$index]['hover'] = $hoverCards->forEvent($source, $date);
+            }
+        }
+        return $decoratedEvents;
+    }
+
+    /**
+     * A provider row's id; 0 when it has none.
+     *
+     * @param array<string, mixed> $provider
+     */
+    private static function providerId(array $provider): int
+    {
+        return LegacyInputNarrowing::intValue($provider['id'] ?? null);
     }
 }

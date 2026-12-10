@@ -6,59 +6,75 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2022 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Services\Cda;
 
-use CURLFile;
 use DOMDocument;
 use Exception;
+use GuzzleHttp\ClientInterface;
+use GuzzleHttp\Exception\GuzzleException;
+use GuzzleHttp\RequestOptions;
 use OpenEMR\BC\ServiceContainer;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
-use OpenEMR\Common\System\System;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Cda\Schematron\SchemaRegistry;
+use Psr\Log\LoggerInterface;
 
+/**
+ * @phpstan-type EttFinding array{type: string, description: string, documentLineNumber: string, xPath: string}
+ * @phpstan-type EttReply array{count: int, findings: list<EttFinding>}
+ */
 class CdaValidateDocuments
 {
-    use SystemLoggerAwareTrait;
+    public ?string $externalValidatorUrl = null;
+    public bool $externalValidatorEnabled = false;
 
-    public $externalValidatorUrl;
-    public $externalValidatorEnabled;
+    private readonly ClientInterface $httpClient;
 
-    public function __construct()
-    {
-        $this->externalValidatorEnabled = OEGlobalsBag::getInstance()->getBoolean('mdht_conformance_server_enable');
-        if (empty(OEGlobalsBag::getInstance()->getString('mdht_conformance_server'))) {
-            $this->externalValidatorEnabled = false;
-        }
-        $this->externalValidatorUrl = null;
+    private readonly LoggerInterface $logger;
+
+    private readonly OEGlobalsBag $globals;
+
+    public function __construct(
+        ?ClientInterface $httpClient = null,
+        ?LoggerInterface $logger = null,
+        ?OEGlobalsBag $globals = null,
+    ) {
+        $this->httpClient = $httpClient ?? ServiceContainer::getGuzzle();
+        $this->logger = $logger ?? ServiceContainer::getLogger();
+        $this->globals = $globals ?? OEGlobalsBag::getInstance();
+        $server = trim($this->globals->getString('mdht_conformance_server'));
+        $this->externalValidatorEnabled = $server !== ''
+            && $this->globals->getBoolean('mdht_conformance_server_enable');
         if ($this->externalValidatorEnabled) {
-            // should never get to where the url is '' as we disable it if the conformance server is empty
-            $this->externalValidatorUrl = trim(OEGlobalsBag::getInstance()->getString('mdht_conformance_server') ?? null) ?: '';
-            if (!str_ends_with($this->externalValidatorUrl, '/')) {
-                $this->externalValidatorUrl .= '/';
-            }
-
-            $this->externalValidatorUrl .= 'referenceccdaservice/';
+            $this->externalValidatorUrl = rtrim($server, '/') . '/referenceccdaservice/';
         }
     }
 
     /**
      * @param $document
      * @param $type
-     * @return array|bool|null
      * @throws Exception
      */
-    public function validateDocument($document, $type)
+    public function validateDocument($document, $type): array
     {
+        $documentXml = is_string($document) ? $document : '';
+        $schemaType = is_string($type) ? $type : SchemaRegistry::TYPE_CCDA;
+
         // always validate schema XSD
-        $xsd = $this->validateXmlXsd($document, $type);
+        $xsd = $this->validateXmlXsd($documentXml);
         if ($this->externalValidatorEnabled) {
-            $schema_results = $this->ettValidateCcda($document);
+            $schema_results = $this->ettValidateCcda($documentXml);
         } else {
-            $schema_results = $this->validateSchematron($document, $type);
+            $schema_results = $this->validateSchematron($documentXml, $schemaType);
         }
 
         $totals = array_merge($xsd, $schema_results);
@@ -67,24 +83,20 @@ class CdaValidateDocuments
     }
 
     /**
-     * @param $xml
-     * @return array|mixed
+     * @return array{}|array{errorCount: int, warningCount: 0, ignoredCount: 0, errors?: non-empty-list<array{type: 'error', test: string, description: string, line: string, path: string, context: string, xml: ''}>}
      */
-    public function ettValidateCcda($xml)
+    public function ettValidateCcda(string $xml): array
     {
-        try {
-            $result = $this->ettValidateDocumentRequest($xml);
-        } catch (\Throwable $e) {
-            $this->getSystemLogger()->error($e->getMessage(), ['exception' => $e]);
-            return [];
-        }
+        // A request that fails comes back as a one-error reply, so a validation that did not run
+        // never reads as a conformant document.
+        $result = $this->ettValidateDocumentRequest($xml);
         // translate result to our common render array
         $results = [
-            'errorCount' => $result['resultsMetaData']["resultMetaData"][0]["count"],
+            'errorCount' => $result['count'],
             'warningCount' => 0,
             'ignoredCount' => 0,
         ];
-        foreach ($result['ccdaValidationResults'] as $r) {
+        foreach ($result['findings'] as $r) {
             $results['errors'][] = [
                 'type' => 'error',
                 'test' => $r['type'],
@@ -99,207 +111,229 @@ class CdaValidateDocuments
     }
 
     /**
-     * @param string $port
-     * @return bool
-     * @throws Exception
+     * @return array<string, mixed>
      */
-    public function startValidationService($port = '6662'): bool
+    private function schematronValidateDocument(string $xml, string $type = SchemaRegistry::TYPE_CCDA): array
     {
-        $system = new System();
-        $socket = socket_create(AF_INET, SOCK_STREAM, SOL_TCP);
-        if ($socket === false) {
-            throw new Exception("Socket Creation Failed");
+        $registry = new SchemaRegistry();
+        $validator = $registry->loadValidator($type);
+        $schematron = file_get_contents($registry->schematronPath($type));
+        if ($schematron === false) {
+            throw new Exception('Failed to read schematron file for type ' . $type);
         }
-        $serverActive = @socket_connect($socket, "localhost", $port);
-
-        if ($serverActive === false) {
-            $path = OEGlobalsBag::getInstance()->getKernel()->getProjectDir() . "/ccdaservice/node_modules/oe-schematron-service";
-            if (IS_WINDOWS) {
-                $redirect_errors = " > ";
-                $redirect_errors .= $system->escapeshellcmd(OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "/schematron_server.log") . " 2>&1";
-                $cmd = $system->escapeshellcmd("node " . $path . "/app.js") . $redirect_errors;
-                $pipeHandle = popen("start /B " . $cmd, "r");
-                if ($pipeHandle === false) {
-                    throw new Exception("Failed to start local schematron service");
-                }
-                if (pclose($pipeHandle) === -1) {
-                    error_log("Failed to close pipehandle for schematron service");
-                }
-            } else {
-                $command = 'nodejs';
-                if (!$system->command_exists($command)) {
-                    if ($system->command_exists('node')) {
-                        $command = 'node';
-                    } else {
-                        error_log("Node is not installed on the system.  Connection failed");
-                        throw new Exception('Connection Failed.');
-                    }
-                }
-                $cmd = $system->escapeshellcmd("$command " . $path . "/app.js");
-                exec($cmd . " > /dev/null &");
-            }
-            sleep(2); // give cpu a rest
-            $serverActive = socket_connect($socket, "localhost", $port);
-            if ($serverActive === false) {
-                error_log("Failed to start and connect to local schematron service server on port 6662");
-                throw new Exception("Connection Failed");
-            }
-        }
-        socket_close($socket);
-
-        return $serverActive;
+        return $validator->validate($xml, $schematron)->toArray();
     }
 
     /**
-     * @param $xml
-     * @param $type
-     * @return mixed|null
-     * @throws Exception
+     * @return EttReply
      */
-    private function schematronValidateDocument($xml, $type = 'ccda')
+    private function ettValidateDocumentRequest(string $xml): array
     {
-        $service = $this->startValidationService();
-        $reply = [];
-        $headers = [
-            "Content-Type: application/xml",
-            "Accept: application/json",
-        ];
-        $ch = curl_init();
-        curl_setopt($ch, CURLOPT_URL, 'http://127.0.0.1?type=' . attr_url($type));
-        curl_setopt($ch, CURLOPT_POST, true);
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_HEADER, false);
-        curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
-        curl_setopt($ch, CURLOPT_PORT, 6662);
-        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 10);
-        curl_setopt($ch, CURLOPT_POST, true);
-        curl_setopt($ch, CURLOPT_POSTFIELDS, $xml);
-        $response = curl_exec($ch);
-        $status = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-        if ($status == '200') {
-            $reply = json_decode($response, true);
+        if ($xml === '') {
+            return ['count' => 0, 'findings' => []];
         }
 
+        $url = $this->externalValidatorUrl;
+        if ($url === null) {
+            $this->logger->error('C-CDA validation requested with no validator server configured');
+            return $this->ettFailureReply(0);
+        }
+
+        try {
+            $response = $this->httpClient->request('POST', $url, [
+                RequestOptions::HEADERS => ['Accept' => 'application/json'],
+                RequestOptions::MULTIPART => [
+                    ['name' => 'validationObjective', 'contents' => 'C-CDA_IG_Plus_Vocab'],
+                    ['name' => 'referenceFileName', 'contents' => 'noscenariofile'],
+                    ['name' => 'vocabularyConfig', 'contents' => 'ccdaReferenceValidatorConfig'],
+                    ['name' => 'severityLevel', 'contents' => 'ERROR'],
+                    ['name' => 'curesUpdate', 'contents' => '1'],
+                    [
+                        'name' => 'ccdaFile',
+                        'contents' => $xml,
+                        'filename' => 'ccda.xml',
+                        'headers' => ['Content-Type' => 'application/xhtml+xml'],
+                    ],
+                ],
+                RequestOptions::HTTP_ERRORS => false,
+                RequestOptions::ALLOW_REDIRECTS => false,
+                RequestOptions::CONNECT_TIMEOUT => 10,
+                // Validating a large document takes longer than the shared client's default.
+                RequestOptions::TIMEOUT => 120,
+                RequestOptions::VERIFY => $this->globals->getBoolean('http_verify_ssl', true),
+            ]);
+        } catch (GuzzleException | \InvalidArgumentException $e) {
+            // InvalidArgumentException: Guzzle rejects a malformed server setting before sending.
+            $this->logger->error('C-CDA validation request failed', ['exception' => $e]);
+            return $this->ettFailureReply(0);
+        }
+
+        $status = $response->getStatusCode();
+        $body = (string) $response->getBody();
+        if ($status !== 200 || $body === '') {
+            return $this->ettFailureReply($status);
+        }
+
+        // A reply that isn't a validation report (a proxy's HTML error page, say) is a failed
+        // validation, not a document with no findings.
+        try {
+            $decoded = Json::decode($body);
+        } catch (\JsonException) {
+            $decoded = null;
+        }
+        $reply = is_array($decoded) ? $this->parseEttReply($decoded) : null;
+        if ($reply === null) {
+            $this->logger->error('C-CDA validator reply was not a validation report', ['status' => $status]);
+            return $this->ettFailureReply($status);
+        }
         return $reply;
     }
 
     /**
-     * @param $xml
-     * @return array|mixed
+     * Read the error count and findings from a decoded validator reply.
+     *
+     * @param array<mixed> $decoded
+     * @return ?EttReply null when the reply lacks the count or the findings list, or reports that the
+     *                   validator itself failed
      */
-    private function ettValidateDocumentRequest($xml)
+    private function parseEttReply(array $decoded): ?array
     {
-        $reply = [];
-        if (empty($xml)) {
-            return $reply;
+        $metaData = $decoded['resultsMetaData'] ?? null;
+        if (is_array($metaData) && ($metaData['serviceError'] ?? null) === true) {
+            // The validator answers 200 with no findings when it fails internally.
+            $this->logger->error('C-CDA validator reported a service error', [
+                'serviceErrorMessage' => $metaData['serviceErrorMessage'] ?? null,
+            ]);
+            return null;
+        }
+        $counts = is_array($metaData) ? $metaData['resultMetaData'] ?? null : null;
+        $firstCount = is_array($counts) ? $counts[0] ?? null : null;
+        $count = is_array($firstCount) ? $firstCount['count'] ?? null : null;
+        $results = $decoded['ccdaValidationResults'] ?? null;
+        if (!is_int($count) || !is_array($results)) {
+            return null;
         }
 
-        $headers = [
-            "Content-Type: multipart/form-data",
-            "Accept: application/json",
-        ];
-        $post_url = $this->externalValidatorUrl;
-        // I know there's a better way to do this but, not seeing it just now.
-        $post_file = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . '/ccda.xml';
-        file_put_contents($post_file, $xml);
-        $file = new CURLFile($post_file, 'application/xhtml+xml', 'ccda.xml');
-
-        $post_this = [
-            'validationObjective' => 'C-CDA_IG_Plus_Vocab',
-            'referenceFileName' => 'noscenariofile',
-            'vocabularyConfig' => 'ccdaReferenceValidatorConfig',
-            'severityLevel' => 'ERROR',
-            'curesUpdate' => true,
-            'ccdaFile' => $file
-        ];
-        $httpVerifySsl = (bool) (OEGlobalsBag::getInstance()->get('http_verify_ssl') ?? true);
-        $ch = curl_init();
-        curl_setopt($ch, CURLOPT_URL, $post_url);
-        curl_setopt($ch, CURLOPT_POST, true);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, $httpVerifySsl);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_HEADER, false);
-        curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
-        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 10);
-        curl_setopt($ch, CURLOPT_POST, true);
-        curl_setopt($ch, CURLOPT_POSTFIELDS, $post_this);
-
-        $response = curl_exec($ch);
-        $status = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-        if (empty($response) || $status !== '200') {
-            $reply['resultsMetaData']["resultMetaData"][0]["count"] = 1;
-            $reply['ccdaValidationResults'][] = [
-                'description' => xlt('Validation Request failed') .
-                    ': Error ' . (curl_error($ch) ?: xlt('Unknown')) . ' ' .
-                    xlt('Request Status') . ':' . $status
+        $findings = [];
+        foreach ($results as $result) {
+            if (!is_array($result)) {
+                return null;
+            }
+            $findings[] = [
+                'type' => self::ettText($result['type'] ?? null),
+                'description' => self::ettText($result['description'] ?? null),
+                'documentLineNumber' => self::ettText($result['documentLineNumber'] ?? null),
+                'xPath' => self::ettText($result['xPath'] ?? null),
             ];
         }
-        if ($status == '200') {
-            $reply = json_decode($response, true);
-        }
-
-        return $reply;
+        return ['count' => $count, 'findings' => $findings];
     }
 
     /**
-     * @param $document
-     * @param $type
-     * @return bool
+     * A finding's field as text: the validator sends line numbers as strings or numbers.
      */
-    public function validateXmlXsd($document, $type)
+    private static function ettText(mixed $value): string
     {
-        libxml_use_internal_errors(true);
-        $dom = new DomDocument();
-        $dom->loadXML($document);
+        return match (true) {
+            is_string($value) => $value,
+            is_int($value), is_float($value) => (string) $value,
+            default => '',
+        };
+    }
+
+    /**
+     * Shape a failed validation request like a validator reply reporting one error.
+     *
+     * @return EttReply
+     */
+    private function ettFailureReply(int $status): array
+    {
+        return [
+            'count' => 1,
+            'findings' => [[
+                'type' => 'error',
+                'description' => xlt('Validation Request failed') . ' ' . xlt('Request Status') . ': ' . $status,
+                'documentLineNumber' => '',
+                'xPath' => '',
+            ]],
+        ];
+    }
+
+    /**
+     * @return array{xsd: list<string>} one formatted message per schema violation
+     */
+    public function validateXmlXsd(string $document): array
+    {
         $xsd = __DIR__ . '/../../../interface/modules/zend_modules/public/xsd/Schema/CDA2/infrastructure/cda/CDA_SDTC.xsd';
-
-        $xsd_log['xsd'] = [];
-        if (!$dom->schemaValidate($xsd)) {
-            $errors = libxml_get_errors();
-            foreach ($errors as $error) {
-                $detail = $this->formatXsdError($error);
-                $xsd_log['xsd'][] = $detail;
-            }
+        $dom = new DOMDocument();
+        $previousInternalErrors = libxml_use_internal_errors(true);
+        try {
+            // Start from an empty buffer, so the report holds only this document's errors.
             libxml_clear_errors();
-            $this->getSystemLogger()->error("CDA XSD Validation Errors", ['errors' => $xsd_log['xsd']]);
+            $dom->loadXML($document);
+            $valid = $dom->schemaValidate($xsd);
+            $errors = $valid ? [] : libxml_get_errors();
+        } finally {
+            // Restore libxml's state even when loadXML() throws, as it does for an empty document.
+            libxml_clear_errors();
+            libxml_use_internal_errors($previousInternalErrors);
         }
 
-        return $xsd_log;
+        $messages = [];
+        foreach ($errors as $error) {
+            $messages[] = $this->formatXsdError($error);
+        }
+        if (!$valid) {
+            $this->logger->error('CDA XSD Validation Errors', ['errors' => $messages]);
+        }
+
+        return ['xsd' => $messages];
     }
 
     /**
-     * @param $xml
-     * @param $type
-     * @return mixed|null
-     * @throws Exception
+     * @return array<string, mixed>
      */
-    private function validateSchematron($xml, $type = 'ccda')
+    private function validateSchematron(string $xml, string $type = SchemaRegistry::TYPE_CCDA): array
     {
-        $results = [
+        // Matches ValidationResult::toArray() shape so downstream renderers get
+        // the same keys whether validation succeeds or fails.
+        $defaults = [
             'errorCount' => 0,
             'warningCount' => 0,
             'ignoredCount' => 0,
-            'errors' => []
+            'errors' => [],
+            'warnings' => [],
+            'ignored' => [],
+            'validationFailed' => false,
         ];
         try {
-            $result = $this->schematronValidateDocument($xml, $type);
+            return array_merge($defaults, $this->schematronValidateDocument($xml, $type));
         } catch (\Throwable $e) {
-            $e = $e->getMessage();
-            error_log($e);
-            $result = [];
+            $this->logger->error('Schematron validation failed', ['exception' => $e]);
+            // Never return a clean bill of health for a validation that did not run.
+            // An empty error list is indistinguishable from a conformant document, so
+            // report the failure as a finding and flag it for callers that check.
+            return array_merge($defaults, [
+                'errorCount' => 1,
+                'validationFailed' => true,
+                'errors' => [[
+                    'type' => 'error',
+                    'test' => '',
+                    'simplifiedTest' => null,
+                    'description' => xlt('Schematron validation could not be completed. This document was not checked for conformance; see the system log for details.'),
+                    'patternId' => '',
+                    'ruleId' => '',
+                    'assertionId' => null,
+                    'context' => '',
+                    'line' => null,
+                    'path' => '',
+                    'xml' => null,
+                ]],
+            ]);
         }
-        // so we don't haves PHP errors concerning undefineds.
-        $result = array_merge($results, $result);
-
-        return $result;
     }
 
-    /**
-     * @param $error
-     * @return string
-     */
-    private function formatXsdError($error): string
+    private function formatXsdError(\LibXMLError $error): string
     {
         $error_str = "\n";
         switch ($error->level) {
@@ -313,21 +347,20 @@ class CdaValidateDocuments
                 $error_str .= "Fatal Error $error->code: ";
                 break;
         }
-        $error_str .= trim((string) $error->message);
+        $error_str .= trim($error->message);
         $error_str .= " on line $error->line\n";
 
         return $error_str;
     }
 
     /**
-     * @param $amid
-     * @return string
+     * @throws \JsonException|\UnexpectedValueException when the saved report is unreadable
      */
-    public function createSchematronHtml($amid)
+    public function createSchematronHtml(int $amid): string
     {
         $errors = $this->fetchValidationLog($amid);
 
-        if (count($errors ?? [])) {
+        if (is_array($errors) && $errors !== []) {
             $twig = ServiceContainer::getTwig();
             $html = $twig->render("carecoordination/cda/cda-validate-results.html.twig", ['validation' => $errors]);
         } else {
@@ -343,17 +376,41 @@ class CdaValidateDocuments
      */
     public function saveValidationLog($docId, $log)
     {
-        $content = json_encode($log ?? []);
+        // JSON_INVALID_UTF8_SUBSTITUTE: a validation report is assembled from document
+        // content, and one malformed byte anywhere in it would otherwise make
+        // json_encode() return false. That would store an empty column, which reads back
+        // as "no findings" - a silent pass. Substituting U+FFFD keeps the rest readable.
+        $content = json_encode($log ?? [], JSON_INVALID_UTF8_SUBSTITUTE);
+        if ($content === false) {
+            $this->logger->error('Could not encode CDA validation log', [
+                'documentId' => $docId,
+                'jsonError' => json_last_error_msg(),
+            ]);
+            return;
+        }
         sqlStatement("UPDATE `documents` SET `document_data` = ? WHERE `id` = ?", [$content, $docId]);
     }
 
     /**
-     * @param $docId
-     * @return mixed
+     * @return ?array<mixed> the saved validation report, or null when the document has none
+     * @throws \JsonException when the saved report is not valid JSON
+     * @throws \UnexpectedValueException when the saved report is JSON but not a report
      */
-    public function fetchValidationLog($audit_id)
+    public function fetchValidationLog(int|string $audit_id): ?array
     {
-        $log = sqlQuery("SELECT `document_data` FROM `documents` WHERE `audit_master_id` = ?", [$audit_id])['document_data'];
-        return json_decode($log ?? [], true);
+        $sql = <<<'SQL'
+            SELECT `document_data` FROM `documents`
+            WHERE `audit_master_id` = ?
+            SQL;
+        $row = QueryUtils::querySingleRow($sql, [$audit_id]);
+        $log = is_array($row) ? $row['document_data'] ?? null : null;
+        if (!is_string($log) || $log === '') {
+            return null;
+        }
+        $decoded = Json::decode($log);
+        if (!is_array($decoded)) {
+            throw new \UnexpectedValueException('The saved CDA validation report is not a JSON object or array');
+        }
+        return $decoded;
     }
 }

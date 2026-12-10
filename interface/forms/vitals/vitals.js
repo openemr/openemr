@@ -3,15 +3,68 @@
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
+
+/**
+ * Parse a Vitals number written with a period as the decimal separator.
+ * Reject partial numbers such as "39,2" or "12abc", which parseFloat would
+ * read as 39 and 12.
+ *
+ * @param {string} value
+ * @returns {number} the number, or NaN when the value is not entirely a number
+ */
+function parseVitalsNumber(value) {
+    const trimmedValue = String(value).trim();
+    return /^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(trimmedValue) ? Number(trimmedValue) : NaN;
+}
+
+/**
+ * Parse a USA weight value, including the supported pounds#ounces format.
+ * Reject partial numbers so validation, conversion and BMI calculation use the same value.
+ *
+ * @param {string} value
+ * @returns {number} decimal pounds, or NaN when the value is malformed
+ */
+function parseUsWeightValue(value) {
+    const trimmedValue = String(value).trim();
+    const unsignedNumberPattern = /^(?:\d+(?:\.\d*)?|\.\d+)$/;
+
+    if (trimmedValue.indexOf("#") < 0) {
+        return parseVitalsNumber(trimmedValue);
+    }
+
+    const parts = trimmedValue.split("#").map((part) => part.trim());
+    if (
+        parts.length !== 2 ||
+        !unsignedNumberPattern.test(parts[0]) ||
+        !unsignedNumberPattern.test(parts[1])
+    ) {
+        return NaN;
+    }
+
+    const ounces = Number(parts[1]);
+    if (ounces >= 16) {
+        return NaN;
+    }
+
+    return Number(parts[0]) + ounces / 16;
+}
 
 (function(window, oeUI) {
 
     let translations = {};
     let webroot = null;
 
+    /**
+     * Validate a Vitals input against its configured numeric and warning ranges.
+     *
+     * @param {HTMLInputElement} element
+     * @returns {{valid: boolean, warning: boolean}}
+     */
     function validateVitalField(element) {
         let value = element.value.trim();
         let warningSpan = document.getElementById(element.id + '_warning');
@@ -25,22 +78,20 @@
             return { valid: true, warning: false };
         }
 
-        // Special case: weight USA input allows # separator (lbs/oz format e.g. "5#4")
-        if (element.id === 'weight_input_usa' && value.indexOf('#') >= 0) {
-            let parts = value.split('#');
-            let pounds = parseFloat(parts[0]) || 0;
-            let ounces = parseFloat(parts[1]) || 0;
-            value = String(pounds + ounces / 16);
-        }
-
-        let numValue = parseFloat(value);
+        let numValue = element.id === 'weight_input_usa'
+            ? parseUsWeightValue(value)
+            : parseVitalsNumber(value);
 
         if (isNaN(numValue)) {
             element.classList.add('error');
             return { valid: false, warning: false };
         }
 
-        if (numValue < 0) {
+        let min = parseFloat(element.dataset.min);
+        let max = parseFloat(element.dataset.max);
+
+        // A field whose range starts below zero, such as Celsius, leaves negatives to the range check.
+        if (numValue < 0 && (isNaN(min) || min >= 0)) {
             element.classList.add('error');
             if (warningSpan) {
                 warningSpan.textContent = vitalsTranslations['invalidNegative'] || '';
@@ -48,9 +99,8 @@
             return { valid: false, warning: false };
         }
 
-        let min = parseFloat(element.dataset.min);
-        let max = parseFloat(element.dataset.max);
-        if (!isNaN(min) && !isNaN(max) && (numValue < min || numValue > max)) {
+        let outOfRange = !isNaN(min) && !isNaN(max) && (numValue < min || numValue > max);
+        if (outOfRange || !savedValueInUsaRange(element)) {
             element.classList.add('error');
             if (warningSpan) {
                 warningSpan.textContent = vitalsTranslations['invalidRange'] || '';
@@ -71,10 +121,68 @@
         return { valid: true, warning: false };
     }
 
+    /**
+     * Check the unrounded USA value a metric input saves against the USA range,
+     * which the server enforces. A metric value at the edge of its range can
+     * convert to one just outside, such as -17.78 °C to -0.004 °F, which the
+     * USA box displays as a valid -0.00.
+     *
+     * @param {HTMLInputElement} element
+     * @returns {boolean} true for USA inputs and for metric inputs with nothing saved
+     */
+    function savedValueInUsaRange(element) {
+        if (element.dataset.system !== 'metric') {
+            return true;
+        }
+        let usaInput = document.getElementById(element.dataset.targetInputConv || '');
+        let saveInput = document.getElementById(element.dataset.targetInput || '');
+        if (!usaInput || !saveInput || saveInput.value.trim() === '') {
+            return true;
+        }
+        let saved = parseVitalsNumber(saveInput.value);
+        let min = parseFloat(usaInput.dataset.min);
+        let max = parseFloat(usaInput.dataset.max);
+        if (isNaN(min) || isNaN(max)) {
+            return true;
+        }
+        return saved >= min && saved <= max;
+    }
+
+    /**
+     * Validate the visible feet/inches helper fields without accepting partial numbers.
+     * Blank feet remains valid so inches-only entry such as 72 inches is supported.
+     *
+     * @param {HTMLInputElement} feetInput
+     * @param {HTMLInputElement} inchesInput
+     * @returns {boolean}
+     */
+    function validateHeightHelperInputs(feetInput, inchesInput) {
+        let feetValue = feetInput.value.trim();
+        let inchesValue = inchesInput.value.trim();
+        let feetValid = feetValue === '' || /^\d+$/.test(feetValue);
+        let inchesValid = inchesValue === '' || /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(inchesValue);
+
+        feetInput.classList.toggle('error', !feetValid);
+        inchesInput.classList.toggle('error', !inchesValid);
+        return feetValid && inchesValid;
+    }
+
+    /**
+     * Validate the Vitals form, including the visible feet/inches helpers, before submit.
+     *
+     * @returns {boolean}
+     */
     function vitalsFormSubmitted() {
         let vitalsForm = document.getElementById('vitalsForm');
         if (!vitalsForm) {
             return false;
+        }
+
+        // Rebuild the canonical total-inch height only after the helper UI has
+        // initialized, so a missing dependency cannot clear an existing height.
+        const helperWrapper = document.getElementById('height_input_usa_feet_inches');
+        if (helperWrapper && !helperWrapper.hidden) {
+            syncHeightTotalFromHelper();
         }
 
         let inputs = vitalsForm.querySelectorAll('input[data-min]');
@@ -87,6 +195,22 @@
             }
         });
 
+        let feetInput = document.getElementById('height_input_usa_feet');
+        let inchesInput = document.getElementById('height_input_usa_inches');
+        let totalInput = document.getElementById('height_input_usa');
+        if (feetInput && inchesInput) {
+            if (!validateHeightHelperInputs(feetInput, inchesInput)) {
+                hasErrors = true;
+            } else if (totalInput && totalInput.value.trim() !== '') {
+                let heightValidation = validateVitalField(totalInput);
+                if (!heightValidation.valid) {
+                    feetInput.classList.add('error');
+                    inchesInput.classList.add('error');
+                    hasErrors = true;
+                }
+            }
+        }
+
         if (hasErrors) {
             alert(vitalsTranslations['validateFailed']);
             return false;
@@ -95,6 +219,11 @@
         return top.restoreSession();
     }
 
+    /**
+     * Convert a changed USA/metric Vitals input and update its stored counterpart.
+     *
+     * @param {Event} evt
+     */
     function convInputElement(evt) {
         let node = evt.currentTarget;
         if (!node) {
@@ -122,29 +251,132 @@
             return;
         }
 
-        if (value != "") {
-            let convValue = convUnit(system, unit, value);
-            if (!isNaN(convValue)) {
-                inputConv.value = convValue.toFixed(precision);
-                // all values are saved in usa system units
-                if (system !== "usa") {
-                    inputSave.value = inputSave.value = convValue;
-                } else {
-                    inputSave.value = value;
-                }
-            } else {
-                console.error("Failed to get valid number for input with id ", node.id, " with value ", value);
-            }
-        } else {
+        let convValue = value.trim() === "" ? NaN : convUnit(system, unit, value);
+        if (isNaN(convValue)) {
+            // Blank or malformed: clear both so no stale or partial value is shown or posted.
+            // validateVitalField() marks malformed input and blocks the submit.
             inputSave.value = "";
             inputConv.value = "";
+        } else {
+            inputConv.value = convValue.toFixed(precision);
+            // The form saves every value in USA units. Save the parsed number rather
+            // than the typed text, so pounds#ounces reaches the server as decimal pounds.
+            let savedValue = convValue;
+            if (system === "usa") {
+                savedValue = unit === "lbs" ? parseUsWeightValue(value) : parseVitalsNumber(value);
+            }
+            inputSave.value = String(savedValue);
         }
 
-        if (targetSaveUnit == "weight_input_usa" || targetSaveUnit == "height_input_usa") {
+        if (targetSaveUnit == "weight_input" || targetSaveUnit == "height_input") {
             calculateBMI();
         }
     }
 
+    /**
+     * Populate the feet/inches helpers from OpenEMR's authoritative total-inch field.
+     */
+    function syncHeightHelperFromTotal() {
+        let totalInput = document.getElementById('height_input_usa');
+        let feetInput = document.getElementById('height_input_usa_feet');
+        let inchesInput = document.getElementById('height_input_usa_inches');
+        if (!totalInput || !feetInput || !inchesInput) {
+            return;
+        }
+
+        let total = parseFloat(totalInput.value);
+        if (isNaN(total) || total < 0) {
+            feetInput.value = '';
+            inchesInput.value = '';
+            return;
+        }
+
+        total = Math.round(total * 100) / 100;
+        let feet = Math.floor(total / 12);
+        let inches = Math.round((total - (feet * 12)) * 100) / 100;
+        if (inches >= 12) {
+            feet += 1;
+            inches = 0;
+        }
+
+        feetInput.value = feet > 0 ? String(feet) : '';
+        inchesInput.value = String(inches);
+        validateHeightHelperInputs(feetInput, inchesInput);
+    }
+
+    /**
+     * Convert the visible feet/inches helpers back to the authoritative total-inch field.
+     */
+    function syncHeightTotalFromHelper() {
+        let totalInput = document.getElementById('height_input_usa');
+        let feetInput = document.getElementById('height_input_usa_feet');
+        let inchesInput = document.getElementById('height_input_usa_inches');
+        if (!totalInput || !feetInput || !inchesInput) {
+            return;
+        }
+
+        let feetValue = feetInput.value.trim();
+        let inchesValue = inchesInput.value.trim();
+        if (feetValue === '' && inchesValue === '') {
+            validateHeightHelperInputs(feetInput, inchesInput);
+            const hadHeight = totalInput.value.trim() !== '';
+            totalInput.value = '';
+            if (hadHeight) {
+                totalInput.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            return;
+        }
+
+        if (!validateHeightHelperInputs(feetInput, inchesInput)) {
+            // Do not leave a previously valid canonical height active after malformed helper input.
+            totalInput.value = '';
+            totalInput.dispatchEvent(new Event('change', { bubbles: true }));
+            return;
+        }
+
+        let feet = feetValue === '' ? 0 : Number(feetValue);
+        let inches = inchesValue === '' ? 0 : Number(inchesValue);
+        let total = Math.round(((feet * 12) + inches) * 100) / 100;
+        let current = parseFloat(totalInput.value);
+        if (!isNaN(current) && Math.round(current * 100) / 100 === total) {
+            // Unchanged: keep the stored height as it is (it may hold more than two decimals).
+            return;
+        }
+        totalInput.value = String(total);
+        let validation = validateVitalField(totalInput);
+        feetInput.classList.toggle('error', !validation.valid);
+        inchesInput.classList.toggle('error', !validation.valid);
+        totalInput.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    /**
+     * Initialize the optional feet/inches UI while retaining total inches as the stored value.
+     */
+    function initHeightFeetInches() {
+        let wrapper = document.getElementById('height_input_usa_feet_inches');
+        let totalInput = document.getElementById('height_input_usa');
+        let feetInput = document.getElementById('height_input_usa_feet');
+        let inchesInput = document.getElementById('height_input_usa_inches');
+        if (!wrapper || !totalInput || !feetInput || !inchesInput) {
+            return;
+        }
+
+        syncHeightHelperFromTotal();
+        wrapper.hidden = false;
+        totalInput.classList.add('vitals-height-total-inches-hidden');
+
+        feetInput.addEventListener('input', syncHeightTotalFromHelper);
+        inchesInput.addEventListener('input', syncHeightTotalFromHelper);
+
+        let metricInput = document.getElementById('height_input_metric');
+        if (metricInput) {
+            metricInput.addEventListener('change', syncHeightHelperFromTotal);
+        }
+    }
+
+    /**
+     * Attach Vitals form validation, conversion, helper, and live BMI event handlers.
+     */
     function initDOMEvents() {
         let vitalsForm = document.getElementById('vitalsForm');
         if (!vitalsForm) {
@@ -186,6 +418,13 @@
             });
         });
 
+        initHeightFeetInches();
+
+        let weightInput = document.getElementById('weight_input_usa');
+        if (weightInput) {
+            weightInput.addEventListener('input', calculateBMI);
+        }
+
         // Real-time validation for non-conversion inputs
         let vitalsValidatedInputs = vitalsForm.querySelectorAll('input[data-min]:not(.vitals-conv-unit)');
         vitalsValidatedInputs.forEach(function(node) {
@@ -194,6 +433,13 @@
             });
         });
     }
+
+    /**
+     * Initialize the Vitals JavaScript module.
+     *
+     * @param {string} webRootParam
+     * @param {Object} vitalsTranslations
+     */
     function init(webRootParam, vitalsTranslations) {
         webroot = webRootParam;
         translations = vitalsTranslations;
@@ -253,101 +499,32 @@ function convUnit(system, unit, value)
     }
 }
 
+/*
+ * Each conversion returns NaN for blank or malformed input, so the caller
+ * never shows or saves a number the user did not type.
+ */
 function convLbtoKg(value) {
-    var lb = value;
-    var hash_loc=lb.indexOf("#");
-    if(hash_loc>=0)
-    {
-        var pounds=lb.substr(0,hash_loc);
-        var ounces=lb.substr(hash_loc+1);
-        var num=parseInt(pounds)+parseInt(ounces)/16;
-        lb=num;
-        return lb;
-    }
-    if (lb == "0") {
-        return 0;
-    }
-    else if (lb == parseFloat(lb)) {
-        kg = lb*0.45359237;
-        return kg;
-    }
-    else {
-        return 0;
-    }
+    return parseUsWeightValue(value) * 0.45359237;
 }
 
 function convKgtoLb(value) {
-    var kg = value;
-
-    if (kg == "0") {
-        return 0;
-    }
-    else if (kg == parseFloat(kg)) {
-        lb = kg/0.45359237;
-        return lb;
-    }
-    else {
-        return 0;
-    }
+    return parseVitalsNumber(value) / 0.45359237;
 }
 
 function convIntoCm(value) {
-    var inch = value;
-
-    if (inch == "0") {
-        return 0;
-    }
-    else if (inch == parseFloat(inch)) {
-        cm = inch*2.54;
-        return cm;
-    }
-    else {
-        return 0;
-    }
+    return parseVitalsNumber(value) * 2.54;
 }
 
 function convCmtoIn(value) {
-    var cm = value
-
-    if (cm == "0") {
-        return 0;
-    }
-    else if (cm == parseFloat(cm)) {
-        inch = cm/2.54;
-        return inch;
-    }
-    else {
-        return 0;
-    }
+    return parseVitalsNumber(value) / 2.54;
 }
 
 function convFtoC(value) {
-    var Fdeg = value;
-    if (Fdeg == "0") {
-        return 0;
-    }
-    else if (Fdeg == parseFloat(Fdeg)) {
-        let Cdeg = (Fdeg-32)*5/9; // originally 0.5556 which is not precise!
-        return Cdeg;
-    }
-    else {
-        return 0;
-    }
+    return (parseVitalsNumber(value) - 32) * 5 / 9;
 }
 
 function convCtoF(value) {
-    var Cdeg = value;
-    if (Cdeg == "0") {
-        return 0;
-    }
-    else if (Cdeg == parseFloat(Cdeg)) {
-        Cdeg = parseFloat(Cdeg);
-        let Fdeg = (Cdeg*9/5)+32; // originally 0.5556 which is not precise when working with 2 digit decimal conversions!
-        return Fdeg;
-    }
-    else {
-        $("#"+name).val("");
-    }
+    return parseVitalsNumber(value) * 9 / 5 + 32;
 }
 
 function calculateBMI() {
@@ -371,8 +548,8 @@ function calculateBMI() {
         return;
     }
     var height = parseFloat(heightNode.value);
-    var weight = parseFloat(weightNode.value);
-    if(isNaN(height) || height == 0 || isNaN(weight) || weight == 0) {
+    var weight = parseUsWeightValue(weightNode.value);
+    if (isNaN(height) || height <= 0 || isNaN(weight) || weight <= 0) {
         bmiNode.value = "";
     }
     else if((height == parseFloat(height)) && (weight == parseFloat(weight))) {

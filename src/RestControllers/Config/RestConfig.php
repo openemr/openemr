@@ -1,7 +1,21 @@
 <?php
 
+/**
+ * Useful globals class for Rest
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2018-2020 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2024 Care Management Solutions, Inc. <stephen.waite@cmsvt.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\RestControllers\Config;
 
+use OpenEMR\BC\Deprecation;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedException;
 use OpenEMR\Common\Acl\AclMain;
@@ -41,10 +55,7 @@ class RestConfig
     public static $publicKey;
     private static $INSTANCE;
     private static $IS_INITIALIZED = false;
-    /**  @var set to true if local api call */
-    private static $localCall = false;
-    /**  @var set to true if not rest call */
-    private static $notRestCall = false;
+    private static bool $notRestCall = false;
 
     /** prevents external construction */
     private function __construct()
@@ -219,9 +230,13 @@ class RestConfig
         }
     }
 
+    /**
+     * @deprecated since 8.6.0; it has done nothing, because no code read the flag it set.
+     *             Scheduled for removal no earlier than 8.7.0. Delete the call.
+     */
     public static function setLocalCall(): void
     {
-        self::$localCall = true;
+        Deprecation::emit('RestConfig::setLocalCall() is deprecated and does nothing; delete the call.');
     }
 
     public static function setNotRestCall(): void

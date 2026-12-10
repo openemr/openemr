@@ -80,13 +80,13 @@ class FHIRMedicinalProductPharmaceutical extends FHIRDomainResource implements \
      * The administrable dose form, after necessary reconstitution.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $administrableDoseForm = null;
+    public $administrableDoseForm;
 
     /**
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $unitOfPresentation = null;
+    public $unitOfPresentation;
 
     /**
      * Ingredient.

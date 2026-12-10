@@ -14,7 +14,6 @@ namespace Comlink\OpenEMR\Modules\TeleHealthModule;
 
 use Comlink\OpenEMR\Modules\TeleHealthModule\Controller\TeleconferenceRoomController;
 use Comlink\OpenEMR\Modules\TeleHealthModule\Controller\TeleHealthFrontendSettingsController;
-use Comlink\OpenEMR\Modules\TeleHealthModule\Controller\TeleHealthVideoRegistrationController;
 use Comlink\OpenEMR\Modules\TeleHealthModule\Services\ParticipantListService;
 use Comlink\OpenEMR\Modules\TeleHealthModule\Services\TeleHealthParticipantInvitationMailerService;
 use Comlink\OpenEMR\Modules\TeleHealthModule\Services\TeleHealthProvisioningService;
@@ -36,7 +35,6 @@ class TeleconferenceRoomControllerTest extends TestCase
         $this->controller = new TeleconferenceRoomController(
             $this->createMock(Environment::class),
             $this->createMock(LoggerInterface::class),
-            $this->createMock(TeleHealthVideoRegistrationController::class),
             $this->createMock(TeleHealthParticipantInvitationMailerService::class),
             $this->createMock(TeleHealthFrontendSettingsController::class),
             $this->createMock(TelehealthGlobalConfig::class),
@@ -46,7 +44,7 @@ class TeleconferenceRoomControllerTest extends TestCase
         );
     }
 
-    private function getDefaultAppointment()
+    private function getDefaultAppointment(): array
     {
         return [
             'pc_eid' => 1,

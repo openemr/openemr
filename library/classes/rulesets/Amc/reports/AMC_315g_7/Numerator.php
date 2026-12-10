@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * AMC_315g_7_Numerator handles the numerator AMC checks for the number of transitions of care and referrals in the
  * denominator where a summary of care record was created using CEHRT and exchanged electronically.  IN order for
  * the summary of care record to count it must include the problem list, current medication list, and current
@@ -40,7 +39,7 @@ class AMC_315g_7_Numerator implements AmcFilterIF, IAmcItemizedReport
         $this->lastTestActionData = new AmcItemizedActionData();
     }
 
-    public function getTitle()
+    public function getTitle(): string
     {
         return "AMC_315g_7 Numerator";
     }
@@ -144,7 +143,7 @@ class AMC_315g_7_Numerator implements AmcFilterIF, IAmcItemizedReport
     /*
      * This function lets us have language translation as well as interpreting any specific rule item data that is needed.
      */
-    private function parseDetailsToString($details)
+    private function parseDetailsToString($details): string
     {
         $newDetails = '';
         $type = $details['type'] ?? '';

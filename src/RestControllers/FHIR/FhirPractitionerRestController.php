@@ -151,7 +151,7 @@ class FhirPractitionerRestController
     {
         $fhirValidate = $this->fhirValidate->validate($fhirJson);
         if (!empty($fhirValidate)) {
-            return RestControllerHelper::handleFhirProcessingResult($fhirValidate, 400);
+            return RestControllerHelper::responseHandler($fhirValidate, null, 400);
         }
 
         $object = FhirPractitionerSerializer::deserialize($fhirJson);
@@ -476,6 +476,10 @@ class FhirPractitionerRestController
     public function getAll($searchParams)
     {
         $processingResult = $this->fhirPractitionerService->getAll($searchParams);
+        $searchError = RestControllerHelper::getFhirSearchErrorResponse($processingResult);
+        if ($searchError !== null) {
+            return $searchError;
+        }
         $bundleEntries = [];
         foreach ($processingResult->getData() as $searchResult) {
             $bundleEntry = [

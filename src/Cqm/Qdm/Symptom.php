@@ -17,17 +17,17 @@ class Symptom extends QDMBaseType
     /**
      * @property BaseTypes\Interval $prevalencePeriod
      */
-    public $prevalencePeriod = null;
+    public $prevalencePeriod;
 
     /**
      * @property BaseTypes\Code $severity
      */
-    public $severity = null;
+    public $severity;
 
     /**
      * @property BaseTypes\Any $recorder
      */
-    public $recorder = null;
+    public $recorder;
 
     /**
      * @property string $qdmTitle

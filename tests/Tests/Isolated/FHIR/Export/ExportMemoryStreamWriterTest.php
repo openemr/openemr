@@ -49,7 +49,7 @@ class ExportMemoryStreamWriterTest extends TestCase
         $this->assertNotEmpty($contents, "Writer should have written out records");
 
         $jsonRecords = explode("\n", $contents);
-        $this->assertEquals(2, count($jsonRecords), "Records in JSON should match records appended");
+        $this->assertCount(2, $jsonRecords, "Records in JSON should match records appended");
         $patientCheck = json_decode($jsonRecords[0]);
         $this->assertEquals($patient->getId(), $patientCheck->id, "Exported patient should have same id");
 

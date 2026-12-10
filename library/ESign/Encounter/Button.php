@@ -21,7 +21,7 @@ require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/ViewableIF.php';
 
 class Encounter_Button implements ButtonIF
 {
-    private $_viewer = null;
+    private $_viewer;
 
     public function __construct($encounterId)
     {
@@ -35,7 +35,7 @@ class Encounter_Button implements ButtonIF
         return OEGlobalsBag::getInstance()->getBoolean('esign_all');
     }
 
-    public function getViewScript()
+    public function getViewScript(): string
     {
         return OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/views/encounter/esign_button.php';
     }

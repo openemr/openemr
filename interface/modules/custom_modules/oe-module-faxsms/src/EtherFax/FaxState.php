@@ -7,7 +7,7 @@
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2023 Jerry Padgett <sjpadgett@gmail.com>
- * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General public License 3
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Modules\FaxSMS\EtherFax;
@@ -20,7 +20,7 @@ use ReflectionClass;
 class FaxState
 {
     // private data
-    private static $_constants = null;
+    private static $_constants;
 
     // OpenEMR\Modules\FaxSMS\EtherFax\FaxState constants
     const Idle = 0;
@@ -34,7 +34,6 @@ class FaxState
     const Disconnecting = 8;
 
     /**
-     * @param $result
      * @return int|string|null
      */
     public static function getFaxState($result): int|string|null
