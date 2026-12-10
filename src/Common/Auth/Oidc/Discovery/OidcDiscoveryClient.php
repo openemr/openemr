@@ -1,0 +1,203 @@
+<?php
+
+/**
+ * Fetches and caches an OIDC provider's discovery document.
+ *
+ * Reads `<issuer>/.well-known/openid-configuration` and accepts it only when
+ * its issuer matches the one asked for and its jwks_uri is on the issuer's
+ * host or on a host the caller trusts to serve keys for another host (Firebase
+ * and Google Cloud Identity Platform publish keys on www.googleapis.com for
+ * issuers on securetoken.google.com). Otherwise a provider, or anyone who can
+ * change its document, could point key fetches at an arbitrary host.
+ *
+ * The HTTP client decides which addresses may be reached; pass an
+ * SsrfSafeHttpClient in production.
+ *
+ * @see https://openid.net/specs/openid-connect-discovery-1_0.html
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Common\Auth\Oidc\Discovery;
+
+use GuzzleHttp\Psr7\Exception\MalformedUriException;
+use GuzzleHttp\Psr7\Request;
+use GuzzleHttp\Psr7\Uri;
+use OpenEMR\Common\Utils\Json;
+use Psr\Http\Client\ClientExceptionInterface;
+use Psr\Http\Client\ClientInterface;
+use Psr\Http\Message\StreamInterface;
+use Psr\SimpleCache\CacheInterface;
+
+final readonly class OidcDiscoveryClient
+{
+    /** A real discovery document is a few KiB; refuse anything larger than this. */
+    public const MAX_DOCUMENT_BYTES = 65536;
+
+    private const WELL_KNOWN_PATH = '/.well-known/openid-configuration';
+    private const CACHE_KEY_PREFIX = 'oidc_discovery_';
+    private const DEFAULT_TTL_SECONDS = 86400;
+
+    /**
+     * @param list<string> $crossHostJwksHosts hosts trusted to serve a jwks_uri for an issuer on another host
+     */
+    public function __construct(
+        private ClientInterface $httpClient,
+        private CacheInterface $cache,
+        private array $crossHostJwksHosts = [],
+        private int $ttlSeconds = self::DEFAULT_TTL_SECONDS,
+    ) {
+    }
+
+    /**
+     * Checks a cached document again on every call, so a narrower host list applies at once.
+     *
+     * @throws OidcDiscoveryException
+     */
+    public function getMetadata(string $issuerUrl): OidcProviderMetadata
+    {
+        $cached = $this->cache->get(self::cacheKey($issuerUrl));
+        if (is_string($cached)) {
+            return $this->metadataFor($issuerUrl, $cached);
+        }
+
+        return $this->refreshMetadata($issuerUrl);
+    }
+
+    /**
+     * Fetches the document even when it is cached, for example after the
+     * provider rotated its keys.
+     *
+     * @throws OidcDiscoveryException
+     */
+    public function refreshMetadata(string $issuerUrl): OidcProviderMetadata
+    {
+        $document = $this->fetchDocument(rtrim($issuerUrl, '/') . self::WELL_KNOWN_PATH);
+        $metadata = $this->metadataFor($issuerUrl, $document);
+        $this->cache->set(self::cacheKey($issuerUrl), $document, $this->ttlSeconds);
+
+        return $metadata;
+    }
+
+    private static function cacheKey(string $issuerUrl): string
+    {
+        return self::CACHE_KEY_PREFIX . hash('sha256', $issuerUrl);
+    }
+
+    /**
+     * @throws OidcDiscoveryException
+     */
+    private function fetchDocument(string $url): string
+    {
+        try {
+            $request = new Request('GET', $url);
+        } catch (MalformedUriException $e) {
+            throw new OidcDiscoveryException('OIDC URL is malformed', 0, $e);
+        }
+        try {
+            $response = $this->httpClient->sendRequest($request);
+        } catch (ClientExceptionInterface $e) {
+            throw new OidcDiscoveryException('Failed to fetch the OIDC discovery document', 0, $e);
+        }
+
+        $status = $response->getStatusCode();
+        if ($status !== 200) {
+            throw new OidcDiscoveryException('OIDC discovery endpoint returned HTTP ' . $status);
+        }
+
+        $document = self::readAtMost($response->getBody(), self::MAX_DOCUMENT_BYTES + 1);
+        if (strlen($document) > self::MAX_DOCUMENT_BYTES) {
+            throw new OidcDiscoveryException(
+                'OIDC discovery document is larger than ' . self::MAX_DOCUMENT_BYTES . ' bytes',
+            );
+        }
+
+        return $document;
+    }
+
+    /**
+     * @throws OidcDiscoveryException
+     */
+    private static function readAtMost(StreamInterface $stream, int $limit): string
+    {
+        $contents = '';
+        try {
+            while (strlen($contents) < $limit && !$stream->eof()) {
+                $chunk = $stream->read($limit - strlen($contents));
+                if ($chunk === '') {
+                    break;
+                }
+                $contents .= $chunk;
+            }
+        } catch (\RuntimeException $e) {
+            throw new OidcDiscoveryException('Failed to read the OIDC discovery document', 0, $e);
+        }
+
+        return $contents;
+    }
+
+    /**
+     * @throws OidcDiscoveryException
+     */
+    private function metadataFor(string $issuerUrl, string $document): OidcProviderMetadata
+    {
+        try {
+            $decoded = Json::decode($document);
+        } catch (\JsonException $e) {
+            throw new OidcDiscoveryException('OIDC discovery document is not valid JSON', 0, $e);
+        }
+        if (!is_array($decoded)) {
+            throw new OidcDiscoveryException('OIDC discovery document is not a JSON object');
+        }
+
+        $metadata = OidcProviderMetadata::fromDiscoveryDocument($decoded);
+
+        // Discovery 1.0 section 4.3: the document's issuer must be the issuer
+        // whose URL it was fetched from.
+        if (rtrim($metadata->issuer, '/') !== rtrim($issuerUrl, '/')) {
+            throw new OidcDiscoveryException('OIDC discovery document names a different issuer');
+        }
+
+        $jwksHost = self::host($metadata->jwksUri);
+        if (strcasecmp($jwksHost, self::host($issuerUrl)) !== 0 && !$this->isCrossHostJwksHost($jwksHost)) {
+            throw new OidcDiscoveryException('jwks_uri is on neither the issuer host nor an allowed host');
+        }
+
+        return $metadata;
+    }
+
+    private function isCrossHostJwksHost(string $host): bool
+    {
+        foreach ($this->crossHostJwksHosts as $allowed) {
+            if (strcasecmp($host, $allowed) === 0) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @throws OidcDiscoveryException when the URL can't be parsed or has no host
+     */
+    private static function host(string $url): string
+    {
+        try {
+            $host = (new Uri($url))->getHost();
+        } catch (MalformedUriException $e) {
+            throw new OidcDiscoveryException('OIDC URL is malformed', 0, $e);
+        }
+        if ($host === '') {
+            throw new OidcDiscoveryException('OIDC URL has no host');
+        }
+
+        return $host;
+    }
+}
