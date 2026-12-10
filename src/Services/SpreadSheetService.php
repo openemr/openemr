@@ -45,8 +45,6 @@ class SpreadSheetService extends Spreadsheet
 
     /**
      * Build the spreadsheet
-     *
-     * @return bool
      */
     public function buildSpreadsheet(): bool
     {
@@ -83,7 +81,6 @@ class SpreadSheetService extends Spreadsheet
      * Download the spreadsheet
      *
      * @param string $format
-     * @return void
      */
     public function downloadSpreadsheet(string $format = 'Csv'): void
     {
@@ -106,8 +103,6 @@ class SpreadSheetService extends Spreadsheet
      * Check if the script is running in CLI mode
      *
      * @codeCoverageIgnore
-     *
-     * @return bool
      */
     protected function isCli(): bool
     {
@@ -123,7 +118,6 @@ class SpreadSheetService extends Spreadsheet
      * @codeCoverageIgnore
      *
      * @param string ...$headers Variable number of header strings to set
-     * @return void
      */
     protected function setHeaders(string ...$headers): void
     {
@@ -138,7 +132,6 @@ class SpreadSheetService extends Spreadsheet
      * @codeCoverageIgnore
      *
      * @param string $format The format to write the spreadsheet in (e.g., 'Csv', 'Xlsx')
-     * @return void
      */
     protected function writeOutput(string $format): void
     {

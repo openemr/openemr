@@ -74,43 +74,43 @@ class FHIRRelatedArtifact extends FHIRElement implements \JsonSerializable
      * The type of relationship to the related artifact.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRelatedArtifactType
      */
-    public $type = null;
+    public $type;
 
     /**
      * A short label that can be used to reference the citation from elsewhere in the containing artifact, such as a footnote index.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $label = null;
+    public $label;
 
     /**
      * A brief description of the document or knowledge resource being referenced, suitable for display to a consumer.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $display = null;
+    public $display;
 
     /**
      * A bibliographic citation for the related artifact. This text SHOULD be formatted according to an accepted citation format.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $citation = null;
+    public $citation;
 
     /**
      * A url for the artifact that can be followed to access the actual content.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUrl
      */
-    public $url = null;
+    public $url;
 
     /**
      * The document being referenced, represented as an attachment. This is exclusive with the resource element.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment
      */
-    public $document = null;
+    public $document;
 
     /**
      * The related resource, such as a library, value set, profile, or other knowledge resource.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $resource = null;
+    public $resource;
 
     /**
      * @var string

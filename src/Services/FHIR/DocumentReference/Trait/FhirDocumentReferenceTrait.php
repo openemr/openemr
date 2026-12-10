@@ -255,7 +255,6 @@ trait FhirDocumentReferenceTrait {
 
     /**
      * @param FHIRDocumentReference $resource
-     * @return string
      * @throws \JsonException
      */
     protected function encodeResource(FHIRDocumentReference $resource): string

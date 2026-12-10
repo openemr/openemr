@@ -23,6 +23,7 @@ use OpenEMR\Modules\FaxSMS\Exception\EmailSendFailedException;
 use OpenEMR\Modules\FaxSMS\Exception\InvalidEmailAddressException;
 use OpenEMR\Modules\FaxSMS\Exception\SmtpNotConfiguredException;
 use PHPMailer\PHPMailer\Exception;
+use Symfony\Component\HttpFoundation\Request;
 
 class EmailClient extends AppDispatch implements EmailChannelInterface
 {
@@ -35,7 +36,7 @@ class EmailClient extends AppDispatch implements EmailChannelInterface
     protected CryptoInterface $crypto;
     private readonly bool $smtpEnabled;
 
-    public function __construct()
+    public function __construct(Request $request)
     {
         if (empty(OEGlobalsBag::getInstance()->get('oe_enable_email') ?? null)) {
             throw new \RuntimeException(xlt("Access denied! Module not enabled"));
@@ -44,7 +45,7 @@ class EmailClient extends AppDispatch implements EmailChannelInterface
         $this->baseDir = OEGlobalsBag::getInstance()->getString('temporary_files_dir');
         $this->uriDir = OEGlobalsBag::getInstance()->get('OE_SITE_WEBROOT');
         $this->smtpEnabled = !empty(OEGlobalsBag::getInstance()->getString('SMTP_HOST') ?? null);
-        parent::__construct();
+        parent::__construct($request);
     }
 
     /**
@@ -61,7 +62,6 @@ class EmailClient extends AppDispatch implements EmailChannelInterface
     }
 
     /**
-     * @param $acl
      * @return int
      */
     public function authenticate($acl = ['patients', 'appt']): int
@@ -182,7 +182,6 @@ class EmailClient extends AppDispatch implements EmailChannelInterface
     }
 
     /**
-     * @param $uiDateRangeFlag
      * @return false|string|null
      */
     public function fetchEmailList($uiDateRangeFlag = true): false|string|null

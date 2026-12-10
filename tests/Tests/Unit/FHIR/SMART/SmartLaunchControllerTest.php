@@ -21,6 +21,7 @@ namespace OpenEMR\Tests\Unit\FHIR\SMART;
 
 use OpenEMR\FHIR\SMART\SmartLaunchController;
 use OpenEMR\FHIR\SMART\SMARTLaunchToken;
+use OpenEMR\Services\Questionnaire\QuestionnaireAvailabilityService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -37,7 +38,7 @@ class SmartLaunchControllerTest extends TestCase
      */
     private function invokePrivate(string $method, array $args): mixed
     {
-        $controller = new SmartLaunchController();
+        $controller = new SmartLaunchController($this->createStub(QuestionnaireAvailabilityService::class));
         $reflection = new \ReflectionMethod(SmartLaunchController::class, $method);
         return $reflection->invokeArgs($controller, $args);
     }

@@ -26,6 +26,7 @@ if (\OpenEMR\Core\OEGlobalsBag::getInstance()->getBoolean('enable_group_therapy'
 }
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Billing\BillingManagerLink;
 use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Billing\InvoiceSummary;
 use OpenEMR\Common\Acl\AclMain;
@@ -76,6 +77,8 @@ $auth_relaxed = AclMain::aclCheckCore('encounters', 'relaxed');
 $auth_med = AclMain::aclCheckCore('patients', 'med');
 $auth_demo = AclMain::aclCheckCore('patients', 'demo');
 $glog_view_write = AclMain::aclCheckCore("groups", "glog", false, ['view', 'write']);
+// Whoever may open the Billing Manager from the menu gets a link to it on each billed encounter.
+$auth_billing_manager = AclMain::aclCheckCore('acct', 'eob', '', 'write') || AclMain::aclCheckCore('acct', 'bill', '', 'write');
 
 // Perhaps the view choice should be saved as a session variable.
 //
@@ -230,9 +233,9 @@ function toencounter(rawdata) {
     var datestr = parts[1];
 
     top.restoreSession();
-    parent.left_nav.setEncounter(datestr, enc, window.name);
+    parent.left_nav.setEncounter(datestr, enc, parent.encounterTabFromList(window.name));
     const params = new URLSearchParams({set_encounter: enc, csrf_token_form: top.csrf_token_js});
-    parent.left_nav.loadFrame('enc2', window.name, 'patient_file/encounter/encounter_top.php?' + params);
+    parent.left_nav.loadFrame('enc2', parent.encounterTabFromList(window.name), 'patient_file/encounter/encounter_top.php?' + params);
 }
 
 function todocument(docid) {
@@ -272,12 +275,31 @@ window.onload = function() {
 </head>
 <body>
 <div class="container-fluid mt-3" id="encounters"> <!-- large outer DIV -->
+    <?php
+    if (!($auth_notes_a || $auth_notes || $auth_coding_a || $auth_coding || $auth_med || $auth_relaxed) || ($is_group && !$glog_view_write)) {
+        echo "<body>\n<html>\n";
+        echo "<p>(" . xlt('Encounters not authorized') . ")</p>\n";
+        echo "</body>\n</html>\n";
+        exit();
+    }
+    ?>
     <span class='title'>
         <?php
         if ($issue) {
             echo xlt('Past Encounters for') . ' ';
-            $tmp = sqlQuery("SELECT title FROM lists WHERE id = ?", [$issue]);
-            echo text($tmp['title']);
+            // The title of the open patient's issue, for a user who may see issues of its type.
+            // aclCheckIssue() allows a type it doesn't know, so the type must also be an active one.
+            $issueRow = sqlQuery("SELECT title, type FROM lists WHERE id = ? AND pid = ?", [$issue, $pid]);
+            $issueTitle = is_array($issueRow) ? ($issueRow['title'] ?? null) : null;
+            $issueType = is_array($issueRow) ? ($issueRow['type'] ?? null) : null;
+            if (
+                is_string($issueTitle)
+                && is_string($issueType)
+                && isset($ISSUE_TYPES[$issueType])
+                && AclMain::aclCheckIssue($issueType)
+            ) {
+                echo text($issueTitle);
+            }
         } else {
             //There isn't documents for therapy group yet
             echo $attendant_type == 'pid' ? xlt('Visit History') : xlt('Past Therapy Group Encounters');
@@ -286,13 +308,6 @@ window.onload = function() {
     </span>
     <?php
     // Setup the GET string to append when switching between billing and clinical views.
-    if (!($auth_notes_a || $auth_notes || $auth_coding_a || $auth_coding || $auth_med || $auth_relaxed) || ($is_group && !$glog_view_write)) {
-        echo "<body>\n<html>\n";
-        echo "<p>(" . xlt('Encounters not authorized') . ")</p>\n";
-        echo "</body>\n</html>\n";
-        exit();
-    }
-
     $pagestart = 0;
     if (isset($_GET['pagesize'])) {
         $pagesize = $_GET['pagesize'];
@@ -790,6 +805,19 @@ window.onload = function() {
                                     $binfo[$i] .= "</font>";
                                 }
                             }
+                        }
+
+                        // A way to this encounter in the Billing Manager without clearing
+                        // its opening criteria and searching for the encounter by hand.
+                        // The click opens the Billing Manager tab and stops there, so the
+                        // row does not also open the encounter.
+                        if ($auth_billing_manager && is_numeric($result4['encounter'])) {
+                            $billingManagerTab = attr_js(BillingManagerLink::TAB);
+                            $binfo[0] .= "<br /><a href='#' class='billing-manager-link small' data-url='" .
+                                attr(BillingManagerLink::forEncounter((int) $result4['encounter'], xl('Encounter'))) .
+                                "' onclick='event.preventDefault(); event.stopPropagation(); top.restoreSession(); " .
+                                "parent.left_nav.loadFrame(" . $billingManagerTab . ", " . $billingManagerTab . ", this.dataset.url);'>" .
+                                xlt('Billing Manager') . "</a>";
                         }
                     } // end if there is billing
 

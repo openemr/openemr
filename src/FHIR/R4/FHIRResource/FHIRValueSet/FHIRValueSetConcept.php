@@ -73,13 +73,13 @@ class FHIRValueSetConcept extends FHIRBackboneElement implements \JsonSerializab
      * Specifies a code for the concept to be included or excluded.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $code = null;
+    public $code;
 
     /**
      * The text to display to the user for this concept in the context of this valueset. If no display is provided, then applications using the value set use the display specified for the code by the system.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $display = null;
+    public $display;
 
     /**
      * Additional representations for this concept when used in this value set - other languages, aliases, specialized purposes, used for particular purposes, etc.

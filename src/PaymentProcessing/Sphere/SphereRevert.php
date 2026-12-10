@@ -96,7 +96,6 @@ class SphereRevert
     }
 
     /**
-     * Get token
      * @throws Exception
      */
     public function getToken(string $action, string $transid, string $confirmPinInput, string $uuidTx): string
@@ -159,9 +158,6 @@ class SphereRevert
         return false;
     }
 
-    /**
-     * Complete transaction
-     */
     public function completeTransaction(string $token): array
     {
         $response = $this->client->request('POST', 'complete.php', [

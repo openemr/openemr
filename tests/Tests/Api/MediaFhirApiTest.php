@@ -293,8 +293,6 @@ class MediaFhirApiTest extends TestCase
     }
 
     /**
-     * Insert a patient.
-     *
      * @return array{int, string} pid and the patient's uuid as a string
      */
     private function insertPatient(string $lname): array
@@ -325,7 +323,14 @@ class MediaFhirApiTest extends TestCase
         QueryUtils::sqlStatementThrowException(
             <<<'SQL'
             INSERT INTO documents
-            SET id = ?, uuid = ?, type = 'file_url', url = ?, name = ?, mimetype = ?, foreign_id = ?,
+            SET
+                id = ?,
+                uuid = ?,
+                type = 'file_url',
+                url = ?,
+                name = ?,
+                mimetype = ?,
+                foreign_id = ?,
                 `date` = ?, revision = NOW(), deleted = ?
             SQL,
             [$id, $uuid, "file:///tmp/" . $name, $name, $mimetype, $pid, self::JPEG_DATE, $deleted]

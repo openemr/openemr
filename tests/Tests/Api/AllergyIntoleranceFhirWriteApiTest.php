@@ -36,7 +36,6 @@ class AllergyIntoleranceFhirWriteApiTest extends TestCase
     private FixtureManager $fixtureManager;
     /** @var array<string, mixed> */
     private array $fhirFixture;
-    private string $patientUuid;
 
     protected function setUp(): void
     {
@@ -54,7 +53,7 @@ class AllergyIntoleranceFhirWriteApiTest extends TestCase
             [$firstPatient['pubpid']]
         );
         $this->assertIsArray($patientRecord);
-        $this->patientUuid = UuidRegistry::uuidToString($patientRecord['uuid']);
+        $patientUuid = UuidRegistry::uuidToString($patientRecord['uuid']);
 
         $fixtureData = json_decode(
             (string) file_get_contents(__DIR__ . '/../Fixtures/FHIR/allergy-intolerance.json'),
@@ -63,7 +62,7 @@ class AllergyIntoleranceFhirWriteApiTest extends TestCase
         $this->assertIsArray($fixtureData);
         $fixture = $fixtureData[0];
         $this->assertIsArray($fixture);
-        $fixture['patient'] = ['reference' => 'Patient/' . $this->patientUuid];
+        $fixture['patient'] = ['reference' => 'Patient/' . $patientUuid];
         unset($fixture['id']);
         $stringKeyedFixture = [];
         foreach ($fixture as $key => $value) {

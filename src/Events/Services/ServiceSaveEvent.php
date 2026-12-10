@@ -31,7 +31,6 @@ class ServiceSaveEvent extends Event
 
     /**
      * UserCreatedEvent constructor.
-     * @param $saveData
      */
     public function __construct(private readonly BaseService $service, private array $saveData)
     {

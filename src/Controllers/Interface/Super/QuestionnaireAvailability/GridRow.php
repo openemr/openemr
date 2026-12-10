@@ -20,6 +20,7 @@ final readonly class GridRow
      * @param string $filterText lower-cased name and category, matched by the filter box
      * @param int $extraRules rules beyond a plain tick: limits and permission overrides
      * @param list<GridCell> $cells one per surface, in surface order
+     * @param bool $recordObservations whether its accepted answers may record observations
      */
     public function __construct(
         public int $id,
@@ -29,6 +30,7 @@ final readonly class GridRow
         public bool $selected,
         public int $extraRules,
         public array $cells,
+        public bool $recordObservations,
     ) {
     }
 }

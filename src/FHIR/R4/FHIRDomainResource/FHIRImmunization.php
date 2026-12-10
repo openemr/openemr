@@ -80,101 +80,101 @@ class FHIRImmunization extends FHIRDomainResource implements \JsonSerializable
      * Indicates the current status of the immunization event.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRImmunizationStatusCodes
      */
-    public $status = null;
+    public $status;
 
     /**
      * Indicates the reason the immunization event was not performed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $statusReason = null;
+    public $statusReason;
 
     /**
      * Vaccine that was administered or was to be administered.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $vaccineCode = null;
+    public $vaccineCode;
 
     /**
      * The patient who either received or did not receive the immunization.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $patient = null;
+    public $patient;
 
     /**
      * The visit or admission or other contact between patient and health care provider the immunization was performed as part of.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $encounter = null;
+    public $encounter;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $occurrenceDateTime = null;
+    public $occurrenceDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $occurrenceString = null;
+    public $occurrenceString;
 
     /**
      * The date the occurrence of the immunization was first captured in the record - potentially significantly after the occurrence of the event.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $recorded = null;
+    public $recorded;
 
     /**
      * An indication that the content of the record is based on information from the person who administered the vaccine. This reflects the context under which the data was originally recorded.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $primarySource = null;
+    public $primarySource;
 
     /**
      * The source of the data when the report of the immunization event is not based on information from the person who administered the vaccine.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $reportOrigin = null;
+    public $reportOrigin;
 
     /**
      * The service delivery location where the vaccine administration occurred.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $location = null;
+    public $location;
 
     /**
      * Name of vaccine manufacturer.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $manufacturer = null;
+    public $manufacturer;
 
     /**
      * Lot number of the  vaccine product.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $lotNumber = null;
+    public $lotNumber;
 
     /**
      * Date vaccine batch expires.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $expirationDate = null;
+    public $expirationDate;
 
     /**
      * Body site where vaccine was administered.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $site = null;
+    public $site;
 
     /**
      * The path by which the vaccine product is taken into the body.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $route = null;
+    public $route;
 
     /**
      * The quantity of vaccine product that was administered.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $doseQuantity = null;
+    public $doseQuantity;
 
     /**
      * Indicates who performed the immunization event.
@@ -204,7 +204,7 @@ class FHIRImmunization extends FHIRDomainResource implements \JsonSerializable
      * Indication if a dose is considered to be subpotent. By default, a dose should be considered to be potent.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $isSubpotent = null;
+    public $isSubpotent;
 
     /**
      * Reason why a dose is considered to be subpotent.
@@ -228,7 +228,7 @@ class FHIRImmunization extends FHIRDomainResource implements \JsonSerializable
      * Indicates the source of the vaccine actually administered. This may be different than the patient eligibility (e.g. the patient may be eligible for a publicly purchased vaccine but due to inventory issues, vaccine purchased with private funds was actually administered).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $fundingSource = null;
+    public $fundingSource;
 
     /**
      * Categorical data indicating that an adverse event is associated in time to an immunization.

@@ -51,7 +51,6 @@ class SQLUpgradeEvent extends Event
     }
 
     /**
-     * @param string $filename
      * @return SQLUpgradeEvent
      */
     public function setFilename(string $filename): SQLUpgradeEvent
@@ -69,7 +68,6 @@ class SQLUpgradeEvent extends Event
     }
 
     /**
-     * @param string $path
      * @return SQLUpgradeEvent
      */
     public function setPath(string $path): SQLUpgradeEvent
@@ -87,7 +85,6 @@ class SQLUpgradeEvent extends Event
     }
 
     /**
-     * @param ISQLUpgradeService $sqlUpgradeService
      * @return SQLUpgradeEvent
      */
     public function setSqlUpgradeService(ISQLUpgradeService $sqlUpgradeService): SQLUpgradeEvent

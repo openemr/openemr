@@ -154,7 +154,6 @@ class DownloadWenoPharmacies
 
     /**
      * @param string $filePath
-     * @param bool   $isFullRebuild
      * @return false|int
      */
     public function processWenoPharmacyCsv($filePath, bool $isFullRebuild = false): false|int

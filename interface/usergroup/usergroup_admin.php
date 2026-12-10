@@ -34,7 +34,9 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\User\UserCreatedEvent;
 use OpenEMR\Events\User\UserUpdatedEvent;
 use OpenEMR\Services\UserService;
+use OpenEMR\Services\UserTaxonomyService;
 use OpenEMR\Services\Utils\DateFormatterUtils;
+use Symfony\Component\HttpFoundation\Request;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_REQUEST)) {
@@ -60,16 +62,35 @@ if (!AclMain::aclCheckCore('admin', 'super')) {
         //block non-administrator user from update administrator
         $user_service = new UserService();
         $user = $user_service->getUser($_POST['id']);
-        $aro_groups = AclExtended::aclGetGroupTitles($user['username']);
+        $targetUsername = is_array($user) ? ($user['username'] ?? null) : null;
+        if (!is_string($targetUsername) || $targetUsername === '') {
+            AccessDeniedHelper::denyWithTemplate(
+                'User-update POST rejected: target user id resolved no users row',
+                xl('User / Groups')
+            );
+        }
+        $aro_groups = AclExtended::aclGetGroupTitles($targetUsername);
         foreach ($aro_groups as $aro_group) {
             if (AclExtended::isGroupIncludeSuperuser($aro_group)) {
                 die(xlt('Saving denied'));
             };
         }
+        // Mirror the user-list rendering gate: `iHavePermissionsOf` is
+        // the check the Users page already uses to decide whether to
+        // show a given user to the current admin. Enforce the same gate
+        // on the update boundary so a POST crafted against a user id
+        // the attacker cannot see via the UI is rejected too.
+        if (!AclExtended::iHavePermissionsOf($targetUsername)) {
+            AccessDeniedHelper::denyWithTemplate(
+                'User-update POST rejected: current user lacks iHavePermissionsOf for the target',
+                xl('User / Groups')
+            );
+        }
     }
 }
 
 $alertmsg = '';
+$taxonomyAlert = '';
 $bg_msg = '';
 $set_active_msg = 0;
 $show_message = 0;
@@ -130,6 +151,17 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
 
         if ($_POST["taxonomy"]) {
             sqlStatement("update users set taxonomy = ? where id= ? ", [$_POST["taxonomy"], $_POST["id"]]);
+        }
+
+        // Additional taxonomies (a provider who practices in more than one specialty). The field is only posted
+        // when the form rendered it, so a missing field leaves the stored list alone.
+        $taxonomyPost = Request::createFromGlobals()->request;
+        $extraTaxonomyField = $taxonomyPost->all()['taxonomy_extra'] ?? null;
+        if (is_array($extraTaxonomyField)) {
+            $invalidTaxonomies = (new UserTaxonomyService())->saveExtras($taxonomyPost->getInt('id'), $extraTaxonomyField);
+            if ($invalidTaxonomies !== []) {
+                $taxonomyAlert = xl('The additional taxonomy codes were not saved. These are not taxonomy codes:') . ' ' . implode(', ', $invalidTaxonomies) . '.';
+            }
         }
 
         if ($_POST["lname"]) {
@@ -582,7 +614,7 @@ if (isset($_GET["mode"])) {
 // AJAX form submits from usergroup_admin_add and user_admin.php
 // return the alert message (empty on success) and stop rendering the page
 if (isset($_REQUEST["mode"])) {
-    echo text(trim($alertmsg));
+    echo text(trim($alertmsg . ' ' . $taxonomyAlert));
     return;
 }
 
@@ -910,7 +942,7 @@ function resetMfaCounter(username) {
 </div>
 <script>
 <?php
-if ($alertmsg = trim($alertmsg)) {
+if ($alertmsg = trim($alertmsg . ' ' . $taxonomyAlert)) {
     echo "alert(" . js_escape($alertmsg) . ");\n";
 }
 ?>

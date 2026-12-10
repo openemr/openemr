@@ -74,32 +74,32 @@ class FHIRDosageDoseAndRate extends FHIRBackboneElement implements \JsonSerializ
      * The kind of dose or rate specified, for example, ordered or calculated.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRange
      */
-    public $doseRange = null;
+    public $doseRange;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $doseQuantity = null;
+    public $doseQuantity;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRatio
      */
-    public $rateRatio = null;
+    public $rateRatio;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRange
      */
-    public $rateRange = null;
+    public $rateRange;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $rateQuantity = null;
+    public $rateQuantity;
 
     /**
      * @var string

@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Billing\EraAutoPost;
 
+use OpenEMR\Billing\EraPosting\PostingLock;
 use OpenEMR\Billing\X12Receive\ReceivedStatus;
 use OpenEMR\Billing\X12Receive\X12FileType;
 use OpenEMR\Common\Database\QueryUtils;
@@ -43,6 +44,16 @@ final class AutoPostRepository implements AutoPostLog
         return $pending;
     }
 
+    public function lockFile(int $receivedId): bool
+    {
+        return PostingLock::acquire(PostingLock::forFile($receivedId), 0);
+    }
+
+    public function unlockFile(int $receivedId): void
+    {
+        PostingLock::release(PostingLock::forFile($receivedId));
+    }
+
     public function take(PendingRemittance $file): bool
     {
         // The user is checked again here, in the statement that takes the file: it may have
@@ -60,8 +71,10 @@ final class AutoPostRepository implements AutoPostLog
 
     public function finish(int $receivedId, AutoPostFileStatus $status): void
     {
+        // A "worked" mark set on the ERA worklist before the run finished did not cover what
+        // the run found, so it does not outlast the run and hide a check it held.
         QueryUtils::sqlStatementThrowException(
-            'UPDATE `x12_remote_received` SET `auto_post_status` = ? WHERE `id` = ?',
+            'UPDATE `x12_remote_received` SET `auto_post_status` = ?, `worked_by` = 0, `worked_at` = NULL WHERE `id` = ?',
             [$status->value, $receivedId]
         );
     }

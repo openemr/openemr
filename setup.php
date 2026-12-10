@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * Installation script.
  *
  *   To make this script a bit more simpler to figure out, here is a listing of the "state"(s)
@@ -952,7 +951,7 @@ SOURCESITEBOT;
                     // App Based TOTP secret
                     // Shared key (per rfc6238 and rfc4226) should be 20 bytes (160 bits) and encoded in base32, which should
                     //   be 32 characters in base32
-                    // Would be nice to use the OpenEMR\Common\Utils\RandomGenUtils\produceRandomBytes() function and then encode to base32,
+                    // Would be nice to use random_bytes() and then encode to base32,
                     //   but does not appear to be a standard way to encode binary to base32 in php.
                     $randomsecret = RandomGenUtils::produceRandomString(32, "234567ABCDEFGHIJKLMNOPQRSTUVWXYZ");
                     if (empty($randomsecret) || empty($randomusernamepre) || empty($randomusernamepost)) {

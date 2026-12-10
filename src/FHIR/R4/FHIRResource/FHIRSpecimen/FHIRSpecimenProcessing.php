@@ -73,13 +73,13 @@ class FHIRSpecimenProcessing extends FHIRBackboneElement implements \JsonSeriali
      * Textual description of procedure.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * A coded value specifying the procedure used to process the specimen.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $procedure = null;
+    public $procedure;
 
     /**
      * Material used in the processing step.
@@ -90,12 +90,12 @@ class FHIRSpecimenProcessing extends FHIRBackboneElement implements \JsonSeriali
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $timeDateTime = null;
+    public $timeDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $timePeriod = null;
+    public $timePeriod;
 
     /**
      * @var string

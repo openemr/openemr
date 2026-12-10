@@ -62,7 +62,6 @@ class PractitionerFixtureManager
     }
 
     /**
-     *
      * This will return a recorded uuid (recorded in uuid_registry)
      *
      * @param $tableName The target OpenEMR DB table name.

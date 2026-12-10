@@ -183,6 +183,11 @@
  }
 </script>
 <script src="/library/js/calendarVisitList.js?v=82"></script>
+<script src="/library/js/calendarHoverCard.js?v=82"></script>
+<script src="/library/js/calendarDragDrop.js?v=82"></script>
+<link rel="stylesheet" href="/public/assets/jquery-datetimepicker/build/jquery.datetimepicker.min.css?v=82">
+<script src="/public/assets/jquery-datetimepicker/build/jquery.datetimepicker.full.min.js?v=82"></script>
+<script src="/library/js/xl/jquery-datetimepicker-2-5-4-translated.js?v=82"></script>
 <script>
         var tsHeight="20px";
     var tsHeightNum=20;
@@ -215,66 +220,374 @@
           $(this).toggleClass("tdDatePickerHighlightCurrent");
         });
         $("#printview").click(function() { PrintView(this); });
-        $(".event").dblclick(function() { EditEvent(this); });
-        // A Visit List's + adds a patient to it and a click on its header edits the
-        // block itself. A patient row works like a timed appointment: its number
-        // (in place of a time) and a double click edit the appointment, and the
-        // name opens the chart. All are kept from reaching the block, whose double
-        // click edits the block, and the number and name from the row's double
-        // click, so one double click cannot open two windows.
-        $(".visit-list-add").on("click", function(e) {
-            e.stopPropagation();
-            newVisitListEvt($(this).data("date"), $(this).data("provider"), $(this).data("hour"), $(this).data("minute"));
-        }).on("dblclick", function(e) { e.stopPropagation(); });
-        $(".visit-list-header").on("click", function(e) {
-            e.stopPropagation();
-            EditEvent($(this).closest(".event_visit_list").get(0));
-        }).on("dblclick", function(e) { e.stopPropagation(); });
-        var editVisitListPatient = function(row) {
-            oldEvt(row.data("date"), row.data("eid"), row.data("cattype"));
-        };
-        $(".visit-list-entry").on("dblclick", function(e) {
-            e.stopPropagation();
-            editVisitListPatient($(this));
-        });
-        $(".visit-list-sequence").on("click", function(e) {
-            e.stopPropagation();
-            editVisitListPatient($(this).closest(".visit-list-entry"));
-        }).on("dblclick", function(e) { e.stopPropagation(); });
-        $(".visit-list-patient").on("click", function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            goPid($(this).data("pid"));
-        }).on("dblclick", function(e) { e.stopPropagation(); });
-        // A Visit List block keeps the height of its time range. When its patients don't
-        // fit, it shows the rows that do and "+N more", which opens the whole list.
-        pcSetUpVisitLists(document, {
-            more: "+%s more",
-            fewer: "Show fewer"
-        });
-        $(".event").mouseover(function() { $(this).toggleClass("event_highlight"); });
-        $(".event").mouseout(function() { $(this).toggleClass("event_highlight"); });
+        pcBindCalendar(document);
         $(".tdMonthName-small").click(function() {
             dpCal = $("#datePicker > table");
             mp = $("#monthPicker");
             mp.width(dpCal.width());
             mp.toggle();
         });
+    });
 
-        $('.providerXbtn').on('click', providerXclick);
+    // Opens the appointment of a Visit List patient row (a jQuery object) in the dialog.
+    function editVisitListPatient(row, moved) {
+        oldEvt(moved ? '' : row.data("date"), row.data("eid"), row.data("cattype"));
+    }
+
+    // The calendar grid's own handlers: bound once to the page, and again to a grid redrawn in
+    // place (pcRedrawCalendar), whose elements are new.
+    function pcBindCalendar(within, redrawn) {
+        var $within = $(within);
+        $within.find(".event").dblclick(function() { EditEvent(this); });
+        // A Visit List's + adds a patient to it and a click on its header edits the
+        // block itself. A patient row works like a timed appointment: its number
+        // (in place of a time) and a double click edit the appointment, and the
+        // name opens the chart. All are kept from reaching the block, whose double
+        // click edits the block, and the number and name from the row's double
+        // click, so one double click cannot open two windows.
+        $within.find(".visit-list-add").on("click", function(e) {
+            e.stopPropagation();
+            newVisitListEvt($(this).data("date"), $(this).data("provider"), $(this).data("hour"), $(this).data("minute"));
+        }).on("dblclick", function(e) { e.stopPropagation(); });
+        $within.find(".visit-list-header").on("click", function(e) {
+            e.stopPropagation();
+            EditEvent($(this).closest(".event_visit_list").get(0));
+        }).on("dblclick", function(e) { e.stopPropagation(); });
+        $within.find(".visit-list-entry").on("dblclick", function(e) {
+            e.stopPropagation();
+            editVisitListPatient($(this));
+        });
+        $within.find(".visit-list-sequence").on("click", function(e) {
+            e.stopPropagation();
+            editVisitListPatient($(this).closest(".visit-list-entry"));
+        }).on("dblclick", function(e) { e.stopPropagation(); });
+        $within.find(".visit-list-patient").on("click", function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            goPid($(this).data("pid"));
+        }).on("dblclick", function(e) { e.stopPropagation(); });
+        // A Visit List block keeps the height of its time range. When its patients don't
+        // fit, it shows the rows that do and "+N more", which opens the whole list.
+        pcSetUpVisitLists(within, {
+            more: "+%s more",
+            fewer: "Show fewer"
+        });
+        $within.find(".event").mouseover(function() { $(this).toggleClass("event_highlight"); });
+        $within.find(".event").mouseout(function() { $(this).toggleClass("event_highlight"); });
+        $within.find('.providerXbtn').on('click', providerXclick);
+        if (redrawn) {
+            pcHover.adopt(within);
+            if (typeof setupDirectTime === 'function') {
+                setupDirectTime();
+            }
+        }
+    }
+
+    // Redraws the calendar grid in place, as the form would reload the page, so a changed
+    // appointment shows where it now is without the page reloading. Reloads the page when the
+    // grid can't be fetched.
+    var pcRedrawRunning = null;
+    var pcRedrawQueued = null;
+    function pcRedrawCalendar() {
+        // One redraw at a time: a save that ends while one runs gets one more, which starts
+        // when it ends and replaces the grid it put there (each reads the grid then).
+        if (!pcRedrawRunning) {
+            pcRedrawRunning = pcRedrawOnce().finally(function () {
+                pcRedrawRunning = null;
+            });
+            return pcRedrawRunning;
+        }
+        if (!pcRedrawQueued) {
+            pcRedrawQueued = pcRedrawRunning.then(function () {
+                pcRedrawQueued = null;
+                return pcRedrawCalendar();
+            });
+        }
+        return pcRedrawQueued;
+    }
+
+    // How long a redraw may take, fetching and reading the grid, before the page reloads instead.
+    var PC_REDRAW_DEADLINE_MS = 20000;
+
+    // Reloads the page on the date it shows, as refreshme() would but without the date another
+    // calendar tab in this session showed last (the form doesn't carry the date).
+    function pcReloadShown() {
+        var form = document.forms[0];
+        if (!form) {
+            top.restoreSession();
+            window.location.reload();
+            return;
+        }
+        if (pcDate) {
+            var date = form.querySelector('input[name="Date"]');
+            if (!date) {
+                date = document.createElement('input');
+                date.type = 'hidden';
+                date.name = 'Date';
+                form.appendChild(date);
+            }
+            date.value = pcDate;
+        }
+        refreshme();
+    }
+
+    function pcRedrawOnce() {
+        var form = document.forms[0];
+        var grid = document.getElementById('bigCal');
+        // Without AbortController a stalled redraw could not be given its deadline, and would
+        // hold up every redraw after it, so the page reloads instead.
+        if (!form || !grid || typeof fetch !== 'function' || typeof DOMParser !== 'function' || typeof AbortController !== 'function') {
+            pcReloadShown();
+            return Promise.resolve();
+        }
+        // The date this page shows, so the grid is redrawn for it and not for the date another
+        // calendar tab in this session showed last.
+        var body = new FormData(form);
+        if (pcDate) {
+            body.set('Date', pcDate);
+        }
+        var abort = new AbortController();
+        var deadline = setTimeout(function () { abort.abort(); }, PC_REDRAW_DEADLINE_MS);
+        top.restoreSession();
+        return fetch(form.action, {method: 'POST', body: body, credentials: 'same-origin', signal: abort.signal})
+            .then(function (response) {
+                if (!response.ok) {
+                    throw new Error('calendar not redrawn');
+                }
+                return response.text();
+            })
+            .then(function (html) {
+                var fresh = new DOMParser().parseFromString(html, 'text/html').getElementById('bigCal');
+                if (!fresh) {
+                    throw new Error('calendar not redrawn');
+                }
+                var x = window.scrollX;
+                var y = window.scrollY;
+                fresh = document.importNode(fresh, true);
+                grid.replaceWith(fresh);
+                window.scrollTo(x, y);
+                pcBindCalendar(fresh, true);
+            })
+            .catch(function () {
+                // Not redrawn, or not in time (the save itself is done): reload the page.
+                pcReloadShown();
+            })
+            .finally(function () {
+                clearTimeout(deadline);
+            });
+    }
+
+    // Posts a hover box request to index.php and reads its JSON answer.
+    function pcHoverPost(fields) {
+        top.restoreSession();
+        return fetch("\/interface\/main\/calendar\/index.php", {
+            method: 'POST',
+            credentials: 'same-origin',
+            body: new URLSearchParams(Object.assign({csrf_token_form: top.csrf_token_js}, fields))
+        }).then(function (response) {
+            return response.json().catch(function () { return {saved: false, reason: ''}; });
+        });
+    }
+
+    var pcHover = null;
+    $(function () {
+        // Resting the pointer on an appointment, a Visit List patient or a block (or focusing
+        // one) opens a box with its details and buttons to edit it and open the chart.
+        pcHover = pcSetUpHoverCards(document, {
+            labels: {
+                visitList: "Visit List",
+                order: "Order #",
+                stop: "Stop #",
+                date: "Date",
+                time: "Time",
+                provider: "Provider",
+                facility: "Facility",
+                category: "Category",
+                status: "Status",
+                room: "Room",
+                born: "DOB",
+                phoneCell: "Mobile Phone",
+                phoneHome: "Home Phone",
+                address: "Address",
+                patients: "Patients",
+                comment: "Comments"
+            },
+            text: {
+                edit: "Edit Appointment",
+                editBlock: "Edit Block",
+                openPatient: "Open patient",
+                openGroup: "Open group",
+                details: "Appointment details",
+                reschedule: "Reschedule",
+                rescheduleTitle: "Reschedule Appointment",
+                rescheduleOther: "Other date",
+                pickDate: "Pick a date",
+                moveTo: "Move to %s?",
+                move: "Move",
+                moving: "Moving...",
+                back: "Back",
+                undo: "Undo last change",
+                undoMove: "Undo the move (the status is not put back)",
+                changeLine: "Change %s",
+                changeTitle: "Change %s",
+                loading: "Loading...",
+                saving: "Saving...",
+                search: "Search",
+                noMatch: "No matches",
+                save: "Save",
+                cancel: "Cancel",
+                anyway: "Use it anyway",
+                failed: {
+                    changed: "Someone else changed this appointment. Reload the calendar and try again.",
+                    not_found: "This appointment no longer exists.",
+                    repeating: "A repeating appointment is changed from the appointment dialog.",
+                    multiple_providers: "An appointment with several providers is changed from the appointment dialog.",
+                    unchanged: "The appointment already has that value.",
+                    not_changeable: "This line is changed from the appointment dialog.",
+                    unknown_choice: "That choice is no longer available.",
+                    too_long: "The comment is too long.",
+                    holiday: "On this date there is a holiday, use it anyway?",
+                    provider_unavailable: "Provider not available, use it anyway?",
+                    slot_taken: "This appointment slot is already used, use it anyway?",
+                    holiday_choose: "On this date there is a holiday, please choose another.",
+                    provider_unavailable_choose: "Provider not available, please choose another.",
+                    slot_taken_choose: "This appointment slot is already used, please choose another.",
+                    seen: "This appointment has been checked in. It is moved from the appointment dialog.",
+                    seen_block: "A patient on this block has been checked in. The block is moved from the appointment dialog.",
+                    past_block: "This Visit List is on a date that has passed. If you use it anyway, the block moves to the new date, but its patients stay on the old date at their current time: past appointments are not changed. They leave this Visit List: unless another Visit List block covers their time, the calendar shows them as separate appointments at those times, often several at the same time. To leave the block where it is, use the back arrow.",
+                    past_block_provider: "This Visit List is on a date that has passed. If you use it anyway, the block moves to the new provider, but its patients stay with the old provider at their current time: past appointments are not changed. They leave this Visit List: unless another Visit List block covers their time, the calendar shows them as separate appointments at those times, often several at the same time. To leave the block where it is, use the back arrow.",
+                    csrf: "Your session may have expired. Reload the calendar and try again."
+                },
+                failedOther: "The appointment was not moved.",
+                failedChange: "The appointment was not changed."
+            },
+            // An appointment the box moved off the calendar opens on its saved date (the dialog
+            // takes it when given none); its element still has the old one.
+            edit: function (element, how) {
+                var moved = !!(how && how.moved);
+                if (element.classList.contains('visit-list-entry')) {
+                    editVisitListPatient($(element), moved);
+                } else {
+                    EditEvent(element, moved);
+                }
+            },
+            openPatient: goPid,
+            openGroup: goGid,
+            // Moves the appointment to another date (index.php answers {saved, reason}).
+            reschedule: function (move) {
+                return pcHoverPost({pc_reschedule: '1', eid: String(move.eid), from: move.from, to: move.to, anyway: move.anyway ? '1' : '', sure: move.sure ? '1' : ''});
+            },
+            // A line's choices, and saving one (index.php answers {current, options} or {saved, reason}).
+            options: function (line) {
+                return pcHoverPost({pc_change: '1', eid: String(line.eid), field: line.field, options: '1'});
+            },
+            change: function (line) {
+                return pcHoverPost({pc_change: '1', eid: String(line.eid), field: line.field, expect: line.expect, value: line.value, anyway: line.anyway ? '1' : '', sure: line.sure ? '1' : ''});
+            },
+            changed: pcRedrawCalendar,
+            datePicker: typeof datetimepickerTranslated === 'function' && $.fn.datetimepicker ? function (container, onPick, from) {
+                var weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+                var input = document.createElement('input');
+                input.type = 'text';
+                input.setAttribute('aria-label', "Pick a date");
+                container.appendChild(input);
+                datetimepickerTranslated(input, {
+                    timepicker: false,
+                    showSeconds: false,
+                    formatInput: true,
+                    inline: true,
+                    startDate: new Date(from.slice(0, 4), Number(from.slice(5, 7)) - 1, from.slice(8, 10)),
+                    onSelectDate: function (date, $input) {
+                        var ymd = date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0')
+                            + '-' + String(date.getDate()).padStart(2, '0');
+                        onPick(ymd, weekdays[date.getDay()] + ' ' + $input.val());
+                    }
+                });
+            } : null
+        });
+    });
+
+    $(function () {
+        // Dragging an appointment, a Visit List patient or a block moves it (index.php answers
+        // {saved, reason}); the hover box is the keyboard's way to do the same. Whether a drop
+        // asks first is the user's calendar_drag_confirm setting.
+        pcSetUpDragDrop(document, {
+            view: pcViewtype,
+            slotHeight: tsHeightNum,
+            confirm: "date_or_provider",
+            twelveHour: false,
+            move: function (move) {
+                return pcHoverPost({
+                    pc_move: '1', eid: String(move.eid),
+                    from: move.from, from_time: move.fromTime, from_provider: String(move.fromProvider),
+                    to: move.to, time: move.time, provider: String(move.provider), position: move.position,
+                    from_duration: move.fromDuration || '', duration: move.duration || '',
+                    anyway: move.anyway ? '1' : '', sure: move.sure ? '1' : '', check: move.check ? '1' : ''
+                });
+            },
+            reschedule: function (move) {
+                return pcHoverPost({
+                    pc_reschedule: '1', eid: String(move.eid), from: move.from, to: move.to,
+                    anyway: move.anyway ? '1' : '', sure: move.sure ? '1' : '', check: move.check ? '1' : ''
+                });
+            },
+            moved: pcRedrawCalendar,
+            hideHover: function () {
+                if (pcHover) {
+                    pcHover.hide();
+                }
+            },
+            text: {
+                toList: "%1$s, #%2$s",
+                ask: "Move to %s?",
+                move: "Move",
+                moving: "Moving...",
+                moved: "Moved to %s.",
+                undo: "Undo",
+                undoMove: "Undo (the status is not put back)",
+                undone: "Move undone.",
+                anyway: "Use it anyway",
+                cancel: "Cancel",
+                close: "Close",
+                failed: {
+                    changed: "Someone else changed this appointment. Reload the calendar and try again.",
+                    not_found: "This appointment no longer exists.",
+                    repeating: "A repeating appointment is changed from the appointment dialog.",
+                    multiple_providers: "An appointment with several providers is changed from the appointment dialog.",
+                    not_changeable: "This appointment is moved from the appointment dialog.",
+                    no_list: "That Visit List is no longer there. Reload the calendar and try again.",
+                    unknown_choice: "Appointments can not be moved to this provider.",
+                    holiday: "On this date there is a holiday, use it anyway?",
+                    provider_unavailable: "Provider not available, use it anyway?",
+                    slot_taken: "This appointment slot is already used, use it anyway?",
+                    holiday_choose: "On this date there is a holiday, please choose another.",
+                    provider_unavailable_choose: "Provider not available, please choose another.",
+                    slot_taken_choose: "This appointment slot is already used, please choose another.",
+                    seen: "This appointment has been checked in. It is moved from the appointment dialog.",
+                    seen_block: "A patient on this block has been checked in. The block is moved from the appointment dialog.",
+                    past_block: "This Visit List is on a date that has passed. If you use it anyway, the block moves to the new date, but its patients stay on the old date at their current time: past appointments are not changed. They leave this Visit List: unless another Visit List block covers their time, the calendar shows them as separate appointments at those times, often several at the same time. To leave the block where it is, choose Cancel.",
+                    past_block_provider: "This Visit List is on a date that has passed. If you use it anyway, the block moves to the new provider, but its patients stay with the old provider at their current time: past appointments are not changed. They leave this Visit List: unless another Visit List block covers their time, the calendar shows them as separate appointments at those times, often several at the same time. To leave the block where it is, choose Cancel.",
+                    csrf: "Your session may have expired. Reload the calendar and try again."
+                },
+                failedOther: "The appointment was not moved.",
+                failedUndo: "The move was not undone."
+            }
+        });
     });
 
     /* edit an existing event */
-    var EditEvent = function(eObj) {
+    // moved: open on the saved date rather than the element's (see the hover box's edit).
+    var EditEvent = function(eObj, moved) {
         objID = eObj.id;
         var parts = new Array();
         parts = objID.split("-");
+        var date = moved === true ? '' : parts[0];
         editing_group = $(eObj).hasClass("groups");
         if(editing_group){
-            oldGroupEvt(parts[0], parts[1], parts[2]);
+            oldGroupEvt(date, parts[1], parts[2]);
             return true;
         }
-        oldEvt(parts[0], parts[1], parts[2]);
+        oldEvt(date, parts[1], parts[2]);
         return true;
     }
 

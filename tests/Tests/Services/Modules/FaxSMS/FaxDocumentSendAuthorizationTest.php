@@ -16,7 +16,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Stephen Waite <stephen.waite@cmsvt.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -50,6 +52,7 @@ use ReflectionProperty;
 use RingCentral\SDK\Http\MultipartBuilder;
 use RingCentral\SDK\Platform\Platform;
 use RingCentral\SDK\SDK as RingCentralSdk;
+use Symfony\Component\HttpFoundation\Request;
 
 class FaxDocumentSendAuthorizationTest extends TestCase
 {
@@ -490,7 +493,7 @@ class FaxDocumentSendAuthorizationTest extends TestCase
      */
     private function setRequest(AppDispatch $vendor, array $request): void
     {
-        (new ReflectionProperty(AppDispatch::class, '_request'))->setValue($vendor, $request);
+        $this->initialize($vendor, AppDispatch::class, 'request', Request::create('/', 'POST', $request));
     }
 
     /**
@@ -524,7 +527,7 @@ class FaxDocumentSendAuthorizationTest extends TestCase
         );
         $this->assertSame('', $error);
         $id = $document->get_id();
-        $this->assertTrue(is_numeric($id), 'fixture document should expose a numeric id');
+        $this->assertIsNumeric($id, 'fixture document should expose a numeric id');
         return (int) $id;
     }
 

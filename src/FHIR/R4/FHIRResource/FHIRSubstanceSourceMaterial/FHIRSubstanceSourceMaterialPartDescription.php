@@ -73,13 +73,13 @@ class FHIRSubstanceSourceMaterialPartDescription extends FHIRBackboneElement imp
      * Entity of anatomical origin of source material within an organism.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $part = null;
+    public $part;
 
     /**
      * The detailed anatomic location when the part can be extracted from different anatomical locations of the organism. Multiple alternative locations may apply.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $partLocation = null;
+    public $partLocation;
 
     /**
      * @var string

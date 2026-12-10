@@ -31,10 +31,12 @@
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Ken Chapple <ken@mi-squared.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2013 Kevin Yeh <kevin.y@integralemr.com>
  * @copyright Copyright (c) 2013 OEMR
  * @copyright Copyright (c) 2018-2021 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -122,7 +124,6 @@ class AuthUtils
     }
 
     /**
-     *
      * @param $username
      * @param $password - password is passed by reference so that it can be "cleared out" as soon as we are done with it.
      * @param $email    - used in case of portal auth when a email address is required
@@ -138,7 +139,6 @@ class AuthUtils
     }
 
     /**
-     *
      * @param $username
      * @param $password - password is passed by reference so that it can be "cleared out" as soon as we are done with it.
      * @param $email    - used when a email address is required
@@ -290,7 +290,6 @@ class AuthUtils
     }
 
     /**
-     *
      * @param $username
      * @param $password - password is passed by reference so that it can be "cleared out" as soon as we are done with it.
      * @return bool returns true if the password for the given user is correct, false otherwise.
@@ -955,8 +954,6 @@ class AuthUtils
      * this will not allow the same user in another session continue to use OpenEMR)
      *
      * This function is static since requires no class specific defines
-     *
-     * @return bool
      */
     public static function authCheckSession(): bool
     {
@@ -990,7 +987,6 @@ class AuthUtils
      * This function is static since requires no class specific defines
      *
      * @param $user
-     * @return bool
      */
     public static function useActiveDirectory($user = ''): bool
     {
@@ -1017,7 +1013,6 @@ class AuthUtils
      *
      * @param $user
      * @param $pass
-     * @return bool
      */
     private function activeDirectoryValidation($user, &$pass): bool
     {
@@ -1205,7 +1200,6 @@ class AuthUtils
 
     /**
      * @param $user
-     * @return bool
      */
     private function checkPasswordNotExpired($user): bool
     {
@@ -1292,8 +1286,82 @@ class AuthUtils
     }
 
     /**
+     * Whether a login held for its second factor may still complete. The
+     * first factor passed up to PendingMfaLogin::TIMEOUT_SECONDS ago, so
+     * this repeats its checks that can change meanwhile: the IP address
+     * block and the user's groups, plus the failed-login lockout and password
+     * expiry when the first factor was a password. authCheckSession() checks
+     * the active flag and password hash at completion. Logs a refusal as a
+     * failed login.
+     */
+    public function mayResumeHeldLogin(PendingMfaLogin $pending): bool
+    {
+        if ($this->isLoginIpBlocked($pending->username)) {
+            return false;
+        }
+        $reason = $this->heldLoginRefusal($pending);
+        if ($reason === null) {
+            return true;
+        }
+        $ip = collectIpAddresses();
+        EventAuditLogger::getInstance()->newEvent('login', $pending->username, $pending->authGroup, 0, 'failure: ' . $ip['ip_string'] . '. ' . $reason);
+        return false;
+    }
+
+    /**
+     * Whether logins from the caller's IP address are blocked, by hand or by
+     * its failed-login count, as confirmPassword() checks. Logs a refusal as a
+     * failed login for $username.
+     */
+    private function isLoginIpBlocked(string $username): bool
+    {
+        $ip = collectIpAddresses();
+        $this->setupIpLoginFailedCounter($ip['ip']);
+        $result = $this->checkIpLoginFailedCounter($ip['ip']);
+        if ($result['pass']) {
+            return false;
+        }
+        $this->incrementIpLoginFailedCounter($ip['ip']);
+        $reason = $result['force_block']
+            ? 'IP address has been manually blocked'
+            : 'IP address exceeded maximum number of failed logins';
+        EventAuditLogger::getInstance()->newEvent('login', $username, '', 0, 'failure: ' . $ip['ip_string'] . '. ' . $reason);
+        if ($result['email_notification']) {
+            $this->notifyIpBlock($ip['ip'], $ip['ip_string']);
+        }
+        return true;
+    }
+
+    /**
+     * Why the account checks now refuse a held login, or null when they pass.
+     */
+    private function heldLoginRefusal(PendingMfaLogin $pending): ?string
+    {
+        if ((new UserService())->getAuthGroupForUser($pending->username) !== $pending->authGroup) {
+            return 'user group changed while the MFA challenge was open';
+        }
+        if (!is_array(AclExtended::aclGetGroupTitles($pending->username))) {
+            return 'user not in any phpGACL groups';
+        }
+        if ($pending->firstFactor === FirstFactor::GoogleSignIn) {
+            // Google sign-in checks neither the lockout nor password expiry.
+            return null;
+        }
+        $lockout = $this->checkLoginFailedCounter($pending->username);
+        if (!$lockout['pass']) {
+            if ($lockout['email_notification']) {
+                $this->notifyUserBlock($pending->username);
+            }
+            return 'user exceeded maximum number of failed logins';
+        }
+        if (!$this->checkPasswordNotExpired($pending->username)) {
+            return 'user password is expired';
+        }
+        return null;
+    }
+
+    /**
      * @param string $ipString
-     * @return void
      */
     private function setupIpLoginFailedCounter(string $ipString): void
     {
@@ -1309,7 +1377,6 @@ class AuthUtils
 
     /**
      * @param string $user
-     * @return array
      */
     private function checkLoginFailedCounter(string $user): array
     {
@@ -1340,7 +1407,6 @@ class AuthUtils
 
     /**
      * @param string $ipString
-     * @return array
      */
     private function checkIpLoginFailedCounter(string $ipString): array
     {
@@ -1392,7 +1458,6 @@ class AuthUtils
 
     /**
      * @param string $ipString
-     * @return void
      */
     private function resetIpLoginFailedCounter(string $ipString): void
     {
@@ -1799,7 +1864,6 @@ class AuthUtils
 
     /**
      * @param $user
-     * @return void
      */
     private function incrementLoginFailedCounter($user): void
     {
@@ -1824,7 +1888,6 @@ class AuthUtils
 
     /**
      * @param string $ipString
-     * @return void
      */
     private function incrementIpLoginFailedCounter(string $ipString): void
     {
@@ -1854,7 +1917,6 @@ class AuthUtils
 
     /**
      * @param int $ipId
-     * @return void
      */
     public static function resetIpCounter(int $ipId): void
     {
@@ -1863,7 +1925,6 @@ class AuthUtils
 
     /**
      * @param int $ipId
-     * @return void
      */
     public static function disableIp(int $ipId): void
     {
@@ -1872,7 +1933,6 @@ class AuthUtils
 
     /**
      * @param int $ipId
-     * @return void
      */
     public static function enableIp(int $ipId): void
     {
@@ -1881,7 +1941,6 @@ class AuthUtils
 
     /**
      * @param int $ipId
-     * @return void
      */
     public static function skipTimingIp(int $ipId): void
     {
@@ -1890,7 +1949,6 @@ class AuthUtils
 
     /**
      * @param int $ipId
-     * @return void
      */
     public static function noSkipTimingIp(int $ipId): void
     {
@@ -1925,7 +1983,6 @@ class AuthUtils
 
     /**
      * @param string $username
-     * @return bool
      */
     private function notifyUserBlock(string $username): bool
     {
@@ -1987,7 +2044,6 @@ class AuthUtils
      * fails, return false.
      *
      * @param $token
-     * @return bool
      */
     public static function verifyGoogleSignIn($token): bool
     {

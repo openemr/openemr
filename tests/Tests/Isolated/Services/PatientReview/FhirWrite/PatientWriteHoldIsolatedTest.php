@@ -48,13 +48,13 @@ class PatientWriteHoldIsolatedTest extends TestCase
     private const PATIENT = '9a3c1f2e-5b6d-4e7f-8a9b-0c1d2e3f4a5b';
     private const OTHER_PATIENT = '1b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e';
     private const CLIENT = 'client-abc';
-
-    private InMemoryReviewRequestStore $store;
     private ReviewQueueService $queue;
+    private RecordingReviewAuditTrail $trail;
 
     protected function setUp(): void
     {
-        $this->store = new InMemoryReviewRequestStore();
+        $store = new InMemoryReviewRequestStore();
+        $this->trail = new RecordingReviewAuditTrail();
         $clock = new class implements ClockInterface {
             public function now(): DateTimeImmutable
             {
@@ -62,8 +62,8 @@ class PatientWriteHoldIsolatedTest extends TestCase
             }
         };
         $this->queue = new ReviewQueueService(
-            $this->store,
-            new RecordingReviewAuditTrail(),
+            $store,
+            $this->trail,
             $clock,
             new UuidFactory(),
             $this->createStub(CryptoInterface::class),
@@ -343,6 +343,34 @@ class PatientWriteHoldIsolatedTest extends TestCase
             ReviewStatus::Pending,
             $hold->hold($this->context(), PatientWritableType::VitalSignObservation, $this->vitalSign())->status
         );
+    }
+
+    public function testARefusedWriteIsRecordedInTheAuditLog(): void
+    {
+        $hold = $this->hold(PatientWriteMode::Confidential);
+
+        $this->assertRefused(
+            PatientWriteRefusalReason::NotAllowed,
+            fn(): ReviewRequest => $hold->hold($this->context(PatientWriteClientType::Public), PatientWritableType::QuestionnaireResponse, $this->questionnaireResponse())
+        );
+
+        $this->assertSame([[
+            'pid' => self::PID,
+            'actor' => 'ann7',
+            'type' => ReviewType::FhirWrite,
+            'resourceType' => 'QuestionnaireResponse',
+            'clientId' => self::CLIENT,
+            'reason' => 'NotAllowed (403)',
+            'target' => null,
+        ]], $this->trail->refusals);
+    }
+
+    public function testAHeldWriteRecordsNoRefusal(): void
+    {
+        $this->hold()->hold($this->context(), PatientWritableType::QuestionnaireResponse, $this->questionnaireResponse());
+
+        $this->assertSame([], $this->trail->refusals);
+        $this->assertCount(1, $this->trail->entries, 'the submission itself is audited');
     }
 
     public function testATypeThePracticeHasNotEnabledIsRefused(): void

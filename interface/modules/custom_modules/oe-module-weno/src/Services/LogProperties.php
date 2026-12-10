@@ -266,9 +266,6 @@ class LogProperties
         return '';
     }
 
-    /**
-     * @return mixed
-     */
     public function getProviderPassword(): mixed
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();

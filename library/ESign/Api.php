@@ -88,11 +88,10 @@ class Api
 
     public function createESign(FactoryIF $factory): ESign
     {
-        $configuration = $factory->createConfiguration();
         $signable = $factory->createSignable();
         $button = $factory->createButton();
         $log = $factory->createLog();
-        $esign = new ESign($configuration, $signable, $button, $log);
+        $esign = new ESign($signable, $button, $log);
         return $esign;
     }
 

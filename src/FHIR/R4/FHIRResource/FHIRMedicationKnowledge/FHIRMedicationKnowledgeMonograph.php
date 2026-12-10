@@ -73,13 +73,13 @@ class FHIRMedicationKnowledgeMonograph extends FHIRBackboneElement implements \J
      * The category of documentation about the medication. (e.g. professional monograph, patient education monograph).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Associated documentation about the medication.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $source = null;
+    public $source;
 
     /**
      * @var string

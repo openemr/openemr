@@ -47,6 +47,8 @@ left_nav.setPatient = function(pname, pid, pubpid, frname, str_dob, hasPicture)
     navigateTab(webroot_url+"/interface/patient_file/history/encounters.php","enc", function () {
         tabCloseByName('rev');
     });
+    // The other patient's visit history, when it had a tab of its own.
+    tabCloseByName(visitHistoryTab);
 
     /* close therapy group tabs */
     tabCloseByName('gdg');
@@ -73,6 +75,7 @@ left_nav.setTherapyGroup = function(group_id, group_name){
         activateTabByName('gdg',true);
     });
     navigateTab(webroot_url+"/interface/patient_file/history/encounters.php","enc");
+    tabCloseByName(visitHistoryTab);
     tabCloseByName('gng');
     /* close patient tab */
     tabCloseByName('pat');
@@ -104,6 +107,7 @@ left_nav.loadFrame=function(id,name,url)
     }
     navigateTab(webroot_url+"/interface/"+url,name, function () {
         activateTabByName(name,true);
+        closeVisitHistoryTabFor(name);
     });
 };
 
@@ -116,6 +120,7 @@ function asyncLoadFrame(id, name, url) {
             }
             navigateTab(webroot_url + "/interface/" + url, name, function () {
                 activateTabByName(name, true);
+                closeVisitHistoryTabFor(name);
                 resolve(); // Resolve the Promise after successful tab activation
             });
         } catch (error) {
