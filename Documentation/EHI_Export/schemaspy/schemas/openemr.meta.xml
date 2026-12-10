@@ -887,11 +887,31 @@
             <column name="id" comments="Surrogate id of the grant history row"/>
             <column name="jti" comments="JWT id, unique per client"/>
             <column name="jti_sha256" comments="SHA-256 of jti, so the unique key covers the whole value"/>
-            <column name="client_id" comments="FK oauth2_clients.client_id">
+            <column name="client_id" comments="oauth_clients.client_id, or the issuer URL for an OIDC ID token">
                 <foreignKey table="oauth_clients" column="client_id" />
             </column>
             <column name="jti_exp" comments="jwt exp claim when the jwt expires"/>
             <column name="creation_date" comments="datetime the grant authorization was requested"/>
+        </table>
+        <table name="oidc_external_identity" comments="Links a local user to one external OIDC identity (issuer and subject)">
+            <column name="id" comments="Surrogate id of the link"/>
+            <column name="user_id" comments="users.id of the local user the identity signs in as">
+                <foreignKey table="users" column="id" />
+            </column>
+            <column name="issuer" comments="iss claim: the identity provider"/>
+            <column name="external_id" comments="sub claim: the user at the identity provider"/>
+            <column name="issuer_sha256" comments="SHA-256 of issuer, so lookups and the unique key compare whole values byte for byte"/>
+            <column name="external_id_sha256" comments="SHA-256 of external_id, so lookups and the unique key compare whole values byte for byte"/>
+            <column name="email" comments="email claim when the link was made, for reference only"/>
+            <column name="created_at" comments="when the link was made"/>
+            <column name="updated_at" comments="when the link last changed"/>
+        </table>
+        <table name="oidc_token_revocation" comments="OIDC tokens revoked before they expire">
+            <column name="id" comments="Surrogate id of the revocation"/>
+            <column name="jti" comments="Revocation key of the token: its jti claim, or a key derived from iss, sub and iat"/>
+            <column name="jti_sha256" comments="SHA-256 of jti, so lookups and the unique key compare whole values byte for byte"/>
+            <column name="revoked_at" comments="when the token was revoked"/>
+            <column name="token_expiry" comments="when the token expires; the row is not needed after it"/>
         </table>
         <table name="lbf_data" comments="Dynamic Field values that are part of the following forms: Demographics, Facility Specific User Information, History Form, and custom dynamically generated encounter forms">
             <column name="form_id">

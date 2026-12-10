@@ -175,3 +175,42 @@ CREATE INDEX `jti_exp` ON `jwt_grant_history` (`jti_exp`);
 INSERT INTO `background_services` (`name`, `title`, `active`, `running`, `next_run`, `execute_interval`, `function`, `require_once`, `sort_order`) VALUES
 ('JWT_Grant_History_Purge', 'Purge Expired JWT Grant History', 1, 0, '2021-01-18 11:25:10', 60, 'OpenEMR\\Common\\Auth\\OpenIDConnect\\Repositories\\JWTRepository::runBackgroundService', NULL, 100);
 #EndIf
+
+-- OIDC sign-in: link local users to external identities, and list OIDC tokens
+-- revoked before they expire. Unique keys and lookups use SHA-256 hashes of
+-- the whole values, which compare bytes; the text columns' collation ignores case.
+#IfNotTable oidc_external_identity
+CREATE TABLE `oidc_external_identity` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT COMMENT 'Surrogate id of the link',
+  `user_id` bigint(20) NOT NULL COMMENT 'users.id of the local user the identity signs in as',
+  `issuer` varchar(512) NOT NULL COMMENT 'iss claim: the identity provider',
+  `external_id` varchar(512) NOT NULL COMMENT 'sub claim: the user at the identity provider',
+  `issuer_sha256` binary(32) GENERATED ALWAYS AS (UNHEX(SHA2(`issuer`, 256))) STORED COMMENT 'SHA-256 of issuer, so lookups and the unique key compare whole values byte for byte',
+  `external_id_sha256` binary(32) GENERATED ALWAYS AS (UNHEX(SHA2(`external_id`, 256))) STORED COMMENT 'SHA-256 of external_id, so lookups and the unique key compare whole values byte for byte',
+  `email` varchar(255) DEFAULT NULL COMMENT 'email claim when the link was made, for reference only',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'when the link was made',
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'when the link last changed',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_issuer_external_id_hash` (`issuer_sha256`, `external_id_sha256`),
+  UNIQUE KEY `uq_user_id` (`user_id`)
+) ENGINE=InnoDB COMMENT='Links a local user to one external OIDC identity (issuer and subject)';
+#EndIf
+
+#IfNotTable oidc_token_revocation
+CREATE TABLE `oidc_token_revocation` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT COMMENT 'Surrogate id of the revocation',
+  `jti` varchar(512) NOT NULL COMMENT 'Revocation key of the token: its jti claim, or a key derived from iss, sub and iat',
+  `jti_sha256` binary(32) GENERATED ALWAYS AS (UNHEX(SHA2(`jti`, 256))) STORED COMMENT 'SHA-256 of jti, so lookups and the unique key compare whole values byte for byte',
+  `revoked_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'when the token was revoked',
+  `token_expiry` datetime NOT NULL COMMENT 'when the token expires; the row is not needed after it',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_jti_hash` (`jti_sha256`)
+) ENGINE=InnoDB COMMENT='OIDC tokens revoked before they expire';
+#EndIf
+
+-- jwt_grant_history also records OIDC ID tokens, under the issuer URL, so
+-- an OAuth client cannot record a key first and block a user's sign-in.
+#IfNotColumnType jwt_grant_history client_id varchar(255)
+ALTER TABLE `jwt_grant_history`
+    MODIFY `client_id` varchar(255) NOT NULL COMMENT 'oauth_clients.client_id, or the issuer URL for an OIDC ID token';
+#EndIf
