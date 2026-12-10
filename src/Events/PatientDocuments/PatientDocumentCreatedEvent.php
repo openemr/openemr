@@ -37,7 +37,7 @@ final class PatientDocumentCreatedEvent extends Event
     public function __construct(
         private readonly int $documentId,
         private readonly string $uuid,
-        private readonly int|string $pid,
+        private readonly int $pid,
         private readonly string $mimetype,
         private readonly string $hash,
         callable $plaintextProvider,
@@ -60,7 +60,7 @@ final class PatientDocumentCreatedEvent extends Event
         return $this->uuid;
     }
 
-    public function getPid(): int|string
+    public function getPid(): int
     {
         return $this->pid;
     }

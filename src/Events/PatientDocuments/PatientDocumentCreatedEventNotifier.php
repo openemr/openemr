@@ -38,7 +38,7 @@ final class PatientDocumentCreatedEventNotifier
     public function notify(
         int $documentId,
         string $uuid,
-        int|string $pid,
+        int $pid,
         string $mimetype,
         string $hash,
         callable $plaintextProvider,

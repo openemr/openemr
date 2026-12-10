@@ -1149,11 +1149,10 @@ class Document extends ORDataObject
         if ($rawPid === '' || $rawPid === null || $rawPid === 0 || $rawPid === '0') {
             $rawPid = $patient_id;
         }
-        if (!is_int($rawPid) && !is_string($rawPid)) {
-            return '';
-        }
-        // Patient-document event only: skip non-patient docs (foreign_id 0).
-        if ($rawPid === 0 || $rawPid === '0' || $rawPid === '') {
+        // Patient-document event only: positive numeric pid (rejects folder names
+        // such as system-fhir-export left in memory after CouchDB foreign_id=0).
+        $pid = ValidationUtils::validateInt($rawPid, min: 1);
+        if ($pid === false) {
             return '';
         }
 
@@ -1167,7 +1166,7 @@ class Document extends ORDataObject
         $this->documentCreatedNotifier->notify(
             $documentId,
             $uuidString,
-            $rawPid,
+            $pid,
             is_string($mimetype) ? $mimetype : '',
             is_string($hash) ? $hash : '',
             static fn(): string => $data,

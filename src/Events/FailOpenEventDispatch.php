@@ -3,10 +3,10 @@
 /**
  * Shared fail-open dispatch helper for optional module listeners.
  *
- * Catches listener failures so a throwing listener cannot undo work that
- * already succeeded (for example a persisted document). Includes plain
- * `\Exception` subclasses such as CryptoGenException. `\Error` / `\TypeError`
- * and `\ErrorException` are re-thrown (`openemr.forbiddenCatchType`).
+ * Catches named recoverable listener failures so a throwing listener cannot
+ * undo work that already succeeded (for example a persisted document).
+ * `\Error`, `\TypeError`, and `\ErrorException` are not caught (see
+ * `openemr.forbiddenCatchType`).
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -19,6 +19,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Events;
 
+use OpenEMR\Common\Crypto\CryptoGenException;
 use Psr\Log\LoggerInterface;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
@@ -38,10 +39,7 @@ final class FailOpenEventDispatch
         try {
             $dispatcher->dispatch($event, $eventName);
             return true;
-        } catch (\Throwable $e) { // @phpstan-ignore openemr.forbiddenCatchType (fail-open; Error/ErrorException re-thrown)
-            if ($e instanceof \Error || $e instanceof \ErrorException) {
-                throw $e;
-            }
+        } catch (\RuntimeException | \LogicException | CryptoGenException $e) {
             $logger->error($eventName . ' listener failed', [
                 ...$context,
                 'event' => $eventName,

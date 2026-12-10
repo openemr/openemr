@@ -83,31 +83,6 @@ final class FailOpenEventDispatchTest extends TestCase
         );
     }
 
-    public function testPlainExceptionFromListenerIsCaughtAndLogged(): void
-    {
-        $dispatcher = new EventDispatcher();
-        $dispatcher->addListener('test.event', static function (): void {
-            throw new \Exception('plain exception');
-        });
-
-        $logger = $this->createMock(LoggerInterface::class);
-        $logger->expects($this->once())
-            ->method('error')
-            ->with(
-                'test.event listener failed',
-                $this->callback(static fn(array $context): bool => ($context['exception'] ?? null) instanceof \Exception
-                    && !(($context['exception'] ?? null) instanceof \RuntimeException)),
-            );
-
-        $ok = FailOpenEventDispatch::dispatch(
-            $dispatcher,
-            $logger,
-            new GenericEvent(),
-            'test.event',
-        );
-        $this->assertFalse($ok);
-    }
-
     public function testCryptoGenExceptionFromListenerIsCaughtAndLogged(): void
     {
         $dispatcher = new EventDispatcher();
@@ -130,6 +105,25 @@ final class FailOpenEventDispatchTest extends TestCase
             'test.event',
         );
         $this->assertFalse($ok);
+    }
+
+    public function testPlainExceptionFromListenerPropagates(): void
+    {
+        $dispatcher = new EventDispatcher();
+        $dispatcher->addListener('test.event', static function (): void {
+            throw new \Exception('plain exception');
+        });
+
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->never())->method('error');
+
+        $this->expectException(\Exception::class);
+        FailOpenEventDispatch::dispatch(
+            $dispatcher,
+            $logger,
+            new GenericEvent(),
+            'test.event',
+        );
     }
 
     public function testErrorExceptionFromListenerPropagates(): void
