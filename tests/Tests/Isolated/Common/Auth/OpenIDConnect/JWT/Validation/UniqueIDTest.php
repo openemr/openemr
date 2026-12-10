@@ -56,7 +56,7 @@ final class UniqueIDTest extends TestCase
         $logger->expects($this->once())
             ->method('emergency')
             ->with(
-                $this->stringContains('Attempted duplicate usage of JWT token'),
+                'Client assertion jti has already been used by this client',
                 $this->callback(static fn (array $context): bool => $context['client_id'] === self::CLIENT_ID
                     && $context['jti'] === 'jti-2'),
             );

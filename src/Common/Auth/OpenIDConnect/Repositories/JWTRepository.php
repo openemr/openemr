@@ -17,7 +17,6 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Auth\OpenIDConnect\Repositories;
 
-use OpenEMR\BC\Deprecation;
 use OpenEMR\Common\Database\QueryUtils;
 
 class JWTRepository
@@ -39,14 +38,11 @@ class JWTRepository
     /**
      * Retrieves the jwt grant history for a given jti and expiration.  If the expiration is null it returns all records
      * for that jti.  If an expiration is provided it will return only jti records that are have not expired within the given time frame.
-     * @deprecated since 8.7.0; it is not scoped to a client. Scheduled for removal no earlier than 8.8.0.
-     *             Use getClientJwtGrantHistory().
      * @param $jti string
      * @param int|null $expiration timestamp in milliseconds of when the jti should expire
      */
     public function getJwtGrantHistoryForJTI($jti, $expiration = null): array
     {
-        Deprecation::emit('JWTRepository::getJwtGrantHistoryForJTI() is deprecated; use getClientJwtGrantHistory().');
         $sql = "select * FROM jwt_grant_history WHERE jti = ?";
         $params = [$jti];
         if (!empty($expiration)) {
