@@ -21,6 +21,7 @@
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Auth\FirstFactor;
+use OpenEMR\Common\Auth\Oidc\OidcOnlyLogin;
 use OpenEMR\Common\Auth\Oidc\Session\OidcSessionGuard;
 use OpenEMR\Common\Auth\Oidc\Session\OidcSignIn;
 use OpenEMR\Common\Auth\PendingMfaLogin;
@@ -68,11 +69,12 @@ if ($pendingMfaLogin instanceof PendingMfaLogin) {
 
     $passTemp = InputString::of(CurrentRequest::get()->request, 'clearPass') ?? '';
 
-    $login_success = match ($firstFactor) {
-        FirstFactor::Oidc => (new OidcSignIn())->attempt(CurrentRequest::get(), $session),
-        FirstFactor::GoogleSignIn => AuthUtils::verifyGoogleSignIn(InputString::of(CurrentRequest::get()->request, 'google_signin_token')),
-        FirstFactor::Password => (new AuthUtils('login'))->confirmPassword(InputString::of(CurrentRequest::get()->request, 'authUser') ?? '', $passTemp),
-    };
+    $login_success = (new OidcOnlyLogin(OEGlobalsBag::getInstance()))->admits($firstFactor, InputString::of(CurrentRequest::get()->request, 'authUser'))
+        && match ($firstFactor) {
+            FirstFactor::Oidc => (new OidcSignIn())->attempt(CurrentRequest::get(), $session),
+            FirstFactor::GoogleSignIn => AuthUtils::verifyGoogleSignIn(InputString::of(CurrentRequest::get()->request, 'google_signin_token')),
+            FirstFactor::Password => (new AuthUtils('login'))->confirmPassword(InputString::of(CurrentRequest::get()->request, 'authUser') ?? '', $passTemp),
+        };
 
     if ($login_success !== true) {
         // login attempt failed
@@ -90,16 +92,7 @@ if ($pendingMfaLogin instanceof PendingMfaLogin) {
     $skipSessionExpirationCheck = true;
 } elseif ((isset($_GET['auth'])) && ($_GET['auth'] == "logout")) {
     // Logout
-    // If session has timed out / been destroyed, logout record for null user/provider will be invalid.
-    $authUser = $session->get('authUser');
-    $authProvider = $session->get('authProvider');
-    if (!empty($authUser) && !empty($authProvider)) {
-        if ((isset($_GET['timeout'])) && ($_GET['timeout'] == "1")) {
-            EventAuditLogger::getInstance()->newEvent("logout", $authUser, $authProvider, 0, "timeout, so force logout");
-        } else {
-            EventAuditLogger::getInstance()->newEvent("logout", $authUser, $authProvider, 1, "success");
-        }
-    }
+    EventAuditLogger::getInstance()->logLogout($session, InputString::of(CurrentRequest::get()->query, 'timeout') === '1');
     $oidcSessionGuard->signOut($session);
     authCloseSession();
     authLoginScreen(true);

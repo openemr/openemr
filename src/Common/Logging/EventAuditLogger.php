@@ -308,6 +308,24 @@ class EventAuditLogger implements AuditLoggerInterface
         $this->newEvent($event->value, $username ?? '', $authGroup, 0, $comments, $patientId);
     }
 
+    /**
+     * Log a sign-out. Writes nothing when the session no longer names its
+     * user, as after it expired, since the row would name nobody.
+     */
+    public function logLogout(SessionInterface $session, bool $timedOut): void
+    {
+        $user = $session->get('authUser');
+        $group = $session->get('authProvider');
+        if (!is_string($user) || $user === '' || !is_string($group) || $group === '') {
+            return;
+        }
+        if ($timedOut) {
+            $this->newEvent('logout', $user, $group, 0, 'timeout, so force logout');
+            return;
+        }
+        $this->newEvent('logout', $user, $group, 1, 'success');
+    }
+
     /******************
      * Get records from the LOG and Extended_Log table
      * using the optional parameters:
