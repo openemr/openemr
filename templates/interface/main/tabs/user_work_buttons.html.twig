@@ -13,14 +13,14 @@
 <!-- ko if:messages() -->
 <span class="mr-auto">
     <a class="btn btn-secondary btn-sm" href="#" data-bind="click: viewMessages" title="{{ 'View Messages'|xla }}">
-        <i class="fa fa-envelope"></i>&nbsp;<span class="badge badge-primary" style="display:inline" data-bind="text: messages()"></span>
+        <i class="fa fa-envelope"></i>&nbsp;<span class="badge badge-primary d-inline" data-bind="text: messages()"></span>
     </a>
 </span>
 <!-- /ko --><!-- messages -->
 <!-- ko if:tasks() -->
 <span class="mr-auto">
     <a class="btn btn-secondary btn-sm" href="#" data-bind="click: viewTasks" title="{{ 'View Tasks'|xla }}">
-        <i class="fa fa-tasks"></i>&nbsp;<span class="badge" style="display:inline" data-bind="text: tasks(), css: {'badge-danger': tasksOverdue(), 'badge-primary': !tasksOverdue()}"></span>
+        <i class="fa fa-tasks"></i>&nbsp;<span class="badge d-inline" data-bind="text: tasks(), css: {'badge-danger': tasksOverdue(), 'badge-primary': !tasksOverdue()}"></span>
     </a>
 </span>
 <!-- /ko --><!-- tasks -->
