@@ -9,9 +9,7 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Eric Stern <erics@opencoreemr.com>
- * @author    Simon Quigley <squigley@altispeed.com>
  * @copyright Copyright (c) 2026 Eric Stern
- * @copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -20,10 +18,6 @@ declare(strict_types=1);
 namespace OpenEMR\Common\Logging\Audit;
 
 use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\Exception as DbalException;
-use Doctrine\DBAL\Exception\DriverException;
-use OpenEMR\BC\ServiceContainer;
-use Psr\Log\LoggerInterface;
 
 readonly class LogTablesSink implements SinkInterface
 {
@@ -38,237 +32,10 @@ readonly class LogTablesSink implements SinkInterface
      */
     public function __construct(
         private Connection $conn,
-        private readonly string $chainKey = '',
-        private AuditEventBuffer $buffer = new AuditEventBuffer(),
-        private readonly ?string $siteDir = null,
-        private readonly ?LoggerInterface $logger = null,
     ) {
     }
 
-
     public function record(Event $event): void
-    {
-        $this->buffer->add($event);
-    }
-
-    /**
-     * Logs committed events that are still buffered after a failed flush.
-     */
-    public function reportUnwrittenCommitted(\Throwable $failure): void
-    {
-        $this->logUnwrittenCommitted($failure);
-    }
-
-    /**
-     * Writes every event buffered for this request in one transaction.
-     */
-    public function flush(): void
-    {
-        $events = $this->buffer->pending();
-        if ($events === []) {
-            return;
-        }
-        $chainKey = $this->resolvedChainKey();
-        $previous = '';
-        $anchorUpdated = false;
-
-        try {
-            $this->conn->beginTransaction();
-            $previous = $this->anchorChain() ?? '';
-            if ($previous === '') {
-                if ($this->ledgerAlreadyChained()) {
-                    throw new \RuntimeException('The audit chain anchor is missing');
-                }
-                $this->conn->executeStatement(
-                    'INSERT INTO log_chain_anchor (id, log_id, chain) VALUES (1, 0, ?)'
-                    . ' ON DUPLICATE KEY UPDATE id = id',
-                    [AuditChain::genesis()],
-                );
-                $previous = $this->anchorChain() ?? AuditChain::genesis();
-            }
-            foreach ($events as $event) {
-                $this->conn->executeStatement('SAVEPOINT audit_event');
-                try {
-                    $previous = $this->write($event, $previous, $chainKey);
-                    $this->conn->executeStatement('RELEASE SAVEPOINT audit_event');
-                } catch (DbalException $failure) {
-                    if ($this->conn->isTransactionActive()) {
-                        $this->conn->executeStatement('ROLLBACK TO SAVEPOINT audit_event');
-                    }
-                    if (!$this->eventWasRejected($failure)) {
-                        throw $failure;
-                    }
-                    $this->logRejectedEvent($event, $failure);
-                }
-            }
-            $this->conn->executeStatement(
-                'UPDATE log_chain_anchor SET log_id = ?, chain = ? WHERE id = 1',
-                [$this->buffer->lastLogId, $previous],
-            );
-            $anchorUpdated = true;
-            $this->conn->commit();
-            $this->buffer->drain();
-        } catch (\Throwable $failure) {
-            $committed = $anchorUpdated ? $this->committedBatch($previous) : false;
-            if ($committed !== false) {
-                if ($committed === null) {
-                    $this->logUnclearCommit($failure);
-                }
-                $this->buffer->drain();
-
-                return;
-            }
-            try {
-                if ($this->conn->isTransactionActive()) {
-                    $this->conn->rollBack();
-                }
-            } catch (DbalException) {
-                // The original failure is the one the caller sees.
-            }
-            if (!$failure instanceof DbalException) {
-                throw $failure;
-            }
-            throw new \RuntimeException('The audit log could not be written', 0, $failure);
-        }
-    }
-
-    public function __destruct()
-    {
-        try {
-            $this->flush();
-        } catch (\RuntimeException $failure) {
-            $this->logUnwrittenCommitted($failure);
-        }
-    }
-
-    /**
-     * The last attempt failed. Log committed changes that are still buffered.
-     * A later successful flush drains the buffer and does not reach this.
-     */
-    private function logUnwrittenCommitted(\Throwable $failure): void
-    {
-        $pending = [];
-        foreach ($this->buffer->pending() as $event) {
-            if (!$event->committedWrite) {
-                continue;
-            }
-            $decoded = base64_decode($event->comments, true);
-            $pending[] = [
-                'event' => $event->event,
-                'user' => $event->user,
-                'patientId' => $event->patientId,
-                'comment' => is_string($decoded) ? $decoded : $event->comments,
-            ];
-        }
-        if ($pending === []) {
-            return;
-        }
-        $logger = $this->logger ?? ServiceContainer::getLogger();
-        $logger->error('Committed audit events were not written', [
-            'events' => $pending,
-            'exception' => $failure,
-        ]);
-    }
-
-    /**
-     * The chain key for this flush. An empty constructor key is read from the site.
-     */
-    private function resolvedChainKey(): string
-    {
-        if ($this->chainKey !== '') {
-            return $this->chainKey;
-        }
-        if ($this->siteDir === null || $this->siteDir === '') {
-            throw new \RuntimeException('The audit chain key file is not usable.');
-        }
-
-        $path = $this->siteDir . '/documents/logs_and_misc/audit-chain.key';
-        if (is_file($path)) {
-            return AuditChainKey::fromSiteDirectory($this->siteDir, false)->value();
-        }
-        if ($this->ledgerAlreadyChained()) {
-            throw new \RuntimeException('The audit chain key file is not usable.');
-        }
-
-        return AuditChainKey::fromSiteDirectory($this->siteDir)->value();
-    }
-
-    /**
-     * The anchor link, or null when the row is missing or blank.
-     */
-    private function anchorChain(): ?string
-    {
-        $anchor = $this->conn->fetchAssociative(
-            'SELECT chain FROM log_chain_anchor WHERE id = 1 FOR UPDATE',
-        );
-        if (!is_array($anchor)) {
-            return null;
-        }
-        $stored = $anchor['chain'] ?? null;
-        if (!is_string($stored) || $stored === '') {
-            return null;
-        }
-
-        return $stored;
-    }
-
-    /**
-     * True when this chain is the anchor, false when it is not, null when
-     * the connection cannot say. A null result must not be written again.
-     */
-    private function committedBatch(string $expectedChain): ?bool
-    {
-        try {
-            if ($this->conn->isTransactionActive()) {
-                return false;
-            }
-            $anchor = $this->conn->fetchAssociative(
-                'SELECT chain FROM log_chain_anchor WHERE id = 1',
-            );
-        } catch (DbalException) {
-            return null;
-        }
-        if (!is_array($anchor)) {
-            return false;
-        }
-        $stored = $anchor['chain'] ?? null;
-        if (!is_string($stored) || $stored === '') {
-            return false;
-        }
-
-        return hash_equals($expectedChain, $stored);
-    }
-
-    /**
-     * The commit result could not be read. The batch is dropped so a later
-     * flush does not append a second copy.
-     */
-    private function logUnclearCommit(\Throwable $failure): void
-    {
-        $logger = $this->logger ?? ServiceContainer::getLogger();
-        $logger->error('An audit batch was not written again after an unclear commit', [
-            'exception' => $failure,
-        ]);
-    }
-
-    /**
-     * A chain that already has links cannot be extended with a new key.
-     */
-    private function ledgerAlreadyChained(): bool
-    {
-        try {
-            $row = $this->conn->fetchAssociative(
-                "SELECT 1 AS found FROM log_comment_encrypt"
-                . " WHERE version >= 5 AND chain IS NOT NULL AND chain <> '' LIMIT 1",
-            );
-        } catch (DbalException $failure) {
-            throw new \RuntimeException('The audit chain could not be read', 0, $failure);
-        }
-
-        return is_array($row);
-    }
-
-    private function write(Event $event, string $previous, string $chainKey): string
     {
         $api = $event->api;
 
@@ -292,9 +59,8 @@ readonly class LogTablesSink implements SinkInterface
         ];
         $this->conn->insert('log', $logData);
         $lastLogId = $this->conn->lastInsertId();
-        $this->buffer->lastLogId = (string) $lastLogId;
 
-        $checksum = AuditChain::boundedChecksum(array_values($logData));
+        $checksum = hash('sha3-512', implode('', array_values($logData)));
 
         if ($api === null) {
             $checksumGenerateApi = '';
@@ -317,10 +83,8 @@ readonly class LogTablesSink implements SinkInterface
                 'response' => $api['response'],
                 'created_time' => $event->current_datetime,
             ];
-            $checksumGenerateApi = AuditChain::boundedChecksum(array_values($apiLogData));
+            $checksumGenerateApi = hash('sha3-512', implode('', array_values($apiLogData)));
         }
-
-        $chain = AuditChain::link($previous, $this->buffer->lastLogId, $checksum, $chainKey, $checksumGenerateApi);
 
         // 2. insert associated entry (in addition to calculating and storing applicable checksums) into log_comment_encrypt
         $logCommentData = [
@@ -328,8 +92,7 @@ readonly class LogTablesSink implements SinkInterface
             'encrypt' => 'No', // DB is a Yes/No enum instead of bool :( (see #12118)
             'checksum' => $checksum,
             'checksum_api' => $checksumGenerateApi,
-            'version' => '5',
-            'chain' => $chain,
+            'version' => '4',
         ];
         $this->conn->insert('log_comment_encrypt', $logCommentData);
 
@@ -337,36 +100,5 @@ readonly class LogTablesSink implements SinkInterface
         if ($api !== null) {
             $this->conn->insert('api_log', $apiLogData);
         }
-
-        return $chain;
-    }
-
-    /**
-     * A payload the database refused. A connection failure is not one of these.
-     */
-    private function eventWasRejected(DbalException $failure): bool
-    {
-        if (!$failure instanceof DriverException) {
-            return false;
-        }
-        $state = $failure->getSQLState();
-
-        return is_string($state) && (str_starts_with($state, '22') || str_starts_with($state, '23'));
-    }
-
-    /**
-     * The rejected event is reported and is not written again on the next flush.
-     */
-    private function logRejectedEvent(Event $event, DbalException $failure): void
-    {
-        $decoded = base64_decode($event->comments, true);
-        $logger = $this->logger ?? ServiceContainer::getLogger();
-        $logger->error('An audit event was rejected', [
-            'event' => $event->event,
-            'user' => $event->user,
-            'patientId' => $event->patientId,
-            'comment' => is_string($decoded) ? $decoded : $event->comments,
-            'exception' => $failure,
-        ]);
     }
 }
