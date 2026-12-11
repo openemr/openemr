@@ -30,9 +30,11 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Auth\AuthHash;
+use OpenEMR\Common\Auth\Oidc\OidcOnlyLoginReconciler;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Logging\AuditSettingsChange;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -245,10 +247,7 @@ function checkBackgroundServices(): void
     if (array_key_exists('form_save', $_POST) && $_POST['form_save'] && !$userMode) {
         CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
-        // Aug 22, 2014: Ensoftek: For Auditable events and tamper-resistance (MU2)
-        // Check the current status of Audit Logging
-        $auditLogStatusFieldOld = OEGlobalsBag::getInstance()->getBoolean('enable_auditlog');
-        $forceBreakglassLogStatusFieldOld = OEGlobalsBag::getInstance()->getBoolean('gbl_force_log_breakglass');
+        $auditSettingsBefore = AuditSettingsChange::before(OEGlobalsBag::getInstance());
 
         /*
          * Compare form values with old database values.
@@ -337,18 +336,8 @@ function checkBackgroundServices(): void
         checkCreateCDB();
         checkBackgroundServices();
 
-        // July 1, 2014: Ensoftek: For Auditable events and tamper-resistance (MU2)
-        // If Audit Logging status has changed, log it.
-        $auditLogStatusNew = sqlQuery("SELECT `gl_value` FROM `globals` WHERE `gl_name` = 'enable_auditlog'");
-        $auditLogStatusFieldNew = $auditLogStatusNew['gl_value'];
-        if ($auditLogStatusFieldOld != $auditLogStatusFieldNew) {
-            EventAuditLogger::getInstance()->auditSQLAuditTamper('enable_auditlog', $auditLogStatusFieldNew);
-        }
-        $forceBreakglassLogStatusNew = sqlQuery("SELECT `gl_value` FROM `globals` WHERE `gl_name` = 'gbl_force_log_breakglass'");
-        $forceBreakglassLogStatusFieldNew = $forceBreakglassLogStatusNew['gl_value'];
-        if ($forceBreakglassLogStatusFieldOld != $forceBreakglassLogStatusFieldNew) {
-            EventAuditLogger::getInstance()->auditSQLAuditTamper('gbl_force_log_breakglass', $forceBreakglassLogStatusFieldNew);
-        }
+        $auditSettingsBefore->auditSaved(EventAuditLogger::getInstance());
+        $oidcOnlyTurnedOff = (new OidcOnlyLoginReconciler())->reconcile($session);
 
         echo "<script>";
         echo "if (parent.left_nav.location) {";
@@ -360,7 +349,7 @@ function checkBackgroundServices(): void
         echo "  parent.RTop.location.reload();";
         echo "  }";
         echo "}";
-        echo "self.location.href='edit_globals.php?unique=yes';";
+        echo 'self.location.href=' . js_escape($oidcOnlyTurnedOff ? 'edit_globals.php?unique=yes&oidc_only_off=1' : 'edit_globals.php?unique=yes') . ';';
         echo "</script>";
     }
 
@@ -483,7 +472,8 @@ function checkBackgroundServices(): void
                 </div>
             </div>
         </div>
-        <?php } ?>
+        <?php }
+        ServiceContainer::getTwig()->display('super/oidc_only_turned_off.html.twig', ['turnedOff' => CurrentRequest::get()->query->has('oidc_only_off')]); ?>
         <div class="row">
             <div class="col-sm-12 px-0">
                 <?php if ($userMode) { ?>

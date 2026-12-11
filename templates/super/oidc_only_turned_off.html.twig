@@ -1,0 +1,19 @@
+{#
+ # Configuration page notice after a save turned OIDC-only login off because it
+ # could not take effect. Rendered by interface/super/edit_globals.php.
+ #
+ # @package   OpenEMR
+ # @link      https://www.open-emr.org
+ # @author    Michael A. Smith <michael@opencoreemr.com>
+ # @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
+{% if turnedOff %}
+<div class="row">
+    <div class="col-sm-12 px-0">
+        <div class="alert alert-warning" role="alert" id="oidc-only-turned-off-alert">
+            {{ 'Settings saved. Disable Local Password Login was turned off: it applies only while OIDC login is enabled and an OIDC provider reports it is ready to sign users in.'|xlt }}
+        </div>
+    </div>
+</div>
+{% endif %}

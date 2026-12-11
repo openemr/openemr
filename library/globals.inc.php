@@ -2307,6 +2307,20 @@ $GLOBALS_METADATA = [
             xl('This Client ID Is Provided By Google For Your App (Required For Google Sign-in)')
         ],
 
+        'oidc_enabled' => [
+            xl('Enable OIDC Login'),
+            'bool',
+            '0',
+            xl('Allow sign-in through an installed OIDC provider module.')
+        ],
+
+        'oidc_local_login_disabled' => [
+            xl('Disable Local Password Login'),
+            'bool',
+            '0',
+            xl('Refuse password and Google sign-in, allowing only OIDC. Takes effect only while OIDC login is enabled and an OIDC provider reports it is ready; until then local sign-in still works.')
+        ],
+
         'gbl_ldap_enabled' => [
             xl('Use LDAP for Authentication'),
             'bool',
