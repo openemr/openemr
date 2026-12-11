@@ -54,7 +54,7 @@ function restoreSession(win) {
  * @returns {Promise<void>}
  */
 export async function loadHistory(body, uuid, win) {
-    return loadFragment(body, historyUrl(uuid), win, 'The history could not be loaded.');
+    await loadFragment(body, historyUrl(uuid), win, 'The history could not be loaded.');
 }
 
 /**
@@ -77,7 +77,7 @@ export function detailUrl(uuid, search) {
  * @param {HTMLElement} body the panel's element
  * @param {string} uuid the task's uuid
  * @param {Window} win the page's window
- * @returns {Promise<void>}
+ * @returns {Promise<boolean>} whether the panel is in place, now or from before
  */
 export async function loadDetail(body, uuid, win) {
     return loadFragment(body, detailUrl(uuid, win.location?.search || ''), win, 'This task could not be loaded.');
@@ -90,11 +90,11 @@ export async function loadDetail(body, uuid, win) {
  * @param {string} url where it comes from
  * @param {Window} win the page's window
  * @param {string} fallback what to say if it can't be loaded and the element names nothing better
- * @returns {Promise<void>}
+ * @returns {Promise<boolean>} whether the fragment is in place, now or from before
  */
 async function loadFragment(body, url, win, fallback) {
     if (body.dataset.loaded === '1') {
-        return;
+        return true;
     }
     body.dataset.loaded = '1';
     restoreSession(win);
@@ -108,9 +108,11 @@ async function loadFragment(body, url, win, fallback) {
         // builds the nodes off the page.
         const parsed = new win.DOMParser().parseFromString(await response.text(), 'text/html');
         body.replaceChildren(...parsed.body.childNodes);
+        return true;
     } catch {
         body.dataset.loaded = '';
         body.textContent = body.dataset.error || fallback;
+        return false;
     }
 }
 
@@ -217,8 +219,20 @@ export function isBusy(root, doc) {
     if (root.querySelector('[data-task-check]:checked')) {
         return true;
     }
-    return [...root.querySelectorAll('input[type="text"], input[type="search"], input[type="date"], textarea')]
+    const typed = [...root.querySelectorAll('input[type="text"], input[type="search"], input[type="date"], input[type="number"], textarea')]
         .some((field) => field.value !== field.defaultValue);
+    const ticked = [...root.querySelectorAll('input[type="checkbox"]:not([data-task-check]):not([data-task-check-all])')]
+        .some((box) => box.checked !== box.defaultChecked);
+    // A list with no option marked selected starts on its first one.
+    const chosen = [...root.querySelectorAll('select')].some((select) => {
+        const options = [...select.options];
+        if (select.multiple) {
+            return options.some((option) => option.selected !== option.defaultSelected);
+        }
+        const start = options.find((option) => option.defaultSelected) || options[0];
+        return start !== undefined && select.value !== start.value;
+    });
+    return typed || ticked || chosen;
 }
 
 /**
@@ -229,15 +243,18 @@ export function isBusy(root, doc) {
  * @param {HTMLElement} root #task-list
  * @param {string} html the whole page the server sent
  * @param {Window} win the page's window
+ * @param {string[]} [closing] panels to leave closed, as for a task just marked as new: opening it would see it again
  * @returns {boolean} whether the page had a list to put in
  */
-export function swapIn(root, html, win) {
+export function swapIn(root, html, win, closing = []) {
     const parsed = new win.DOMParser().parseFromString(html, 'text/html');
     const fresh = parsed.getElementById('task-list');
     if (!fresh) {
         return false;
     }
-    const open = [...root.querySelectorAll('[data-task-detail].show')].map((row) => row.dataset.taskDetail);
+    const open = [...root.querySelectorAll('[data-task-detail].show')]
+        .map((row) => row.dataset.taskDetail)
+        .filter((uuid) => !closing.includes(uuid));
     const scroll = win.scrollY || 0;
     root.dataset.csrf = fresh.dataset.csrf || root.dataset.csrf;
     root.replaceChildren(...fresh.childNodes);
@@ -276,6 +293,8 @@ export function updateBulk(root) {
     form.querySelectorAll('[data-task-bulk-for]').forEach((field) => {
         const shown = field.dataset.taskBulkFor.split(' ').includes(op);
         field.hidden = !shown;
+        // Disabled too: a hidden field left with a stale value would still be validated and sent.
+        field.disabled = !shown;
         // A select2-enhanced list hides its select and shows its own box next to it.
         const box = field.nextElementSibling;
         if (box && box.classList && box.classList.contains('select2')) {
@@ -335,15 +354,21 @@ function enhanceSelects(root, win) {
  * @param {Window} win the page's window
  * @param {string} url the page to fetch
  * @param {RequestInit} init how to fetch it
+ * @param {{closing?: string[], unlessBusy?: Document}} [options] panels to leave closed; for a refresh
+ *   nobody asked for, the page to check again before putting the list in, so a draft begun meanwhile is kept
  * @returns {Promise<boolean>} whether the list was put in place
  */
-async function refreshFrom(root, win, url, init) {
+async function refreshFrom(root, win, url, init, options = {}) {
     restoreSession(win);
     const response = await win.fetch(url, Object.assign({ credentials: 'same-origin' }, init));
     if (!response.ok) {
         throw new Error('task list ' + response.status);
     }
-    if (!swapIn(root, await response.text(), win)) {
+    const html = await response.text();
+    if (options.unlessBusy && isBusy(root, options.unlessBusy)) {
+        return false;
+    }
+    if (!swapIn(root, html, win, options.closing || [])) {
         throw new Error('task list missing');
     }
     // The address shows the view, not the notice, so reloading doesn't repeat it.
@@ -397,10 +422,15 @@ export function initTaskList(doc, win) {
         }
         event.preventDefault();
         const FormDataClass = win.FormData || FormData;
-        refreshFrom(root, win, form.action, { method: 'POST', body: new FormDataClass(form, event.submitter) })
+        const body = new FormDataClass(form, event.submitter);
+        // Marking a task as new closes its panel: reopening it would see the task again.
+        const closing = body.get('action') === 'unseen' ? [String(body.get('uuid') || '')] : [];
+        refreshFrom(root, win, form.action, { method: 'POST', body }, { closing })
             .catch(() => {
+                // The change may have been saved before the failure, so it isn't posted again:
+                // the list is reloaded to show where things stand.
                 restoreSession(win);
-                form.submit();
+                win.location.assign(win.location.href);
             });
     });
 
@@ -418,14 +448,19 @@ export function initTaskList(doc, win) {
             const uuid = opener.dataset.taskOpen;
             const body = root.querySelector('[data-task-detail-body="' + uuid + '"]');
             if (body) {
-                loadDetail(body, uuid, win).then(() => enhanceSelects(body, win));
-            }
-            // Opening it is seeing it: the server marks it read as it sends the history.
-            const row = root.querySelector('[data-task-row="' + uuid + '"]');
-            if (row && row.hasAttribute('data-task-new')) {
-                row.classList.remove('font-weight-bold');
-                row.removeAttribute('data-task-new');
-                row.querySelector('[data-task-new-badge]')?.remove();
+                loadDetail(body, uuid, win).then((loaded) => {
+                    if (!loaded) {
+                        return;
+                    }
+                    enhanceSelects(body, win);
+                    // Opened is seen: the server marked it read as it sent the panel.
+                    const row = root.querySelector('[data-task-row="' + uuid + '"]');
+                    if (row && row.hasAttribute('data-task-new')) {
+                        row.classList.remove('font-weight-bold');
+                        row.removeAttribute('data-task-new');
+                        row.querySelector('[data-task-new-badge]')?.remove();
+                    }
+                });
             }
             return;
         }
@@ -501,7 +536,7 @@ export function initTaskList(doc, win) {
     if (typeof win.setInterval === 'function' && typeof win.fetch === 'function') {
         win.setInterval(() => {
             if (doc.visibilityState === 'visible' && !isBusy(root, doc)) {
-                refreshFrom(root, win, win.location.href, {}).catch(() => {
+                refreshFrom(root, win, win.location.href, {}, { unlessBusy: doc }).catch(() => {
                     // Tried again at the next interval.
                 });
             }

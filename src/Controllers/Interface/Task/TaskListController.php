@@ -247,13 +247,14 @@ final readonly class TaskListController
                     $version,
                     $reason
                 ),
-                'seen' => $this->markSeen($uuid, $actor, true),
+                'seen' => $this->markSeen($uuid, $actor, true, $version),
                 'unseen' => $this->markSeen($uuid, $actor, false),
                 default => TaskWriteOutcome::NotAllowed,
             };
             if ($outcome === TaskWriteOutcome::Done) {
                 $done++;
-                if ($post->getString('op') !== 'unseen') {
+                // A change the user made is one they've seen; marking read or new already wrote it.
+                if (!in_array($post->getString('op'), ['seen', 'unseen'], true)) {
                     $this->list->markSeen($uuid, $actor->userId);
                 }
             }
@@ -321,7 +322,7 @@ final readonly class TaskListController
         if ($task === null || !$this->access->allows($task->patientId)) {
             return new Response('', Response::HTTP_NOT_FOUND);
         }
-        $this->list->markSeen($uuid, $actor->userId);
+        $this->list->markSeen($uuid, $actor->userId, $task->version);
         return new Response(
             $this->twig->render(self::HISTORY_TEMPLATE, ['task' => $task, 'entries' => $this->list->history($uuid)]),
             Response::HTTP_OK,
@@ -340,7 +341,7 @@ final readonly class TaskListController
         if ($task === null || !$this->access->allows($task->patientId)) {
             return new Response('', Response::HTTP_NOT_FOUND);
         }
-        $this->list->markSeen($uuid, $actor->userId);
+        $this->list->markSeen($uuid, $actor->userId, $task->version);
         $now = $this->clock->now();
         return new Response(
             $this->twig->render(self::DETAIL_TEMPLATE, [
@@ -429,15 +430,15 @@ final readonly class TaskListController
         return TaskWriteOutcome::Done;
     }
 
-    /** Marks a task the user may see as read, or as new again. */
-    private function markSeen(string $uuid, TaskActor $actor, bool $seen): TaskWriteOutcome
+    /** Marks a task the user may see as read at the version they saw, or as new again. */
+    private function markSeen(string $uuid, TaskActor $actor, bool $seen, ?int $version = null): TaskWriteOutcome
     {
         $task = $this->list->task($uuid);
         if ($task === null || !$this->access->allows($task->patientId)) {
             return TaskWriteOutcome::NotFound;
         }
         if ($seen) {
-            $this->list->markSeen($uuid, $actor->userId);
+            $this->list->markSeen($uuid, $actor->userId, $version);
         } else {
             $this->list->markUnseen($uuid, $actor->userId);
         }

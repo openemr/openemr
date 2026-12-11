@@ -221,7 +221,7 @@
                 <input type="hidden" name="version" value="{{ row.version|attr }}" />
                 <div class="input-group input-group-sm">
                     <input type="text" class="form-control" name="reason" maxlength="255" required aria-label="{{ 'Why it goes back'|xla }}"
-                        placeholder="{{ 'Why it goes back to %s'|xla|format(row.requesterName ?? 'who asked'|xl) }}" />
+                        placeholder="{{ 'Why it goes back to %s'|xla|format((row.requesterName ?? 'who asked'|xl)|attr) }}" />
                     <div class="input-group-append"><button type="submit" class="btn btn-outline-secondary">{{ 'Return to sender'|xlt }}</button></div>
                 </div>
             </form>

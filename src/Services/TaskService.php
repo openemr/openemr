@@ -254,6 +254,12 @@ class TaskService extends BaseService implements TaskStore
                 }
             }
             foreach (TaskChanges::between($before, $fields) as $kind => [$old, $new]) {
+                if ($kind === 'description') {
+                    // What a task asks for can run to 10,000 characters, past old_value's 255: the
+                    // earlier wording is kept whole as the entry's text, and the new one is the task's.
+                    self::insertNote($taskId, $userId, $kind, null, null, $old);
+                    continue;
+                }
                 self::insertNote($taskId, $userId, $kind, $old, $new, $reason);
             }
             return true;

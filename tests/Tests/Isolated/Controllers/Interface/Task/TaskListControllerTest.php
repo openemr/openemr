@@ -291,8 +291,8 @@ final class TaskListControllerTest extends TestCase
             new TaskNoteEntry(new \DateTimeImmutable('2026-12-06 09:00:00'), 'created', null, 'requested', null, 'Ada Admin'),
             new TaskNoteEntry(new \DateTimeImmutable('2026-12-06 09:10:00'), 'note', null, null, 'Hi', 'Ada Admin'),
         ]);
-        // Opening the history is seeing the task; a hidden one is never marked.
-        $this->list->expects(self::once())->method('markSeen')->with(self::TASK, 7);
+        // Opening the history is seeing the task, at the version shown; a hidden one is never marked.
+        $this->list->expects(self::once())->method('markSeen')->with(self::TASK, 7, 1);
 
         $shown = $this->controller()->dispatchAction(Request::create('/interface/main/tasks/tasks.php?view=history&uuid=' . self::TASK));
         self::assertSame(self::TASK . ':creatednote', $shown->getContent());
@@ -319,6 +319,16 @@ final class TaskListControllerTest extends TestCase
         ]), $this->me));
     }
 
+    /** Marking checked tasks read records the version the list showed, once, so a change made since stays new. */
+    #[Test]
+    public function aBulkMarkAsReadRecordsTheVersionShown(): void
+    {
+        $this->list->method('task')->willReturn(self::task(3));
+        $this->list->expects(self::once())->method('markSeen')->with(self::TASK, 7, 2);
+
+        self::assertSame(['done' => 1, 'skipped' => 0], $this->controller()->bulk(new InputBag(['op' => 'seen', 'tasks' => [self::TASK . ':2']]), $this->me));
+    }
+
     /** A bulk snooze needs a date; one that isn't a date skips them all. */
     #[Test]
     public function aBulkSnoozeNeedsADate(): void
@@ -336,7 +346,7 @@ final class TaskListControllerTest extends TestCase
     {
         $this->list->method('task')->willReturn(self::task(3));
         $this->list->method('history')->willReturn([new TaskNoteEntry(new \DateTimeImmutable('2026-12-06 09:00:00'), 'created', null, 'requested', null, 'Ada Admin')]);
-        $this->list->expects(self::once())->method('markSeen')->with(self::TASK, 7);
+        $this->list->expects(self::once())->method('markSeen')->with(self::TASK, 7, 1);
 
         $shown = $this->controller()->dispatchAction(Request::create('/interface/main/tasks/tasks.php?scope=all&q=mri&view=detail&uuid=' . self::TASK));
         self::assertSame(self::TASK . '|scope=all&q=mri|created|2026-12-07', $shown->getContent());

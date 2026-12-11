@@ -169,7 +169,7 @@ final readonly class TaskManager implements TaskCommands
             // task now owned outside the practice.
             // A queue or owner gone since it was read is left for the next run, which routes around it.
             $patientGone = $task->patientId !== null && $this->list->patientName($task->patientId) === null;
-            if ($task->description === null || $patientGone || !$task->isStaffTask()) {
+            if ($task->description === null || $patientGone || !$task->isStaffTask() || $this->nextDueOf($task) === null) {
                 $this->tasks->update($task->uuid, ['recurrence' => null], null, $task->version);
             }
             throw $e;
@@ -481,7 +481,8 @@ final readonly class TaskManager implements TaskCommands
             return false;
         }
         $this->next($closed, $actor);
-        return $this->tasks->update($closed->uuid, ['recurrence' => null], null, $version);
+        // Written as whoever closed it, so the close stays theirs and not OpenEMR's.
+        return $this->tasks->update($closed->uuid, ['recurrence' => null], $actor?->userId, $version);
     }
 
     /**
@@ -538,7 +539,7 @@ final readonly class TaskManager implements TaskCommands
             $closed->description,
             $closed->patientId,
             $priority,
-            $closed->recurrence->nextDue($closed->due, $this->clock->now()),
+            $this->nextDueOf($closed) ?? throw new \DomainException('The next one would be due past the year 9999'),
             // Someone who has left can't be given the next one, nor can a queue since retired.
             $owner?->userId,
             $queue === null ? null : $this->activeQueue($queue),
@@ -547,6 +548,19 @@ final readonly class TaskManager implements TaskCommands
             $closed->focusType !== null && $closed->focusUuid !== null ? $closed->focusUuid : null,
             recurrence: $closed->recurrence,
         ), $actor, self::REPEAT_PREFIX . $closed->uuid);
+    }
+
+    /**
+     * When a repeating task's next copy is due, or null when it has no repeat or that day is past
+     * what a datetime column holds (the year 9999), so the series ends there.
+     */
+    private function nextDueOf(TaskSummary $task): ?\DateTimeImmutable
+    {
+        if ($task->recurrence === null) {
+            return null;
+        }
+        $due = $task->recurrence->nextDue($task->due, $this->clock->now());
+        return (int)$due->format('Y') > 9999 ? null : $due;
     }
 
     /**
