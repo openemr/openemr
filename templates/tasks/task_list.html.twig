@@ -28,7 +28,14 @@
     <h2 class="mb-0 mr-3">{{ 'Tasks'|xlt }}</h2>
     <span class="mr-2">{{ 'In your inbox'|xlt }}: <span class="badge badge-primary">{{ counts.open|text }}</span></span>
     {% if counts.overdue > 0 %}
-        <span class="mr-3">{{ 'Overdue'|xlt }}: <span class="badge badge-danger">{{ counts.overdue|text }}</span></span>
+        <span class="mr-2">{{ 'Overdue'|xlt }}: <span class="badge badge-danger">{{ counts.overdue|text }}</span></span>
+    {% endif %}
+    {% if counts.new > 0 %}
+        <a class="mr-2" data-task-nav href="tasks.php?{{ {'unread': '1'}|url_encode|attr }}">{{ 'New'|xlt }}: <span class="badge badge-info">{{ counts.new|text }}</span></a>
+    {% endif %}
+    {% if counts.updates > 0 %}
+        <a class="mr-3" data-task-nav href="tasks.php?{{ {'scope': 'requested', 'status': 'closed', 'unread': '1'}|url_encode|attr }}"
+            title="{{ 'Tasks you asked for that someone has done or cancelled since you last looked'|xla }}">{{ 'Updates on tasks you asked for'|xlt }}: <span class="badge badge-info">{{ counts.updates|text }}</span></a>
     {% endif %}
     {% if canPatientTasks or canOfficeTasks %}
         <button type="button" class="btn btn-primary btn-sm ml-auto" data-toggle="collapse" data-target="#task-new" aria-expanded="false" aria-controls="task-new">
@@ -152,6 +159,11 @@
         <option value="today"{% if filter.due.value == 'today' %} selected{% endif %}>{{ 'By today'|xlt }}</option>
         <option value="overdue"{% if filter.due.value == 'overdue' %} selected{% endif %}>{{ 'Overdue'|xlt }}</option>
     </select>
+    <label class="mr-1" for="filter-new">{{ 'Which'|xlt }}</label>
+    <select class="form-control form-control-sm mr-2" id="filter-new" name="unread">
+        <option value="">{{ 'All'|xlt }}</option>
+        <option value="1"{% if filter.onlyNew %} selected{% endif %}>{{ 'New to me'|xlt }}</option>
+    </select>
     <label class="mr-1" for="filter-queue">{{ 'Queue'|xlt }}</label>
     <select class="form-control form-control-sm mr-2" id="filter-queue" name="queue">
         <option value="">{{ 'Any'|xlt }}</option>
@@ -216,9 +228,11 @@
     <tbody>
     {% for row in rows %}
         {% set overdue = row.isOverdue(now) %}
-        <tr{% if overdue %} class="table-danger"{% endif %}>
+        {% set isNew = row.uuid in unread %}
+        <tr class="{{ overdue ? 'table-danger' : '' }}{{ isNew ? ' font-weight-bold' : '' }}" data-task-row="{{ row.uuid|attr }}"{% if isNew %} data-task-new{% endif %}>
             <td>{{ task.priority(row.priority.value) }}</td>
             <td>
+                {% if isNew %}<span class="badge badge-info" data-task-new-badge>{{ 'New'|xlt }}</span> {% endif %}
                 {{ task.title(row) }}
                 {% if row.createdBy is not null %}<br /><small class="text-muted">{{ 'from'|xlt }} {{ row.createdBy|text }}</small>{% endif %}
             </td>

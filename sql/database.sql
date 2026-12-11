@@ -14857,6 +14857,20 @@ CREATE TABLE `task_queue_setting` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `task_seen`
+--
+
+DROP TABLE IF EXISTS `task_seen`;
+CREATE TABLE `task_seen` (
+  `task_id` bigint(20) NOT NULL COMMENT 'task.id',
+  `user_id` bigint(20) NOT NULL COMMENT 'users.id',
+  `version` int(11) NOT NULL COMMENT 'the task.version the user last saw; -1 when they marked it unread',
+  PRIMARY KEY (`task_id`, `user_id`)
+) ENGINE=InnoDB COMMENT='Which version of each task each user last saw, so what others change since shows as new';
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `task_source`
 --
 

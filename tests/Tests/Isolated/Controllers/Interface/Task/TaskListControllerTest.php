@@ -77,7 +77,7 @@ final class TaskListControllerTest extends TestCase
         $this->me = new TaskActor(7, self::ME);
         $this->list = $this->createMock(TaskList::class);
         $this->list->method('actor')->willReturnCallback(fn(int $id): ?TaskActor => $id === 7 ? $this->me : null);
-        $this->list->method('inboxCounts')->willReturn(['open' => 3, 'overdue' => 1]);
+        $this->list->method('inboxCounts')->willReturn(['open' => 3, 'overdue' => 1, 'new' => 0, 'updates' => 0]);
         $this->list->method('queues')->willReturn(['nursing' => 'Nursing']);
         $this->list->method('queuesOf')->willReturn(['nursing']);
         $this->list->method('owners')->willReturn([7 => 'Ada Admin']);
@@ -277,13 +277,28 @@ final class TaskListControllerTest extends TestCase
             new TaskNoteEntry(new \DateTimeImmutable('2026-12-06 09:00:00'), 'created', null, 'requested', null, 'Ada Admin'),
             new TaskNoteEntry(new \DateTimeImmutable('2026-12-06 09:10:00'), 'note', null, null, 'Hi', 'Ada Admin'),
         ]);
+        // Opening the history is seeing the task; a hidden one is never marked.
+        $this->list->expects(self::once())->method('markSeen')->with(self::TASK, 7);
 
         $shown = $this->controller()->dispatchAction(Request::create('/interface/main/tasks/tasks.php?view=history&uuid=' . self::TASK));
         self::assertSame(self::TASK . ':creatednote', $shown->getContent());
 
-        $hidden = $this->controller(new TaskAccess(TaskAccessLevel::None, TaskAccessLevel::Change))->history(self::TASK);
+        $hidden = $this->controller(new TaskAccess(TaskAccessLevel::None, TaskAccessLevel::Change))->history(self::TASK, $this->me);
         self::assertSame(404, $hidden->getStatusCode());
         self::assertSame('', $hidden->getContent());
+    }
+
+    /** A task can be marked read or new again, but only one the user may see. */
+    #[Test]
+    public function aTaskIsMarkedReadOrNewAgain(): void
+    {
+        $this->list->method('task')->willReturn(self::task(3));
+        $this->list->expects(self::once())->method('markSeen')->with(self::TASK, 7);
+        $this->list->expects(self::once())->method('markUnseen')->with(self::TASK, 7);
+
+        self::assertSame('saved', $this->controller()->change(new InputBag(['action' => 'seen', 'uuid' => self::TASK]), $this->me));
+        self::assertSame('saved', $this->controller()->change(new InputBag(['action' => 'unseen', 'uuid' => self::TASK]), $this->me));
+        self::assertSame('not-found', $this->controller(new TaskAccess(TaskAccessLevel::None, TaskAccessLevel::Change))->change(new InputBag(['action' => 'unseen', 'uuid' => self::TASK]), $this->me));
     }
 
     /** Administrators see each queue's members and escalation. */

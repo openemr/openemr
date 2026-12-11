@@ -105,7 +105,7 @@ final readonly class TaskListController
         }
 
         if ($request->query->getString('view') === 'history') {
-            return $this->history($request->query->getString('uuid'));
+            return $this->history($request->query->getString('uuid'), $actor);
         }
         if ($request->query->getString('view') === 'queues') {
             return $this->queueSetup($request->query->getString('notice'));
@@ -155,6 +155,7 @@ final readonly class TaskListController
                 'snooze' => $this->commands->snooze($uuid, $this->day($post->getString('until'), 0, 0, 0), $actor, $this->access, $version, $reason),
                 'describe' => $this->commands->describe($uuid, $post->getString('description'), $actor, $this->access, $version),
                 'queues' => $this->setQueues($post, $actor),
+                'seen', 'unseen' => $this->markSeen($uuid, $actor, $post->getString('action') === 'seen'),
                 'queue_setup' => $this->saveQueueSetup($post),
                 'source_setup' => $this->saveSourceSetup($post),
                 default => TaskWriteOutcome::NotAllowed,
@@ -164,6 +165,10 @@ final readonly class TaskListController
         }
         if ($post->getString('action') === 'create' && $outcome === TaskWriteOutcome::Done) {
             return 'created';
+        }
+        // A change the user made to a task is one they have seen, even one they had marked as new.
+        if ($outcome === TaskWriteOutcome::Done && $uuid !== '' && !in_array($post->getString('action'), ['seen', 'unseen'], true)) {
+            $this->list->markSeen($uuid, $actor->userId);
         }
         return match ($outcome) {
             TaskWriteOutcome::Done => 'saved',
@@ -190,6 +195,7 @@ final readonly class TaskListController
                 'filter' => $filter,
                 'selfQuery' => http_build_query($filter->toQuery()),
                 'rows' => $page->rows,
+                'unread' => $page->unread,
                 'total' => $page->total,
                 'limit' => self::LIMIT,
                 'counts' => $this->list->inboxCounts($actor, $this->access, $now),
@@ -217,14 +223,16 @@ final readonly class TaskListController
     }
 
     /**
-     * A task's notes and changes, as the fragment the list opens under the task.
+     * A task's notes and changes, as the fragment the list opens under the task. Opening it is
+     * seeing the task, so it is no longer new to the user.
      */
-    public function history(string $uuid): Response
+    public function history(string $uuid, TaskActor $actor): Response
     {
         $task = $this->list->task($uuid);
         if ($task === null || !$this->access->allows($task->patientId)) {
             return new Response('', Response::HTTP_NOT_FOUND);
         }
+        $this->list->markSeen($uuid, $actor->userId);
         return new Response(
             $this->twig->render(self::HISTORY_TEMPLATE, ['task' => $task, 'entries' => $this->list->history($uuid)]),
             Response::HTTP_OK,
@@ -280,6 +288,21 @@ final readonly class TaskListController
             $queue,
             recurrence: TaskRecurrence::tryFrom($post->getString('recurrence')),
         ), $actor);
+        return TaskWriteOutcome::Done;
+    }
+
+    /** Marks a task the user may see as read, or as new again. */
+    private function markSeen(string $uuid, TaskActor $actor, bool $seen): TaskWriteOutcome
+    {
+        $task = $this->list->task($uuid);
+        if ($task === null || !$this->access->allows($task->patientId)) {
+            return TaskWriteOutcome::NotFound;
+        }
+        if ($seen) {
+            $this->list->markSeen($uuid, $actor->userId);
+        } else {
+            $this->list->markUnseen($uuid, $actor->userId);
+        }
         return TaskWriteOutcome::Done;
     }
 

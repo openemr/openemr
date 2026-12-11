@@ -30,9 +30,11 @@ interface TaskList
     public function history(string $uuid): array;
 
     /**
-     * How many open tasks are in the user's inbox (TaskScope::Inbox), and how many of them are overdue.
+     * How many open tasks are in the user's inbox (TaskScope::Inbox), how many of them are overdue,
+     * and how many are new to them; and how many tasks they asked for were closed by someone else
+     * lately without their having seen it (updates).
      *
-     * @return array{open: int, overdue: int}
+     * @return array{open: int, overdue: int, new: int, updates: int}
      */
     public function inboxCounts(TaskActor $actor, TaskAccess $access, \DateTimeImmutable $now): array;
 
@@ -84,4 +86,10 @@ interface TaskList
      * @return array{priority?: ?string, queue?: ?string, ownerUserId?: ?int}
      */
     public function beforeEscalation(string $uuid): array;
+
+    /** Records that the user has seen the task as it is now, so it isn't new to them. */
+    public function markSeen(string $uuid, int $userId): void;
+
+    /** Marks the task new to the user again, until they next see it. */
+    public function markUnseen(string $uuid, int $userId): void;
 }
