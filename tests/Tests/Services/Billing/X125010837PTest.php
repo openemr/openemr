@@ -18,6 +18,7 @@ namespace OpenEMR\Tests\Services\Billing;
 
 use OpenEMR\Billing\X125010837P;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\TestCase;
 
 class X125010837PTest extends TestCase
@@ -41,6 +42,9 @@ class X125010837PTest extends TestCase
 
     /** What the last generate() call wrote to the billing log. */
     private string $log = '';
+
+    /** The 837P text of the last generate() call, as written. */
+    private string $raw = '';
 
     protected function setUp(): void
     {
@@ -113,6 +117,31 @@ class X125010837PTest extends TestCase
         $this->assertSame(['CLM', self::PID . '-' . self::ENC, '100.00'], array_slice($this->elements($segments, 'CLM')[0], 0, 3));
         $this->assertSame(['SV1', 'HC:99213', '100.00', 'UN', '1'], array_slice($this->elements($segments, 'SV1')[0], 0, 5));
         $this->assertSame(['HI', 'ABK:I10'], $this->elements($segments, 'HI')[0]);
+    }
+
+    public function testAThirdPartySubmitterIdHasNoTrailingSpaces(): void
+    {
+        // A billing facility filing under an SSN, with a submitter name on the X12 partner, names
+        // that submitter in loop 1000A with the partner's sender ID. The ISA carries the ID padded
+        // to 15 characters; NM109 must not, or the receiver's 999 rejects the file (IK4*9*67*6).
+        $globals = OEGlobalsBag::getInstance();
+        $before = $globals->getBoolean('gen_x12_based_on_ins_co');
+        $globals->set('gen_x12_based_on_ins_co', true);
+        try {
+            QueryUtils::sqlStatementThrowException("UPDATE facility SET tax_id_type = 'SY' WHERE id = ?", [self::FACILITY]);
+            QueryUtils::sqlStatementThrowException(
+                "UPDATE x12_partners SET x12_submitter_name = 'TEST BILLING SERVICE' WHERE id = ?",
+                [self::PARTNER]
+            );
+            $this->generate();
+        } finally {
+            $globals->set('gen_x12_based_on_ins_co', $before);
+        }
+
+        $this->assertStringContainsString("NM1*41*2*TEST BILLING SERVICE*****46*SENDER~", $this->raw);
+        // The interchange header is fixed width: ISA06 and ISA08 are still padded to 15 characters.
+        $this->assertStringContainsString('*ZZ*SENDER         *', $this->raw);
+        $this->assertStringContainsString('*RECEIVER       *', $this->raw);
     }
 
     public function testTheClaimLogNamesTheClaimByPatientAndEncounter(): void
@@ -806,6 +835,7 @@ class X125010837PTest extends TestCase
         $this->assertIsInt($edicount);
         $this->assertIsString($log);
         $this->log = $log;
+        $this->raw = $out;
         $segments = array_values(array_filter(
             array_map(trim(...), explode('~', $out)),
             static fn(string $s): bool => $s !== ''
