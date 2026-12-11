@@ -136,7 +136,6 @@ CREATE TABLE `patient_statements` (
   KEY `idx_pid_encounter` (`pid`, `encounter`)
 ) ENGINE=InnoDB COMMENT='Patient statements sent: one row for each visit on each statement';
 #EndIf
-
 -- A charge's own referring and ordering provider, for a service line referred or ordered by
 -- another provider than the encounter's (837P loops 2420F and 2420E).
 #IfMissingColumn billing referring_provider_id
@@ -146,28 +145,3 @@ ALTER TABLE `billing` ADD COLUMN `referring_provider_id` bigint(20) DEFAULT NULL
 #IfMissingColumn billing ordering_provider_id
 ALTER TABLE `billing` ADD COLUMN `ordering_provider_id` bigint(20) DEFAULT NULL COMMENT 'users.id of the provider who ordered this charge; empty means the ordering provider of the encounter';
 #EndIf
-
--- An upgrade that starts at 8.6.0 does not run the earlier file.
--- The guards skip a column, index, or table that already exists.
-#IfMissingColumn log_comment_encrypt chain
-ALTER TABLE `log_comment_encrypt` ADD COLUMN `chain` char(128) DEFAULT NULL COMMENT 'HMAC of the previous chain, this log id, and the row checksum';
-#EndIf
-
-#IfNotIndex log_comment_encrypt log_id
-CREATE INDEX `log_id` ON `log_comment_encrypt` (`log_id`);
-#EndIf
-
-#IfNotTable log_chain_anchor
-CREATE TABLE `log_chain_anchor` (
-  `id` tinyint(3) NOT NULL,
-  `log_id` bigint(20) NOT NULL DEFAULT 0,
-  `chain` char(128) NOT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB;
-#EndIf
-
--- The installer and the upgrade applicator create the audit triggers.
--- Those triggers reject an update or a delete. The anchor stays
--- updatable so the chain can advance. If the triggers are not created,
--- the application guard only sees statements on the audited connection.
--- ExecuteNoLog does not go through that guard.

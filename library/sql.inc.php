@@ -47,26 +47,18 @@ if (!defined('OPENEMR_STATIC_ANALYSIS') || !OPENEMR_STATIC_ANALYSIS) {
     }
     $connectionOptions = DatabaseConnectionOptions::forSite($siteDir);
     $persistent = DatabaseConnectionFactory::detectConnectionPersistenceFromGlobalState();
-    $connectionDetail = null;
-    try {
-        $database = DatabaseConnectionFactory::createAdodb($connectionOptions, $persistent);
-        $GLOBALS['adodb']['db'] = $database;
-        $GLOBALS['dbh'] = $database->_connectionID;
-    } catch (\RuntimeException $failure) {
-        ServiceContainer::getLogger()->error('Database connection failed', [
-            'exception' => $failure,
-        ]);
-        $connectionDetail = 'The database connection failed.';
-    }
+    $database = DatabaseConnectionFactory::createAdodb($connectionOptions, $persistent);
+    $GLOBALS['adodb']['db'] = $database;
+    $GLOBALS['dbh'] = $database->_connectionID;
 
 // This makes the login screen informative when no connection can be made
-    if (!($GLOBALS['dbh'] ?? false)) {
+    if (!$GLOBALS['dbh']) {
         if ($connectionOptions->host === null || $connectionOptions->host === "localhost") {
             echo "Check that mysqld is running.<p>";
         } else {
             echo "Check that you can ping the server " . text($connectionOptions->host) . ".<p>";
         }
-        HelpfulDie("Could not connect to server!", $connectionDetail ?? QueryUtils::getLastError());
+        HelpfulDie("Could not connect to server!", QueryUtils::getLastError());
     }
 
 // set up associations in adodb calls (not sure why above define

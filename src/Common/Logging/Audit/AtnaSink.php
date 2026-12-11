@@ -156,17 +156,6 @@ MSG;
         };
     }
 
-    public function flush(): void
-    {
-    }
-
-    /**
-     * ATNA sends each event immediately, so a failed flush has nothing buffered.
-     */
-    public function reportUnwrittenCommitted(\Throwable $failure): void
-    {
-    }
-
     private function isEnabled(): bool
     {
         return $this->host !== '';
