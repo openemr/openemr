@@ -1,0 +1,359 @@
+<?php
+
+/**
+ * Stops the application from changing or deleting audit rows.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Simon Quigley <squigley@altispeed.com>
+ * @copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Common\Logging\Audit;
+
+final class AuditTableWriteGuard
+{
+    /** @var list<string> */
+    private const array TABLES = [
+        'log',
+        'log_comment_encrypt',
+        'log_chain_anchor',
+    ];
+
+    public static function rejects(string $sql): bool
+    {
+        $statement = self::expandUpdateModifiers(ltrim(self::withoutSqlComments($sql)));
+        if (self::upsertsGuardedTable($statement)) {
+            return true;
+        }
+        if (preg_match('/^drop\s+(?:database|schema)\b/i', $statement) === 1) {
+            return true;
+        }
+        if (!self::startsWithMutation($statement) && !self::commonTableExpressionMutates($statement)) {
+            return false;
+        }
+
+        if (self::dropTargetsGuardedTable($statement) || self::renameTargetsGuardedTable($statement)) {
+            return true;
+        }
+
+        $visible = self::withoutParentheses(
+            self::withoutStringLiterals(self::unwrapIdentifierParentheses($statement))
+        );
+        foreach (self::TABLES as $table) {
+            $pattern = '/(?:\b(?:from|update|into|table|join|truncate)\s+|,\s*)'
+                . '(?:(?:`[^`]+`|[A-Za-z0-9_]+)\s*\.\s*)?`?'
+                . preg_quote($table, '/') . '`?(?![\w$])/i';
+            if (preg_match($pattern, $visible) === 1) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+
+    /**
+     * UPDATE IGNORE and UPDATE LOW_PRIORITY still name the table after the modifier.
+     */
+    private static function expandUpdateModifiers(string $statement): string
+    {
+        $expanded = preg_replace(
+            '/\bupdate(?:\s+(?:low_priority|ignore))+\s+/i',
+            'update ',
+            $statement
+        );
+
+        return is_string($expanded) ? $expanded : $statement;
+    }
+
+    /**
+     * INSERT ... ON DUPLICATE KEY UPDATE changes an existing row.
+     * A plain insert still appends.
+     */
+    private static function upsertsGuardedTable(string $statement): bool
+    {
+        if (preg_match('/^insert\b/i', $statement) !== 1) {
+            return false;
+        }
+        if (preg_match('/\bon\s+duplicate\s+key\s+update\b/i', $statement) !== 1) {
+            return false;
+        }
+        if (preg_match('/\binto\s+((?:`?[A-Za-z0-9_]+`?\.)?`?[A-Za-z0-9_]+`?)/i', $statement, $match) !== 1) {
+            return false;
+        }
+
+        return self::targetIsGuarded($match[1]);
+    }
+
+    /**
+     * The upgrade applicator may add a column to an audit table.
+     * Application code still cannot.
+     */
+    public static function isUpgradeSchemaChange(string $sql): bool
+    {
+        if (!self::rejects($sql)) {
+            return false;
+        }
+
+        return preg_match('/^alter\s+table\b/i', ltrim(self::withoutSqlComments($sql))) === 1;
+    }
+
+    /**
+     * DROP TABLE IF EXISTS and a multi-table list both name the target after
+     * the first keyword the simpler pattern looks for.
+     */
+    private static function dropTargetsGuardedTable(string $statement): bool
+    {
+        if (preg_match('/^drop\s+(?:temporary\s+)?table\b/i', $statement) !== 1) {
+            return false;
+        }
+
+        $rest = preg_replace('/^drop\s+(?:temporary\s+)?table\s+(?:if\s+exists\s+)?/i', '', $statement);
+        if (!is_string($rest)) {
+            return false;
+        }
+        $rest = preg_replace('/\s*;\s*$/', '', $rest) ?? $rest;
+        $rest = preg_replace('/\s+(?:restrict|cascade)\s*;?\s*$/i', '', $rest) ?? $rest;
+        $targets = preg_split('/\s*,\s*/', trim($rest)) ?: [];
+        foreach ($targets as $target) {
+            if (self::targetIsGuarded($target)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static function renameTargetsGuardedTable(string $statement): bool
+    {
+        if (preg_match('/^rename\s+table\b/i', $statement) !== 1) {
+            return false;
+        }
+
+        $rest = preg_replace('/^rename\s+table\s+/i', '', $statement);
+        if (!is_string($rest)) {
+            return false;
+        }
+        $parts = preg_split('/\s*,\s*|\s+to\s+/i', $rest) ?: [];
+        foreach ($parts as $target) {
+            if (self::targetIsGuarded($target)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static function targetIsGuarded(string $target): bool
+    {
+        if (preg_match('/`?([A-Za-z0-9_]+)`?\s*$/', trim($target), $match) !== 1) {
+            return false;
+        }
+
+        return in_array(strtolower($match[1]), self::TABLES, true);
+    }
+
+
+    /**
+     * A statement that begins with a write keyword, after comments are gone.
+     */
+    private static function startsWithMutation(string $statement): bool
+    {
+        return preg_match('/^(?:update|delete|replace|truncate|drop|alter|rename)\b/i', $statement) === 1;
+    }
+
+    /**
+     * WITH ... UPDATE still writes. The table named inside the CTE does not.
+     */
+    private static function commonTableExpressionMutates(string $statement): bool
+    {
+        if (preg_match('/^with\b/i', $statement) !== 1) {
+            return false;
+        }
+
+        return preg_match('/\b(?:update|delete|replace|truncate)\b/i', self::withoutParentheses($statement)) === 1;
+    }
+
+    /**
+     * UPDATE (log) names a table. A parenthesized SELECT stays a subquery.
+     */
+    private static function unwrapIdentifierParentheses(string $sql): string
+    {
+        $unwrapped = preg_replace(
+            '/\(\s*((?:`[^`]+`|[A-Za-z0-9_]+)(?:\s*\.\s*(?:`[^`]+`|[A-Za-z0-9_]+))?)\s*\)/',
+            ' $1 ',
+            $sql,
+        );
+
+        return is_string($unwrapped) ? $unwrapped : $sql;
+    }
+
+    /**
+     * A subquery is not the statement's own target.
+     */
+    private static function withoutParentheses(string $sql): string
+    {
+        $length = strlen($sql);
+        $out = '';
+        $depth = 0;
+        $i = 0;
+        while ($i < $length) {
+            $ch = $sql[$i];
+            if ($ch === "'" || $ch === '"') {
+                $quote = $ch;
+                if ($depth === 0) {
+                    $out .= $ch;
+                }
+                $i++;
+                while ($i < $length) {
+                    $inner = $sql[$i];
+                    if ($depth === 0) {
+                        $out .= $inner;
+                    }
+                    if ($inner === '\\' && ($i + 1) < $length) {
+                        if ($depth === 0) {
+                            $out .= $sql[$i + 1];
+                        }
+                        $i += 2;
+                        continue;
+                    }
+                    $i++;
+                    if ($inner === $quote) {
+                        break;
+                    }
+                }
+                continue;
+            }
+            if ($ch === '(') {
+                $depth++;
+                $i++;
+                continue;
+            }
+            if ($ch === ')') {
+                $depth = max(0, $depth - 1);
+                $i++;
+                continue;
+            }
+            if ($depth === 0) {
+                $out .= $ch;
+            }
+            $i++;
+        }
+
+        return $out;
+    }
+
+    /**
+     * Drop a comment that sits in front of the statement.
+     */
+    /**
+     * Comments between tokens are whitespace. Text inside quotes stays.
+     */
+    private static function withoutSqlComments(string $sql): string
+    {
+        $length = strlen($sql);
+        $out = '';
+        $i = 0;
+        while ($i < $length) {
+            $ch = $sql[$i];
+            if ($ch === "'" || $ch === '"') {
+                $quote = $ch;
+                $out .= $ch;
+                $i++;
+                while ($i < $length) {
+                    $inner = $sql[$i];
+                    $out .= $inner;
+                    if ($inner === '\\' && ($i + 1) < $length) {
+                        $out .= $sql[$i + 1];
+                        $i += 2;
+                        continue;
+                    }
+                    $i++;
+                    if ($inner === $quote) {
+                        break;
+                    }
+                }
+                continue;
+            }
+            if ($ch === '`') {
+                $end = strpos($sql, '`', $i + 1);
+                if ($end === false) {
+                    $out .= substr($sql, $i);
+                    break;
+                }
+                $out .= substr($sql, $i, $end - $i + 1);
+                $i = $end + 1;
+                continue;
+            }
+            if ($ch === '/' && ($i + 1) < $length && $sql[$i + 1] === '*') {
+                $end = strpos($sql, '*/', $i + 2);
+                $commentEnd = $end === false ? $length : $end;
+                $innerStart = $i + 2;
+                if ($innerStart < $commentEnd && $sql[$innerStart] === '!') {
+                    $innerStart++;
+                    while ($innerStart < $commentEnd && ctype_digit($sql[$innerStart])) {
+                        $innerStart++;
+                    }
+                    $out .= ' ' . substr($sql, $innerStart, $commentEnd - $innerStart) . ' ';
+                } else {
+                    $out .= ' ';
+                }
+                $i = $end === false ? $length : $end + 2;
+                continue;
+            }
+            $lineComment = ($ch === '#')
+                || ($ch === '-' && ($i + 1) < $length && $sql[$i + 1] === '-'
+                    && (($i + 2) >= $length || $sql[$i + 2] === ' ' || $sql[$i + 2] === "\t" || $sql[$i + 2] === "\n" || $sql[$i + 2] === "\r"));
+            if ($lineComment) {
+                $end = strpos($sql, "\n", $i);
+                $i = $end === false ? $length : $end + 1;
+                $out .= ' ';
+                continue;
+            }
+            $out .= $ch;
+            $i++;
+        }
+
+        return $out;
+    }
+
+
+    /**
+     * Quoted text is not a table name. The quotes themselves become a space
+     * so two tokens on either side do not join.
+     */
+    private static function withoutStringLiterals(string $sql): string
+    {
+        $length = strlen($sql);
+        $out = '';
+        $i = 0;
+        while ($i < $length) {
+            $ch = $sql[$i];
+            if ($ch === "'" || $ch === '"') {
+                $quote = $ch;
+                $out .= ' ';
+                $i++;
+                while ($i < $length) {
+                    $inner = $sql[$i];
+                    if ($inner === '\\' && ($i + 1) < $length) {
+                        $i += 2;
+                        continue;
+                    }
+                    $i++;
+                    if ($inner === $quote) {
+                        break;
+                    }
+                }
+                continue;
+            }
+            $out .= $ch;
+            $i++;
+        }
+
+        return $out;
+    }
+}

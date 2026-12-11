@@ -1552,6 +1552,13 @@ $config = ' . $configMarker . '; /////////////
             return false;
         }
 
+        $triggerFailures = $this->installAuditTriggers();
+        if ($triggerFailures !== 0) {
+            $this->logger->warning('Audit log triggers were not all installed', [
+                'failures' => $triggerFailures,
+            ]);
+        }
+
         // Write the sql configuration file with $config = 0 (install
         // not yet committed). install_gacl() instantiates GaclApi,
         // whose constructor reads sqlconf.php to open its own DB
@@ -1622,6 +1629,25 @@ $config = ' . $configMarker . '; /////////////
         // failure in Kubernetes CI.
         $this->logger->debug('Committing configuration file ($config = 1)');
         return $this->write_configuration_file(configured: true);
+    }
+
+    /**
+     * Create the audit triggers when the account is allowed to.
+     *
+     * A failure here does not stop installation. The upgrade tries again.
+     *
+     * @return int How many trigger statements failed.
+     */
+    public function installAuditTriggers(): int
+    {
+        $failures = 0;
+        foreach (\OpenEMR\Common\Logging\Audit\AuditLogGrantPlan::triggerStatements() as $sql) {
+            if ($this->execute_sql($sql, false) === false) {
+                $failures++;
+            }
+        }
+
+        return $failures;
     }
 
     /**
@@ -1877,7 +1903,7 @@ $config = ' . $configMarker . '; /////////////
         $cmd = "mysqldump -u " . escapeshellarg($login) .
         " -h " . $host .
         " -p" . escapeshellarg($pass) .
-        " --hex-blob --opt --skip-extended-insert --quote-names -r $backup_file " .
+        " --hex-blob --opt --skip-triggers --skip-extended-insert --quote-names -r $backup_file " .
         escapeshellarg($dbase);
 
         $tmp1 = [];
