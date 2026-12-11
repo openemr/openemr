@@ -22,6 +22,7 @@ use GuzzleHttp\Exception\RequestException;
 use GuzzleHttp\Psr7\Request;
 use Lcobucci\JWT\Signer\Key;
 use Lcobucci\JWT\Signer\Key\InMemory;
+use OpenEMR\BC\Deprecation;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Utils\HttpUtils;
 use OpenEMR\Common\Utils\Json;
@@ -148,9 +149,12 @@ class JsonWebKeySet implements Key
      *
      * @param non-empty-string $alg The JWT header "alg" value (e.g. "RS384").
      * @throws JWKValidatorException When no key or more than one key qualifies, or the key material is unusable.
+     * @deprecated since 8.8.0; client assertions must carry a kid, so nothing calls this.
+     *             Scheduled for removal no earlier than 8.9.0. Use getSigningKeyAsPem().
      */
     public function getSoleSigningKeyAsPem(string $alg): InMemory
     {
+        Deprecation::emit('JsonWebKeySet::getSoleSigningKeyAsPem() is deprecated; use getSigningKeyAsPem().');
         $candidates = array_values(array_filter(
             $this->jwks,
             static fn (object $jwk): bool => self::isSelectable($jwk) && self::permitsAlg($jwk, $alg),
