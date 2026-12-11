@@ -136,3 +136,31 @@ CREATE TABLE `patient_statements` (
   KEY `idx_pid_encounter` (`pid`, `encounter`)
 ) ENGINE=InnoDB COMMENT='Patient statements sent: one row for each visit on each statement';
 #EndIf
+
+-- Deregister the retired Comlink telehealth module (oe-module-comlink-telehealth). Its provider
+-- no longer supports it, so the module directory and all core references have been removed. This
+-- clears the module's registration row and the registration metadata keyed to it (hooks, settings,
+-- configuration and module-level ACL rows) in a single multi-table DELETE. The upgrade runner
+-- continues past a failed statement, so a sequence of separate deletes could drop the registration
+-- while leaving a child row behind, after which the #IfRow guard would skip cleanup on a rerun. One
+-- atomic statement removes everything or nothing, so a failed run is simply retried intact. The
+-- module's comlink_telehealth_* data tables are intentionally LEFT IN PLACE so the module can be
+-- adopted and supported independently without losing any stored telehealth data.
+#IfRow modules mod_directory oe-module-comlink-telehealth
+DELETE
+  `modules`,
+  `modules_hooks_settings`,
+  `modules_settings`,
+  `module_configuration`,
+  `module_acl_group_settings`,
+  `module_acl_user_settings`,
+  `module_acl_sections`
+FROM `modules`
+LEFT JOIN `modules_hooks_settings` ON `modules_hooks_settings`.`mod_id` = `modules`.`mod_id`
+LEFT JOIN `modules_settings` ON `modules_settings`.`mod_id` = `modules`.`mod_id`
+LEFT JOIN `module_configuration` ON `module_configuration`.`module_id` = `modules`.`mod_id`
+LEFT JOIN `module_acl_group_settings` ON `module_acl_group_settings`.`module_id` = `modules`.`mod_id`
+LEFT JOIN `module_acl_user_settings` ON `module_acl_user_settings`.`module_id` = `modules`.`mod_id`
+LEFT JOIN `module_acl_sections` ON `module_acl_sections`.`module_id` = `modules`.`mod_id`
+WHERE `modules`.`mod_directory` = 'oe-module-comlink-telehealth';
+#EndIf
