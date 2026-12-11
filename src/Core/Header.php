@@ -425,7 +425,7 @@ class Header
     private static function getCurrentFile(): string
     {
         // Remove the web root and query string. With no request (CLI, tests) the URI is ''.
-        $uriPath = strtok(CurrentRequest::get()->getRequestUri(), '?') ?: '';
+        $uriPath = explode('?', CurrentRequest::get()->getRequestUri(), 2)[0];
         $webRoot = OEGlobalsBag::getInstance()->getKernel()->getWebRoot();
         return $webRoot !== ''
             ? str_replace($webRoot . '/', '', $uriPath)
