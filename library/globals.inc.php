@@ -1560,6 +1560,13 @@ $GLOBALS_METADATA = [
             xl('For sending claims directly to insurance company, based on X12 Partner Settings')
         ],
 
+        'gbl_hold_claims_that_will_deny' => [
+            xl('Hold Claims That Will Deny'),
+            'bool',                           // data type
+            '0',                              // default = false
+            xl('Leave a claim out of an 837P file, and do not mark it billed, when its billing or service facility ZIP will deny. Off still sends the claim and writes the log. Validate Only names the claim and still processes it. A pay-to warning does not hold the claim.')
+        ],
+
         'auto_sftp_claims_to_x12_partner' => [
             xl('Automatically SFTP Claims To X12 Partner'),
             'bool',                           // data type

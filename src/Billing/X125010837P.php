@@ -26,12 +26,6 @@ use OpenEMR\Core\OEGlobalsBag;
 class X125010837P
 {
     /**
-     * Billing-provider ZIP, loop 2010AA. The 837P guide requires 9 digits for a US address.
-     */
-    private const BILLING_ZIP_LOG = '*** Billing facility zip is not 9 digits. '
-        . '837P loop 2010AA requires a 9-digit ZIP for US addresses; payers may reject the claim.';
-
-    /**
      * Billing-facility postal code, loop 2010AA. Letters do not survive digit reduction.
      */
     private const BILLING_POSTAL_LOSS_LOG = '*** Billing facility postal code lost letters when reduced to digits. '
@@ -45,45 +39,6 @@ class X125010837P
 
     /** SBR05 is required when Medicare is not the primary payer; payers reject the claim without it. */
     private const MSP_TYPE_LOG = '*** Medicare is not the primary payer and its Secondary Medicare Type is empty.';
-
-    /**
-     * Service-facility ZIP, loop 2310C. The 837P guide requires 9 digits for a US address.
-     */
-    private const SERVICE_ZIP_LOG = '*** Service facility zip is not 9 digits. '
-        . '837P loop 2310C requires a 9-digit ZIP for US addresses; payers may reject the claim.';
-
-    /**
-     * Country names and codes whose postal code is a USPS ZIP, with punctuation removed.
-     * The British Virgin Islands are not in this list.
-     *
-     * @var list<non-empty-string>
-     */
-    private const UNITED_STATES_POSTAL = [
-        'US',
-        'USA',
-        'UNITEDSTATES',
-        'UNITEDSTATESOFAMERICA',
-        'PR',
-        'PRI',
-        'PUERTORICO',
-        'COMMONWEALTHOFPUERTORICO',
-        'GU',
-        'GUM',
-        'GUAM',
-        'VI',
-        'VIR',
-        'VIRGINISLANDSUS',
-        'USVI',
-        'USVIRGINISLANDS',
-        'UNITEDSTATESVIRGINISLANDS',
-        'AS',
-        'ASM',
-        'AMERICANSAMOA',
-        'MP',
-        'MNP',
-        'NORTHERNMARIANAISLANDS',
-        'CNMI',
-    ];
 
     /**
      * Build one X12 5010 837P claim.
@@ -118,6 +73,7 @@ class X125010837P
         $today = time();
         $out = '';
         $claim = new Claim($pid, $encounter, $x12_partner, $payerId);
+        $zipDenial = FacilityZipDenial::forClaim($claim);
 
         // Name the claim in the billing log as the HCFA and 837I generators do.
         $claimId = (is_int($pid) || is_string($pid) ? $pid : '') . '-'
@@ -359,10 +315,10 @@ class X125010837P
             }
             $out .= "*";
             // X12 requires a 9 digit zip in loop 2010AA but we output it anyways
-            if (self::nineDigitZipApplies($claim->billingFacilityCountry(), (string) $claim->billingFacilityZip())) {
-                $log .= self::BILLING_ZIP_LOG . "\n";
+            if ($zipDenial->billing) {
+                $log .= FacilityZipDenial::BILLING_ZIP_LOG . "\n";
             }
-            if (self::foreignPostalLosesLetters($claim->billingFacilityCountry(), $claim->billingFacilityPostalCode())) {
+            if (FacilityZipDenial::foreignPostalLosesLetters($claim->billingFacilityCountry(), $claim->billingFacilityPostalCode())) {
                 $log .= self::BILLING_POSTAL_LOSS_LOG . "\n";
             }
             $out .= $claim->billingFacilityZip();
@@ -1107,10 +1063,10 @@ class X125010837P
                 $log .= "*** Missing service facility state.\n";
             }
             $out .= "*";
-            if (self::nineDigitZipApplies($claim->facilityCountry(), (string) $claim->facilityZip())) {
-                $log .= self::SERVICE_ZIP_LOG . "\n";
+            if ($zipDenial->service) {
+                $log .= FacilityZipDenial::SERVICE_ZIP_LOG . "\n";
             }
-            if (self::foreignPostalLosesLetters($claim->facilityCountry(), $claim->facilityPostalCode())) {
+            if (FacilityZipDenial::foreignPostalLosesLetters($claim->facilityCountry(), $claim->facilityPostalCode())) {
                 $log .= self::SERVICE_POSTAL_LOSS_LOG . "\n";
             }
             $out .= $claim->facilityZip();
@@ -1734,55 +1690,4 @@ class X125010837P
         return $out;
     }
 
-    /**
-     * A short ZIP is logged for a blank country, the United States, or a US territory.
-     *
-     * Puerto Rico, Guam, American Samoa, the Northern Mariana Islands, and the
-     * US Virgin Islands use a USPS ZIP. A named country outside that list does not.
-     */
-    private static function nineDigitZipApplies(string $country, string $zip): bool
-    {
-        if (strlen($zip) === 9) {
-            return false;
-        }
-        $letters = self::countryLetters($country);
-        if ($letters === '') {
-            return true;
-        }
-
-        return self::isUnitedStates($letters);
-    }
-
-    /**
-     * A named country outside the United States and its territories whose stored
-     * postal code contains a letter. Digit reduction drops that letter. This
-     * generator does not send N404, so the stored code is not what goes out.
-     */
-    private static function foreignPostalLosesLetters(string $country, string $postal): bool
-    {
-        if (preg_match('/\p{L}/u', $postal) !== 1) {
-            return false;
-        }
-        $letters = self::countryLetters($country);
-        if ($letters === '') {
-            return false;
-        }
-
-        return !self::isUnitedStates($letters);
-    }
-
-    private static function countryLetters(string $country): string
-    {
-        $letters = preg_replace('/[^\p{L}]/u', '', $country) ?? '';
-
-        return mb_strtoupper($letters, 'UTF-8');
-    }
-
-    /**
-     * @param non-empty-string $letters country with punctuation and spaces removed
-     */
-    private static function isUnitedStates(string $letters): bool
-    {
-        return in_array($letters, self::UNITED_STATES_POSTAL, true);
-    }
 }

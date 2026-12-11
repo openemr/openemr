@@ -1,0 +1,314 @@
+<?php
+
+/**
+ * prepareClaims() leaves a denying 837P claim out of the batch when the hold is on.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Simon Quigley <squigley@altispeed.com>
+ * @copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Tests\Isolated\Billing;
+
+use League\Flysystem\FilesystemOperator;
+use OpenEMR\Billing\BillingProcessor\BillingClaim;
+use OpenEMR\Billing\BillingProcessor\BillingLogger;
+use OpenEMR\Billing\BillingProcessor\BillingProcessor;
+use OpenEMR\Billing\Claim;
+use OpenEMR\Billing\FacilityZipDenial;
+use OpenEMR\Common\Crypto\CryptoInterface;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Storage\ManagerInterface;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpFoundation\Session\SessionInterface;
+use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
+use Symfony\Component\HttpFoundation\Session\Storage\SessionStorageInterface;
+
+class ClaimHoldTest extends TestCase
+{
+    private const DENYING_ID = '10-20';
+
+    private const KEPT_ID = '11-21';
+
+    private const HOLD_SETTING = 'gbl_hold_claims_that_will_deny';
+
+    private ?SessionInterface $priorSession = null;
+
+    private ?SessionStorageInterface $priorStorage = null;
+
+    private bool $sessionReplaced = false;
+
+    private bool $globalWasSet = false;
+
+    private mixed $globalBefore = null;
+
+    private bool $translationWas;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->translationWas = OEGlobalsBag::getInstance()->getBoolean('disable_translation');
+        OEGlobalsBag::getInstance()->set('disable_translation', true);
+        $factory = SessionWrapperFactory::getInstance();
+        if ($factory->isSessionActive()) {
+            $this->priorSession = $factory->getActiveSession();
+            $this->priorStorage = $factory->getActiveStorage();
+        }
+        $storage = new MockArraySessionStorage();
+        $session = new Session($storage);
+        $session->set('bn_x12', true);
+        $factory->setActiveSession($session, $storage);
+        $this->sessionReplaced = true;
+
+        $globals = OEGlobalsBag::getInstance();
+        // Keep the stored value. getBoolean() turns a saved '0' into false,
+        // and tearDown would write that back.
+        $this->globalWasSet = $globals->has(self::HOLD_SETTING);
+        $this->globalBefore = $this->globalWasSet ? $globals->get(self::HOLD_SETTING) : false;
+    }
+
+    protected function tearDown(): void
+    {
+        $globals = OEGlobalsBag::getInstance();
+        if ($this->globalWasSet) {
+            $globals->set(self::HOLD_SETTING, $this->globalBefore);
+        } else {
+            $globals->remove(self::HOLD_SETTING);
+        }
+        if ($this->sessionReplaced) {
+            $factory = SessionWrapperFactory::getInstance();
+            $sessionProperty = new \ReflectionProperty(SessionWrapperFactory::class, 'activeSession');
+            $storageProperty = new \ReflectionProperty(SessionWrapperFactory::class, 'activeStorage');
+            $sessionProperty->setValue($factory, $this->priorSession);
+            $storageProperty->setValue($factory, $this->priorStorage);
+        }
+        OEGlobalsBag::getInstance()->set('disable_translation', $this->translationWas);
+        parent::tearDown();
+    }
+
+    public function testADenyingClaimIsSkippedWhenTheHoldIsOn(): void
+    {
+        $probe = $this->probe(true, ['bn_x12' => '1']);
+
+        $claims = $probe->prepared(BillingProcessor::NORMAL);
+
+        self::assertSame([self::KEPT_ID], $this->ids($claims));
+        self::assertSame([self::heldLine()], $probe->screen());
+        self::assertSame(self::heldLine() . "\n", $probe->log());
+    }
+
+    public function testADenyingClaimIsProcessedWhenTheHoldIsOff(): void
+    {
+        $probe = $this->probe(false, ['bn_x12' => '1']);
+
+        $claims = $probe->prepared(BillingProcessor::NORMAL);
+
+        self::assertSame([self::DENYING_ID, self::KEPT_ID], $this->ids($claims));
+        self::assertSame([], $probe->screen());
+    }
+
+    public function testValidateOnlyNamesTheClaimByStillProcessingIt(): void
+    {
+        $probe = $this->probe(true, ['bn_x12' => '1']);
+
+        $claims = $probe->prepared(BillingProcessor::VALIDATE_ONLY);
+
+        self::assertSame([self::DENYING_ID, self::KEPT_ID], $this->ids($claims));
+        self::assertSame([self::heldLine()], $probe->screen());
+        self::assertSame(self::heldLine() . "\n", $probe->log());
+    }
+
+    public function testAnInstitutionalBatchIsNotThisHold(): void
+    {
+        $probe = $this->probe(true, ['bn_ub04_x12' => '1']);
+
+        $claims = $probe->prepared(BillingProcessor::NORMAL);
+
+        self::assertSame([self::DENYING_ID, self::KEPT_ID], $this->ids($claims));
+        self::assertSame([], $probe->screen());
+    }
+
+
+    private static function heldLine(): string
+    {
+        return 'Claim held ' . self::DENYING_ID . ': ' . FacilityZipDenial::BILLING_ZIP_LOG;
+    }
+
+    /**
+     * @param array<string, mixed> $task
+     */
+    private function probe(bool $holdOn, array $task): PreparedClaimProbe
+    {
+        OEGlobalsBag::getInstance()->set(self::HOLD_SETTING, $holdOn);
+        $denying = $this->billingClaim(self::DENYING_ID, '10', '20');
+        $kept = $this->billingClaim(self::KEPT_ID, '11', '21');
+        $post = $task + [
+            'claims' => [
+                self::DENYING_ID => ['bill' => '1', 'partner' => 3, 'payer' => 'P1'],
+                self::KEPT_ID => ['bill' => '1', 'partner' => 3, 'payer' => 'P1'],
+                '12-22' => ['partner' => 3, 'payer' => 'P1'],
+            ],
+        ];
+
+        $files = $this->createStub(FilesystemOperator::class);
+        $storage = $this->createStub(ManagerInterface::class);
+        $storage->method('getStorage')->willReturn($files);
+        $logger = new BillingLogger($storage, $this->createStub(CryptoInterface::class));
+
+        return new class($post, [
+            self::DENYING_ID => $denying,
+            self::KEPT_ID => $kept,
+        ], [
+            self::DENYING_ID => $this->denial('10101'),
+            self::KEPT_ID => $this->denial('123456789'),
+        ], $logger) extends BillingProcessor implements PreparedClaimProbe {
+            /**
+             * @param array<string, mixed> $post
+             * @param array<string, BillingClaim> $claimsById
+             * @param array<string, FacilityZipDenial> $denialsById
+             */
+            public function __construct(
+                array $post,
+                private readonly array $claimsById,
+                private readonly array $denialsById,
+                BillingLogger $logger,
+            ) {
+                parent::__construct($post, $logger);
+            }
+
+            /**
+             * @return array<BillingClaim>
+             */
+            public function prepared(mixed $action): array
+            {
+                return $this->prepareClaims($action);
+            }
+
+            /**
+             * @return array<mixed>
+             */
+            public function screen(): array
+            {
+                $info = $this->logger->bill_info();
+
+                return is_array($info) ? $info : [];
+            }
+
+            public function log(): string
+            {
+                $log = $this->logger->hlog();
+
+                return is_string($log) ? $log : '';
+            }
+
+            /**
+             * @param array<mixed, mixed> $partnerAndPayor
+             */
+            protected function makeBillingClaim(mixed $claimId, array $partnerAndPayor, mixed $action): BillingClaim
+            {
+                return $this->claimsById[self::claimKey($claimId)];
+            }
+
+            protected function zipDenialFor(BillingClaim $billingClaim): FacilityZipDenial
+            {
+                return $this->denialsById[self::claimKey($billingClaim->getId())];
+            }
+
+            private static function claimKey(mixed $claimId): string
+            {
+                if (is_int($claimId)) {
+                    return sprintf('%d', $claimId);
+                }
+                if (is_string($claimId)) {
+                    return $claimId;
+                }
+
+                return '';
+            }
+        };
+    }
+
+    private function billingClaim(string $id, string $pid, string $encounter): BillingClaim
+    {
+        $claim = $this->createMock(BillingClaim::class);
+        $claim->method('getId')->willReturn($id);
+        $claim->method('getPid')->willReturn($pid);
+        $claim->method('getEncounter')->willReturn($encounter);
+        $claim->method('getPartner')->willReturn(3);
+
+        return $claim;
+    }
+
+    private function denial(string $billingZip): FacilityZipDenial
+    {
+        $claim = new class($billingZip) extends Claim {
+            public function __construct(private readonly string $billingZip)
+            {
+                $this->billing_facility = ['id' => 1];
+                $this->facility = ['id' => 1];
+            }
+
+            public function billingFacilityCountry(): string
+            {
+                return 'US';
+            }
+
+            public function billingFacilityZip(): string
+            {
+                return $this->billingZip;
+            }
+
+            public function facilityCountry(): string
+            {
+                return 'US';
+            }
+
+            public function facilityZip(): string
+            {
+                return '123456789';
+            }
+
+            public function facilityPOS(): string
+            {
+                return '11';
+            }
+        };
+
+        return FacilityZipDenial::forClaim($claim);
+    }
+
+    /**
+     * @param array<BillingClaim> $claims
+     * @return list<mixed>
+     */
+    private function ids(array $claims): array
+    {
+        $ids = [];
+        foreach ($claims as $claim) {
+            $ids[] = $claim->getId();
+        }
+
+        return $ids;
+    }
+}
+
+interface PreparedClaimProbe
+{
+    /**
+     * @return array<BillingClaim>
+     */
+    public function prepared(mixed $action): array;
+
+    /**
+     * @return array<mixed>
+     */
+    public function screen(): array;
+
+    public function log(): string;
+}
