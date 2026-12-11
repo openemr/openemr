@@ -36,6 +36,7 @@ use OpenEMR\Events\PatientDocuments\PatientRetrieveOffsiteDocument;
 use OpenEMR\Menu\PatientMenuRole;
 use OpenEMR\Services\DocumentTemplates\DocumentTemplateService;
 use OpenEMR\Services\FacilityService;
+use OpenEMR\Services\ImageUtilities\HandleImageService;
 use OpenEMR\Services\PatientService;
 
 class C_Document extends Controller
@@ -764,7 +765,7 @@ class C_Document extends Controller
                 $to_file_tmp = tempnam(OEGlobalsBag::getInstance()->getString('temporary_files_dir'), "oer");
                 $to_file_tmp_name = $to_file_tmp . ".jpg";
                 // convert file to jpg
-                exec("convert -density 200 " . escapeshellarg($from_file_tmp_name) . " -append -resize 850 " . escapeshellarg($to_file_tmp_name));
+                (new HandleImageService())->generateDocumentThumbnail($from_file_tmp_name, $to_file_tmp_name);
                 // remove from tmp file
                 unlink($from_file_tmp_name);
                 // save the to-file if a to-file was created in above convert call
@@ -924,7 +925,7 @@ class C_Document extends Controller
                     $to_file_tmp = tempnam(OEGlobalsBag::getInstance()->getString('temporary_files_dir'), "oer");
                     $to_file_tmp_name = $to_file_tmp . ".jpg";
                     // convert file to jpg
-                    exec("convert -density 200 " . escapeshellarg($from_file_tmp_name) . " -append -resize 850 " . escapeshellarg($to_file_tmp_name));
+                    (new HandleImageService())->generateDocumentThumbnail($from_file_tmp_name, $to_file_tmp_name);
                     // remove unencrypted tmp file
                     unlink($from_file_tmp_name);
                     // make the encrypted to-file if a to-file was created in above convert call
@@ -937,7 +938,7 @@ class C_Document extends Controller
                     }
                 } else {
                     // convert file to jpg
-                    exec("convert -density 200 " . escapeshellarg((string) $originalUrl) . " -append -resize 850 " . escapeshellarg($url));
+                    (new HandleImageService())->generateDocumentThumbnail((string) $originalUrl, $url);
                 }
             }
             if (is_file($url)) {
