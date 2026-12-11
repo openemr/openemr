@@ -84,7 +84,7 @@ describe('task list', () => {
         await loadHistory(body, UUID, win);
 
         expect(body.textContent).toBe('Could not load');
-        expect(body.dataset.loaded).toBe('');
+        expect(body.dataset.loaded).not.toBe('1');
     });
 
     test('a patient opens in the patient tab, or in this window outside the tabs', () => {
@@ -145,6 +145,47 @@ describe('task list', () => {
         expect(body.innerHTML).toBe('<p>Panel</p>');
         expect(row().hasAttribute('data-task-new')).toBe(false);
         expect(row().querySelector('[data-task-new-badge]')).toBeNull();
+    });
+
+    test('a second click while the panel loads waits for the same request, and New stays until it is in', async () => {
+        page();
+        const win = fakeWindow();
+        win.location.search = '';
+        let answer;
+        win.fetch.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+        initTaskList(document, win);
+        const open = document.querySelector('[data-task-open]');
+        open.click();
+        open.click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(win.fetch).toHaveBeenCalledTimes(1);
+        expect(document.querySelector('[data-task-row]').hasAttribute('data-task-new')).toBe(true);
+
+        answer({ ok: true, text: () => Promise.resolve('<p>Panel</p>') });
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(document.querySelector('[data-task-row]').hasAttribute('data-task-new')).toBe(false);
+    });
+
+    test('marking checked tasks as new leaves their panels closed on the redraw', async () => {
+        const fresh = `<div id="task-list"><table><tbody>
+            <tr class="collapse" data-task-detail="${UUID}"></tr><tr class="collapse" data-task-detail="other"></tr></tbody></table></div>`;
+        document.body.innerHTML = `<div id="task-list"><table><tbody>
+            <tr class="collapse show" data-task-detail="${UUID}"></tr><tr class="collapse show" data-task-detail="other"><td><div data-task-detail-body="other"></div></td></tr>
+            </tbody></table>
+            <form method="post" action="tasks.php" id="b"><input name="action" value="bulk" /><input name="op" value="unseen" />
+                <input type="checkbox" name="tasks[]" value="${UUID}:3" checked /></form></div>`;
+        const win = fakeWindow();
+        win.location.search = '?scope=all';
+        win.location.href = 'http://x/tasks.php?scope=all';
+        win.scrollTo = jest.fn();
+        win.fetch.mockResolvedValue({ ok: true, url: '', text: () => Promise.resolve(fresh) });
+        initTaskList(document, win);
+
+        document.getElementById('b').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(document.querySelector('[data-task-detail="' + UUID + '"]').classList.contains('show')).toBe(false);
+        expect(document.querySelector('[data-task-detail="other"]').classList.contains('show')).toBe(true);
     });
 
     test('a view is kept without its notice, patient or search, and reopened when none is named', () => {

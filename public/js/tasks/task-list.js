@@ -83,6 +83,9 @@ export async function loadDetail(body, uuid, win) {
     return loadFragment(body, detailUrl(uuid, win.location?.search || ''), win, 'This task could not be loaded.');
 }
 
+/** The fragment requests under way, by the element each fills. */
+const pendingFragments = new WeakMap();
+
 /**
  * Fetches a fragment the server rendered into an element, once.
  *
@@ -92,11 +95,28 @@ export async function loadDetail(body, uuid, win) {
  * @param {string} fallback what to say if it can't be loaded and the element names nothing better
  * @returns {Promise<boolean>} whether the fragment is in place, now or from before
  */
-async function loadFragment(body, url, win, fallback) {
+function loadFragment(body, url, win, fallback) {
     if (body.dataset.loaded === '1') {
-        return true;
+        return Promise.resolve(true);
     }
-    body.dataset.loaded = '1';
+    // A second click while it loads waits for the same request rather than starting another.
+    if (!pendingFragments.has(body)) {
+        pendingFragments.set(body, fetchFragment(body, url, win, fallback).finally(() => pendingFragments.delete(body)));
+    }
+    return pendingFragments.get(body);
+}
+
+
+/**
+ * Fetches a fragment into its element, and marks it loaded only once it is in.
+ *
+ * @param {HTMLElement} body where it goes
+ * @param {string} url where it comes from
+ * @param {Window} win the page's window
+ * @param {string} fallback what to say if it can't be loaded and the element names nothing better
+ * @returns {Promise<boolean>} whether it loaded
+ */
+async function fetchFragment(body, url, win, fallback) {
     restoreSession(win);
     try {
         const response = await win.fetch(url, { credentials: 'same-origin' });
@@ -108,9 +128,9 @@ async function loadFragment(body, url, win, fallback) {
         // builds the nodes off the page.
         const parsed = new win.DOMParser().parseFromString(await response.text(), 'text/html');
         body.replaceChildren(...parsed.body.childNodes);
+        body.dataset.loaded = '1';
         return true;
     } catch {
-        body.dataset.loaded = '';
         body.textContent = body.dataset.error || fallback;
         return false;
     }
@@ -423,8 +443,13 @@ export function initTaskList(doc, win) {
         event.preventDefault();
         const FormDataClass = win.FormData || FormData;
         const body = new FormDataClass(form, event.submitter);
-        // Marking a task as new closes its panel: reopening it would see the task again.
-        const closing = body.get('action') === 'unseen' ? [String(body.get('uuid') || '')] : [];
+        // Marking tasks as new closes their panels: reopening one would see the task again.
+        let closing = [];
+        if (body.get('action') === 'unseen') {
+            closing = [String(body.get('uuid') || '')];
+        } else if (body.get('action') === 'bulk' && body.get('op') === 'unseen') {
+            closing = body.getAll('tasks[]').map((item) => String(item).split(':')[0]);
+        }
         refreshFrom(root, win, form.action, { method: 'POST', body }, { closing })
             .catch(() => {
                 // The change may have been saved before the failure, so it isn't posted again:
