@@ -178,12 +178,19 @@ final readonly class StatementFileOutput implements StatementOutput
         }
         $pdf->selectFont('Courier');
         $pdf->ezSetY(self::pageTop($pdf));
+        if (!$windowed) {
+            // The old 6pt step started this line 6pt higher.
+            $pdf->ezSetDy(6);
+        }
         $width = self::pageWidth($pdf);
         $columns = $width > 0.0 ? (int) floor($width / 7.2) : 0;
         foreach ($pages as $index => $page) {
             if ($index > 0) {
                 $pdf->ezNewPage();
                 $pdf->ezSetY(self::pageTop($pdf));
+                if (!$windowed) {
+                    $pdf->ezSetDy(6);
+                }
             }
             $lines = preg_split('/(?<=\n)/', $page);
             $lines = $lines === false ? [] : $lines;
