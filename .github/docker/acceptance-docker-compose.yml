@@ -44,7 +44,14 @@ services:
         /usr/bin/curl --silent --dump-header - --output /dev/null
         http://localhost/ |
         grep -iq '^location: .*interface/login/login\.php'
-      start_period: 3m
+      # The oldest rel branch's upgrade cell runs the full SQL chain from
+      # its FROM_TAG (the floor of the shipped-versions manifest) up to
+      # the current release, which grows with every v_database bump on
+      # master. Observed on 2026-12-11: rel-820's 8.0.0 -> next upgrade
+      # exceeded the prior 3m grace by seconds and started failing. 10m
+      # matches the prod compose's healthcheck grace -- start_period is a
+      # cap, not a floor, so lanes that come up in seconds are unaffected.
+      start_period: 10m
       start_interval: 10s
       interval: 30s
       timeout: 5s
