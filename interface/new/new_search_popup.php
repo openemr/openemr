@@ -293,7 +293,11 @@ $simpleSearch = $_GET['simple_search'] ?? null;
     }
     <?php } ?>
     <?php if (count($result ?? []) === 0) { ?>
+        <?php if ($numfields === 0) { ?>
+    $("<td><h5><?php echo xlt('No match fields were provided for comparison.'); ?></h5></td>").appendTo("#searchResults");
+        <?php } else { ?>
     $("<td><h5><?php echo xlt('No matches were found.'); ?></h5></td>").appendTo("#searchResults");
+        <?php } ?>
     <?php } ?>
 </script>
 </body>
