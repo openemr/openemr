@@ -245,6 +245,30 @@ final class TaskListControllerTest extends TestCase
         self::assertSame('not-allowed', $controller->change(new InputBag(['action' => 'drop-table']), $this->me));
     }
 
+    /** Put back, return to sender, snooze (to the start of the day chosen, or awake when blank) and edit reach their commands. */
+    #[Test]
+    public function theWorkflowChangesReachTheirCommands(): void
+    {
+        $this->commands->expects(self::once())->method('putBack')->with(self::TASK, $this->me, self::anything(), 4)->willReturn(TaskWriteOutcome::Done);
+        $this->commands->expects(self::once())->method('returnToRequester')->with(self::TASK, $this->me, self::anything(), 4, 'Wrong patient')->willReturn(TaskWriteOutcome::Conflict);
+        $snoozed = [];
+        $this->commands->expects(self::exactly(2))->method('snooze')
+            ->willReturnCallback(static function (string $uuid, ?\DateTimeImmutable $until) use (&$snoozed): TaskWriteOutcome {
+                $snoozed[] = $until?->format('Y-m-d H:i:s');
+                return TaskWriteOutcome::Done;
+            });
+        $this->commands->expects(self::once())->method('describe')->with(self::TASK, 'Call back', $this->me, self::anything(), 4)->willReturn(TaskWriteOutcome::Done);
+        $controller = $this->controller();
+
+        self::assertSame('saved', $controller->change(new InputBag(['action' => 'putback', 'uuid' => self::TASK, 'version' => '4']), $this->me));
+        self::assertSame('conflict', $controller->change(new InputBag(['action' => 'return', 'uuid' => self::TASK, 'version' => '4', 'reason' => 'Wrong patient']), $this->me));
+        self::assertSame('saved', $controller->change(new InputBag(['action' => 'snooze', 'uuid' => self::TASK, 'version' => '4', 'until' => '2026-12-10']), $this->me));
+        self::assertSame('saved', $controller->change(new InputBag(['action' => 'snooze', 'uuid' => self::TASK, 'version' => '4', 'until' => '']), $this->me));
+        self::assertSame('invalid', $controller->change(new InputBag(['action' => 'snooze', 'uuid' => self::TASK, 'version' => '4', 'until' => 'soon']), $this->me));
+        self::assertSame('saved', $controller->change(new InputBag(['action' => 'describe', 'uuid' => self::TASK, 'version' => '4', 'description' => 'Call back']), $this->me));
+        self::assertSame(['2026-12-10 00:00:00', null], $snoozed);
+    }
+
     #[Test]
     public function aTasksHistoryIsShownOnlyToWhoMaySeeTheTask(): void
     {

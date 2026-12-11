@@ -46,6 +46,7 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
             t.authored_on,
             t.status_reason,
             t.version,
+            t.snoozed_until,
             p.fname AS patient_fname,
             p.lname AS patient_lname,
             p.pubpid AS patient_pubpid,
@@ -59,7 +60,11 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
             cu.fname AS creator_fname,
             cu.lname AS creator_lname,
             fr.procedure_order_id AS focus_order_id,
-            rt.id AS referral_id
+            rt.id AS referral_id,
+            ru.id AS requester_user_id,
+            ru.username AS requester_username,
+            ru.fname AS requester_fname,
+            ru.lname AS requester_lname
         FROM task AS t
         LEFT JOIN patient_data AS p ON t.patient_id = p.pid
         LEFT JOIN
@@ -77,6 +82,9 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
         LEFT JOIN
             transactions AS rt
             ON t.focus_type = 'ServiceRequest' AND t.focus_uuid = rt.uuid
+        LEFT JOIN
+            users AS ru
+            ON t.requester_type = 'Practitioner' AND t.requester_uuid = ru.uuid
         SQL;
 
     /**
@@ -606,16 +614,26 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
             $clauses[] = 't.patient_id IS NOT NULL';
         }
         $me = UuidRegistry::uuidToBytes($actor->uuid);
+        $nowValue = $now->format(self::DB_FORMAT);
+        // A snoozed task stays out of the inbox and Mine until its time comes, and shows under Snoozed.
+        $awake = '(t.snoozed_until IS NULL OR t.snoozed_until <= ?)';
+        $inbox = "((t.owner_type = 'Practitioner' AND t.owner_uuid = ?)"
+            . ' OR (t.owner_uuid IS NULL AND t.queue IN (SELECT m.queue FROM task_queue_member AS m WHERE m.user_id = ?)))';
         switch ($filter->scope) {
             case TaskScope::Inbox:
-                $clauses[] = "((t.owner_type = 'Practitioner' AND t.owner_uuid = ?)"
-                    . ' OR (t.owner_uuid IS NULL AND t.queue IN (SELECT m.queue FROM task_queue_member AS m WHERE m.user_id = ?)))';
-                $binds[] = $me;
-                $binds[] = $actor->userId;
+                $clauses[] = $inbox;
+                $clauses[] = $awake;
+                array_push($binds, $me, $actor->userId, $nowValue);
+                break;
+            case TaskScope::Snoozed:
+                $clauses[] = $inbox;
+                $clauses[] = 't.snoozed_until > ?';
+                array_push($binds, $me, $actor->userId, $nowValue);
                 break;
             case TaskScope::Mine:
                 $clauses[] = "t.owner_type = 'Practitioner' AND t.owner_uuid = ?";
-                $binds[] = $me;
+                $clauses[] = $awake;
+                array_push($binds, $me, $nowValue);
                 break;
             case TaskScope::Requested:
                 $clauses[] = "(t.created_by = ? OR (t.requester_type = 'Practitioner' AND t.requester_uuid = ?))";
@@ -719,6 +737,10 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
             $int('focus_order_id'),
             focusIsReferral: $int('referral_id') !== null,
             isSubtask: $text('part_of_uuid') !== null,
+            snoozedUntil: $date('snoozed_until'),
+            // Like an owner, a requester is one of the practice's users only when they sign in.
+            requesterUserId: $text('requester_username') !== null ? $int('requester_user_id') : null,
+            requesterName: self::name($record['requester_fname'] ?? null, $record['requester_lname'] ?? null),
         );
     }
 

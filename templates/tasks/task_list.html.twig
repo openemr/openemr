@@ -127,7 +127,7 @@
 
 {# Whose tasks, then which. #}
 <ul class="nav nav-tabs mb-2">
-    {% for scope, label in {'inbox': 'My inbox'|xlt, 'mine': 'Mine'|xlt, 'requested': 'I asked for'|xlt, 'all': 'Everyone'|xlt} %}
+    {% for scope, label in {'inbox': 'My inbox'|xlt, 'mine': 'Mine'|xlt, 'snoozed': 'Snoozed'|xlt, 'requested': 'I asked for'|xlt, 'all': 'Everyone'|xlt} %}
         <li class="nav-item">
             <a class="nav-link{% if filter.scope.value == scope %} active{% endif %}" data-task-nav
                 href="tasks.php?{{ (filter.toQuery|merge({'scope': scope}))|url_encode|attr }}">{{ label }}</a>
@@ -240,6 +240,7 @@
             <td>
                 {{ task.status(row.status.value) }}
                 {% if row.statusReason is not null %}<br /><small class="text-muted">{{ row.statusReason|text }}</small>{% endif %}
+                {% if row.isSnoozed(now) %}<br /><span class="badge badge-light" title="{{ 'Out of inboxes until then'|xla }}"><i class="fa fa-bell-slash" aria-hidden="true"></i> {{ 'until'|xlt }} {{ row.snoozedUntil|date('Y-m-d')|shortDate|text }}</span>{% endif %}
             </td>
             <td class="text-nowrap">
                 {% for action in access.mayChange(row.patientId) ? row.actions : [] %}
@@ -253,13 +254,22 @@
                         </form>
                     {% endif %}
                 {% endfor %}
+                {% if row.canPutBack and access.mayChange(row.patientId) %}
+                    <form method="post" action="tasks.php?{{ selfQuery|attr }}" class="d-inline">
+                        <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
+                        <input type="hidden" name="action" value="putback" />
+                        <input type="hidden" name="uuid" value="{{ row.uuid|attr }}" />
+                        <input type="hidden" name="version" value="{{ row.version|attr }}" />
+                        <button type="submit" class="btn btn-sm btn-outline-secondary" title="{{ 'Back to %s for someone else to take'|xla|format(row.queueTitle ?? row.queue) }}">{{ 'Put back'|xlt }}</button>
+                    </form>
+                {% endif %}
                 <button type="button" class="btn btn-sm btn-link" data-toggle="collapse" data-target="#task-detail-{{ loop.index|attr }}"
                     aria-expanded="false" aria-controls="task-detail-{{ loop.index|attr }}" data-task-history="{{ row.uuid|attr }}">{{ 'More'|xlt }}</button>
             </td>
         </tr>
         <tr class="collapse" id="task-detail-{{ loop.index|attr }}">
             <td colspan="7" class="bg-light">
-                {{ task.detail(row, selfQuery, csrfToken, owners, queues, today, access) }}
+                {{ task.detail(row, selfQuery, csrfToken, owners, queues, today, access, tomorrow) }}
             </td>
         </tr>
     {% endfor %}

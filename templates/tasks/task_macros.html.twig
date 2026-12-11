@@ -147,7 +147,7 @@
  # The panel under a task: its history, a note, and for the tasks staff work, a hold or cancellation
  # with its reason, reassignment and rescheduling. access (TaskAccess) says which the user may do.
  #}
-{% macro detail(row, selfQuery, csrfToken, owners, queues, today, access) %}
+{% macro detail(row, selfQuery, csrfToken, owners, queues, today, access, tomorrow) %}
 <div class="row">
     <div class="col-lg-6 mb-2">
         <h6>{{ 'History'|xlt }}</h6>
@@ -166,6 +166,54 @@
     </div>
     <div class="col-lg-6">
         {% if row.isStaffTask and not row.followsReferral and row.status.isOpen and access.mayChange(row.patientId) %}
+            {% if row.description is not null %}
+            <form method="post" action="tasks.php?{{ selfQuery|attr }}" class="mb-2">
+                <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
+                <input type="hidden" name="action" value="describe" />
+                <input type="hidden" name="uuid" value="{{ row.uuid|attr }}" />
+                <input type="hidden" name="version" value="{{ row.version|attr }}" />
+                <label class="small mb-0" for="describe-{{ row.uuid|attr }}">{{ 'What needs to be done'|xlt }}</label>
+                <div class="input-group input-group-sm">
+                    <textarea class="form-control" name="description" id="describe-{{ row.uuid|attr }}" rows="2" maxlength="10000" required>{{ row.description|text }}</textarea>
+                    <div class="input-group-append"><button type="submit" class="btn btn-outline-primary">{{ 'Save'|xlt }}</button></div>
+                </div>
+            </form>
+            {% endif %}
+            <form method="post" action="tasks.php?{{ selfQuery|attr }}" class="form-inline mb-2" data-task-snooze>
+                <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
+                <input type="hidden" name="action" value="snooze" />
+                <input type="hidden" name="uuid" value="{{ row.uuid|attr }}" />
+                <input type="hidden" name="version" value="{{ row.version|attr }}" />
+                <label class="small mr-1" for="snooze-{{ row.uuid|attr }}">{{ 'Snooze until'|xlt }}</label>
+                <input type="date" class="form-control form-control-sm mr-1 mb-1" name="until" id="snooze-{{ row.uuid|attr }}" min="{{ tomorrow|attr }}" required
+                    value="{{ row.snoozedUntil is not null ? row.snoozedUntil|date('Y-m-d')|attr : '' }}" />
+                <button type="button" class="btn btn-sm btn-link mb-1 px-1" data-task-snooze-days="1">{{ 'Tomorrow'|xlt }}</button>
+                <button type="button" class="btn btn-sm btn-link mb-1 px-1" data-task-snooze-days="7">{{ 'Next week'|xlt }}</button>
+                <button type="submit" class="btn btn-sm btn-outline-secondary mb-1">{{ 'Snooze'|xlt }}</button>
+            </form>
+            {% if row.snoozedUntil is not null %}
+            <form method="post" action="tasks.php?{{ selfQuery|attr }}" class="mb-2">
+                <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
+                <input type="hidden" name="action" value="snooze" />
+                <input type="hidden" name="until" value="" />
+                <input type="hidden" name="uuid" value="{{ row.uuid|attr }}" />
+                <input type="hidden" name="version" value="{{ row.version|attr }}" />
+                <button type="submit" class="btn btn-sm btn-outline-secondary">{{ 'Wake it now'|xlt }}</button>
+            </form>
+            {% endif %}
+            {% if row.canReturnToRequester %}
+            <form method="post" action="tasks.php?{{ selfQuery|attr }}" class="mb-2">
+                <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
+                <input type="hidden" name="action" value="return" />
+                <input type="hidden" name="uuid" value="{{ row.uuid|attr }}" />
+                <input type="hidden" name="version" value="{{ row.version|attr }}" />
+                <div class="input-group input-group-sm">
+                    <input type="text" class="form-control" name="reason" maxlength="255" required aria-label="{{ 'Why it goes back'|xla }}"
+                        placeholder="{{ 'Why it goes back to %s'|xla|format(row.requesterName ?? 'who asked'|xl) }}" />
+                    <div class="input-group-append"><button type="submit" class="btn btn-outline-secondary">{{ 'Return to sender'|xlt }}</button></div>
+                </div>
+            </form>
+            {% endif %}
             {% for action in row.actions %}
                 {% if action.needsReason %}
                     <form method="post" action="tasks.php?{{ selfQuery|attr }}" class="mb-2">

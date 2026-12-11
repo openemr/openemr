@@ -24,4 +24,6 @@ enum TaskScope: string
     case Requested = 'requested';
     /** Everyone's tasks. */
     case All = 'all';
+    /** The inbox's tasks that are snoozed: out of the inbox until the time chosen. */
+    case Snoozed = 'snoozed';
 }

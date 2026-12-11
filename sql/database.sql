@@ -14749,6 +14749,7 @@ CREATE TABLE `task` (
   `recurrence` varchar(15) DEFAULT NULL COMMENT 'how often the work repeats: daily, weekly, every-2-weeks, monthly, quarterly or yearly; closing the task makes the next one',
   `escalated_at` datetime DEFAULT NULL COMMENT 'when OpenEMR last escalated the task for being overdue; the next step waits its queue''s wait from then',
   `source` varbinary(127) DEFAULT NULL COMMENT 'what made the task when OpenEMR or a module did, such as result:{procedure_report_id} or a module''s own key; one task per source',
+  `snoozed_until` datetime DEFAULT NULL COMMENT 'FHIR Task.restriction.period.start: the task stays out of inboxes until then (snoozed); NULL: not snoozed',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uuid` (`uuid`),
   KEY `patient_id` (`patient_id`),

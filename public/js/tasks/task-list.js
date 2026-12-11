@@ -92,6 +92,19 @@ export function openChart(pid, csrf, webroot, win) {
 }
 
 /**
+ * A day some days after the one given, as a date field takes it (YYYY-MM-DD), in local time.
+ *
+ * @param {Date} from the day to count from
+ * @param {number} days how many days on
+ * @returns {string}
+ */
+export function dayAfter(from, days) {
+    const day = new Date(from.getFullYear(), from.getMonth(), from.getDate() + days);
+    const pad = (n) => String(n).padStart(2, '0');
+    return day.getFullYear() + '-' + pad(day.getMonth() + 1) + '-' + pad(day.getDate());
+}
+
+/**
  * Wires up the task list in this document.
  *
  * @param {Document} doc the page
@@ -138,6 +151,16 @@ export function initTaskList(doc, win) {
             });
         });
     }
+
+    // Snooze shortcuts fill the date for the person to confirm.
+    root.querySelectorAll('[data-task-snooze-days]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const input = button.closest('form')?.querySelector('input[name="until"]');
+            if (input) {
+                input.value = dayAfter(new Date(), Number(button.dataset.taskSnoozeDays));
+            }
+        });
+    });
 
     const pid = doc.getElementById('task-pid');
     const name = doc.getElementById('task-patient-name');

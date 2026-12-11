@@ -191,7 +191,7 @@ final readonly class TaskManager implements TaskCommands
         if (
             !$access->mayChange($task->patientId)
             || !$task->isStaffTask()
-            || ($task->ownerType !== null && $task->isReferralTask() && $task->focusUuid !== null && $this->list->isReferral($task->focusUuid))
+            || $this->isReferralsOwn($task)
             || !$task->status->isOpen()
             || ($ownerUserId === null && $queue === null)
             || ($ownerUserId !== null && $owner === null)
@@ -213,6 +213,111 @@ final readonly class TaskManager implements TaskCommands
             $fields['status_reason'] = null;
         }
         return $this->update($task, $fields, $actor, $version, self::text($reason));
+    }
+
+    /**
+     * Puts a task someone has taken back in its queue, for another member to take.
+     */
+    public function putBack(string $uuid, TaskActor $actor, TaskAccess $access, int $version): TaskWriteOutcome
+    {
+        $task = $this->visible($uuid, $access);
+        if ($task === null) {
+            return TaskWriteOutcome::NotFound;
+        }
+        if (!$task->canPutBack() || $task->queue === null) {
+            return TaskWriteOutcome::NotAllowed;
+        }
+        return $this->assign($uuid, null, $task->queue, $actor, $access, $version, null);
+    }
+
+    /**
+     * Sends an open staff task back to the user who asked for it, with why, to be looked at again.
+     * It waits for them as a new request, awake if it was snoozed.
+     */
+    public function returnToRequester(string $uuid, TaskActor $actor, TaskAccess $access, int $version, string $reason): TaskWriteOutcome
+    {
+        $task = $this->visible($uuid, $access);
+        if ($task === null) {
+            return TaskWriteOutcome::NotFound;
+        }
+        $reason = self::text($reason);
+        $requester = $task->requesterUserId === null ? null : $this->list->actor($task->requesterUserId);
+        if (
+            !$access->mayChange($task->patientId)
+            || !$task->canReturnToRequester()
+            || $this->isReferralsOwn($task)
+            || $requester === null
+            || $reason === null
+            || mb_strlen($reason) > FhirTaskWriteRules::MAX_SYSTEM
+        ) {
+            return TaskWriteOutcome::NotAllowed;
+        }
+        if ($version !== $task->version) {
+            return TaskWriteOutcome::Conflict;
+        }
+        return $this->update($task, [
+            'owner_type' => 'Practitioner',
+            'owner_uuid' => $requester->uuid,
+            'status' => TaskStatus::Requested->value,
+            'status_reason' => null,
+            'snoozed_until' => null,
+        ], $actor, $version, $reason);
+    }
+
+    /**
+     * Snoozes an open staff task until a time to come, keeping it out of inboxes until then, or
+     * wakes it with null. Its status doesn't change.
+     */
+    public function snooze(string $uuid, ?\DateTimeImmutable $until, TaskActor $actor, TaskAccess $access, int $version, ?string $reason): TaskWriteOutcome
+    {
+        $task = $this->visible($uuid, $access);
+        if ($task === null) {
+            return TaskWriteOutcome::NotFound;
+        }
+        $reason = self::text($reason);
+        if (
+            !$access->mayChange($task->patientId)
+            || !$task->isStaffTask()
+            || !$task->status->isOpen()
+            || ($until !== null && $until <= $this->clock->now())
+            || ($until === null && $task->snoozedUntil === null)
+            || ($reason !== null && mb_strlen($reason) > FhirTaskWriteRules::MAX_SYSTEM)
+        ) {
+            return TaskWriteOutcome::NotAllowed;
+        }
+        if ($version !== $task->version) {
+            return TaskWriteOutcome::Conflict;
+        }
+        return $this->update($task, ['snoozed_until' => $until?->format(self::DB_FORMAT)], $actor, $version, $reason);
+    }
+
+    /**
+     * Rewrites what an open staff task asks for, as when it was mistyped. The old wording stays in
+     * its history.
+     */
+    public function describe(string $uuid, string $description, TaskActor $actor, TaskAccess $access, int $version): TaskWriteOutcome
+    {
+        $task = $this->visible($uuid, $access);
+        if ($task === null) {
+            return TaskWriteOutcome::NotFound;
+        }
+        $description = self::text($description);
+        if (
+            !$access->mayChange($task->patientId)
+            || !$task->isStaffTask()
+            || !$task->status->isOpen()
+            || $description === null
+            || mb_strlen($description) > FhirTaskWriteRules::MAX_TEXT
+        ) {
+            return TaskWriteOutcome::NotAllowed;
+        }
+        if ($version !== $task->version) {
+            return TaskWriteOutcome::Conflict;
+        }
+        if ($description === $task->description) {
+            return TaskWriteOutcome::Done;
+        }
+        return $this->update($task, ['description' => $description], $actor, $version, null);
     }
 
     /**
@@ -316,6 +421,15 @@ final readonly class TaskManager implements TaskCommands
             TaskCreatedEvent::EVENT_NAME
         );
         return $uuid;
+    }
+
+    /**
+     * Whether this is the task a referral keeps for its recipient: who has it changes only from the
+     * referral's Refer To, so the task list doesn't hand it on.
+     */
+    private function isReferralsOwn(TaskSummary $task): bool
+    {
+        return $task->ownerType !== null && $task->isReferralTask() && $task->focusUuid !== null && $this->list->isReferral($task->focusUuid);
     }
 
     /** The task, when this user may see it. */

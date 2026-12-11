@@ -33,6 +33,14 @@
                 {{ entry.newValue is null ? 'none'|xlt : entry.newValue|date('Y-m-d')|shortDate|text }}
             {% elseif entry.kind == 'owner' %}
                 {{ 'assigned it'|xlt }}: {{ entry.oldValue is null ? 'no one'|xlt : entry.oldValue|text }} &rarr; {{ entry.newValue is null ? 'no one'|xlt : entry.newValue|text }}
+            {% elseif entry.kind == 'snooze' %}
+                {% if entry.newValue is null %}
+                    {{ 'woke it'|xlt }}
+                {% else %}
+                    {{ 'snoozed it until'|xlt }} {{ entry.newValue|date('Y-m-d')|shortDate|text }}
+                {% endif %}
+            {% elseif entry.kind == 'description' %}
+                {{ 'changed what needs to be done; it was'|xlt }}: {{ entry.oldValue is null ? 'none'|xlt : entry.oldValue|text }}
             {% elseif entry.kind == 'queue' %}
                 {{ 'moved it'|xlt }}: {{ entry.oldValue is null ? 'no queue'|xlt : entry.oldValue|text }} &rarr; {{ entry.newValue is null ? 'no queue'|xlt : entry.newValue|text }}
             {% else %}
