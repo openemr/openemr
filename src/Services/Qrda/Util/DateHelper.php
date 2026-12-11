@@ -17,7 +17,14 @@ class DateHelper
      */
     public static function format_datetime_cqm($datetime): ?string
     {
-        return !empty($datetime) ? date('Y-m-d\TH:i:s', strtotime((string) $datetime)) . ".000+00:00" : null;
+        if (empty($datetime)) {
+            return null;
+        }
+        $timestamp = strtotime((string) $datetime);
+        if ($timestamp === false) {
+            return null;
+        }
+        return date('Y-m-d\TH:i:s', $timestamp) . ".000+00:00";
     }
 
     /**
@@ -25,11 +32,22 @@ class DateHelper
      */
     public static function format_datetime($datetime): ?string
     {
-        return !empty($datetime) ? date('YmdHis', strtotime((string) $datetime)) : null;
+        if (empty($datetime)) {
+            return null;
+        }
+        $timestamp = strtotime((string) $datetime);
+        if ($timestamp === false) {
+            return null;
+        }
+        return date('YmdHis', $timestamp);
     }
 
     public static function format_date($date): string
     {
-        return date('Ymd', strtotime((string) $date));
+        $timestamp = strtotime((string) $date);
+        if ($timestamp === false) {
+            return '';
+        }
+        return date('Ymd', $timestamp);
     }
 }
