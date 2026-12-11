@@ -1082,8 +1082,6 @@ class CarecoordinationController extends AbstractActionController
                 } elseif (!isset($patientCountHash[$fileComponents[$patientNameIndex]])) {
                     $patientCountHash[$patientNameIndex] = 0;
                     $patientCount++;
-                } else {
-                    $patientCountHash[$patientNameIndex];
                 }
             } elseif ($componentCount == ($patientDocumentsIndex + 1)) {
                 if (($patientCountHash[$patientNameIndex] ?? '') > $maxDocuments) {
