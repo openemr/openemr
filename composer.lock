@@ -7403,16 +7403,16 @@
         },
         {
             "name": "php81_bc/strftime",
-            "version": "0.7.8",
+            "version": "0.7.9",
             "source": {
                 "type": "git",
                 "url": "https://github.com/alphp/strftime.git",
-                "reference": "3776e70bd181e82df81cf6988d97f00d8f6be0fc"
+                "reference": "b1c98c350450f15ecad21014ce638f46e4ce4905"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/alphp/strftime/zipball/3776e70bd181e82df81cf6988d97f00d8f6be0fc",
-                "reference": "3776e70bd181e82df81cf6988d97f00d8f6be0fc",
+                "url": "https://api.github.com/repos/alphp/strftime/zipball/b1c98c350450f15ecad21014ce638f46e4ce4905",
+                "reference": "b1c98c350450f15ecad21014ce638f46e4ce4905",
                 "shasum": ""
             },
             "require": {
@@ -7453,7 +7453,7 @@
                     "type": "thanks_dev"
                 }
             ],
-            "time": "2026-11-24T08:16:43+00:00"
+            "time": "2026-11-28T19:02:58+00:00"
         },
         {
             "name": "phpmailer/phpmailer",
