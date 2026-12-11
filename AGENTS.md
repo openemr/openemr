@@ -686,7 +686,15 @@ PHPStan runs at level 10 (`max`). Key principles:
 
 - **Fix at the source, not the sink.** When PHPStan reports a type error, trace
   it back to where the wrong type was introduced. Do not suppress at the point
-  where it manifests.
+  where it manifests. If your change wraps a call to a method in this codebase
+  in `is_string()`, `trim()`, a cast, or `?? ''` because the method has no
+  native return type, or returns a value its callers should never get, you are
+  at the sink: give the method a native return type, fix the value there, and
+  update its callers in the same change. This comes before keeping the diff
+  small. The out-of-scope rule under "Avoid baselines" limits baseline cleanup;
+  it does not decide where a fix belongs. A method whose native type is already
+  right is not a sink: when it returns `false|string` and `false` means "not
+  found", handle that case at the call.
 - **Narrow, don't cast.** When a value is `mixed` or a union type, narrow with
   `is_string()`, `instanceof`, etc. — do not cast with `(string)`, `(int)`.
   Casts silently coerce invalid data.

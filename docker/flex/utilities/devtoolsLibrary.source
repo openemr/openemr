@@ -109,6 +109,7 @@ repair_shared_caches() {
 }
 
 run_tool_as_apache() {
+    # shellcheck disable=SC2310  # Intentionally checking exit code in condition
     mkdir -p "${DEVTOOLS_APACHE_HOME}" \
         && chown apache:apache "${DEVTOOLS_APACHE_HOME}" \
         && repair_shared_caches \

@@ -670,14 +670,13 @@ class Claim
         return Claim::X12_VERSION;
     }
 
-    public function x12_sender_id()
+    /**
+     * The partner's sender ID as entered. ISA06 is fixed width: pad it there.
+     */
+    public function x12_sender_id(): string
     {
-        $tmp = ($this->x12_partner['x12_sender_id'] ?? '');
-        while (strlen((string) $tmp) < 15) {
-            $tmp .= " ";
-        }
-
-        return $tmp;
+        $id = $this->x12_partner['x12_sender_id'] ?? '';
+        return is_string($id) ? trim($id) : '';
     }
 
     public function x12gs03()
@@ -710,14 +709,13 @@ class Claim
         return $tmp;
     }
 
-    public function x12gsreceiverid()
+    /**
+     * The partner's receiver ID as entered. ISA08 is fixed width: pad it there.
+     */
+    public function x12gsreceiverid(): string
     {
-        $tmp = ($this->x12_partner['x12_receiver_id'] ?? '');
-        while (strlen((string) $tmp) < 15) {
-            $tmp .= " ";
-        }
-
-        return $tmp;
+        $id = $this->x12_partner['x12_receiver_id'] ?? '';
+        return is_string($id) ? trim($id) : '';
     }
 
     public function x12gsisa05()
@@ -1080,7 +1078,7 @@ class Claim
     public function billingIdCode()
     {
         if (!$this->x12_submitter_name()) {
-            return $this->x12Clean(trim($this->x12_sender_id() ?? ''));
+            return $this->x12Clean($this->x12_sender_id());
         } else {
             $query = "SELECT federaltaxid FROM users WHERE id = ?";
             $ores = sqlQuery($query, [$this->x12_partner['x12_submitter_id'] ?? '']);
