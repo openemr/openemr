@@ -1303,6 +1303,17 @@ STP2TBLBOT;
                         flush();
                     }
 
+                    $triggerFailures = $installer->installAuditTriggers();
+                    if ($triggerFailures === 0) {
+                        echo "Creating audit log triggers...\n$ok.<br />\n";
+                    } else {
+                        echo "Creating audit log triggers...\n"
+                            . text((string) $triggerFailures)
+                            . " trigger statements could not be installed."
+                            . " The application still refuses changes to the audit log.<br />\n";
+                    }
+                    flush();
+
                     echo "Writing SQL configuration...\n";
                     flush();
                     if (! $installer->write_configuration_file()) {

@@ -643,7 +643,8 @@ header('Content-type: text/html; charset=utf-8');
                             ? 'Updating version indicators. ' . xlt('Patch was also installed, updating version patch indicator')
                             : 'Updating version indicators';
 
-                        echo "<p class='text-success'>" . $line . "...</p><br />\n";
+                        echo "<p class='text-success'>" . $line . "...</p><br />\n"
+                            . "<p class='text-success'>" . text(\OpenEMR\Common\Logging\Audit\AuditLogPrivilegeApplicator::ensure()) . "</p><br />\n";
                         $versionService->update($desiredVersion);
 
                         $outcome = $aclStillBehind
