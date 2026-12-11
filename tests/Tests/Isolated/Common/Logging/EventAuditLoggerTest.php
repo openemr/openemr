@@ -700,7 +700,7 @@ final class EventAuditLoggerTest extends TestCase
 
         self::assertCount(1, $captured);
         self::assertSame('order-select', $captured[0]->event);
-        self::assertSame(4, $captured[0]->patientId);
+        self::assertNull($captured[0]->patientId);
         $comments = base64_decode($captured[0]->comments, true);
         self::assertIsString($comments);
         self::assertStringContainsString('tables=prescriptions,form_echo', $comments);
@@ -1074,7 +1074,7 @@ final class EventAuditLoggerTest extends TestCase
         $logger->flushPendingQuerySummary();
     }
 
-    public function testAPrescriptionReadKeepsTheOpenPatient(): void
+    public function testAPrescriptionReadDoesNotUseTheOpenChart(): void
     {
         $captured = [];
         $sink = $this->createMock(SinkInterface::class);
@@ -1109,7 +1109,7 @@ final class EventAuditLoggerTest extends TestCase
         $logger->flushPendingQuerySummary();
 
         self::assertSame('order-select', $captured[0]->event);
-        self::assertSame(4, $captured[0]->patientId);
+        self::assertNull($captured[0]->patientId);
     }
 
     /**
