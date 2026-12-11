@@ -26,15 +26,18 @@ use OpenEMR\Task\TaskAccess;
 use OpenEMR\Task\TaskAction;
 use OpenEMR\Task\TaskActor;
 use OpenEMR\Task\TaskCommands;
+use OpenEMR\Task\TaskCoverage;
 use OpenEMR\Task\TaskFilter;
 use OpenEMR\Task\TaskList;
 use OpenEMR\Task\TaskPriority;
 use OpenEMR\Task\TaskQueueAdmin;
 use OpenEMR\Task\TaskQueueSetup;
 use OpenEMR\Task\TaskRecurrence;
+use OpenEMR\Task\TaskSettings;
 use OpenEMR\Task\TaskSourceKind;
 use OpenEMR\Task\TaskSourceQueries;
 use OpenEMR\Task\TaskSourceSetup;
+use OpenEMR\Task\TaskTemplate;
 use OpenEMR\Task\TaskWriteOutcome;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\InputBag;
@@ -51,12 +54,16 @@ final readonly class TaskListController
     public const OFF_TEMPLATE = 'tasks/task_off.html.twig';
     public const DETAIL_TEMPLATE = 'tasks/task_detail.html.twig';
     public const QUEUES_TEMPLATE = 'tasks/task_queues.html.twig';
+    public const REPORT_TEMPLATE = 'tasks/task_report.html.twig';
 
     /** The most tasks a view lists; the page says so when more match. */
     public const LIMIT = 500;
 
     /** What a redirect tells the page about the change just posted. */
     public const NOTICES = ['created', 'saved', 'conflict', 'not-allowed', 'not-found', 'invalid', 'bulk'];
+
+    /** The changes the Task queues page posts, which go back to that page. */
+    private const QUEUE_PAGE_ACTIONS = ['queue_setup', 'source_setup', 'template_save'];
 
     /** The most tasks one bulk change takes. */
     public const BULK_MAX = 200;
@@ -66,6 +73,7 @@ final readonly class TaskListController
         private TaskCommands $commands,
         private TaskQueueAdmin $queueAdmin,
         private TaskSourceQueries $sources,
+        private TaskSettings $settings,
         private Environment $twig,
         private SessionInterface $session,
         private ClockInterface $clock,
@@ -86,7 +94,7 @@ final readonly class TaskListController
         // An administrator without task access may still set up the queues, and nothing else here.
         $queuesOnly = !$this->access->any() && $this->access->manageQueues;
         $forQueues = $request->isMethod(Request::METHOD_POST)
-            ? in_array($request->request->getString('action'), ['queue_setup', 'source_setup'], true)
+            ? in_array($request->request->getString('action'), self::QUEUE_PAGE_ACTIONS, true)
             : $request->query->getString('view') === 'queues';
         if (!$this->access->any() && !($queuesOnly && $forQueues)) {
             return AccessDeniedHelper::createDeniedResponse('ACL check failed for patients/med and patients/notes: Tasks', xl('Tasks'));
@@ -110,7 +118,7 @@ final readonly class TaskListController
             }
             $notice = $this->change($request->request, $actor);
             // Back to the page the form was on.
-            $query = in_array($request->request->getString('action'), ['queue_setup', 'source_setup'], true)
+            $query = in_array($request->request->getString('action'), self::QUEUE_PAGE_ACTIONS, true)
                 ? ['view' => 'queues', 'notice' => $notice]
                 : $back + ['notice' => $notice];
             return new RedirectResponse('tasks.php?' . http_build_query($query), Response::HTTP_SEE_OTHER);
@@ -121,6 +129,9 @@ final readonly class TaskListController
         }
         if ($request->query->getString('view') === 'detail') {
             return $this->detail($request, $actor);
+        }
+        if ($request->query->getString('view') === 'report') {
+            return $this->report();
         }
         if ($request->query->getString('view') === 'queues') {
             return $this->queueSetup($request->query->getString('notice'));
@@ -173,6 +184,8 @@ final readonly class TaskListController
                 'seen', 'unseen' => $this->markSeen($uuid, $actor, $post->getString('action') === 'seen'),
                 'queue_setup' => $this->saveQueueSetup($post),
                 'source_setup' => $this->saveSourceSetup($post),
+                'template_save' => $this->saveTemplate($post),
+                'coverage' => $this->setCoverage($post, $actor),
                 default => TaskWriteOutcome::NotAllowed,
             };
         } catch (\DomainException) {
@@ -267,6 +280,9 @@ final readonly class TaskListController
                 'rows' => $page->rows,
                 'unread' => $page->unread,
                 'queueCounts' => $this->list->queueCounts($this->access, $now),
+                'coverage' => $this->settings->coverageOf($actor->userId),
+                'covering' => $this->settings->coveringFor($actor->userId, $now),
+                'templates' => $this->settings->templates(),
                 'bulkDone' => self::positiveInt(self::queryText($request, 'done')) ?? 0,
                 'bulkSkipped' => self::positiveInt(self::queryText($request, 'skipped')) ?? 0,
                 'total' => $page->total,
@@ -344,6 +360,23 @@ final readonly class TaskListController
     }
 
     /**
+     * How each queue's work stands: open, waiting, overdue and how old, and what was done lately and
+     * how fast, counting only the tasks this user may see.
+     */
+    public function report(): Response
+    {
+        return new Response(
+            $this->twig->render(self::REPORT_TEMPLATE, [
+                'figures' => $this->settings->queueFigures($this->access, $this->clock->now()),
+                'days' => TaskSettings::REPORT_DAYS,
+                'now' => $this->clock->now(),
+            ]),
+            Response::HTTP_OK,
+            ['Content-Type' => 'text/html; charset=utf-8']
+        );
+    }
+
+    /**
      * The queues as administrators set them up: who works each one and when its overdue tasks
      * escalate. Only for those who may manage queues.
      */
@@ -356,6 +389,8 @@ final readonly class TaskListController
             $this->twig->render(self::QUEUES_TEMPLATE, [
                 'setups' => $this->queueAdmin->queueSetups(),
                 'sources' => $this->sources->sourceSetups(),
+                'templates' => $this->settings->templates(true),
+                'priorities' => TaskPriority::cases(),
                 'queues' => $this->list->queues(),
                 'owners' => $this->list->owners(),
                 'maxHours' => TaskQueueSetup::MAX_HOURS,
@@ -446,6 +481,57 @@ final readonly class TaskListController
             $members,
             $hours === '' ? null : (int)$hours,
             self::optional($post->getString('escalate_to')),
+        ));
+        return TaskWriteOutcome::Done;
+    }
+
+    /**
+     * Sets who covers the user while they are away and from when to when, or ends it when no one is
+     * chosen.
+     *
+     * @param InputBag<covariant bool|float|int|string|null> $post
+     * @throws \DomainException for days that aren't dates, or a coverage that can't be
+     */
+    private function setCoverage(InputBag $post, TaskActor $actor): TaskWriteOutcome
+    {
+        $coveredBy = self::positiveInt($post->getString('covered_by'));
+        if ($coveredBy === null) {
+            $this->settings->clearCoverage($actor->userId);
+            return TaskWriteOutcome::Done;
+        }
+        $starts = $this->day($post->getString('starts_on'), 0, 0, 0);
+        $ends = $this->day($post->getString('ends_on'), 0, 0, 0);
+        if ($starts === null || $ends === null || $this->list->actor($coveredBy) === null) {
+            throw new \DomainException('A coverage needs who covers, from when and until when');
+        }
+        $this->settings->setCoverage(new TaskCoverage($actor->userId, $coveredBy, $starts, $ends));
+        return TaskWriteOutcome::Done;
+    }
+
+    /**
+     * Adds or updates a ready-made task from the Task queues page.
+     *
+     * @param InputBag<covariant bool|float|int|string|null> $post
+     * @throws \DomainException for a template that can't be stored
+     */
+    private function saveTemplate(InputBag $post): TaskWriteOutcome
+    {
+        if (!$this->access->manageQueues) {
+            return TaskWriteOutcome::NotAllowed;
+        }
+        $days = trim($post->getString('due_days'));
+        if ($days !== '' && !ctype_digit($days)) {
+            throw new \DomainException('Due in is a whole number of days');
+        }
+        $this->settings->saveTemplate(new TaskTemplate(
+            self::positiveInt($post->getString('id')),
+            trim($post->getString('title')),
+            trim($post->getString('description')),
+            TaskPriority::tryFrom($post->getString('priority')) ?? TaskPriority::Routine,
+            self::optional($post->getString('queue')),
+            $days === '' ? null : (int)$days,
+            TaskRecurrence::tryFrom($post->getString('recurrence')),
+            $post->getString('active', '1') === '1',
         ));
         return TaskWriteOutcome::Done;
     }

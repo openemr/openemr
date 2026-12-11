@@ -20,7 +20,7 @@
 
 import { jest } from '@jest/globals';
 import {
-    chartPath, dayAfter, detailUrl, historyUrl, initTaskList, isBusy, keepView, loadHistory, openChart, savedView, swapIn, updateBulk, viewQuery, VIEW_KEY,
+    applyTemplate, chartPath, dayAfter, detailUrl, historyUrl, initTaskList, isBusy, keepView, loadHistory, openChart, savedView, swapIn, updateBulk, viewQuery, VIEW_KEY,
 } from '../../public/js/tasks/task-list.js';
 import { initTasksCard, openTasksTab, TASKS_TAB } from '../../public/js/tasks/tasks-card.js';
 
@@ -196,6 +196,26 @@ describe('task list', () => {
 
     test("a task's panel is asked for with the list's view, so its forms post back to it", () => {
         expect(detailUrl(UUID, '?scope=all&notice=saved')).toBe('tasks.php?scope=all&view=detail&uuid=' + UUID);
+    });
+
+    test('a template fills the new task form, its due date that many days from today', () => {
+        document.body.innerHTML = `<select id="tpl"><option value="">Blank</option>
+            <option value="3" data-description="Call with results" data-priority="urgent" data-queue="nursing" data-due-days="2" data-recurrence="weekly">Call</option></select>
+            <textarea id="task-description"></textarea>
+            <select id="task-priority"><option value="routine">r</option><option value="urgent">u</option></select>
+            <select id="task-queue"><option value="">-</option><option value="nursing">n</option></select>
+            <input type="date" id="task-due" /><select id="task-recurrence"><option value="">-</option><option value="weekly">w</option></select>`;
+        const picker = document.getElementById('tpl');
+        picker.value = '3';
+        applyTemplate(picker, document);
+        expect(document.getElementById('task-description').value).toBe('Call with results');
+        expect(document.getElementById('task-priority').value).toBe('urgent');
+        expect(document.getElementById('task-queue').value).toBe('nursing');
+        expect(document.getElementById('task-recurrence').value).toBe('weekly');
+        expect(document.getElementById('task-due').value).toBe(dayAfter(new Date(), 2));
+        picker.value = '';
+        applyTemplate(picker, document);
+        expect(document.getElementById('task-description').value).toBe('Call with results');
     });
 
     test('a snooze shortcut counts days on in local time', () => {

@@ -80,6 +80,13 @@
 {% endfor %}
 </div>
 
+<h3 class="h5 mt-3">{{ 'Task templates'|xlt }}</h3>
+<p class="text-muted small">{{ 'Ready-made tasks staff can start a new task from. One no longer offered stays here to be offered again.'|xlt }}</p>
+{% for template in templates %}
+    {{ _self.templateForm(template, queues, csrfToken, template.id) }}
+{% endfor %}
+{{ _self.templateForm(null, queues, csrfToken, 'new') }}
+
 <h3 class="h5 mt-3">{{ 'Queues'|xlt }}</h3>
 {% if setups is empty %}
     <p class="text-muted">{{ 'There are no active queues in the Task Queues list.'|xlt }}</p>
@@ -129,3 +136,56 @@
 {% endfor %}
 </div>
 {% endblock %}
+
+{% macro templateForm(template, queues, csrfToken, key) %}
+{% import "tasks/task_macros.html.twig" as task %}
+<form method="post" action="tasks.php?view=queues" class="card card-body mb-2 p-2">
+    <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
+    <input type="hidden" name="action" value="template_save" />
+    <input type="hidden" name="id" value="{{ template ? template.id|attr : '' }}" />
+    <div class="form-row">
+        <div class="form-group col-md-3 mb-1">
+            <label class="small mb-0" for="tpl-title-{{ key|attr }}">{{ 'Name'|xlt }}</label>
+            <input type="text" class="form-control form-control-sm" id="tpl-title-{{ key|attr }}" name="title" maxlength="63" required value="{{ template ? template.title|attr : '' }}" />
+        </div>
+        <div class="form-group col-md-5 mb-1">
+            <label class="small mb-0" for="tpl-description-{{ key|attr }}">{{ 'What needs to be done'|xlt }}</label>
+            <textarea class="form-control form-control-sm" id="tpl-description-{{ key|attr }}" name="description" rows="1" maxlength="10000" required>{{ template ? template.description|text : '' }}</textarea>
+        </div>
+        <div class="form-group col-md-2 mb-1">
+            <label class="small mb-0" for="tpl-priority-{{ key|attr }}">{{ 'Priority'|xlt }}</label>
+            <select class="form-control form-control-sm" id="tpl-priority-{{ key|attr }}" name="priority">{{ task.priorityOptions(template ? template.priority.value : 'routine') }}</select>
+        </div>
+        <div class="form-group col-md-2 mb-1">
+            <label class="small mb-0" for="tpl-queue-{{ key|attr }}">{{ 'Queue'|xlt }}</label>
+            <select class="form-control form-control-sm" id="tpl-queue-{{ key|attr }}" name="queue">
+                <option value="">{{ 'None'|xlt }}</option>
+                {% for id, title in queues %}
+                    <option value="{{ id|attr }}"{% if template and (id ~ '') is same as(template.queue) %} selected{% endif %}>{{ title|text }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+    <div class="form-row align-items-end">
+        <div class="form-group col-md-2 mb-1">
+            <label class="small mb-0" for="tpl-days-{{ key|attr }}">{{ 'Due in (days)'|xlt }}</label>
+            <input type="number" class="form-control form-control-sm" id="tpl-days-{{ key|attr }}" name="due_days" min="0" max="3650" step="1"
+                value="{{ template and template.dueDays is not null ? template.dueDays|attr : '' }}" placeholder="{{ 'No due date'|xla }}" />
+        </div>
+        <div class="form-group col-md-2 mb-1">
+            <label class="small mb-0" for="tpl-recurrence-{{ key|attr }}">{{ 'Repeats'|xlt }}</label>
+            <select class="form-control form-control-sm" id="tpl-recurrence-{{ key|attr }}" name="recurrence">{{ task.recurrenceOptions(template and template.recurrence is not null ? template.recurrence.value : '') }}</select>
+        </div>
+        <div class="form-group col-md-2 mb-1">
+            <input type="hidden" name="active" value="0" />
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="active" value="1" id="tpl-active-{{ key|attr }}"{% if not template or template.active %} checked{% endif %} />
+                <label class="form-check-label small" for="tpl-active-{{ key|attr }}">{{ 'Offered'|xlt }}</label>
+            </div>
+        </div>
+        <div class="form-group col-md-2 mb-1">
+            <button type="submit" class="btn btn-sm btn-primary">{{ template ? 'Save'|xlt : 'Add template'|xlt }}</button>
+        </div>
+    </div>
+</form>
+{% endmacro %}

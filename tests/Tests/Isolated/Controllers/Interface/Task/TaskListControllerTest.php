@@ -23,6 +23,7 @@ use OpenEMR\Task\TaskAccessLevel;
 use OpenEMR\Task\TaskAction;
 use OpenEMR\Task\TaskActor;
 use OpenEMR\Task\TaskCommands;
+use OpenEMR\Task\TaskCoverage;
 use OpenEMR\Task\TaskDueFilter;
 use OpenEMR\Task\TaskFilter;
 use OpenEMR\Task\TaskList;
@@ -30,14 +31,17 @@ use OpenEMR\Task\TaskNoteEntry;
 use OpenEMR\Task\TaskPage;
 use OpenEMR\Task\TaskPriority;
 use OpenEMR\Task\TaskQueueAdmin;
+use OpenEMR\Task\TaskQueueFigures;
 use OpenEMR\Task\TaskQueueSetup;
 use OpenEMR\Task\TaskScope;
+use OpenEMR\Task\TaskSettings;
 use OpenEMR\Task\TaskSourceKind;
 use OpenEMR\Task\TaskSourceQueries;
 use OpenEMR\Task\TaskSourceSetup;
 use OpenEMR\Task\TaskStatus;
 use OpenEMR\Task\TaskStatusFilter;
 use OpenEMR\Task\TaskSummary;
+use OpenEMR\Task\TaskTemplate;
 use OpenEMR\Task\TaskWriteOutcome;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
@@ -63,6 +67,8 @@ final class TaskListControllerTest extends TestCase
 
     private TaskCommands&MockObject $commands;
 
+    private TaskSettings&MockObject $settings;
+
     private Session $session;
 
     private TaskActor $me;
@@ -76,7 +82,12 @@ final class TaskListControllerTest extends TestCase
     {
         $this->me = new TaskActor(7, self::ME);
         $this->list = $this->createMock(TaskList::class);
-        $this->list->method('actor')->willReturnCallback(fn(int $id): ?TaskActor => $id === 7 ? $this->me : null);
+        // User 8 is a colleague who can cover; no one else is an active user.
+        $this->list->method('actor')->willReturnCallback(fn(int $id): ?TaskActor => match ($id) {
+            7 => $this->me,
+            8 => new TaskActor(8, '1b4e28ba-2fa1-41d2-883f-0016d3cca427'),
+            default => null,
+        });
         $this->list->method('inboxCounts')->willReturn(['open' => 3, 'overdue' => 1, 'new' => 0, 'updates' => 0]);
         $this->list->method('queues')->willReturn(['nursing' => 'Nursing']);
         $this->list->method('queuesOf')->willReturn(['nursing']);
@@ -84,6 +95,7 @@ final class TaskListControllerTest extends TestCase
         $this->commands = $this->createMock(TaskCommands::class);
         $this->queueAdmin = $this->createMock(TaskQueueAdmin::class);
         $this->sources = $this->createMock(TaskSourceQueries::class);
+        $this->settings = $this->createMock(TaskSettings::class);
         $this->session = new Session(new MockArraySessionStorage());
         $this->session->set('csrf_private_key', 'controller-test-key');
         $this->session->set('authUserID', '7');
@@ -97,6 +109,7 @@ final class TaskListControllerTest extends TestCase
                 . '|{{ myQueues|join(",") }}|{{ patientName }}|{{ notice }}|{{ openNew ? "new" : "" }}|{{ today }}|{{ csrfToken is empty ? "" : "token" }}',
             TaskListController::OFF_TEMPLATE => 'off',
             TaskListController::HISTORY_TEMPLATE => '{{ task.uuid }}:{% for e in entries %}{{ e.kind }}{% endfor %}',
+            TaskListController::REPORT_TEMPLATE => '{% for f in figures %}{{ f.title }}:{{ f.open }}/{{ f.done }},{% endfor %}{{ days }}',
             TaskListController::DETAIL_TEMPLATE => '{{ row.uuid }}|{{ selfQuery|raw }}|{% for e in entries %}{{ e.kind }}{% endfor %}|{{ tomorrow }}',
             TaskListController::QUEUES_TEMPLATE => '{% for s in sources %}{{ s.kind.value }}={{ s.enabled ? "on" : "off" }},{% endfor %}'
                 . '{% for s in setups %}{{ s.queue }}:{{ s.members|join(",") }}:{{ s.escalateAfterHours }}:{{ s.escalateTo }}{% endfor %}|{{ notice }}',
@@ -107,7 +120,7 @@ final class TaskListControllerTest extends TestCase
                 return new \DateTimeImmutable('2026-12-06 09:30:00');
             }
         };
-        return new TaskListController($this->list, $this->commands, $this->queueAdmin, $this->sources, $twig, $this->session, $clock, $access, $enabled);
+        return new TaskListController($this->list, $this->commands, $this->queueAdmin, $this->sources, $this->settings, $twig, $this->session, $clock, $access, $enabled);
     }
 
     private static function task(?int $patientId = 3): TaskSummary
@@ -331,6 +344,55 @@ final class TaskListControllerTest extends TestCase
         $hidden = $this->controller(new TaskAccess(TaskAccessLevel::None, TaskAccessLevel::Change))
             ->dispatchAction(Request::create('/interface/main/tasks/tasks.php?view=detail&uuid=' . self::TASK));
         self::assertSame(404, $hidden->getStatusCode());
+    }
+
+    /** Out of office: who covers and from when to when, ended by choosing no one; days that aren't dates are refused. */
+    #[Test]
+    public function aUserSetsWhoCoversThemWhileAway(): void
+    {
+        $set = [];
+        $this->settings->method('setCoverage')->willReturnCallback(static function (TaskCoverage $coverage) use (&$set): void {
+            $set[] = [$coverage->userId, $coverage->coveredBy, $coverage->startsOn->format('Y-m-d'), $coverage->endsOn->format('Y-m-d')];
+        });
+        $this->settings->expects(self::once())->method('clearCoverage')->with(7);
+        $controller = $this->controller();
+
+        self::assertSame('saved', $controller->change(new InputBag(['action' => 'coverage', 'covered_by' => '8', 'starts_on' => '2026-12-10', 'ends_on' => '2026-12-12']), $this->me));
+        self::assertSame('invalid', $controller->change(new InputBag(['action' => 'coverage', 'covered_by' => '8', 'starts_on' => '2026-12-10', 'ends_on' => '']), $this->me));
+        self::assertSame('invalid', $controller->change(new InputBag(['action' => 'coverage', 'covered_by' => '9', 'starts_on' => '2026-12-10', 'ends_on' => '2026-12-11']), $this->me), 'no such user');
+        self::assertSame('invalid', $controller->change(new InputBag(['action' => 'coverage', 'covered_by' => '8', 'starts_on' => '2026-12-12', 'ends_on' => '2026-12-10']), $this->me));
+        self::assertSame('saved', $controller->change(new InputBag(['action' => 'coverage', 'covered_by' => '']), $this->me));
+        self::assertSame([[7, 8, '2026-12-10', '2026-12-12']], $set);
+    }
+
+    /** Only someone who may manage the queues stores a template, and one unchecked as offered is stored as retired. */
+    #[Test]
+    public function administratorsStoreTemplates(): void
+    {
+        $saved = [];
+        $this->settings->method('saveTemplate')->willReturnCallback(static function (TaskTemplate $template) use (&$saved): void {
+            $saved[] = [$template->id, $template->title, $template->priority->value, $template->queue, $template->dueDays, $template->active];
+        });
+        $admin = $this->controller(new TaskAccess(TaskAccessLevel::Change, TaskAccessLevel::Change, true));
+
+        self::assertSame('saved', $admin->change(new InputBag([
+            'action' => 'template_save', 'title' => 'Results call', 'description' => 'Call with results', 'priority' => 'urgent', 'queue' => 'nursing', 'due_days' => '2', 'active' => '1',
+        ]), $this->me));
+        self::assertSame('saved', $admin->change(new InputBag(['action' => 'template_save', 'id' => '4', 'title' => 'Old', 'description' => 'Old work', 'active' => '0']), $this->me));
+        self::assertSame('invalid', $admin->change(new InputBag(['action' => 'template_save', 'title' => 'Bad', 'description' => 'x', 'due_days' => 'soon']), $this->me));
+        $staff = $this->controller(new TaskAccess(TaskAccessLevel::Change, TaskAccessLevel::Change));
+        self::assertSame('not-allowed', $staff->change(new InputBag(['action' => 'template_save', 'title' => 'T', 'description' => 'D']), $this->me));
+        self::assertSame([[null, 'Results call', 'urgent', 'nursing', 2, true], [4, 'Old', 'routine', null, null, false]], $saved);
+    }
+
+    /** The report shows each queue's figures. */
+    #[Test]
+    public function theReportShowsEachQueuesFigures(): void
+    {
+        $this->settings->method('queueFigures')->willReturn([new TaskQueueFigures('nursing', 'Nursing', 4, 2, 1, null, 9, 3.5)]);
+
+        $shown = $this->controller()->dispatchAction(Request::create('/interface/main/tasks/tasks.php?view=report'));
+        self::assertSame('Nursing:4/9,30', $shown->getContent());
     }
 
     /** A task can be marked read or new again, but only one the user may see. */
