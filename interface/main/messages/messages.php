@@ -98,6 +98,7 @@ if (
     <script>
         var xljs1 = '<?php echo xla('Preferences updated successfully'); ?>';
         var format_date_moment_js = '<?php echo attr(DateFormatRead("validateJS")); ?>';
+        var csrfTokenForm = <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>;
         <?php require_once "$srcDir/restoreSession.php"; ?>
     </script>
 
@@ -132,11 +133,17 @@ if (!empty($_REQUEST['go'])) { ?>
             $MedEx->setup->MedExBank($stage);
         }
     } elseif ($_REQUEST['go'] == "addRecall") {
-        echo "<title>" . xlt('New Recall') . "</title>";
-        $MedEx->display->display_add_recall();
+        $recallPidRaw = $_REQUEST['recall_pid'] ?? 0;
+        $recallPid = is_numeric($recallPidRaw) ? (int) $recallPidRaw : 0;
+        echo "<title>" . xlt($recallPid > 0 ? 'Edit Recall' : 'New Recall') . "</title>";
+        echo (new \OpenEMR\Views\RecallBoard\AddRecallForm())->display_add_recall();
+        if ($recallPid > 0) {
+            // Auto-populate the form with existing patient/recall data
+            echo '<script>$(function(){ setpatient(' . js_escape((string) $recallPid) . '); });</script>';
+        }
     } elseif ($_REQUEST['go'] == 'Recalls') {
         echo "<title>" . xlt('Recall Board') . "</title>";
-        $MedEx->display->display_recalls($logged_in);
+        echo (new \OpenEMR\Views\RecallBoard\DisplayService($rcb_selectors, $rcb_facility, $rcb_provider))->display_recalls();
     } elseif ((($_REQUEST['go'] == "setup") || ($_REQUEST['go'] == 'Preferences')) && ($logged_in)) {
         echo "<title>MedEx: " . xlt('Preferences') . "</title>";
         $MedEx->display->preferences();
@@ -1014,6 +1021,12 @@ if (!empty($_REQUEST['go'])) { ?>
 
         // This is for callback by the find-patient popup.
         function setpatient(pid, lname, fname, dob) {
+            // Check if we're on the recall form
+            if (document.getElementById('new_recall_name')) {
+                setpatient_recall(pid, lname, fname, dob);
+                return;
+            }
+
             var f = document.getElementById('new_note');
             f.form_patient.value += lname + ', ' + fname + '; ';
             f.reply_to.value += pid + ';';

@@ -136,3 +136,8 @@ CREATE TABLE `patient_statements` (
   KEY `idx_pid_encounter` (`pid`, `encounter`)
 ) ENGINE=InnoDB COMMENT='Patient statements sent: one row for each visit on each statement';
 #EndIf
+
+-- v_database 594: the recall list is OpenEMR's own, not a vendor's: medex_recalls becomes patient_recalls (same columns).
+#IfNotTable patient_recalls
+RENAME TABLE `medex_recalls` TO `patient_recalls`;
+#EndIf
