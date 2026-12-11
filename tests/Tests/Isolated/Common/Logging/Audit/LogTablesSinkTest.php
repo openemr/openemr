@@ -15,6 +15,9 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Common\Logging\Audit;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Driver\PDO\Exception as PdoDriverException;
+use Doctrine\DBAL\Exception\ConnectionException;
+use OpenEMR\Common\Logging\Audit\AuditChain;
 use OpenEMR\Common\Logging\Audit\Event;
 use OpenEMR\Common\Logging\Audit\LogTablesSink;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -25,6 +28,8 @@ use PHPUnit\Framework\TestCase;
  */
 class LogTablesSinkTest extends TestCase
 {
+    private const string CHAIN_KEY = 'audit-chain-test-key';
+
     private Connection&MockObject $connection;
 
     protected function setUp(): void
@@ -35,7 +40,7 @@ class LogTablesSinkTest extends TestCase
     /**
      * @param ?ApiData $api
      */
-    private function createEvent(?array $api = null): Event
+    private function createEvent(?array $api = null, bool $committedWrite = false): Event
     {
         return new Event(
             current_datetime: '2026-03-11 12:00:00',
@@ -51,6 +56,7 @@ class LogTablesSinkTest extends TestCase
             menuItemId: null,
             ccdaDocId: null,
             api: $api,
+            committedWrite: $committedWrite,
         );
     }
 
@@ -99,9 +105,10 @@ class LogTablesSinkTest extends TestCase
 
         $this->connection->method('lastInsertId')->willReturn('42');
 
-        $sink = new LogTablesSink(conn: $this->connection);
+        $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY);
 
         $sink->record($event);
+        $sink->flush();
     }
 
     public function testRecordInsertsIntoLogCommentEncryptWithCorrectChecksum(): void
@@ -121,18 +128,23 @@ class LogTablesSinkTest extends TestCase
 
         $this->connection->method('lastInsertId')->willReturn('99');
 
-        $sink = new LogTablesSink(conn: $this->connection);
+        $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY);
 
         $sink->record($event);
+        $sink->flush();
 
         self::assertIsArray($capturedLogCommentData);
         self::assertSame('99', $capturedLogCommentData['log_id']);
         self::assertSame('No', $capturedLogCommentData['encrypt']);
         self::assertSame('', $capturedLogCommentData['checksum_api']);
-        self::assertSame('4', $capturedLogCommentData['version']);
+        self::assertSame('5', $capturedLogCommentData['version']);
         // Checksum should be a sha3-512 hash (128 hex chars)
         self::assertIsString($capturedLogCommentData['checksum']);
         self::assertSame(128, strlen($capturedLogCommentData['checksum']));
+        self::assertSame(
+            AuditChain::link(AuditChain::genesis(), '99', $capturedLogCommentData['checksum'], self::CHAIN_KEY),
+            $capturedLogCommentData['chain'],
+        );
     }
 
     public function testRecordSetsEncryptFlagToNo(): void
@@ -151,9 +163,10 @@ class LogTablesSinkTest extends TestCase
 
         $this->connection->method('lastInsertId')->willReturn('1');
 
-        $sink = new LogTablesSink(conn: $this->connection);
+        $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY);
 
         $sink->record($event);
+        $sink->flush();
 
         self::assertIsArray($capturedLogCommentData);
         self::assertSame('No', $capturedLogCommentData['encrypt']);
@@ -189,9 +202,10 @@ class LogTablesSinkTest extends TestCase
 
         $this->connection->method('lastInsertId')->willReturn('1');
 
-        $sink = new LogTablesSink(conn: $this->connection);
+        $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY);
 
         $sink->record($event);
+        $sink->flush();
 
         // Null user/group should remain null
         self::assertIsArray($capturedLogData);
@@ -229,9 +243,10 @@ class LogTablesSinkTest extends TestCase
 
         $this->connection->method('lastInsertId')->willReturn('1');
 
-        $sink = new LogTablesSink(conn: $this->connection);
+        $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY);
 
         $sink->record($event);
+        $sink->flush();
 
         self::assertIsArray($capturedLogData);
         self::assertNull($capturedLogData['patient_id']);
@@ -269,9 +284,10 @@ class LogTablesSinkTest extends TestCase
 
         $this->connection->method('lastInsertId')->willReturn('42');
 
-        $sink = new LogTablesSink(conn: $this->connection);
+        $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY);
 
         $sink->record($event);
+        $sink->flush();
 
         self::assertSame(['log', 'log_comment_encrypt', 'api_log'], $insertedTables);
     }
@@ -290,9 +306,10 @@ class LogTablesSinkTest extends TestCase
 
         $this->connection->method('lastInsertId')->willReturn('1');
 
-        $sink = new LogTablesSink(conn: $this->connection);
+        $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY);
 
         $sink->record($event);
+        $sink->flush();
 
         self::assertSame(['log', 'log_comment_encrypt'], $insertedTables);
     }
@@ -314,9 +331,10 @@ class LogTablesSinkTest extends TestCase
 
         $this->connection->method('lastInsertId')->willReturn('55');
 
-        $sink = new LogTablesSink(conn: $this->connection);
+        $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY);
 
         $sink->record($event);
+        $sink->flush();
 
         self::assertNotNull($capturedApiLogData);
         self::assertSame('55', $capturedApiLogData['log_id']);
@@ -349,9 +367,10 @@ class LogTablesSinkTest extends TestCase
 
         $this->connection->method('lastInsertId')->willReturn('1');
 
-        $sink = new LogTablesSink(conn: $this->connection);
+        $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY);
 
         $sink->record($event);
+        $sink->flush();
 
         // API checksum should be a sha3-512 hash (128 hex chars)
         self::assertIsArray($capturedLogCommentData);
@@ -386,30 +405,29 @@ class LogTablesSinkTest extends TestCase
 
         $this->connection->method('lastInsertId')->willReturn('55');
 
-        $sink = new LogTablesSink(conn: $this->connection);
+        $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY);
 
         $sink->record($event);
+        $sink->flush();
 
         self::assertIsArray($capturedLogCommentData);
         self::assertIsArray($capturedApiLogData);
 
-        // mirror the tamper report's recompute, field by field
-        $recompute = hash(
-            'sha3-512',
-            self::field($capturedApiLogData, 'log_id')
-            . self::field($capturedApiLogData, 'user_id')
-            . self::field($capturedApiLogData, 'client_id')
-            . self::field($capturedApiLogData, 'patient_id')
-            . self::field($capturedApiLogData, 'ip_address')
-            . self::field($capturedApiLogData, 'method')
-            . self::field($capturedApiLogData, 'request')
-            . self::field($capturedApiLogData, 'request_url')
-            . self::field($capturedApiLogData, 'request_body')
-            . self::field($capturedApiLogData, 'response')
-            . self::field($capturedApiLogData, 'created_time')
-        );
+        $values = [
+            self::field($capturedApiLogData, 'log_id'),
+            self::field($capturedApiLogData, 'user_id'),
+            self::field($capturedApiLogData, 'client_id'),
+            self::field($capturedApiLogData, 'patient_id'),
+            self::field($capturedApiLogData, 'ip_address'),
+            self::field($capturedApiLogData, 'method'),
+            self::field($capturedApiLogData, 'request'),
+            self::field($capturedApiLogData, 'request_url'),
+            self::field($capturedApiLogData, 'request_body'),
+            self::field($capturedApiLogData, 'response'),
+            self::field($capturedApiLogData, 'created_time'),
+        ];
 
-        self::assertSame($recompute, $capturedLogCommentData['checksum_api']);
+        self::assertSame(AuditChain::boundedChecksum($values), $capturedLogCommentData['checksum_api']);
     }
 
     /**
@@ -442,15 +460,30 @@ class LogTablesSinkTest extends TestCase
 
         $this->connection->method('lastInsertId')->willReturn('55');
 
-        $sink = new LogTablesSink(conn: $this->connection);
+        $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY);
 
         $sink->record($event);
+        $sink->flush();
 
         self::assertIsArray($capturedLogCommentData);
         self::assertIsArray($capturedApiLogData);
         self::assertSame('', $capturedApiLogData['client_id'], 'missing client_id must be stored as empty string');
 
-        // the legacy checksum formula, exactly as it existed before client_id
+        $values = [
+            self::field($capturedApiLogData, 'log_id'),
+            self::field($capturedApiLogData, 'user_id'),
+            self::field($capturedApiLogData, 'client_id'),
+            self::field($capturedApiLogData, 'patient_id'),
+            self::field($capturedApiLogData, 'ip_address'),
+            self::field($capturedApiLogData, 'method'),
+            self::field($capturedApiLogData, 'request'),
+            self::field($capturedApiLogData, 'request_url'),
+            self::field($capturedApiLogData, 'request_body'),
+            self::field($capturedApiLogData, 'response'),
+            self::field($capturedApiLogData, 'created_time'),
+        ];
+        // An empty client_id adds nothing to the older concatenation, which
+        // is why a row from before that column still verifies.
         $legacyRecompute = hash(
             'sha3-512',
             self::field($capturedApiLogData, 'log_id')
@@ -465,6 +498,179 @@ class LogTablesSinkTest extends TestCase
             . self::field($capturedApiLogData, 'created_time')
         );
 
-        self::assertSame($legacyRecompute, $capturedLogCommentData['checksum_api']);
+        self::assertSame(AuditChain::boundedChecksum($values), $capturedLogCommentData['checksum_api']);
+        self::assertSame($legacyRecompute, AuditChain::legacyChecksum($values));
+        self::assertTrue(AuditChain::acceptsStored($legacyRecompute, $values));
+    }
+
+    public function testAShiftedFieldBoundaryChangesTheChecksum(): void
+    {
+        $stored = AuditChain::boundedChecksum(['alice', 'staff']);
+        $shifted = ['alic', 'estaff'];
+
+        self::assertFalse(AuditChain::acceptsStored($stored, $shifted));
+        self::assertSame(
+            AuditChain::legacyChecksum(['alice', 'staff']),
+            AuditChain::legacyChecksum($shifted),
+        );
+        self::assertTrue(AuditChain::acceptsStored(AuditChain::legacyChecksum(['alice', 'staff']), $shifted));
+    }
+
+    public function testAMissingAnchorIsNotRecreatedWhenChainedRowsExist(): void
+    {
+        $this->connection->method('fetchAssociative')->willReturnCallback(
+            function (string $sql): array|false {
+                if (str_contains($sql, 'log_comment_encrypt')) {
+                    return ['found' => 1];
+                }
+
+                return false;
+            }
+        );
+        $this->connection->expects($this->never())->method('insert');
+
+        $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY);
+        $sink->record($this->createEvent());
+
+        $this->expectException(\RuntimeException::class);
+        $sink->flush();
+    }
+
+    public function testACommitThatAlreadyLandedIsNotWrittenAgain(): void
+    {
+        $chain = '';
+        $this->connection->method('lastInsertId')->willReturn('15');
+        $this->connection->expects($this->exactly(2))->method('insert')->willReturnCallback(
+            function (string $table, array $data) use (&$chain): int {
+                if ($table === 'log_comment_encrypt') {
+                    $stored = $data['chain'] ?? '';
+                    $chain = is_string($stored) ? $stored : '';
+                }
+
+                return 1;
+            }
+        );
+        $reads = 0;
+        $this->connection->method('fetchAssociative')->willReturnCallback(
+            function () use (&$reads, &$chain): array {
+                $reads++;
+                if ($reads === 1) {
+                    return ['chain' => AuditChain::genesis()];
+                }
+
+                return ['chain' => $chain];
+            }
+        );
+        $this->connection->method('isTransactionActive')->willReturn(false);
+        $driver = PdoDriverException::new(new \PDOException('committed', 2006));
+        $this->connection->method('commit')->willThrowException(new ConnectionException($driver, null));
+
+        $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY);
+        $sink->record($this->createEvent());
+        $sink->flush();
+        $sink->flush();
+
+        self::assertNotSame('', $chain);
+    }
+
+    public function testARequestWritesItsRowsInOneTransaction(): void
+    {
+        $this->connection->expects($this->once())->method('beginTransaction');
+        $this->connection->expects($this->once())->method('commit');
+        $this->connection->method('lastInsertId')->willReturnOnConsecutiveCalls('10', '11');
+        $this->connection->method('fetchAssociative')->willReturn(['chain' => \OpenEMR\Common\Logging\Audit\AuditChain::genesis()]);
+        $checksums = [];
+        $chains = [];
+        $this->connection->method('insert')->willReturnCallback(
+            function (string $table, array $data) use (&$checksums, &$chains): int {
+                if ($table === 'log_comment_encrypt') {
+                    $checksums[] = $data['checksum'];
+                    $chains[] = $data['chain'];
+                }
+                return 1;
+            }
+        );
+
+        $anchorUpdates = 0;
+        $this->connection->method('executeStatement')->willReturnCallback(
+            function (string $sql) use (&$anchorUpdates): int {
+                if (str_contains($sql, 'UPDATE log_chain_anchor')) {
+                    $anchorUpdates++;
+                }
+
+                return 1;
+            }
+        );
+
+        $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY);
+        $sink->record($this->createEvent());
+        $sink->record($this->createEvent());
+        $sink->flush();
+
+        self::assertSame(1, $anchorUpdates);
+        self::assertCount(2, $checksums);
+        self::assertIsString($checksums[0]);
+        self::assertIsString($checksums[1]);
+        self::assertIsString($chains[0]);
+        self::assertCount(2, $chains);
+        self::assertSame(
+            \OpenEMR\Common\Logging\Audit\AuditChain::link(\OpenEMR\Common\Logging\Audit\AuditChain::genesis(), '10', $checksums[0], self::CHAIN_KEY),
+            $chains[0],
+        );
+        self::assertSame(
+            \OpenEMR\Common\Logging\Audit\AuditChain::link($chains[0], '11', $checksums[1], self::CHAIN_KEY),
+            $chains[1],
+        );
+    }
+
+
+    public function testAFailedFlushKeepsTheBufferedRow(): void
+    {
+        $event = $this->createEvent();
+        $driver = \Doctrine\DBAL\Driver\PDO\Exception::new(new \PDOException('missing', 1146));
+        $this->connection->expects($this->exactly(2))
+            ->method('beginTransaction')
+            ->willReturnOnConsecutiveCalls(
+                $this->throwException(new \Doctrine\DBAL\Exception\ConnectionException($driver, null)),
+                true,
+            );
+        $this->connection->expects($this->exactly(2))->method('insert')->willReturn(1);
+        $this->connection->method('lastInsertId')->willReturn('7');
+        $this->connection->method('fetchAssociative')->willReturn(['chain' => AuditChain::genesis()]);
+        $this->connection->method('isTransactionActive')->willReturn(false);
+
+        $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY);
+        $sink->record($event);
+        try {
+            $sink->flush();
+            self::fail('A missing audit table must not look like a successful write');
+        } catch (\RuntimeException) {
+        }
+        $sink->flush();
+    }
+
+    /**
+     * A committed change that never reaches the audit table is still named.
+     */
+    public function testAFailedCommittedWriteNamesTheEvent(): void
+    {
+        $logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+        $logger->expects($this->once())
+            ->method('error')
+            ->with(
+                'Committed audit events were not written',
+                $this->callback(function (array $context): bool {
+                    $events = $context['events'] ?? null;
+                    if (!is_array($events)) {
+                        return false;
+                    }
+                    $first = $events[0] ?? null;
+
+                    return is_array($first) && ($first['event'] ?? null) === 'test-event';
+                }),
+            );
+        $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY, logger: $logger);
+        $sink->record($this->createEvent(committedWrite: true));
+        $sink->reportUnwrittenCommitted(new \RuntimeException('The audit log could not be written'));
     }
 }

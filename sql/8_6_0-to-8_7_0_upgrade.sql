@@ -460,6 +460,25 @@ CREATE TABLE `upgrade_lock` (
 ) ENGINE=InnoDB COMMENT='Held by the running upgrade, so a second run for the site does not start';
 #EndIf
 
+-- An upgrade that starts at 8.6.0 does not run the earlier file.
+-- The guards skip a column, index, or table that already exists.
+#IfMissingColumn log_comment_encrypt chain
+ALTER TABLE `log_comment_encrypt` ADD COLUMN `chain` char(128) DEFAULT NULL COMMENT 'HMAC of the previous chain, this log id, and the row checksum';
+#EndIf
+
+#IfNotIndex log_comment_encrypt log_id
+CREATE INDEX `log_id` ON `log_comment_encrypt` (`log_id`);
+#EndIf
+
+#IfNotTable log_chain_anchor
+CREATE TABLE `log_chain_anchor` (
+  `id` tinyint(3) NOT NULL,
+  `log_id` bigint(20) NOT NULL DEFAULT 0,
+  `chain` char(128) NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB;
+#EndIf
+
 -- The installer and the upgrade applicator create the audit triggers.
 -- Those triggers reject an update or a delete. The anchor stays
 -- updatable so the chain can advance. If the triggers are not created,
