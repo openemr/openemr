@@ -482,7 +482,9 @@ UPDATE `icd10_pcs_order_code` SET
 -- An upgrade that starts at 8.6.0 does not run the earlier file.
 -- The flag stays off. A site that already has a value keeps it.
 #IfNotRow globals gl_name addrbook_require_npi
-INSERT INTO `globals` (`gl_name`, `gl_index`, `gl_value`) VALUES ('addrbook_require_npi', 0, '0');
+INSERT INTO `globals` (`gl_name`, `gl_index`, `gl_value`)
+SELECT 'addrbook_require_npi', 0, '0' FROM DUAL
+WHERE EXISTS (SELECT 1 FROM `globals` WHERE `gl_name` = 'language_default');
 #EndIf
 
 -- Custom ICD-10 entries in `codes` (fee, active flag) saved from that list carry "I10."
