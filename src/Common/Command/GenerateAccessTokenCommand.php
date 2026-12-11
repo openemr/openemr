@@ -50,6 +50,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\HttpFoundation\Session\Storage\MockFileSessionStorage;
+use Webmozart\Assert\Assert;
 
 class GenerateAccessTokenCommand extends Command implements IGlobalsAware
 {
@@ -144,15 +145,16 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
             $accessTokenRepository = new AccessTokenRepository(new ServerConfig(), $session);
 //            $accessTokenRepository = new AccessTokenRepository();
             $token = $accessTokenRepository->getNewToken($client, $scopes);
-            if ($input->getOption('patient')) {
+            $patient = $input->getOption('patient');
+            if ($patient !== null && $patient !== '') {
                 $patientService = new PatientService();
-                $result = $patientService->search(['uuid' => new TokenSearchField('uuid', [$input->getOption('patient')], true)]);
+                $result = $patientService->search(['uuid' => new TokenSearchField('uuid', [$patient], true)]);
                 if ($result->hasData()) {
                     $accessTokenRepository->setContextForNewTokens([
-                        'patient' => $input->getOption('patient')
+                        'patient' => $patient
                     ]);
                 } else {
-                    $symfonyStyler->error("Patient identifier " . $input->getOption('patient') . " not found.");
+                    $symfonyStyler->error("Patient identifier " . $patient . " not found.");
                     return Command::FAILURE;
                 }
             }
@@ -295,9 +297,8 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
         if (in_array(SmartLaunchController::CLIENT_APP_STANDALONE_LAUNCH_SCOPE, $scopeIdentifiers)
             || in_array(SmartLaunchController::CLIENT_APP_REQUIRED_LAUNCH_SCOPE, $scopeIdentifiers)) {
             // verify our input has a patient specified in our context
-            if (!$input->getOption('patient')) {
-                throw new \InvalidArgumentException("Cannot use launch/patient or launch scope without specifying a patient context via the --patient argument");
-            }
+            $patient = $input->getOption('patient');
+            Assert::stringNotEmpty($patient, "Cannot use launch/patient or launch scope without specifying a patient context via the --patient argument");
         }
 
         $scopes = array_map(ScopeEntity::createFromString(...), $scopeIdentifiers);
