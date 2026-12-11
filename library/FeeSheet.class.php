@@ -33,6 +33,7 @@ require_once(__DIR__ . "/options.inc.php");
 require_once(__DIR__ . "/appointment_status.inc.php");
 
 use OpenEMR\Billing\BillingUtilities;
+use OpenEMR\Billing\FeeSheetBillingLine;
 use OpenEMR\Billing\HcpcsDrugDefaults;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Logging\EventAuditLogger;
@@ -1064,10 +1065,7 @@ class FeeSheet
                 if ($id) {
                     // Get existing values from database.
                     $logarr = null;
-                    $tmp = sqlQuery(
-                        "SELECT * FROM billing WHERE id = ? AND billed = 0 AND activity = 1",
-                        [$id]
-                    );
+                    $tmp = (new FeeSheetBillingLine())->editable($id, $this->pid, $this->encounter);
                     if (!empty($tmp)) {
                         $logarr = [
                             $tmp['code_type'],
@@ -1081,10 +1079,10 @@ class FeeSheet
                         ];
                     }
                     //
-                    if ($del) {
+                    if ($del && $tmp !== null) {
                         $this->logFSMessage(xl('Item deleted'), '', $logarr);
                         BillingUtilities::deleteBilling($id);
-                    } else {
+                    } elseif (!$del) {
                         if (!empty($tmp)) {
                               $tmparr = ['code' => $code, 'authorized' => $auth];
                             if (isset($iter['units'    ])) {
