@@ -21,13 +21,11 @@ use OpenEMR\Common\Logging\{
     Audit,
     AuditConfig,
     AuditLoggerInterface,
-    AuditQueryDetail,
     BreakglassChecker,
     BreakglassCheckerInterface,
     EventAuditLogger,
     EventCategory,
 };
-use OpenEMR\Core\OEGlobalsBag;
 use Psr\Clock\ClockInterface;
 
 use function Firehed\Container\env;
@@ -56,7 +54,6 @@ return [
             queryEvents: $c->getBool('AUDIT_QUERIES'),
             httpRequestEvents: $c->getBool('AUDIT_HTTP_REQUESTS'),
             enabledEventTypes: $enabledCategories,
-            queryDetail: AuditQueryDetail::fromGlobal($c->getString('AUDIT_QUERY_DETAIL')),
         );
     },
     Audit\SinkInterface::class => Audit\MultiSink::class,
@@ -65,10 +62,7 @@ return [
         $auditConn = $c->get(ConnectionManager::class)
             ->get(ConnectionType::NonAudited);
         // Future: make this configurable
-        $sinks[] = new Audit\LogTablesSink(
-            conn: $auditConn,
-            siteDir: OEGlobalsBag::getInstance()->getString('OE_SITE_DIR'),
-        );
+        $sinks[] = new Audit\LogTablesSink(conn: $auditConn);
         if ($c->getBool('ATNA_ENABLED')) {
             $sinks[] = $c->get(Audit\AtnaSink::class);
         }
@@ -92,7 +86,6 @@ return [
     ),
     'AUDIT_ENABLE' => env('AUDIT_ENABLE', 'true')->asBool(),
     'AUDIT_QUERIES' => env('AUDIT_QUERIES', 'true')->asBool(),
-    'AUDIT_QUERY_DETAIL' => env('AUDIT_QUERY_DETAIL', 'request'),
     'AUDIT_HTTP_REQUESTS' => env('AUDIT_HTTP_REQUESTS', 'true')->asBool(),
     'AUDIT_EVENT_TYPES' => env('AUDIT_EVENT_TYPES', 'patient-record,scheduling,order,lab-order,lab-results,security-administration,other'),
     'AUDIT_BREAKGLASS_ACTIVITY' => env('AUDIT_BREAKGLASS_ACTIVITY', 'true')->asBool(),
