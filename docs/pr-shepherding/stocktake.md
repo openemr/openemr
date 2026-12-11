@@ -97,7 +97,7 @@ Collect the following signals per PR:
 
 - All `SUCCESS` or `SKIPPED` (+ at most 1 `CANCELLED` that's title-lint-superseded) → `OK`
 - Any `FAILURE` outside `codecov/*` and `All Checks Passed` → `FAIL`, **except** when it matches the flake exception in the next bullet. Both are advisory *for the health classification*: `codecov/patch` + `codecov/project` don't fail the aggregator (a solo codecov FAILURE with green aggregator is OK); and a solo `All Checks Passed` aggregator FAILURE (or aggregator + codecov/* only) with every *other* underlying lane SUCCESS or SKIPPED is also OK for health — treat the same as codecov-only. The aggregator is still a required merge check; see per-pr-review §8 for resolution paths (healer / manual rerun / admin merge override).
-- A single `FAILURE` lane **scope-unrelated** to the PR's changed-file surface (test file not in the PR's changed files and not transitively reached) → classify as `FAIL?` pending. A known-flaky-on-master lane qualifies only when also scope-unrelated; a scope-related failure never qualifies as a flake candidate regardless of flakiness history. Place in ⏳ awaiting shepherd review with a "flake candidate, rerun pending" note (only when the other metadata gates pass — draft, `CHANGES_REQUESTED`, mergeable still rule); Phase 2 runs the rerun-based triage per per-pr-review §8. Rerun clears → mark the flake cleared, then reclassify the full CI rollup; treat as `OK` for the CI axis only when every lane satisfies the standard OK criteria. Advance to ✅ / 🔶 only if the full decision gate also passes, otherwise use the matching bucket. Rerun still red → promote to 🔴 held.
+- A single `FAILURE` lane **scope-unrelated** to the PR's changed-file surface (test file not in the PR's changed files and not transitively reached) → classify as `FAIL?` pending. A known-flaky-on-master lane qualifies only when also scope-unrelated; a scope-related failure never qualifies as a flake candidate regardless of flakiness history. Place in ⏳ awaiting shepherd review with a "flake candidate" note (only when the other metadata gates pass — draft, `CHANGES_REQUESTED`, mergeable still rule); Phase 2 runs the flake triage per per-pr-review §8. A matching failure elsewhere (a master run or an unrelated PR) or a cleared rerun → mark the flake confirmed, then reclassify the full CI rollup; treat as `OK` for the CI axis only when every lane satisfies the standard OK criteria. Advance to ✅ / 🔶 only if the full decision gate also passes, otherwise use the matching bucket. A still-red rerun with no matching failure elsewhere → promote to 🔴 held.
 - Many `CANCELLED` + no `FAILURE` → `CRED` (concurrency-redeemed; usually in-flight
   re-run — recheck in 5-10m)
 - Lanes `IN_PROGRESS` > 24 h on a non-dormant PR with aggregator NULL → `STALE` → 🔴
@@ -135,12 +135,15 @@ no longer matches (author pushed, or base branch advanced). Feeds Phase 2.
 metadata gates pass** (non-draft, no open maintainer `CHANGES_REQUESTED`,
 mergeable); a draft / `CHANGES_REQUESTED` / conflicting PR with a `FAIL?` lane
 stays in its existing bucket with the flake note recorded in that bucket's log
-entry. When routed to ⏳, flag as "flake candidate, rerun pending" so Phase 2
-can run the rerun triage — a cleared rerun marks the flake cleared, then
+entry. When routed to ⏳, flag as "flake candidate" so Phase 2 can run the
+flake triage ([per-pr-review §8](per-pr-review.md#8-check-ci-breakdown)) — a
+matching failure elsewhere (a master run or an unrelated PR), or a cleared rerun,
+marks the flake confirmed (one confirmed without a rerun still leaves the lane and
+the aggregator red for merge; see §8), then
 reclassifies the full CI rollup; CI is `OK` only when every lane satisfies
 the standard OK criteria. Once the brief is written, advance to ✅ / 🔶 only
 if the full decision gate also passes, otherwise use the matching bucket.
-A still-red rerun promotes to 🔴 held.
+A still-red rerun with no matching failure elsewhere promotes to 🔴 held.
 
 #### ✅ Merge-ready
 
