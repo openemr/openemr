@@ -53,7 +53,7 @@ if (isset($_POST["mode"]) && $_POST["mode"] == "disclosure") {
             exit;
         }
         // update the recorded disclosure in the extended_log table.
-        EventAuditLogger::getInstance()->updateRecordedDisclosure($dates, $event, $recipient_name, $disclosure_desc, $disclosure_id);
+        EventAuditLogger::getInstance()->updateRecordedDisclosure($dates, $event, $recipient_name, $disclosure_desc, $disclosure_id, $pid);
     } else {
         if (!$authWrite && !$authAddonly) {
             echo xlt('Not Authorized');
@@ -76,7 +76,7 @@ if (isset($_GET['deletelid'])) {
 
     $deletelid = $_GET['deletelid'];
     // function to delete the recorded disclosures
-    EventAuditLogger::getInstance()->deleteDisclosure($deletelid);
+    EventAuditLogger::getInstance()->deleteDisclosure($deletelid, $pid);
 }
 
 $active = $_GET['active'] ?? '';
