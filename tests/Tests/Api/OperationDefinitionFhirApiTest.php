@@ -79,7 +79,13 @@ class OperationDefinitionFhirApiTest extends TestCase
         $this->assertIsArray($bundle['entry'] ?? null);
         $this->assertCount(1, $bundle['entry']);
         $this->assertIsArray($bundle['entry'][0] ?? null);
-        $this->assertBulkDataStatusDefinition($bundle['entry'][0]);
+        $entry = $bundle['entry'][0];
+        $this->assertArrayHasKey('resource', $entry, "Each bundle entry must wrap its resource");
+        $this->assertArrayNotHasKey('resourceType', $entry, "The entry itself is not a resource");
+        $this->assertArrayHasKey('fullUrl', $entry);
+        $resource = $entry['resource'];
+        $this->assertIsArray($resource);
+        $this->assertBulkDataStatusDefinition($resource);
     }
 
     /**
