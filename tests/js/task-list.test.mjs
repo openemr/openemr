@@ -47,7 +47,9 @@ function page() {
             <button type="button" data-task-choose-patient>Choose</button>
             <button type="button" data-task-clear-patient>x</button>
             <a href="#" data-task-patient="12">Lovelace, Ada</a>
-            <button type="button" data-task-history="${UUID}">More</button>
+            <table><tbody><tr data-task-row="${UUID}" data-task-new class="font-weight-bold"><td><span data-task-new-badge>New</span></td></tr></tbody></table>
+            <button type="button" data-task-open="${UUID}">More</button>
+            <div data-task-detail-body="${UUID}" data-error="Could not load">Loading</div>
             <div data-task-history-body="${UUID}" data-error="Could not load">Loading</div>
         </div>`;
 }
@@ -118,6 +120,31 @@ describe('task list', () => {
 
         form.querySelector('select').dispatchEvent(new Event('change', { bubbles: true }));
         expect(form.submit).toHaveBeenCalled();
+    });
+
+    test("opening a task loads its panel and clears New only once it loads; a failure leaves New and can be retried", async () => {
+        page();
+        const win = fakeWindow();
+        win.location.search = '?scope=all';
+        win.fetch
+            .mockResolvedValueOnce({ ok: false, status: 500, text: () => Promise.resolve('') })
+            .mockResolvedValueOnce({ ok: true, text: () => Promise.resolve('<p>Panel</p>') });
+        initTaskList(document, win);
+        const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+        const row = () => document.querySelector('[data-task-row]');
+        const body = document.querySelector('[data-task-detail-body]');
+
+        document.querySelector('[data-task-open]').click();
+        await flush();
+        expect(win.fetch).toHaveBeenCalledWith(detailUrl(UUID, '?scope=all'), { credentials: 'same-origin' });
+        expect(body.textContent).toBe('Could not load');
+        expect(row().hasAttribute('data-task-new')).toBe(true);
+
+        document.querySelector('[data-task-open]').click();
+        await flush();
+        expect(body.innerHTML).toBe('<p>Panel</p>');
+        expect(row().hasAttribute('data-task-new')).toBe(false);
+        expect(row().querySelector('[data-task-new-badge]')).toBeNull();
     });
 
     test('a view is kept without its notice, patient or search, and reopened when none is named', () => {

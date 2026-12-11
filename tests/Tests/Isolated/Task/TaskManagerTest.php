@@ -386,14 +386,18 @@ final class TaskManagerTest extends TestCase
     {
         $this->list->method('task')->willReturn($this->stored(TaskStatus::InProgress, 'Practitioner', 2, recurrence: TaskRecurrence::Weekly));
         $written = [];
+        // One trace for both, so the order shows: the close, then the next copy, then the repeat off.
+        $trace = [];
         $this->tasks->expects(self::exactly(2))->method('update')
-            ->willReturnCallback(static function (string $uuid, array $fields, ?int $userId, ?int $version) use (&$written): bool {
+            ->willReturnCallback(static function (string $uuid, array $fields, ?int $userId, ?int $version) use (&$written, &$trace): bool {
                 $written[] = [$fields, $userId, $version];
+                $trace[] = array_key_exists('recurrence', $fields) ? 'repeat off' : 'close';
                 return true;
             });
         $this->tasks->expects(self::once())->method('insert')
             ->with(
-                self::callback(static function (array $fields): bool {
+                self::callback(static function (array $fields) use (&$trace): bool {
+                    $trace[] = 'next copy';
                     self::assertSame('Call the patient', $fields['description']);
                     self::assertSame(['Practitioner', self::NURSE], [$fields['owner_type'], $fields['owner_uuid']]);
                     self::assertSame('nursing', $fields['queue']);
@@ -409,6 +413,7 @@ final class TaskManagerTest extends TestCase
             ->willReturn('2c0bd9f1-4f53-4c55-9a3c-6a7f1e8d2b10');
 
         self::assertSame(TaskWriteOutcome::Done, $this->manager->act(self::TASK, TaskAction::Complete, $this->me, self::everything(), 3, null));
+        self::assertSame(['close', 'next copy', 'repeat off'], $trace);
         self::assertSame([
             [['status' => 'completed', 'status_reason' => null], 1, 3],
             // Taken off as whoever closed it, so the close stays theirs.
