@@ -364,7 +364,7 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
         $figures = [];
         $titles = $this->queueTitles();
         // Active queues in list order, then any others that still hold work, then no queue.
-        $order = array_map('strval', array_keys($this->queues()));
+        $order = array_map(strval(...), array_keys($this->queues()));
         foreach (array_keys($byQueue) as $queue) {
             if ($queue !== '' && !in_array((string)$queue, $order, true)) {
                 $order[] = (string)$queue;
