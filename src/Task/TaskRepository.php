@@ -138,11 +138,11 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
 
     /**
      * Whether a task is new to the user (bound three times): marked unread, or changed since they
-     * last saw it by someone else. The last to change it is its updater, else its creator; a task
-     * OpenEMR made has neither, so it is new to everyone.
+     * last saw it by someone else. The last to change it is its creator until it is first changed,
+     * then its updater; a change OpenEMR or an API client made has no updater, so it is new to everyone.
      */
     private const UNREAD = '(EXISTS (SELECT 1 FROM task_seen AS ts WHERE ts.task_id = t.id AND ts.user_id = ? AND ts.version < 0)'
-        . ' OR (COALESCE(t.updated_by, t.created_by, 0) <> ?'
+        . ' OR (COALESCE(CASE WHEN t.version = 1 THEN t.created_by ELSE t.updated_by END, 0) <> ?'
         . ' AND NOT EXISTS (SELECT 1 FROM task_seen AS ts WHERE ts.task_id = t.id AND ts.user_id = ? AND ts.version >= t.version)))';
 
     /** How far back a closed task the user asked for still counts as an update to them. */
@@ -261,14 +261,17 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
             . ($all ? '' : ' WHERE active = 1') . ' ORDER BY title, id'
         );
         $templates = [];
+        // A queue as Lists has its id now, so the edit form still selects it after a case-only rename.
+        $active = $this->activeQueueIds();
         foreach ($records as $record) {
+            $queue = is_string($record['queue'] ?? null) && $record['queue'] !== '' ? $record['queue'] : null;
             try {
                 $templates[] = new TaskTemplate(
                     is_numeric($record['id'] ?? null) ? (int)$record['id'] : null,
                     is_string($record['title'] ?? null) ? $record['title'] : '',
                     is_string($record['description'] ?? null) ? $record['description'] : '',
                     TaskPriority::tryFrom(is_string($record['priority'] ?? null) ? $record['priority'] : '') ?? TaskPriority::Routine,
-                    is_string($record['queue'] ?? null) && $record['queue'] !== '' ? $record['queue'] : null,
+                    $queue === null ? null : ($active[mb_strtolower($queue)] ?? $queue),
                     is_numeric($record['due_days'] ?? null) ? (int)$record['due_days'] : null,
                     TaskRecurrence::tryFrom(is_string($record['recurrence'] ?? null) ? $record['recurrence'] : ''),
                     is_numeric($record['active'] ?? null) && (int)$record['active'] === 1,
@@ -338,7 +341,8 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
         $doneRecords = QueryUtils::fetchRecords(
             "SELECT $queueOf AS queue, COUNT(*) AS done, AVG(TIMESTAMPDIFF(MINUTE, $madeAt, n.created)) AS minutes"
             . " FROM task AS t INNER JOIN task_note AS n ON n.task_id = t.id AND n.kind = 'status' AND n.new_value = 'completed'"
-            . $join . ' WHERE n.created >= ?' . $scopeSql . " GROUP BY $queueOf",
+            // Still completed: one an API client later marked entered-in-error was not work done.
+            . $join . " WHERE n.created >= ? AND t.status = 'completed'" . $scopeSql . " GROUP BY $queueOf",
             [$now->modify('-' . TaskSettings::REPORT_DAYS . ' days')->format(self::DB_FORMAT)]
         );
         $byQueue = [];
@@ -390,10 +394,10 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
         return $figures;
     }
 
-    /** Records the version the user saw, raising what they saw before and clearing an unread mark. */
-    public function markSeen(string $uuid, int $userId): void
+    /** Records the version the user saw, never lowering what they saw before, and clears an unread mark. */
+    public function markSeen(string $uuid, int $userId, ?int $version = null): void
     {
-        $this->writeSeen($uuid, $userId, false);
+        $this->writeSeen($uuid, $userId, false, $version);
     }
 
     /** Marks the task unread for the user until they next see it. */
@@ -402,24 +406,30 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
         $this->writeSeen($uuid, $userId, true);
     }
 
-    /** Writes the user's task_seen row: the task's version, or -1 for unread. */
-    private function writeSeen(string $uuid, int $userId, bool $unread): void
+    /**
+     * Writes the user's task_seen row: the version seen (the task's current one when none is given),
+     * kept when a later one was seen before; or -1 for unread, which always replaces it.
+     */
+    private function writeSeen(string $uuid, int $userId, bool $unread, ?int $version = null): void
     {
         if (!UuidRegistry::isValidStringUUID($uuid) || $userId <= 0) {
             return;
         }
+        $task = QueryUtils::querySingleRow('SELECT id, version FROM task WHERE uuid = ?', [UuidRegistry::uuidToBytes($uuid)]);
+        if (!is_array($task) || !is_numeric($task['id'] ?? null) || !is_numeric($task['version'] ?? null)) {
+            return;
+        }
+        if ($unread) {
+            QueryUtils::sqlStatementThrowException(
+                'INSERT INTO task_seen (task_id, user_id, version) VALUES (?, ?, -1) ON DUPLICATE KEY UPDATE version = -1',
+                [(int)$task['id'], $userId]
+            );
+            return;
+        }
+        // GREATEST keeps a later version seen before; it also replaces an unread mark (-1).
         QueryUtils::sqlStatementThrowException(
-            <<<'SQL'
-                INSERT INTO task_seen (task_id, user_id, version)
-                SELECT
-                    t.id,
-                    ?,
-                    IF(?, -1, t.version)
-                FROM task AS t
-                WHERE t.uuid = ?
-                ON DUPLICATE KEY UPDATE version = VALUES (version)
-                SQL,
-            [$userId, $unread ? 1 : 0, UuidRegistry::uuidToBytes($uuid)]
+            'INSERT INTO task_seen (task_id, user_id, version) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE version = GREATEST(version, VALUES(version))',
+            [(int)$task['id'], $userId, $version ?? (int)$task['version']]
         );
     }
 

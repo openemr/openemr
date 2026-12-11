@@ -95,8 +95,11 @@ interface TaskList
      */
     public function queueCounts(TaskAccess $access, \DateTimeImmutable $now): array;
 
-    /** Records that the user has seen the task as it is now, so it isn't new to them. */
-    public function markSeen(string $uuid, int $userId): void;
+    /**
+     * Records that the user has seen the task at the version shown them, or as it is now when no
+     * version is given, so it isn't new to them. A later version seen before is kept.
+     */
+    public function markSeen(string $uuid, int $userId, ?int $version = null): void;
 
     /** Marks the task new to the user again, until they next see it. */
     public function markUnseen(string $uuid, int $userId): void;

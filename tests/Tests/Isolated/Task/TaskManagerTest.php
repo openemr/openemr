@@ -411,7 +411,8 @@ final class TaskManagerTest extends TestCase
         self::assertSame(TaskWriteOutcome::Done, $this->manager->act(self::TASK, TaskAction::Complete, $this->me, self::everything(), 3, null));
         self::assertSame([
             [['status' => 'completed', 'status_reason' => null], 1, 3],
-            [['recurrence' => null], null, 4],
+            // Taken off as whoever closed it, so the close stays theirs.
+            [['recurrence' => null], 1, 4],
         ], $written);
     }
 
@@ -709,5 +710,20 @@ final class TaskManagerTest extends TestCase
         self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->describe(self::TASK, ' ', $this->me, self::everything(), 3));
         self::assertSame(TaskWriteOutcome::Done, $this->manager->describe(self::TASK, 'Call the patient', $this->me, self::everything(), 3));
         self::assertSame(TaskWriteOutcome::Done, $this->manager->describe(self::TASK, ' Call the patient back about the MRI ', $this->me, self::everything(), 3));
+    }
+
+    /** A series whose next copy would be due past the year 9999 ends there rather than storing a date the column can't hold. */
+    #[Test]
+    public function aSeriesEndsWhereADatetimeEnds(): void
+    {
+        $this->list->method('task')->willReturn(new TaskSummary(
+            self::TASK, 'Renew the certificate', null, TaskStatus::Completed, TaskPriority::Routine, new \DateTimeImmutable('9999-12-31 23:59:59'), 7, 'Lovelace, Ada', 'T001',
+            null, null, null, 'nursing', 'Nursing', null, null, 'Admin', null, null, 3, TaskRecurrence::Daily,
+        ));
+        $this->tasks->expects(self::never())->method('insert');
+        $this->tasks->expects(self::once())->method('update')->with(self::TASK, ['recurrence' => null], null, 3)->willReturn(true);
+
+        $this->expectException(\DomainException::class);
+        $this->manager->repeatClosed(self::TASK);
     }
 }

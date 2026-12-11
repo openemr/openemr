@@ -40,15 +40,17 @@
                     {{ 'snoozed it until'|xlt }} {{ entry.newValue|date('Y-m-d')|shortDate|text }}
                 {% endif %}
             {% elseif entry.kind == 'description' %}
-                {{ 'changed what needs to be done; it was'|xlt }}: {{ entry.oldValue is null ? 'none'|xlt : entry.oldValue|text }}
+                {{ 'changed what needs to be done; it was'|xlt }}: {{ entry.text is null ? 'none'|xlt : entry.text|text|nl2br }}
             {% elseif entry.kind == 'queue' %}
                 {{ 'moved it'|xlt }}: {{ entry.oldValue is null ? 'no queue'|xlt : entry.oldValue|text }} &rarr; {{ entry.newValue is null ? 'no queue'|xlt : entry.newValue|text }}
             {% else %}
                 {{ entry.kind|text }}
             {% endif %}
-            {% if entry.kind != 'note' and auto %}
+            {% if entry.kind in ['note', 'description'] %}
+                {# Their text is the note, or the earlier wording, shown above. #}
+            {% elseif auto %}
                 <br /><em>{{ task.autoReasonLabel(entry.text) }}</em>
-            {% elseif entry.kind != 'note' and entry.text is not null %}
+            {% elseif entry.text is not null %}
                 <br /><em>{{ entry.text|text }}</em>
             {% endif %}
         </li>

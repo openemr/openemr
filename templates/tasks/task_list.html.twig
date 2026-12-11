@@ -69,12 +69,12 @@
 {# Coverage: whose work is in this inbox besides the user's own, and who has the user's while they are away. #}
 {% for cover in covering %}
     <div class="alert alert-info py-2" role="status">
-        {{ 'You are covering for %s through %s: their tasks and queues are in your inbox.'|xlt|format(cover.userName, cover.endsOn|date('Y-m-d')|shortDate) }}
+        {{ 'You are covering for %s through %s: their tasks and queues are in your inbox.'|xlt|format(cover.userName|text, cover.endsOn|date('Y-m-d')|shortDate|text) }}
     </div>
 {% endfor %}
 {% if coverage is not null and coverage.endsOn|date('Y-m-d') >= today %}
     <div class="alert alert-secondary py-2" role="status">
-        {{ '%s covers your tasks from %s through %s.'|xlt|format(coverage.coveredByName, coverage.startsOn|date('Y-m-d')|shortDate, coverage.endsOn|date('Y-m-d')|shortDate) }}
+        {{ '%s covers your tasks from %s through %s.'|xlt|format(coverage.coveredByName|text, coverage.startsOn|date('Y-m-d')|shortDate|text, coverage.endsOn|date('Y-m-d')|shortDate|text) }}
     </div>
 {% endif %}
 
@@ -384,7 +384,7 @@
                         <input type="hidden" name="action" value="putback" />
                         <input type="hidden" name="uuid" value="{{ row.uuid|attr }}" />
                         <input type="hidden" name="version" value="{{ row.version|attr }}" />
-                        <button type="submit" class="btn btn-sm btn-outline-secondary" title="{{ 'Back to %s for someone else to take'|xla|format(row.queueTitle ?? row.queue) }}">{{ 'Put back'|xlt }}</button>
+                        <button type="submit" class="btn btn-sm btn-outline-secondary" title="{{ 'Back to %s for someone else to take'|xla|format((row.queueTitle ?? row.queue)|attr) }}">{{ 'Put back'|xlt }}</button>
                     </form>
                 {% endif %}
                 <button type="button" class="btn btn-sm btn-link" data-toggle="collapse" data-target="#task-detail-{{ row.uuid|attr }}"

@@ -214,6 +214,38 @@ final class TaskRepositoryTest extends TestCase
         self::assertGreaterThanOrEqual(1, $this->repository->inboxCounts($this->admin, TaskAccess::everything(), $this->now)['new']);
     }
 
+    /** Seen at the version shown, never lowered by a late write; a change OpenEMR made is new even to the task's creator. */
+    #[Test]
+    public function theVersionSeenIsTheOneShownAndOpenEMRsChangesAreNew(): void
+    {
+        $uuid = $this->task(['owner_type' => 'Practitioner', 'owner_uuid' => $this->admin->uuid]);
+        $unread = fn(): array => $this->repository->tasks(new TaskFilter(TaskScope::All, queue: self::QUEUE), $this->admin, TaskAccess::everything(), $this->now, 100)->unread;
+        self::assertTrue($this->service->update($uuid, ['priority' => 'urgent'], $this->otherUserId));
+        self::assertSame([$uuid], $unread());
+        $this->repository->markSeen($uuid, $this->admin->userId, 1);
+        self::assertSame([$uuid], $unread(), 'seen at version 1, before Nora changed it');
+        $this->repository->markSeen($uuid, $this->admin->userId, 2);
+        $this->repository->markSeen($uuid, $this->admin->userId, 1);
+        self::assertSame([], $unread(), 'a late write does not lower what was seen');
+
+        self::assertTrue($this->service->update($uuid, ['priority' => 'stat'], null, null, null, null, 'openemr:escalated'));
+        self::assertSame([$uuid], $unread(), "OpenEMR's change is new to the creator too");
+    }
+
+    /** A rewritten description keeps the whole earlier wording in its history, past old_value's 255 characters. */
+    #[Test]
+    public function theWholeEarlierDescriptionIsKept(): void
+    {
+        $long = str_repeat('a', 300) . ' the end';
+        $uuid = $this->task(['description' => $long]);
+        self::assertTrue($this->service->update($uuid, ['description' => 'Shorter'], $this->admin->userId));
+
+        $history = $this->repository->history($uuid);
+        $entry = array_values(array_filter($history, static fn($e): bool => $e->kind === 'description'))[0] ?? null;
+        self::assertNotNull($entry);
+        self::assertSame($long, $entry->text);
+    }
+
     /** A task the user asked for that someone else closed is an update to them until they see it. */
     #[Test]
     public function aTaskYouAskedForThatSomeoneClosedIsAnUpdate(): void
@@ -477,7 +509,7 @@ final class TaskRepositoryTest extends TestCase
             'queue' => null,
         ], $this->admin->userId, 1, null, null, 'Handing it to Nora'));
         self::assertSame('accepted', $this->service->addNote($uuid, 'Left a voicemail', $this->admin->userId));
-        self::assertFalse($this->service->update($uuid, ['status' => 'completed'], $this->admin->userId, 1), 'the page saw version 1; it is 2 now');
+        self::assertFalse($this->service->update($uuid, ['status' => 'completed'], $this->admin->userId, 2), 'the page saw version 2; the note made it 3');
 
         $history = $this->repository->history($uuid);
         self::assertSame(['created', 'status', 'queue', 'owner', 'note'], array_map(static fn($e): string => $e->kind, $history));

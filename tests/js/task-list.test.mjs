@@ -152,6 +152,40 @@ describe('task list', () => {
         expect(isBusy(root, document)).toBe(true);
     });
 
+    test('a ticked setting or a changed list is unsaved work too, but a list left on its first option is not', () => {
+        document.body.innerHTML = `<div id="task-list">
+            <input type="checkbox" name="queues[]" id="q" />
+            <select id="s"><option value="">No one</option><option value="8">Nora</option></select></div>`;
+        const root = document.getElementById('task-list');
+        expect(isBusy(root, document)).toBe(false);
+        document.getElementById('q').checked = true;
+        expect(isBusy(root, document)).toBe(true);
+        document.getElementById('q').checked = false;
+        document.getElementById('s').value = '8';
+        expect(isBusy(root, document)).toBe(true);
+    });
+
+    test('a change that fails after posting is not posted again; the list is reloaded', async () => {
+        page();
+        const win = fakeWindow();
+        win.location.search = '?scope=all';
+        win.location.href = 'http://x/tasks.php?scope=all';
+        win.location.assign = jest.fn();
+        win.HTMLFormElement = window.HTMLFormElement;
+        win.fetch.mockRejectedValue(new Error('network'));
+        document.getElementById('task-list').insertAdjacentHTML('beforeend',
+            '<form method="post" action="tasks.php" id="f"><input name="action" value="note" /></form>');
+        const form = document.getElementById('f');
+        form.submit = jest.fn();
+        initTaskList(document, win);
+
+        form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(form.submit).not.toHaveBeenCalled();
+        expect(win.location.assign).toHaveBeenCalledWith('http://x/tasks.php?scope=all');
+    });
+
     test('the bulk form counts what is checked and shows the fields its change needs', () => {
         document.body.innerHTML = `<div id="task-list">
             <form data-task-bulk><span data-task-bulk-count>0</span>
@@ -167,10 +201,12 @@ describe('task list', () => {
         expect(root.querySelector('[data-task-bulk-count]').textContent).toBe('1');
         expect(root.querySelector('[name="until"]').hidden).toBe(false);
         expect(root.querySelector('[name="owner"]').hidden).toBe(true);
+        expect(root.querySelector('[name="owner"]').disabled).toBe(true);
         expect(root.querySelector('[name="reason"]').hidden).toBe(false);
         op.value = 'assign';
         updateBulk(root);
         expect(root.querySelector('[name="until"]').hidden).toBe(true);
+        expect(root.querySelector('[name="until"]').disabled).toBe(true);
         expect(root.querySelector('[name="owner"]').hidden).toBe(false);
     });
 
@@ -191,6 +227,8 @@ describe('task list', () => {
         expect(win.fetch).toHaveBeenCalledWith(detailUrl(UUID, '?scope=all'), { credentials: 'same-origin' });
         expect(root.querySelector('[data-task-detail="other"]').classList.contains('show')).toBe(false);
         expect(root.dataset.csrf).toBe('new');
+        expect(swapIn(root, fresh, win, [UUID])).toBe(true);
+        expect(root.querySelector('[data-task-detail="' + UUID + '"]').classList.contains('show')).toBe(false);
         expect(swapIn(root, '<p>Signed out</p>', win)).toBe(false);
     });
 
