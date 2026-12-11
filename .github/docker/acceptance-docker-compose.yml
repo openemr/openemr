@@ -11,8 +11,9 @@
 #      acceptance) can coexist on one host without root or collisions.
 #
 #   3. `healthcheck:` — swapped to hit `/` instead of `/meta/health/readyz`
-#      so older images (pre-8.0 didn't have readyz) still pass. Same
-#      overall startup budget.
+#      so older images (pre-8.0 didn't have readyz) still pass, and
+#      `start_period` is widened from prod's 3m to 10m so the oldest
+#      rel branch's long upgrade-SQL chain clears the grace window.
 #
 # Usage:
 #   OPENEMR_TAG=latest docker compose \
@@ -44,7 +45,16 @@ services:
         /usr/bin/curl --silent --dump-header - --output /dev/null
         http://localhost/ |
         grep -iq '^location: .*interface/login/login\.php'
-      start_period: 3m
+      # Widened from prod's 3m (docker/production/docker-compose.yml:59) to
+      # 10m. The oldest rel branch's upgrade cell runs the full SQL chain
+      # from its FROM_TAG (the floor of the shipped-versions manifest) up
+      # to the current release, which grows with every v_database bump on
+      # master. Observed on 2026-12-11: rel-820's 8.0.0 -> next upgrade
+      # exceeded the prior 3m grace by seconds and started failing.
+      # start_period is a cap, not a floor -- lanes that come up in
+      # seconds are unaffected; the budget only burns when a lane
+      # legitimately needs it.
+      start_period: 10m
       start_interval: 10s
       interval: 30s
       timeout: 5s
