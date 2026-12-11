@@ -408,7 +408,7 @@ class Events extends Base
                 //Currently GoGreen only but added this for future flexibility in refining Appt Reminders too
                 if ($event['T_appt_stats'] > '') {
                     $statPlaceholders = implode(',', array_fill(0, count($event['T_appt_stats']), '?'));
-                    $appt_status = " and pc_appstatus in (" . $statPlaceholders . ")";
+                    $appt_status = " and pc_apptstatus in (" . $statPlaceholders . ")";
                     foreach ($event['T_appt_stats'] as $stat) {
                         $escapedArr[] = $stat;
                     }
@@ -725,7 +725,7 @@ class Events extends Base
                 if (empty($event['timing'])) {
                     $event['timing'] = "180";
                 }
-                $escClause = [];
+                $escClause = ['Stat' => '', 'Fac' => ''];
                 // appts completed - this is defined by list_option->toggle_setting2=1 for Flow Board
                 $appt_status = " and pc_apptstatus in (SELECT option_id from list_options where toggle_setting_2='1' and list_id='apptstat') ";
                 if (!empty($event['appt_stats'])) {
@@ -733,8 +733,8 @@ class Events extends Base
                         $escapedArr[] = $stat;
                         $escClause['Stat'] .= "?,";
                     }
-                    rtrim($escClause['Stat'], ",");
-                    $appt_status = " and pc_appstatus in (" . $escClause['Stat'] . ") ";
+                    $escClause['Stat'] = rtrim($escClause['Stat'], ",");
+                    $appt_status = " and pc_apptstatus in (" . $escClause['Stat'] . ") ";
                 }
 
                 $facility_clause = '';
@@ -743,7 +743,7 @@ class Events extends Base
                         $escapedArr[] = $fac;
                         $escClause['Fac'] .= "?,";
                     }
-                    rtrim($escClause['Fac'], ",");
+                    $escClause['Fac'] = rtrim($escClause['Fac'], ",");
                     $facility_clause = " AND cal.pc_facility in (" . $escClause['Fac'] . ") ";
                 }
                 $all_providers = explode('|', (string) $prefs['ME_providers']);
