@@ -882,6 +882,58 @@ class X125010837PTest extends TestCase
         $this->assertStringContainsString("*** Ordering provider of procedure '" . self::SECOND_CODE . "' has no NPI.", $this->log);
     }
 
+    public function testADeletedOrderingProviderIsLoggedAndTheEncountersIsSent(): void
+    {
+        $this->setTheOrderingProvider('', '', '', '');
+        $this->addAChargeWithItsOwnProvider('ordering_provider_id', '', '', '', '');
+        $this->deleteTheLineProvider();
+
+        [$segments, $edicount] = $this->generate();
+
+        $this->assertTransactionIsWellFormed($segments, $edicount);
+        $this->assertContains('NM1*DK*1*ORDERER*OLIVE****XX*1234567893', $this->serviceLine($segments, self::SECOND_CODE));
+        $this->assertStringContainsString(
+            "*** The ordering provider chosen for procedure '" . self::SECOND_CODE . "' no longer exists, so the claim does not name it.",
+            $this->log
+        );
+        $this->assertStringNotContainsString('The referring provider chosen', $this->log);
+    }
+
+    public function testADeletedReferringProviderIsLoggedAndLoop2420FIsLeftOut(): void
+    {
+        $this->setTheReferringProvider();
+        $this->addAChargeWithItsOwnProvider('referring_provider_id', '', '', '', '');
+        $this->deleteTheLineProvider();
+
+        [$segments, $edicount] = $this->generate();
+
+        $this->assertTransactionIsWellFormed($segments, $edicount);
+        $this->assertCount(1, array_filter($segments, static fn(string $s): bool => str_starts_with($s, 'NM1*DN*')));
+        $this->assertStringContainsString(
+            "*** The referring provider chosen for procedure '" . self::SECOND_CODE . "' no longer exists, so the claim does not name it.",
+            $this->log
+        );
+        $this->assertStringNotContainsString('The ordering provider chosen', $this->log);
+    }
+
+    public function testAChargeWithNoProviderOfItsOwnIsNotLoggedAsMissingOne(): void
+    {
+        $this->setTheOrderingProvider('', '', '', '');
+        $this->setTheReferringProvider();
+
+        $this->generate();
+
+        $this->assertStringNotContainsString('no longer exists', $this->log);
+    }
+
+    /**
+     * What deleting an entry in the address book does: the users row goes, the charge keeps its id.
+     */
+    private function deleteTheLineProvider(): void
+    {
+        QueryUtils::sqlStatementThrowException('DELETE FROM users WHERE id = ?', [self::LINE_PROVIDER]);
+    }
+
     /**
      * An address book entry as the encounter's referring provider.
      */

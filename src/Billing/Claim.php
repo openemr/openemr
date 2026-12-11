@@ -2877,9 +2877,31 @@ class Claim
     }
 
     /**
+     * Whether the service line names an ordering provider of its own that no longer exists
+     * (an address book entry deleted after the charge was entered). lineOrderingProvider()
+     * is null for it, so the claim names the encounter's instead.
+     */
+    public function lineOrderingProviderIsMissing(int $prockey): bool
+    {
+        return $this->lineProviderIsMissing($prockey, 'ordering_provider_id', $this->orderer);
+    }
+
+    /**
+     * Whether the service line names a referring provider of its own that no longer exists.
+     * lineReferringProvider() is null for it, so the claim leaves loop 2420F out.
+     */
+    public function lineReferringProviderIsMissing(int $prockey): bool
+    {
+        return $this->lineProviderIsMissing($prockey, 'referring_provider_id', $this->referrer);
+    }
+
+    /**
+     * The users.id a service line names in a role, when it is not the one the claim already
+     * names in that role. Null when the charge has none of its own.
+     *
      * @param mixed $claimProvider the users row the claim already names in that role, if any
      */
-    private function lineProvider(int $prockey, string $column, mixed $claimProvider): ?ClaimLineProvider
+    private function lineProviderId(int $prockey, string $column, mixed $claimProvider): ?int
     {
         $procs = is_array($this->procs) ? $this->procs : [];
         $proc = $procs[$prockey] ?? null;
@@ -2891,7 +2913,30 @@ class Claim
         if (is_numeric($claimProviderId) && (int) $claimProviderId === (int) $id) {
             return null;
         }
-        $user = (new UserService())->getUser((int) $id);
+
+        return (int) $id;
+    }
+
+    /**
+     * @param mixed $claimProvider the users row the claim already names in that role, if any
+     */
+    private function lineProviderIsMissing(int $prockey, string $column, mixed $claimProvider): bool
+    {
+        $id = $this->lineProviderId($prockey, $column, $claimProvider);
+
+        return $id !== null && (new UserService())->getUser($id) === false;
+    }
+
+    /**
+     * @param mixed $claimProvider the users row the claim already names in that role, if any
+     */
+    private function lineProvider(int $prockey, string $column, mixed $claimProvider): ?ClaimLineProvider
+    {
+        $id = $this->lineProviderId($prockey, $column, $claimProvider);
+        if ($id === null) {
+            return null;
+        }
+        $user = (new UserService())->getUser($id);
         if ($user === false) {
             return null;
         }

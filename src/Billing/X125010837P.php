@@ -1608,6 +1608,10 @@ class X125010837P
             // Loop 2420E, Ordering Provider: the charge's own (billing.ordering_provider_id)
             // when it has one, else the encounter's.
             $lineOrderer = $claim->lineOrderingProvider($prockey);
+            if ($lineOrderer === null && $claim->lineOrderingProviderIsMissing($prockey)) {
+                $log .= "*** The ordering provider chosen for procedure '" . $claim->cptKey($prockey)
+                    . "' no longer exists, so the claim does not name it.\n";
+            }
             if ($lineOrderer !== null) {
                 ++$edicount;
                 $out .= self::lineProviderName('DK', $lineOrderer);
@@ -1645,6 +1649,10 @@ class X125010837P
             // Loop 2420F, Referring Provider: a charge referred by another provider than the
             // claim's (loop 2310A) names its own (billing.referring_provider_id).
             $lineReferrer = $claim->lineReferringProvider($prockey);
+            if ($lineReferrer === null && $claim->lineReferringProviderIsMissing($prockey)) {
+                $log .= "*** The referring provider chosen for procedure '" . $claim->cptKey($prockey)
+                    . "' no longer exists, so the claim does not name it.\n";
+            }
             if ($lineReferrer !== null) {
                 ++$edicount;
                 $out .= self::lineProviderName('DN', $lineReferrer);
