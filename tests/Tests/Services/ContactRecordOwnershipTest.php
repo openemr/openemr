@@ -388,8 +388,15 @@ final class ContactRecordOwnershipTest extends TestCase
     {
         $row = QueryUtils::querySingleRow(
             <<<'SQL'
-            SELECT ca.id, ca.contact_id, ca.status, ca.period_end, a.line1, a.city
-            FROM contact_address ca JOIN addresses a ON a.id = ca.address_id WHERE ca.id = ?
+            SELECT
+                ca.id,
+                ca.contact_id,
+                ca.status,
+                ca.period_end,
+                a.line1,
+                a.city
+            FROM contact_address ca JOIN addresses a ON a.id = ca.address_id
+            WHERE ca.id = ?
             SQL,
             [$id]
         );
@@ -404,7 +411,10 @@ final class ContactRecordOwnershipTest extends TestCase
     {
         return QueryUtils::fetchTableColumn(
             <<<'SQL'
-            SELECT a.line1 FROM contact_address ca JOIN addresses a ON a.id = ca.address_id WHERE ca.contact_id = ?
+            SELECT a.line1
+            FROM contact_address ca
+            JOIN addresses a ON a.id = ca.address_id
+            WHERE ca.contact_id = ?
             SQL,
             'line1',
             [$contact]
@@ -422,8 +432,14 @@ final class ContactRecordOwnershipTest extends TestCase
     {
         $contacts = <<<'SQL'
         SELECT id FROM contact
-        WHERE (foreign_table_name = 'patient_data' AND foreign_id IN (?, ?))
-            OR (foreign_table_name = 'person' AND foreign_id IN (SELECT id FROM person WHERE last_name = 'Ownershiptest'))
+        WHERE
+            (foreign_table_name = 'patient_data' AND foreign_id IN (?, ?))
+            OR (
+                foreign_table_name = 'person' AND foreign_id IN (
+                    SELECT id FROM person
+                    WHERE last_name = 'Ownershiptest'
+                )
+            )
         SQL;
         $owners = [self::OWNER_ID, self::OTHER_ID];
         foreach (
