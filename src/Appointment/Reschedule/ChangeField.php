@@ -5,7 +5,7 @@
  *
  * A line of the calendar's hover box that can be changed in place, other than the date
  * (which AppointmentReschedule moves). The value is what the box posts. Each line is picked
- * from a list, except the comment, which is typed.
+ * from a list, except the comment and the follow-up interval, which are typed.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -17,6 +17,8 @@
 declare(strict_types=1);
 
 namespace OpenEMR\Appointment\Reschedule;
+
+use OpenEMR\Appointment\FollowupInterval;
 
 enum ChangeField: string
 {
@@ -47,19 +49,34 @@ enum ChangeField: string
     /** The appointment's comment (pc_hometext), typed in the box; it may be cleared. */
     case Comment = 'comment';
 
+    /** The appointment's follow-up interval (pc_followup_interval), typed in the box; it may be cleared. */
+    case FollowupInterval = 'followup';
+
     /**
      * Whether the value is picked from a list (ChangeChoices); otherwise it is typed.
      */
     public function isPicked(): bool
     {
-        return $this !== self::Comment;
+        return $this->maxLength() === null;
     }
 
     /**
-     * Whether the line may be empty, before or after: a comment, or a Stop # (none).
+     * The longest typed value the box saves, in characters; null for a line picked from a list.
+     */
+    public function maxLength(): ?int
+    {
+        return match ($this) {
+            self::Comment => AppointmentChange::MAX_COMMENT,
+            self::FollowupInterval => FollowupInterval::MAX_LENGTH,
+            self::Order, self::Stop, self::Time, self::Provider, self::Facility, self::Category, self::Status => null,
+        };
+    }
+
+    /**
+     * Whether the line may be empty, before or after: a typed line, or a Stop # (none).
      */
     public function mayBeEmpty(): bool
     {
-        return $this === self::Comment || $this === self::Stop;
+        return !$this->isPicked() || $this === self::Stop;
     }
 }

@@ -47,6 +47,9 @@ final class AppointmentChangeTest extends TestCase
             'category' => [ChangeField::Category, '5', '9'],
             'status' => [ChangeField::Status, '-', '@'],
             'comment' => [ChangeField::Comment, 'Call first', 'Gate code 4411'],
+            'follow-up interval' => [ChangeField::FollowupInterval, '4 wks', 'r/s 2 wks of 5 wks'],
+            'a cleared follow-up interval' => [ChangeField::FollowupInterval, '4 wks', ''],
+            'a follow-up interval as long as may be' => [ChangeField::FollowupInterval, '4 wks', str_repeat('é', 64)],
             'a cleared comment' => [ChangeField::Comment, 'Call first', ''],
         ];
     }
@@ -186,6 +189,9 @@ final class AppointmentChangeTest extends TestCase
             'a comment changed since' => [FakeRescheduleStore::single(), ChangeField::Comment, 'Call', 'Gate', RescheduleResult::Changed],
             'the same comment, but for spaces' => [FakeRescheduleStore::single(), ChangeField::Comment, 'Call first', '  Call first ', RescheduleResult::Unchanged],
             'a comment too long' => [FakeRescheduleStore::single(), ChangeField::Comment, 'Call first', str_repeat('a', 1001), RescheduleResult::TooLong],
+            'a follow-up interval changed since' => [FakeRescheduleStore::single(), ChangeField::FollowupInterval, '5 wks', '6 wks', RescheduleResult::Changed],
+            'a follow-up interval too long' => [FakeRescheduleStore::single(), ChangeField::FollowupInterval, '4 wks', str_repeat('a', 65), RescheduleResult::TooLong],
+            'a block\'s follow-up interval' => [FakeRescheduleStore::single(patientId: 0, isBlock: true), ChangeField::FollowupInterval, '4 wks', '5 wks', RescheduleResult::NotChangeable],
             'the comment of a repeating appointment' => [FakeRescheduleStore::single(repeats: true), ChangeField::Comment, 'Call first', 'x', RescheduleResult::Repeating],
             'the place of a patient on no list' => [FakeRescheduleStore::single(), ChangeField::Order, '', '1', RescheduleResult::NotChangeable],
             'the place of a block' => [FakeRescheduleStore::single(patientId: 0, isBlock: true), ChangeField::Order, '', '1', RescheduleResult::NotChangeable],

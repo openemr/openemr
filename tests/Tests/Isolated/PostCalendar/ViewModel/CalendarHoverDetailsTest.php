@@ -32,7 +32,10 @@ final class CalendarHoverDetailsTest extends TestCase
             static function (string $sql, array $binds) use (&$queries): array {
                 $queries[] = [$sql, $binds];
                 if (str_contains($sql, 'list_options')) {
-                    return [['pc_eid' => '60', 'title' => 'Room 2']];
+                    return [
+                        ['pc_eid' => '60', 'title' => 'Room 2', 'pc_followup_interval' => null],
+                        ['pc_eid' => '62', 'title' => null, 'pc_followup_interval' => '4 wks'],
+                    ];
                 }
                 return [['pid' => '12', 'phone_cell' => ' 555-0101 ', 'phone_home' => null]];
             },
@@ -59,7 +62,7 @@ final class CalendarHoverDetailsTest extends TestCase
                 ['eid' => '61', 'pid' => '0'],
             ],
             '2026-03-10' => [
-                ['eid' => '62', 'pid' => '12', 'hover_phone_cell' => '555-0101', 'hover_phone_home' => ''],
+                ['eid' => '62', 'pid' => '12', 'hover_followup' => '4 wks', 'hover_phone_cell' => '555-0101', 'hover_phone_home' => ''],
             ],
         ], $result);
     }

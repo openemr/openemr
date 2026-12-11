@@ -78,6 +78,7 @@ final class CalendarHoverCardTest extends TestCase
             'hometext' => 'Bring &quot;list&quot; <b>&amp;</b> meds',
             'comment_raw' => 'Bring "list" <b>&</b> meds',
             'hover_room' => 'Room 2',
+            'hover_followup' => '4 wks',
             'hover_phone_cell' => '555-0101',
             'hover_phone_home' => '',
             'recurrtype' => '0',
@@ -109,6 +110,7 @@ final class CalendarHoverCardTest extends TestCase
             'address' => '1 Main St',
             'phoneCell' => '555-0101',
             'comment' => 'Bring "list" & meds',
+            'followup' => '4 wks',
         ], $card['fields']);
     }
 
@@ -333,12 +335,12 @@ final class CalendarHoverCardTest extends TestCase
         $entry = new VisitListEntry(41, 541, 7, new DateTimeImmutable('2026-03-09 09:00'), 2, 1);
 
         $this->assertSame(
-            ['time' => '13:30', 'provider' => '7', 'facility' => '3', 'category' => '9', 'status' => '@', 'comment' => 'Bring "list" <b>&</b> meds', 'duration' => '1800'],
+            ['time' => '13:30', 'provider' => '7', 'facility' => '3', 'category' => '9', 'status' => '@', 'comment' => 'Bring "list" <b>&</b> meds', 'followup' => '4 wks', 'duration' => '1800'],
             $cards->forEvent(self::appointment(), self::SHOWN)['change'] ?? null
         );
         $this->assertSame('', $cards->forEvent(self::appointment(['alldayevent' => '1']), self::SHOWN)['change']['time'] ?? null);
         $this->assertSame(
-            ['order' => '2', 'stop' => '1', 'time' => '', 'provider' => '7', 'facility' => '3', 'category' => '9', 'status' => '@', 'comment' => 'Bring "list" <b>&</b> meds', 'duration' => '1800'],
+            ['order' => '2', 'stop' => '1', 'time' => '', 'provider' => '7', 'facility' => '3', 'category' => '9', 'status' => '@', 'comment' => 'Bring "list" <b>&</b> meds', 'followup' => '4 wks', 'duration' => '1800'],
             $cards->forVisitListPatient(self::appointment(), $entry, 'List', self::SHOWN)['change'] ?? null
         );
         // A patient the list hasn't numbered yet changes from no Order #.

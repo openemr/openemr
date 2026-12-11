@@ -51,7 +51,7 @@ final readonly class LegacyChangeChoices implements ChangeChoices
             ChangeField::Category => self::categories(),
             ChangeField::Status => self::statuses(),
             // Typed, not picked.
-            ChangeField::Comment => [],
+            ChangeField::Comment, ChangeField::FollowupInterval => [],
         };
     }
 

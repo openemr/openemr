@@ -49,6 +49,7 @@ require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/encounte
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/patient_tracker.inc.php');
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/group.inc.php');
 
+use OpenEMR\Appointment\FollowupInterval;
 use OpenEMR\Appointment\VisitList\VisitListEditor;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\BC\Utilities;
@@ -640,6 +641,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                         pc_title = ?,
                         pc_time = NOW(),
                         pc_hometext = ?,
+                        pc_followup_interval = NULLIF(COALESCE(?, pc_followup_interval), ''),
                         pc_room = ?,
                         pc_informant = ?,
                         pc_eventDate = ?,
@@ -660,6 +662,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                             \OpenEMR\Services\AppointmentService::calendarPidOrNull($_POST['form_pid']),
                             $_POST['form_title'],
                             $_POST['form_comments'],
+                            FollowupInterval::posted(CurrentRequest::get()->request),
                             $_POST['form_room'],
                             $authUserID,
                             $event_date,
@@ -762,6 +765,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                     pc_title = ?,
                     pc_time = NOW(),
                     pc_hometext = ?,
+                    pc_followup_interval = NULLIF(COALESCE(?, pc_followup_interval), ''),
                     pc_room = ?,
                     pc_informant = ?,
                     pc_eventDate = ?,
@@ -783,6 +787,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                         \OpenEMR\Services\AppointmentService::calendarPidOrNull($_POST['form_pid']),
                         $_POST['form_title'],
                         $_POST['form_comments'],
+                        FollowupInterval::posted(CurrentRequest::get()->request),
                         $_POST['form_room'],
                         $session->get('authUserID'),
                         $event_date,
@@ -1610,12 +1615,14 @@ if (empty($_GET['prov'])) { ?>
     </div>
     <?php } ?>
 </div><!-- status row -->
-<div class="form-row mx-2">
-    <div class="col-sm form-group">
-        <label><?php echo xlt('Comments'); ?>:</label>
-        <input class='form-control' type='text' name='form_comments' value='<?php echo attr($hometext); ?>' title='<?php echo xla('Optional information about this event'); ?>' />
-    </div>
-</div>
+<?php
+echo ServiceContainer::getTwig()->render('calendar/add_edit_event/comments_fields.html.twig', [
+    'comments' => $hometext,
+    'showFollowupInterval' => $cattype === 0,
+    'followupInterval' => $row['pc_followup_interval'] ?? null,
+    'followupIntervalMaxLength' => FollowupInterval::MAX_LENGTH,
+]);
+?>
 <?php
     // This invokes render below patient listener.
     $eventDispatcher->dispatch(new AppointmentRenderEvent($row), AppointmentRenderEvent::RENDER_BEFORE_ACTION_BAR);

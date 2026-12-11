@@ -122,7 +122,7 @@ final readonly class RescheduleEndpoint
 
         $expect = $body['expect'] ?? null;
         $value = $body['value'] ?? null;
-        // A comment or Stop # may be empty, before or after. Any other value never is, except an
+        // Typed text or a Stop # may be empty, before or after. Any other value never is, except an
         // Order # the list hasn't numbered yet, before it is given a place.
         $mayStartEmpty = $field->mayBeEmpty() || $field === ChangeField::Order;
         if (

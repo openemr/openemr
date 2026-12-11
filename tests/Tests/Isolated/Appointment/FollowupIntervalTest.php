@@ -1,0 +1,54 @@
+<?php
+
+/**
+ * Isolated FollowupInterval Test
+ *
+ * Reading the follow-up interval from the appointment editor's posted form.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    David Eschelbacher <psoas@tampabay.rr.com>
+ * @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Tests\Isolated\Appointment;
+
+use OpenEMR\Appointment\FollowupInterval;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\ParameterBag;
+
+class FollowupIntervalTest extends TestCase
+{
+    /**
+     * @param array<string, string> $form
+     */
+    #[DataProvider('forms')]
+    public function testReadsTheIntervalFromTheForm(array $form, ?string $expected): void
+    {
+        $this->assertSame($expected, FollowupInterval::posted(new ParameterBag($form)));
+    }
+
+    /**
+     * @return array<string, array{array<string, string>, ?string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function forms(): array
+    {
+        return [
+            'as typed' => [['form_action' => 'save', 'form_followup_interval' => ' r/s 2 wks of 5 wks '], 'r/s 2 wks of 5 wks'],
+            'zero is text too' => [['form_action' => 'save', 'form_followup_interval' => '0'], '0'],
+            'cleared' => [['form_action' => 'save', 'form_followup_interval' => '  '], ''],
+            'no such field, so it is left alone' => [['form_action' => 'save'], null],
+            'a duplicate starts without one' => [['form_action' => 'duplicate', 'form_followup_interval' => '4 wks'], null],
+            'no longer than the column, in characters' => [
+                ['form_action' => 'save', 'form_followup_interval' => str_repeat('é', 70)],
+                str_repeat('é', 64),
+            ],
+        ];
+    }
+}

@@ -136,3 +136,8 @@ CREATE TABLE `patient_statements` (
   KEY `idx_pid_encounter` (`pid`, `encounter`)
 ) ENGINE=InnoDB COMMENT='Patient statements sent: one row for each visit on each statement';
 #EndIf
+
+-- Follow-up interval of an appointment: free text typed in the appointment dialog.
+#IfMissingColumn openemr_postcalendar_events pc_followup_interval
+ALTER TABLE `openemr_postcalendar_events` ADD `pc_followup_interval` varchar(64) DEFAULT NULL COMMENT 'Follow-up interval of this appointment, as typed (such as 4 wks)';
+#EndIf

@@ -267,6 +267,14 @@ final class RescheduleEndpointTest extends TestCase
         $this->assertSame(['comment 60 Call first>'], $this->store->moves);
     }
 
+    public function testAFollowupIntervalCanBeCleared(): void
+    {
+        $response = $this->endpoint()->respond(self::postChange(['field' => 'followup', 'expect' => '4 wks', 'value' => '']));
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(['followup 60 4 wks>'], $this->store->moves);
+    }
+
     public function testAStopNumberCanBeSetAndCleared(): void
     {
         $this->store = FakeRescheduleStore::single(onVisitList: true);

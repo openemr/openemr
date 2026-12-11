@@ -4,9 +4,9 @@
  * CalendarHoverDetails
  *
  * Adds to the calendar's events what their hover boxes show and the calendar's own query does
- * not load: the patient's phones and the Flow Board room. Two queries for the whole view, one by
+ * not load: the patient's phones, the Flow Board room and the follow-up interval. Two queries for the whole view, one by
  * appointment and one by patient, rather than one per event. An event the viewer may only see as
- * busy (busy_only) gets neither.
+ * busy (busy_only) gets none of it.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -47,7 +47,7 @@ final readonly class CalendarHoverDetails
     }
 
     /**
-     * The same events, each with hover_room, hover_phone_cell and hover_phone_home where known,
+     * The same events, each with hover_room, hover_followup, hover_phone_cell and hover_phone_home where known,
      * and without patient details the user may not see (see the constructor).
      *
      * @param array<string, list<array<string, mixed>>> $eventsByDate the calendar's events by date
@@ -76,7 +76,7 @@ final readonly class CalendarHoverDetails
             return $eventsByDate;
         }
 
-        $rooms = $eventIds === [] ? [] : $this->rooms(array_values($eventIds));
+        $appointments = $eventIds === [] ? [] : $this->appointments(array_values($eventIds));
         $phones = $patientIds === [] || !$this->withPatientDetails ? [] : $this->phones(array_values($patientIds));
 
         foreach ($eventsByDate as $date => $events) {
@@ -89,8 +89,8 @@ final readonly class CalendarHoverDetails
                     continue;
                 }
                 $eventId = self::positiveInt($event['eid'] ?? null);
-                if ($eventId !== null && isset($rooms[$eventId])) {
-                    $event['hover_room'] = $rooms[$eventId];
+                if ($eventId !== null) {
+                    $event = [...$event, ...$appointments[$eventId] ?? []];
                 }
                 $patientId = self::positiveInt($event['pid'] ?? null);
                 if ($patientId !== null && isset($phones[$patientId])) {
@@ -105,28 +105,37 @@ final readonly class CalendarHoverDetails
     }
 
     /**
-     * Room titles by appointment.
+     * The Flow Board room's title and the follow-up interval, by appointment; only those it has.
      *
      * @param list<int> $eventIds
-     * @return array<int, string>
+     * @return array<int, array{hover_room?: string, hover_followup?: string}>
      */
-    private function rooms(array $eventIds): array
+    private function appointments(array $eventIds): array
     {
         $rows = ($this->fetchRecords)(
-            'SELECT e.`pc_eid`, lo.`title` FROM `openemr_postcalendar_events` AS e'
-            . " JOIN `list_options` AS lo ON lo.`list_id` = 'patient_flow_board_rooms' AND lo.`option_id` = e.`pc_room`"
-            . " WHERE e.`pc_room` <> '' AND e.`pc_eid` IN (" . self::placeholders($eventIds) . ')',
+            'SELECT e.`pc_eid`, e.`pc_followup_interval`, lo.`title` FROM `openemr_postcalendar_events` AS e'
+            . " LEFT JOIN `list_options` AS lo ON lo.`list_id` = 'patient_flow_board_rooms' AND lo.`option_id` = e.`pc_room` AND e.`pc_room` <> ''"
+            . " WHERE (lo.`title` <> '' OR e.`pc_followup_interval` <> '') AND e.`pc_eid` IN (" . self::placeholders($eventIds) . ')',
             $eventIds
         );
-        $rooms = [];
+        $appointments = [];
         foreach ($rows as $row) {
             $eventId = self::positiveInt($row['pc_eid'] ?? null);
-            $title = $row['title'] ?? null;
-            if ($eventId !== null && is_string($title) && $title !== '') {
-                $rooms[$eventId] = ($this->translate)($title);
+            if ($eventId === null) {
+                continue;
             }
+            $details = [];
+            $title = $row['title'] ?? null;
+            if (is_string($title) && $title !== '') {
+                $details['hover_room'] = ($this->translate)($title);
+            }
+            $interval = $row['pc_followup_interval'] ?? null;
+            if (is_string($interval) && $interval !== '') {
+                $details['hover_followup'] = $interval;
+            }
+            $appointments[$eventId] = $details;
         }
-        return $rooms;
+        return $appointments;
     }
 
     /**

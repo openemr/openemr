@@ -29,7 +29,7 @@ const hoverCard = new Function(
 const LABELS = {
     visitList: 'Visit List', order: 'Order #', stop: 'Stop #', date: 'Date', time: 'Time', provider: 'Provider',
     facility: 'Facility', category: 'Category', status: 'Status', phoneCell: 'Mobile Phone',
-    comment: 'Comment', patients: 'Patients'
+    comment: 'Comment', followup: 'Follow-up interval', patients: 'Patients'
 };
 const TEXT = { edit: 'Edit Appointment', editBlock: 'Edit Block', openPatient: 'Open patient', openGroup: 'Open group', details: 'Details' };
 
@@ -817,6 +817,30 @@ describe('Editing the comment in place', () => {
         await settle();
         expect(calls.changes[1]).toEqual({ eid: 60, field: 'comment', expect: 'New', value: '<b>gate</b> & dog', anyway: true, sure: false });
         expect(line(card, 'comment').textContent).toBe('<b>gate</b> & dog');
+    });
+});
+
+describe('Editing the follow-up interval in place', () => {
+    test('it is a one-line text box no longer than the column, and saves what was typed', async () => {
+        const { api, card, calls } = setUpEditing();
+        const element = document.getElementById('appt');
+        const data = JSON.parse(element.getAttribute('data-hover'));
+        data.change.followup = '';
+        element.setAttribute('data-hover', JSON.stringify(data));
+        api.hide();
+        api.show(element, { x: 10, y: 10 });
+
+        expect(line(card, 'followup').textContent).toBe('—');
+        line(card, 'followup').click();
+        const editor = card.querySelector('.pc-hover-inline-input');
+        expect(editor.maxLength).toBe(64);
+        expect(editor.rows).toBe(1);
+
+        editor.value = ' 4 wks ';
+        button(card, 'inline-save').click();
+        await settle();
+        expect(calls.changes).toEqual([{ eid: 60, field: 'followup', expect: '', value: '4 wks' }]);
+        expect(line(card, 'followup').textContent).toBe('4 wks');
     });
 });
 
