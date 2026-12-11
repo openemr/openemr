@@ -136,3 +136,19 @@ CREATE TABLE `patient_statements` (
   KEY `idx_pid_encounter` (`pid`, `encounter`)
 ) ENGINE=InnoDB COMMENT='Patient statements sent: one row for each visit on each statement';
 #EndIf
+
+-- v_database 594: the recall list is OpenEMR's own, not a vendor's: medex_recalls becomes patient_recalls (same columns).
+#IfNotTable patient_recalls
+RENAME TABLE `medex_recalls` TO `patient_recalls`;
+#EndIf
+
+-- v_database 595: MedEx moved out of core to the onboarding module; its background service row (which requires the
+-- deleted library/MedEx/MedEx_background.php) is removed. The module manages messaging once installed.
+DELETE FROM `background_services` WHERE `name` = 'MedEx';
+
+-- Recall board action history is OpenEMR's own: medex_outgoing becomes recall_board_actions (same columns,
+-- minus the vendor message id). medex_prefs/medex_icons are left in place on existing installs; the
+-- onboarding module reuses medex_prefs and its reset drops the leftover tables.
+#IfNotTable recall_board_actions
+RENAME TABLE `medex_outgoing` TO `recall_board_actions`;
+#EndIf

@@ -8,7 +8,7 @@
 
    Input: filters (OpenEMR\Appointment\FlowBoard\FlowBoardFilters), dateRange (bool: the
    ptkr_date_range setting; without it the dates are hidden), fromDate and toDate
-   (formatted), patientName, patientId, kiosk, medex (bool: medex_enable), medexOnline (bool)
+   (formatted), patientName, patientId, kiosk
 
    @package   OpenEMR
    @link      https://www.open-emr.org
@@ -32,12 +32,6 @@
             <label class="mb-0" for="form_patient_name">{{ 'Patient Name'|xlt }}:</label>
             <input type="text" id="form_patient_name" name="form_patient_name" class="form-control form-control-sm w-auto" size="24" value="{{ patientName|attr }}" onkeyup="refineMe();" />
         </div>
-        {% if medex %}
-        <div class="flb-filter-group ml-auto">
-            <b>MedEx:</b>
-            <a href="https://medexbank.com/cart/upload/index.php?route=information/campaigns&amp;g=rem" target="_medex">{{ (medexOnline ? 'On-line' : 'Currently off-line')|xlt }}</a>
-        </div>
-        {% endif %}
     </div>
     <div class="flb-filters mt-2">
         {{ menus.menu('form_apptcat', 'Visit Categories'|xl, [{id: '', label: 'Visit Categories'|xl}]|merge(filters.categories|map(option => {id: option.id, label: option.label|xl})), filters.category, {onchange: 'refineMe();'}) }}

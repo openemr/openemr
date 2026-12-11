@@ -1,0 +1,25 @@
+{
+    "name": "openemr/oe-module-medex-onboarding",
+    "description": "MedEx onboarding stub module for OpenEMR core removal migration.",
+    "type": "openemr-module",
+    "license": "GPL-3.0",
+    "authors": [
+        {
+            "name": "OpenEMR Contributors",
+            "role": "Developer"
+        }
+    ],
+    "keywords": ["openemr", "openemr-module", "medex", "onboarding"],
+    "minimum-stability": "stable",
+    "autoload": {
+        "psr-4": {
+            "OpenEMR\\Modules\\MedExOnboarding\\": "src/"
+        }
+    },
+    "require": {
+        "php": ">=8.1"
+    },
+    "conflict": {
+        "openemr/openemr": "<7.0.0"
+    }
+}
