@@ -22,15 +22,20 @@ use OpenEMR\Task\TaskAccess;
 use OpenEMR\Task\TaskAccessLevel;
 use OpenEMR\Task\TaskActor;
 use OpenEMR\Task\TaskAutoReason;
+use OpenEMR\Task\TaskCoverage;
 use OpenEMR\Task\TaskDueFilter;
 use OpenEMR\Task\TaskEscalation;
 use OpenEMR\Task\TaskFilter;
+use OpenEMR\Task\TaskPriority;
+use OpenEMR\Task\TaskQueueFigures;
 use OpenEMR\Task\TaskQueueSetup;
+use OpenEMR\Task\TaskRecurrence;
 use OpenEMR\Task\TaskRepository;
 use OpenEMR\Task\TaskScope;
 use OpenEMR\Task\TaskSort;
 use OpenEMR\Task\TaskStatus;
 use OpenEMR\Task\TaskStatusFilter;
+use OpenEMR\Task\TaskTemplate;
 use OpenEMR\Tests\Fixtures\FixtureManager;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -260,6 +265,89 @@ final class TaskRepositoryTest extends TestCase
         );
         $officeOnly = new TaskAccess(TaskAccessLevel::None, TaskAccessLevel::Change);
         self::assertArrayNotHasKey(self::QUEUE, $this->repository->queueCounts($officeOnly, $this->now), "a patient's tasks need patient access");
+    }
+
+    /** While Nora is away and the admin covers, her tasks and her queues' waiting tasks are in the admin's inbox. */
+    #[Test]
+    public function aCoveringUsersInboxHoldsTheAwayUsersWork(): void
+    {
+        $nora = $this->repository->actor($this->otherUserId);
+        self::assertNotNull($nora);
+        $norasOwn = $this->task(['owner_type' => 'Practitioner', 'owner_uuid' => $nora->uuid]);
+        $other = self::QUEUE . '_away';
+        QueryUtils::sqlStatementThrowException("INSERT INTO list_options (list_id, option_id, title, seq, activity) VALUES ('task_queue', ?, 'Away queue', 99, 1)", [$other]);
+        QueryUtils::sqlStatementThrowException('INSERT INTO task_queue_member (queue, user_id) VALUES (?, ?)', [$other, $this->otherUserId]);
+        try {
+            $norasQueue = $this->task(['queue' => $other]);
+            $inbox = fn(): array => array_values(array_intersect(
+                array_map(static fn($row): string => $row->uuid, $this->repository->tasks(new TaskFilter(), $this->admin, TaskAccess::everything(), $this->now, 500)->rows),
+                [$norasOwn, $norasQueue]
+            ));
+            self::assertSame([], $inbox(), 'not covering');
+
+            $today = new \DateTimeImmutable($this->now->format('Y-m-d'));
+            $this->repository->setCoverage(new TaskCoverage($this->otherUserId, $this->admin->userId, $today, $today->modify('+2 days')));
+            self::assertEqualsCanonicalizing([$norasOwn, $norasQueue], $inbox());
+            $covering = $this->repository->coveringFor($this->admin->userId, $this->now);
+            self::assertCount(1, $covering);
+            self::assertSame('Nora Nurse', $covering[0]->userName);
+            self::assertSame($this->admin->userId, $this->repository->coverageOf($this->otherUserId)?->coveredBy);
+
+            $this->repository->setCoverage(new TaskCoverage($this->otherUserId, $this->admin->userId, $today->modify('+1 day'), $today->modify('+2 days')));
+            self::assertSame([], $inbox(), 'not yet');
+            $this->repository->clearCoverage($this->otherUserId);
+            self::assertNull($this->repository->coverageOf($this->otherUserId));
+        } finally {
+            QueryUtils::sqlStatementThrowException('DELETE FROM task_coverage WHERE user_id = ?', [$this->otherUserId]);
+            QueryUtils::sqlStatementThrowException('DELETE FROM task_queue_member WHERE queue = ?', [$other]);
+            QueryUtils::sqlStatementThrowException("DELETE FROM list_options WHERE list_id = 'task_queue' AND option_id = ?", [$other]);
+        }
+    }
+
+    /** A template is stored with its queue as Lists has it, offered until retired, and refused for a queue that isn't one. */
+    #[Test]
+    public function templatesAreStoredOfferedAndRetired(): void
+    {
+        $title = 'Test template ' . bin2hex(random_bytes(3));
+        try {
+            $this->repository->saveTemplate(new TaskTemplate(null, $title, 'Call with results', TaskPriority::Urgent, mb_strtoupper(self::QUEUE), 2, TaskRecurrence::Weekly));
+            $mine = array_values(array_filter($this->repository->templates(), static fn(TaskTemplate $t): bool => $t->title === $title));
+            self::assertCount(1, $mine);
+            self::assertSame([self::QUEUE, 2, 'urgent', 'weekly'], [$mine[0]->queue, $mine[0]->dueDays, $mine[0]->priority->value, $mine[0]->recurrence?->value]);
+
+            $this->repository->saveTemplate(new TaskTemplate($mine[0]->id, $title, 'Call with results', active: false));
+            self::assertSame([], array_values(array_filter($this->repository->templates(), static fn(TaskTemplate $t): bool => $t->title === $title)));
+            self::assertCount(1, array_filter($this->repository->templates(true), static fn(TaskTemplate $t): bool => $t->title === $title));
+
+            $this->expectException(\DomainException::class);
+            $this->repository->saveTemplate(new TaskTemplate(null, $title . ' 2', 'Call', queue: 'no_such_queue'));
+        } finally {
+            QueryUtils::sqlStatementThrowException('DELETE FROM task_template WHERE title LIKE ?', [$title . '%']);
+        }
+    }
+
+    /** The report counts a queue's open, waiting and overdue work, and its work done lately. */
+    #[Test]
+    public function theReportCountsEachQueuesWork(): void
+    {
+        $figure = fn(): ?TaskQueueFigures => array_values(array_filter(
+            $this->repository->queueFigures(TaskAccess::everything(), $this->now),
+            static fn(TaskQueueFigures $f): bool => $f->queue === self::QUEUE
+        ))[0] ?? null;
+        $before = $figure();
+        $this->task(['due_date' => $this->now->modify('-1 day')->format('Y-m-d H:i:s')]);
+        $this->task(['owner_type' => 'Practitioner', 'owner_uuid' => $this->admin->uuid]);
+        $done = $this->task();
+        self::assertTrue($this->service->update($done, ['status' => 'completed'], $this->admin->userId));
+
+        $after = $figure();
+        self::assertNotNull($after);
+        self::assertSame(($before->open ?? 0) + 2, $after->open);
+        self::assertSame(($before->waiting ?? 0) + 1, $after->waiting);
+        self::assertSame(($before->overdue ?? 0) + 1, $after->overdue);
+        self::assertSame(($before->done ?? 0) + 1, $after->done);
+        self::assertNotNull($after->hoursToDone);
+        self::assertSame('Test queue', $after->title);
     }
 
     /** A task owned by an address book entry (an outside specialist) is not one the practice works. */

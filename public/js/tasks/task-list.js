@@ -285,6 +285,32 @@ export function updateBulk(root) {
 }
 
 /**
+ * Fills the new task form from the template chosen: what it asks for, priority, queue, due date
+ * (that many days from today) and repeat. A blank choice leaves the form as it is.
+ *
+ * @param {HTMLSelectElement} picker the template list
+ * @param {Document} doc the page
+ */
+export function applyTemplate(picker, doc) {
+    const chosen = picker.selectedOptions && picker.selectedOptions[0];
+    if (!chosen || chosen.value === '') {
+        return;
+    }
+    const set = (id, value) => {
+        const field = doc.getElementById(id);
+        if (field) {
+            field.value = value;
+        }
+    };
+    set('task-description', chosen.dataset.description || '');
+    set('task-priority', chosen.dataset.priority || 'routine');
+    set('task-queue', chosen.dataset.queue || '');
+    set('task-recurrence', chosen.dataset.recurrence || '');
+    const days = chosen.dataset.dueDays;
+    set('task-due', days === undefined || days === '' ? '' : dayAfter(new Date(), Number(days)));
+}
+
+/**
  * Makes the assignee lists searchable with select2, where the page loaded it.
  *
  * @param {HTMLElement} root #task-list, or a panel just loaded into it
@@ -445,6 +471,10 @@ export function initTaskList(doc, win) {
         }
         if (target.matches('[data-task-check], [data-task-check-all], [data-task-bulk] select[name="op"]')) {
             updateBulk(root);
+            return;
+        }
+        if (target.matches('[data-task-template]')) {
+            applyTemplate(target, doc);
             return;
         }
         const filters = target.closest('[data-task-filters]');

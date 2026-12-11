@@ -35,6 +35,7 @@ $controller = new TaskListController(
     new TaskManager(new TaskService(), $list, OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher(), ServiceContainer::getClock()),
     $list,
     new TaskSourceRepository($list),
+    $list,
     ServiceContainer::getTwig(),
     SessionWrapperFactory::getInstance()->getActiveSession(),
     ServiceContainer::getClock(),

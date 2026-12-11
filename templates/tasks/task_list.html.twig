@@ -37,8 +37,9 @@
         <a class="mr-3" data-task-nav href="tasks.php?{{ {'scope': 'requested', 'status': 'closed', 'unread': '1'}|url_encode|attr }}"
             title="{{ 'Tasks you asked for that someone has done or cancelled since you last looked'|xla }}">{{ 'Updates on tasks you asked for'|xlt }}: <span class="badge badge-info">{{ counts.updates|text }}</span></a>
     {% endif %}
+    <a class="btn btn-outline-secondary btn-sm ml-auto mr-2" href="tasks.php?view=report">{{ 'Report'|xlt }}</a>
     {% if canPatientTasks or canOfficeTasks %}
-        <button type="button" class="btn btn-primary btn-sm ml-auto" data-toggle="collapse" data-target="#task-new" aria-expanded="false" aria-controls="task-new">
+        <button type="button" class="btn btn-primary btn-sm" data-toggle="collapse" data-target="#task-new" aria-expanded="false" aria-controls="task-new">
             <i class="fa fa-plus" aria-hidden="true"></i> {{ 'New task'|xlt }}
         </button>
     {% endif %}
@@ -65,10 +66,35 @@
 
 {# The new task form. A patient's task needs patients/med; a task for no patient, patients/notes; either at addonly or write. #}
 {% if canPatientTasks or canOfficeTasks %}
+{# Coverage: whose work is in this inbox besides the user's own, and who has the user's while they are away. #}
+{% for cover in covering %}
+    <div class="alert alert-info py-2" role="status">
+        {{ 'You are covering for %s through %s: their tasks and queues are in your inbox.'|xlt|format(cover.userName, cover.endsOn|date('Y-m-d')|shortDate) }}
+    </div>
+{% endfor %}
+{% if coverage is not null and coverage.endsOn|date('Y-m-d') >= today %}
+    <div class="alert alert-secondary py-2" role="status">
+        {{ '%s covers your tasks from %s through %s.'|xlt|format(coverage.coveredByName, coverage.startsOn|date('Y-m-d')|shortDate, coverage.endsOn|date('Y-m-d')|shortDate) }}
+    </div>
+{% endif %}
+
 <div class="collapse{% if openNew or (rows is empty and filter.patientId is not null) %} show{% endif %}" id="task-new">
     <form method="post" action="tasks.php?{{ selfQuery|attr }}" class="card card-body mb-3" data-task-form="create">
         <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
         <input type="hidden" name="action" value="create" />
+        {% if templates is not empty %}
+        <div class="form-group">
+            <label for="task-template">{{ 'Start from'|xlt }}</label>
+            <select class="form-control" id="task-template" data-task-template>
+                <option value="">{{ 'A blank task'|xlt }}</option>
+                {% for template in templates %}
+                    <option value="{{ template.id|attr }}" data-description="{{ template.description|attr }}" data-priority="{{ template.priority.value|attr }}"
+                        data-queue="{{ template.queue|attr }}" data-due-days="{{ template.dueDays|attr }}"
+                        data-recurrence="{{ template.recurrence is not null ? template.recurrence.value|attr : '' }}">{{ template.title|text }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        {% endif %}
         <div class="form-group">
             <label for="task-description">{{ 'What needs to be done'|xlt }}</label>
             <textarea class="form-control" id="task-description" name="description" rows="2" maxlength="10000" required></textarea>
@@ -205,7 +231,35 @@
     <button type="button" class="btn btn-link btn-sm ml-auto" data-toggle="collapse" data-target="#task-my-queues" aria-expanded="false" aria-controls="task-my-queues">
         {{ 'Queues I work'|xlt }} ({{ myQueues|length|text }})
     </button>
+    <button type="button" class="btn btn-link btn-sm" data-toggle="collapse" data-target="#task-away" aria-expanded="false" aria-controls="task-away">
+        {{ 'Out of office'|xlt }}
+    </button>
 </form>
+
+<div class="collapse" id="task-away">
+    <form method="post" action="tasks.php?{{ selfQuery|attr }}" class="card card-body mb-3 form-inline">
+        <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
+        <input type="hidden" name="action" value="coverage" />
+        <span class="mr-2">{{ 'While I am away,'|xlt }}</span>
+        <label class="sr-only" for="away-by">{{ 'Who covers'|xlt }}</label>
+        <select class="form-control form-control-sm mr-2 mb-1 task-select" id="away-by" name="covered_by">
+            <option value="">{{ 'No one: I am not away'|xlt }}</option>
+            {% for id, name in owners %}
+                {% if id != actorUserId %}
+                    <option value="{{ id|attr }}"{% if coverage is not null and coverage.coveredBy == id %} selected{% endif %}>{{ name|text }}</option>
+                {% endif %}
+            {% endfor %}
+        </select>
+        <span class="mr-2">{{ 'covers my tasks from'|xlt }}</span>
+        <input type="date" class="form-control form-control-sm mr-2 mb-1" name="starts_on" aria-label="{{ 'First day away'|xla }}"
+            value="{{ coverage is not null ? coverage.startsOn|date('Y-m-d')|attr : today|attr }}" />
+        <span class="mr-2">{{ 'through'|xlt }}</span>
+        <input type="date" class="form-control form-control-sm mr-2 mb-1" name="ends_on" aria-label="{{ 'Last day away'|xla }}"
+            value="{{ coverage is not null ? coverage.endsOn|date('Y-m-d')|attr : '' }}" />
+        <button type="submit" class="btn btn-sm btn-primary mb-1">{{ 'Save'|xlt }}</button>
+        <small class="form-text text-muted w-100">{{ 'Your own tasks and your queues\' waiting tasks show in their inbox on those days. Choose no one to end it.'|xlt }}</small>
+    </form>
+</div>
 
 <div class="collapse" id="task-my-queues">
     <form method="post" action="tasks.php?{{ selfQuery|attr }}" class="card card-body mb-3">

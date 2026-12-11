@@ -19,7 +19,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Services\TaskService;
 
-final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
+final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries, TaskSettings
 {
     public const QUEUE_LIST = 'task_queue';
 
@@ -184,6 +184,210 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
             }
         }
         return $unread;
+    }
+
+    /** Who covers this user, from the one coverage row they may have. */
+    public function coverageOf(int $userId): ?TaskCoverage
+    {
+        $coverages = $this->coverages('c.user_id = ?', [$userId]);
+        return $coverages[0] ?? null;
+    }
+
+    /** Whom this user covers on this day, by name. */
+    public function coveringFor(int $userId, \DateTimeImmutable $day): array
+    {
+        $date = $day->format('Y-m-d');
+        return $this->coverages('c.covered_by = ? AND ? BETWEEN c.starts_on AND c.ends_on', [$userId, $date]);
+    }
+
+    /**
+     * Coverage rows with both users' names.
+     *
+     * @param list<int|string> $binds
+     * @return list<TaskCoverage>
+     */
+    private function coverages(string $where, array $binds): array
+    {
+        $records = QueryUtils::fetchRecords(
+            'SELECT c.user_id, c.covered_by, c.starts_on, c.ends_on, u.fname AS user_fname, u.lname AS user_lname,'
+            . ' b.fname AS by_fname, b.lname AS by_lname FROM task_coverage AS c'
+            . ' LEFT JOIN users AS u ON c.user_id = u.id LEFT JOIN users AS b ON c.covered_by = b.id'
+            . ' WHERE ' . $where . ' ORDER BY u.lname, u.fname',
+            $binds
+        );
+        $coverages = [];
+        foreach ($records as $record) {
+            $starts = is_string($record['starts_on'] ?? null) ? \DateTimeImmutable::createFromFormat('!Y-m-d', $record['starts_on']) : false;
+            $ends = is_string($record['ends_on'] ?? null) ? \DateTimeImmutable::createFromFormat('!Y-m-d', $record['ends_on']) : false;
+            if (!is_numeric($record['user_id'] ?? null) || !is_numeric($record['covered_by'] ?? null) || $starts === false || $ends === false) {
+                continue;
+            }
+            try {
+                $coverages[] = new TaskCoverage(
+                    (int)$record['user_id'],
+                    (int)$record['covered_by'],
+                    $starts,
+                    $ends,
+                    self::name($record['user_fname'] ?? null, $record['user_lname'] ?? null) ?? ('#' . $record['user_id']),
+                    self::name($record['by_fname'] ?? null, $record['by_lname'] ?? null) ?? ('#' . $record['covered_by']),
+                );
+            } catch (\DomainException) {
+                // A row edited by hand into nonsense covers no one.
+            }
+        }
+        return $coverages;
+    }
+
+    /** Replaces the user's coverage row. */
+    public function setCoverage(TaskCoverage $coverage): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            'REPLACE INTO task_coverage (user_id, covered_by, starts_on, ends_on) VALUES (?, ?, ?, ?)',
+            [$coverage->userId, $coverage->coveredBy, $coverage->startsOn->format('Y-m-d'), $coverage->endsOn->format('Y-m-d')]
+        );
+    }
+
+    /** Removes the user's coverage row. */
+    public function clearCoverage(int $userId): void
+    {
+        QueryUtils::sqlStatementThrowException('DELETE FROM task_coverage WHERE user_id = ?', [$userId]);
+    }
+
+    /** The templates, by title. */
+    public function templates(bool $all = false): array
+    {
+        $records = QueryUtils::fetchRecords(
+            'SELECT id, title, description, priority, queue, due_days, recurrence, active FROM task_template'
+            . ($all ? '' : ' WHERE active = 1') . ' ORDER BY title, id'
+        );
+        $templates = [];
+        foreach ($records as $record) {
+            try {
+                $templates[] = new TaskTemplate(
+                    is_numeric($record['id'] ?? null) ? (int)$record['id'] : null,
+                    is_string($record['title'] ?? null) ? $record['title'] : '',
+                    is_string($record['description'] ?? null) ? $record['description'] : '',
+                    TaskPriority::tryFrom(is_string($record['priority'] ?? null) ? $record['priority'] : '') ?? TaskPriority::Routine,
+                    is_string($record['queue'] ?? null) && $record['queue'] !== '' ? $record['queue'] : null,
+                    is_numeric($record['due_days'] ?? null) ? (int)$record['due_days'] : null,
+                    TaskRecurrence::tryFrom(is_string($record['recurrence'] ?? null) ? $record['recurrence'] : ''),
+                    is_numeric($record['active'] ?? null) && (int)$record['active'] === 1,
+                );
+            } catch (\DomainException) {
+                // A row edited by hand into one that can't make a task isn't offered.
+            }
+        }
+        return $templates;
+    }
+
+    /** Inserts or updates a template, its queue checked against the active ones. */
+    public function saveTemplate(TaskTemplate $template): void
+    {
+        $queue = $template->queue === null ? null : ($this->activeQueueIds()[mb_strtolower($template->queue)] ?? null);
+        if ($template->queue !== null && $queue === null) {
+            throw new \DomainException('There is no task queue ' . $template->queue);
+        }
+        $values = [
+            trim($template->title),
+            trim($template->description),
+            $template->priority->value,
+            $queue,
+            $template->dueDays,
+            $template->recurrence?->value,
+            $template->active ? 1 : 0,
+        ];
+        if ($template->id === null) {
+            QueryUtils::sqlInsert(
+                'INSERT INTO task_template (title, description, priority, queue, due_days, recurrence, active) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                $values
+            );
+            return;
+        }
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE task_template SET title = ?, description = ?, priority = ?, queue = ?, due_days = ?, recurrence = ?, active = ? WHERE id = ?',
+            array_merge($values, [$template->id])
+        );
+    }
+
+    /** Each queue's open, waiting, overdue and oldest work, and its work done lately and how fast. */
+    public function queueFigures(TaskAccess $access, \DateTimeImmutable $now): array
+    {
+        $scope = [];
+        if (!$access->patientTasks) {
+            $scope[] = 't.patient_id IS NULL';
+        }
+        if (!$access->officeTasks) {
+            $scope[] = 't.patient_id IS NOT NULL';
+        }
+        $scopeSql = $scope === [] ? '' : ' AND ' . implode(' AND ', $scope);
+        $open = TaskStatus::openValues();
+        $openList = implode(', ', array_fill(0, count($open), '?'));
+        $nowValue = $now->format(self::DB_FORMAT);
+        // A queue's id as Lists has it, so tasks stored with another case count with it.
+        $queueOf = 'COALESCE(q.option_id, t.queue)';
+        // When a task was made: Task.authoredOn, or for one an API client made without it, its first history entry.
+        $madeAt = 'COALESCE(t.authored_on, (SELECT MIN(fn.created) FROM task_note AS fn WHERE fn.task_id = t.id))';
+        $join = " LEFT JOIN list_options AS q ON q.list_id = 'task_queue' AND t.queue = q.option_id";
+        $openRecords = QueryUtils::fetchRecords(
+            "SELECT $queueOf AS queue, COUNT(*) AS open_count, COALESCE(SUM(t.owner_uuid IS NULL), 0) AS waiting,"
+            . " COALESCE(SUM(t.due_date < ?), 0) AS overdue, MIN($madeAt) AS oldest FROM task AS t" . $join
+            . " WHERE t.status IN ($openList)" . $scopeSql . " GROUP BY $queueOf",
+            array_merge([$nowValue], $open)
+        );
+        // Done: the change to completed in its history, within the window; how long from made to then.
+        $doneRecords = QueryUtils::fetchRecords(
+            "SELECT $queueOf AS queue, COUNT(*) AS done, AVG(TIMESTAMPDIFF(MINUTE, $madeAt, n.created)) AS minutes"
+            . " FROM task AS t INNER JOIN task_note AS n ON n.task_id = t.id AND n.kind = 'status' AND n.new_value = 'completed'"
+            . $join . ' WHERE n.created >= ?' . $scopeSql . " GROUP BY $queueOf",
+            [$now->modify('-' . TaskSettings::REPORT_DAYS . ' days')->format(self::DB_FORMAT)]
+        );
+        $byQueue = [];
+        $key = static fn(mixed $queue): string => is_string($queue) && $queue !== '' ? $queue : '';
+        $int = static fn(mixed $value): int => is_numeric($value) ? (int)$value : 0;
+        foreach ($openRecords as $record) {
+            $oldest = is_string($record['oldest'] ?? null) ? \DateTimeImmutable::createFromFormat(self::DB_FORMAT, $record['oldest']) : false;
+            $byQueue[$key($record['queue'] ?? null)] = [
+                'open' => $int($record['open_count'] ?? null),
+                'waiting' => $int($record['waiting'] ?? null),
+                'overdue' => $int($record['overdue'] ?? null),
+                'oldest' => $oldest === false ? null : $oldest,
+                'done' => 0,
+                'hours' => null,
+            ];
+        }
+        foreach ($doneRecords as $record) {
+            $queue = $key($record['queue'] ?? null);
+            $byQueue[$queue] ??= ['open' => 0, 'waiting' => 0, 'overdue' => 0, 'oldest' => null, 'done' => 0, 'hours' => null];
+            $byQueue[$queue]['done'] = $int($record['done'] ?? null);
+            $byQueue[$queue]['hours'] = is_numeric($record['minutes'] ?? null) ? round((float)$record['minutes'] / 60, 1) : null;
+        }
+        $figures = [];
+        $titles = $this->queueTitles();
+        // Active queues in list order, then any others that still hold work, then no queue.
+        $order = array_map('strval', array_keys($this->queues()));
+        foreach (array_keys($byQueue) as $queue) {
+            if ($queue !== '' && !in_array((string)$queue, $order, true)) {
+                $order[] = (string)$queue;
+            }
+        }
+        $order[] = '';
+        foreach ($order as $queue) {
+            $row = $byQueue[$queue] ?? null;
+            if ($row === null) {
+                continue;
+            }
+            $figures[] = new TaskQueueFigures(
+                $queue === '' ? null : $queue,
+                $queue === '' ? xl('No queue') : ($titles[$queue] ?? $queue),
+                $row['open'],
+                $row['waiting'],
+                $row['overdue'],
+                $row['oldest'],
+                $row['done'],
+                $row['hours'],
+            );
+        }
+        return $figures;
     }
 
     /** Records the version the user saw, raising what they saw before and clearing an unread mark. */
@@ -725,18 +929,25 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
         $nowValue = $now->format(self::DB_FORMAT);
         // A snoozed task stays out of the inbox and Mine until its time comes, and shows under Snoozed.
         $awake = '(t.snoozed_until IS NULL OR t.snoozed_until <= ?)';
-        $inbox = "((t.owner_type = 'Practitioner' AND t.owner_uuid = ?)"
-            . ' OR (t.owner_uuid IS NULL AND t.queue IN (SELECT m.queue FROM task_queue_member AS m WHERE m.user_id = ?)))';
+        // The inbox holds the user's own tasks and their queues' untaken ones, and the same of anyone
+        // they cover today.
+        $covered = '(SELECT c.user_id FROM task_coverage AS c WHERE c.covered_by = ? AND ? BETWEEN c.starts_on AND c.ends_on)';
+        $inbox = "((t.owner_type = 'Practitioner' AND (t.owner_uuid = ? OR t.owner_uuid IN (SELECT cu.uuid FROM users AS cu WHERE cu.id IN $covered)))"
+            . " OR (t.owner_uuid IS NULL AND t.queue IN (SELECT m.queue FROM task_queue_member AS m WHERE m.user_id = ? OR m.user_id IN $covered)))";
+        $today = $now->format('Y-m-d');
+        $inboxBinds = [$me, $actor->userId, $today, $actor->userId, $actor->userId, $today];
         switch ($filter->scope) {
             case TaskScope::Inbox:
                 $clauses[] = $inbox;
                 $clauses[] = $awake;
-                array_push($binds, $me, $actor->userId, $nowValue);
+                array_push($binds, ...$inboxBinds);
+                $binds[] = $nowValue;
                 break;
             case TaskScope::Snoozed:
                 $clauses[] = $inbox;
                 $clauses[] = 't.snoozed_until > ?';
-                array_push($binds, $me, $actor->userId, $nowValue);
+                array_push($binds, ...$inboxBinds);
+                $binds[] = $nowValue;
                 break;
             case TaskScope::Mine:
                 $clauses[] = "t.owner_type = 'Practitioner' AND t.owner_uuid = ?";
