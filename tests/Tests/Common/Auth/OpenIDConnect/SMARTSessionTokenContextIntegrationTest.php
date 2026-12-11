@@ -11,7 +11,7 @@
 
 /**
  * Integration tests for SMART on FHIR session token context handling between
- * SMARTSessionTokenContextBuilder and IdTokenSMARTResponse classes.
+ * SMARTSessionTokenContextBuilder and OEIdTokenResponse classes.
  *
  * AI-GENERATED CODE: This integration test suite was generated using Claude AI assistant
  * on August 15, 2025 to test the complete workflow of SMART launch contexts, including EHR launch,
@@ -34,8 +34,12 @@ use League\OAuth2\Server\Entities\ClientEntityInterface;
 use League\OAuth2\Server\Entities\ScopeEntityInterface;
 use League\OAuth2\Server\Entities\UserEntityInterface;
 use League\OAuth2\Server\Exception\OAuthServerException;
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Auth\OpenIDConnect\ClaimExtractor;
+use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClaimSetInterface;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\UserEntity;
-use OpenEMR\Common\Auth\OpenIDConnect\IdTokenSMARTResponse;
+use OpenEMR\Common\Auth\OpenIDConnect\OEIdTokenResponse;
+use OpenEMR\Common\Auth\OpenIDConnect\Repositories\IdentityProviderInterface;
 use OpenEMR\Common\Auth\OpenIDConnect\SMARTSessionTokenContextBuilder;
 use OpenEMR\Common\Http\Psr17Factory;
 use OpenEMR\Common\Logging\SystemLogger;
@@ -44,9 +48,6 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\Config\ServerConfig;
 use OpenEMR\FHIR\SMART\SmartLaunchController;
 use OpenEMR\FHIR\SMART\SMARTLaunchToken;
-use OpenIDConnectServer\ClaimExtractor;
-use OpenIDConnectServer\Entities\ClaimSetInterface;
-use OpenIDConnectServer\Repositories\IdentityProviderInterface;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
@@ -57,8 +58,7 @@ class SMARTSessionTokenContextIntegrationTest extends TestCase
 {
     private Session $session;
     private SMARTSessionTokenContextBuilder $contextBuilder;
-    private IdTokenSMARTResponse $idTokenResponse;
-    private OEGlobalsBag $globalsBag;
+    private OEIdTokenResponse $idTokenResponse;
     private MockObject $identityProvider;
     private MockObject $claimExtractor;
     private MockObject $logger;
@@ -66,8 +66,6 @@ class SMARTSessionTokenContextIntegrationTest extends TestCase
     const KEY_PATH_PRIVATE = __DIR__ . '/../../../data/Unit/Common/Auth/Grant/openemr-rsa384-private.key';
     private OEGlobalsBag $oldGlobals;
     private mixed $oldKernel = null;
-
-    private ServerConfig $serverConfig;
 
     protected function setUp(): void
     {
@@ -78,25 +76,25 @@ class SMARTSessionTokenContextIntegrationTest extends TestCase
             ]
         );
         // Set up global variables that are referenced
-        $this->globalsBag = new OEGlobalsBag([
+        $globalsBag = new OEGlobalsBag([
             'site_addr_oath' => 'https://example.com',
             'web_root' => '/openemr',
         ]);
-        foreach ($this->globalsBag->all() as $key => $value) {
+        foreach ($globalsBag->all() as $key => $value) {
             $GLOBALS[$key] = $value;
         }
         // ServerConfig reads webRoot from the Kernel, so provide one with the test value
         $this->oldKernel = $GLOBALS['kernel'] ?? null;
         $webserverRoot = OEGlobalsBag::getInstance()->getProjectDir() ?: '/var/www/openemr';
         $GLOBALS['kernel'] = new Kernel($webserverRoot, '/openemr');
-        $this->serverConfig = new ServerConfig();
+        $serverConfig = new ServerConfig();
         // ServerConfig reads site_id from SessionWrapperFactory at construction time,
         // but that session may have been reset by earlier tests. Set it explicitly.
-        $this->serverConfig->setSiteId('default');
+        $serverConfig->setSiteId('default');
         // Use a real session with mock storage for integration testing
         $this->session = new Session(new MockArraySessionStorage());
         $this->session->set('site_id', 'default');
-        $this->contextBuilder = new SMARTSessionTokenContextBuilder($this->serverConfig, $this->session);
+        $this->contextBuilder = new SMARTSessionTokenContextBuilder($serverConfig, $this->session);
 
 
         $mockUserEntity = $this->createMock(UserEntity::class);
@@ -112,22 +110,20 @@ class SMARTSessionTokenContextIntegrationTest extends TestCase
             ->willReturn([]);
         $this->logger = $this->createMock(SystemLogger::class);
 
-        $this->idTokenResponse = new IdTokenSMARTResponse(
-            $this->globalsBag,
+        $this->idTokenResponse = new OEIdTokenResponse(
+            'https://example.com/openemr/oauth2/default',
             $this->session,
             $this->identityProvider,
             $this->claimExtractor,
-            $this->contextBuilder
+            $this->contextBuilder,
+            $this->logger,
+            ServiceContainer::getClock(),
         );
 
         $this->contextBuilder->setSystemLogger($this->logger);
-        $this->idTokenResponse->setSystemLogger($this->logger);
 
-        $cryptKey = $this->createMock(CryptKey::class);
-        $cryptKey->method('getKeyPath')
-            ->willReturn(self::KEY_PATH_PRIVATE);
-
-        $this->idTokenResponse->setPrivateKey($cryptKey);
+        // A real CryptKey loads the key contents, which is what the response signs with.
+        $this->idTokenResponse->setPrivateKey(new CryptKey(self::KEY_PATH_PRIVATE, null, false));
     }
 
     protected function tearDown(): void
@@ -178,7 +174,7 @@ class SMARTSessionTokenContextIntegrationTest extends TestCase
         $this->assertIsArray($context['fhirContext']);
         $this->assertStringContainsString('smart-style', $context['smart_style_url']);
 
-        // Now test integration with IdTokenSMARTResponse
+        // Now test integration with OEIdTokenResponse
         $this->idTokenResponse->setContextForNewTokens($context);
 
         $accessToken = $this->createMockAccessTokenWithScopes($scopes);
@@ -221,7 +217,7 @@ class SMARTSessionTokenContextIntegrationTest extends TestCase
         $this->assertTrue($context['need_patient_banner']);
         $this->assertStringContainsString('smart-style', $context['smart_style_url']);
 
-        // Test integration with IdTokenSMARTResponse
+        // Test integration with OEIdTokenResponse
         $this->idTokenResponse->setContextForNewTokens($context);
 
         $accessToken = $this->createMockAccessTokenWithScopes($scopes);
@@ -334,7 +330,7 @@ class SMARTSessionTokenContextIntegrationTest extends TestCase
     {
         $scopes = [
             $this->createMockScope('openid'),
-            $this->createMockScope(IdTokenSMARTResponse::SCOPE_OFFLINE_ACCESS)
+            $this->createMockScope(OEIdTokenResponse::SCOPE_OFFLINE_ACCESS)
         ];
 
         $accessToken = $this->createMockAccessTokenWithScopes($scopes);
@@ -401,7 +397,7 @@ class SMARTSessionTokenContextIntegrationTest extends TestCase
         // Build context
         $context = $this->contextBuilder->getContextForScopes($scopes);
 
-        // Set context in IdTokenSMARTResponse
+        // Set context in OEIdTokenResponse
         $this->idTokenResponse->setContextForNewTokens($context);
 
         // Create access token and set it
@@ -419,7 +415,7 @@ class SMARTSessionTokenContextIntegrationTest extends TestCase
             public function getIdentifier()
             {
                 return 'workflow-user-id'; }
-            public function getClaims()
+            public function getClaims(): array
             {
                 return ['sub' => 'workflow-user-id']; }
         };
@@ -473,7 +469,7 @@ class SMARTSessionTokenContextIntegrationTest extends TestCase
         // Build context
         $context = $this->contextBuilder->getContextForScopes($scopes);
 
-        // Set context in IdTokenSMARTResponse
+        // Set context in OEIdTokenResponse
         $this->idTokenResponse->setContextForNewTokens($context);
 
         // Create access token and set it
@@ -485,7 +481,7 @@ class SMARTSessionTokenContextIntegrationTest extends TestCase
             public function getIdentifier()
             {
                 return 'standalone-user-id'; }
-            public function getClaims()
+            public function getClaims(): array
             {
                 return ['sub' => 'standalone-user-id']; }
         };

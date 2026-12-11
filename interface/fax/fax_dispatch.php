@@ -547,9 +547,6 @@ $categories = [];
 $catStack = [[0, '']];
 while (count($catStack) > 0) {
     [$catid, $catstring] = array_pop($catStack);
-    if (!is_int($catid) || !is_string($catstring)) {
-        continue;
-    }
 
     $crows = QueryUtils::fetchRecords('SELECT id, name FROM categories WHERE parent = ? ORDER BY name', [$catid]);
     $children = [];
@@ -580,8 +577,12 @@ while (count($catStack) > 0) {
 // Get the users list.
 $userRows = QueryUtils::fetchRecords(
     <<<'SQL'
-    SELECT username, fname, lname FROM users
-    WHERE active = 1 AND ( info IS NULL OR info NOT LIKE '%Inactive%' )
+    SELECT
+        username,
+        fname,
+        lname
+    FROM users
+    WHERE active = 1 AND (info IS NULL OR info NOT LIKE '%Inactive%')
     ORDER BY lname, fname
     SQL
 );
@@ -621,7 +622,7 @@ $userRows = QueryUtils::fetchRecords(
   // This loads the patient's list of recent encounters:
   f.form_copy_sn_visit.options.length = 0;
   f.form_copy_sn_visit.options[0] = new Option('Loading...', '0');
-  $.getScript("fax_dispatch_newpid.php?p=" + encodeURIComponent(pid) + "&csrf_token_form=" + <?php echo js_url(CsrfUtils::collectCsrfToken(session: $session)); ?>);
+  $.getScript("fax_dispatch_newpid.php?p=" + encodeURIComponent(pid) + "&csrf_token_form=" + <?php echo js_url(CsrfUtils::collectCsrfToken(session: $session)); ?>).fail(function () { if (f.form_pid.value === String(pid)) { f.form_copy_sn_visit.options.length = 0; f.form_copy_sn_visit.options[0] = new Option(xl('Encounters not available'), '0'); } });
 <?php } ?>
  }
 

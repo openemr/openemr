@@ -218,8 +218,6 @@ class Kernel
     }
 
     /**
-     * Get the Event Dispatcher
-     *
      * @return EventDispatcherInterface
      * @throws \Exception
      */

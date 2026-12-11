@@ -73,13 +73,13 @@ class FHIRSubstancePolymerDegreeOfPolymerisation extends FHIRBackboneElement imp
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $degree = null;
+    public $degree;
 
     /**
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRSubstanceAmount
      */
-    public $amount = null;
+    public $amount;
 
     /**
      * @var string

@@ -26,7 +26,9 @@ use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\RestApiExtend\RestApiScopeEvent;
 use OpenEMR\FHIR\Config\ServerConfig;
-use OpenIDConnectServer\Repositories\ClaimSetRepositoryInterface;
+use OpenEMR\Services\PatientReview\FhirWrite\PatientWritableType;
+use OpenEMR\Services\PatientReview\FhirWrite\PatientWriteClientType;
+use OpenEMR\Services\PatientReview\FhirWrite\PatientWritePolicy;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 use function in_array;
@@ -66,8 +68,49 @@ class ScopeRepository implements ScopeRepositoryInterface
     {
         if (empty($this->serverScopeList)) {
             $this->serverScopeList = new ServerScopeListEntity();
+            $this->serverScopeList->setPatientWriteResources(array_map(
+                static fn (PatientWritableType $type): string => $type->fhirResourceType()->value,
+                $this->getPatientWritePolicy()->advertisedTypes(),
+            ));
         }
         return $this->serverScopeList;
+    }
+
+    /**
+     * Which patient app writes the site accepts, read each time so a change applies at once.
+     */
+    private function getPatientWritePolicy(): PatientWritePolicy
+    {
+        return PatientWritePolicy::fromGlobals(OEGlobalsBag::getInstance());
+    }
+
+    /**
+     * A patient write scope (patient/<Resource>.c or .u) is issued only to a kind of client the
+     * site's mode allows to write that type. The hold checks again on every request, so a token
+     * issued before the mode was turned down still can't write.
+     */
+    private function grantsPatientWriteScope(ScopeEntity $scope, ClientEntity $client, PatientWritePolicy $policy): bool
+    {
+        if ($scope->getContext() !== 'patient' || !$scope->isResourcePermissionScope()) {
+            return true;
+        }
+        // Only a scope that is nothing but create and update, on a type patient apps can write,
+        // is dropped: a scope can't be granted in part, and dropping one that also reads would
+        // take away the app's read access. The hold refuses the write on every request anyway.
+        $permissions = $scope->getPermissions()->getPermissionsAsArray();
+        $writesOnly = ($permissions['create'] || $permissions['update'])
+            && !$permissions['read'] && !$permissions['search'] && !$permissions['delete'];
+        $writableResources = array_map(
+            static fn (PatientWritableType $type): string => $type->fhirResourceType()->value,
+            PatientWritableType::cases(),
+        );
+        if (!$writesOnly || !in_array($scope->getResource(), $writableResources, true)) {
+            return true;
+        }
+        $clientType = in_array($client->isConfidential(), [true, 1, '1'], true)
+            ? PatientWriteClientType::Confidential
+            : PatientWriteClientType::Public;
+        return $policy->grantsWriteScope($clientType, $scope->getResource());
     }
 
 
@@ -87,7 +130,6 @@ class ScopeRepository implements ScopeRepositoryInterface
      * We check the scopes against the server supported scopes.
      * Checking the request against the client scopes comes later in the authorization process.
      * @param string $identifier
-     * @return ScopeEntity|null
      */
     public function getScopeEntityByIdentifier($identifier): ?ScopeEntity
     {
@@ -156,6 +198,7 @@ class ScopeRepository implements ScopeRepositoryInterface
             $clientScopes = is_array($registeredScopes) ? array_values(array_filter($registeredScopes, is_string(...))) : [];
             $clientValidatorArray = $this->buildScopeValidatorArray($clientScopes);
             $grantTypePolicy = new ClientGrantTypePolicy();
+            $patientWritePolicy = $this->getPatientWritePolicy();
             foreach ($scopes as $scope) {
                 $scopeListNames[] = $scope->getIdentifier();
                 $lookupKey = $scope->getScopeLookupKey();
@@ -163,6 +206,7 @@ class ScopeRepository implements ScopeRepositoryInterface
                     isset($clientValidatorArray[$lookupKey])
                     && $clientValidatorArray[$lookupKey]->grantsScope($scope)
                     && $grantTypePolicy->grantAllowsScope($grantType, $scope)
+                    && $this->grantsPatientWriteScope($scope, $clientEntity, $patientWritePolicy)
                 ) {
                     $finalizedScopes[] = $scope;
                     $finalizedScopeNames[] = $scope->getIdentifier();
@@ -327,6 +371,14 @@ class ScopeRepository implements ScopeRepositoryInterface
                 'insurance' => xl("Permission to swap the insurance position for a patient (such as primary and secondary insurance)"),
                 default => xl("Permission to swap the insurance for resource type") . " " . $resource,
             }
+            ,'$reopen-charges' => match ($scope->getResource()) {
+                'insurance' => xl("Permission to list and reopen the charges that were billed before an insurance policy was on file"),
+                default => xl("Permission to reopen charges for resource type") . " " . $resource,
+            }
+            ,'$run' => match ($scope->getResource()) {
+                'background_service' => xl("Permission to trigger execution of a named background service"),
+                default => xl("Permission to invoke the \$run operation on resource type") . " " . $resource,
+            }
             ,default => throw new InvalidArgumentException("Unknown operation for scope: " . $scope->getOperation())
         };
     }
@@ -371,7 +423,6 @@ class ScopeRepository implements ScopeRepositoryInterface
 
     /**
      * @param string[] $scopes
-     * @return bool
      */
     private function hasUserScopes(array $scopes): bool
     {
@@ -380,7 +431,6 @@ class ScopeRepository implements ScopeRepositoryInterface
 
     /**
      * @param string[] $scopes
-     * @return bool
      */
     private function hasSystemScopes(array $scopes): bool
     {

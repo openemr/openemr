@@ -73,13 +73,13 @@ class FHIRContractSigner extends FHIRBackboneElement implements \JsonSerializabl
      * Role of this Contract signer, e.g. notary, grantee.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $type = null;
+    public $type;
 
     /**
      * Party which is a signator to this Contract.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $party = null;
+    public $party;
 
     /**
      * Legally binding Contract DSIG signature contents in Base64.

@@ -54,6 +54,9 @@ class DocumentService extends BaseService
         $docPathParts = explode("/", (string) $path);
 
         unset($docPathParts[0]);
+        if ($docPathParts === []) {
+            return false;
+        }
 
         $categoriesSql  = "  SELECT parent, id";
         $categoriesSql .= "    FROM categories";
@@ -62,7 +65,15 @@ class DocumentService extends BaseService
         $lastParent = null;
         $isValidPath = true;
         foreach ($docPathParts as $index => $part) {
-            $categoryResults = sqlQuery($categoriesSql, [str_replace("_", "", $part)]);
+            $categoryName = str_replace('_', '', $part);
+            // Reject an empty segment ("/", "a//b", a trailing slash) before it can match a nameless category.
+            if (str_replace(' ', '', $categoryName) === '') {
+                return false;
+            }
+            $categoryResults = sqlQuery($categoriesSql, [$categoryName]);
+            if (!is_array($categoryResults)) {
+                return false;
+            }
 
             if ($index === 1) {
                 $lastParent = $categoryResults["id"];
@@ -165,7 +176,7 @@ class DocumentService extends BaseService
 
         $filename = empty($filenameSql['name']) ? "unknownName" : $filenameSql['name'];
 
-        $obj = new \C_Document();
+        $obj = new \C_Document(withCsrfToken: false);
         $obj->onReturnRetrieveKey();
         $document = $obj->retrieve_action($pid, $did, true, true, true);
         if (empty($document)) {

@@ -89,7 +89,8 @@ class ProcedureOrderFixtureManager extends BaseFixtureManager
         $patientId = self::requireId(
             QueryUtils::fetchSingleValue(
                 <<<'SQL'
-                SELECT pid FROM patient_data WHERE pubpid LIKE ? LIMIT 1
+                SELECT pid FROM patient_data
+                WHERE pubpid LIKE ? LIMIT 1
                 SQL,
                 'pid',
                 [self::FIXTURE_PREFIX . '-%']
@@ -99,7 +100,8 @@ class ProcedureOrderFixtureManager extends BaseFixtureManager
 
         $encounterRecords = QueryUtils::fetchRecords(
             <<<'SQL'
-            SELECT encounter FROM form_encounter WHERE reason LIKE ? LIMIT 1
+            SELECT encounter FROM form_encounter
+            WHERE reason LIKE ? LIMIT 1
             SQL,
             [self::FIXTURE_PREFIX . '-%']
         );
@@ -239,7 +241,8 @@ class ProcedureOrderFixtureManager extends BaseFixtureManager
         QueryUtils::sqlInsert(
             <<<'SQL'
             INSERT INTO forms
-            SET date = ?, encounter = ?, form_name = ?, form_id = ?, pid = ?,
+            SET
+                date = ?, encounter = ?, form_name = ?, form_id = ?, pid = ?,
                 user = ?, groupname = ?, authorized = ?, formdir = ?
             SQL,
             [
@@ -292,7 +295,8 @@ class ProcedureOrderFixtureManager extends BaseFixtureManager
                 <<<'SQL'
                 DELETE FROM procedure_order_code
                 WHERE procedure_order_id IN (
-                    SELECT procedure_order_id FROM procedure_order WHERE control_id LIKE ?
+                    SELECT procedure_order_id FROM procedure_order
+                    WHERE control_id LIKE ?
                 )
                 SQL,
                 [$fixturePrefix]
@@ -301,17 +305,35 @@ class ProcedureOrderFixtureManager extends BaseFixtureManager
             QueryUtils::sqlStatementThrowException(
                 <<<'SQL'
                 DELETE FROM forms
-                WHERE formdir = 'procedure_order'
-                  AND form_id IN (
-                    SELECT procedure_order_id FROM procedure_order WHERE control_id LIKE ?
-                  )
+                WHERE
+                    formdir = 'procedure_order'
+                    AND form_id IN (
+                        SELECT procedure_order_id FROM procedure_order
+                        WHERE control_id LIKE ?
+                    )
+                SQL,
+                [$fixturePrefix]
+            );
+
+            // The orders are installed without a uuid, but ProcedureService fills in
+            // missing ones when it is constructed; remove those with the orders.
+            QueryUtils::sqlStatementThrowException(
+                <<<'SQL'
+                DELETE FROM uuid_registry
+                WHERE
+                    table_name = 'procedure_order'
+                    AND uuid IN (
+                        SELECT uuid FROM procedure_order
+                        WHERE control_id LIKE ?
+                    )
                 SQL,
                 [$fixturePrefix]
             );
 
             QueryUtils::sqlStatementThrowException(
                 <<<'SQL'
-                DELETE FROM procedure_order WHERE control_id LIKE ?
+                DELETE FROM procedure_order
+                WHERE control_id LIKE ?
                 SQL,
                 [$fixturePrefix]
             );

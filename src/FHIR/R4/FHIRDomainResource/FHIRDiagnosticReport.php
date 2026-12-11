@@ -86,7 +86,7 @@ class FHIRDiagnosticReport extends FHIRDomainResource implements \JsonSerializab
      * The status of the diagnostic report.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDiagnosticReportStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * A code that classifies the clinical discipline, department or diagnostic service that created the report (e.g. cardiology, biochemistry, hematology, MRI). This is used for searching, sorting and display purposes.
@@ -98,35 +98,35 @@ class FHIRDiagnosticReport extends FHIRDomainResource implements \JsonSerializab
      * A code or name that describes this diagnostic report.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * The subject of the report. Usually, but not always, this is a patient. However, diagnostic services also perform analyses on specimens collected from a variety of other sources.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * The healthcare event  (e.g. a patient and healthcare provider interaction) which this DiagnosticReport is about.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $encounter = null;
+    public $encounter;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $effectiveDateTime = null;
+    public $effectiveDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $effectivePeriod = null;
+    public $effectivePeriod;
 
     /**
      * The date and time that this version of the report was made available to providers, typically after the report was reviewed and verified.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant
      */
-    public $issued = null;
+    public $issued;
 
     /**
      * The diagnostic service that is responsible for issuing the report.
@@ -168,7 +168,7 @@ class FHIRDiagnosticReport extends FHIRDomainResource implements \JsonSerializab
      * Concise and clinically contextualized summary conclusion (interpretation/impression) of the diagnostic report.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $conclusion = null;
+    public $conclusion;
 
     /**
      * One or more codes that represent the summary conclusion (interpretation/impression) of the diagnostic report.

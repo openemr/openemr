@@ -187,10 +187,12 @@ class FhirObservationObservationFormServiceTest extends TestCase
         $this->assertNotEmpty($observation->getValueQuantity());
         $this->assertEquals($record['ob_value'], $observation->getValueQuantity()->getValue());
 
-        // Test UCUM constraint (us-core-3) - should use UCUM units when system is specified
-        if ($record['ob_unit'] !== '{score}') {
-            $this->assertEquals('http://unitsofmeasure.org', $observation->getValueQuantity()->getSystem()->getValue());
-        }
+        // Test UCUM constraint (us-core-3): 'lb' isn't UCUM ('[lb_av]' is), so it goes as the unit's text alone
+        $this->assertSame('lb', $record['ob_unit'], 'the unit this check is written for');
+        $quantity = json_decode((string)json_encode($observation->getValueQuantity()), true);
+        $this->assertIsArray($quantity);
+        $this->assertArrayNotHasKey('system', $quantity, "a unit that isn't UCUM is sent without the UCUM system");
+        $this->assertArrayNotHasKey('code', $quantity);
 
         $this->assertNotEmpty($observation->getValueQuantity(), "Quantity should be populated");
         $this->assertEquals($record['ob_value'], $observation->getValueQuantity()->getValue(), "Quantity value should be populated");
@@ -208,22 +210,23 @@ class FhirObservationObservationFormServiceTest extends TestCase
         // Test required derivedFrom field (mustSupport)
         $derivedFromRefs = $observation->getDerivedFrom();
         $expectedDerivedFromCount = 0;
-        // TODO: @adunsulag re-enable when questionnaire responses are supported validating via inferno
-//        if (!empty($record['questionnaire_response_uuid'])) {
-//            $expectedDerivedFromCount++;
-//        }
+        $questionnaireResponseUuid = $record['questionnaire_response_uuid'] ?? null;
+        $hasQuestionnaireResponse = is_string($questionnaireResponseUuid) && $questionnaireResponseUuid !== '';
+        if ($hasQuestionnaireResponse) {
+            $expectedDerivedFromCount++;
+        }
         if (!empty($record['parent_observation_uuid'])) {
             $expectedDerivedFromCount++;
         }
 
         $this->assertCount($expectedDerivedFromCount, $derivedFromRefs);
 
-//        if (!empty($record['questionnaire_response_uuid'])) {
-//            $this->assertEquals(
-//                'QuestionnaireResponse/' . $record['questionnaire_response_uuid'],
-//                $derivedFromRefs[0]->getReference()->getValue()
-//            );
-//        }
+        if ($hasQuestionnaireResponse) {
+            $this->assertEquals(
+                'QuestionnaireResponse/' . $questionnaireResponseUuid,
+                $derivedFromRefs[0]->getReference()->getValue()
+            );
+        }
         if (!empty($record['parent_observation_uuid'])) {
             $this->assertEquals(
                 'Observation/' . $record['parent_observation_uuid'],
@@ -390,11 +393,42 @@ class FhirObservationObservationFormServiceTest extends TestCase
     {
         $record = $this->getDefaultObservationRecord();
         $observation = $this->fhirService->parseOpenEMRRecord($record);
+        $this->assertInstanceOf(FHIRObservation::class, $observation);
 
         // Verify US Core Screening Assessment profile is set in meta
         $profiles = $observation->getMeta()->getProfile();
         $profileValues = array_map(fn($uri): string => $uri->getValue(), $profiles);
         $this->assertContains(FhirObservationObservationFormService::USCGI_PROFILE_URI, $profileValues);
+    }
+
+    /**
+     * A survey observation linked to a QuestionnaireResponse claims the screening assessment profile
+     */
+    public function testParseOpenEMRRecordScreeningAssessmentProfileWithQuestionnaireResponse(): void
+    {
+        $record = $this->getDefaultObservationRecord();
+        $observation = $this->fhirService->parseOpenEMRRecord($record);
+        $this->assertInstanceOf(FHIRObservation::class, $observation);
+
+        $profiles = $observation->getMeta()->getProfile();
+        $profileValues = array_map(fn($uri): string => $uri->getValue(), $profiles);
+        $this->assertContains(FhirObservationObservationFormService::USCGI_SCREENING_ASSESSMENT_URI, $profileValues);
+    }
+
+    /**
+     * Without a linked QuestionnaireResponse only the simple observation profile is claimed
+     */
+    public function testParseOpenEMRRecordNoScreeningAssessmentProfileWithoutQuestionnaireResponse(): void
+    {
+        $record = $this->getDefaultObservationRecord();
+        unset($record['questionnaire_response_uuid']);
+        $observation = $this->fhirService->parseOpenEMRRecord($record);
+        $this->assertInstanceOf(FHIRObservation::class, $observation);
+
+        $profiles = $observation->getMeta()->getProfile();
+        $profileValues = array_map(fn($uri): string => $uri->getValue(), $profiles);
+        $this->assertContains(FhirObservationObservationFormService::USCGI_PROFILE_URI, $profileValues);
+        $this->assertNotContains(FhirObservationObservationFormService::USCGI_SCREENING_ASSESSMENT_URI, $profileValues);
     }
 
     /**

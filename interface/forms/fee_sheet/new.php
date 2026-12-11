@@ -9,9 +9,11 @@
  * @author    Terry Hill <terry@lillysystems.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2005-2022 Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2018-2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2017-2023 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -20,11 +22,17 @@ require_once("$srcdir/FeeSheetHtml.class.php");
 require_once("codes.php");
 require_once("$srcdir/options.inc.php");
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\BillingUtilities;
+use OpenEMR\Billing\FeeSheetAppointmentStatusPrompt;
+use OpenEMR\Billing\FeeSheetCsrfGate;
+use OpenEMR\Billing\FeeSheetPostedLine;
 use OpenEMR\Billing\HcpcsDrugDefaults;
+use OpenEMR\Billing\IppfCheckoutPermission;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\FormActionBarSettings;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -41,19 +49,12 @@ if (!AclMain::aclCheckForm('fee_sheet')) { ?>
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 // CSRF protection for every state-changing POST to this endpoint (saving the
-// fee sheet, the AJAX save/dx-update variants, and reopening a checked-out
-// visit).  The token is emitted as a hidden field in the fee sheet form below,
-// so the normal submit and the form-derived AJAX posts (jQuery serialize() and
-// FormData) all carry it.  Read-only refreshes (running_as_ajax without a save
-// flag) change nothing and are intentionally not gated.
-$postFieldPresent = static fn(string $name): bool => filter_input(INPUT_POST, $name) !== null;
-$isStateChangingPost = $postFieldPresent('bn_save')
-    || $postFieldPresent('bn_save_close')
-    || $postFieldPresent('bn_save_stay')
-    || $postFieldPresent('bn_reopen')
-    || $postFieldPresent('form_reopen')
-    || ($postFieldPresent('running_as_ajax') && $postFieldPresent('dx_update'));
-if ($isStateChangingPost) {
+// fee sheet, the AJAX save/dx-update variants, reopening a checked-out visit,
+// and changing the patient's price level).  The fee sheet form below emits the
+// token as a hidden field, so the normal submit and the form-derived AJAX posts
+// (jQuery serialize() and FormData) all carry it.  Read-only refreshes change
+// nothing, so the gate lets them through without a token.
+if (FeeSheetCsrfGate::requiresToken(CurrentRequest::get()->request)) {
     CsrfUtils::checkCsrfInput(INPUT_POST, $session, dieOnFail: true);
 }
 
@@ -66,6 +67,10 @@ $liprovstyle = (OEGlobalsBag::getInstance()->has('support_fee_sheet_line_item_pr
 
 // This flag comes from the LBFmsivd form and perhaps later others.
 $rapid_data_entry = empty($_GET['rde']) ? 0 : 1;
+
+// IPPF sites offer checkout, and send users to it, only when they may check out.
+$ippf_specific = OEGlobalsBag::getInstance()->getBoolean('ippf_specific');
+$ippf_can_checkout = $ippf_specific && (new IppfCheckoutPermission(AclMain::aclCheckCore(...)))->canCheckout();
 
 // This comes from the Add More Items button, or is preserved from its previous value.
 $add_more_items = (empty($_GET['addmore']) && empty($_POST['bn_addmore'])) ? 0 : 1;
@@ -304,7 +309,7 @@ function echoServiceLines(): void
 
             if (!empty($code_types[$codetype]['claim']) && empty($code_types[$codetype]['diag'])) {
                 echo "  <td class='billcell text-center' $usbillstyle><input type='text' class='form-control form-control-sm' name='bill[" . attr($lino) . "][notecodes]' " .
-                "value='" . text($li['notecodes']) . "' maxlength='10' size='8' /></td>\n";
+                "value='" . attr($li['notecodes']) . "' maxlength='10' size='8' /></td>\n";
             } else {
                 echo "  <td class='billcell text-center' $usbillstyle></td>\n";
             }
@@ -611,15 +616,33 @@ if (!$alertmsg && (!empty($_POST['bn_save']) || !empty($_POST['bn_save_close']) 
             }
         }
 
-        if ($rapid_data_entry || (!empty($_POST['bn_save_close']) && !empty($_POST['form_has_charges']))) {
+        $savePost = CurrentRequest::get()->request;
+        $saveAndCheckout = $savePost->getString('bn_save_close') !== ''
+            && $savePost->getBoolean('form_has_charges');
+        if (($rapid_data_entry || $saveAndCheckout) && ($ippf_can_checkout || !$ippf_specific)) {
             // In rapid data entry mode or if "Save and Checkout" was clicked,
-            // we go directly to the Checkout page.
+            // we go directly to the Checkout page, unless IPPF checkout would refuse the user.
             formJump(OEGlobalsBag::getInstance()->getKernel()->getRootDir() . "/patient_file/pos_checkout.php?framed=1" .
             "&ptid=" . urlencode((string) $fs->pid) . "&enid=" . urlencode((string) $fs->encounter) . "&rde=" . urlencode((string) $rapid_data_entry));
         } else {
             // Otherwise return to the normal encounter summary frameset.
             //
             formHeader("Redirecting....");
+            // On Save, offer to set the visit's appointment status (global
+            // fee_sheet_save_appt_status); on Yes, also open the calendar on that date.
+            $isSave = CurrentRequest::get()->request->getString('bn_save') !== '';
+            $apptPrompt = $isSave && is_numeric($fs->pid) && is_string($fs->visit_date) ? (new FeeSheetAppointmentStatusPrompt(
+                OEGlobalsBag::getInstance()->getString(FeeSheetAppointmentStatusPrompt::GLOBAL_NAME)
+            ))->appointmentFor((int) $fs->pid, $fs->visit_date) : null;
+            $encounterId = is_numeric($fs->encounter) ? (string) $fs->encounter : null;
+            if ($apptPrompt !== null && $encounterId !== null) {
+                echo ServiceContainer::getTwig()->render('forms/fee_sheet/appointment_status_prompt.html.twig', [
+                    'prompt' => $apptPrompt,
+                    'encounter' => $encounterId,
+                ]);
+                formFooter();
+                exit;
+            }
             formJump();
         }
 
@@ -866,12 +889,13 @@ function hasCharges() {
 function setSaveAndClose() {
  var f = document.forms[0];
  if (!f.bn_save_close) return;
- if (hasCharges()) {
-  f.form_has_charges.value = '1';
+ var charges = hasCharges();
+ f.form_has_charges.value = charges ? '1' : '0';
+ // Only users who may check out get the checkout label.
+ if (charges && f.bn_save_close.dataset.canCheckout === '1') {
   f.bn_save_close.value = <?php echo xlj('Save and Checkout'); ?>;
  }
  else {
-  f.form_has_charges.value = '0';
   f.bn_save_close.value = <?php echo xlj('Save and Close'); ?>;
  }
  f.bn_save_close.innerHTML = f.bn_save_close.value; // Required for Bootstrap 4
@@ -1319,7 +1343,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                         }
                                         // ++$bill_lino;
                                         $bill_lino = count($fs->serviceitems);
-                                        $bline = $_POST['bill']["$bill_lino"] ?? null;
+                                        $bline = FeeSheetPostedLine::forSavedLine($_POST['bill']["$bill_lino"] ?? null, 'id', $iter['id']);
                                         $del = $bline['del'] ?? null; // preserve Delete if checked
                                         if ($institutional) {
                                             $revenue_code   = trim((string) $iter["revenue_code"]);
@@ -1491,10 +1515,10 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                     // Also preserve other items from the form, if present and unbilled.
                                     $convert_units = true;
 
-                                    if (!empty($_POST['prod'])) {
-                                        $pline = $_POST['prod']["$prod_lino"];
-                                        $del   = $pline['del']; // preserve Delete if checked
-                                        if ($pline['sale_id'] && !$srow['billed']) {
+                                    $pline = FeeSheetPostedLine::forSavedLine($_POST['prod']["$prod_lino"] ?? null, 'sale_id', $sale_id);
+                                    if ($pline !== null) {
+                                        $del   = $pline['del'] ?? 0; // preserve Delete if checked
+                                        if (!$srow['billed']) {
                                             $convert_units = false;
                                             $units = intval(trim((string) $pline['units']));
                                             if (!$units) {
@@ -1643,9 +1667,13 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                                 $ndc_info = '';
                                                 $units = null;
                                                 // If HCPCS, take the NDC and units from the related inventory drug,
-                                                // else the last NDC string used for this code.
+                                                // else the last NDC string used for this code. A custom fee sheet
+                                                // list entry can name the drug ("HCPCS|J1010|<drug_id>") when
+                                                // several products share the code.
                                                 if ($newtype == 'HCPCS' && $ndc_applies) {
-                                                    $drugDefaults = HcpcsDrugDefaults::forCode($code);
+                                                    $drugId = filter_var($newsel, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+                                                    $drugDefaults = (is_int($drugId) ? HcpcsDrugDefaults::forDrug($drugId, $code) : null)
+                                                        ?? HcpcsDrugDefaults::forCode($code);
                                                     if ($drugDefaults !== null) {
                                                         $ndc_info = $drugDefaults->ndcInfo;
                                                         $units = $drugDefaults->units;
@@ -1753,13 +1781,12 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                         echo " style='background-color: #cc0000'; color: var(--white)'";
                                     } ?>><?php echo xla('Save');?></button>
                                     <button type='submit' name='bn_save_stay' class='btn btn-primary btn-save' value='<?php echo xla('Save Current'); ?>'><?php echo xlt('Save Current'); ?></button>
-                                    <?php if (OEGlobalsBag::getInstance()->get('ippf_specific') && (AclMain::aclCheckForm('admin', 'super') || AclMain::aclCheckForm('acct', 'bill') || AclMain::aclCheckForm('acct', 'disc'))) { // start ippf-only stuff ?>
-                                        <?php if ($fs->hasCharges) { // unbilled with charges ?>
-                                                <button type='submit' name='bn_save_close' class='btn btn-primary btn-save' value='<?php echo xla('Save and Checkout'); ?>'><?php echo xlt('Save and Checkout'); ?></button>
-                                        <?php } else { // unbilled with no charges ?>
-                                                <button type='submit' name='bn_save_close' class='btn btn-primary btn-save'value='<?php echo xla('Save and Close'); ?>'><?php echo xlt('Save and Close'); ?></button>
-                                        <?php } // end no charges ?>
-                                    <?php } // end ippf-only ?>
+                                    <?php if ($ippf_specific) { // start ippf-only stuff
+                                        echo ServiceContainer::getTwig()->render('forms/fee_sheet/ippf_save_close_button.html.twig', [
+                                            'hasCharges' => $fs->hasCharges,
+                                            'canCheckout' => $ippf_can_checkout,
+                                        ]);
+                                    } // end ippf-only ?>
                                 <?php } else { // visit is billed ?>
                                     <?php if ($fs->hasCharges) { // billed with charges ?>
     <button type='button' class='btn btn-secondary btn-show'

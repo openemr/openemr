@@ -73,13 +73,13 @@ class FHIRPaymentReconciliationProcessNote extends FHIRBackboneElement implement
      * The business purpose of the note text.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRNoteType
      */
-    public $type = null;
+    public $type;
 
     /**
      * The explanation or description associated with the processing.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $text = null;
+    public $text;
 
     /**
      * @var string

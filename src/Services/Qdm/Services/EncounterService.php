@@ -5,7 +5,7 @@
  * @link      https://www.open-emr.org
  * @author    Ken Chapple <ken@mi-squared.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
- * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU GeneralPublic License 3
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Services\Qdm\Services;
@@ -22,7 +22,11 @@ class EncounterService extends AbstractQdmService implements QdmServiceInterface
 {
     public function getSqlStatement(): string
     {
-        // Get the encounter, and also collect the duration of the encounter using the appointment category
+        // Get the encounter, and also collect the duration of the encounter using the appointment category.
+        // One row per visit, carrying the diagnoses of every problem of the visit's patient linked to it that
+        // counts, joined with ';' as explodeAndMakeCodeArray() splits them (one problem's diagnosis can hold
+        // several that way). The link and the problem are both matched on the visit's patient: issue_encounter
+        // has no foreign key, and its writers don't check whose problem a posted issue id names.
         $sql = "SELECT
                     FE.encounter,
                     FE.pid,
@@ -30,22 +34,20 @@ class EncounterService extends AbstractQdmService implements QdmServiceInterface
                     FE.date_end,
                     FE.encounter_type_code,
                     FE.discharge_disposition,
-                    LISTS.diagnosis,
+                    (
+                        SELECT GROUP_CONCAT(LISTS.diagnosis ORDER BY LISTS.id SEPARATOR ';')
+                        FROM issue_encounter IE
+                        JOIN lists LISTS ON IE.list_id = LISTS.id AND LISTS.pid = IE.pid
+                        WHERE IE.encounter = FE.encounter AND IE.pid = FE.pid AND " . self::countedListEntry('LISTS') . "
+                    ) AS diagnosis,
                     L.codes AS discharge_dispo_code,
                     C.pc_duration
                 FROM form_encounter FE
-                LEFT JOIN issue_encounter IE ON FE.encounter = IE.encounter
-                LEFT JOIN lists LISTS ON IE.list_id = LISTS.id
                 LEFT JOIN openemr_postcalendar_categories C ON FE.pc_catid = C.pc_catid
                 LEFT JOIN list_options L ON FE.discharge_disposition = L.option_id AND L.list_id = 'discharge-disposition'
                 ";
 
         return $sql;
-    }
-
-    public function getPatientIdColumn(): string
-    {
-        return 'FE.pid';
     }
 
     public function makeQdmModel(QdmRecord $recordObj): EncounterPerformed
@@ -55,7 +57,9 @@ class EncounterService extends AbstractQdmService implements QdmServiceInterface
         $start_tmp = \DateTime::createFromFormat('Y-m-d H:i:s', $record['date']);
         // DateTime->modify() modifies the calling object, so we need to copy our start date
         $start = clone $start_tmp;
-        $end = empty($record['date_end']) ? null : \DateTime::createFromFormat('Y-m-d H:i:s', $record['date_end']);
+        // The encounter form saves no end time; such a visit ends when it starts, so it falls "during" the
+        // day it happened. Left unknown, it would be during no period at all (#14526).
+        $end = empty($record['date_end']) ? clone $start : \DateTime::createFromFormat('Y-m-d H:i:s', $record['date_end']);
 
         $days = '';
         $end_date = '';
@@ -77,7 +81,7 @@ class EncounterService extends AbstractQdmService implements QdmServiceInterface
                     'date' => $end_date
                 ]),
                 'lowClosed' => (bool) $record['date'],
-                'highClosed' => (bool) $this->validDateOrNull($record['date_end'])
+                'highClosed' => $end_date !== ''
             ]),
             'authorDatetime' => new DateTime([
                 'date' => $record['date']

@@ -92,52 +92,52 @@ class FHIRSupplyDelivery extends FHIRDomainResource implements \JsonSerializable
      * A code specifying the state of the dispense event.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRSupplyDeliveryStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * A link to a resource representing the person whom the delivered item is for.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $patient = null;
+    public $patient;
 
     /**
      * Indicates the type of dispensing event that is performed. Examples include: Trial Fill, Completion of Trial, Partial Fill, Emergency Fill, Samples, etc.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * The item that is being delivered or has been supplied.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRSupplyDelivery\FHIRSupplyDeliverySuppliedItem
      */
-    public $suppliedItem = null;
+    public $suppliedItem;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $occurrenceDateTime = null;
+    public $occurrenceDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $occurrencePeriod = null;
+    public $occurrencePeriod;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRTiming
      */
-    public $occurrenceTiming = null;
+    public $occurrenceTiming;
 
     /**
      * The individual responsible for dispensing the medication, supplier or device.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $supplier = null;
+    public $supplier;
 
     /**
      * Identification of the facility/location where the Supply was shipped to, as part of the dispense event.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $destination = null;
+    public $destination;
 
     /**
      * Identifies the person who picked up the Supply.

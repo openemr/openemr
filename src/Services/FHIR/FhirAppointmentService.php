@@ -124,7 +124,7 @@ class FhirAppointmentService extends FhirServiceBase implements IPatientCompartm
 
         $fhirMeta = new FHIRMeta();
         $fhirMeta->setVersionId("1");
-        $fhirMeta->setLastUpdated(UtilsService::getLocalDateAsUTC($dataRecord['pc_time']));
+        $fhirMeta->setLastUpdated(new FHIRInstant(UtilsService::getLocalDateAsUTC($dataRecord['pc_time'])));
         $appt->setMeta($fhirMeta);
 
         $id = new FHIRId();
@@ -275,8 +275,14 @@ class FhirAppointmentService extends FhirServiceBase implements IPatientCompartm
             $appt->setStart(new FHIRInstant($startInstant));
         }
 
-        // if we have a start date and and end time we will use that
-        if (!empty($dataRecord['pc_eventDate']) && !empty($dataRecord['pc_endTime'])) {
+        // The end is the start plus the length: the stored end time counts on past midnight
+        // (34:30:00), which is no time of day, or starts again at 0, before the start.
+        $durationSeconds = filter_var($dataRecord['pc_duration'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if (isset($startInstant) && is_int($durationSeconds)) {
+            $endInstant = (new \DateTimeImmutable($startInstant))->modify('+' . $durationSeconds . ' seconds')->format(DATE_ATOM);
+            $appt->setEnd(new FHIRInstant($endInstant));
+        } elseif (!empty($dataRecord['pc_eventDate']) && !empty($dataRecord['pc_endTime'])) {
+            // With no length (a Visit List patient), the stored end time
             $concatenatedDate = $dataRecord['pc_eventDate'] . ' ' . $dataRecord['pc_endTime'];
             $endInstant = UtilsService::getLocalDateAsUTC($concatenatedDate);
             $appt->setEnd(new FHIRInstant($endInstant));
