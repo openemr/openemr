@@ -35,12 +35,27 @@ class ModuleManagerListener extends AbstractModuleActionListener
 
     private function help_requested(mixed $modId, string $currentActionStatus): string
     {
+        // The Module Manager appends its JSON status after whatever this prints, so its
+        // script cannot parse the reply. Print a script instead: it clears that leftover
+        // text and shows the help in a dialog (the Laminas page offers no other hook).
+        $helpHtml = '';
         if (file_exists(__DIR__ . '/show_help.php')) {
-            $helpHtml = include __DIR__ . '/show_help.php';
-            if (is_string($helpHtml)) {
-                echo $helpHtml;
-            }
+            $included = include __DIR__ . '/show_help.php';
+            $helpHtml = is_string($included) ? $included : '';
         }
+        $helpJson = json_encode($helpHtml, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+        $titleJson = json_encode(xl('MedEx Onboarding'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+        echo '<script>(function () {'
+            . 'var log = document.getElementById("install_upgrade_log");'
+            . 'if (log) { log.innerHTML = ""; log.style.display = "none"; }'
+            . 'var html = ' . $helpJson . ';'
+            . 'var title = ' . $titleJson . ';'
+            . 'var host = window;'
+            . 'try { if (window.top && typeof window.top.dlgopen === "function") { host = window.top; } } catch (e) {}'
+            . 'if (typeof host.dlgopen === "function") {'
+            . 'host.dlgopen("", "", 650, 0, "", title, { html: html, sizeHeight: "auto", buttons: [{ text: "OK", close: true, style: "primary" }] });'
+            . '} else if (log) { log.innerHTML = html; log.style.display = "block"; }'
+            . '})();</script>';
         return $currentActionStatus;
     }
 
