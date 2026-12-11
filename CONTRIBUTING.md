@@ -93,6 +93,42 @@ Use `Generated-By` when AI produced the code directly, or `Assisted-By` when AI 
 
 If the AI made the commit directly (e.g., Claude Code), the trailer is typically added automatically. This records AI involvement in git history without cluttering the source code, and works for all change types including deletions and refactors.
 
+## AI Review Before Requesting Review
+
+This section is a recommendation only, and only for contributors who already
+use AI tooling. If you do not use AI, skip it. Nothing here is required for
+your PR to be reviewed or merged.
+
+If you do use AI, we recommend asking it to review your full PR diff against
+`master` before you request review. Use a fresh session rather than the one
+that wrote the code. Ask it to check:
+
+- **Code review** — Logic is correct, edge cases and error paths are handled,
+  and callers of changed code still work.
+- **Security** — Access control on new entry points, CSRF protection, bound
+  SQL parameters, escaped output, API scopes enforced. No secrets in code and
+  no patient data in logs.
+- **Tests and scope** — New behavior has tests that assert the behavior. No
+  unrelated changes, dead code or debug output.
+- **Conformance** — Code is placed per
+  [Where New Code Goes](#where-new-code-goes) and follows the architecture
+  patterns in [`AGENTS.md`](AGENTS.md). CI already checks style and static
+  analysis.
+
+An example prompt that works with any AI tool:
+
+```
+Review this branch's diff against master. Read AGENTS.md and CONTRIBUTING.md
+first. Check for logic errors and unhandled edge cases, security problems,
+missing or weak tests, unrelated changes, and code that does not follow the
+project's placement and architecture rules. List each finding with its file,
+line and severity. Do not change any code.
+```
+
+Check each finding yourself before acting on it. AI reviewers raise false
+positives and miss real problems, and you remain responsible for the code you
+submit. Never paste patient data, credentials or key material into an AI tool.
+
 ## Code Contributions (local development)
 
 You will need a "local" version of OpenEMR to make changes to the source code. Two paths:
