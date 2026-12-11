@@ -48,7 +48,7 @@ class EventAuditLogger implements AuditLoggerInterface
         $auditConn = DatabaseConnectionFactory::createDbal($opts, false);
 
         $sinks = [];
-        $sinks[] = new Audit\LogTablesSink(conn: $auditConn);
+        $sinks[] = new Audit\LogTablesSink(conn: $auditConn, siteDir: $site);
 
         $enableAtna = $bag->getBoolean('enable_atna_audit');
         if ($enableAtna) {
@@ -541,6 +541,23 @@ class EventAuditLogger implements AuditLoggerInterface
             return;
         }
 
+        // Reads of only the chain tables would record the check itself.
+        // A clinical read that also names those tables still has to be
+        // recorded.
+        if (self::readsWithoutWriting($statement)) {
+            $readTables = self::outerReadTables($statement);
+            $onlyChain = $readTables !== [];
+            foreach ($readTables as $readTable) {
+                if ($readTable !== 'log_comment_encrypt' && $readTable !== 'log_chain_anchor') {
+                    $onlyChain = false;
+                    break;
+                }
+            }
+            if ($onlyChain) {
+                return;
+            }
+        }
+
         /* Determine the query type (select, update, insert, delete). */
         $classified = self::sqlFromOuterVerb($statement);
         $querytype = "select";
@@ -988,6 +1005,19 @@ class EventAuditLogger implements AuditLoggerInterface
     }
 
     /**
+     * A statement that only reads. Writes, including a WITH clause that
+     * updates, are not reads.
+     */
+    private static function readsWithoutWriting(string $statement): bool
+    {
+        if (preg_match('/^(?:select|show|explain|describe|desc|with)\b/i', $statement) !== 1) {
+            return false;
+        }
+
+        return preg_match('/\b(?:insert|update|delete|replace|alter|drop|truncate|rename)\b/i', $statement) !== 1;
+    }
+
+    /**
      * The patient set for this request, else the session's open chart, else 0.
      */
     private function patientRecordPatientId(): int
@@ -1047,6 +1077,7 @@ class EventAuditLogger implements AuditLoggerInterface
     public function flushAuditWrites(): void
     {
         $this->flushPendingQuerySummary();
+        $this->sink->flush();
     }
 
     /**
@@ -1230,6 +1261,7 @@ class EventAuditLogger implements AuditLoggerInterface
 
         $this->sink->record($auditEvent);
         $this->armQueryFlush();
+        $this->sink->flush();
     }
 
     /**
