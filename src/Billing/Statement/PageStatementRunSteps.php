@@ -17,6 +17,7 @@ namespace OpenEMR\Billing\Statement;
 
 use Mpdf\Mpdf;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Pdf\Config_Mpdf;
 
 final readonly class PageStatementRunSteps implements StatementRunSteps
 {
@@ -52,14 +53,16 @@ final readonly class PageStatementRunSteps implements StatementRunSteps
         return ($this->buildStatement)($stmt);
     }
 
-    public function saveDocument(int $pid, string $statement): ?int
+    public function saveDocument(int $pid, string $statement, bool $screenCopy = false): ?int
     {
         $category = QueryUtils::querySingleRow('SELECT id FROM categories WHERE name = ?', ['Invoices']);
         $categoryId = is_array($category) && is_numeric($category['id'] ?? null) ? (int) $category['id'] : 0;
         // The batch is HTML or text; with HTML statements the document is its PDF.
         if ($this->htmlStatements) {
             $statement = StatementEnvelopeDocuments::forOnePatient($statement);
-            $pdf = new Mpdf(StatementEnvelopeDocuments::pdfConfig());
+            // An email is the stock layout. Zero window margins would pin that page to the paper edge.
+            $config = $screenCopy ? Config_Mpdf::getConfigMpdf() : StatementEnvelopeDocuments::pdfConfig();
+            $pdf = new Mpdf($config);
             if ($this->rightToLeft) {
                 $pdf->SetDirectionality('rtl');
             }
