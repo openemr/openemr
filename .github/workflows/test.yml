@@ -542,6 +542,7 @@ jobs:
         npm_build
 
     - name: Restore CCDA build artifacts
+      id: ccda-build-cache-restore
       uses: actions/cache/restore@v6
       with:
         key: ${{ needs.setup.outputs.ccda_build_key }}
@@ -550,6 +551,23 @@ jobs:
           ccdaservice/packages/oe-cqm-service/node_modules/
         restore-keys: |
           ${{ runner.os }}-ccdaservice-modules-${{ needs.setup.outputs.node_version }}-
+
+    # Fall back to a local install when the cache missed. The setup job saves
+    # ccdaservice/node_modules to the cache under the same key, but on
+    # rel branches with low write activity the cache can be LRU-evicted
+    # between setup and this job when the repo-level 10 GB cap is saturated
+    # (observed on rel-820 2026-12-10, where every save was evicted within
+    # ~13 minutes). Without this step the services and e2e suites fail at
+    # runtime with `Cannot find module` on oe-schematron-service and
+    # oe-cqm-service. cache-matched-key is empty on no match and equals
+    # only the restore-keys prefix on a partial match -- treat anything
+    # other than the exact key as a miss so we always install a tree that
+    # matches this run's package-lock.
+    - name: Build CCDA deps if cache missed
+      if: ${{ steps.ccda-build-cache-restore.outputs.cache-matched-key != needs.setup.outputs.ccda_build_key }}
+      run: |
+        . ci/ciLibrary.source
+        ccda_build
 
     - name: Download setup snapshot
       uses: actions/download-artifact@v8
