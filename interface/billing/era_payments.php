@@ -170,28 +170,6 @@ if ($confirm_overwrite === 'yes' && $safePendingName !== null) {
     <?php Header::setupHeader(['datetime-picker', 'common']);?>
     <?php require_once(OEGlobalsBag::getInstance()->getSrcDir() . "/ajax/payment_ajax_jav.inc.php"); ?>
     <script>
-    function Validate()
-    {
-     if(document.getElementById('uploadedfile').value=='')
-      {
-       alert(<?php echo xlj('Please Choose a file');?>);
-       return false;
-      }
-     if(document.getElementById('hidden_type_code').value=='')
-      {
-       alert(<?php echo xlj('Select Insurance, by typing'); ?>);
-       document.getElementById('type_code').focus();
-       return false;
-      }
-     if(document.getElementById('hidden_type_code').value!=document.getElementById('div_insurance_or_patient').innerHTML)
-      {
-       alert(<?php echo xlj('Take Insurance, from Drop Down'); ?>);
-       document.getElementById('type_code').focus();
-       return false;
-      }
-       top.restoreSession();
-       document.forms[0].submit();
-    }
     function OnloadAction()
     {//Displays message after upload action,and popups the details.
      after_value=document.getElementById('after_value').value;
@@ -340,7 +318,7 @@ if ($confirm_overwrite === 'yes' && $safePendingName !== null) {
         </nav>
         <div class="row">
             <div class="col-sm-12">
-                <form action='era_payments.php' enctype="multipart/form-data" method='post' style="display:inline">
+                <form id="era_payments_form" action='era_payments.php' enctype="multipart/form-data" method='post' style="display:inline" data-validation-messages="<?php echo attr(json_encode(['chooseFile' => xl('Please Choose a file'), 'selectInsurance' => xl('Select Insurance, by typing'), 'takeInsurance' => xl('Take Insurance, from Drop Down')], JSON_THROW_ON_ERROR)); ?>">
                     <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
                     <fieldset>
                         <div class="jumbotron py-4">
@@ -395,9 +373,7 @@ if ($confirm_overwrite === 'yes' && $safePendingName !== null) {
                                 </div>
                                 <div class="form-group col-6">
                                     <label class="control-label" for="div_insurance_or_patient"><?php echo xlt('Insurance ID'); ?>:</label>
-                                    <div class="form-control" id="div_insurance_or_patient" >
-                                        <?php echo text($hidden_type_code); ?>
-                                    </div>
+                                    <div class="form-control" id="div_insurance_or_patient"><?php echo text($hidden_type_code); ?></div>
                                     <input id="description" name="description" type="hidden" />
                                 </div>
                             </div>
@@ -405,7 +381,7 @@ if ($confirm_overwrite === 'yes' && $safePendingName !== null) {
                             <div class="form-group mt-3">
                                 <div class="col-sm-12 text-left position-override">
                                     <div class="btn-group" role="group">
-                                        <a class="btn btn-primary btn-save" href="#" onclick="javascript:return Validate();"><?php echo xlt('Process ERA File');?></a>
+                                        <button type="submit" class="btn btn-primary btn-save"><?php echo xlt('Process ERA File');?></button>
                                     </div>
                                 </div>
                             </div>
@@ -423,6 +399,7 @@ if ($confirm_overwrite === 'yes' && $safePendingName !== null) {
     </div><!-- End of Container Div-->
     <?php $oemr_ui->oeBelowContainerDiv();?>
     <script src = '<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/library/js/oeUI/oeFileUploads.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>'></script>
+    <script type="module" src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/public/js/era_payments_validation.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
 
     <!-- Overwrite Confirmation Modal -->
     <div class="modal fade" id="overwriteConfirmModal" tabindex="-1" role="dialog" aria-labelledby="overwriteConfirmModalLabel" aria-hidden="true" data-backdrop="static" data-keyboard="false">

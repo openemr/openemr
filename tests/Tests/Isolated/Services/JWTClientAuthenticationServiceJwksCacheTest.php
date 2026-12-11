@@ -81,7 +81,8 @@ final class JWTClientAuthenticationServiceJwksCacheTest extends TestCase
     private function service(CacheInterface $cache): JWTClientAuthenticationService
     {
         $jwtRepository = $this->createStub(JWTRepository::class);
-        $jwtRepository->method('getJwtGrantHistoryForJTI')->willReturn([]);
+        // Every assertion carries a fresh jti, so recording it always succeeds.
+        $jwtRepository->method('saveJwtHistory')->willReturn(true);
 
         $service = new JWTClientAuthenticationService(
             self::AUDIENCE,

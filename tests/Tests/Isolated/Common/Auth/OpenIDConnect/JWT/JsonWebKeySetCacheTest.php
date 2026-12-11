@@ -250,6 +250,22 @@ final class JsonWebKeySetCacheTest extends TestCase
         $set->getSigningKeyAsPem(self::ROTATED_KID, 'RS384');
     }
 
+    public function testCacheKeysFitPsr16sPortableLength(): void
+    {
+        $this->respond(200, $this->jwksJson(self::KID), $this->jwksJson(self::KID));
+        $this->uriSet($this->cache);
+        $set = $this->uriSet($this->cache);
+        $this->captureRejection(fn (): object => $set->getSigningKeyAsPem('unknown-kid', 'RS384'));
+
+        // One key for the set and one for the refresh cooldown.
+        $keys = array_keys($this->cachedValues());
+        self::assertCount(2, $keys);
+        foreach ($keys as $key) {
+            self::assertIsString($key);
+            self::assertLessThanOrEqual(64, strlen($key));
+        }
+    }
+
     public function testUnknownKidRefetchesACachedSetAndFindsTheRotatedKey(): void
     {
         $this->respond(200, $this->jwksJson(self::KID));

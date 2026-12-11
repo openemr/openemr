@@ -556,8 +556,10 @@ class JsonWebKeySet implements Key
 
     private static function cacheKey(string $prefix, string $jwksUri): string
     {
-        // PSR-16 reserves characters a URI may contain, so key on its hash.
-        return $prefix . hash('sha256', $jwksUri);
+        // PSR-16 reserves characters a URI may contain and guarantees keys only up to
+        // 64 characters, so key on one sha256 hex digest. The space keeps the prefixes'
+        // inputs apart, since neither prefix contains one.
+        return hash('sha256', $prefix . ' ' . $jwksUri);
     }
 
     /** @return non-empty-string */
