@@ -42,6 +42,7 @@ class ContactTelecomService extends BaseService
      * @param int $contactId The contact ID to save telecoms for
      * @param array $telecomData Telecom data from form
      * @return array Array of saved ContactTelecom objects
+     * @throws ContactRecordOwnershipException when a submitted telecom belongs to a different contact
      */
     public function saveTelecomsForContact(int $contactId, array $telecomData): array
     {
@@ -64,6 +65,8 @@ class ContactTelecomService extends BaseService
                 return $savedRecords;
             }
 
+            (new ContactRecordOwnership())->assertOwned(ContactRecordTable::Telecom, $contactId, $telecomData);
+
             $systems = $this->getValidTelecomSystems();
             $uses = $this->getValidTelecomUses();
 
@@ -83,7 +86,8 @@ class ContactTelecomService extends BaseService
                     continue;
                 }
 
-                $contactTelecomId = $telecom['contact_telecom_id'] ?? null;
+                // A new telecom never takes the id of an existing one.
+                $contactTelecomId = $action === 'ADD' ? null : ($telecom['contact_telecom_id'] ?? null);
 
                 if ($action != 'ADD' && empty($contactTelecomId)) {
                     $this->getLogger()->warning("Skipping non-ADD action without ID", [
