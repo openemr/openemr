@@ -42,29 +42,13 @@ class EventAuditLogger implements AuditLoggerInterface
         $bag = OEGlobalsBag::getInstance();
 
         $site = $bag->getString('OE_SITE_DIR');
-        $appOpts = DatabaseConnectionOptions::forSite($site);
-        $opts = $appOpts;
-        $auditCredential = Audit\AuditDatabaseCredential::read($site);
-        if ($auditCredential instanceof Audit\AuditDatabaseCredential) {
-            $opts = $appOpts->withCredentials($auditCredential->user, $auditCredential->password);
-        }
+        $opts = DatabaseConnectionOptions::forSite($site);
         // IMPORTANT: this connection must be separate from the main application
         // connection. See notes in LogTablesSink and BreakglassChecker.
-        // A dedicated account that cannot connect must not swallow every row.
-        $auditConn = self::openAuditConnection($opts);
-        if ($opts->user !== $appOpts->user) {
-            try {
-                $auditConn->executeQuery('SELECT 1');
-            } catch (\Doctrine\DBAL\Exception $failure) {
-                ServiceContainer::getLogger()->error('The audit database account could not connect', [
-                    'exception' => $failure::class,
-                ]);
-                $auditConn = self::openAuditConnection($appOpts);
-            }
-        }
+        $auditConn = DatabaseConnectionFactory::createDbal($opts, false);
 
         $sinks = [];
-        $sinks[] = new Audit\LogTablesSink(conn: $auditConn, siteDir: $site);
+        $sinks[] = new Audit\LogTablesSink(conn: $auditConn);
 
         $enableAtna = $bag->getBoolean('enable_atna_audit');
         if ($enableAtna) {
@@ -112,15 +96,6 @@ class EventAuditLogger implements AuditLoggerInterface
         );
     }
 
-
-    /**
-     * A connection that is not the application's. Audit writes must not share
-     * that connection's insert ids.
-     */
-    private static function openAuditConnection(DatabaseConnectionOptions $options): \Doctrine\DBAL\Connection
-    {
-        return DatabaseConnectionFactory::createDbal($options, false);
-    }
 
     private SelectRequestSummary $pendingSelects;
 
@@ -572,24 +547,6 @@ class EventAuditLogger implements AuditLoggerInterface
             return;
         }
 
-        // Reads of only the chain tables would record the check itself.
-        // A clinical read that also names those tables still has to be
-        // recorded. A column, alias, or literal with the same name is not
-        // that read.
-        if (self::readsWithoutWriting($statement)) {
-            $readTables = self::outerReadTables($statement);
-            $onlyChain = $readTables !== [];
-            foreach ($readTables as $readTable) {
-                if ($readTable !== 'log_comment_encrypt' && $readTable !== 'log_chain_anchor') {
-                    $onlyChain = false;
-                    break;
-                }
-            }
-            if ($onlyChain) {
-                return;
-            }
-        }
-
         /* Determine the query type (select, update, insert, delete). */
         $classified = self::sqlFromOuterVerb($statement);
         $querytype = "select";
@@ -689,8 +646,10 @@ class EventAuditLogger implements AuditLoggerInterface
             return;
         }
 
-        /* A chart, order, lab, or schedule read belongs to the open patient.
-         * A write keeps that attribution only for the chart itself.
+        /* A patient-record read belongs to the open chart. A schedule, order,
+         * or lab read does not: one page can name many patients, and charging
+         * them all to the open chart hides the patients that were actually read.
+         * A write keeps the open chart only for the patient record itself.
          */
         $pid = 0;
         $attributesSessionPatient = $querytype === 'select'
@@ -1035,19 +994,6 @@ class EventAuditLogger implements AuditLoggerInterface
     }
 
     /**
-     * A statement that only reads. Writes, including a WITH clause that
-     * updates, are not reads.
-     */
-    private static function readsWithoutWriting(string $statement): bool
-    {
-        if (preg_match('/^(?:select|show|explain|describe|desc|with)\b/i', $statement) !== 1) {
-            return false;
-        }
-
-        return preg_match('/\b(?:insert|update|delete|replace|alter|drop|truncate|rename)\b/i', $statement) !== 1;
-    }
-
-    /**
      * The patient set for this request, else the session's open chart, else 0.
      */
     private function patientRecordPatientId(): int
@@ -1099,20 +1045,14 @@ class EventAuditLogger implements AuditLoggerInterface
     }
 
     /**
-     * Writes the SELECT summary, then the buffered audit rows, in one transaction.
+     * Writes the SELECT summary for this request.
+     *
+     * A worker killed before shutdown loses that summary. Writes already
+     * sent to the sink are not held here.
      */
     public function flushAuditWrites(): void
     {
         $this->flushPendingQuerySummary();
-        try {
-            $this->sink->flush();
-        } catch (\RuntimeException $failure) {
-            // The audit tables are not ready. The page still finishes.
-            $this->sink->reportUnwrittenCommitted($failure);
-            ServiceContainer::getLogger()->error('OpenEMR audit log was not written', [
-                'exception' => $failure,
-            ]);
-        }
     }
 
     /**
@@ -1120,15 +1060,7 @@ class EventAuditLogger implements AuditLoggerInterface
      */
     private function selectHasSessionPatient(EventCategory $category): bool
     {
-        return match ($category) {
-            EventCategory::PatientRecord,
-            EventCategory::Order,
-            EventCategory::LabOrder,
-            EventCategory::LabResult,
-            EventCategory::Scheduling => true,
-            EventCategory::SecurityAdministration,
-            EventCategory::Other => false,
-        };
+        return $category === EventCategory::PatientRecord;
     }
 
 
@@ -1174,7 +1106,19 @@ class EventAuditLogger implements AuditLoggerInterface
      */
     public function recordDisclosure($dates, $event, $pid, $recipient, $description, $user)
     {
-        (new PhiAccessDisclosureService())->record($dates, $event, $pid, $recipient, $description, $user);
+        $sql = <<<'SQL'
+        INSERT INTO extended_log (date, event, user, recipient, patient_id, description)
+        VALUES (?, ?, ?, ?, ?, ?)
+        SQL;
+        $values = [
+            $dates,
+            $event,
+            $user,
+            $recipient,
+            $pid,
+            $description,
+        ];
+        sqlInsertClean_audit($sql, $values);
     }
 
     /**
@@ -1191,7 +1135,23 @@ class EventAuditLogger implements AuditLoggerInterface
      */
     public function updateRecordedDisclosure($dates, $event, $recipient, $description, $disclosure_id)
     {
-        (new PhiAccessDisclosureService())->update($dates, $event, $recipient, $description, $disclosure_id);
+        $sql = <<<'SQL'
+        UPDATE extended_log
+        SET
+            event = ?,
+            date = ?,
+            recipient = ?,
+            description = ?
+        WHERE id = ?
+        SQL;
+        $values = [
+            $event,
+            $dates,
+            $recipient,
+            $description,
+            $disclosure_id,
+        ];
+        sqlInsertClean_audit($sql, $values);
     }
 
     /**
@@ -1201,7 +1161,8 @@ class EventAuditLogger implements AuditLoggerInterface
      */
     public function deleteDisclosure($deletelid)
     {
-        (new PhiAccessDisclosureService())->delete($deletelid);
+        $sql = "delete from extended_log where id='" . add_escape_custom($deletelid) . "'";
+        sqlInsertClean_audit($sql);
     }
 
     /**
@@ -1277,16 +1238,6 @@ class EventAuditLogger implements AuditLoggerInterface
 
         $this->sink->record($auditEvent);
         $this->armQueryFlush();
-        // The caller can read this entry back before the request ends.
-        // A SELECT summary stays buffered until it is flushed on purpose.
-        try {
-            $this->sink->flush();
-        } catch (\RuntimeException $failure) {
-            $this->sink->reportUnwrittenCommitted($failure);
-            ServiceContainer::getLogger()->error('OpenEMR audit log was not written', [
-                'exception' => $failure,
-            ]);
-        }
     }
 
     /**
