@@ -338,14 +338,6 @@ function deduplicateResults($results): array
         if (!isset($seen[$key])) {
             $seen[$key] = true;
             $unique[] = $result;
-        } elseif ($result['source'] === 'person') {
-            foreach ($unique as $i => $existing) {
-                $existingKey = strtolower($existing['first_name'] . '|' . $existing['last_name'] . '|' . $existing['birth_date']);
-                if ($existingKey === $key && $existing['source'] === 'patient_data') {
-                    $unique[$i] = $result;
-                    break;
-                }
-            }
         }
     }
 
