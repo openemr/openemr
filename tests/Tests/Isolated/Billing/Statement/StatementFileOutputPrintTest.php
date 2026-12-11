@@ -139,7 +139,7 @@ class StatementFileOutputPrintTest extends TestCase
         $this->assertIsString($html);
         $this->assertStringContainsString('&#160;&#160;City&#160;&#160;&#160;ST', $html);
         $this->assertStringContainsString('font-family: ccourier', $html);
-        $this->assertStringContainsString('line-height: 6pt', $html);
+        $this->assertStringContainsString('line-height: 12pt', $html);
         $windowed = $method->invoke(null, "  City   ST\n", true);
         $this->assertIsString($windowed);
         $this->assertStringContainsString('line-height: 12pt', $windowed);

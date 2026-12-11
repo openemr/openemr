@@ -659,7 +659,7 @@ final class StatementEnvelopeTest extends TestCase
         $custom['to_bottom'] = '0.51';
         $env = new StatementEnvelope(StatementEnvelope::PROFILE_CUSTOM, $custom);
         $this->assertNotNull($env->geometry());
-        $this->assertTrue($env->geometry() === null || $env->textWindowProblem() !== null);
+        $this->assertNotNull($env->textWindowProblem());
         $html = $env->windowHtml('Clinic', '1 Main', 'Town, ND, 00000', ['Pat']);
         $this->assertNotSame('', $html);
         $this->assertStringContainsString('Pat', $html);
@@ -675,7 +675,7 @@ final class StatementEnvelopeTest extends TestCase
             OEGlobalsBag::getInstance()->set('pdf_size', 'LETTER');
             $letter = new StatementEnvelope(StatementEnvelope::PROFILE_CUSTOM, self::defaultCarton());
             $this->assertNotNull($letter->geometry());
-            $this->assertTrue($letter->geometry() !== null && $letter->textWindowProblem() === null);
+            $this->assertNull($letter->textWindowProblem());
 
             OEGlobalsBag::getInstance()->set('pdf_size', 'LEGAL');
             $legal = new StatementEnvelope(StatementEnvelope::PROFILE_CUSTOM, self::defaultCarton());
@@ -753,7 +753,7 @@ final class StatementEnvelopeTest extends TestCase
         $custom['to_width'] = '0.27';
         $env = new StatementEnvelope(StatementEnvelope::PROFILE_CUSTOM, $custom);
         $this->assertNotNull($env->geometry());
-        $this->assertTrue($env->geometry() === null || $env->textWindowProblem() !== null);
+        $this->assertNotNull($env->textWindowProblem());
         $short = $env->textAddressBlock('Clinic', '9 Clinic St', 'Town, ND 11111', ['Pat Patient']);
         $this->assertStringNotContainsString('Pat Patient', $short['text']);
     }
@@ -816,7 +816,7 @@ final class StatementEnvelopeTest extends TestCase
         $env = new StatementEnvelope(StatementEnvelope::PROFILE_CUSTOM, $custom);
 
         $this->assertNotNull($env->geometry());
-        $this->assertTrue($env->geometry() === null || $env->textWindowProblem() !== null);
+        $this->assertNotNull($env->textWindowProblem());
         $short = $env->textAddressBlock('Clinic', '9 Clinic St', 'Town, ND 11111', ['Pat Patient']);
         $this->assertStringNotContainsString('Pat Patient', $short['text']);
         $tallerCarton = $custom;
@@ -878,7 +878,6 @@ final class StatementEnvelopeTest extends TestCase
 
         $this->assertNotNull($env->geometry());
         $this->assertSame(TextWindowProblem::ReturnWindow, $env->textWindowProblem());
-        $this->assertTrue($env->geometry() === null || $env->textWindowProblem() !== null);
         $this->assertNotSame('', $html);
         $this->assertStringContainsString('Pat Patient', $html);
     }
@@ -970,20 +969,57 @@ final class StatementEnvelopeTest extends TestCase
     }
 
 
-    public function testAWideAmountUsesTwoRowsInsideTheSheetBudget(): void
+    public function testWindowedDetailKeepsAShortListWithTheFooter(): void
     {
-        $this->assertSame(
-            ['show' => 1, 'notice' => true],
-            StatementEnvelope::textChargeLinesOnSheet(3, [2, 2])
+        $out = StatementEnvelope::windowedDetail(
+            "header\n",
+            1,
+            ["charge one\n", "charge two\n"],
+            [1, 1],
+            10,
+            40,
+            2,
+            "FOOTER\n",
+            "HEADING\n",
+            'Continued',
+            80
         );
-        $this->assertSame(
-            ['show' => 2, 'notice' => false],
-            StatementEnvelope::textChargeLinesOnSheet(3, [1, 1])
+
+        $this->assertStringNotContainsString("\014", $out);
+        $this->assertStringNotContainsString('Continued', $out);
+        $this->assertStringContainsString("charge one\n", $out);
+        $this->assertStringContainsString("charge two\n", $out);
+        $this->assertStringEndsWith("FOOTER\n", $out);
+    }
+
+    public function testWindowedDetailContinuesALongChargeList(): void
+    {
+        $lines = [];
+        $rows = [];
+        for ($i = 1; $i <= 30; ++$i) {
+            $lines[] = 'charge ' . $i . "\n";
+            $rows[] = 1;
+        }
+        $out = StatementEnvelope::windowedDetail(
+            "header\n",
+            5,
+            $lines,
+            $rows,
+            8,
+            12,
+            2,
+            "FOOTER\n",
+            "HEADING\n",
+            'Continued',
+            80
         );
-        $this->assertSame(
-            ['show' => 2, 'notice' => true],
-            StatementEnvelope::textChargeLinesOnSheet(3, [1, 1, 1, 1])
-        );
+
+        $this->assertNotFalse(strpos($out, "\014"));
+        $this->assertNotFalse(strpos($out, 'Continued'));
+        $this->assertLessThan(strrpos($out, "FOOTER\n"), strpos($out, "\014"));
+        $this->assertStringContainsString("charge 1\n", $out);
+        $this->assertStringContainsString("charge 30\n", $out);
+        $this->assertStringEndsWith("FOOTER\n", $out);
     }
 
     public function testATextPageMarkIsNotPartOfTheStatement(): void
