@@ -2079,7 +2079,7 @@ function display_PMSFH($rows, $view = "pending", $min_height = "min-height:344px
     }
 
     foreach ($PMSFH[0]['SOCH'] as $key => $value) {
-        if (($value['display'] == '') || (($item['display'] ?? '') == 'not_applicable')) {
+        if (($value['display'] == '') || (($value['display'] ?? '') == 'not_applicable')) {
             $total_PMSFH--;
             $count['SOCH']--;
         }
@@ -4155,9 +4155,9 @@ function start_your_engines($FIELDS)
                                 ( (stripos((string) $FIELDS[$location1], $NVD) !== false) ||
                                 (stripos((string) $FIELDS[$location2], $NVE) !== false) ||
                                 (stripos((string) $FIELDS[$location3], $NVE) !== false) ) &&
-                                ( (stripos((string) $FIELDS[$location1], "no " . $NVD) !== true) ||
-                                (stripos((string) $FIELDS[$location2], "no " . $NVE) !== true) ||
-                                (stripos((string) $FIELDS[$location3], "no " . $NVE) !== true) )
+                                ( (stripos((string) $FIELDS[$location1], "no " . $NVD) === false) &&
+                                (stripos((string) $FIELDS[$location2], "no " . $NVE) === false) &&
+                                (stripos((string) $FIELDS[$location3], "no " . $NVE) === false) )
                             ) {
                                 $DX = "with proliferative";
                                 $label = $label . "w/ PDR " . $hit_CSME;
