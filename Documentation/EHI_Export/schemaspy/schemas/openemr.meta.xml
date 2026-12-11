@@ -1280,6 +1280,9 @@
             <column name="location_id" comments="The facility location where the procedure is to be performed">
                 <foreignKey table="facility" column="id" />
             </column>
+            <column name="placer_order_number" comments="OBR-2 placer order number (first component) as received from the lab" />
+            <column name="filler_order_number" comments="OBR-3 filler order number (first component) as received from the lab" />
+            <column name="patient_account_number" comments="PID-18 patient account number (first component), or the PV1-19 visit number when PID-18 is empty" />
         </table>
         <table name="procedure_providers" comments="This table holds both internal and external laboratories as well as other organizations that provide lab testing, results, and other procedures that can be ordered by a provider">
             <column name="ppid" comments="Surrogate ID of the record used as the primary incrementing key"/>
