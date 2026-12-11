@@ -96,3 +96,7 @@ are the beginnings of a real HTTP kernel the UI routes through.
 > namespace. Treat this as a strong recommendation to build *toward*, and check the current
 > state of these files (and any follow-up to PR #9943) before assuming a given request
 > already flows through the front controller in a given deployment.
+>
+> **Multi-site.** Making tenant resolution request-scoped on this path (so DI stops relying
+> on process-wide `OPENEMR_SITE` alone) is part of the proposed multi-site architecture —
+> see [multi-site.md](multi-site.md).

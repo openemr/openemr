@@ -106,6 +106,11 @@ These are judgment calls; they live in the `AGENTS.md` gate and code review, not
   ([compliance.md](compliance.md)).
 - **Deprecation lifecycle judgment** — when to deprecate, the removal-window call
   ([migration.md](migration.md#deprecating-and-retiring-legacy-functions)).
+- **Multi-site / tenant isolation direction** — fail-closed site resolution, no new clear-text
+  passwords in site config, ops-gated provisioning, hub auth, front-controller routes
+  ([multi-site.md](multi-site.md)). Automating pieces (e.g. forbid `?? 'default'` on site id,
+  forbid writing `$pass` into config artifacts in tests) is a later candidate once the
+  proposal is ratified; until then this stays human review.
 
 ---
 
