@@ -514,7 +514,7 @@ class Events extends Base
 
                 // pat.pid > '' drops recalls whose patient no longer exists; the LEFT JOIN would
                 // otherwise return them with every patient column NULL, and they can never complete.
-                $query  = "SELECT * FROM medex_recalls AS recall
+                $query  = "SELECT * FROM patient_recalls AS recall
                             LEFT JOIN patient_data AS pat ON recall.r_pid=pat.pid
                             WHERE (recall.r_eventDate < CURDATE() " . $interval . " INTERVAL " . $timing . " DAY)
                               AND pat.pid > ''
@@ -1435,7 +1435,7 @@ class Events extends Base
     {
         $this->delete_Recall($pid);
         $mysqldate = DateToYYYYMMDD($saved['form_recall_date'] ?? '');
-        $queryINS = "INSERT INTO medex_recalls (r_pid,r_reason,r_eventDate,r_provider,r_facility)
+        $queryINS = "INSERT INTO patient_recalls (r_pid,r_reason,r_eventDate,r_provider,r_facility)
                         VALUES (?,?,?,?,?)
                         ON DUPLICATE KEY
                         UPDATE r_reason=?, r_eventDate=?, r_provider=?,r_facility=?";
@@ -1467,12 +1467,12 @@ class Events extends Base
     {
         if ($recallId !== null) {
             QueryUtils::sqlStatementThrowException(
-                "DELETE FROM medex_recalls WHERE r_pid = ? AND r_ID = ?",
+                "DELETE FROM patient_recalls WHERE r_pid = ? AND r_ID = ?",
                 [$pid, $recallId],
             );
         } else {
             QueryUtils::sqlStatementThrowException(
-                "DELETE FROM medex_recalls WHERE r_pid = ?",
+                "DELETE FROM patient_recalls WHERE r_pid = ?",
                 [$pid],
             );
         }
@@ -2231,7 +2231,7 @@ class Display extends Base
     {
         $recalls = [];
 
-        $query = "SELECT * FROM medex_recalls JOIN patient_data AS pat ON pat.pid=medex_recalls.r_pid
+        $query = "SELECT * FROM patient_recalls JOIN patient_data AS pat ON pat.pid=patient_recalls.r_pid
                   WHERE r_eventDate >= ? AND r_eventDate <= ? AND IFNULL(pat.deceased_date,0) = 0";
 
         $params = [$from_date, $to_date];
@@ -2438,7 +2438,7 @@ class Display extends Base
         if ($count) {
             $sqlDELETE = "DELETE FROM medex_outgoing WHERE msg_pc_eid = ?";
             sqlStatement($sqlDELETE, ['recall_' . $recall['r_pid']]);
-            $sqlDELETE = "DELETE FROM medex_recalls WHERE r_pid = ?";
+            $sqlDELETE = "DELETE FROM patient_recalls WHERE r_pid = ?";
             sqlStatement($sqlDELETE, [$recall['r_pid']]);
             //log this action "Recall for $pid deleted now()"?
             $show['DONE'] = '1';//tells recall board to move on.

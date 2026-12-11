@@ -3,7 +3,7 @@
 --
 -- Keep v_database in sync with $v_database in version.php.
 -- CI will fail if they don't match.
--- v_database: 593
+-- v_database: 594
 --
 
 --
@@ -13769,10 +13769,10 @@ CREATE TABLE `medex_prefs` (
 -- --------------------------------------------------------
 
 --
--- Table structure for table `medex_recalls`
+-- Table structure for table `patient_recalls`
 --
-DROP TABLE IF EXISTS `medex_recalls`;
-CREATE TABLE `medex_recalls` (
+DROP TABLE IF EXISTS `patient_recalls`;
+CREATE TABLE `patient_recalls` (
   `r_ID` int(11) NOT NULL AUTO_INCREMENT,
   `r_PRACTID` int(11) NOT NULL,
   `r_pid` int(11) NOT NULL COMMENT 'PatientID from pat_data',
