@@ -275,13 +275,16 @@ class SLEOB
      * statement (to rebill after a denial, say) is not due from the
      * patient until insurance is closed again.
      *
+     * Deleting a payment lowers last_level_closed by one whatever it was, so
+     * it can be below zero. That still means no level is closed.
+     *
      * @param int $statementCount form_encounter.stmt_count
      * @param int $lastLevelClosed form_encounter.last_level_closed
      * @param int $payerCount insurance levels on file for the date of service (0-3)
      */
     public static function dunningCount(int $statementCount, int $lastLevelClosed, int $payerCount): int
     {
-        $openLevels = $payerCount - $lastLevelClosed;
+        $openLevels = $payerCount - max(0, $lastLevelClosed);
         return $openLevels > 0 ? -$openLevels : $statementCount;
     }
 
