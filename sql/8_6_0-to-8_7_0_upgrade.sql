@@ -258,3 +258,7 @@ CREATE TABLE `task_source` (
 INSERT INTO `task_source` (`source`, `enabled`, `queue`, `last_id`) VALUES ('result', 0, 'providers', 0);
 INSERT INTO `task_source` (`source`, `enabled`, `queue`, `last_id`) VALUES ('patient-request', 0, 'records', 0);
 #EndIf
+
+#IfMissingColumn task snoozed_until
+ALTER TABLE `task` ADD `snoozed_until` datetime DEFAULT NULL COMMENT 'FHIR Task.restriction.period.start: the task stays out of inboxes until then (snoozed); NULL: not snoozed';
+#EndIf

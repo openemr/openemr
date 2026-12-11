@@ -92,11 +92,15 @@ final class TaskManagerTest extends TestCase
         ?int $patientId = 7,
         ?TaskRecurrence $recurrence = null,
         string $queue = 'nursing',
+        ?\DateTimeImmutable $snoozedUntil = null,
+        ?int $requesterUserId = null,
     ): TaskSummary {
         $due = $recurrence === null ? null : new \DateTimeImmutable('2026-12-01 23:59:59');
         return new TaskSummary(
             self::TASK, 'Call the patient', null, $status, TaskPriority::Routine, $due, $patientId, 'Lovelace, Ada', 'T001',
             $ownerType, $ownerUserId, null, $queue, 'Nursing', null, null, 'Admin', null, null, 3, $recurrence,
+            snoozedUntil: $snoozedUntil,
+            requesterUserId: $requesterUserId,
         );
     }
 
@@ -614,5 +618,96 @@ final class TaskManagerTest extends TestCase
 
         $this->expectException(\DomainException::class);
         $manager->repeatClosed(self::TASK);
+    }
+
+    /** Put back: a task someone took goes back to its queue as a new request; one no one has taken can't. */
+    #[Test]
+    public function aTakenTaskIsPutBackInItsQueue(): void
+    {
+        $this->list->method('task')->willReturnOnConsecutiveCalls(
+            $this->stored(TaskStatus::InProgress, 'Practitioner', 1),
+            $this->stored(TaskStatus::InProgress, 'Practitioner', 1),
+            $this->stored(),
+        );
+        $this->tasks->expects(self::once())->method('update')
+            ->with(self::TASK, ['owner_type' => null, 'owner_uuid' => null, 'queue' => 'nursing', 'status' => 'requested', 'status_reason' => null], 1, 3, null, null, null)
+            ->willReturn(true);
+
+        self::assertSame(TaskWriteOutcome::Done, $this->manager->putBack(self::TASK, $this->me, self::everything(), 3));
+        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->putBack(self::TASK, $this->me, self::everything(), 3));
+    }
+
+    /** Return to sender: back to who asked, as a new request, awake, with why; a reason is needed. */
+    #[Test]
+    public function aTaskGoesBackToWhoAskedForItWithWhy(): void
+    {
+        $this->list->method('task')->willReturn(
+            $this->stored(TaskStatus::OnHold, 'Practitioner', 1, snoozedUntil: new \DateTimeImmutable('2026-12-09'), requesterUserId: 2)
+        );
+        $this->tasks->expects(self::once())->method('update')
+            ->with(
+                self::TASK,
+                ['owner_type' => 'Practitioner', 'owner_uuid' => self::NURSE, 'status' => 'requested', 'status_reason' => null, 'snoozed_until' => null],
+                1,
+                3,
+                null,
+                null,
+                'Wrong patient'
+            )
+            ->willReturn(true);
+
+        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->returnToRequester(self::TASK, $this->me, self::everything(), 3, '  '));
+        self::assertSame(TaskWriteOutcome::Done, $this->manager->returnToRequester(self::TASK, $this->me, self::everything(), 3, ' Wrong patient '));
+    }
+
+    /** A task OpenEMR opened has no one to go back to, and neither does one its requester already has. */
+    #[Test]
+    public function aTaskWithNoOneElseWhoAskedCannotGoBack(): void
+    {
+        $this->list->method('task')->willReturnOnConsecutiveCalls(
+            $this->stored(TaskStatus::Requested, 'Practitioner', 1),
+            $this->stored(TaskStatus::Requested, 'Practitioner', 2, requesterUserId: 2),
+        );
+        $this->tasks->expects(self::never())->method('update');
+
+        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->returnToRequester(self::TASK, $this->me, self::everything(), 3, 'Not mine'));
+        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->returnToRequester(self::TASK, $this->me, self::everything(), 3, 'Not mine'));
+    }
+
+    /** Snooze: until a time to come, not one past; waking clears it, and a task not snoozed has nothing to wake. */
+    #[Test]
+    public function aTaskIsSnoozedUntilATimeToComeAndWoken(): void
+    {
+        $this->list->method('task')->willReturnOnConsecutiveCalls(
+            $this->stored(),
+            $this->stored(),
+            $this->stored(),
+            $this->stored(snoozedUntil: new \DateTimeImmutable('2026-12-09')),
+        );
+        $written = [];
+        $this->tasks->method('update')->willReturnCallback(static function (string $uuid, array $fields) use (&$written): bool {
+            $written[] = $fields;
+            return true;
+        });
+
+        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->snooze(self::TASK, new \DateTimeImmutable('2026-12-06 09:00:00'), $this->me, self::everything(), 3, null));
+        self::assertSame(TaskWriteOutcome::Done, $this->manager->snooze(self::TASK, new \DateTimeImmutable('2026-12-08 00:00:00'), $this->me, self::everything(), 3, 'Waiting on the fax'));
+        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->snooze(self::TASK, null, $this->me, self::everything(), 3, null));
+        self::assertSame(TaskWriteOutcome::Done, $this->manager->snooze(self::TASK, null, $this->me, self::everything(), 3, null));
+        self::assertSame([['snoozed_until' => '2026-12-08 00:00:00'], ['snoozed_until' => null]], $written);
+    }
+
+    /** Edit: new wording for an open staff task; blank is refused and the same wording writes nothing. */
+    #[Test]
+    public function whatATaskAsksForCanBeRewritten(): void
+    {
+        $this->list->method('task')->willReturn($this->stored());
+        $this->tasks->expects(self::once())->method('update')
+            ->with(self::TASK, ['description' => 'Call the patient back about the MRI'], 1, 3, null, null, null)
+            ->willReturn(true);
+
+        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->describe(self::TASK, ' ', $this->me, self::everything(), 3));
+        self::assertSame(TaskWriteOutcome::Done, $this->manager->describe(self::TASK, 'Call the patient', $this->me, self::everything(), 3));
+        self::assertSame(TaskWriteOutcome::Done, $this->manager->describe(self::TASK, ' Call the patient back about the MRI ', $this->me, self::everything(), 3));
     }
 }

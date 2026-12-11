@@ -41,4 +41,16 @@ interface TaskCommands
 
     /** Adds a note to the task. */
     public function note(string $uuid, string $text, TaskActor $actor, TaskAccess $access): TaskWriteOutcome;
+
+    /** Puts a task someone has taken back in its queue. */
+    public function putBack(string $uuid, TaskActor $actor, TaskAccess $access, int $version): TaskWriteOutcome;
+
+    /** Sends an open staff task back to the user who asked for it, with why. */
+    public function returnToRequester(string $uuid, TaskActor $actor, TaskAccess $access, int $version, string $reason): TaskWriteOutcome;
+
+    /** Snoozes an open staff task until a time to come, or wakes it with null. */
+    public function snooze(string $uuid, ?\DateTimeImmutable $until, TaskActor $actor, TaskAccess $access, int $version, ?string $reason): TaskWriteOutcome;
+
+    /** Rewrites what an open staff task asks for; the old wording stays in its history. */
+    public function describe(string $uuid, string $description, TaskActor $actor, TaskAccess $access, int $version): TaskWriteOutcome;
 }

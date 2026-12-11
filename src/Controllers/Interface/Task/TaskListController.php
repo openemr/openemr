@@ -149,6 +149,11 @@ final readonly class TaskListController
                     $version
                 ),
                 'note' => $this->commands->note($uuid, $post->getString('text'), $actor, $this->access),
+                'putback' => $this->commands->putBack($uuid, $actor, $this->access, $version),
+                'return' => $this->commands->returnToRequester($uuid, $actor, $this->access, $version, $reason),
+                // Snoozed until the start of the day chosen; an empty date wakes it.
+                'snooze' => $this->commands->snooze($uuid, $this->day($post->getString('until'), 0, 0, 0), $actor, $this->access, $version, $reason),
+                'describe' => $this->commands->describe($uuid, $post->getString('description'), $actor, $this->access, $version),
                 'queues' => $this->setQueues($post, $actor),
                 'queue_setup' => $this->saveQueueSetup($post),
                 'source_setup' => $this->saveSourceSetup($post),
@@ -202,6 +207,7 @@ final readonly class TaskListController
                 'canManageQueues' => $this->access->manageQueues,
                 'now' => $now,
                 'today' => $now->format('Y-m-d'),
+                'tomorrow' => $now->modify('+1 day')->format('Y-m-d'),
                 'notice' => in_array($notice, self::NOTICES, true) ? $notice : '',
                 'csrfToken' => CsrfUtils::collectCsrfToken($this->session),
             ]),
@@ -341,14 +347,24 @@ final readonly class TaskListController
      */
     private function dueDate(string $value): ?\DateTimeImmutable
     {
+        return $this->day($value, 23, 59, 59);
+    }
+
+    /**
+     * A day from a form's date field at the time given, in the server's time zone; null when blank.
+     *
+     * @throws \DomainException for a date that isn't one
+     */
+    private function day(string $value, int $hour, int $minute, int $second): ?\DateTimeImmutable
+    {
         if (trim($value) === '') {
             return null;
         }
         $date = \DateTimeImmutable::createFromFormat('!Y-m-d', trim($value), $this->clock->now()->getTimezone());
         if ($date === false || $date->format('Y-m-d') !== trim($value)) {
-            throw new \DomainException('A due date is a date, as YYYY-MM-DD');
+            throw new \DomainException('A date is a date, as YYYY-MM-DD');
         }
-        return $date->setTime(23, 59, 59);
+        return $date->setTime($hour, $minute, $second);
     }
 
     /** The signed-in user, from the session. */

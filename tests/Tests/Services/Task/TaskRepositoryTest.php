@@ -164,6 +164,25 @@ final class TaskRepositoryTest extends TestCase
         ));
     }
 
+    /** A snoozed task is out of the inbox and Mine until its time, and listed under Snoozed; its requester is a user here. */
+    #[Test]
+    public function aSnoozedTaskWaitsUnderSnoozedUntilItsTime(): void
+    {
+        $mine = ['owner_type' => 'Practitioner', 'owner_uuid' => $this->admin->uuid, 'requester_type' => 'Practitioner', 'requester_uuid' => $this->admin->uuid];
+        $awake = $this->task($mine);
+        $snoozed = $this->task($mine + ['snoozed_until' => $this->now->modify('+2 days')->format('Y-m-d H:i:s')]);
+        $woken = $this->task($mine + ['snoozed_until' => $this->now->modify('-1 hour')->format('Y-m-d H:i:s')]);
+
+        self::assertEqualsCanonicalizing([$awake, $woken], $this->shown(new TaskFilter()));
+        self::assertEqualsCanonicalizing([$awake, $woken], $this->shown(new TaskFilter(TaskScope::Mine)));
+        self::assertSame([$snoozed], $this->shown(new TaskFilter(TaskScope::Snoozed)));
+        self::assertEqualsCanonicalizing([$awake, $snoozed, $woken], $this->shown(new TaskFilter(TaskScope::All, queue: self::QUEUE)));
+        $task = $this->repository->task($snoozed);
+        self::assertNotNull($task);
+        self::assertTrue($task->isSnoozed($this->now));
+        self::assertSame($this->admin->userId, $task->requesterUserId);
+    }
+
     /** A task owned by an address book entry (an outside specialist) is not one the practice works. */
     #[Test]
     public function anAddressBookPractitionerIsNotAPracticeOwner(): void

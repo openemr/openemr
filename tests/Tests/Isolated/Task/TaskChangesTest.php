@@ -46,7 +46,7 @@ final class TaskChangesTest extends TestCase
     #[Test]
     public function onlyTheColumnsTheUpdateWritesAreCompared(): void
     {
-        self::assertSame([], TaskChanges::between(self::stored(), ['description' => 'New words']));
+        self::assertSame([], TaskChanges::between(self::stored(), ['code' => 'fulfill']));
         self::assertSame([], TaskChanges::between(self::stored(), ['status' => 'requested', 'queue' => 'nursing']), 'no change, no history');
     }
 
@@ -60,12 +60,16 @@ final class TaskChangesTest extends TestCase
             'queue' => null,
             'priority' => 'stat',
             'due_date' => null,
+            'snoozed_until' => '2026-12-12 00:00:00',
+            'description' => 'Call back about the MRI',
         ]);
         self::assertSame([
             'status' => ['requested', 'on-hold'],
             'queue' => ['nursing', null],
             'priority' => ['routine', 'stat'],
             'due' => ['2026-12-10 23:59:59', null],
+            'snooze' => [null, '2026-12-12 00:00:00'],
+            'description' => [null, 'Call back about the MRI'],
             'owner' => ['Practitioner/' . self::USER, 'Practitioner/' . self::OTHER],
         ], $changes);
     }
