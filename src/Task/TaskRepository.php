@@ -417,7 +417,7 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
                     IF(?, -1, t.version)
                 FROM task AS t
                 WHERE t.uuid = ?
-                ON DUPLICATE KEY UPDATE version = VALUES(version)
+                ON DUPLICATE KEY UPDATE version = VALUES (version)
                 SQL,
             [$userId, $unread ? 1 : 0, UuidRegistry::uuidToBytes($uuid)]
         );
