@@ -280,9 +280,7 @@ class ProcedureFhirApiTest extends TestCase
         $this->assertIsArray($resource['code']);
         $coding = $this->firstElement($resource['code'], 'coding');
         $this->assertSame("http://www.ama-assn.org/go/cpt", $coding['system'] ?? null);
-        // The code currently keeps the code type prefix ("CPT4:44950"); accept it with or without.
-        $this->assertIsString($coding['code'] ?? null);
-        $this->assertMatchesRegularExpression('/^(CPT4:)?44950$/', $coding['code']);
+        $this->assertSame("44950", $coding['code'] ?? null, "The code type prefix must not leak into the coding code");
     }
 
     /**

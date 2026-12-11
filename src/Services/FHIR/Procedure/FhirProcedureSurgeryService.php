@@ -139,7 +139,10 @@ class FhirProcedureSurgeryService extends FhirServiceBase implements IPatientCom
                 $description = $codesService->lookup_code_description($code);
                 $description = !empty($description) ? $description : null; // we can get an "" string back from lookup
                 $system = $codesService->getSystemForCode($code);
-                $diagnosisCode->addCoding(UtilsService::createCoding($code, $description, $system));
+                // The stored value carries a code type prefix (e.g. "CPT4:44950"); the coding
+                // code must be the bare code, as the procedure-order side already does.
+                $codeParts = $codesService->parseCode($code);
+                $diagnosisCode->addCoding(UtilsService::createCoding($codeParts['code'], $description, $system));
             }
             $procedureResource->setCode($diagnosisCode);
         }
