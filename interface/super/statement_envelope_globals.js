@@ -106,7 +106,7 @@ document.addEventListener('DOMContentLoaded', function () {
   });
   function sync() {
     var show = sel.value === 'custom';
-    panel.style.display = show ? '' : 'none';
+    panel.classList.toggle('d-none', !show);
     hideRows.forEach(function (r) { r.style.display = 'none'; });
   }
   sel.addEventListener('change', sync);
