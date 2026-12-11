@@ -42,6 +42,12 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
     /** A placer number that earlier releases ignored because it does not cast to an integer. */
     private const string ALPHANUMERIC_PLACER = 'ACC123';
 
+    /** A PID-18 patient account number. */
+    private const string PATIENT_ACCOUNT = 'ACCT-2026-0001';
+
+    /** A PV1-19 visit number sent instead of PID-18. */
+    private const string VISIT_NUMBER = 'VISIT-2026-0001';
+
     /** Shared by both test patients, and by no other row, so tearDown can find them. */
     private const string LAST_NAME = 'Hlsevenrecycle';
 
@@ -308,13 +314,116 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
         $this->assertSame(3, $this->orderCount(self::FIRST_PUBPID), 'The result should file on a new order');
     }
 
+    #[Test]
+    public function fullLengthFillerIdIsStoredInFull(): void
+    {
+        $longFiller = str_repeat('FILL-0001-', 7) . 'ABCDE'; // 75 characters
+
+        $this->receive($this->message('Firstaccession', '19700101', 'M', '110', '0', $longFiller));
+
+        $orderId = $this->orderIdForFiller(self::FIRST_PUBPID, $longFiller);
+        $row = $this->orderRow($orderId);
+        $this->assertSame($longFiller, $row['filler_order_number']);
+        $this->assertSame(substr($longFiller, 0, 20), $row['external_id'], 'The legacy column still holds its 20 characters');
+        $this->assertSame(['110'], $this->resultsOnOrder($orderId));
+    }
+
+    #[Test]
+    public function fillerIdsSharingTheirFirstTwentyCharactersResolveSeparately(): void
+    {
+        $fillerA = 'FILL-0001-2026-12-01-A';
+        $fillerB = 'FILL-0001-2026-12-01-B';
+        $sharedPrefix = substr($fillerB, 0, 20);
+        // B is older, so the legacy newest-row fallback would pick A.
+        $orderB = $this->insertOrder(self::FIRST_PUBPID, 'LEGACY-B', $sharedPrefix, null, $fillerB);
+        $orderA = $this->insertOrder(self::FIRST_PUBPID, 'LEGACY-A', $sharedPrefix, null, $fillerA);
+
+        $this->receive($this->message('Firstaccession', '19700101', 'M', '110', '0', $fillerB));
+
+        $this->assertSame(['110'], $this->resultsOnOrder($orderB));
+        $this->assertSame([], $this->resultsOnOrder($orderA));
+        $this->assertSame(3, $this->orderCount(self::FIRST_PUBPID), 'No new order should be created');
+    }
+
+    #[Test]
+    public function changedPlacerStillFindsTheOrderByItsFullFiller(): void
+    {
+        $filler = 'FILL-0001-2026-12-01-C';
+        $this->receive($this->message('Firstaccession', '19700101', 'M', '110', 'PLACER-ONE', $filler));
+        $this->receive($this->message('Firstaccession', '19700101', 'M', '111', 'PLACER-TWO', $filler));
+
+        $orderId = $this->orderIdForFiller(self::FIRST_PUBPID, $filler);
+        $this->assertSame(['110', '111'], $this->resultsOnOrder($orderId));
+        $this->assertSame(2, $this->orderCount(self::FIRST_PUBPID), 'No new order should be created');
+    }
+
+    #[Test]
+    public function patientAccountNumberComesFromPid18(): void
+    {
+        $this->receive($this->message('Firstaccession', '19700101', 'M', '110', '0', 'FILL-ACCOUNT-1', self::PATIENT_ACCOUNT));
+
+        $row = $this->orderRow($this->orderIdForFiller(self::FIRST_PUBPID, 'FILL-ACCOUNT-1'));
+        $this->assertSame(self::PATIENT_ACCOUNT, $row['patient_account_number']);
+        $this->assertNull($row['account'], 'The LabCorp facility account must not be reused for PID-18');
+    }
+
+    #[Test]
+    public function patientAccountNumberFallsBackToPv119(): void
+    {
+        $this->receive($this->message('Firstaccession', '19700101', 'M', '110', '0', 'FILL-ACCOUNT-2', null, self::VISIT_NUMBER));
+
+        $row = $this->orderRow($this->orderIdForFiller(self::FIRST_PUBPID, 'FILL-ACCOUNT-2'));
+        $this->assertSame(self::VISIT_NUMBER, $row['patient_account_number']);
+    }
+
+    #[Test]
+    public function bidirectionalMessageStoresTheIdentifiersTheLabSent(): void
+    {
+        $orderId = $this->insertOrder(self::FIRST_PUBPID, '');
+
+        $this->receive(
+            $this->message('Firstaccession', '19700101', 'M', '110', (string) $orderId, 'FILL-B-0001', self::PATIENT_ACCOUNT),
+            false,
+            'B'
+        );
+
+        $row = $this->orderRow($orderId);
+        $this->assertSame((string) $orderId, $row['placer_order_number']);
+        $this->assertSame('FILL-B-0001', $row['filler_order_number']);
+        $this->assertSame(self::PATIENT_ACCOUNT, $row['patient_account_number']);
+        $this->assertSame('FILL-B-0001', $row['control_id']);
+
+        // A later report must not replace what the first one sent.
+        $this->receive(
+            $this->message('Firstaccession', '19700101', 'M', '111', (string) $orderId, 'FILL-B-0002', 'ACCT-LATER'),
+            false,
+            'B'
+        );
+
+        $row = $this->orderRow($orderId);
+        $this->assertSame((string) $orderId, $row['placer_order_number']);
+        $this->assertSame('FILL-B-0001', $row['filler_order_number']);
+        $this->assertSame(self::PATIENT_ACCOUNT, $row['patient_account_number']);
+    }
+
+    #[Test]
+    public function legacyOrderFoundThroughControlIdIsNotBackfilled(): void
+    {
+        $this->receive($this->message('Firstaccession', '19700101', 'M', '110'));
+
+        $row = $this->orderRow($this->existingOrderId);
+        $this->assertNull($row['placer_order_number']);
+        $this->assertNull($row['filler_order_number']);
+        $this->assertNull($row['patient_account_number']);
+    }
+
     /**
      * @return list<string> the non-fatal messages the receiver logged
      */
-    private function receive(string $hl7, bool $dryRun = false): array
+    private function receive(string $hl7, bool $dryRun = false, string $direction = 'R'): array
     {
         $matchRequests = [];
-        $response = receive_hl7_results($hl7, $matchRequests, $this->labId, 'R', $dryRun);
+        $response = receive_hl7_results($hl7, $matchRequests, $this->labId, $direction, $dryRun);
         $this->assertFalse($response['needmatch'], 'The patient in PID should match exactly one test patient');
         $this->assertArrayNotHasKey('fatal', $response, 'Receiving the message should not fail');
         $messages = $response['mssgs'];
@@ -343,13 +452,18 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
         string $glucose,
         string $placer = self::ACCESSION,
         string $filler = self::FIRST_FILLER,
+        ?string $patientAccount = null,
+        ?string $visitNumber = null,
     ): string {
         $segments = [
             self::segment('MSH', [2 => 'LAB', 3 => 'LABFAC', 4 => 'EMR', 5 => 'CLINIC', 6 => '20261201120000', 8 => 'ORU^R01', 9 => 'MSG0001', 10 => 'P', 11 => '2.3'], 1),
-            self::segment('PID', [1 => '1', 5 => self::LAST_NAME . '^' . $firstName, 7 => $dob, 8 => $sex], 20),
-            self::segment('OBR', [1 => '1', 2 => $placer, 3 => $filler, 4 => '80053^Comprehensive Metabolic Panel', 7 => '20261201080000', 22 => '20261201110000', 25 => 'F'], 30),
-            self::segment('OBX', [1 => '1', 2 => 'NM', 3 => '2345-7^Glucose', 5 => $glucose, 6 => 'mg/dL', 7 => '70-99', 8 => 'N', 11 => 'F'], 25),
+            self::segment('PID', [1 => '1', 5 => self::LAST_NAME . '^' . $firstName, 7 => $dob, 8 => $sex, 18 => $patientAccount ?? ''], 20),
         ];
+        if ($visitNumber !== null && $visitNumber !== '') {
+            $segments[] = self::segment('PV1', [1 => '1', 19 => $visitNumber], 19);
+        }
+        $segments[] = self::segment('OBR', [1 => '1', 2 => $placer, 3 => $filler, 4 => '80053^Comprehensive Metabolic Panel', 7 => '20261201080000', 22 => '20261201110000', 25 => 'F'], 30);
+        $segments[] = self::segment('OBX', [1 => '1', 2 => 'NM', 3 => '2345-7^Glucose', 5 => $glucose, 6 => 'mg/dL', 7 => '70-99', 8 => 'N', 11 => 'F'], 25);
         return implode(chr(13), $segments) . chr(13);
     }
 
@@ -391,15 +505,25 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
         );
     }
 
-    private function insertOrder(string $pubpid, string $controlId, ?string $externalId = null): int
-    {
+    private function insertOrder(
+        string $pubpid,
+        string $controlId,
+        ?string $externalId = null,
+        ?string $placerOrderNumber = null,
+        ?string $fillerOrderNumber = null,
+        ?string $patientAccountNumber = null,
+    ): int {
         return QueryUtils::sqlInsert(
             <<<'SQL'
             INSERT INTO procedure_order (
-                patient_id, lab_id, control_id, external_id, date_ordered
+                patient_id, lab_id, control_id, external_id, placer_order_number,
+                filler_order_number, patient_account_number, date_ordered
             )
             SELECT
                 pid,
+                ?,
+                ?,
+                ?,
                 ?,
                 ?,
                 ?,
@@ -407,8 +531,46 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
             FROM patient_data
             WHERE pubpid = ?
             SQL,
-            [$this->labId, $controlId, $externalId, '2026-11-01 09:00:00', $pubpid]
+            [
+                $this->labId,
+                $controlId,
+                $externalId,
+                $placerOrderNumber,
+                $fillerOrderNumber,
+                $patientAccountNumber,
+                '2026-11-01 09:00:00',
+                $pubpid,
+            ]
         );
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private function orderRow(int $orderId): array
+    {
+        $row = QueryUtils::querySingleRow(
+            'SELECT * FROM procedure_order WHERE procedure_order_id = ?',
+            [$orderId]
+        );
+        $this->assertIsArray($row);
+        return $row;
+    }
+
+    private function orderIdForFiller(string $pubpid, string $filler): int
+    {
+        $orderId = QueryUtils::fetchSingleValue(
+            <<<'SQL'
+            SELECT po.procedure_order_id FROM procedure_order AS po
+            JOIN patient_data AS pd ON po.patient_id = pd.pid
+            WHERE pd.pubpid = ? AND po.filler_order_number = ?
+            ORDER BY po.procedure_order_id DESC LIMIT 1
+            SQL,
+            'procedure_order_id',
+            [$pubpid, $filler]
+        );
+        $this->assertIsInt($orderId);
+        return $orderId;
     }
 
     private function controlId(int $orderId): string
