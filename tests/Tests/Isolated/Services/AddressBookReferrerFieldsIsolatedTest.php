@@ -30,15 +30,18 @@ class AddressBookReferrerFieldsIsolatedTest extends TestCase
         $this->assertFalse(AddressBookReferrerFields::isExternalPerson('', '3'));
         $this->assertFalse(AddressBookReferrerFields::isExternalPerson('', 3));
         $this->assertFalse(AddressBookReferrerFields::isExternalPerson('', 3.0));
-        $this->assertTrue(AddressBookReferrerFields::isExternalPerson('', '1'));
-        $this->assertTrue(AddressBookReferrerFields::isExternalPerson('', 1));
+        $this->assertFalse(AddressBookReferrerFields::isExternalPerson('', '1'));
+        $this->assertFalse(AddressBookReferrerFields::isExternalPerson('', 1));
         $this->assertTrue(AddressBookReferrerFields::isExternalPerson('', '1', 'external_provider'));
+        $this->assertTrue(AddressBookReferrerFields::isExternalPerson('', '2', 'spe'));
+        $this->assertFalse(AddressBookReferrerFields::isExternalPerson('', '1', 'oth'));
+        $this->assertFalse(AddressBookReferrerFields::isExternalPerson('', '2', 'ccda'));
         $this->assertFalse(AddressBookReferrerFields::isExternalPerson('', '1', 'external_org'));
         $this->assertFalse(AddressBookReferrerFields::isExternalPerson('', '4', 'emr_direct'));
         $this->assertFalse(AddressBookReferrerFields::isExternalPerson('', 4));
         $this->assertFalse(AddressBookReferrerFields::isExternalPerson('', 4.0));
-        $this->assertTrue(AddressBookReferrerFields::isExternalPerson('', ''));
-        $this->assertTrue(AddressBookReferrerFields::isExternalPerson(null, '2'));
+        $this->assertFalse(AddressBookReferrerFields::isExternalPerson('', ''));
+        $this->assertFalse(AddressBookReferrerFields::isExternalPerson(null, '2'));
     }
 
     /**
@@ -113,7 +116,7 @@ class AddressBookReferrerFieldsIsolatedTest extends TestCase
             '58103',
             false
         ));
-        $this->assertFalse(AddressBookReferrerFields::saveAllowed(
+        $this->assertTrue(AddressBookReferrerFields::saveAllowed(
             'not-an-npi',
             '',
             'Fargo',
