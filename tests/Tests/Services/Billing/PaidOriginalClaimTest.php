@@ -151,6 +151,7 @@ class PaidOriginalClaimTest extends TestCase
     public function testAnUnbilledRowFindsThePaymentOfThePayerBeingBilled(): void
     {
         $this->post(1, self::PRIMARY_SESSION, '92060', 85.00, 'ICNTRICARE01');
+        $this->charge('99204', billed: false);
         $insurances = [['provider' => (string) self::PRIMARY], ['provider' => (string) self::FORMER_PRIMARY]];
 
         $this->assertEquals(
@@ -164,19 +165,44 @@ class PaidOriginalClaimTest extends TestCase
         $this->assertNotNull(PaidOriginalClaim::forBillingManagerRow($this->row(), [['provider' => (string) self::PRIMARY]], 1));
     }
 
-    public function testABilledRowOrOneWithNoChargesOrNoInsuranceFindsNothing(): void
+    public function testARowWithNoChargesOrNoInsuranceFindsNothing(): void
     {
         $this->post(1, self::PRIMARY_SESSION, '92060', 85.00, 'ICNTRICARE01');
+        $this->charge('99204', billed: false);
+        $insurances = [['provider' => (string) self::PRIMARY]];
+
+        $this->assertNull(PaidOriginalClaim::forBillingManagerRow(['id' => null] + $this->row(), $insurances, 0));
+        $this->assertNull(PaidOriginalClaim::forBillingManagerRow($this->row(), [], 0));
+    }
+
+    public function testAnEncounterWithEveryChargeBilledFindsNothing(): void
+    {
+        $this->post(1, self::PRIMARY_SESSION, '92060', 85.00, 'ICNTRICARE01');
+        $this->charge('92004', billed: true);
+        $this->charge('92060', billed: true);
         $insurances = [['provider' => (string) self::PRIMARY]];
 
         $this->assertNull(PaidOriginalClaim::forBillingManagerRow(['billed' => '1'] + $this->row(), $insurances, 0));
-        $this->assertNull(PaidOriginalClaim::forBillingManagerRow(['id' => null] + $this->row(), $insurances, 0));
-        $this->assertNull(PaidOriginalClaim::forBillingManagerRow($this->row(), [], 0));
+        // A copay line is never billed to the payer, so it does not make the encounter unbilled.
+        $this->charge('', billed: false, codeType: 'COPAY');
+        $this->assertNull(PaidOriginalClaim::forBillingManagerRow(['billed' => '1'] + $this->row(), $insurances, 0));
+    }
+
+    public function testAnUnbilledChargeBesideBilledOnesIsFoundWhenTheRowShownIsABilledOne(): void
+    {
+        // A charge added to a billed fee sheet: with every billing status listed, a billed line can sort first.
+        $this->post(1, self::PRIMARY_SESSION, '92060', 85.00, 'ICNTRICARE01');
+        $this->charge('92004', billed: true);
+        $this->charge('92060', billed: false);
+        $insurances = [['provider' => (string) self::PRIMARY]];
+
+        $this->assertNotNull(PaidOriginalClaim::forBillingManagerRow(['billed' => '1'] + $this->row(), $insurances, 0));
     }
 
     public function testARowMarkedReplacementOrVoidFindsNothing(): void
     {
         $this->post(1, self::PRIMARY_SESSION, '92060', 85.00, 'ICNTRICARE01');
+        $this->charge('99204', billed: false);
         $insurances = [['provider' => (string) self::PRIMARY]];
 
         foreach ([[0, true], [1, false], [2, false]] as [$replacementClaim, $found]) {
@@ -203,6 +229,16 @@ class PaidOriginalClaimTest extends TestCase
     private function row(): array
     {
         return ['enc_pid' => (string) self::PID, 'enc_encounter' => (string) self::ENC, 'id' => '1', 'billed' => '0', 'mboid' => 0];
+    }
+
+    private function charge(string $code, bool $billed, string $codeType = 'CPT4'): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            'INSERT INTO billing (date, code_type, code, pid, encounter, provider_id, user, groupname, authorized, '
+            . 'activity, billed, units, fee, code_text, justify) '
+            . "VALUES (NOW(), ?, ?, ?, ?, 1, 1, 'Default', 1, 1, ?, 1, 100.00, 'Test charge', '')",
+            [$codeType, $code, self::PID, self::ENC, $billed ? 1 : 0]
+        );
     }
 
     private function post(
@@ -235,6 +271,7 @@ class PaidOriginalClaimTest extends TestCase
     private function cleanUp(): void
     {
         QueryUtils::sqlStatementThrowException('DELETE FROM ar_activity WHERE pid = ?', [self::PID]);
+        QueryUtils::sqlStatementThrowException('DELETE FROM billing WHERE pid = ?', [self::PID]);
         QueryUtils::sqlStatementThrowException('DELETE FROM form_misc_billing_options WHERE pid = ?', [self::PID]);
         QueryUtils::sqlStatementThrowException(
             'DELETE FROM ar_session WHERE session_id IN (?, ?)',

@@ -87,9 +87,13 @@ final readonly class PaidOriginalClaim
     }
 
     /**
-     * The payment already made by the payer an unbilled encounter in the Billing Manager is
-     * about to be billed to: the one its payer dropdown opens on. Null once Misc Billing
-     * Options marks the claim a replacement or void.
+     * The payment already made by the payer an encounter in the Billing Manager is about to be
+     * billed to: the one its payer dropdown opens on. Null when none of the encounter's charges
+     * is unbilled, and once Misc Billing Options marks the claim a replacement or void.
+     *
+     * The row is the first of the encounter's billing lines as the search sorted them, so its
+     * own billed flag does not speak for the encounter: a charge added beside billed ones is
+     * unbilled while the row shown first may not be.
      *
      * @param array<mixed> $row         the encounter's billing row, with its mboid
      * @param array<mixed> $insurances  the patient's insurances on the date of service, primary first
@@ -100,11 +104,10 @@ final readonly class PaidOriginalClaim
         $pid = $row['enc_pid'] ?? null;
         $encounter = $row['enc_encounter'] ?? null;
         $lineId = $row['id'] ?? null;
-        $billed = $row['billed'] ?? 0;
         if (
             !is_numeric($pid) || !is_numeric($encounter)
             || !is_numeric($lineId) || (int) $lineId < 1
-            || (is_numeric($billed) && (int) $billed !== 0)
+            || !self::hasUnbilledCharge((int) $pid, (int) $encounter)
         ) {
             return null;
         }
@@ -131,6 +134,27 @@ final readonly class PaidOriginalClaim
         }
 
         return self::find((int) $pid, (int) $encounter, $index + 1, (int) $payerId);
+    }
+
+    /**
+     * Whether any of the encounter's charges is waiting to be billed.
+     */
+    private static function hasUnbilledCharge(int $pid, int $encounter): bool
+    {
+        return QueryUtils::fetchRecords(
+            <<<'SQL'
+            SELECT 1
+            FROM billing
+            WHERE
+                pid = ?
+                AND encounter = ?
+                AND activity = 1
+                AND billed = 0
+                AND code_type != 'COPAY'
+            LIMIT 1
+            SQL,
+            [$pid, $encounter]
+        ) !== [];
     }
 
     /**
