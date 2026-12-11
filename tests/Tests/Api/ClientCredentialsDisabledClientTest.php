@@ -24,6 +24,7 @@ use GuzzleHttp\Client;
 use GuzzleHttp\Cookie\CookieJar;
 use Lcobucci\JWT\Signer\Key\InMemory;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Tests\Support\OAuth2\TestJwks;
 use OpenEMR\Tools\OAuth2\ClientCredentialsAssertionGenerator;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -103,6 +104,7 @@ class ClientCredentialsDisabledClientTest extends TestCase
             $publicKey,
             $this->baseUrl . '/oauth2/default/token',
             $this->clientId,
+            TestJwks::KID,
         );
 
         $response = $http->post($this->baseUrl . '/oauth2/default/token', [

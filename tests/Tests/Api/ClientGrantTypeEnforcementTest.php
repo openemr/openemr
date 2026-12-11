@@ -23,6 +23,7 @@ use GuzzleHttp\Cookie\CookieJar;
 use Lcobucci\JWT\Signer\Key\InMemory;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Tests\Support\OAuth2\TestJwks;
 use OpenEMR\Tools\OAuth2\ClientCredentialsAssertionGenerator;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -203,6 +204,7 @@ class ClientGrantTypeEnforcementTest extends TestCase
             InMemory::file($keyLocation . 'openemr-rsa384-public.pem'),
             $this->baseUrl . '/oauth2/default/token',
             $registration['client_id'],
+            TestJwks::KID,
         );
         $response = $http->post($this->baseUrl . '/oauth2/default/token', [
             'form_params' => [

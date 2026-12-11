@@ -8,6 +8,7 @@ use Lcobucci\JWT\Signer\Key\InMemory;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Grant\CustomClientCredentialsGrant;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
+use OpenEMR\Tests\Support\OAuth2\TestJwks;
 use OpenEMR\Tools\OAuth2\ClientCredentialsAssertionGenerator;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Log\NullLogger;
@@ -60,7 +61,9 @@ class BulkAPITestClient extends ApiTestClient
         if (!(($credentials['jwks'] ?? null) === null && ($credentials['private_key'] ?? null) === null && ($credentials['public_key'] ?? null) === null)) {
             $privateKey = $credentials['private_key'];
             $publicKey = $credentials['public_key'];
+            $kid = $credentials['kid'] ?? null;
         } else {
+            $kid = TestJwks::KID;
             $keyLocation = __DIR__ . "/../data/Unit/Common/Auth/Grant/";
             $jwksFile = $keyLocation . "jwk-public-valid.json";
             if (!file_exists($jwksFile)) {
@@ -83,6 +86,12 @@ class BulkAPITestClient extends ApiTestClient
             $this->client_id = $identifier;
         }
 
+        if (!is_string($kid) || $kid === '') {
+            // @codeCoverageIgnoreStart Defensive guard against malformed credentials input.
+            throw new \InvalidArgumentException('credentials[kid] must name the signing key in credentials[jwks]');
+            // @codeCoverageIgnoreEnd
+        }
+
         $oauthTokenUrl = $this->baseUrl . $authURL . '/token';
         /** @var InMemory $privateKey */
         $assertion = ClientCredentialsAssertionGenerator::generateAssertion(
@@ -90,7 +99,8 @@ class BulkAPITestClient extends ApiTestClient
             /** @var InMemory $publicKey */
             $publicKey,
             $oauthTokenUrl,
-            $this->client_id
+            $this->client_id,
+            $kid,
         );
         $authBody = [
             "client_assertion_type" => CustomClientCredentialsGrant::OAUTH_JWT_CLIENT_ASSERTION_TYPE,
