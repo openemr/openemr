@@ -28,6 +28,7 @@ use OpenEMR\Task\TaskFilter;
 use OpenEMR\Task\TaskQueueSetup;
 use OpenEMR\Task\TaskRepository;
 use OpenEMR\Task\TaskScope;
+use OpenEMR\Task\TaskSort;
 use OpenEMR\Task\TaskStatus;
 use OpenEMR\Task\TaskStatusFilter;
 use OpenEMR\Tests\Fixtures\FixtureManager;
@@ -221,6 +222,44 @@ final class TaskRepositoryTest extends TestCase
         self::assertSame($before + 1, $this->repository->inboxCounts($this->admin, TaskAccess::everything(), $this->now)['updates']);
         $this->repository->markSeen($asked, $this->admin->userId);
         self::assertSame($before, $this->repository->inboxCounts($this->admin, TaskAccess::everything(), $this->now)['updates']);
+    }
+
+    /** Search finds words in what a task asks for or in its patient's name, taking % and _ literally; sorts order the list. */
+    #[Test]
+    public function aSearchFindsTasksAndASortOrdersThem(): void
+    {
+        $mri = $this->task(['description' => 'Fax the MRI report to 100% of payers', 'due_date' => $this->now->modify('+3 days')->format('Y-m-d H:i:s')]);
+        $call = $this->task(['description' => 'Call about refill', 'priority' => 'stat', 'due_date' => $this->now->modify('+1 day')->format('Y-m-d H:i:s')]);
+        $patient = QueryUtils::fetchSingleValue('SELECT lname FROM patient_data WHERE pid = ?', 'lname', [$this->pid]);
+        self::assertIsString($patient);
+        $all = static fn(?string $q, TaskSort $sort = TaskSort::Priority): TaskFilter => new TaskFilter(TaskScope::All, queue: self::QUEUE, search: $q, sort: $sort);
+
+        self::assertSame([$mri], $this->shown($all('mri report')));
+        self::assertSame([$mri], $this->shown($all('100%')));
+        self::assertSame([], $this->shown($all('1_0')), 'an underscore is not a wildcard');
+        self::assertEqualsCanonicalizing([$mri, $call], $this->shown($all($patient)), "the patient's name");
+        self::assertSame([$call, $mri], $this->shown($all(null)), 'stat first');
+        self::assertSame([$call, $mri], $this->shown($all(null, TaskSort::Due)));
+        self::assertSame([$call, $mri], $this->shown($all(null, TaskSort::Created)), 'newest first');
+    }
+
+    /** A queue's count is its open tasks no one has taken that are awake, with the overdue ones counted apart. */
+    #[Test]
+    public function eachQueueCountsItsWaitingAndOverdueTasks(): void
+    {
+        $before = $this->repository->queueCounts(TaskAccess::everything(), $this->now)[self::QUEUE] ?? ['waiting' => 0, 'overdue' => 0];
+        $this->task(['due_date' => $this->now->modify('-1 day')->format('Y-m-d H:i:s')]);
+        $this->task();
+        $this->task(['owner_type' => 'Practitioner', 'owner_uuid' => $this->admin->uuid]);
+        $this->task(['snoozed_until' => $this->now->modify('+1 day')->format('Y-m-d H:i:s')]);
+        $this->task(['status' => 'completed']);
+
+        self::assertSame(
+            ['waiting' => $before['waiting'] + 2, 'overdue' => $before['overdue'] + 1],
+            $this->repository->queueCounts(TaskAccess::everything(), $this->now)[self::QUEUE]
+        );
+        $officeOnly = new TaskAccess(TaskAccessLevel::None, TaskAccessLevel::Change);
+        self::assertArrayNotHasKey(self::QUEUE, $this->repository->queueCounts($officeOnly, $this->now), "a patient's tasks need patient access");
     }
 
     /** A task owned by an address book entry (an outside specialist) is not one the practice works. */

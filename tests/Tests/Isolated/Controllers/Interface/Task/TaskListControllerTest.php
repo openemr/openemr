@@ -97,6 +97,7 @@ final class TaskListControllerTest extends TestCase
                 . '|{{ myQueues|join(",") }}|{{ patientName }}|{{ notice }}|{{ openNew ? "new" : "" }}|{{ today }}|{{ csrfToken is empty ? "" : "token" }}',
             TaskListController::OFF_TEMPLATE => 'off',
             TaskListController::HISTORY_TEMPLATE => '{{ task.uuid }}:{% for e in entries %}{{ e.kind }}{% endfor %}',
+            TaskListController::DETAIL_TEMPLATE => '{{ row.uuid }}|{{ selfQuery|raw }}|{% for e in entries %}{{ e.kind }}{% endfor %}|{{ tomorrow }}',
             TaskListController::QUEUES_TEMPLATE => '{% for s in sources %}{{ s.kind.value }}={{ s.enabled ? "on" : "off" }},{% endfor %}'
                 . '{% for s in setups %}{{ s.queue }}:{{ s.members|join(",") }}:{{ s.escalateAfterHours }}:{{ s.escalateTo }}{% endfor %}|{{ notice }}',
         ]));
@@ -286,6 +287,50 @@ final class TaskListControllerTest extends TestCase
         $hidden = $this->controller(new TaskAccess(TaskAccessLevel::None, TaskAccessLevel::Change))->history(self::TASK, $this->me);
         self::assertSame(404, $hidden->getStatusCode());
         self::assertSame('', $hidden->getContent());
+    }
+
+    /** A bulk change goes to each task checked at the version shown, counts what took it, and skips malformed entries. */
+    #[Test]
+    public function aBulkChangeIsMadeToEachTaskCheckedAndCounted(): void
+    {
+        $other = '1b4e28ba-2fa1-41d2-883f-0016d3cca427';
+        $this->commands->expects(self::exactly(2))->method('act')
+            ->willReturnCallback(static fn(string $uuid, TaskAction $action, TaskActor $actor, TaskAccess $access, int $version): TaskWriteOutcome
+                => $action === TaskAction::Complete && $version === 2 ? TaskWriteOutcome::Done : TaskWriteOutcome::Conflict);
+        $this->list->expects(self::once())->method('markSeen')->with(self::TASK, 7);
+        $controller = $this->controller();
+
+        self::assertSame(['done' => 1, 'skipped' => 1], $controller->bulk(new InputBag([
+            'op' => 'complete',
+            'tasks' => [self::TASK . ':2', $other . ':5', 'not-a-task', 'x:1'],
+        ]), $this->me));
+    }
+
+    /** A bulk snooze needs a date; one that isn't a date skips them all. */
+    #[Test]
+    public function aBulkSnoozeNeedsADate(): void
+    {
+        $this->commands->expects(self::never())->method('snooze');
+        $controller = $this->controller();
+
+        self::assertSame(['done' => 0, 'skipped' => 1], $controller->bulk(new InputBag(['op' => 'snooze', 'until' => '', 'tasks' => [self::TASK . ':2']]), $this->me));
+        self::assertSame(['done' => 0, 'skipped' => 1], $controller->bulk(new InputBag(['op' => 'snooze', 'until' => 'friday', 'tasks' => [self::TASK . ':2']]), $this->me));
+    }
+
+    /** A task's panel posts back to the list it was opened from, and opening it sees the task; a hidden task has none. */
+    #[Test]
+    public function aTasksPanelIsShownOnlyToWhoMaySeeTheTask(): void
+    {
+        $this->list->method('task')->willReturn(self::task(3));
+        $this->list->method('history')->willReturn([new TaskNoteEntry(new \DateTimeImmutable('2026-12-06 09:00:00'), 'created', null, 'requested', null, 'Ada Admin')]);
+        $this->list->expects(self::once())->method('markSeen')->with(self::TASK, 7);
+
+        $shown = $this->controller()->dispatchAction(Request::create('/interface/main/tasks/tasks.php?scope=all&q=mri&view=detail&uuid=' . self::TASK));
+        self::assertSame(self::TASK . '|scope=all&q=mri|created|2026-12-07', $shown->getContent());
+
+        $hidden = $this->controller(new TaskAccess(TaskAccessLevel::None, TaskAccessLevel::Change))
+            ->dispatchAction(Request::create('/interface/main/tasks/tasks.php?view=detail&uuid=' . self::TASK));
+        self::assertSame(404, $hidden->getStatusCode());
     }
 
     /** A task can be marked read or new again, but only one the user may see. */

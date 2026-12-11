@@ -19,6 +19,7 @@ use OpenEMR\Task\TaskDueFilter;
 use OpenEMR\Task\TaskFilter;
 use OpenEMR\Task\TaskPriority;
 use OpenEMR\Task\TaskScope;
+use OpenEMR\Task\TaskSort;
 use OpenEMR\Task\TaskStatusFilter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -42,9 +43,12 @@ final class TaskFilterTest extends TestCase
     #[Test]
     public function aFilterRoundTripsThroughItsQuery(): void
     {
-        $filter = new TaskFilter(TaskScope::All, TaskStatusFilter::Closed, TaskDueFilter::Overdue, 'front_desk', 42, true);
+        $filter = new TaskFilter(TaskScope::All, TaskStatusFilter::Closed, TaskDueFilter::Overdue, 'front_desk', 42, true, 'mri report', TaskSort::Due);
         $query = $filter->toQuery();
-        self::assertSame(['scope' => 'all', 'status' => 'closed', 'due' => 'overdue', 'queue' => 'front_desk', 'pid' => '42', 'unread' => '1'], $query);
+        self::assertSame(
+            ['scope' => 'all', 'status' => 'closed', 'due' => 'overdue', 'queue' => 'front_desk', 'pid' => '42', 'unread' => '1', 'q' => 'mri report', 'sort' => 'due'],
+            $query
+        );
         self::assertEquals($filter, TaskFilter::fromQuery(new InputBag($query)));
     }
 
@@ -77,6 +81,16 @@ final class TaskFilterTest extends TestCase
     }
 
     /** Any id the Task Queues list can hold is a queue to filter by. */
+    /** A search too long to be one, or a sort it doesn't know, is left at the default. */
+    #[Test]
+    public function aSearchAndASortAreReadWithinTheirLimits(): void
+    {
+        self::assertSame('mri', TaskFilter::fromQuery(new InputBag(['q' => '  mri  ']))->search);
+        self::assertNull(TaskFilter::fromQuery(new InputBag(['q' => str_repeat('a', TaskFilter::SEARCH_MAX + 1)]))->search);
+        self::assertSame(TaskSort::Patient, TaskFilter::fromQuery(new InputBag(['sort' => 'patient']))->sort);
+        self::assertSame(TaskSort::Priority, TaskFilter::fromQuery(new InputBag(['sort' => 'whim']))->sort);
+    }
+
     #[Test]
     public function queueIdsWithSpacesAndDigitsAreKept(): void
     {
