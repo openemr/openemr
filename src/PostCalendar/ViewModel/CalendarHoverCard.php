@@ -31,7 +31,7 @@ use OpenEMR\Appointment\VisitList\VisitListEntry;
  * @phpstan-import-type AppointmentStatus from VisitListDayColumn
  * @phpstan-type RescheduleOption array{label: string, date: string, dateText: string}
  * @phpstan-type RescheduleOffer array{eid: int, from: string, options: list<RescheduleOption>}
- * @phpstan-type ChangeValues array{order?: string, stop?: string, time: string, provider: string, facility: string, category?: string, status?: string, comment?: string, duration?: string}
+ * @phpstan-type ChangeValues array{order?: string, stop?: string, time: string, provider: string, facility: string, category?: string, status?: string, comment?: string, followup?: string, duration?: string}
  * @phpstan-type HoverCardData array{
  *     kind: 'patient'|'group'|'event'|'block',
  *     heading: string,
@@ -113,6 +113,7 @@ final readonly class CalendarHoverCard
         }
 
         $fields['comment'] = self::comment($event);
+        $fields['followup'] = $kind === 'patient' ? self::string($event['hover_followup'] ?? null) : '';
         $fields['repeats'] = self::int($event['recurrtype'] ?? null) > 0 ? xl('Repeating appointment') : '';
 
         $card = [
@@ -159,6 +160,7 @@ final readonly class CalendarHoverCard
         ];
         $fields += self::patientFields($event);
         $fields['comment'] = self::comment($event);
+        $fields['followup'] = self::string($event['hover_followup'] ?? null);
 
         $card = [
             'kind' => 'patient',
@@ -271,6 +273,7 @@ final readonly class CalendarHoverCard
             'status' => self::string($event['apptstatus'] ?? null),
             // As stored, so a save can tell whether someone else changed it meanwhile.
             'comment' => self::string($event['comment_raw'] ?? null),
+            'followup' => self::string($event['hover_followup'] ?? null),
             'duration' => (string) max(0, self::int($event['duration'] ?? null)),
         ];
     }

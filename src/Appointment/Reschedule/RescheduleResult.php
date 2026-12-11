@@ -45,7 +45,7 @@ enum RescheduleResult
     /** A value the box doesn't offer (an inactive provider, say). */
     case UnknownChoice;
 
-    /** A typed value longer than the box allows (AppointmentChange::MAX_COMMENT). */
+    /** A typed value longer than the box allows (ChangeField::maxLength()). */
     case TooLong;
 
     /** The new date is a holiday or closed date (ScheduleWarning): saved only when asked again anyway. */
