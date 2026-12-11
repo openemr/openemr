@@ -935,15 +935,19 @@ if ($eid) {
     $multiple_value = $row['pc_multiple'];
 
     // parse out the repeating data, if any
-    $rspecs = unserialize($row['pc_recurrspec'], ['allowed_classes' => false]); // extract recurring data
-    $repeattype = $rspecs['event_repeat_freq_type'];
-    $repeatfreq = $rspecs['event_repeat_freq'];
-    $repeatexdate = $rspecs['exdate']; // repeating date exceptions
+    $rspecRaw = is_string($row['pc_recurrspec'] ?? null) ? $row['pc_recurrspec'] : '';
+    $rspecs = $rspecRaw !== '' ? unserialize($rspecRaw, ['allowed_classes' => false]) : [];
+    if (!is_array($rspecs)) {
+        $rspecs = [];
+    }
+    $repeattype = $rspecs['event_repeat_freq_type'] ?? '';
+    $repeatfreq = $rspecs['event_repeat_freq'] ?? '';
+    $repeatexdate = $rspecs['exdate'] ?? ''; // repeating date exceptions
 
     // Adjustments for repeat type 2, a particular weekday of the month.
     if ($repeats == 2) {
-            $repeatfreq = $rspecs['event_repeat_on_freq'];
-        $repeattype = $rspecs['event_repeat_on_num'] < 5 ? 5 : 6;
+            $repeatfreq = $rspecs['event_repeat_on_freq'] ?? '';
+        $repeattype = ($rspecs['event_repeat_on_num'] ?? 0) < 5 ? 5 : 6;
     }
 
     $recurrence_end_date = (is_string($row['pc_endDate']) && !Utilities::isDateEmpty($row['pc_endDate'])) ? $row['pc_endDate'] : null;
