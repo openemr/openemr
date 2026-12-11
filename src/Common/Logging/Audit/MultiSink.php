@@ -30,4 +30,21 @@ readonly class MultiSink implements SinkInterface
             $sink->record($event);
         }
     }
+
+    public function flush(): void
+    {
+        foreach ($this->sinks as $sink) {
+            $sink->flush();
+        }
+    }
+
+    /**
+     * Forwards a failed flush to each sink.
+     */
+    public function reportUnwrittenCommitted(\Throwable $failure): void
+    {
+        foreach ($this->sinks as $sink) {
+            $sink->reportUnwrittenCommitted($failure);
+        }
+    }
 }

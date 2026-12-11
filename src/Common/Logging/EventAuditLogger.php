@@ -657,6 +657,23 @@ class EventAuditLogger implements AuditLoggerInterface
             return;
         }
 
+        // Reads of only the chain tables would record the check itself.
+        // A clinical read that also names those tables still has to be
+        // recorded.
+        if (self::readsWithoutWriting($statement)) {
+            $readTables = self::outerReadTables($statement);
+            $onlyChain = $readTables !== [];
+            foreach ($readTables as $readTable) {
+                if ($readTable !== 'log_comment_encrypt' && $readTable !== 'log_chain_anchor') {
+                    $onlyChain = false;
+                    break;
+                }
+            }
+            if ($onlyChain) {
+                return;
+            }
+        }
+
         /* Determine the query type (select, update, insert, delete). */
         $classified = self::sqlFromOuterVerb($statement);
         $querytype = "select";
