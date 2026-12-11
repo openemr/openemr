@@ -126,6 +126,12 @@
     {%- if row.recurrence is not null -%} <span class="badge badge-light" title="{{ 'Closing it makes the next one'|xla }}"><i class="fa fa-redo" aria-hidden="true"></i> {{ _self.recurrenceLabel(row.recurrence.value) }}</span>{%- endif -%}
 {% endmacro %}
 
+{# A column header that orders the list by that column; the current order is marked. #}
+{% macro sortHeader(label, key, filter) %}
+    {%- set query = filter.toQuery|filter((v, k) => k != 'sort')|merge(key == 'priority' ? {} : {'sort': key}) -%}
+    <a data-task-nav href="tasks.php?{{ query|url_encode|attr }}"{% if filter.sort.value == key %} aria-current="true" class="font-weight-bold"{% endif %}>{{ label }}{% if filter.sort.value == key %} <i class="fa fa-sort-down" aria-hidden="true"></i>{% endif %}</a>
+{%- endmacro %}
+
 {# Who has a task: a user, an outside organization, the patient, or a queue waiting for someone. #}
 {% macro assignee(row) %}
     {%- if row.ownerName is not null -%}
@@ -147,11 +153,11 @@
  # The panel under a task: its history, a note, and for the tasks staff work, a hold or cancellation
  # with its reason, reassignment and rescheduling. access (TaskAccess) says which the user may do.
  #}
-{% macro detail(row, selfQuery, csrfToken, owners, queues, today, access, tomorrow) %}
+{% macro detail(row, selfQuery, csrfToken, owners, queues, today, access, tomorrow, entries) %}
 <div class="row">
     <div class="col-lg-6 mb-2">
         <h6>{{ 'History'|xlt }}</h6>
-        <div data-task-history-body="{{ row.uuid|attr }}" data-error="{{ 'The history could not be loaded.'|xla }}"><span class="text-muted">{{ 'Loading…'|xlt }}</span></div>
+        <div data-task-history-body="{{ row.uuid|attr }}">{{ include('tasks/task_history.html.twig', {'entries': entries}) }}</div>
         <form method="post" action="tasks.php?{{ selfQuery|attr }}" class="d-inline">
             <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
             <input type="hidden" name="action" value="unseen" />
@@ -243,7 +249,7 @@
                 <input type="hidden" name="uuid" value="{{ row.uuid|attr }}" />
                 <input type="hidden" name="version" value="{{ row.version|attr }}" />
                 <label class="sr-only" for="assign-owner-{{ row.uuid|attr }}">{{ 'Assign to'|xlt }}</label>
-                <select class="form-control form-control-sm mr-1 mb-1" name="owner" id="assign-owner-{{ row.uuid|attr }}">
+                <select class="form-control form-control-sm mr-1 mb-1 task-select" name="owner" id="assign-owner-{{ row.uuid|attr }}">
                     <option value="">{{ 'No one: the queue'|xlt }}</option>
                     {% for id, name in owners %}
                         <option value="{{ id|attr }}"{% if id == row.ownerUserId %} selected{% endif %}>{{ name|text }}</option>

@@ -148,17 +148,13 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
     /** How far back a closed task the user asked for still counts as an update to them. */
     private const UPDATE_DAYS = 14;
 
-    /** Most pressing first: by priority, then the earliest due, then the oldest. */
-    private const ORDER = "ORDER BY CASE t.priority WHEN 'stat' THEN 0 WHEN 'asap' THEN 1 WHEN 'urgent' THEN 2 ELSE 3 END,"
-        . ' t.due_date IS NULL, t.due_date, t.id';
-
     /** The tasks the filter matches for this user, most pressing first, with how many matched in all. */
     public function tasks(TaskFilter $filter, TaskActor $actor, TaskAccess $access, \DateTimeImmutable $now, int $limit): TaskPage
     {
         [$where, $binds] = self::where($filter, $actor, $access, $now);
         $total = QueryUtils::fetchSingleValue('SELECT COUNT(*) AS n FROM task AS t WHERE ' . $where, 'n', $binds);
         $records = QueryUtils::fetchRecords(
-            self::SELECT . ' WHERE ' . $where . ' ' . self::ORDER . ' LIMIT ' . max(1, $limit),
+            self::SELECT . ' WHERE ' . $where . ' ' . $filter->sort->orderBy() . ' LIMIT ' . max(1, $limit),
             $binds
         );
         $rows = array_map(self::summary(...), $records);
@@ -300,6 +296,38 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
             'new' => is_array($record) ? $count($record['new_count'] ?? null) : 0,
             'updates' => $count($updates),
         ];
+    }
+
+    /** Each active queue's waiting and overdue tasks, keyed by its id as Lists has it. */
+    public function queueCounts(TaskAccess $access, \DateTimeImmutable $now): array
+    {
+        $open = TaskStatus::openValues();
+        $clauses = [
+            't.owner_uuid IS NULL',
+            't.status IN (' . implode(', ', array_fill(0, count($open), '?')) . ')',
+            '(t.snoozed_until IS NULL OR t.snoozed_until <= ?)',
+        ];
+        $nowValue = $now->format(self::DB_FORMAT);
+        $binds = array_merge([$nowValue], $open, [$nowValue]);
+        if (!$access->patientTasks) {
+            $clauses[] = 't.patient_id IS NULL';
+        }
+        if (!$access->officeTasks) {
+            $clauses[] = 't.patient_id IS NOT NULL';
+        }
+        $records = QueryUtils::fetchRecords(
+            'SELECT q.option_id AS queue, COUNT(*) AS waiting, COALESCE(SUM(t.due_date < ?), 0) AS overdue FROM task AS t'
+            . " INNER JOIN list_options AS q ON q.list_id = 'task_queue' AND q.activity = 1 AND t.queue = q.option_id"
+            . ' WHERE ' . implode(' AND ', $clauses) . ' GROUP BY q.option_id',
+            $binds
+        );
+        $counts = [];
+        foreach ($records as $record) {
+            if (is_string($record['queue'] ?? null) && is_numeric($record['waiting'] ?? null) && is_numeric($record['overdue'] ?? null)) {
+                $counts[$record['queue']] = ['waiting' => (int)$record['waiting'], 'overdue' => (int)$record['overdue']];
+            }
+        }
+        return $counts;
     }
 
     /**
@@ -759,6 +787,18 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
         if ($filter->patientId !== null) {
             $clauses[] = 't.patient_id = ?';
             $binds[] = $filter->patientId;
+        }
+        if ($filter->search !== null) {
+            // Each word must be in what it asks for or in its patient's name or ID; LIKE's wildcards are taken literally.
+            foreach (preg_split('/\s+/', $filter->search) ?: [] as $word) {
+                if ($word === '') {
+                    continue;
+                }
+                $like = '%' . addcslashes($word, '\\%_') . '%';
+                $clauses[] = '(t.description LIKE ? OR t.patient_id IN'
+                    . ' (SELECT sp.pid FROM patient_data AS sp WHERE sp.fname LIKE ? OR sp.lname LIKE ? OR sp.pubpid LIKE ?))';
+                array_push($binds, $like, $like, $like, $like);
+            }
         }
         if ($filter->onlyNew) {
             $clauses[] = self::UNREAD;

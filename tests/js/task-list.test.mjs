@@ -6,7 +6,8 @@
  * The task list (public/js/tasks/task-list.js) and the dashboard's Tasks card
  * (public/js/tasks/tasks-card.js): a task's history loaded once when its panel opens, patient
  * names that open the chart with the CSRF token a patient switch needs, the patient chooser,
- * filters that apply on change, and card links that open the Tasks tab.
+ * filters that apply on change, the remembered view, the bulk form, a list redrawn in place without
+ * losing open panels, and card links that open the Tasks tab.
  *
  * Run with: npm run test:js -- tests/js/task-list.test.mjs
  *
@@ -18,7 +19,9 @@
  */
 
 import { jest } from '@jest/globals';
-import { chartPath, historyUrl, initTaskList, loadHistory, openChart } from '../../public/js/tasks/task-list.js';
+import {
+    chartPath, dayAfter, detailUrl, historyUrl, initTaskList, isBusy, keepView, loadHistory, openChart, savedView, swapIn, updateBulk, viewQuery, VIEW_KEY,
+} from '../../public/js/tasks/task-list.js';
 import { initTasksCard, openTasksTab, TASKS_TAB } from '../../public/js/tasks/tasks-card.js';
 
 const UUID = '9f1c2a5e-3b7d-4c8e-a1f0-2d6b8e4c7a19';
@@ -113,8 +116,90 @@ describe('task list', () => {
         document.querySelector('[data-task-clear-patient]').click();
         expect(document.getElementById('task-pid').value).toBe('');
 
-        form.querySelector('select').dispatchEvent(new Event('change'));
+        form.querySelector('select').dispatchEvent(new Event('change', { bubbles: true }));
         expect(form.submit).toHaveBeenCalled();
+    });
+
+    test('a view is kept without its notice, patient or search, and reopened when none is named', () => {
+        expect(viewQuery('?scope=all&notice=saved&done=2&skipped=1&new=1')).toBe('?scope=all');
+        expect(viewQuery('')).toBe('');
+        const kept = {};
+        const storage = { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } };
+        keepView(storage, '?scope=all&pid=12&q=mri&sort=due&notice=saved');
+        expect(kept[VIEW_KEY]).toBe('?scope=all&sort=due');
+        expect(savedView(storage)).toBe('?scope=all&sort=due');
+        const broken = { getItem: () => { throw new Error('denied'); }, setItem: () => { throw new Error('denied'); } };
+        expect(savedView(broken)).toBe('');
+        expect(() => keepView(broken, '?scope=all')).not.toThrow();
+
+        page();
+        const win = fakeWindow();
+        win.location.search = '';
+        win.location.replace = jest.fn();
+        win.localStorage = storage;
+        initTaskList(document, win);
+        expect(win.location.replace).toHaveBeenCalledWith('tasks.php?scope=all&sort=due');
+    });
+
+    test('the list is busy while someone types, has typed, or has tasks checked', () => {
+        document.body.innerHTML = `<div id="task-list"><input type="text" id="t" value="" /><input type="checkbox" data-task-check /></div>`;
+        const root = document.getElementById('task-list');
+        expect(isBusy(root, document)).toBe(false);
+        document.getElementById('t').value = 'half a note';
+        expect(isBusy(root, document)).toBe(true);
+        document.getElementById('t').value = '';
+        root.querySelector('[data-task-check]').checked = true;
+        expect(isBusy(root, document)).toBe(true);
+    });
+
+    test('the bulk form counts what is checked and shows the fields its change needs', () => {
+        document.body.innerHTML = `<div id="task-list">
+            <form data-task-bulk><span data-task-bulk-count>0</span>
+                <select name="op"><option value="">-</option><option value="snooze">Snooze</option><option value="assign">Assign</option></select>
+                <input name="until" data-task-bulk-for="snooze" /><select name="owner" data-task-bulk-for="assign"></select>
+                <input name="reason" data-task-bulk-for="snooze assign" />
+            </form>
+            <input type="checkbox" data-task-check checked /><input type="checkbox" data-task-check /></div>`;
+        const root = document.getElementById('task-list');
+        const op = root.querySelector('select[name="op"]');
+        op.value = 'snooze';
+        updateBulk(root);
+        expect(root.querySelector('[data-task-bulk-count]').textContent).toBe('1');
+        expect(root.querySelector('[name="until"]').hidden).toBe(false);
+        expect(root.querySelector('[name="owner"]').hidden).toBe(true);
+        expect(root.querySelector('[name="reason"]').hidden).toBe(false);
+        op.value = 'assign';
+        updateBulk(root);
+        expect(root.querySelector('[name="until"]').hidden).toBe(true);
+        expect(root.querySelector('[name="owner"]').hidden).toBe(false);
+    });
+
+    test('a redrawn list keeps the panels that were open', () => {
+        document.body.innerHTML = `<div id="task-list" data-csrf="old"><table><tbody><tr class="collapse show" data-task-detail="${UUID}"></tr></tbody></table></div>`;
+        const root = document.getElementById('task-list');
+        const win = fakeWindow();
+        win.scrollY = 0;
+        win.scrollTo = jest.fn();
+        win.fetch.mockResolvedValue({ ok: true, text: () => Promise.resolve('<ul></ul>') });
+        const fresh = `<html><body><div id="task-list" data-csrf="new"><table><tbody>
+            <tr class="collapse" data-task-detail="${UUID}"><td><div data-task-detail-body="${UUID}"></div></td></tr>
+            <tr class="collapse" data-task-detail="other"></tr></tbody></table></div></body></html>`;
+
+        win.location.search = '?scope=all';
+        expect(swapIn(root, fresh, win)).toBe(true);
+        expect(root.querySelector('[data-task-detail="' + UUID + '"]').classList.contains('show')).toBe(true);
+        expect(win.fetch).toHaveBeenCalledWith(detailUrl(UUID, '?scope=all'), { credentials: 'same-origin' });
+        expect(root.querySelector('[data-task-detail="other"]').classList.contains('show')).toBe(false);
+        expect(root.dataset.csrf).toBe('new');
+        expect(swapIn(root, '<p>Signed out</p>', win)).toBe(false);
+    });
+
+    test("a task's panel is asked for with the list's view, so its forms post back to it", () => {
+        expect(detailUrl(UUID, '?scope=all&notice=saved')).toBe('tasks.php?scope=all&view=detail&uuid=' + UUID);
+    });
+
+    test('a snooze shortcut counts days on in local time', () => {
+        expect(dayAfter(new Date(2026, 11, 30), 7)).toBe('2027-01-06');
     });
 
     test('a page without the task list is left alone', () => {

@@ -49,13 +49,17 @@ final readonly class TaskListController
     public const TEMPLATE = 'tasks/task_list.html.twig';
     public const HISTORY_TEMPLATE = 'tasks/task_history.html.twig';
     public const OFF_TEMPLATE = 'tasks/task_off.html.twig';
+    public const DETAIL_TEMPLATE = 'tasks/task_detail.html.twig';
     public const QUEUES_TEMPLATE = 'tasks/task_queues.html.twig';
 
     /** The most tasks a view lists; the page says so when more match. */
     public const LIMIT = 500;
 
     /** What a redirect tells the page about the change just posted. */
-    public const NOTICES = ['created', 'saved', 'conflict', 'not-allowed', 'not-found', 'invalid'];
+    public const NOTICES = ['created', 'saved', 'conflict', 'not-allowed', 'not-found', 'invalid', 'bulk'];
+
+    /** The most tasks one bulk change takes. */
+    public const BULK_MAX = 200;
 
     public function __construct(
         private TaskList $list,
@@ -96,16 +100,27 @@ final readonly class TaskListController
             if (!CsrfUtils::verifyCsrfToken($request->request->getString('csrf_token_form'), $this->session)) {
                 CsrfUtils::csrfNotVerified();
             }
+            $back = TaskFilter::fromQuery($request->query)->toQuery();
+            if ($request->request->getString('action') === 'bulk') {
+                ['done' => $done, 'skipped' => $skipped] = $this->bulk($request->request, $actor);
+                return new RedirectResponse(
+                    'tasks.php?' . http_build_query($back + ['notice' => 'bulk', 'done' => $done, 'skipped' => $skipped]),
+                    Response::HTTP_SEE_OTHER
+                );
+            }
             $notice = $this->change($request->request, $actor);
             // Back to the page the form was on.
             $query = in_array($request->request->getString('action'), ['queue_setup', 'source_setup'], true)
                 ? ['view' => 'queues', 'notice' => $notice]
-                : TaskFilter::fromQuery($request->query)->toQuery() + ['notice' => $notice];
+                : $back + ['notice' => $notice];
             return new RedirectResponse('tasks.php?' . http_build_query($query), Response::HTTP_SEE_OTHER);
         }
 
         if ($request->query->getString('view') === 'history') {
             return $this->history($request->query->getString('uuid'), $actor);
+        }
+        if ($request->query->getString('view') === 'detail') {
+            return $this->detail($request, $actor);
         }
         if ($request->query->getString('view') === 'queues') {
             return $this->queueSetup($request->query->getString('notice'));
@@ -179,6 +194,61 @@ final readonly class TaskListController
     }
 
     /**
+     * Makes one change to each task checked on the list, each at the version the list showed, and
+     * counts how many took it and how many didn't (changed meanwhile, or not one that change fits).
+     * Access and the CSRF token are already checked.
+     *
+     * @param InputBag<covariant bool|float|int|string|null> $post
+     * @return array{done: int, skipped: int}
+     */
+    public function bulk(InputBag $post, TaskActor $actor): array
+    {
+        $items = [];
+        foreach ($post->all('tasks') as $item) {
+            // Each is uuid:version, as the list showed it.
+            if (is_string($item) && preg_match('/^([0-9a-f-]{36}):(\d{1,9})$/i', $item, $match) === 1) {
+                $items[$match[1]] = (int)$match[2];
+            }
+        }
+        $items = array_slice($items, 0, self::BULK_MAX, true);
+        $reason = $post->getString('reason');
+        try {
+            $until = $this->day($post->getString('until'), 0, 0, 0);
+        } catch (\DomainException) {
+            return ['done' => 0, 'skipped' => count($items)];
+        }
+        $done = 0;
+        foreach ($items as $uuid => $version) {
+            $uuid = (string)$uuid;
+            $outcome = match ($post->getString('op')) {
+                'take' => $this->commands->act($uuid, TaskAction::Accept, $actor, $this->access, $version, null),
+                'complete' => $this->commands->act($uuid, TaskAction::Complete, $actor, $this->access, $version, null),
+                'putback' => $this->commands->putBack($uuid, $actor, $this->access, $version),
+                'snooze' => $until === null ? TaskWriteOutcome::NotAllowed : $this->commands->snooze($uuid, $until, $actor, $this->access, $version, $reason),
+                'assign' => $this->commands->assign(
+                    $uuid,
+                    self::positiveInt($post->getString('owner')),
+                    self::optional($post->getString('queue')),
+                    $actor,
+                    $this->access,
+                    $version,
+                    $reason
+                ),
+                'seen' => $this->markSeen($uuid, $actor, true),
+                'unseen' => $this->markSeen($uuid, $actor, false),
+                default => TaskWriteOutcome::NotAllowed,
+            };
+            if ($outcome === TaskWriteOutcome::Done) {
+                $done++;
+                if ($post->getString('op') !== 'unseen') {
+                    $this->list->markSeen($uuid, $actor->userId);
+                }
+            }
+        }
+        return ['done' => $done, 'skipped' => count($items) - $done];
+    }
+
+    /**
      * The list the query string asks for. Access is already checked.
      */
     public function show(Request $request, TaskActor $actor): Response
@@ -196,6 +266,9 @@ final readonly class TaskListController
                 'selfQuery' => http_build_query($filter->toQuery()),
                 'rows' => $page->rows,
                 'unread' => $page->unread,
+                'queueCounts' => $this->list->queueCounts($this->access, $now),
+                'bulkDone' => self::positiveInt(self::queryText($request, 'done')) ?? 0,
+                'bulkSkipped' => self::positiveInt(self::queryText($request, 'skipped')) ?? 0,
                 'total' => $page->total,
                 'limit' => self::LIMIT,
                 'counts' => $this->list->inboxCounts($actor, $this->access, $now),
@@ -235,6 +308,36 @@ final readonly class TaskListController
         $this->list->markSeen($uuid, $actor->userId);
         return new Response(
             $this->twig->render(self::HISTORY_TEMPLATE, ['task' => $task, 'entries' => $this->list->history($uuid)]),
+            Response::HTTP_OK,
+            ['Content-Type' => 'text/html; charset=utf-8']
+        );
+    }
+
+    /**
+     * The panel the list opens under a task: its history and the forms that change it, posting back
+     * to the list the request names. Opening it is seeing the task.
+     */
+    public function detail(Request $request, TaskActor $actor): Response
+    {
+        $uuid = self::queryText($request, 'uuid');
+        $task = $this->list->task($uuid);
+        if ($task === null || !$this->access->allows($task->patientId)) {
+            return new Response('', Response::HTTP_NOT_FOUND);
+        }
+        $this->list->markSeen($uuid, $actor->userId);
+        $now = $this->clock->now();
+        return new Response(
+            $this->twig->render(self::DETAIL_TEMPLATE, [
+                'row' => $task,
+                'entries' => $this->list->history($uuid),
+                'selfQuery' => http_build_query(TaskFilter::fromQuery($request->query)->toQuery()),
+                'owners' => $this->list->owners(),
+                'queues' => $this->list->queues(),
+                'access' => $this->access,
+                'today' => $now->format('Y-m-d'),
+                'tomorrow' => $now->modify('+1 day')->format('Y-m-d'),
+                'csrfToken' => CsrfUtils::collectCsrfToken($this->session),
+            ]),
             Response::HTTP_OK,
             ['Content-Type' => 'text/html; charset=utf-8']
         );
@@ -396,6 +499,13 @@ final readonly class TaskListController
         $userId = $this->session->get('authUserID');
         $userId = is_int($userId) || (is_string($userId) && ctype_digit($userId)) ? (int)$userId : 0;
         return $userId > 0 ? $this->list->actor($userId) : null;
+    }
+
+    /** A query parameter as text, or '' when it is missing or not text (InputBag's getters throw on an array). */
+    private static function queryText(Request $request, string $key): string
+    {
+        $value = $request->query->all()[$key] ?? null;
+        return is_string($value) ? $value : '';
     }
 
     /** A form value as a positive id, or null when it is not one. */

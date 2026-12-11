@@ -87,6 +87,14 @@ interface TaskList
      */
     public function beforeEscalation(string $uuid): array;
 
+    /**
+     * For each active queue, the open tasks no one has taken that are not snoozed, and how many of
+     * them are overdue, as this user may see them; queues with none are left out.
+     *
+     * @return array<string, array{waiting: int, overdue: int}>
+     */
+    public function queueCounts(TaskAccess $access, \DateTimeImmutable $now): array;
+
     /** Records that the user has seen the task as it is now, so it isn't new to them. */
     public function markSeen(string $uuid, int $userId): void;
 

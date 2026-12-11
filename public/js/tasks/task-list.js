@@ -1,7 +1,9 @@
 /**
  * The task list (templates/tasks/task_list.html.twig): a task's history loaded when its panel is
- * first opened, patient names that open the chart, the patient chooser on the new task form, and
- * filters that apply as soon as they change. Settings come from #task-list's data- attributes.
+ * first opened, patient names that open the chart, the patient chooser on the new task form,
+ * filters that apply as soon as they change, changes saved without leaving the page, bulk changes
+ * to the checked tasks, searchable assignee lists, the last view remembered, and a list that
+ * refreshes itself while no one is typing. Settings come from #task-list's data- attributes.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -52,23 +54,63 @@ function restoreSession(win) {
  * @returns {Promise<void>}
  */
 export async function loadHistory(body, uuid, win) {
+    return loadFragment(body, historyUrl(uuid), win, 'The history could not be loaded.');
+}
+
+/**
+ * The URL of the panel under a task, posting back to the view the list shows.
+ *
+ * @param {string} uuid the task's uuid
+ * @param {string} search the list's query string
+ * @returns {string}
+ */
+export function detailUrl(uuid, search) {
+    const params = new URLSearchParams(viewQuery(search));
+    params.set('view', 'detail');
+    params.set('uuid', uuid);
+    return 'tasks.php?' + params.toString();
+}
+
+/**
+ * Loads the panel under a task (its history and the forms that change it), once.
+ *
+ * @param {HTMLElement} body the panel's element
+ * @param {string} uuid the task's uuid
+ * @param {Window} win the page's window
+ * @returns {Promise<void>}
+ */
+export async function loadDetail(body, uuid, win) {
+    return loadFragment(body, detailUrl(uuid, win.location?.search || ''), win, 'This task could not be loaded.');
+}
+
+/**
+ * Fetches a fragment the server rendered into an element, once.
+ *
+ * @param {HTMLElement} body where it goes
+ * @param {string} url where it comes from
+ * @param {Window} win the page's window
+ * @param {string} fallback what to say if it can't be loaded and the element names nothing better
+ * @returns {Promise<void>}
+ */
+async function loadFragment(body, url, win, fallback) {
     if (body.dataset.loaded === '1') {
         return;
     }
     body.dataset.loaded = '1';
     restoreSession(win);
     try {
-        const response = await win.fetch(historyUrl(uuid), { credentials: 'same-origin' });
+        const response = await win.fetch(url, { credentials: 'same-origin' });
         if (!response.ok) {
-            throw new Error('history ' + response.status);
+            throw new Error('fragment ' + response.status);
         }
-        // The fragment is rendered and escaped by the server (task_history.html.twig). Parsed, not
-        // assigned as HTML: DOMParser runs no scripts and builds the nodes off the page.
+        // The fragment is rendered and escaped by the server (task_history.html.twig,
+        // task_detail.html.twig). Parsed, not assigned as HTML: DOMParser runs no scripts and
+        // builds the nodes off the page.
         const parsed = new win.DOMParser().parseFromString(await response.text(), 'text/html');
         body.replaceChildren(...parsed.body.childNodes);
     } catch {
         body.dataset.loaded = '';
-        body.textContent = body.dataset.error || 'The history could not be loaded.';
+        body.textContent = body.dataset.error || fallback;
     }
 }
 
@@ -104,8 +146,193 @@ export function dayAfter(from, days) {
     return day.getFullYear() + '-' + pad(day.getMonth() + 1) + '-' + pad(day.getDate());
 }
 
+/** Where the last view of the list is kept in this browser, as its query string. */
+export const VIEW_KEY = 'openemr.tasks.view';
+
+/** How often the list refreshes itself while left alone. */
+export const REFRESH_MS = 120000;
+
+/** Query parameters that describe one moment, not a view: a notice and the counts that go with it. */
+const MOMENTARY = ['notice', 'done', 'skipped', 'new'];
+
 /**
- * Wires up the task list in this document.
+ * The query string of a view without its momentary parameters, so it can be kept and reloaded.
+ *
+ * @param {string} search a location's search, with or without its leading ?
+ * @returns {string} the view's query string with a leading ?, or '' for the default view
+ */
+export function viewQuery(search) {
+    const params = new URLSearchParams(search);
+    MOMENTARY.forEach((key) => params.delete(key));
+    const query = params.toString();
+    return query === '' ? '' : '?' + query;
+}
+
+/**
+ * Reads the kept view, or '' when there is none or the browser keeps nothing (storage can throw).
+ *
+ * @param {Storage|undefined} storage
+ * @returns {string}
+ */
+export function savedView(storage) {
+    try {
+        return storage?.getItem(VIEW_KEY) || '';
+    } catch {
+        return '';
+    }
+}
+
+/**
+ * Keeps the view for next time, without its patient or search; a browser that keeps nothing is left alone.
+ *
+ * @param {Storage|undefined} storage
+ * @param {string} search the view's query string
+ */
+export function keepView(storage, search) {
+    // A patient or a search is for this visit; the view is which tasks, filtered and ordered how.
+    const params = new URLSearchParams(viewQuery(search));
+    params.delete('pid');
+    params.delete('q');
+    const view = params.toString();
+    try {
+        storage?.setItem(VIEW_KEY, view === '' ? '' : '?' + view);
+    } catch {
+        // Nothing kept: the list opens on the inbox next time.
+    }
+}
+
+/**
+ * Whether the person is in the middle of something the refresh would throw away: typing in a
+ * field, a value typed but not saved, or tasks checked for a bulk change.
+ *
+ * @param {HTMLElement} root #task-list
+ * @param {Document} doc the page
+ * @returns {boolean}
+ */
+export function isBusy(root, doc) {
+    const active = doc.activeElement;
+    if (active && root.contains(active) && ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName)) {
+        return true;
+    }
+    if (root.querySelector('[data-task-check]:checked')) {
+        return true;
+    }
+    return [...root.querySelectorAll('input[type="text"], input[type="search"], input[type="date"], textarea')]
+        .some((field) => field.value !== field.defaultValue);
+}
+
+/**
+ * Puts a freshly rendered list in place of the one on the page, keeping the panels that were
+ * open and the scroll position. The HTML is the server's own page (task_list.html.twig, escaped
+ * there), parsed off the page by DOMParser, which runs no scripts.
+ *
+ * @param {HTMLElement} root #task-list
+ * @param {string} html the whole page the server sent
+ * @param {Window} win the page's window
+ * @returns {boolean} whether the page had a list to put in
+ */
+export function swapIn(root, html, win) {
+    const parsed = new win.DOMParser().parseFromString(html, 'text/html');
+    const fresh = parsed.getElementById('task-list');
+    if (!fresh) {
+        return false;
+    }
+    const open = [...root.querySelectorAll('[data-task-detail].show')].map((row) => row.dataset.taskDetail);
+    const scroll = win.scrollY || 0;
+    root.dataset.csrf = fresh.dataset.csrf || root.dataset.csrf;
+    root.replaceChildren(...fresh.childNodes);
+    open.forEach((uuid) => {
+        const detail = root.querySelector('[data-task-detail="' + uuid + '"]');
+        if (detail) {
+            detail.classList.add('show');
+            const body = root.querySelector('[data-task-detail-body="' + uuid + '"]');
+            if (body) {
+                loadDetail(body, uuid, win).then(() => enhanceSelects(body, win));
+            }
+        }
+    });
+    if (typeof win.scrollTo === 'function') {
+        win.scrollTo(0, scroll);
+    }
+    return true;
+}
+
+/**
+ * Shows the bulk form's fields for the change chosen, and how many tasks are checked.
+ *
+ * @param {HTMLElement} root #task-list
+ */
+export function updateBulk(root) {
+    const form = root.querySelector('[data-task-bulk]');
+    if (!form) {
+        return;
+    }
+    const count = root.querySelectorAll('[data-task-check]:checked').length;
+    const counter = form.querySelector('[data-task-bulk-count]');
+    if (counter) {
+        counter.textContent = String(count);
+    }
+    const op = form.querySelector('select[name="op"]')?.value || '';
+    form.querySelectorAll('[data-task-bulk-for]').forEach((field) => {
+        const shown = field.dataset.taskBulkFor.split(' ').includes(op);
+        field.hidden = !shown;
+        // A select2-enhanced list hides its select and shows its own box next to it.
+        const box = field.nextElementSibling;
+        if (box && box.classList && box.classList.contains('select2')) {
+            box.hidden = !shown;
+        }
+    });
+}
+
+/**
+ * Makes the assignee lists searchable with select2, where the page loaded it.
+ *
+ * @param {HTMLElement} root #task-list, or a panel just loaded into it
+ * @param {Window} win the page's window
+ */
+function enhanceSelects(root, win) {
+    const $ = win.jQuery;
+    if (typeof $ !== 'function' || !$.fn || typeof $.fn.select2 !== 'function') {
+        return;
+    }
+    $(root).find('select.task-select').each(function () {
+        if (!$(this).data('select2')) {
+            $(this).select2({ theme: 'bootstrap4', width: 'style', dropdownAutoWidth: true });
+        }
+    });
+}
+
+/**
+ * Fetches a list page and puts it in place, or goes there the ordinary way if that fails.
+ *
+ * @param {HTMLElement} root #task-list
+ * @param {Window} win the page's window
+ * @param {string} url the page to fetch
+ * @param {RequestInit} init how to fetch it
+ * @returns {Promise<boolean>} whether the list was put in place
+ */
+async function refreshFrom(root, win, url, init) {
+    restoreSession(win);
+    const response = await win.fetch(url, Object.assign({ credentials: 'same-origin' }, init));
+    if (!response.ok) {
+        throw new Error('task list ' + response.status);
+    }
+    if (!swapIn(root, await response.text(), win)) {
+        throw new Error('task list missing');
+    }
+    // The address shows the view, not the notice, so reloading doesn't repeat it.
+    if (response.url && win.history && typeof win.history.replaceState === 'function') {
+        const at = new URL(response.url, win.location.href);
+        win.history.replaceState(null, '', at.pathname + viewQuery(at.search));
+    }
+    enhanceSelects(root, win);
+    updateBulk(root);
+    return true;
+}
+
+/**
+ * Wires up the task list in this document. Handlers sit on #task-list itself, so they keep
+ * working when a refresh puts a new list inside it.
  *
  * @param {Document} doc the page
  * @param {Window} win its window
@@ -116,21 +343,56 @@ export function initTaskList(doc, win) {
         return;
     }
     const webroot = root.dataset.webroot || '';
-    const csrf = root.dataset.csrf || '';
 
-    root.querySelectorAll('form').forEach((form) => {
-        form.addEventListener('submit', () => restoreSession(win));
-    });
-    root.querySelectorAll('[data-task-nav]').forEach((link) => {
-        link.addEventListener('click', () => restoreSession(win));
+    // Opened with no view named, the list reopens the last one this browser used.
+    const storage = (() => {
+        try {
+            return win.localStorage;
+        } catch {
+            return undefined;
+        }
+    })();
+    const search = win.location.search || '';
+    if (search === '' && savedView(storage) !== '' && typeof win.location.replace === 'function') {
+        win.location.replace('tasks.php' + savedView(storage));
+        return;
+    }
+    keepView(storage, search);
+
+    // Changes post in the background and the list redraws in place; without fetch, the form posts as usual.
+    root.addEventListener('submit', (event) => {
+        const form = event.target;
+        if (!form || form.tagName !== 'FORM') {
+            return;
+        }
+        if ((form.method || 'get').toLowerCase() !== 'post' || typeof win.fetch !== 'function') {
+            restoreSession(win);
+            return;
+        }
+        event.preventDefault();
+        const FormDataClass = win.FormData || FormData;
+        refreshFrom(root, win, form.action, { method: 'POST', body: new FormDataClass(form, event.submitter) })
+            .catch(() => {
+                restoreSession(win);
+                form.submit();
+            });
     });
 
-    root.querySelectorAll('[data-task-history]').forEach((button) => {
-        button.addEventListener('click', () => {
-            const uuid = button.dataset.taskHistory;
-            const body = root.querySelector('[data-task-history-body="' + uuid + '"]');
+    root.addEventListener('click', (event) => {
+        const target = event.target;
+        if (!target || typeof target.closest !== 'function') {
+            return;
+        }
+        if (target.closest('[data-task-nav]')) {
+            restoreSession(win);
+            return;
+        }
+        const opener = target.closest('[data-task-open]');
+        if (opener) {
+            const uuid = opener.dataset.taskOpen;
+            const body = root.querySelector('[data-task-detail-body="' + uuid + '"]');
             if (body) {
-                loadHistory(body, uuid, win);
+                loadDetail(body, uuid, win).then(() => enhanceSelects(body, win));
             }
             // Opening it is seeing it: the server marks it read as it sends the history.
             const row = root.querySelector('[data-task-row="' + uuid + '"]');
@@ -139,58 +401,81 @@ export function initTaskList(doc, win) {
                 row.removeAttribute('data-task-new');
                 row.querySelector('[data-task-new-badge]')?.remove();
             }
-        });
-    });
-
-    root.querySelectorAll('[data-task-patient]').forEach((link) => {
-        link.addEventListener('click', (event) => {
+            return;
+        }
+        const patient = target.closest('[data-task-patient]');
+        if (patient) {
             event.preventDefault();
-            openChart(link.dataset.taskPatient, csrf, webroot, win);
-        });
-    });
-
-    const filters = root.querySelector('[data-task-filters]');
-    if (filters) {
-        filters.querySelectorAll('select').forEach((select) => {
-            select.addEventListener('change', () => {
-                restoreSession(win);
-                filters.submit();
-            });
-        });
-    }
-
-    // Snooze shortcuts fill the date for the person to confirm.
-    root.querySelectorAll('[data-task-snooze-days]').forEach((button) => {
-        button.addEventListener('click', () => {
-            const input = button.closest('form')?.querySelector('input[name="until"]');
+            openChart(patient.dataset.taskPatient, root.dataset.csrf || '', webroot, win);
+            return;
+        }
+        const snooze = target.closest('[data-task-snooze-days]');
+        if (snooze) {
+            // Snooze shortcuts fill the date for the person to confirm.
+            const input = snooze.closest('form')?.querySelector('input[name="until"]');
             if (input) {
-                input.value = dayAfter(new Date(), Number(button.dataset.taskSnoozeDays));
+                input.value = dayAfter(new Date(), Number(snooze.dataset.taskSnoozeDays));
             }
-        });
+            return;
+        }
+        if (target.closest('[data-task-choose-patient]') && typeof win.dlgopen === 'function') {
+            // pflag=0: choose a patient only; the popup's "add a new patient" needs a form this page doesn't have.
+            win.dlgopen(webroot + '/interface/main/calendar/find_patient_popup.php?pflag=0', '_blank', 650, 400);
+            return;
+        }
+        if (target.closest('[data-task-clear-patient]')) {
+            const pid = doc.getElementById('task-pid');
+            const name = doc.getElementById('task-patient-name');
+            if (pid && name) {
+                pid.value = '';
+                name.value = '';
+            }
+        }
     });
 
-    const pid = doc.getElementById('task-pid');
-    const name = doc.getElementById('task-patient-name');
-    const choose = root.querySelector('[data-task-choose-patient]');
-    if (choose && pid && name) {
-        // find_patient_popup.php hands the patient chosen to its opener's setpatient().
-        win.setpatient = (chosenPid, lname, fname) => {
+    root.addEventListener('change', (event) => {
+        const target = event.target;
+        if (!target || typeof target.matches !== 'function') {
+            return;
+        }
+        if (target.matches('[data-task-check-all]')) {
+            root.querySelectorAll('[data-task-check]').forEach((box) => {
+                box.checked = target.checked;
+            });
+        }
+        if (target.matches('[data-task-check], [data-task-check-all], [data-task-bulk] select[name="op"]')) {
+            updateBulk(root);
+            return;
+        }
+        const filters = target.closest('[data-task-filters]');
+        if (filters && target.tagName === 'SELECT') {
+            restoreSession(win);
+            filters.submit();
+        }
+    });
+
+    // find_patient_popup.php hands the patient chosen to its opener's setpatient().
+    win.setpatient = (chosenPid, lname, fname) => {
+        const pid = doc.getElementById('task-pid');
+        const name = doc.getElementById('task-patient-name');
+        if (pid && name) {
             pid.value = chosenPid;
             name.value = lname + ', ' + fname;
-        };
-        choose.addEventListener('click', () => {
-            if (typeof win.dlgopen === 'function') {
-                // pflag=0: choose a patient only; the popup's "add a new patient" needs a form this page doesn't have.
-                win.dlgopen(webroot + '/interface/main/calendar/find_patient_popup.php?pflag=0', '_blank', 650, 400);
+        }
+    };
+
+    enhanceSelects(root, win);
+    updateBulk(root);
+
+    // Left alone, the list keeps itself current; nothing is fetched while someone is mid-change.
+    if (typeof win.setInterval === 'function' && typeof win.fetch === 'function') {
+        win.setInterval(() => {
+            if (doc.visibilityState === 'visible' && !isBusy(root, doc)) {
+                refreshFrom(root, win, win.location.href, {}).catch(() => {
+                    // Tried again at the next interval.
+                });
             }
-        });
-    }
-    const clear = root.querySelector('[data-task-clear-patient]');
-    if (clear && pid && name) {
-        clear.addEventListener('click', () => {
-            pid.value = '';
-            name.value = '';
-        });
+        }, REFRESH_MS);
     }
 }
 
