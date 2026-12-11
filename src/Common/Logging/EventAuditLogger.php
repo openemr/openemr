@@ -142,18 +142,7 @@ class EventAuditLogger implements AuditLoggerInterface
         }
         // IMPORTANT: this connection must be separate from the main application
         // connection. See notes in LogTablesSink and BreakglassChecker.
-        // A dedicated account that cannot connect must not swallow every row.
-        $auditConn = self::openAuditConnection($opts);
-        if ($opts->user !== $appOpts->user) {
-            try {
-                $auditConn->executeQuery('SELECT 1');
-            } catch (\Doctrine\DBAL\Exception $failure) {
-                ServiceContainer::getLogger()->error('The audit database account could not connect', [
-                    'exception' => $failure::class,
-                ]);
-                $auditConn = self::openAuditConnection($appOpts);
-            }
-        }
+        $auditConn = DatabaseConnectionFactory::createDbal($opts, false);
 
         // The experimental CLI container does not load site globals. Read the
         // selected site's audit settings before the singleton captures them.
@@ -668,24 +657,6 @@ class EventAuditLogger implements AuditLoggerInterface
             return;
         }
 
-        // Reads of only the chain tables would record the check itself.
-        // A clinical read that also names those tables still has to be
-        // recorded. A column, alias, or literal with the same name is not
-        // that read.
-        if (self::readsWithoutWriting($statement)) {
-            $readTables = self::outerReadTables($statement);
-            $onlyChain = $readTables !== [];
-            foreach ($readTables as $readTable) {
-                if ($readTable !== 'log_comment_encrypt' && $readTable !== 'log_chain_anchor') {
-                    $onlyChain = false;
-                    break;
-                }
-            }
-            if ($onlyChain) {
-                return;
-            }
-        }
-
         /* Determine the query type (select, update, insert, delete). */
         $classified = self::sqlFromOuterVerb($statement);
         $querytype = "select";
@@ -1059,7 +1030,19 @@ class EventAuditLogger implements AuditLoggerInterface
      */
     public function recordDisclosure($dates, $event, $pid, $recipient, $description, $user)
     {
-        (new PhiAccessDisclosureService())->record($dates, $event, $pid, $recipient, $description, $user);
+        $sql = <<<'SQL'
+        INSERT INTO extended_log (date, event, user, recipient, patient_id, description)
+        VALUES (?, ?, ?, ?, ?, ?)
+        SQL;
+        $values = [
+            $dates,
+            $event,
+            $user,
+            $recipient,
+            $pid,
+            $description,
+        ];
+        sqlInsertClean_audit($sql, $values);
     }
 
     /**
@@ -1076,7 +1059,23 @@ class EventAuditLogger implements AuditLoggerInterface
      */
     public function updateRecordedDisclosure($dates, $event, $recipient, $description, $disclosure_id)
     {
-        (new PhiAccessDisclosureService())->update($dates, $event, $recipient, $description, $disclosure_id);
+        $sql = <<<'SQL'
+        UPDATE extended_log
+        SET
+            event = ?,
+            date = ?,
+            recipient = ?,
+            description = ?
+        WHERE id = ?
+        SQL;
+        $values = [
+            $event,
+            $dates,
+            $recipient,
+            $description,
+            $disclosure_id,
+        ];
+        sqlInsertClean_audit($sql, $values);
     }
 
     /**
@@ -1086,7 +1085,8 @@ class EventAuditLogger implements AuditLoggerInterface
      */
     public function deleteDisclosure($deletelid)
     {
-        (new PhiAccessDisclosureService())->delete($deletelid);
+        $sql = "delete from extended_log where id='" . add_escape_custom($deletelid) . "'";
+        sqlInsertClean_audit($sql);
     }
 
     /**

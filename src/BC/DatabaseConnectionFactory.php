@@ -75,14 +75,15 @@ class DatabaseConnectionFactory
         }
 
         $conn->port = $config->port;
-        $connected = $persistent
-            ? $conn->PConnect(
+        if ($persistent) {
+            $conn->PConnect(
                 argHostname: $config->host,
                 argUsername: $config->user,
                 argPassword: $config->password,
                 argDatabaseName: $config->dbname,
-            )
-            : $conn->Connect(
+            );
+        } else {
+            $conn->Connect(
                 argHostname: $config->host,
                 argUsername: $config->user,
                 argPassword: $config->password,

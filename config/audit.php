@@ -20,13 +20,11 @@ use OpenEMR\Common\Database\{
 use OpenEMR\Common\Logging\{
     Audit,
     AuditLoggerInterface,
-    AuditQueryDetail,
     BreakglassChecker,
     BreakglassCheckerInterface,
     EventAuditLogger,
 };
 use OpenEMR\Common\Logging\Audit\MultiSink;
-use OpenEMR\Core\OEGlobalsBag;
 use Psr\Clock\ClockInterface;
 
 use function Firehed\Container\env;
@@ -53,10 +51,7 @@ return [
         $auditConn = $c->get(ConnectionManager::class)
             ->get(ConnectionType::NonAudited);
         // Future: make this configurable
-        $sinks[] = new Audit\LogTablesSink(
-            conn: $auditConn,
-            siteDir: OEGlobalsBag::getInstance()->getString('OE_SITE_DIR'),
-        );
+        $sinks[] = new Audit\LogTablesSink(conn: $auditConn);
         if ($c->getBool('ATNA_ENABLED')) {
             $sinks[] = $c->get(Audit\AtnaSink::class);
         }
