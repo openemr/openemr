@@ -44,7 +44,8 @@ final class TaskBadgeTest extends TestCase
     {
         $list = $this->createMock(TaskList::class);
         $list->method('actor')->willReturn(new TaskActor(7, '95e8d830-3068-48cf-930a-2fefb18c2bcf'));
-        $list->method('inboxCounts')->willReturn(['open' => 3, 'overdue' => 1, 'new' => 2, 'updates' => 2]);
+        // new differs from updates, so only open + updates gives 5.
+        $list->method('inboxCounts')->willReturn(['open' => 3, 'overdue' => 1, 'new' => 7, 'updates' => 2]);
 
         self::assertSame(['taskCount' => '5', 'taskOverdue' => true], (new TaskBadge($list, self::clock()))->forUser(7, TaskAccess::everything()));
     }
