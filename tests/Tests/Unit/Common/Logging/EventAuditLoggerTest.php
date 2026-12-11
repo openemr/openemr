@@ -877,7 +877,8 @@ final class EventAuditLoggerTest extends TestCase
             'disclosure-updated',
             'Updated Provider',
             'Updated disclosure description',
-            456
+            456,
+            123,
         );
 
         $this->addToAssertionCount(1);
@@ -886,7 +887,7 @@ final class EventAuditLoggerTest extends TestCase
     public function testDeleteDisclosure(): void
     {
         // Test passes if no exceptions are thrown
-        $this->eventAuditLogger->deleteDisclosure(789);
+        $this->eventAuditLogger->deleteDisclosure(789, 123);
 
         $this->addToAssertionCount(1);
     }
@@ -1491,11 +1492,12 @@ final class EventAuditLoggerTest extends TestCase
             1,
             $currentDate,
             'disclosure-update',
-            456
+            456,
+            123,
         );
 
         // Test deleteDisclosure
-        $this->eventAuditLogger->deleteDisclosure(1);
+        $this->eventAuditLogger->deleteDisclosure(1, 123);
 
         $this->addToAssertionCount(1);
     }
