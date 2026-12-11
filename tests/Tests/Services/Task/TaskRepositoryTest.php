@@ -107,6 +107,7 @@ final class TaskRepositoryTest extends TestCase
         foreach ($this->tasks as $uuid) {
             $bytes = UuidRegistry::uuidToBytes($uuid);
             QueryUtils::sqlStatementThrowException('DELETE n FROM task_note AS n JOIN task AS t ON t.id = n.task_id WHERE t.uuid = ?', [$bytes]);
+            QueryUtils::sqlStatementThrowException('DELETE s FROM task_seen AS s JOIN task AS t ON t.id = s.task_id WHERE t.uuid = ?', [$bytes]);
             QueryUtils::sqlStatementThrowException('DELETE FROM task WHERE uuid = ?', [$bytes]);
             QueryUtils::sqlStatementThrowException("DELETE FROM uuid_registry WHERE table_name = 'task' AND uuid = ?", [$bytes]);
         }
@@ -181,6 +182,45 @@ final class TaskRepositoryTest extends TestCase
         self::assertNotNull($task);
         self::assertTrue($task->isSnoozed($this->now));
         self::assertSame($this->admin->userId, $task->requesterUserId);
+    }
+
+    /** New to the user: what someone else made or changed since they saw it, or what they marked; not their own changes. */
+    #[Test]
+    public function aTaskIsNewUntilSeenAndAgainWhenSomeoneElseChangesIt(): void
+    {
+        $other = $this->repository->actor($this->otherUserId);
+        self::assertNotNull($other);
+        $mine = ['owner_type' => 'Practitioner', 'owner_uuid' => $this->admin->uuid];
+        $fromNora = $this->service->insert($mine + ['status' => 'requested', 'intent' => 'order', 'description' => 'From Nora', 'queue' => self::QUEUE], $this->pid, $this->otherUserId);
+        $this->tasks[] = $fromNora;
+        $ownTask = $this->task($mine);
+        $unread = fn(): array => $this->repository->tasks(new TaskFilter(TaskScope::All, queue: self::QUEUE), $this->admin, TaskAccess::everything(), $this->now, 100)->unread;
+
+        self::assertSame([$fromNora], $unread(), 'what someone else made is new; your own is not');
+        self::assertSame([$fromNora], $this->shown(new TaskFilter(TaskScope::All, queue: self::QUEUE, onlyNew: true)));
+        $this->repository->markSeen($fromNora, $this->admin->userId);
+        self::assertSame([], $unread());
+        self::assertTrue($this->service->update($fromNora, ['priority' => 'urgent'], $this->otherUserId));
+        self::assertSame([$fromNora], $unread(), 'changed by someone else since');
+        $this->repository->markSeen($fromNora, $this->admin->userId);
+        $this->repository->markUnseen($ownTask, $this->admin->userId);
+        self::assertSame([$ownTask], $unread(), 'marked as new');
+        self::assertGreaterThanOrEqual(1, $this->repository->inboxCounts($this->admin, TaskAccess::everything(), $this->now)['new']);
+    }
+
+    /** A task the user asked for that someone else closed is an update to them until they see it. */
+    #[Test]
+    public function aTaskYouAskedForThatSomeoneClosedIsAnUpdate(): void
+    {
+        $other = $this->repository->actor($this->otherUserId);
+        self::assertNotNull($other);
+        $before = $this->repository->inboxCounts($this->admin, TaskAccess::everything(), $this->now)['updates'];
+        $asked = $this->task(['owner_type' => 'Practitioner', 'owner_uuid' => $other->uuid, 'requester_type' => 'Practitioner', 'requester_uuid' => $this->admin->uuid]);
+        self::assertSame($before, $this->repository->inboxCounts($this->admin, TaskAccess::everything(), $this->now)['updates'], 'still open');
+        self::assertTrue($this->service->update($asked, ['status' => 'completed'], $this->otherUserId));
+        self::assertSame($before + 1, $this->repository->inboxCounts($this->admin, TaskAccess::everything(), $this->now)['updates']);
+        $this->repository->markSeen($asked, $this->admin->userId);
+        self::assertSame($before, $this->repository->inboxCounts($this->admin, TaskAccess::everything(), $this->now)['updates']);
     }
 
     /** A task owned by an address book entry (an outside specialist) is not one the practice works. */
@@ -336,7 +376,11 @@ final class TaskRepositoryTest extends TestCase
         $this->task(['owner_type' => 'Practitioner', 'owner_uuid' => $this->admin->uuid, 'status' => 'completed']);
 
         $after = $this->repository->inboxCounts($this->admin, TaskAccess::everything(), $this->now);
-        self::assertSame(['open' => $before['open'] + 2, 'overdue' => $before['overdue'] + 1], $after);
+        self::assertSame(
+            ['open' => $before['open'] + 2, 'overdue' => $before['overdue'] + 1, 'new' => $before['new'], 'updates' => $before['updates']],
+            $after,
+            'your own new tasks are not new to you'
+        );
     }
 
     /** By today is what is due today, open or done, and what is past due and still open. */

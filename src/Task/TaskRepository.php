@@ -136,6 +136,18 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
         ORDER BY t.due_date, t.id
         SQL;
 
+    /**
+     * Whether a task is new to the user (bound three times): marked unread, or changed since they
+     * last saw it by someone else. The last to change it is its updater, else its creator; a task
+     * OpenEMR made has neither, so it is new to everyone.
+     */
+    private const UNREAD = '(EXISTS (SELECT 1 FROM task_seen AS ts WHERE ts.task_id = t.id AND ts.user_id = ? AND ts.version < 0)'
+        . ' OR (COALESCE(t.updated_by, t.created_by, 0) <> ?'
+        . ' AND NOT EXISTS (SELECT 1 FROM task_seen AS ts WHERE ts.task_id = t.id AND ts.user_id = ? AND ts.version >= t.version)))';
+
+    /** How far back a closed task the user asked for still counts as an update to them. */
+    private const UPDATE_DAYS = 14;
+
     /** Most pressing first: by priority, then the earliest due, then the oldest. */
     private const ORDER = "ORDER BY CASE t.priority WHEN 'stat' THEN 0 WHEN 'asap' THEN 1 WHEN 'urgent' THEN 2 ELSE 3 END,"
         . ' t.due_date IS NULL, t.due_date, t.id';
@@ -149,7 +161,66 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
             self::SELECT . ' WHERE ' . $where . ' ' . self::ORDER . ' LIMIT ' . max(1, $limit),
             $binds
         );
-        return new TaskPage(array_map(self::summary(...), $records), is_numeric($total) ? (int)$total : 0);
+        $rows = array_map(self::summary(...), $records);
+        return new TaskPage($rows, is_numeric($total) ? (int)$total : 0, $this->unreadAmong($rows, $actor->userId));
+    }
+
+    /**
+     * Which of these tasks are new to the user, by uuid.
+     *
+     * @param list<TaskSummary> $rows
+     * @return list<string>
+     */
+    private function unreadAmong(array $rows, int $userId): array
+    {
+        if ($rows === []) {
+            return [];
+        }
+        $uuids = array_map(static fn(TaskSummary $row): string => UuidRegistry::uuidToBytes($row->uuid), $rows);
+        $records = QueryUtils::fetchRecords(
+            'SELECT t.uuid FROM task AS t WHERE t.uuid IN (' . implode(', ', array_fill(0, count($uuids), '?')) . ') AND ' . self::UNREAD,
+            array_merge($uuids, [$userId, $userId, $userId])
+        );
+        $unread = [];
+        foreach ($records as $record) {
+            if (is_string($record['uuid'] ?? null)) {
+                $unread[] = UuidRegistry::uuidToString($record['uuid']);
+            }
+        }
+        return $unread;
+    }
+
+    /** Records the version the user saw, raising what they saw before and clearing an unread mark. */
+    public function markSeen(string $uuid, int $userId): void
+    {
+        $this->writeSeen($uuid, $userId, false);
+    }
+
+    /** Marks the task unread for the user until they next see it. */
+    public function markUnseen(string $uuid, int $userId): void
+    {
+        $this->writeSeen($uuid, $userId, true);
+    }
+
+    /** Writes the user's task_seen row: the task's version, or -1 for unread. */
+    private function writeSeen(string $uuid, int $userId, bool $unread): void
+    {
+        if (!UuidRegistry::isValidStringUUID($uuid) || $userId <= 0) {
+            return;
+        }
+        QueryUtils::sqlStatementThrowException(
+            <<<'SQL'
+                INSERT INTO task_seen (task_id, user_id, version)
+                SELECT
+                    t.id,
+                    ?,
+                    IF(?, -1, t.version)
+                FROM task AS t
+                WHERE t.uuid = ?
+                ON DUPLICATE KEY UPDATE version = VALUES(version)
+                SQL,
+            [$userId, $unread ? 1 : 0, UuidRegistry::uuidToBytes($uuid)]
+        );
     }
 
     /** One task with the names the list shows, or null. */
@@ -206,19 +277,28 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
         return $entries;
     }
 
-    /** The open tasks in the user's inbox and how many are overdue, in one query. */
+    /** The inbox's open, overdue and new tasks in one query, and the updates on tasks the user asked for in another. */
     public function inboxCounts(TaskActor $actor, TaskAccess $access, \DateTimeImmutable $now): array
     {
         [$where, $binds] = self::where(new TaskFilter(), $actor, $access, $now);
         $record = QueryUtils::querySingleRow(
-            'SELECT COUNT(*) AS open_count, COALESCE(SUM(t.due_date < ?), 0) AS overdue_count FROM task AS t WHERE ' . $where,
-            array_merge([$now->format(self::DB_FORMAT)], $binds),
+            'SELECT COUNT(*) AS open_count, COALESCE(SUM(t.due_date < ?), 0) AS overdue_count, COALESCE(SUM(' . self::UNREAD . '), 0) AS new_count'
+            . ' FROM task AS t WHERE ' . $where,
+            array_merge([$now->format(self::DB_FORMAT), $actor->userId, $actor->userId, $actor->userId], $binds),
             false
+        );
+        [$updatesWhere, $updatesBinds] = self::where(new TaskFilter(TaskScope::Requested, TaskStatusFilter::Closed, onlyNew: true), $actor, $access, $now);
+        $updates = QueryUtils::fetchSingleValue(
+            'SELECT COUNT(*) AS n FROM task AS t WHERE ' . $updatesWhere . ' AND t.last_modified >= ?',
+            'n',
+            array_merge($updatesBinds, [$now->modify('-' . self::UPDATE_DAYS . ' days')->format(self::DB_FORMAT)])
         );
         $count = static fn(mixed $value): int => is_numeric($value) ? (int)$value : 0;
         return [
             'open' => is_array($record) ? $count($record['open_count'] ?? null) : 0,
             'overdue' => is_array($record) ? $count($record['overdue_count'] ?? null) : 0,
+            'new' => is_array($record) ? $count($record['new_count'] ?? null) : 0,
+            'updates' => $count($updates),
         ];
     }
 
@@ -679,6 +759,10 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
         if ($filter->patientId !== null) {
             $clauses[] = 't.patient_id = ?';
             $binds[] = $filter->patientId;
+        }
+        if ($filter->onlyNew) {
+            $clauses[] = self::UNREAD;
+            array_push($binds, $actor->userId, $actor->userId, $actor->userId);
         }
         return [$clauses === [] ? '1 = 1' : implode(' AND ', $clauses), $binds];
     }

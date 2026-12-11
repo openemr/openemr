@@ -35,8 +35,10 @@ final readonly class TaskBadge
             return ['taskCount' => '', 'taskOverdue' => false];
         }
         $counts = $this->list->inboxCounts($actor, $access, $this->clock->now());
+        // What needs the user: the inbox's open tasks, and tasks they asked for that someone closed.
+        $count = $counts['open'] + $counts['updates'];
         return [
-            'taskCount' => $counts['open'] > 0 ? (string)$counts['open'] : '',
+            'taskCount' => $count > 0 ? (string)$count : '',
             'taskOverdue' => $counts['overdue'] > 0,
         ];
     }

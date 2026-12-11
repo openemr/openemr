@@ -262,3 +262,12 @@ INSERT INTO `task_source` (`source`, `enabled`, `queue`, `last_id`) VALUES ('pat
 #IfMissingColumn task snoozed_until
 ALTER TABLE `task` ADD `snoozed_until` datetime DEFAULT NULL COMMENT 'FHIR Task.restriction.period.start: the task stays out of inboxes until then (snoozed); NULL: not snoozed';
 #EndIf
+
+#IfNotTable task_seen
+CREATE TABLE `task_seen` (
+  `task_id` bigint(20) NOT NULL COMMENT 'task.id',
+  `user_id` bigint(20) NOT NULL COMMENT 'users.id',
+  `version` int(11) NOT NULL COMMENT 'the task.version the user last saw; -1 when they marked it unread',
+  PRIMARY KEY (`task_id`, `user_id`)
+) ENGINE=InnoDB COMMENT='Which version of each task each user last saw, so what others change since shows as new';
+#EndIf

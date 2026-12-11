@@ -42,9 +42,9 @@ final class TaskFilterTest extends TestCase
     #[Test]
     public function aFilterRoundTripsThroughItsQuery(): void
     {
-        $filter = new TaskFilter(TaskScope::All, TaskStatusFilter::Closed, TaskDueFilter::Overdue, 'front_desk', 42);
+        $filter = new TaskFilter(TaskScope::All, TaskStatusFilter::Closed, TaskDueFilter::Overdue, 'front_desk', 42, true);
         $query = $filter->toQuery();
-        self::assertSame(['scope' => 'all', 'status' => 'closed', 'due' => 'overdue', 'queue' => 'front_desk', 'pid' => '42'], $query);
+        self::assertSame(['scope' => 'all', 'status' => 'closed', 'due' => 'overdue', 'queue' => 'front_desk', 'pid' => '42', 'unread' => '1'], $query);
         self::assertEquals($filter, TaskFilter::fromQuery(new InputBag($query)));
     }
 

@@ -27,6 +27,8 @@ final readonly class TaskFilter
         public TaskDueFilter $due = TaskDueFilter::Any,
         public ?string $queue = null,
         public ?int $patientId = null,
+        // Only tasks new to the user: changed by someone else since they last saw them.
+        public bool $onlyNew = false,
     ) {
     }
 
@@ -50,6 +52,7 @@ final readonly class TaskFilter
             // Any id the Task Queues list has, spaces and digits included; the query binds it.
             $queue !== '' && mb_strlen($queue) <= self::QUEUE_MAX ? $queue : null,
             self::positiveId($pid),
+            $text('unread') === '1',
         );
     }
 
@@ -67,6 +70,7 @@ final readonly class TaskFilter
             'due' => $this->due === TaskDueFilter::Any ? '' : $this->due->value,
             'queue' => $this->queue ?? '',
             'pid' => $this->patientId === null ? '' : (string)$this->patientId,
+            'unread' => $this->onlyNew ? '1' : '',
         ], static fn(string $value): bool => $value !== '');
     }
 

@@ -152,6 +152,12 @@
     <div class="col-lg-6 mb-2">
         <h6>{{ 'History'|xlt }}</h6>
         <div data-task-history-body="{{ row.uuid|attr }}" data-error="{{ 'The history could not be loaded.'|xla }}"><span class="text-muted">{{ 'Loading…'|xlt }}</span></div>
+        <form method="post" action="tasks.php?{{ selfQuery|attr }}" class="d-inline">
+            <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
+            <input type="hidden" name="action" value="unseen" />
+            <input type="hidden" name="uuid" value="{{ row.uuid|attr }}" />
+            <button type="submit" class="btn btn-sm btn-link px-0">{{ 'Mark as new'|xlt }}</button>
+        </form>
         {% if access.mayAdd(row.patientId) %}
         <form method="post" action="tasks.php?{{ selfQuery|attr }}" class="mt-2">
             <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />

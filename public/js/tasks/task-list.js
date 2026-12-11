@@ -132,6 +132,13 @@ export function initTaskList(doc, win) {
             if (body) {
                 loadHistory(body, uuid, win);
             }
+            // Opening it is seeing it: the server marks it read as it sends the history.
+            const row = root.querySelector('[data-task-row="' + uuid + '"]');
+            if (row && row.hasAttribute('data-task-new')) {
+                row.classList.remove('font-weight-bold');
+                row.removeAttribute('data-task-new');
+                row.querySelector('[data-task-new-badge]')?.remove();
+            }
         });
     });
 
