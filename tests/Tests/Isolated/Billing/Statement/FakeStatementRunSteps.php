@@ -51,6 +51,10 @@ final class FakeStatementRunSteps implements StatementRunSteps
     public array $logged = [];
     private int $nextDocumentId = 500;
     public bool $saveFails = false;
+    /** @var list<int> */
+    public array $addressFailsFor = [];
+    /** @var list<bool> */
+    public array $screenCopies = [];
 
     public function appendInvoice(array &$stmt, int $pid, int $encounter, string $serviceDate, int $notice): void
     {
@@ -71,15 +75,19 @@ final class FakeStatementRunSteps implements StatementRunSteps
     {
         $this->built[] = $stmt;
         $pid = is_numeric($stmt['pid'] ?? null) ? (int) $stmt['pid'] : 0;
+        if (in_array($pid, $this->addressFailsFor, true) && ($stmt['screen_copy'] ?? false) !== true) {
+            throw new \OpenEMR\Billing\Statement\StatementAddressException('The address does not fit the envelope window');
+        }
         return in_array($pid, $this->emptyFor, true) ? '' : 'statement ' . $pid . '|';
     }
 
-    public function saveDocument(int $pid, string $statement): int
+    public function saveDocument(int $pid, string $statement, bool $screenCopy = false): int
     {
         if ($this->saveFails) {
             throw new \RuntimeException('cache directory not writable');
         }
         $this->saved[] = [$pid, $statement];
+        $this->screenCopies[] = $screenCopy;
         return $this->nextDocumentId++;
     }
 

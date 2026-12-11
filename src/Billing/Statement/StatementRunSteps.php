@@ -50,9 +50,10 @@ interface StatementRunSteps
     /**
      * Save the statement in the patient's documents.
      *
+     * @param bool $screenCopy an email: the stock layout, so the saved PDF keeps the stock margins
      * @return ?int the document's id; null when it couldn't be saved
      */
-    public function saveDocument(int $pid, string $statement): ?int;
+    public function saveDocument(int $pid, string $statement, bool $screenCopy = false): ?int;
 
     /**
      * Email the statement to the patient.

@@ -1421,37 +1421,6 @@ body { margin: 0; padding: 0; }
     }
 
     /**
-     * Admit windowed detail lines until their painted rows fill the room.
-     * A notice uses the last free row when a later line does not fit.
-     *
-     * @param list<int> $lineRows painted rows of each detail line, in order
-     * @return array{show: int, notice: bool}
-     */
-    public static function textChargeLinesOnSheet(int $room, array $lineRows): array
-    {
-        if ($room < 1 || $lineRows === []) {
-            return ['show' => 0, 'notice' => false];
-        }
-        $count = count($lineRows);
-        $used = 0;
-        $show = 0;
-        foreach ($lineRows as $index => $rows) {
-            $rows = max(1, $rows);
-            $reserve = ($index + 1) < $count ? 1 : 0;
-            if ($used + $rows + $reserve > $room) {
-                break;
-            }
-            $used += $rows;
-            ++$show;
-        }
-        if ($show === $count) {
-            return ['show' => $show, 'notice' => false];
-        }
-
-        return ['show' => $show, 'notice' => $used < $room];
-    }
-
-    /**
      * Windowed plain text. A short statement keeps the footer on the first sheet.
      * The remaining charges continue on the next sheet, and the footer follows
      * the last charge.

@@ -51,13 +51,13 @@ final class HandlerTestSteps implements StatementRunSteps
     public function buildStatement(array $stmt): string
     {
         $pid = is_numeric($stmt['pid'] ?? null) ? (int) $stmt['pid'] : 0;
-        if (in_array($pid, $this->addressFailsFor, true) && empty($stmt['screen_copy'])) {
+        if (in_array($pid, $this->addressFailsFor, true) && ($stmt['screen_copy'] ?? false) !== true) {
             throw new StatementAddressException('The address does not fit the envelope window');
         }
         return in_array($pid, $this->emptyFor, true) ? '' : 'statement ' . $pid . '|';
     }
 
-    public function saveDocument(int $pid, string $statement): ?int
+    public function saveDocument(int $pid, string $statement, bool $screenCopy = false): ?int
     {
         return null;
     }

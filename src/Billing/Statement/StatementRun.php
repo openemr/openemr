@@ -105,6 +105,11 @@ final readonly class StatementRun
                 $statement = $this->steps->buildStatement($stmt);
             } catch (StatementAddressException) {
                 $skippedAddress[] = $patient;
+                $this->logger->warning('Statement not sent: the address does not fit the envelope window', [
+                    'pid' => $pid,
+                    'encounters' => array_map(static fn(StatementVisit $visit): int => $visit->invoiceId, $visits),
+                    'delivery' => $delivery->name,
+                ]);
                 continue;
             }
             if ($statement === '') {
@@ -134,7 +139,11 @@ final readonly class StatementRun
             $output .= $statement;
             $written++;
             try {
-                $documentId = $this->steps->saveDocument($pid, $visible);
+                $documentId = $this->steps->saveDocument(
+                    $pid,
+                    $visible,
+                    $delivery === StatementDelivery::Email
+                );
             } catch (\Throwable $e) {
                 // An emailed statement already went out: count and log it without a
                 // document before the failure stops the run. A printed or downloaded

@@ -40,8 +40,8 @@ final readonly class StatementRunHandler
      */
     public function handle(array $invoices, StatementDelivery $delivery, bool $withoutUpdate, bool $test, bool $skipNothingDue, string $today): string
     {
-        // Portal statements are on screen, not in an envelope window.
-        if ($delivery !== StatementDelivery::Portal) {
+        // Portal and email are read on screen, not in an envelope window.
+        if ($delivery !== StatementDelivery::Portal && $delivery !== StatementDelivery::Email) {
             $refused = StatementEnvelopeDocuments::refusalMessage();
             if ($refused !== null) {
                 return $refused;
