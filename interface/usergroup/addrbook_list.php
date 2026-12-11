@@ -206,9 +206,10 @@ while ($row = sqlFetchArray($res)) {
         $row['ab_option'] ?? '',
         $row['abook_type'] ?? ''
     );
-    $npi_missing = $person && AddressBookReferrerFields::npiRequired()
+    $rulesOn = $person && AddressBookReferrerFields::npiRequired();
+    $npi_missing = $rulesOn
         && AddressBookReferrerFields::npiMissingOnList($row['npi'] ?? '');
-    $addr_missing = $person && !AddressBookReferrerFields::mailingAddressComplete(
+    $addr_missing = $rulesOn && !AddressBookReferrerFields::mailingAddressComplete(
         $row['street'] ?? '',
         $row['city'] ?? '',
         $row['state'] ?? '',
@@ -243,10 +244,10 @@ while ($row = sqlFetchArray($res)) {
     echo "  <td>" . text($row['phonecell']) . "</td>\n";
     echo "  <td>" . text($row['fax'])       . "</td>\n";
     echo "  <td>" . text($row['email'])     . "</td>\n";
-    echo "  <td>" . ($person && AddressBookReferrerFields::asString($row['street'] ?? '') === '' ? $missing : text($row['street'])) . "</td>\n";
-    echo "  <td>" . ($person && AddressBookReferrerFields::asString($row['city'] ?? '') === '' ? $missing : text($row['city'])) . "</td>\n";
-    echo "  <td>" . ($person && AddressBookReferrerFields::asString($row['state'] ?? '') === '' ? $missing : text($row['state'])) . "</td>\n";
-    echo "  <td>" . ($person && AddressBookReferrerFields::asString($row['zip'] ?? '') === '' ? $missing : text($row['zip'])) . "</td>\n";
+    echo "  <td>" . ($rulesOn && AddressBookReferrerFields::asString($row['street'] ?? '') === '' ? $missing : text($row['street'])) . "</td>\n";
+    echo "  <td>" . ($rulesOn && AddressBookReferrerFields::asString($row['city'] ?? '') === '' ? $missing : text($row['city'])) . "</td>\n";
+    echo "  <td>" . ($rulesOn && AddressBookReferrerFields::asString($row['state'] ?? '') === '' ? $missing : text($row['state'])) . "</td>\n";
+    echo "  <td>" . ($rulesOn && AddressBookReferrerFields::asString($row['zip'] ?? '') === '' ? $missing : text($row['zip'])) . "</td>\n";
     echo " </tr>\n";
 }
 ?>

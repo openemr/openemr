@@ -73,14 +73,18 @@ final class AddressBookReferrerFields
      */
     public static function isExternalPerson(mixed $username, mixed $abookOptionValue, mixed $abookTypeId = null): bool
     {
-        $typeId = self::asString($abookTypeId);
-        if ($typeId === 'external_org' || $typeId === 'emr_direct') {
+        if (self::asString($username) !== '') {
             return false;
         }
+        // Claims use External Provider and Specialist. Other, Care Coordination,
+        // and a row with no type are not referring providers, so they are not held
+        // to the NPI and address rule.
+        $typeId = self::asString($abookTypeId);
+        if ($typeId === 'external_provider' || $typeId === 'spe') {
+            return $abookOptionValue != 3 && $abookOptionValue != 4;
+        }
 
-        return self::asString($username) === ''
-            && $abookOptionValue != 3
-            && $abookOptionValue != 4;
+        return false;
     }
 
     /**
@@ -134,7 +138,7 @@ final class AddressBookReferrerFields
      * @param mixed $city
      * @param mixed $state
      * @param mixed $zip
-     * @param bool  $requireNpi When false, only the mailing address is required.
+     * @param bool $requireNpi When false, an upgrade has left the setting off and neither check runs.
      */
     public static function saveAllowed(
         mixed $npi,
@@ -144,7 +148,10 @@ final class AddressBookReferrerFields
         mixed $zip,
         bool $requireNpi = true
     ): bool {
-        if ($requireNpi && !self::npiIsValid($npi)) {
+        if (!$requireNpi) {
+            return true;
+        }
+        if (!self::npiIsValid($npi)) {
             return false;
         }
         return self::mailingAddressComplete($street, $city, $state, $zip);
