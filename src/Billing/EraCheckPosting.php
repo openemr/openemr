@@ -17,6 +17,8 @@ namespace OpenEMR\Billing;
 
 use OpenEMR\Billing\EraPosting\PostingLock;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Services\Insurance\CoverageDay;
+use OpenEMR\Services\Insurance\EffectiveInsuranceRule;
 use Symfony\Component\HttpFoundation\Request;
 
 final class EraCheckPosting
@@ -305,6 +307,42 @@ final class EraCheckPosting
             [$pid, $encounter, $this->payerId, $payerType, $reasons]
         );
         return is_numeric($count) && (int) $count > 0;
+    }
+
+    /**
+     * Whether the payer the ERA is posted for has to do with the claim: the encounter was
+     * billed to it, or it is one of the patient's insurances on the date of service. A claim
+     * only queued for the payer (status 1, as SLEOB::arSetupSecondary() leaves the next
+     * payer's) was not billed to it. With no payer chosen (EOB Posting - Search) there is
+     * nothing to compare, and a person is reading the ERA.
+     */
+    public function payerOnClaim(int $pid, int $encounter, string $dateOfService): bool
+    {
+        if ($this->payerId === '') {
+            return true;
+        }
+        $billed = QueryUtils::fetchRecords(
+            'SELECT 1 FROM claims WHERE patient_id = ? AND encounter_id = ? AND payer_id = ? AND status > 1 LIMIT 1',
+            [$pid, $encounter, $this->payerId]
+        );
+        if ($billed !== []) {
+            return true;
+        }
+        $day = CoverageDay::fromStored($dateOfService);
+        if ($day === null) {
+            return false;
+        }
+        // The rule every effective-insurance lookup uses, so a 0000-00-00 end is open here too.
+        $policies = EffectiveInsuranceRule::choose(
+            QueryUtils::fetchRecords('SELECT * FROM `insurance_data` WHERE `pid` = ?', [$pid]),
+            $day
+        );
+        foreach ($policies as $policy) {
+            if ((string) $policy->companyId === $this->payerId) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private function claimHasPostings(int $pid, int $encounter, string $checkNumber, string $checkDate): bool

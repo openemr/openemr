@@ -80,6 +80,7 @@ final readonly class ClaimRecord
         return match ($issue) {
             ClaimIssue::ClaimNotFound => 'claim_not_found',
             ClaimIssue::ClaimIdAmbiguous => 'claim_id_ambiguous',
+            ClaimIssue::LineControlMismatch => 'line_control_mismatch',
             ClaimIssue::AlreadyPosted => 'already_posted',
             ClaimIssue::Denied => 'denied',
             ClaimIssue::Reversal => 'reversal',
