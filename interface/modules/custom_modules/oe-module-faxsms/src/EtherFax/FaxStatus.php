@@ -42,7 +42,6 @@ class FaxStatus
     }
 
     /**
-     * @param $data
      * @return void
      */
     public function set($data)

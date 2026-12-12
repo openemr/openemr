@@ -44,7 +44,6 @@ class TransmitProperties
     public mixed $wenoLocation;
 
     /**
-     * @param mixed $wenoLocation
      * @return TransmitProperties
      */
     public function setWenoLocation(mixed $wenoLocation): TransmitProperties
@@ -53,9 +52,6 @@ class TransmitProperties
         return $this;
     }
 
-    /**
-     * @return mixed
-     */
     public function getWenoLocation(): mixed
     {
         return $this->wenoLocation;
@@ -113,7 +109,6 @@ class TransmitProperties
     }
 
     /**
-     * @param $value
      * @return bool
      */
     public function isJson($value): bool
@@ -133,7 +128,6 @@ class TransmitProperties
      * Generate a list of errors, warnings and info messages.
      * All messages should be escaped and translated.
      *
-     * @param $obj
      * @return string[]
      */
     public function checkErrors($obj): array
@@ -264,9 +258,6 @@ class TransmitProperties
         return json_encode($wenObj);
     }
 
-    /**
-     * @return mixed
-     */
     private function getResponsibleParty(): mixed
     {
         $guardian = <<<SQL
@@ -314,8 +305,6 @@ class TransmitProperties
     }
 
     /**
-     * @param $dob
-     * @param $as_of
      * @return string
      */
     public static function getAge($dob, $as_of = ''): string
@@ -388,9 +377,6 @@ class TransmitProperties
         return sqlQuery("SELECT * from facility where weno_id = ? limit 1", [$this->wenoLocation]);
     }
 
-    /**
-     * @return mixed
-     */
     private function getPatientInfo(): mixed
     {
         // Get patient data if in an encounter
@@ -433,7 +419,6 @@ class TransmitProperties
     }
 
     /**
-     * @param $error
      * @return string
      */
     public static function styleErrors($error): string
@@ -442,7 +427,6 @@ class TransmitProperties
     }
 
     /**
-     * @param $errors
      * @return void
      */
     public static function echoError($errors): void
@@ -476,9 +460,6 @@ class TransmitProperties
     }
 
 
-    /**
-     * @return mixed
-     */
     public function getProviderPassword(): mixed
     {
         if (!empty(OEGlobalsBag::getInstance()->get('weno_provider_password'))) {
@@ -517,9 +498,6 @@ class TransmitProperties
         return $vitals;
     }
 
-    /**
-     * @return mixed
-     */
     private function getSubscriber(): mixed
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -586,7 +564,6 @@ class TransmitProperties
     }
 
     /**
-     * @param $id
      * @return mixed|string
      */
     public function getWenoProviderId($id = null): mixed

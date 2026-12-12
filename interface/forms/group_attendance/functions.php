@@ -19,8 +19,6 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 
 /**
  * Returns form_id of an existing attendance form for group encounter (if one already exists);
- * @param $encounter
- * @param $group_id
  * @return array|null
  */
 function get_form_id_of_existing_attendance_form($encounter, $group_id)
@@ -32,10 +30,6 @@ function get_form_id_of_existing_attendance_form($encounter, $group_id)
 
 /**
  * Inserts participant data into DB
- * @param $form_id
- * @param $therapy_group
- * @param $group_encounter_data
- * @param $appt_data
  */
 function participant_insertions($form_id, $therapy_group, $group_encounter_data, $appt_data): void
 {
@@ -61,9 +55,6 @@ function participant_insertions($form_id, $therapy_group, $group_encounter_data,
 
 /**
  * Inserts data into therapy_groups_participant_attendance table
- * @param $form_id
- * @param $pid
- * @param $participantData
  */
 function insert_into_tgpa_table($form_id, $pid, $participantData): void
 {
@@ -75,12 +66,6 @@ function insert_into_tgpa_table($form_id, $pid, $participantData): void
 
 /**
  * Creates an appointment for patient from attendance form
- * @param $pid
- * @param $gid
- * @param $pc_aid
- * @param $pc_eventDate
- * @param $pc_startTime
- * @param $participantData
  */
 function insert_patient_appt($pid, $gid, $pc_aid, $pc_eventDate, $pc_startTime, $participantData)
 {
@@ -106,11 +91,6 @@ function insert_patient_appt($pid, $gid, $pc_aid, $pc_eventDate, $pc_startTime, 
 
 /**
  * Creates an encounter for patient from attendance form
- * @param $pid
- * @param $gid
- * @param $group_encounter_date
- * @param $participantData
- * @param $pc_aid
  */
 function insert_patient_encounter($pid, $gid, $group_encounter_date, $participantData, $pc_aid)
 {
@@ -142,7 +122,6 @@ function insert_patient_encounter($pid, $gid, $group_encounter_date, $participan
 
 /**
  * If the group encounter was created in relation to a group appointment, fetches the appointment relevant data.
- * @param $encounter_id
  * @return array
  */
 function get_appt_data($encounter_id)
@@ -170,7 +149,6 @@ function getGroupAttendance($form_id): array
 }
 /**
  * Gets group encounter data
- * @param $encounter_id
  * @return array
  */
 function get_group_encounter_data($encounter_id)
@@ -183,7 +161,6 @@ function get_group_encounter_data($encounter_id)
 /**
  * Checks if to create appointment and encounter for patient himself based on the status in the attendance form.
  * [Note: `toggle_setting_1` in table `list_options` is used as a flag to know the statuses for which an appt or encounter should be created.]
- * @param $status
  * @return bool
  */
 function if_to_create_for_patient($status)
@@ -202,7 +179,6 @@ function getAttendanceStatus($status)
 
 /**
  * Returns the number after the greatest id number in the table
- * @param $table
  * @return int
  */
 function largest_id_plus_one($table)
@@ -215,7 +191,6 @@ function largest_id_plus_one($table)
 
 /**
  * Returns greatest id number in the table
- * @param $table
  * @return mixed
  */
 function largest_id($table)

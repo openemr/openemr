@@ -5,7 +5,8 @@
  # attributes are evaluated by Knockout, not Twig.
  #
  # Inputs:
- # - display : OpenEMR\Tabs\PatientNameDisplay, the patient_name_display setting
+ # - display       : OpenEMR\Tabs\PatientNameDisplay, the patient_name_display setting
+ # - openNewWindow : bool, the gbl_pt_open_new_window setting; false leaves out the menu
  #
  # @package   OpenEMR
  # @link      https://www.open-emr.org
@@ -18,6 +19,7 @@
         <span data-bind="text: pname()"></span>
     </a>
     {% if display.actionsElement() != '' %}<{{ display.actionsElement() }} class="patient-name-actions">{% endif %}
+    {%~ if openNewWindow %}
     <div class="{{ display.isButton() ? 'btn-group btn-group-sm' : 'dropdown d-inline-block' }}">
         <a href="#" class="pt-1 {{ display.linkClass()|attr }}" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"
            title="{{ 'Open Patient in a New Window or Tab'|xla }}" aria-label="{{ 'Open Patient in a New Window or Tab'|xla }}">
@@ -28,6 +30,7 @@
             <a class="dropdown-item" href="#" data-bind="click: openPatientInNewTab">{{ 'Open in New Tab'|xlt }}</a>
         </div>
     </div>
+    {%~ endif %}
     <a href="#" class="pt-1 {{ display.linkClass()|attr }}" data-bind="click:closePatientChart" title="{{ 'Close Patient Chart'|xla }}">
         <i class="fa fa-times {{ display.iconClass()|attr }}"></i>
     </a>

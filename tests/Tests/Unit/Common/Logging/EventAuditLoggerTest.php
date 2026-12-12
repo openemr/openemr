@@ -1472,9 +1472,6 @@ final class EventAuditLoggerTest extends TestCase
         $this->assertIsObject($result);
     }
 
-    /**
-     * Test getEvents with direction parameter
-     */
     public function testGetEventsWithDirectionParameter(): void
     {
         // Setup database mock for getEvents with direction

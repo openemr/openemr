@@ -50,7 +50,7 @@
 services:
   openemr-8-4:
     restart: always
-    image: openemr/openemr:flex-3.24-php-8.4@sha256:4a47ad90b0b8fec896ca3009754ec596742995ca1a555e5edfb693b5952caddf
+    image: openemr/openemr:flex-3.24-php-8.4@sha256:03188e749480a1dc60f11279dd95e4e3ffd724d444b7a194d9af0a88877ef8ad
     ports:
     - 8086:80
     - 9086:443
@@ -84,7 +84,7 @@ services:
       timeout: 5s
   openemr-8-5:
     restart: always
-    image: openemr/openemr:flex-3.24-php-8.5@sha256:e8d5d51ba21e84fbc81c0a18b59fb0bf8558d30953074355335995f3826c32a2
+    image: openemr/openemr:flex-3.24-php-8.5@sha256:1290641229c12862070bd9b072c5c209f00d6194e4678e4cccadbff0503341de
     ports:
     - 8087:80
     - 9087:443
@@ -158,7 +158,7 @@ services:
       timeout: 5s
   openemr-edge:
     restart: always
-    image: openemr/openemr:flex-edge@sha256:2f57a873bc24e23a2ca93cee7c965c870fb1e08a152c0451ffe5c34bd7f2a5bd
+    image: openemr/openemr:flex-edge@sha256:e2a357741a5c925b9da75defa7ff8131d5bec9e437d6b92de844a2fe9eb42626
     ports:
     - 8088:80
     - 9088:443
@@ -192,7 +192,7 @@ services:
       timeout: 5s
   openemr-8-4-redis:
     restart: always
-    image: openemr/openemr:flex-3.24-php-8.4@sha256:4a47ad90b0b8fec896ca3009754ec596742995ca1a555e5edfb693b5952caddf
+    image: openemr/openemr:flex-3.24-php-8.4@sha256:03188e749480a1dc60f11279dd95e4e3ffd724d444b7a194d9af0a88877ef8ad
     ports:
     - 8096:80
     - 9096:443
@@ -227,7 +227,7 @@ services:
       timeout: 5s
   openemr-8-5-redis:
     restart: always
-    image: openemr/openemr:flex-3.24-php-8.5@sha256:e8d5d51ba21e84fbc81c0a18b59fb0bf8558d30953074355335995f3826c32a2
+    image: openemr/openemr:flex-3.24-php-8.5@sha256:1290641229c12862070bd9b072c5c209f00d6194e4678e4cccadbff0503341de
     ports:
     - 8097:80
     - 9097:443
@@ -262,7 +262,7 @@ services:
       timeout: 5s
   openemr-edge-redis:
     restart: always
-    image: openemr/openemr:flex-edge@sha256:2f57a873bc24e23a2ca93cee7c965c870fb1e08a152c0451ffe5c34bd7f2a5bd
+    image: openemr/openemr:flex-edge@sha256:e2a357741a5c925b9da75defa7ff8131d5bec9e437d6b92de844a2fe9eb42626
     ports:
     - 8098:80
     - 9098:443
@@ -410,7 +410,7 @@ services:
       retries: 3
   mysql-old:
     restart: always
-    image: mysql:8.4.13@sha256:dda33f32f0a2dce4cdbf3ffc3ea4db2a99d8f3fa4f22ad41986995f5b9fa46e5
+    image: mysql:8.4.13@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378
     command: [mysqld, --character-set-server=utf8mb4]
     environment:
       MYSQL_ROOT_PASSWORD: root
@@ -559,7 +559,7 @@ services:
       OPENEMR__ENVIRONMENT: "dev"
   redis:
     restart: always
-    image: redis:8.12.1@sha256:0bcd6f821eb9c2f05eb90b2442f3dde12785a76d006f57b1c524a2ced486ff96
+    image: redis:8.12.2@sha256:e490f9a6ba3361161b216cfd6f2fc4126c6e41d63b4c3611fb36dd3f14757030
   openldap:
     restart: always
     image: openemr/dev-ldap:insane@sha256:24b023a969e3a2e43bfab56e22474a036553c3d69687f8e0f9d8da968ed744a7

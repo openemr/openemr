@@ -54,7 +54,7 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
     private const AUTH_RATE_LIMIT = 5; // Max attempts per minute
 
     public function __construct(
-        private readonly Request $request,
+        Request $request,
         private readonly LoggerInterface $logger,
     ) {
         $this->crypto = ServiceContainer::getCrypto();
@@ -70,7 +70,7 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
         $this->serverUrl = "https://platform.ringcentral.com";
         $this->redirectUrl = $this->credentials['redirect_url'] ?? null;
         $this->initializeSDK();
-        parent::__construct();
+        parent::__construct($request);
     }
 
     /**
@@ -685,7 +685,6 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
 
     /**
      * @param string $jobId
-     * @return mixed
      */
     public function fetchFaxFromQueue(string $jobId): mixed
     {

@@ -84,7 +84,6 @@ class TokenIntrospectionRestController {
     }
 
     /**
-     * Validate initial request parameters
      * @param HttpRestRequest $request
      * @return bool
      */

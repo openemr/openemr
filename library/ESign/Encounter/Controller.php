@@ -76,7 +76,6 @@ class Encounter_Controller extends Abstract_Controller
     }
 
     /**
-     *
      * @return string[]
      */
     public function esign_form_submit()

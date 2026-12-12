@@ -59,9 +59,6 @@ class C_EncounterVisitForm
     private bool $viewmode = false;
 
     /**
-     * @param $templatePath
-     * @param Kernel $kernel
-     * @param array $issueTypes
      * @throws \Exception
      */
     public function __construct(
@@ -484,7 +481,6 @@ class C_EncounterVisitForm
     }
 
     /**
-     * @param $pid
      * @return void
      * @throws \Twig\Error\LoaderError
      * @throws \Twig\Error\RuntimeError

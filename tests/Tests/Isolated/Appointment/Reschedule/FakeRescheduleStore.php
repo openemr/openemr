@@ -51,6 +51,8 @@ final class FakeRescheduleStore implements RescheduleStore
         bool $isBlock = false,
         bool $seen = false,
         ?int $sequence = null,
+        ?int $stop = null,
+        int $duration = 900,
     ): self {
         return new self(
             new RescheduleAppointment(
@@ -62,7 +64,7 @@ final class FakeRescheduleStore implements RescheduleStore
                 $hasCopies,
                 $onVisitList,
                 startTime: '09:30',
-                duration: 900,
+                duration: $duration,
                 allDay: $allDay,
                 providerId: 7,
                 facilityId: 3,
@@ -72,6 +74,7 @@ final class FakeRescheduleStore implements RescheduleStore
                 isBlock: $isBlock,
                 seen: $seen,
                 sequence: $sequence,
+                stop: $stop,
             ),
             $moveSucceeds
         );

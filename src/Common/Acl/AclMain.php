@@ -272,7 +272,6 @@ class AclMain
      *
      * @param String $user_id Auth user Id
      * $param String $section_identifier ACL Section id
-     * @return bool
      */
     public static function zhAclCheck($user_id, $section_identifier): bool
     {

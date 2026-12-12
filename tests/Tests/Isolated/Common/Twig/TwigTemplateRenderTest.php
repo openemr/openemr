@@ -40,6 +40,7 @@ use OpenEMR\Services\Patient\DuplicatePatientColumn;
 use OpenEMR\Services\Patient\DuplicatePatientGroup;
 use OpenEMR\Services\Patient\DuplicatePatientRow;
 use OpenEMR\Services\Patient\PatientMergeResult;
+use OpenEMR\Services\PatientFinder\PatientFinderFontSize;
 use OpenEMR\Tabs\PatientNameDisplay;
 use OpenEMR\Tests\Isolated\Controllers\Interface\Billing\EraWorklistRows;
 use OpenEMR\Tests\Isolated\Controllers\Interface\PatientFile\Assessment\AssessmentDashboardControllerTest;
@@ -1413,7 +1414,7 @@ class TwigTemplateRenderTest extends TestCase
         foreach (PatientNameDisplay::cases() as $display) {
             yield 'interface/main/tabs/patient_name ' . $display->value => [
                 'interface/main/tabs/patient_name.html.twig',
-                ['display' => $display],
+                ['display' => $display, 'openNewWindow' => true],
                 $fixtureDir . '/patient-name-' . $display->value . '.html',
             ];
         }
@@ -1507,6 +1508,55 @@ class TwigTemplateRenderTest extends TestCase
                 ],
             ],
             $fixtureDir . '/patient-flags-card-flags.html',
+        ];
+
+        yield 'interface/main/tabs/patient_name without opening in a new window' => [
+            'interface/main/tabs/patient_name.html.twig',
+            ['display' => PatientNameDisplay::LargeText, 'openNewWindow' => false],
+            $fixtureDir . '/patient-name-no-new-window.html',
+        ];
+
+        $finderColumns = [['title' => 'Full Name', 'link' => true], ['title' => 'Date of Birth', 'link' => false]];
+        $finder = [
+            'oeContainer' => 'container-fluid',
+            'oeBelowContainerDiv' => '',
+            'pageHeading' => 'Patient Finder',
+            'webroot' => '/openemr',
+            'session' => ['site_id' => 'default'],
+            'canAddPatient' => true,
+            'columns' => $finderColumns,
+            'recentColumns' => $finderColumns,
+            'detailEnabled' => true,
+            'canCustomize' => true,
+            'newWindowAllowed' => true,
+            'newWindowChecked' => true,
+            'exactSearch' => '',
+            'exactChecked' => false,
+            'showInactiveChecked' => false,
+            'fontSize' => PatientFinderFontSize::Normal->value,
+            'fontSizes' => PatientFinderFontSize::menu(),
+        ];
+        yield 'patient_finder/finder with opening in a new window' => [
+            'patient_finder/finder.html.twig',
+            $finder,
+            $fixtureDir . '/patient-finder-new-window.html',
+        ];
+        yield 'patient_finder/finder without opening in a new window' => [
+            'patient_finder/finder.html.twig',
+            ['newWindowAllowed' => false, 'newWindowChecked' => false] + $finder,
+            $fixtureDir . '/patient-finder-no-new-window.html',
+        ];
+
+        $flowBoardToolbar = ['selectorsHidden' => false, 'dateRange' => false, 'newWindowAllowed' => true, 'openPatientIn' => 'newWindow'];
+        yield 'patient_tracker/toolbar with opening in a new window' => [
+            'patient_tracker/toolbar.html.twig',
+            $flowBoardToolbar,
+            $fixtureDir . '/flow-board-toolbar-new-window.html',
+        ];
+        yield 'patient_tracker/toolbar without opening in a new window' => [
+            'patient_tracker/toolbar.html.twig',
+            ['newWindowAllowed' => false, 'openPatientIn' => 'thisTab'] + $flowBoardToolbar,
+            $fixtureDir . '/flow-board-toolbar-no-new-window.html',
         ];
 
         yield 'interface/main/messages/fax_attachment_link with a viewer' => [
@@ -1681,6 +1731,13 @@ class TwigTemplateRenderTest extends TestCase
             ['is_safe' => ['html']]
         ));
 
+        // The real csrfToken() returns a different token for every session, so
+        // stub it with a fixed one to keep the fixtures stable.
+        $twig->addFunction(new TwigFunction(
+            'csrfToken',
+            fn (string $subject = 'default', string $fieldName = '_token'): string => '<input type="hidden" name="' . $fieldName . '" value="test-csrf-token">',
+        ));
+
         // PostCalendar templates use pc_sort_events and
         // pc_event_time_anchor — register the extension that supplies
         // them so calendar render cases parse and render correctly.
@@ -1691,12 +1748,16 @@ class TwigTemplateRenderTest extends TestCase
     }
 
     /**
-     * Strip trailing whitespace from each line.
+     * Strip trailing whitespace from each line, and extra newlines from the end.
      *
+     * The end-of-file-fixer pre-commit hook ends every fixture with one newline, so a template
+     * that renders more must match it.
      */
     private static function normalizeTrailingWhitespace(string $text): string
     {
-        return implode("\n", array_map(rtrim(...), explode("\n", $text)));
+        $lines = implode("\n", array_map(rtrim(...), explode("\n", $text)));
+        $body = rtrim($lines, "\n");
+        return $body === $lines ? $body : $body . "\n";
     }
 
     /** @codeCoverageIgnore */

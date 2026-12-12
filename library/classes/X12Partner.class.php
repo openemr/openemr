@@ -7,8 +7,10 @@
  * @link      https://www.open-emr.org
  * @author    Ken Chapple <ken@mi-squared.com>
  * @author    Daniel Pflieger <daniel@mi-squared.com>, <daniel@growlingflea.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
  * @copyright Copyright (c) 2021 Daniel Pflieger <daniel@mi-squared.com>, <daniel@growlingflea.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -139,7 +141,7 @@ class X12Partner extends ORDataObject
     public function get_x12_submitter_name()
     {
         $xa = $this->get_x12_submitter_array();
-        return $xa[$this->get_x12_submitter_id()] ?? null;
+        return $xa[$this->get_x12_submitter_id() ?? ''] ?? null;
     }
 
     /**

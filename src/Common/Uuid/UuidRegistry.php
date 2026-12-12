@@ -203,7 +203,6 @@ class UuidRegistry
     /**
      * Given a table name it returns the UuidRegistry object for that table name
      * @param string $table_name The name of the table that has a uuid column
-     * @return UuidRegistry
      */
     public static function getRegistryForTable($table_name): UuidRegistry
     {
@@ -391,7 +390,6 @@ class UuidRegistry
 
     /**
      * Check if UUID Brinary is Empty
-     * @return bool
      */
     public static function isEmptyBinaryUUID($uuidString): bool
     {
@@ -479,7 +477,6 @@ class UuidRegistry
      *   1. The entire group is missing a uuid (this function)
      *   2. The group has a uuid, however, one or more items in the group have not been
      *      assigned this group uuid. (see completePartialMissingUuidsForVerticalTable() function)
-     * @return int
      */
     private function createMissingUuidsForVerticalTable(): int
     {
@@ -527,7 +524,6 @@ class UuidRegistry
      *   1. The entire group is missing a uuid (see createMissingUuidsForVerticalTable() function)
      *   2. The group has a uuid, however, one or more items in the group have not been
      *      assigned this group uuid. (this function)
-     * @return int
      */
     private function completePartialMissingUuidsForVerticalTable(): int
     {

@@ -24,9 +24,6 @@ class EncounterListOptionType implements IOptionFormType
     {
     }
 
-    /**
-     * @return EncounterService
-     */
     public function getEncounterService(): EncounterService
     {
         $this->encounterService ??= new EncounterService();

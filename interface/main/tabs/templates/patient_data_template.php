@@ -70,6 +70,7 @@ switch ($search_any_type) {
                 <!-- ko if: patient -->
                 <?php echo ServiceContainer::getTwig()->render('interface/main/tabs/patient_name.html.twig', [
                     'display' => PatientNameDisplay::fromSetting(OEGlobalsBag::getInstance()->getString('patient_name_display')),
+                    'openNewWindow' => OEGlobalsBag::getInstance()->getBoolean('gbl_pt_open_new_window'),
                 ]); ?>
 
                 <div class="patient-bar-info" data-bind="foreach: patient().infoParts()"><span data-bind="text: $data"></span></div>

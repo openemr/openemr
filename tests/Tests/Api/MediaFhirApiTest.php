@@ -293,8 +293,6 @@ class MediaFhirApiTest extends TestCase
     }
 
     /**
-     * Insert a patient.
-     *
      * @return array{int, string} pid and the patient's uuid as a string
      */
     private function insertPatient(string $lname): array

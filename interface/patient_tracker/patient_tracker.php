@@ -217,9 +217,12 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                 </div>
             </div>
         </div>
-        <?php echo ServiceContainer::getTwig()->render('patient_tracker/toolbar.html.twig', ['selectorsHidden' => $selectorsHidden, 'dateRange' => OEGlobalsBag::getInstance()->getBoolean('ptkr_date_range'), 'openPatientIn' => match ('checked') {
+        <?php
+        // With opening in a new window turned off, a saved choice of New Window opens in this tab.
+        $newWindowAllowed = OEGlobalsBag::getInstance()->getBoolean('gbl_pt_open_new_window');
+        echo ServiceContainer::getTwig()->render('patient_tracker/toolbar.html.twig', ['selectorsHidden' => $selectorsHidden, 'dateRange' => OEGlobalsBag::getInstance()->getBoolean('ptkr_date_range'), 'newWindowAllowed' => $newWindowAllowed, 'openPatientIn' => match ('checked') {
             UserSettingsService::getUserSetting($uspfx . 'setting_new_tab') => 'newTab',
-            UserSettingsService::getUserSetting($uspfx . 'setting_new_window') => 'newWindow',
+            $newWindowAllowed ? UserSettingsService::getUserSetting($uspfx . 'setting_new_window') : null => 'newWindow',
             default => 'thisTab',
         }]); ?>
     <div class="row-fluid">

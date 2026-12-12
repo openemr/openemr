@@ -341,9 +341,6 @@ class FhirObservationPatientServiceTest extends TestCase
         // AI GENERATED CODE - END
     }
 
-    /**
-     * Test patient context filtering
-     */
     public function testPatientContextFiltering(): void
     {
         // AI GENERATED CODE - START: Test patient context filtering
@@ -435,9 +432,6 @@ class FhirObservationPatientServiceTest extends TestCase
         // AI GENERATED CODE - END
     }
 
-    /**
-     * Test category filtering
-     */
     public function testCategoryFiltering(): void
     {
         // AI GENERATED CODE - START: Test category filtering
@@ -477,9 +471,6 @@ class FhirObservationPatientServiceTest extends TestCase
         // AI GENERATED CODE - END
     }
 
-    /**
-     * Test code filtering
-     */
     public function testCodeFiltering(): void
     {
         // AI GENERATED CODE - START: Test code filtering

@@ -27,11 +27,6 @@ class EtherFaxClient
 
     /**
      * OpenEMR\Modules\FaxSMS\EtherFax\EtherFaxClient class.
-     *
-     * @param $account
-     * @param $user
-     * @param $password
-     * @param $key
      */
     public function __construct($account = null, $user = null, $password = null, $key = null)
     {
@@ -46,10 +41,6 @@ class EtherFaxClient
     /**
      * Sets the credentials to use when connecting to the etherFAX web service.
      *
-     * @param $account
-     * @param $user
-     * @param $password
-     * @param $key
      * @return void
      */
     public function setCredentials($account, $user, $password, $key)
@@ -69,7 +60,6 @@ class EtherFaxClient
     /**
      * Holds the default request timeout.
      *
-     * @param $timeout
      * @return void
      */
     public function setTimeout($timeout): void
@@ -79,8 +69,6 @@ class EtherFaxClient
 
     /**
      * Returns the current set httpCode.
-     *
-     * @return mixed
      */
     public function getHttpCode(): mixed
     {
@@ -110,8 +98,6 @@ class EtherFaxClient
     /**
      * Our HTTP GET
      *
-     * @param            $url
-     * @param array|null $get
      * @return string
      */
     private function clientHttpGet($url, ?array $get = null): string
@@ -160,9 +146,6 @@ class EtherFaxClient
     }
 
     /**
-     * @param      $number
-     * @param      $file
-     * @param      $pages
      * @param null $localId
      * @param null $callerId
      * @param null $tag
@@ -235,8 +218,6 @@ class EtherFaxClient
      * Handles the http request "post" method and returns the response.
      * The vars contain an array of items that will be url encoded.
      *
-     * @param            $url
-     * @param array|null $post
      * @return bool|string
      * @throws \Exception
      */
@@ -269,7 +250,6 @@ class EtherFaxClient
     /**
      * Returns the status of the specified fax id.
      *
-     * @param $id
      * @return FaxStatus|null
      */
     public function getFaxStatus($id): ?FaxStatus
@@ -341,7 +321,6 @@ class EtherFaxClient
     /**
      * Retrieves (downloads) the specified fax id including the image.
      *
-     * @param $id
      * @return FaxReceive|null
      */
     public function getFax($id): ?FaxReceive
@@ -364,8 +343,6 @@ class EtherFaxClient
      * if the fax is not received within 5 minutes (by default). The FaxImage will only be
      * downloaded if $download = true.
      *
-     * @param $download
-     * @param $sid
      * @return FaxReceive|null
      */
     public function getNextUnreadFax($download = false, $sid = null): ?FaxReceive
@@ -394,7 +371,6 @@ class EtherFaxClient
      * Sets the specified fax id as "received". Once called, this fax will no longer
      * appear in the unread fax items.
      *
-     * @param $id
      * @return bool
      */
     public function setFaxReceived($id): bool

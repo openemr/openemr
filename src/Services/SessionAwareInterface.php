@@ -17,7 +17,6 @@ interface SessionAwareInterface
 {
     /**
      * @param SessionInterface $session The session that will be used in the object
-     * @return void
      */
     public function setSession(SessionInterface $session): void;
 

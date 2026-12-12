@@ -18,12 +18,12 @@ use Symfony\Component\HttpFoundation\Request;
 
 class ClickatellSMSClient extends AppDispatch implements SmsChannelInterface
 {
-    public function __construct(private readonly Request $request)
+    public function __construct(Request $request)
     {
         if (empty(OEGlobalsBag::getInstance()->get('oefax_enable_sms') ?? null)) {
             throw new \RuntimeException(xlt("Access denied! Module not enabled"));
         }
-        parent::__construct();
+        parent::__construct($request);
     }
 
     /**
@@ -111,7 +111,6 @@ class ClickatellSMSClient extends AppDispatch implements SmsChannelInterface
     }
 
     /**
-     * @param $uiDateRangeFlag
      * @return false|string|null
      */
     public function fetchSMSList($uiDateRangeFlag = true): false|string|null
@@ -128,7 +127,6 @@ class ClickatellSMSClient extends AppDispatch implements SmsChannelInterface
     }
 
     /**
-     * @param $acl
      * @return int
      */
     public function authenticate($acl = ['patients', 'appt']): int

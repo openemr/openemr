@@ -118,7 +118,36 @@
 
 -- Lookups by encounter alone, and questionnaire answers by response_id, read the whole table without these (#14863).
 
--- v_database 593: patient flags. Practices define flags (patient_flag_definition) and their
+-- Statement log: one row for each visit on each statement sent. Sites that already have the table
+-- (same definition) keep it and its rows.
+#IfNotTable patient_statements
+CREATE TABLE `patient_statements` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `pid` bigint(20) NOT NULL COMMENT 'patient_data.pid of the patient the statement went to',
+  `encounter` bigint(20) DEFAULT NULL COMMENT 'form_encounter.encounter of the visit (invoice) on the statement',
+  `statement_date` date NOT NULL COMMENT 'day the statement was sent; the visit''s form_encounter.last_stmt_date',
+  `method` enum('mail','email','portal','other') NOT NULL DEFAULT 'mail' COMMENT 'how it went out: mail (printed, downloaded or PDF), email or portal',
+  `amount` decimal(12,2) NOT NULL DEFAULT 0.00 COMMENT 'balance of the visit shown on the statement',
+  `document_id` bigint(20) unsigned DEFAULT NULL COMMENT 'documents.id of the statement saved to the patient''s documents, shared by the statement''s visits; NULL for the portal',
+  `created_by` bigint(20) NOT NULL COMMENT 'users.id of who ran the statements',
+  `created_date` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'when the row was written',
+  PRIMARY KEY (`id`),
+  KEY `idx_pid_date` (`pid`, `statement_date`),
+  KEY `idx_pid_encounter` (`pid`, `encounter`)
+) ENGINE=InnoDB COMMENT='Patient statements sent: one row for each visit on each statement';
+#EndIf
+
+-- A charge's own referring and ordering provider, for a service line referred or ordered by
+-- another provider than the encounter's (837P loops 2420F and 2420E).
+#IfMissingColumn billing referring_provider_id
+ALTER TABLE `billing` ADD COLUMN `referring_provider_id` bigint(20) DEFAULT NULL COMMENT 'users.id of the provider who referred this charge; empty means the referring provider of the encounter';
+#EndIf
+
+#IfMissingColumn billing ordering_provider_id
+ALTER TABLE `billing` ADD COLUMN `ordering_provider_id` bigint(20) DEFAULT NULL COMMENT 'users.id of the provider who ordered this charge; empty means the ordering provider of the encounter';
+#EndIf
+
+-- v_database 595: patient flags. Practices define flags (patient_flag_definition) and their
 -- answers (patient_flag_option); each patient's current answer is in patient_flag, and every
 -- change in patient_flag_history.
 #IfNotTable patient_flag_definition

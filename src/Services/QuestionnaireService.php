@@ -53,7 +53,6 @@ class QuestionnaireService extends BaseService
      * @param      $name
      * @param ?string $q_id
      * @param ?string $uuid
-     * @return array
      */
     public function getQuestionnaireIdAndVersion($name, $q_id = null, $uuid = null): array
     {
@@ -235,7 +234,6 @@ class QuestionnaireService extends BaseService
 
     /**
      * @param $name
-     * @return array
      */
     public function fetchEncounterQuestionnaireForm($name): array
     {
@@ -270,7 +268,6 @@ class QuestionnaireService extends BaseService
     /**
      * @param $id
      * @param $uuid
-     * @return array
      */
     public function fetchQuestionnaireById($id, $uuid = null): array
     {
@@ -289,7 +286,6 @@ class QuestionnaireService extends BaseService
 
     /**
      * @param $questionnaire
-     * @return array
      * @throws Exception
      */
     public function createQuestionnaireFormDictionary($questionnaire): array
@@ -372,7 +368,6 @@ class QuestionnaireService extends BaseService
     /**
      * @param $parents
      * @param $fieldAction
-     * @return void
      * @throws Exception
      */
     private function walkQuestionnaireForms($parents, $fieldAction): void
@@ -402,7 +397,6 @@ class QuestionnaireService extends BaseService
     /**
      * @param $parents
      * @param $formName
-     * @return string
      */
     private function getQuestionnairePath($parents, $formName): string
     {
@@ -417,7 +411,6 @@ class QuestionnaireService extends BaseService
 
     /**
      * @param $groups
-     * @return int
      */
     private function checkForNestedRepeatingGroups($groups): int
     {
@@ -433,7 +426,6 @@ class QuestionnaireService extends BaseService
 
     /**
      * @param $item
-     * @return string|null
      */
     private function getAnswerChoices($item): ?string
     {
@@ -450,7 +442,6 @@ class QuestionnaireService extends BaseService
 
     /**
      * @param $item
-     * @return array
      */
     private function getQuestionnaireAnswers($item): array
     {
