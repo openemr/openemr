@@ -166,7 +166,7 @@ function renderPaginationControls($currentPage, $totalPages, $active): string
                         </form>
                     </td>
                     <td class="text-left">
-                        <?php echo text(DateFormatterUtils::oeFormatDateTime((new DateTime($note['date']))->format('Y-m-d H:i:s'))) . " (" . text($note['user']) . ")"; ?>
+                        <?php echo text(DateFormatterUtils::formatDbDateTime($note['date'])) . " (" . text($note['user']) . ")"; ?>
                     </td>
                     <td class="text-left"><?php echo nl2br(text($note['body'])); ?></td>
                     <td class="text-center">

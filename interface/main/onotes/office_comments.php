@@ -60,13 +60,7 @@ $oNoteService = new ONoteService();
                         break;
                     }
 
-                    $date = (new DateTime($note['date']))->format('Y-m-d H:i:s');
-                    $todaysDate = new DateTime();
-                    if ($todaysDate->format('Y-m-d') == $date) {
-                        $date_string = xl("Today") . ", " . DateFormatterUtils::oeFormatDateTime($date);
-                    } else {
-                        $date_string = DateFormatterUtils::oeFormatDateTime($date);
-                    }
+                    $date_string = DateFormatterUtils::formatDbDateTime($note['date']);
                     $card = '';
                     $card .= '<div class="card panel-default">';
                     $card .= '    <div class="card-heading bg-dark text-light">';

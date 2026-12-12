@@ -79,7 +79,7 @@ class ONoteService
      * @param $activity -1/0/1 to indicate filtered notes.
      * @param $offset   The start index for pagination.
      * @param $limit    The limit for pagination.
-     * @return array of office notes.
+     * @return list<array<mixed>>
      */
     public function getNotes($activity, $offset, $limit)
     {
