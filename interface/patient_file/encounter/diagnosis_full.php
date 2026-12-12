@@ -6,7 +6,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2018 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -17,10 +19,14 @@ $pid = $session->get('pid', 0);
 $userauthorized = $session->get('userauthorized', 0);
 
 use OpenEMR\Billing\BillingUtilities;
+use OpenEMR\Billing\EncounterBillingRefusal;
+use OpenEMR\Billing\EncounterBillingScope;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\RequestTerminator;
 use OpenEMR\Core\Header;
+use Symfony\Component\HttpFoundation\Response;
 
 if (
     !AclMain::aclCheckCore('encounters', 'coding_a')
@@ -45,12 +51,27 @@ if (isset($mode)) {
         AccessDeniedHelper::denyWithTemplate("ACL check failed for encounters/coding write: Billing", xl("Billing"));
     }
 
-    if ($mode == "add") {
+    $scope = EncounterBillingScope::authorize($session, AclMain::aclCheckCore('encounters', 'coding_a', '', 'write'));
+    if ($scope instanceof EncounterBillingRefusal) {
+        match ($scope) {
+            EncounterBillingRefusal::NoActiveEncounter => (new RequestTerminator())->error(
+                Response::HTTP_BAD_REQUEST,
+                xlt('No active encounter'),
+            ),
+            EncounterBillingRefusal::NotEncounterCreator => AccessDeniedHelper::denyWithTemplate(
+                'ACL check failed for encounters/coding on an encounter the user did not create: Billing',
+                xl('Billing'),
+            ),
+        };
+    }
+
+    $billingId = EncounterBillingScope::parseId($id);
+    if ($mode === 'add') {
         BillingUtilities::addBilling($encounter, $type, $code, $text, $pid, $userauthorized, $session->get('authUserID'));
-    } elseif ($mode == "delete") {
-        BillingUtilities::deleteBilling($id);
-    } elseif ($mode == "clear") {
-        BillingUtilities::clearBilling($id);
+    } elseif ($mode === 'delete' && $billingId !== null) {
+        $scope->deleteBilling($billingId);
+    } elseif ($mode === 'clear' && $billingId !== null) {
+        $scope->clearJustification($billingId);
     }
 }
 ?>
