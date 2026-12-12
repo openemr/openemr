@@ -58,6 +58,14 @@ final readonly class BackgroundServiceDefinition
     }
 
     /**
+     * A whole-hour window must cover the entire execution interval, including partial hours.
+     */
+    public function executionIntervalHours(): int
+    {
+        return (int) ceil($this->executeInterval / 60);
+    }
+
+    /**
      * @param BackgroundServicesQueryRow $row
      */
     public static function fromDatabaseRow(array $row): self

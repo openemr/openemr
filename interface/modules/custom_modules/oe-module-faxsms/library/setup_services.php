@@ -30,7 +30,6 @@ $taskManager = new NotificationTaskManager();
 $services = ['sms', 'email'];
 $actions = ['create', 'enable', 'disable', 'delete'];
 $selectedService = null;
-$period = null;
 
 if (($_POST['action'] ?? null) || ($_POST['selected_service'] ?? null)) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
@@ -39,31 +38,15 @@ if (($_POST['action'] ?? null) || ($_POST['selected_service'] ?? null)) {
     $selectedAction = $_POST['action'] ?? null;
 
     $period = $_POST['period'] ?? null;
-    if (empty($period)) {
-        $period = $taskManager->getTaskHours($selectedService);
-    }
 
     if ($selectedService && $selectedAction) {
-        if ($selectedAction === 'create') {
-            if ($period) {
-                $taskManager->manageService($selectedService, $period);
-            }
-        }
-        switch ($selectedAction) {
-            case 'create':
-                break;
-            case 'enable':
-                $taskManager->enableService($selectedService, $period);
-                break;
-            case 'disable':
-                $taskManager->disableService($selectedService);
-                break;
-            case 'delete':
-                $taskManager->deleteService($selectedService);
-                break;
-            default:
-                throw new Exception("Invalid action selected.");
-        }
+        match ($selectedAction) {
+            'create' => $taskManager->manageService($selectedService, $period),
+            'enable' => $taskManager->enableService($selectedService, $period),
+            'disable' => $taskManager->disableService($selectedService),
+            'delete' => $taskManager->deleteService($selectedService),
+            default => throw new Exception("Invalid action selected."),
+        };
     }
 }
 
@@ -495,8 +478,7 @@ $vendors = $boot->getVendorGlobals();
                             <div class="form-group">
                                 <button type="submit" class="btn btn-primary" name="action" value="create"><?php echo xlt('Create and Run'); ?></button>
                                 <?php echo xlt('Every'); ?> <input type="text" name="period" id="period_input" class="" style="display:inline-block; max-width: 125px;" maxlength="4"
-                                    placeholder="<?php echo xla('Execute Interval'); ?>"
-                                    value="<?php echo attr($period ?? ''); ?>" /> <?php echo xlt('Hours'); ?>
+                                    placeholder="<?php echo xla('Execute Interval'); ?>" /> <?php echo xlt('Hours'); ?>
                                 <span class="button-group">
                                 <button type="submit" class="btn btn-success" name="action" value="enable"><?php echo xlt('Enable'); ?></button>
                                 <button type="submit" class="btn btn-warning" name="action" value="disable"><?php echo xlt('Disable'); ?></button>
