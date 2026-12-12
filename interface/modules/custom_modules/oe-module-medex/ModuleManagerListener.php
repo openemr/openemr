@@ -62,8 +62,21 @@ class ModuleManagerListener extends AbstractModuleActionListener
     /**
      * OpenEMR does not create the MedEx tables; this module does, only when they are missing.
      */
+
+    /** MedEx ships in core below 8.6, so this module must do nothing there. */
+    private static function openemrSupportsModule(): bool
+    {
+        $globals = \OpenEMR\Core\OEGlobalsBag::getInstance();
+        $major = $globals->getInt('v_major');
+        $minor = $globals->getInt('v_minor');
+        return $major > 8 || ($major === 8 && $minor >= 6);
+    }
+
     private function install(mixed $modId, string $currentActionStatus): string
     {
+        if (!self::openemrSupportsModule()) {
+            return xl('This module requires OpenEMR 8.6 or later. Your MedEx setup in this OpenEMR has not been changed.');
+        }
         Schema::ensureTables();
         // Install is the natural moment to turn the module on: there is nothing
         // else to do with it, and the next click should be onboarding, not Enable.
@@ -83,6 +96,9 @@ class ModuleManagerListener extends AbstractModuleActionListener
      */
     private function enable(mixed $modId, string $currentActionStatus): string
     {
+        if (!self::openemrSupportsModule()) {
+            return xl('This module requires OpenEMR 8.6 or later. Your MedEx setup in this OpenEMR has not been changed.');
+        }
         Schema::ensureTables();
         // Nothing else is visible after enabling, so take the user straight to onboarding.
         self::openOnboarding();

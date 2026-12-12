@@ -2858,7 +2858,7 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^echo is forbidden\. Return output in a Response or render it with a Twig template\.$#',
-    'count' => 72,
+    'count' => 74,
     'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-medex/public/index.php',
 ];
 $ignoreErrors[] = [

@@ -47,6 +47,32 @@ $error = '';
 $notice = '';
 $profile = PracticeProfile::load();
 
+// Gate 1: below 8.6 MedEx still ships in core, so this module has nothing to do
+// there and must not touch the working legacy setup.
+$globalsBag = OpenEMR\Core\OEGlobalsBag::getInstance();
+$vMajor = $globalsBag->getInt('v_major');
+$vMinor = $globalsBag->getInt('v_minor');
+$minimumVersionMet = $vMajor > 8 || ($vMajor === 8 && $vMinor >= 6);
+
+if (!$minimumVersionMet) {
+    $documentationUrl = $globalsBag->getWebRoot() . '/interface/modules/custom_modules/oe-module-medex/README.md';
+    Header::setupHeader();
+    echo '<!DOCTYPE html><html><head><title>' . xlt('MedEx Onboarding') . '</title>';
+    Header::setupHeader();
+    echo '<link rel="stylesheet" href="https://api.hipaabank.net/cart/upload/medex_ui.css">'
+        . '<style>body.mx-ui{background:var(--mx-bg,#e9eef4);margin:0}.box{max-width:720px;margin:60px auto;background:#fff;border:1px solid #d7dee8;'
+        . 'border-radius:12px;padding:28px 30px}.box h1{font-size:22px;margin:0 0 10px;color:var(--mx-primary,#153a63)}</style></head>'
+        . '<body class="mx-ui"><div class="box"><h1>' . xlt('This OpenEMR is too old for the MedEx Onboarding module') . '</h1>'
+        . '<p>' . text(sprintf(xl('This module needs OpenEMR 8.6 or later. This server runs OpenEMR %s.'), $openemrVersion)) . '</p>'
+        . '<p><strong>' . xlt('Nothing has been changed.') . '</strong> '
+        . xlt('If you are a current MedEx customer, keep using MedEx in this OpenEMR as you do today.') . '</p>'
+        . '<p>' . xlt('Upgrade OpenEMR first, then open this page again to connect your MedEx account.') . '</p>'
+        . '<p><a class="mx-btn mx-btn-primary" href="' . attr($documentationUrl) . '" target="_blank">' . xlt('Read the module instructions') . '</a></p>'
+        . '</div></body></html>';
+    exit;
+}
+
+
 /** Shown once MedEx is installed: OpenEMR builds its menus at login, so the next step is logging in again. */
 $medexRenderInstalled = static function (string $version): void {
     $logout = OpenEMR\Core\OEGlobalsBag::getInstance()->getWebRoot() . '/interface/logout.php';
@@ -125,8 +151,7 @@ if ($request->getMethod() === 'POST') {
             $practiceId = (int) $reply['practice_id'];
             $apiKey = (string) $reply['api_key'];
             Credentials::save($practiceId, $apiKey, $email);
-            $roster = (new RosterSync($client))->send(new Credentials($practiceId, $apiKey, $email));
-            $notice = xl('Connected to MedEx.') . ($roster['success'] ? '' : ' ' . xl('Your provider list could not be sent yet; use Resend providers below.'));
+            $notice = xl('Connected to MedEx. Review your providers and facilities below, then send them when you are ready.');
         } elseif (($reply['pending_review'] ?? false) === true) {
             $msg = $reply['message'] ?? xl('MedEx is reviewing your signup and will contact you.');
             $notice = is_string($msg) ? $msg : xl('MedEx is reviewing your signup and will contact you.');
@@ -148,8 +173,7 @@ if ($request->getMethod() === 'POST') {
                 $practiceId = (int) $reply['practice_id'];
                 $apiKey = (string) $reply['api_key'];
                 Credentials::save($practiceId, $apiKey, $pendingEmail);
-                (new RosterSync($client))->send(new Credentials($practiceId, $apiKey, $pendingEmail));
-                $notice = xl('Verified and connected to MedEx.');
+                $notice = xl('Verified and connected to MedEx. Review your providers and facilities below, then send them when you are ready.');
             } else {
                 $errMsg = $reply['error'] ?? xl('MedEx could not connect this account.');
                 $error = is_string($errMsg) ? $errMsg : xl('MedEx could not connect this account.');
@@ -336,7 +360,7 @@ $stepLabels = [1 => xl('Account'), 2 => xl('Agreements'), 3 => xl('Providers & p
             <form method="post">
                 <input type="hidden" name="csrf_token_form" value="<?php echo attr($csrfToken); ?>">
                 <input type="hidden" name="action" value="sync_roster">
-                <button class="mx-btn" type="submit"><?php echo xlt('Resend providers'); ?></button>
+                <button class="mx-btn" type="submit"><?php echo xlt('Send providers'); ?></button>
             </form>
             <form method="post" onsubmit="return confirm(<?php echo xlj('Disconnect this OpenEMR from this MedEx account?'); ?>);">
                 <input type="hidden" name="csrf_token_form" value="<?php echo attr($csrfToken); ?>">
