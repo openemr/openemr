@@ -506,7 +506,7 @@ Core listeners: `EVENT_FILTER_IS_ACCEPTED_FILE` → [`src/Common/DirectMessaging
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_NAME` | `html.head.script.filter` | [`interface/main/calendar/modules/PostCalendar/pnadmin.php:487`](../../interface/main/calendar/modules/PostCalendar/pnadmin.php#L487) `postcalendar_admin_categories()`<br>[`interface/main/calendar/modules/PostCalendar/pnuserapi.php:516`](../../interface/main/calendar/modules/PostCalendar/pnuserapi.php#L516) `postcalendar_userapi_buildView()`<br>[`src/Core/Header.php:104`](../../src/Core/Header.php#L104) `Core\Header::setupHeader` |
+| `EVENT_NAME` | `html.head.script.filter` | [`interface/main/calendar/modules/PostCalendar/pnadmin.php:487`](../../interface/main/calendar/modules/PostCalendar/pnadmin.php#L487) `postcalendar_admin_categories()`<br>[`interface/main/calendar/modules/PostCalendar/pnuserapi.php:516`](../../interface/main/calendar/modules/PostCalendar/pnuserapi.php#L516) `postcalendar_userapi_buildView()`<br>[`src/Core/Header.php:105`](../../src/Core/Header.php#L105) `Core\Header::setupHeader` |
 
 <details><summary>Listener API</summary>
 
@@ -524,7 +524,7 @@ In-tree module examples: `EVENT_NAME` → [`interface/modules/custom_modules/oe-
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_NAME` | `html.head.style.filter` | [`interface/main/calendar/modules/PostCalendar/pnadmin.php:491`](../../interface/main/calendar/modules/PostCalendar/pnadmin.php#L491) `postcalendar_admin_categories()`<br>[`interface/main/calendar/modules/PostCalendar/pnuserapi.php:520`](../../interface/main/calendar/modules/PostCalendar/pnuserapi.php#L520) `postcalendar_userapi_buildView()`<br>[`src/Core/Header.php:108`](../../src/Core/Header.php#L108) `Core\Header::setupHeader` |
+| `EVENT_NAME` | `html.head.style.filter` | [`interface/main/calendar/modules/PostCalendar/pnadmin.php:491`](../../interface/main/calendar/modules/PostCalendar/pnadmin.php#L491) `postcalendar_admin_categories()`<br>[`interface/main/calendar/modules/PostCalendar/pnuserapi.php:520`](../../interface/main/calendar/modules/PostCalendar/pnuserapi.php#L520) `postcalendar_userapi_buildView()`<br>[`src/Core/Header.php:109`](../../src/Core/Header.php#L109) `Core\Header::setupHeader` |
 
 <details><summary>Listener API</summary>
 
