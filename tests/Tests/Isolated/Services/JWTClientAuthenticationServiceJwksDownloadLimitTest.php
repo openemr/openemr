@@ -189,6 +189,26 @@ final class JWTClientAuthenticationServiceJwksDownloadLimitTest extends TestCase
     }
 
     /**
+     * Guzzle reads the proxy from the environment when it builds a client, so
+     * the variable is set first. Nothing listens on the discard port it names.
+     */
+    #[DataProvider('clientKindProvider')]
+    public function testJwksDownloadIgnoresProxyFromEnvironment(string $clientKind): void
+    {
+        putenv('HTTP_PROXY=http://127.0.0.1:9');
+        try {
+            [$client, $baseUrl] = $this->client($clientKind);
+        } finally {
+            putenv('HTTP_PROXY');
+        }
+
+        $response = $client->sendRequest(new Request('GET', $baseUrl . '/jwks'));
+
+        self::assertSame(200, $response->getStatusCode());
+        self::assertSame('{"keys":[]}', (string) $response->getBody());
+    }
+
+    /**
      * The server keeps sending bytes, so only the overall timeout ends the
      * download, not an idle timeout.
      */

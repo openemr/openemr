@@ -54,6 +54,10 @@ class SsrfSafeUrlValidatorIsolatedTest extends TestCase
             'https with query and fragment' => ['https://issuer.example.com/jwks?v=1#a'],
             'public IPv4 literal' => ['https://8.8.8.8/jwks'],
             'public IPv6 literal' => ['https://[2606:4700:4700::1111]/jwks'],
+            'public IPv6 literal under 2001::/16' => ['https://[2001:4860:4860::8888]/jwks'],
+            'NAT64 of a public IPv4' => ['https://[64:ff9b::808:808]/jwks'],
+            'IPv4 just above shared address space' => ['https://100.128.0.1/jwks'],
+            'IPv4 just above benchmarking range' => ['https://198.20.0.1/jwks'],
         ];
     }
 
@@ -108,6 +112,22 @@ class SsrfSafeUrlValidatorIsolatedTest extends TestCase
             'Azure metadata name' => ['http://metadata.azure.com/', SsrfSafeUrlValidator::REASON_CLOUD_METADATA],
             'IPv4-mapped IPv6 loopback' => ['http://[::ffff:127.0.0.1]/', SsrfSafeUrlValidator::REASON_LOOPBACK],
             'IPv4-mapped IPv6 RFC1918' => ['http://[::ffff:10.0.0.1]/', SsrfSafeUrlValidator::REASON_PRIVATE_NETWORK],
+            'NAT64 metadata IP' => ['http://[64:ff9b::a9fe:a9fe]/', SsrfSafeUrlValidator::REASON_CLOUD_METADATA],
+            'NAT64 metadata IP, dotted' => ['http://[64:ff9b::169.254.169.254]/', SsrfSafeUrlValidator::REASON_CLOUD_METADATA],
+            'NAT64 loopback' => ['http://[64:ff9b::7f00:1]/', SsrfSafeUrlValidator::REASON_LOOPBACK],
+            'NAT64 RFC1918' => ['http://[64:ff9b::a00:1]/', SsrfSafeUrlValidator::REASON_PRIVATE_NETWORK],
+            'NAT64 link-local' => ['http://[64:ff9b::a9fe:101]/', SsrfSafeUrlValidator::REASON_LINK_LOCAL],
+            'NAT64 shared address space' => ['http://[64:ff9b::6440:1]/', SsrfSafeUrlValidator::REASON_RESERVED],
+            'local-use NAT64' => ['http://[64:ff9b:1::a9fe:a9fe]/', SsrfSafeUrlValidator::REASON_RESERVED],
+            '6to4 of metadata IP' => ['http://[2002:a9fe:a9fe::]/', SsrfSafeUrlValidator::REASON_RESERVED],
+            '6to4 of a public IPv4' => ['http://[2002:808:808::1]/', SsrfSafeUrlValidator::REASON_RESERVED],
+            'Teredo' => ['http://[2001:0:4136:e378:8000:63bf:5601:5601]/', SsrfSafeUrlValidator::REASON_RESERVED],
+            '100.64.0.1 shared address space' => ['http://100.64.0.1/', SsrfSafeUrlValidator::REASON_RESERVED],
+            '100.127.255.254 shared address space top' => ['http://100.127.255.254/', SsrfSafeUrlValidator::REASON_RESERVED],
+            '198.18.0.1 benchmarking' => ['http://198.18.0.1/', SsrfSafeUrlValidator::REASON_RESERVED],
+            '198.19.255.254 benchmarking top' => ['http://198.19.255.254/', SsrfSafeUrlValidator::REASON_RESERVED],
+            '192.0.0.1 IETF protocol assignments' => ['http://192.0.0.1/', SsrfSafeUrlValidator::REASON_RESERVED],
+            '203.0.113.10 documentation' => ['http://203.0.113.10/', SsrfSafeUrlValidator::REASON_RESERVED],
         ];
     }
 
@@ -201,6 +221,58 @@ class SsrfSafeUrlValidatorIsolatedTest extends TestCase
         );
     }
 
+    public function testValidateRejectsHostnameResolvingToNat64OfMetadataIp(): void
+    {
+        $validator = new class extends SsrfSafeUrlValidator {
+            public function __construct()
+            {
+                parent::__construct(['http', 'https'], true);
+            }
+
+            protected function resolveIpv4(string $host): array
+            {
+                return [];
+            }
+
+            protected function resolveIpv6(string $host): array
+            {
+                return ['64:ff9b::a9fe:a9fe'];
+            }
+        };
+        $this->assertSame(
+            SsrfSafeUrlValidator::REASON_DNS_UNSAFE,
+            $validator->validate('https://nat64.example.com/jwks')
+        );
+    }
+
+    /**
+     * DNS64 answers every IPv4-only name with a NAT64 address, so an IPv6-only
+     * host must still accept and pin one that wraps a public IPv4 address.
+     */
+    public function testValidateAndPinAcceptsHostnameResolvingToNat64OfPublicIp(): void
+    {
+        $validator = new class extends SsrfSafeUrlValidator {
+            public function __construct()
+            {
+                parent::__construct(['https'], true);
+            }
+
+            protected function resolveIpv4(string $host): array
+            {
+                return [];
+            }
+
+            protected function resolveIpv6(string $host): array
+            {
+                return ['64:ff9b::5db8:d70e'];
+            }
+        };
+        $result = $validator->validateAndPin('https://ipv4-only.example.com/jwks');
+
+        $this->assertNull($result['reason']);
+        $this->assertSame(['64:ff9b::5db8:d70e'], $result['ips']);
+    }
+
     public function testValidateRejectsHostnameThatResolvesToNothing(): void
     {
         $validator = new class extends SsrfSafeUrlValidator {
@@ -239,7 +311,7 @@ class SsrfSafeUrlValidatorIsolatedTest extends TestCase
 
             protected function resolveIpv4(string $host): array
             {
-                return ['203.0.113.10'];
+                return ['93.184.215.14'];
             }
 
             protected function resolveIpv6(string $host): array
@@ -310,7 +382,7 @@ class SsrfSafeUrlValidatorIsolatedTest extends TestCase
 
             protected function resolveIpv4(string $host): array
             {
-                return ['203.0.113.10', '203.0.113.11'];
+                return ['93.184.215.14', '93.184.215.15'];
             }
 
             protected function resolveIpv6(string $host): array
@@ -325,7 +397,7 @@ class SsrfSafeUrlValidatorIsolatedTest extends TestCase
         $this->assertSame(8443, $result['port']);
         $this->assertSame('https', $result['scheme']);
         $this->assertSame(
-            ['203.0.113.10', '203.0.113.11', '2606:4700:4700::1111'],
+            ['93.184.215.14', '93.184.215.15', '2606:4700:4700::1111'],
             $result['ips'],
             'Both v4 and v6 resolved addresses must be handed to the caller'
         );
@@ -341,7 +413,7 @@ class SsrfSafeUrlValidatorIsolatedTest extends TestCase
 
             protected function resolveIpv4(string $host): array
             {
-                return ['203.0.113.10'];
+                return ['93.184.215.14'];
             }
 
             protected function resolveIpv6(string $host): array

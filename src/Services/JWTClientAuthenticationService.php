@@ -193,8 +193,11 @@ class JWTClientAuthenticationService
      * that sends the body slowly. Guzzle's read_timeout would not: it applies
      * only to streamed bodies.
      *
+     * The client always connects directly. A proxy named in the environment
+     * would resolve the host itself and ignore a CURLOPT_RESOLVE pin.
+     *
      * @param array<int, mixed> $curlOptions additional curl options for the client
-     * @return array{connect_timeout: int, timeout: int, curl: array<int, mixed>, handler: HandlerStack}
+     * @return array{connect_timeout: int, timeout: int, curl: array<int, mixed>, handler: HandlerStack, proxy: string}
      */
     private static function jwksClientConfig(array $curlOptions = []): array
     {
@@ -211,6 +214,7 @@ class JWTClientAuthenticationService
             'timeout' => self::JWKS_TIMEOUT_SECONDS,
             'curl' => [CURLOPT_MAXFILESIZE_LARGE => JsonWebKeySet::MAX_JWKS_BYTES] + $curlOptions,
             'handler' => $handler,
+            'proxy' => '',
         ];
     }
 
