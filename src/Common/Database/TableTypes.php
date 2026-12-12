@@ -361,7 +361,7 @@ namespace OpenEMR\Common\Database;
  *   user: ?string,
  *   groupname: ?string,
  *   authorized: ?numeric-string,
- *   deleted: ?numeric-string,
+ *   deleted: numeric-string,
  *   formdir: ?string,
  *   therapy_group_id: ?numeric-string,
  *   issue_id: numeric-string,
