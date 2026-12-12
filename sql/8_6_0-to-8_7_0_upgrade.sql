@@ -137,6 +137,16 @@ CREATE TABLE `patient_statements` (
 ) ENGINE=InnoDB COMMENT='Patient statements sent: one row for each visit on each statement';
 #EndIf
 
+-- A charge's own referring and ordering provider, for a service line referred or ordered by
+-- another provider than the encounter's (837P loops 2420F and 2420E).
+#IfMissingColumn billing referring_provider_id
+ALTER TABLE `billing` ADD COLUMN `referring_provider_id` bigint(20) DEFAULT NULL COMMENT 'users.id of the provider who referred this charge; empty means the referring provider of the encounter';
+#EndIf
+
+#IfMissingColumn billing ordering_provider_id
+ALTER TABLE `billing` ADD COLUMN `ordering_provider_id` bigint(20) DEFAULT NULL COMMENT 'users.id of the provider who ordered this charge; empty means the ordering provider of the encounter';
+#EndIf
+
 -- Full-length lab identifiers and the patient account number (#16092). Historical
 -- rows keep NULL here; the receiver falls back to control_id and external_id.
 #IfMissingColumn procedure_order placer_order_number

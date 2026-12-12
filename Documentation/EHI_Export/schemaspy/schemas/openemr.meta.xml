@@ -2036,6 +2036,12 @@
             <column name="encounter" comments="The encounter that this billing record is connected to">
                 <foreignKey table="form_encounter" column="encounter" />
             </column>
+            <column name="referring_provider_id" comments="The provider who referred this charge, when it is another than the referring provider of the encounter. Empty means the encounter's">
+                <foreignKey table="users" column="id" />
+            </column>
+            <column name="ordering_provider_id" comments="The provider who ordered this charge, when it is another than the ordering provider of the encounter. Empty means the encounter's">
+                <foreignKey table="users" column="id" />
+            </column>
 
 
             <column name="date" comments="Date associated with the billing record"/>
