@@ -146,3 +146,17 @@ ALTER TABLE `billing` ADD COLUMN `referring_provider_id` bigint(20) DEFAULT NULL
 #IfMissingColumn billing ordering_provider_id
 ALTER TABLE `billing` ADD COLUMN `ordering_provider_id` bigint(20) DEFAULT NULL COMMENT 'users.id of the provider who ordered this charge; empty means the ordering provider of the encounter';
 #EndIf
+
+-- Full-length lab identifiers and the patient account number (#16092). Historical
+-- rows keep NULL here; the receiver falls back to control_id and external_id.
+#IfMissingColumn procedure_order placer_order_number
+ALTER TABLE `procedure_order` ADD `placer_order_number` varchar(255) DEFAULT NULL COMMENT 'OBR-2 placer order number (first component) as received from the lab';
+#EndIf
+
+#IfMissingColumn procedure_order filler_order_number
+ALTER TABLE `procedure_order` ADD `filler_order_number` varchar(255) DEFAULT NULL COMMENT 'OBR-3 filler order number (first component) as received from the lab';
+#EndIf
+
+#IfMissingColumn procedure_order patient_account_number
+ALTER TABLE `procedure_order` ADD `patient_account_number` varchar(255) DEFAULT NULL COMMENT 'PID-18 patient account number (first component), or the PV1-19 visit number when PID-18 is empty';
+#EndIf

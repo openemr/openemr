@@ -7390,6 +7390,9 @@
          <column autoUpdated="false" defaultValue="NULL" digits="0" id="35" name="location_id" nullable="true" remarks="The facility location where the procedure is to be performed" size="10" type="INT" typeCode="4">
             <parent catalog="openemr" column="id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="facility"/>
          </column>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="36" name="placer_order_number" nullable="true" remarks="OBR-2 placer order number (first component) as received from the lab" size="255" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="37" name="filler_order_number" nullable="true" remarks="OBR-3 filler order number (first component) as received from the lab" size="255" type="VARCHAR" typeCode="12"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="38" name="patient_account_number" nullable="true" remarks="PID-18 patient account number (first component), or the PV1-19 visit number when PID-18 is empty" size="255" type="VARCHAR" typeCode="12"/>
          <primaryKey column="procedure_order_id" sequenceNumberInPK="1"/>
          <index name="PRIMARY" unique="true">
             <column ascending="true" name="procedure_order_id"/>
