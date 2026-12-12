@@ -1,15 +1,24 @@
 <?php
 
-// Copyright (C) 2008-2010 Rod Roark <rod@sunsetsystems.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-//
-// This may be run after an upgraded OpenEMR has been installed.
-// Its purpose is to upgrade the MySQL OpenEMR database as needed
-// for the new release.
+/**
+ * Applies a release's patch.sql to a site's database.
+ *
+ * This may be run after an upgraded OpenEMR has been installed. Its purpose
+ * is to upgrade the MySQL OpenEMR database as needed for the new release.
+ *
+ * This program is free software; you can redistribute it and/or modify it
+ * under the terms of the GNU General Public License as published by the Free
+ * Software Foundation; either version 2 of the License, or (at your option)
+ * any later version.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Rod Roark <rod@sunsetsystems.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (C) 2008-2010 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 // Checks if the server's PHP version is compatible with OpenEMR:
 require_once(__DIR__ . "/src/Common/Compatibility/Checker.php");
@@ -25,17 +34,32 @@ $ignoreAuth = true; // no login required
 
 require_once('interface/globals.php');
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Utils\PendingUpgrades;
 use OpenEMR\Services\Utils\SQLUpgradeService;
 use OpenEMR\Services\VersionService;
+use Symfony\Component\HttpFoundation\Response;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 // Force logging off
 OEGlobalsBag::getInstance()->set("enable_auditlog", 0);
 
-$EMRversion = (new VersionService())->getSoftwareVersion()->base;
+$versionService = new VersionService();
+$pendingUpgrades = PendingUpgrades::compare($versionService->getSoftwareVersion(), $versionService->fetch());
+// The patch records the release's schema version, so it must not run on a
+// database that still needs sql_upgrade.php, which applies the patch itself.
+if (!$pendingUpgrades->patch || $pendingUpgrades->database) {
+    (new Response(ServiceContainer::getTwig()->render(
+        'core/upgrade-not-needed.html.twig',
+        ['siteId' => $session->get('site_id'), 'databaseUpgradeNeeded' => $pendingUpgrades->database],
+    )))->send();
+    return;
+}
+
+$EMRversion = $versionService->getSoftwareVersion()->base;
 
 $sqlUpgradeService = new SQLUpgradeService();
 ?>
@@ -84,7 +108,6 @@ $sqlUpgradeService = new SQLUpgradeService();
         }
     }
 
-    $versionService = new VersionService();
     $currentVersion = $versionService->fetch();
     $desiredVersion = $currentVersion;
     $desiredVersion['v_database'] = $v_database;

@@ -6168,7 +6168,7 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^echo is forbidden\\. Return output in a Response or render it with a Twig template\\.$#',
-    'count' => 31,
+    'count' => 29,
     'path' => __DIR__ . '/../../sql_upgrade.php',
 ];
 $ignoreErrors[] = [

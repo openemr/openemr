@@ -74,15 +74,20 @@ $skipAuditLog = true; // disable audit logging during upgrades
 
 require_once('interface/globals.php');
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Utils\PendingUpgrades;
 use OpenEMR\Services\Utils\SQLUpgradeService;
+use OpenEMR\Services\Utils\SqlUpgradeStartVersion;
 use OpenEMR\Services\VersionService;
+use Symfony\Component\HttpFoundation\Response;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
@@ -154,6 +159,29 @@ SessionUtil::setSession([
     'language_choice' => $defaultLangID,
     'language_direction' => $direction ?? '',
 ]);
+
+$versionService = new VersionService();
+try {
+    $installedVersion = $versionService->fetch();
+} catch (\RuntimeException) {
+    // Databases older than 4.1.2 lack the v_acl and v_realpatch columns.
+    $installedVersion = null;
+}
+$pendingUpgrades = $installedVersion === null
+    ? new PendingUpgrades(database: true, acl: true, patch: true)
+    : PendingUpgrades::compare($versionService->getSoftwareVersion(), $installedVersion);
+if (!$isCli && !$pendingUpgrades->any()) {
+    (new Response(ServiceContainer::getTwig()->render(
+        'core/upgrade-not-needed.html.twig',
+        ['siteId' => $session->get('site_id')],
+    )))->send();
+    exit();
+}
+
+// The command line takes --from=VERSION. A browser upgrade always starts at
+// the version the database records, so a form post can't replay or skip files.
+$webStartVersion = SqlUpgradeStartVersion::select(array_keys($versions), $initialDbHumanVersion);
+
 CsrfUtils::setupCsrfKey($session);
 
 $sqlUpgradeService = new SQLUpgradeService();
@@ -434,23 +462,9 @@ header('Content-type: text/html; charset=utf-8');
                     <label><?php echo xlt("Please select the prior release you are converting from"); ?>:</label>
                     <select class='mx-3 form-control' name='form_old_version' onchange="setWarnings(this)">
                         <?php
-                        // Selection priority (highest first):
-                        //   1. POSTed value (page re-render after form submit)
-                        //   2. Current DB version (best guess for where the user is)
-                        //   3. Most recent version in the list (historical fallback)
-                        $defaultSelection = $_POST['form_old_version'] ?? '';
-                        if ($defaultSelection === '' && isset($versions[$initialDbHumanVersion])) {
-                            $defaultSelection = $initialDbHumanVersion;
-                        }
-                        if ($defaultSelection === '') {
-                            $defaultSelection = array_key_last($versions);
-                        }
-                        foreach ($versions as $version => $filename) {
-                            echo " <option value='$version'";
-                            if ($version === $defaultSelection) {
-                                echo " selected";
-                            }
-                            echo ">$version</option>\n";
+                        // Offer only the version the upgrade will start from.
+                        if ($webStartVersion !== null) {
+                            echo " <option value='" . attr($webStartVersion) . "' selected>" . text($webStartVersion) . "</option>\n";
                         }
                         ?>
                     </select>
@@ -490,11 +504,12 @@ header('Content-type: text/html; charset=utf-8');
         </div>
         <div id='processDetails' class='card card-body pb-2 h-50 overflow-auto collapse show'>
             <div class='col-md bg-light text-dark'>
-                <?php if (!empty($_POST['form_submit']) || $cliFromVersion !== null) {
-                    $form_old_version = $cliFromVersion ?? ($_POST['form_old_version'] ?? '');
-
+                <?php
+                $formSubmitted = CurrentRequest::get()->request->getString('form_submit') !== '';
+                $form_old_version = $cliFromVersion ?? ($formSubmitted ? $webStartVersion : null);
+                if ($form_old_version !== null) {
                     foreach ($versions as $version => $filename) {
-                        if (strcmp($version, (string) $form_old_version) < 0) {
+                        if (strcmp($version, $form_old_version) < 0) {
                             continue;
                         }
                         // set polling version and start
@@ -544,11 +559,12 @@ header('Content-type: text/html; charset=utf-8');
                         }
                     }
 
-                    echo "<p class='text-success'>" . xlt("Updating Access Controls") . "..." . "</p><br />\n";
-                    require("acl_upgrade.php");
-                    echo "<br />\n";
+                    if ($pendingUpgrades->acl) {
+                        echo "<p class='text-success'>" . xlt("Updating Access Controls") . "..." . "</p><br />\n";
+                        require("acl_upgrade.php");
+                        echo "<br />\n";
+                    }
 
-                    $versionService = new VersionService();
                     $currentVersion = $versionService->fetch();
                     $desiredVersion = $currentVersion;
                     $desiredVersion['v_database'] = $v_database;

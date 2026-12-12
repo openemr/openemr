@@ -62,9 +62,24 @@ $ignoreAuth = true; // no login required
 
 require_once('interface/globals.php');
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\Acl\DuplicateAclMerger;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Gacl\GaclApi;
+use OpenEMR\Services\Utils\PendingUpgrades;
+use OpenEMR\Services\VersionService;
+use Symfony\Component\HttpFoundation\Response;
+
+// sql_upgrade.php includes this file only when the access controls are behind.
+$aclVersionService = new VersionService();
+if (!PendingUpgrades::compare($aclVersionService->getSoftwareVersion(), $aclVersionService->fetch())->acl) {
+    (new Response(ServiceContainer::getTwig()->render(
+        'core/upgrade-not-needed.html.twig',
+        ['siteId' => SessionWrapperFactory::getInstance()->getActiveSession()->get('site_id')],
+    )))->send();
+    return;
+}
 
 $acl_version = AclExtended::getAclVersion();
 if (empty($acl_version)) {
