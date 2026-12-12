@@ -66,6 +66,8 @@ parameters:
   - src
   - templates
   - tests
+  - tools/event-catalog/bin
+  - tools/event-catalog/src
   - tools/release/bin
   - tools/release/src
   - version.php

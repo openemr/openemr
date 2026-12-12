@@ -1,0 +1,94 @@
+# Scheduled refresh of docs/events/catalog.md, the reference of every
+# event core dispatches.
+#
+# Runs tools/event-catalog/bin/generate-event-catalog.php, which parses
+# the tracked PHP source (no database), and opens a pull request when
+# the catalog has changed. Most changes are dispatch-site line numbers
+# that drifted; a new or removed event class or name is the part worth
+# reading.
+#
+# There is no per-PR check on purpose: any core edit that moves a
+# dispatch call by one line would fail it.
+#
+# Runs only on master in the upstream repository. Manual trigger via
+# workflow_dispatch is available for maintainers.
+name: Refresh event catalog
+
+on:
+  schedule:
+  - cron: '0 6 1 1,4,7,10 *' # 06:00 UTC on the first day of each quarter
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  refresh:
+    # Only run from master branch on the main repository
+    if: github.repository_owner == 'openemr' && github.repository == 'openemr/openemr' && github.ref == 'refs/heads/master'
+    name: Refresh catalog
+    runs-on: ubuntu-24.04
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v7
+
+    - name: Setup PHP and Composer
+      uses: ./.github/actions/setup-php-composer
+      with:
+        php-version: '8.5'
+        # The generator parses every tracked PHP file; some are large.
+        ini-values: memory_limit=1G
+
+    - name: Install composer dependencies
+      run: composer install --no-progress --no-interaction
+
+    - name: Regenerate the catalog
+      run: php tools/event-catalog/bin/generate-event-catalog.php
+
+    # The PR is opened with a GitHub App token, not GITHUB_TOKEN, so CI runs
+    # on it. It reuses the App that refresh-reserved-word-supplement.yml uses.
+    - name: Verify bot identity inputs are configured
+      env:
+        CLIENT_ID: ${{ vars.RESERVED_WORD_BOT_CLIENT_ID }}
+        PRIVATE_KEY: ${{ secrets.RESERVED_WORD_BOT_PRIVATE_KEY }}
+      run: |
+        if [ -z "$CLIENT_ID" ] || [ -z "$PRIVATE_KEY" ]; then
+          echo "::error::Required GitHub App identifiers are not set. Need repo variable RESERVED_WORD_BOT_CLIENT_ID and repo secret RESERVED_WORD_BOT_PRIVATE_KEY. See the setup steps in PR #12368 for how to create the GitHub App and add its credentials."
+          exit 1
+        fi
+
+    - name: Generate GitHub App token
+      id: app-token
+      uses: ./.github/actions/generate-app-token
+      with:
+        client-id: ${{ vars.RESERVED_WORD_BOT_CLIENT_ID }}
+        private-key: ${{ secrets.RESERVED_WORD_BOT_PRIVATE_KEY }}
+
+    - name: Open PR if the catalog changed
+      uses: peter-evans/create-pull-request@v8
+      with:
+        token: ${{ steps.app-token.outputs.token }}
+        add-paths: docs/events/catalog.md
+        commit-message: |
+          docs(events): refresh the event catalog
+
+          Automated update from refresh-event-catalog.yml.
+        branch: bot/refresh-event-catalog
+        delete-branch: true
+        title: 'docs(events): refresh the event catalog'
+        body: |
+          Automated update from `.github/workflows/refresh-event-catalog.yml`.
+
+          The workflow ran `php tools/event-catalog/bin/generate-event-catalog.php`
+          on master and `docs/events/catalog.md` changed.
+
+          ## What to review
+
+          - Changed line numbers in dispatch links are routine drift.
+          - A new or removed event class, event name, or dispatch site is the
+            part worth reading. If a new event needs context the code doesn't
+            show, add a note to `docs/events/catalog-notes.yaml`.
+        labels: |
+          Documentation
