@@ -698,15 +698,15 @@ class Installer implements InstallerInterface
         return false;
     }
 
-  /**
-   * Create site directory if it is missing.
-   *
-   * @global string $GLOBALS['OE_SITE_DIR'] contains the name of the site directory to create
-   * @return bool true if the site directory was created or false if it already exists
-   */
+    /** Require a source site when creating a missing site directory. */
     public function create_site_directory(): bool
     {
         if (!$this->fileExists($GLOBALS['OE_SITE_DIR'])) {
+            if ($this->source_site_id === '') {
+                $this->error_message = 'A source site is required to create a new site directory.';
+                return false;
+            }
+
             $source_directory      = $GLOBALS['OE_SITES_BASE'] . "/" . $this->source_site_id;
             $destination_directory = $GLOBALS['OE_SITE_DIR'];
             if (! $this->recurse_copy($source_directory, $destination_directory)) {
@@ -735,8 +735,8 @@ class Installer implements InstallerInterface
      */
     public function write_configuration_file(bool $configured = true): bool
     {
-        if (!$this->fileExists($GLOBALS['OE_SITE_DIR'])) {
-            $this->create_site_directory();
+        if (!$this->create_site_directory()) {
+            return false;
         }
         @$this->touchFile($this->conffile); // php bug
         $fd = @$this->openFile($this->conffile, 'w');

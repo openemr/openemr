@@ -2370,7 +2370,7 @@ class InstallerTest extends TestCase
             ->with('/test/site/dir')
             ->willReturn(true);
 
-        // create_site_directory should not be called when directory exists (no mocking needed)
+        $mockInstaller->expects($this->never())->method('recurse_copy');
 
         // touchFile should be called
         $mockInstaller->expects($this->once())
@@ -2406,9 +2406,22 @@ class InstallerTest extends TestCase
         fclose($mockFileHandle);
     }
 
+    public function testWriteConfigurationFileRejectsMissingSiteWithoutSource(): void
+    {
+        /** @var Installer&MockObject $installer */
+        $installer = $this->createMockInstaller(['site' => 'newsite']);
+        $installer->method('fileExists')->willReturn(false);
+        $installer->expects($this->never())->method('recurse_copy');
+        $installer->expects($this->never())->method('touchFile');
+        $installer->expects($this->never())->method('openFile');
+
+        $this->assertFalse($installer->write_configuration_file());
+        $this->assertStringContainsString('source site', $installer->error_message);
+    }
+
     public function testWriteConfigurationFileCreatesDirectoryWhenNotExists(): void
     {
-        $mockInstaller = $this->createMockInstaller();
+        $mockInstaller = $this->createMockInstaller(['source_site_id' => 'default']);
 
         // Set up globals and conffile
         $GLOBALS['OE_SITE_DIR'] = '/test/new/site/dir';
@@ -2418,8 +2431,7 @@ class InstallerTest extends TestCase
         $mockInstaller->method('fileExists')
             ->with('/test/new/site/dir')
             ->willReturn(false);
-
-        // create_site_directory should be called (no mocking needed - it will call the real method)
+        $mockInstaller->expects($this->once())->method('recurse_copy')->willReturn(true);
 
         // Mock successful file operations
         $mockInstaller->method('touchFile')->willReturn(true);
