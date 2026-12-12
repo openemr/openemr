@@ -25,6 +25,8 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\DocumentStoragePath;
+use OpenEMR\Events\PatientDocuments\PatientDocumentCreatedEventNotifier;
 use OpenEMR\Events\PatientDocuments\PatientDocumentStoreOffsite;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
@@ -34,6 +36,8 @@ class Document extends ORDataObject
      * @var EventDispatcherInterface $eventDispatcher
      */
     private $eventDispatcher;
+
+    private readonly PatientDocumentCreatedEventNotifier $documentCreatedNotifier;
 
     public const TABLE_NAME = "documents";
 
@@ -86,28 +90,7 @@ class Document extends ORDataObject
         int $pathDepth,
         int $randomSubdir,
     ): array {
-        $higherLevelPath = preg_replace("/[^A-Za-z0-9\/]/", "_", $higherLevelPath);
-        $validPatientId = ValidationUtils::validateInt($patientId, min: 1);
-
-        if ($higherLevelPath !== '' && $validPatientId !== false) {
-            $relativePath = $higherLevelPath . '/';
-        } elseif ($higherLevelPath !== '') {
-            $relativePath = $higherLevelPath . '/' . $randomSubdir . '/';
-            ++$pathDepth;
-        } elseif ($validPatientId === false) {
-            $relativePath = $patientId . '/' . $randomSubdir . '/';
-            $pathDepth = 2;
-            $patientId = 0;
-        } else {
-            $relativePath = $patientId . '/';
-            $pathDepth = 1;
-        }
-
-        return [
-            'relativePath' => $relativePath,
-            'depth' => $pathDepth,
-            'patientId' => $patientId,
-        ];
+        return DocumentStoragePath::calculate($higherLevelPath, $patientId, $pathDepth, $randomSubdir);
     }
 
     /**
@@ -297,6 +280,10 @@ class Document extends ORDataObject
         }
 
         $this->eventDispatcher = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
+        $this->documentCreatedNotifier = new PatientDocumentCreatedEventNotifier(
+            $this->eventDispatcher,
+            ServiceContainer::getLogger(),
+        );
     }
 
     /**
@@ -1148,6 +1135,41 @@ class Document extends ORDataObject
             $sql = "REPLACE INTO categories_to_documents SET category_id = ?, document_id = ?";
             $this->_db->Execute($sql, [$category_id, $this->get_id()]);
         }
+
+        // Notify listeners after the document row exists. Fail-open: a throwing
+        // listener must not undo storage (see PatientDocumentCreatedEventNotifier).
+        // Offsite-only storage returned earlier and never reaches here.
+        $documentId = ValidationUtils::validateInt($this->get_id(), min: 1);
+        if ($documentId === false) {
+            return '';
+        }
+
+        $rawPid = $this->get_foreign_id();
+        if ($rawPid === '' || $rawPid === null || $rawPid === 0 || $rawPid === '0') {
+            $rawPid = $patient_id;
+        }
+        // Patient-document event only: positive numeric pid (rejects folder names
+        // such as system-fhir-export left in memory after CouchDB foreign_id=0).
+        $pid = ValidationUtils::validateInt($rawPid, min: 1);
+        if ($pid === false) {
+            return '';
+        }
+
+        $uuidBytes = $this->get_uuid();
+        $uuidString = strlen($uuidBytes) === 16
+            ? UuidRegistry::uuidToString($uuidBytes)
+            : $uuidBytes;
+
+        $mimetype = $this->mimetype;
+        $hash = $this->hash;
+        $this->documentCreatedNotifier->notify(
+            $documentId,
+            $uuidString,
+            $pid,
+            is_string($mimetype) ? $mimetype : '',
+            is_string($hash) ? $hash : '',
+            static fn(): string => $data,
+        );
 
         return '';
     }
