@@ -189,7 +189,8 @@ class SmartLaunchController
         );
 
         $serializedCode = $launchCode->serialize();
-        $launchParams = "?launch=" . urlencode($serializedCode) . "&iss=" . urlencode($issuer) . "&aud=" . urlencode($issuer);
+        $separator = str_contains($client->getLaunchUri(), "?") ? "&" : "?";
+        $launchParams = $separator . "launch=" . urlencode($serializedCode) . "&iss=" . urlencode($issuer) . "&aud=" . urlencode($issuer);
         $redirectUrl = $client->getLaunchUri($launchParams);
         header("Location: " . $redirectUrl);
         exit;

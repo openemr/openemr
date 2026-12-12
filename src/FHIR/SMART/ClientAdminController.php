@@ -20,6 +20,7 @@ use OpenEMR\Common\Acl\AccessDeniedException;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Auth\OAuth2KeyConfig;
 use OpenEMR\Common\Auth\OAuth2KeyException;
+use OpenEMR\Common\Auth\OpenIDConnect\ClientConnectionSettings;
 use OpenEMR\Common\Auth\OpenIDConnect\ClientGrantTypePolicy;
 use OpenEMR\Common\Auth\OpenIDConnect\ClientScopeEditPolicy;
 use OpenEMR\Common\Auth\OpenIDConnect\ClientScopeRejectedException;
@@ -30,6 +31,7 @@ use OpenEMR\Common\Auth\OpenIDConnect\Repositories\AccessTokenRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\RefreshTokenRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ScopeRepository;
+use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Csrf\CsrfInvalidException;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\SqlQueryException;
@@ -46,6 +48,7 @@ use OpenEMR\Services\PatientService;
 use OpenEMR\Services\ReferralService;
 use OpenEMR\Services\TrustedUserService;
 use OpenEMR\Services\UserService;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -181,7 +184,12 @@ class ClientAdminController
         $mainActionChild = $parts[1] ?? '';
         $subAction = $parts[2] ?? '';
 
-        // route /list
+        if ($mainAction === 'edit') {
+            $mainActionChild = $this->actionUrlBuilder->resolveClientReference($mainActionChild);
+            if ($mainActionChild === null) {
+                return $this->notFoundAction();
+            }
+        }
 
         return match ($mainAction) {
             'list' => $this->listAction(),
@@ -200,9 +208,12 @@ class ClientAdminController
                 ,self::REVOKE_ACCESS_TOKEN => $this->revokeAccessToken($mainActionChild, $request)
                 ,self::REVOKE_REFRESH_TOKEN => $this->revokeRefreshToken($mainActionChild, $request)
                 ,'address-book' => $this->addressBookAction($mainActionChild, $request)
+                ,'connection-settings' => $this->connectionSettingsAction($mainActionChild, $request)
+                ,'client-id' => $this->clientIdAction($mainActionChild, $request)
+                ,'client-secret' => $this->clientSecretAction($mainActionChild, $request)
+                ,'rotate-secret' => $this->rotateSecretAction($mainActionChild, $request)
                 ,'scopes' => $this->scopesAction($mainActionChild, $request)
-                ,'allow-password-grant' => $this->passwordGrantAction($mainActionChild, true)
-                ,'deny-password-grant' => $this->passwordGrantAction($mainActionChild, false)
+                ,'grant-types' => $this->grantTypesAction($mainActionChild, $request)
                 ,'enable-authorization-flow-skip' => $this->enableAuthorizationFlowSkipAction($mainActionChild)
                 ,'disable-authorization-flow-skip' => $this->disableAuthorizationFlowSkipAction($mainActionChild)
                 , default => $this->notFoundAction()
@@ -484,9 +495,8 @@ class ClientAdminController
         $enableClientLink = $this->getActionUrl(['edit', $client->getIdentifier(), 'enable']);
         $disableSkipAuthorizationFlowLink = $this->getActionUrl(['edit', $client->getIdentifier(), 'disable-authorization-flow-skip']);
         $enableSkipAuthorizationFlowLink = $this->getActionUrl(['edit', $client->getIdentifier(), 'enable-authorization-flow-skip']);
-        $allowPasswordGrantLink = $this->getActionUrl(['edit', $client->getIdentifier(), 'allow-password-grant']);
-        $denyPasswordGrantLink = $this->getActionUrl(['edit', $client->getIdentifier(), 'deny-password-grant']);
-        $grantTypes = (new ClientGrantTypePolicy())->effectiveGrantTypes($client->getGrantTypes());
+        $registeredGrantTypes = $client->getGrantTypes();
+        $grantTypes = (new ClientGrantTypePolicy())->allowedGrantTypes($registeredGrantTypes);
         $isEnabled = $client->isEnabled();
         $allowSkipAuthSetting = $this->globalsBag->getString('oauth_ehr_launch_authorization_flow_skip') === '1';
         $skipAuthorizationFlow = $client->shouldSkipEHRLaunchAuthorizationFlow();
@@ -497,11 +507,6 @@ class ClientAdminController
         $requestMessage = $request->query->get('message', '');
 
         $formValues = [
-            'id' => [
-                'type' => 'text'
-                ,'label' => xl("Identifier")
-                ,'value' => $client->getIdentifier()
-            ],
             'name' => [
                 'type' => 'text'
                 ,'label' => xl("Name")
@@ -516,11 +521,6 @@ class ClientAdminController
                 'type' => 'text'
                 ,'label' => xl("Date Registered")
                 ,'value' => $client->getRegistrationDate()
-            ],
-            'grantTypes' => [
-                'type' => 'text'
-                ,'label' => xl("Allowed Grant Types")
-                ,'value' => implode(', ', $grantTypes)
             ],
             'confidential' => [
                 'type' => 'checkbox'
@@ -555,26 +555,6 @@ class ClientAdminController
                 'type' => 'text'
                 ,'label' => xl("Role")
                 ,'value' => $client->getClientRole()
-            ],
-            'redirectUri' => [
-                'type' => 'text'
-                ,'label' => xl("Redirect URI")
-                ,'value' => is_array($client->getRedirectUri()) ? implode("|", $client->getRedirectUri()) : $client->getRedirectUri()
-            ],
-            'launchUri' => [
-                'type' => 'text'
-                ,'label' => xl("Launch URI")
-                ,'value' => $client->getLaunchUri()
-            ],
-            'jwksUri' => [
-                'type' => 'text'
-                ,'label' => xl("JSON Web Key Set URI")
-                ,'value' => $client->getJwksUri()
-            ],
-            'jwks' => [
-                'type' => 'text'
-                ,'label' => xl("JSON Web Key Set")
-                ,'value' => $client->getJwks()
             ],
         ];
 
@@ -616,7 +596,7 @@ class ClientAdminController
             // we want to make sure we can add additional services at some point
             $servicesList[] = [
                 'service' => $service
-                ,'link' => $this->getActionUrl([RouteController::EXTERNAL_CDR_ACTION, 'edit', $client->getIdentifier()])
+                ,'link' => $this->getActionUrl([RouteController::EXTERNAL_CDR_ACTION, 'edit', $this->actionUrlBuilder->clientReference($client->getIdentifier())])
             ];
         }
         // The entry a client is limited to can drop off the list (made inactive, or given a login) while
@@ -632,12 +612,19 @@ class ClientAdminController
             ,'enableSkipAuthorizationFlowLink' => $enableSkipAuthorizationFlowLink
             ,'disableClientLink' => $disableClientLink
             ,'enableClientLink' => $enableClientLink
-            ,'passwordGrantAllowed' => in_array(ClientGrantTypePolicy::PASSWORD, $grantTypes, true)
-            ,'allowPasswordGrantLink' => $allowPasswordGrantLink
-            ,'denyPasswordGrantLink' => $denyPasswordGrantLink
+            ,'allowedGrantTypes' => $grantTypes
+            ,'supportedGrantTypes' => ClientGrantTypePolicy::SUPPORTED
+            ,'grantTypesVersion' => ClientGrantTypePolicy::selectionVersion($registeredGrantTypes)
+            ,'grantTypesLink' => $this->getActionUrl(['edit', $client->getIdentifier(), 'grant-types'])
             ,'requestMessage' => $requestMessage
             ,'isEnabled' => $isEnabled
             ,'formValues' => $formValues
+            ,'connectionSettings' => ClientConnectionSettings::fromClient($client)
+            ,'connectionSettingsLink' => $this->getActionUrl(['edit', $client->getIdentifier(), 'connection-settings'])
+            ,'clientIdLink' => $this->getActionUrl(['edit', $client->getIdentifier(), 'client-id'])
+            ,'clientSecretLink' => $this->getActionUrl(['edit', $client->getIdentifier(), 'client-secret'])
+            ,'rotateSecretLink' => $this->getActionUrl(['edit', $client->getIdentifier(), 'rotate-secret'])
+            ,'secretVersion' => $client->isConfidential() ? $this->clientRepo->getClientSecretVersion($client->getIdentifier()) : null
             ,'scopes' => $client->getScopes()
             ,'scopesLink' => $this->getActionUrl(['edit', $client->getIdentifier(), 'scopes'])
             ,'addableScopes' => (new ClientScopeEditPolicy($this->getScopeRepository()))
@@ -700,41 +687,12 @@ class ClientAdminController
     }
 
     /**
-     * Retrieves the CSRF token string to use
-     */
-    private function getCSRFToken(): string
-    {
-        return CsrfUtils::collectCsrfToken($this->session, self::CSRF_TOKEN_NAME);
-    }
-
-    /**
-     * Returns a URL string representing an action request to this controller.  You can pass in a single action
-     * or pass in an array with each element representing a segment of the action.  Additional query params to pass
-     * to the actions can be specified in the options array.
-     * @param $action
-     * @param array $options
-     * @return string
-     */
-    /**
      * @param string|array<int, mixed> $action
      * @param array<string, mixed> $options
      */
     private function getActionUrl(string|array $action, array $options = []): string
     {
-        if (is_array($action)) {
-            $action = implode("/", $action);
-        }
-        $csrfToken = $this->getCSRFToken();
-        $url = $this->actionURL . "?action=" . urlencode($action) . "&csrf_token=" . urlencode($csrfToken !== false ? $csrfToken : '');
-        if (isset($options['queryParams']) && is_array($options['queryParams'])) {
-            /** @var array<string, string> $queryParams */
-            $queryParams = $options['queryParams'];
-            foreach ($queryParams as $key => $param) {
-                $url .= "&" . urlencode($key) . "=" . urlencode($param);
-            }
-        }
-
-        return $url;
+        return $this->actionUrlBuilder->buildUrl($action, $options);
     }
 
     /**
@@ -800,7 +758,10 @@ class ClientAdminController
      */
     private function toolsRevokeAccessTokenAction(Request $request): Response
     {
-        $clientId = $request->query->getString('clientId');
+        $clientId = $this->actionUrlBuilder->resolveClientReference($request->query->getString('clientId'));
+        if ($clientId === null) {
+            return $this->notFoundAction();
+        }
         $tokenParam = $request->query->getString('token');
         $service = $this->getAccessTokenRepository();
         /** @var array<string, scalar|null>|null $accessToken */
@@ -822,7 +783,10 @@ class ClientAdminController
      */
     private function toolsRevokeRefreshToken(Request $request): Response
     {
-        $clientId = $request->query->getString('clientId');
+        $clientId = $this->actionUrlBuilder->resolveClientReference($request->query->getString('clientId'));
+        if ($clientId === null) {
+            return $this->notFoundAction();
+        }
         $tokenParam = $request->query->getString('token');
         $service = new RefreshTokenRepository();
         /** @var array<string, scalar|null>|null $accessToken */
@@ -910,7 +874,7 @@ class ClientAdminController
                     $parts['client_id'] = $databaseRecord['client_id'];
                     $parts['status'] = $databaseRecord['revoked'] != 0 ? 'revoked' : $parts['status'];
 
-                    $queryParams = ['token' => $databaseRecord['id'], 'clientId' => $databaseRecord['client_id']];
+                    $queryParams = ['token' => $databaseRecord['id'], 'clientId' => $this->actionUrlBuilder->clientReference($databaseRecord['client_id'])];
                     if ($parts['token_type'] == 'refresh_token') {
                         $parts['revoke_link'] = $this->getActionUrl([self::TOKEN_TOOLS_ACTION, self::REVOKE_REFRESH_TOKEN], ['queryParams' => $queryParams]);
                     } else {
@@ -989,29 +953,40 @@ class ClientAdminController
         return $tokenParts;
     }
 
-    /**
-     * The password grant cannot be derived at registration, so an administrator allows or
-     * denies it per client. Other grant types are fixed by the client's registration.
-     */
-    private function passwordGrantAction(string $clientId, bool $allow): Response
+    private function grantTypesAction(string $clientId, Request $request): Response
     {
+        if (!$request->isMethod('POST')) {
+            return new Response('', Response::HTTP_METHOD_NOT_ALLOWED, ['Allow' => 'POST']);
+        }
         $client = $this->clientRepo->getClientEntity($clientId);
         if ($client === false) {
             return $this->notFoundAction();
         }
-        $policy = new ClientGrantTypePolicy();
-        $grantTypes = array_values(array_diff($policy->effectiveGrantTypes($client->getGrantTypes()), [ClientGrantTypePolicy::PASSWORD]));
-        if ($allow) {
-            $grantTypes[] = ClientGrantTypePolicy::PASSWORD;
+        $posted = $request->request->all();
+        $version = $posted['grantTypesVersion'] ?? null;
+        $requested = $posted['grantTypes'] ?? [];
+        if (!is_string($version) || !is_array($requested) || !array_is_list($requested)) {
+            return $this->redirectToEdit($client, xl('Invalid grant type selection.'));
+        }
+        $grantTypes = [];
+        foreach ($requested as $grantType) {
+            if (!is_string($grantType) || !in_array($grantType, ClientGrantTypePolicy::SUPPORTED, true)) {
+                return $this->redirectToEdit($client, xl('Invalid grant type selection.'));
+            }
+            $grantTypes[] = $grantType;
         }
         try {
-            $this->clientRepo->saveGrantTypes($client, $grantTypes);
-            $message = ($allow ? xl('Allowed password grant for') : xl('Denied password grant for')) . " " . $client->getName();
-            $url = $this->getActionUrl(['edit', $client->getIdentifier()], ["queryParams" => ['message' => $message]]);
-            return new Response(null, Response::HTTP_TEMPORARY_REDIRECT, ['Location' => $url]);
+            $saved = $this->clientRepo->saveAdminGrantTypes($client, $version, $grantTypes);
+        } catch (\DomainException) {
+            return $this->redirectToEdit($client, xl('The client credentials grant requires a confidential client with a JSON Web Key Set or URI and at least one system scope.'));
         } catch (SqlQueryException $ex) {
             return $this->returnFailedToSaveClientResponse($ex, $client);
         }
+        if (!$saved) {
+            return $this->redirectToEdit($client, xl('The grant types changed after this page loaded. Review them and save again.'));
+        }
+        $this->auditClientAction($clientId, 'update_client_grant_types');
+        return $this->redirectToEdit($client, xl('Saved the allowed grant types.'));
     }
 
     /**
@@ -1075,6 +1050,130 @@ class ClientAdminController
         }
         $url = $this->getActionUrl(['edit', $client->getIdentifier()], ['queryParams' => ['message' => $message]]);
         return new Response(null, Response::HTTP_SEE_OTHER, ['Location' => $url]);
+    }
+
+    private function connectionSettingsAction(string $clientId, Request $request): Response
+    {
+        if (!$request->isMethod('POST')) {
+            return new Response('', Response::HTTP_METHOD_NOT_ALLOWED, ['Allow' => 'POST']);
+        }
+        $client = $this->clientRepo->getClientEntity($clientId);
+        if ($client === false) {
+            return $this->notFoundAction();
+        }
+        $posted = $request->request->all();
+        $redirect = $posted['redirectUri'] ?? null;
+        $launch = $posted['launchUri'] ?? null;
+        $jwksUri = $posted['jwksUri'] ?? null;
+        $jwks = $posted['jwks'] ?? null;
+        $version = $posted['connectionVersion'] ?? null;
+        if (!is_string($redirect) || !is_string($launch) || !is_string($jwksUri) || !is_string($jwks) || !is_string($version)) {
+            return $this->redirectToEdit($client, xl('Invalid client connection settings.'));
+        }
+
+        $current = ClientConnectionSettings::fromClient($client);
+        $settings = new ClientConnectionSettings(
+            implode('|', array_map(trim(...), explode('|', $redirect))),
+            trim($launch),
+            trim($jwksUri),
+            trim($jwks),
+        );
+        $message = match (true) {
+            $version !== $current->version() => xl('The connection settings changed after this page loaded. Review them and save again.'),
+            $settings->redirectUri !== $current->redirectUri && !$settings->hasValidRedirects() => xl('Separate redirect URIs with a vertical bar. Use HTTPS for remote callbacks. HTTP is allowed for loopback callbacks.'),
+            $settings->launchUri !== $current->launchUri && !$settings->hasValidLaunchUri() => xl('Enter a valid HTTP or HTTPS launch URI.'),
+            $settings->jwksUri !== $current->jwksUri && !$settings->hasValidJwksUri() => xl('Enter a publicly reachable HTTPS JSON Web Key Set URI.'),
+            $settings->jwks !== $current->jwks && !$settings->hasValidJwks() => xl('Enter a JSON Web Key Set containing public keys.'),
+            default => null,
+        };
+        if ($message !== null) {
+            return $this->redirectToEdit($client, $message);
+        }
+        if ($settings->version() === $version) {
+            return $this->redirectToEdit($client, xl('The connection settings are unchanged.'));
+        }
+        try {
+            $saved = $this->clientRepo->saveConnectionSettings($client, $version, $settings);
+        } catch (SqlQueryException $ex) {
+            return $this->returnFailedToSaveClientResponse($ex, $client);
+        }
+        if (!$saved) {
+            return $this->redirectToEdit($client, xl('The connection settings could not be saved. System scopes require a JSON Web Key Set URI or a JSON Web Key Set. Review the current settings and try again.'));
+        }
+        $this->auditClientAction($clientId, 'update_client_connection_settings');
+        return $this->redirectToEdit($client, xl('Saved the client connection settings.'));
+    }
+
+    private function clientIdAction(string $clientId, Request $request): Response
+    {
+        if (!$request->isMethod('POST')) {
+            return new Response('', Response::HTTP_METHOD_NOT_ALLOWED, ['Allow' => 'POST']);
+        }
+        $client = $this->clientRepo->getClientEntity($clientId);
+        $headers = ['Cache-Control' => 'no-store, private'];
+        if ($client === false) {
+            return new JsonResponse(null, Response::HTTP_NOT_FOUND, $headers);
+        }
+        $this->auditClientAction($clientId, 'read_client_id');
+        return new JsonResponse(['value' => $client->getIdentifier()], Response::HTTP_OK, $headers);
+    }
+
+    private function clientSecretAction(string $clientId, Request $request): Response
+    {
+        if (!$request->isMethod('POST')) {
+            return new Response('', Response::HTTP_METHOD_NOT_ALLOWED, ['Allow' => 'POST']);
+        }
+        $headers = ['Cache-Control' => 'no-store, private'];
+        try {
+            $secret = $this->clientRepo->readClientSecret($clientId);
+        } catch (SqlQueryException | CryptoGenException) {
+            $this->logger?->error('Failed to read OAuth client secret', ['client' => $clientId]);
+            return new JsonResponse(null, Response::HTTP_INTERNAL_SERVER_ERROR, $headers);
+        }
+        if ($secret === null || $secret === '') {
+            return new JsonResponse(null, Response::HTTP_NOT_FOUND, $headers);
+        }
+        $this->auditClientAction($clientId, 'read_client_secret');
+        return new JsonResponse(['value' => $secret], Response::HTTP_OK, $headers);
+    }
+
+    private function rotateSecretAction(string $clientId, Request $request): Response
+    {
+        if (!$request->isMethod('POST')) {
+            return new Response('', Response::HTTP_METHOD_NOT_ALLOWED, ['Allow' => 'POST']);
+        }
+        $client = $this->clientRepo->getClientEntity($clientId);
+        if ($client === false) {
+            return $this->notFoundAction();
+        }
+        $version = $request->request->all()['secretVersion'] ?? null;
+        try {
+            $rotated = is_string($version) && $this->clientRepo->rotateClientSecret($clientId, $version);
+        } catch (SqlQueryException | CryptoGenException) {
+            $this->logger?->error('Failed to rotate OAuth client secret', ['client' => $clientId]);
+            return $this->redirectToEdit($client, xl('The client secret could not be rotated. Check system logs.'));
+        }
+        if (!$rotated) {
+            return $this->redirectToEdit($client, xl('The client secret has changed or is unavailable. Review the current credentials.'));
+        }
+        $this->auditClientAction($clientId, 'rotate_client_secret');
+        return $this->redirectToEdit($client, xl('Rotated the client secret and revoked existing access and refresh tokens. Copy the new secret to the client application.'));
+    }
+
+    private function auditClientAction(string $clientId, string $action): void
+    {
+        $this->eventAuditLogger ??= EventAuditLogger::getInstance();
+        $this->eventAuditLogger->newEvent(
+            'oauth2',
+            $this->session->get('authUser', ''),
+            $this->session->get('authProvider', ''),
+            1,
+            json_encode([
+                'action' => $action,
+                'client_id' => $clientId,
+                'admin_user_id' => $this->session->get('authUserID', 0),
+            ], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE)
+        );
     }
 
     /**
