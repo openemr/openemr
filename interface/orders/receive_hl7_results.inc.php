@@ -1356,7 +1356,9 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
                             SQL,
                             [
                                 $control_id,
-                                $in_placer_order_number !== '' ? $in_placer_order_number : null,
+                                $in_placer_order_number !== '' && trim($in_placer_order_number, '0') !== ''
+                                    ? $in_placer_order_number
+                                    : null,
                                 $in_filler_order_number !== '' ? $in_filler_order_number : null,
                                 $in_patient_account !== '' ? $in_patient_account : null,
                                 $in_orderid,

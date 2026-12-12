@@ -407,6 +407,31 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
     }
 
     #[Test]
+    public function bidirectionalPlaceholderPlacerDoesNotBlockTheRealPlacer(): void
+    {
+        $orderId = $this->insertOrder(self::FIRST_PUBPID, '');
+
+        $this->receive(
+            $this->message('Firstaccession', '19700101', 'M', '110', '0', 'FILL-B-0001', null, null, $orderId),
+            false,
+            'B'
+        );
+
+        $row = $this->orderRow($orderId);
+        $this->assertNull($row['placer_order_number'], 'An all-zero OBR-2 is a placeholder, not a placer number');
+        $this->assertSame('FILL-B-0001', $row['filler_order_number']);
+
+        $this->receive(
+            $this->message('Firstaccession', '19700101', 'M', '111', (string) $orderId, 'FILL-B-0002', null, null, $orderId),
+            false,
+            'B'
+        );
+
+        $row = $this->orderRow($orderId);
+        $this->assertSame((string) $orderId, $row['placer_order_number'], 'A later report may still record the real placer number');
+    }
+
+    #[Test]
     public function legacyOrderFoundThroughControlIdIsNotBackfilled(): void
     {
         $this->receive($this->message('Firstaccession', '19700101', 'M', '110'));
@@ -454,6 +479,7 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
         string $filler = self::FIRST_FILLER,
         ?string $patientAccount = null,
         ?string $visitNumber = null,
+        ?int $orderId = null,
     ): string {
         $segments = [
             self::segment('MSH', [2 => 'LAB', 3 => 'LABFAC', 4 => 'EMR', 5 => 'CLINIC', 6 => '20261201120000', 8 => 'ORU^R01', 9 => 'MSG0001', 10 => 'P', 11 => '2.3'], 1),
@@ -461,6 +487,9 @@ class ReceiveHl7ResultsOrderMatchTest extends TestCase
         ];
         if ($visitNumber !== null && $visitNumber !== '') {
             $segments[] = self::segment('PV1', [1 => '1', 19 => $visitNumber], 19);
+        }
+        if ($orderId !== null) {
+            $segments[] = self::segment('ORC', [1 => 'RE', 2 => (string) $orderId], 2);
         }
         $segments[] = self::segment('OBR', [1 => '1', 2 => $placer, 3 => $filler, 4 => '80053^Comprehensive Metabolic Panel', 7 => '20261201080000', 22 => '20261201110000', 25 => 'F'], 30);
         $segments[] = self::segment('OBX', [1 => '1', 2 => 'NM', 3 => '2345-7^Glucose', 5 => $glucose, 6 => 'mg/dL', 7 => '70-99', 8 => 'N', 11 => 'F'], 25);
