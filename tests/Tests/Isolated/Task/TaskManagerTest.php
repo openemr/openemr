@@ -272,6 +272,25 @@ final class TaskManagerTest extends TestCase
         self::assertSame(TaskWriteOutcome::Done, $this->manager->assign(self::TASK, 2, null, $this->me, self::everything(), 3, null), 'a lab order');
     }
 
+    /** A referral's own task isn't completed from the list, since its reply completes it; a lab order's task is. */
+    #[Test]
+    public function aReferralsTaskIsNotCompletedFromTheList(): void
+    {
+        $task = new TaskSummary(
+            self::TASK, 'Cardiology referral', 'fulfill', TaskStatus::Accepted, TaskPriority::Routine, null, 7, 'Lovelace, Ada', 'T001',
+            'Practitioner', 1, null, null, null, 'ServiceRequest', '96b2c3d4-e5f6-4a71-9b8c-0d1e2f3a4b5d', 'Admin', null, null, 3,
+            focusIsReferral: true,
+        );
+        self::assertTrue($task->followsReferral());
+        self::assertSame([], $task->actions(), 'the list offers no status change');
+        $this->list->method('task')->willReturn($task);
+        $this->list->method('isReferral')->with('96b2c3d4-e5f6-4a71-9b8c-0d1e2f3a4b5d')->willReturnOnConsecutiveCalls(true, false);
+        $this->tasks->expects(self::once())->method('update')->willReturn(true);
+
+        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->act(self::TASK, TaskAction::Complete, $this->me, self::everything(), 3, null), 'a referral');
+        self::assertSame(TaskWriteOutcome::Done, $this->manager->act(self::TASK, TaskAction::Complete, $this->me, self::everything(), 3, null), 'a lab order');
+    }
+
     /** A view grant lists tasks; addonly adds notes; only write changes a task. */
     #[Test]
     public function changingATaskNeedsWriteAccess(): void

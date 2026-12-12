@@ -81,12 +81,21 @@ final readonly class TaskSummary
     }
 
     /**
+     * Whether this is the task a referral keeps for its recipient, owned by them: its status moves
+     * with the referral (its reply completes it), not from the task list.
+     */
+    public function followsReferral(): bool
+    {
+        return $this->ownerType !== null && $this->isReferralTask() && $this->focusIsReferral;
+    }
+
+    /**
      * What the person can do to the task from the list.
      *
      * @return list<TaskAction>
      */
     public function actions(): array
     {
-        return $this->isStaffTask() ? TaskAction::availableFor($this->status) : [];
+        return $this->isStaffTask() && !$this->followsReferral() ? TaskAction::availableFor($this->status) : [];
     }
 }

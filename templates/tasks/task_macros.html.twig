@@ -120,7 +120,7 @@
         {% endif %}
     </div>
     <div class="col-lg-6">
-        {% if row.isStaffTask and row.status.isOpen and access.mayChange(row.patientId) %}
+        {% if row.isStaffTask and not row.followsReferral and row.status.isOpen and access.mayChange(row.patientId) %}
             {% for action in row.actions %}
                 {% if action.needsReason %}
                     <form method="post" action="tasks.php?{{ selfQuery|attr }}" class="mb-2">
@@ -173,6 +173,8 @@
                     value="{{ row.due is not null ? row.due|date('Y-m-d')|attr : '' }}" />
                 <button type="submit" class="btn btn-sm btn-outline-primary mb-1">{{ 'Reschedule'|xlt }}</button>
             </form>
+        {% elseif row.status.isOpen and row.followsReferral %}
+            <p class="text-muted mb-0">{{ 'This task belongs to a referral, so it moves with the referral: the recipient\'s reply completes it. You can still add notes.'|xlt }}</p>
         {% elseif row.status.isOpen and not row.isStaffTask %}
             <p class="text-muted mb-0">{{ 'This task belongs to someone outside the practice or to the patient, so its status changes there. You can still add notes.'|xlt }}</p>
         {% endif %}
