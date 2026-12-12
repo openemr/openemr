@@ -21,6 +21,7 @@ namespace OpenEMR\Common\Session;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Tabs\PatientTabs\PatientTabService;
 use Symfony\Component\HttpFoundation\Request;
 
 class PatientSessionUtil
@@ -119,6 +120,8 @@ class PatientSessionUtil
         SessionUtil::setUnsetSession($sessionSetArray, $sessionUnsetArray);
 
         $pid = $new_pid_int;
+        // Keep the open patient tabs in step with the main pid.
+        PatientTabService::forCurrentSite()->followMainPid($new_pid_int);
         EventAuditLogger::getInstance()->newEvent("view", $session->get("authUser"), $session->get("authProvider"), 1, '', $pid);
     }
 }

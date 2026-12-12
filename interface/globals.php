@@ -29,6 +29,8 @@ use OpenEMR\Core\Kernel;
 use OpenEMR\Core\ModulesApplication;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Core\VersionFile;
+use OpenEMR\Tabs\PatientTabs\PatientTabGuard;
+use OpenEMR\Tabs\PatientTabs\PatientTabService;
 
 // Set up autoloader as early as possible
 require_once dirname(__DIR__) . '/vendor/autoload.php';
@@ -683,7 +685,9 @@ if (!$read_only) {
 // thoroughly tested yet and some browsers might have trouble with it,
 // so make it 0 if you must.  Alternatively, you can set it to 2 to be
 // notified when the session ID changes.
-$globalsBag->set('restore_sessions', 1); // 0=no, 1=yes, 2=yes+debug
+// One window per login (patient tabs): pages no longer swap session IDs in the cookie,
+// which is httponly. See docs/multi-patient-tabs.md.
+$globalsBag->set('restore_sessions', 0); // 0=no, 1=yes, 2=yes+debug
 
 // Theme definition.  All this stuff should be moved to CSS.
 //
@@ -755,6 +759,22 @@ $attendant_type = (empty($pid) && $session->has('therapy_group')) ? 'gid' : 'pid
 $therapy_group = (empty($pid) && $session->has('therapy_group')) ? $session->get('therapy_group') : 0;
 $globalsBag->set('encounter', $encounter);
 $globalsBag->set('pid', $pid);
+
+// A page of a patient tab that is not the active one would act on the wrong patient.
+if (!$ignoreAuth) {
+    $patientTabService = PatientTabService::forCurrentSite();
+    $patientTabRefusal = (new PatientTabGuard())->check(
+        CurrentRequest::get(),
+        $patientTabService->current($session),
+        $patientTabService->currentWindow($session),
+        xl('This page belongs to another open patient. Switch to that patient to continue.'),
+        xl('OpenEMR is in use in another window. Use that window, or choose to use OpenEMR in this one.'),
+    );
+    if ($patientTabRefusal !== null) {
+        $patientTabRefusal->send();
+        exit;
+    }
+}
 $globalsBag->set('userauthorized', $userauthorized);
 $globalsBag->set('groupname', $groupname);
 $globalsBag->set('attendant_type', $attendant_type);

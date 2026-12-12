@@ -5,6 +5,10 @@
   Each group is a cluster of suspected duplicates: the primary row first, then the charts that
   scored against it, separated from the next group by a blank row. The `actions` values come from
   the controller so the option values, the JavaScript and the server-side dispatch stay in step.
+
+  @package   OpenEMR
+  @link      https://www.open-emr.org
+  @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
 #}
 <!DOCTYPE html>
 <html>
@@ -35,10 +39,9 @@
             }
         });
 
+        // Opens the patient in a patient tab of its own, keeping the open patient (patient_tabs.js).
         function openNewTopWindow(pid) {
-            document.fnew.patientID.value = pid;
-            top.restoreSession();
-            document.fnew.submit();
+            top.openPatientTab(pid);
         }
 
         function selectChange(select, toppid, rowpid) {
@@ -122,7 +125,7 @@
                             {# The pid cell is the one column that carries behaviour: it opens the chart in a new top-level window. #}
                             {% for column in columns %}
                             {% if column.key == 'pid' %}
-                            <td class="text-warning" onclick="openNewTopWindow({{ row.pid|attr_js }})" title="{{ 'Click to open in a new window or tab'|xla }}" style="cursor:pointer">{{ row.values[column.key]|text }}</td>
+                            <td class="text-warning" onclick="openNewTopWindow({{ row.pid|attr_js }})" title="{{ 'Click to open as another patient tab'|xla }}" style="cursor:pointer">{{ row.values[column.key]|text }}</td>
                             {% else %}
                             <td>{{ row.values[column.key]|text }}</td>
                             {% endif %}
@@ -137,11 +140,5 @@
             <input type='hidden' name='form_rowpid' value='0' />
         </form>
     </div>
-    {# Opens the selected patient in a new top-level window, which needs a real login post. #}
-    <form name='fnew' method='post' target='_blank'
-        action='../main/main_screen.php?auth=login&amp;site={{ siteId|attr_url }}'>
-        <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
-        <input type='hidden' name='patientID' value='0' />
-    </form>
 </body>
 </html>

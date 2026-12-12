@@ -1,0 +1,131 @@
+/**
+ * Names the OpenEMR window, and the patient tab, that every request comes from.
+ *
+ * Loaded on every page (config/config.yaml, autoload). The main window
+ * (interface/main/tabs) knows its window ID and which patient tab each of its
+ * frames belongs to. Requests carry them as X-OpenEMR-Window and
+ * X-OpenEMR-Patient-Tab headers (XMLHttpRequest, jQuery ajax, fetch), or as
+ * oe_window / oe_patient_tab fields (form posts). The server refuses a request
+ * from a patient tab that is not the active one, or from a window not in use,
+ * so it cannot act on the wrong patient. See docs/multi-patient-tabs.md.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+(function () {
+    'use strict';
+
+    function mainWindow()
+    {
+        try {
+            const top = window.top;
+            return top && typeof top.oeWindowState === 'string' ? top : null;
+        } catch (e) {
+            // A main window from another origin is not ours.
+            return null;
+        }
+    }
+
+    // {window, patientTab} to send, either possibly null.
+    function tags()
+    {
+        const main = mainWindow();
+        if (!main || main.oeWindowState === 'pending') {
+            return {window: null, patientTab: null};
+        }
+        let patientTab = null;
+        if (main !== window && typeof main.patientTabIdForWindow === 'function') {
+            try {
+                patientTab = main.patientTabIdForWindow(window);
+            } catch (e) {
+                patientTab = null;
+            }
+        }
+        return {window: main.oeWindowId || null, patientTab: patientTab};
+    }
+
+    function sameOrigin(url)
+    {
+        try {
+            return new URL(url, window.location.href).origin === window.location.origin;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    const open = XMLHttpRequest.prototype.open;
+    XMLHttpRequest.prototype.open = function (method, url) {
+        this.oeTagRequest = sameOrigin(url);
+        return open.apply(this, arguments);
+    };
+    const send = XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.send = function () {
+        if (this.oeTagRequest) {
+            const t = tags();
+            if (t.window) {
+                this.setRequestHeader('X-OpenEMR-Window', t.window);
+            }
+            if (t.patientTab) {
+                this.setRequestHeader('X-OpenEMR-Patient-Tab', t.patientTab);
+            }
+        }
+        return send.apply(this, arguments);
+    };
+
+    if (typeof window.fetch === 'function') {
+        const fetch = window.fetch;
+        window.fetch = function (input, init) {
+            const url = typeof input === 'string' || input instanceof URL ? String(input) : input.url;
+            const t = tags();
+            if (sameOrigin(url) && (t.window || t.patientTab)) {
+                init = Object.assign({}, init);
+                const headers = new Headers(init.headers || (input instanceof Request ? input.headers : undefined));
+                if (t.window) {
+                    headers.set('X-OpenEMR-Window', t.window);
+                }
+                if (t.patientTab) {
+                    headers.set('X-OpenEMR-Patient-Tab', t.patientTab);
+                }
+                init.headers = headers;
+            }
+            return fetch.call(this, input, init);
+        };
+    }
+
+    function tagForm(form)
+    {
+        if (!(form instanceof HTMLFormElement) || (form.method || '').toLowerCase() !== 'post' || !sameOrigin(form.action || window.location.href)) {
+            return;
+        }
+        const t = tags();
+        for (const [name, value] of [['oe_window', t.window], ['oe_patient_tab', t.patientTab]]) {
+            let field = form.querySelector('input[type="hidden"][name="' + name + '"]');
+            if (!value) {
+                if (field) {
+                    field.remove();
+                }
+                continue;
+            }
+            if (!field) {
+                field = document.createElement('input');
+                field.type = 'hidden';
+                field.name = name;
+                form.appendChild(field);
+            }
+            field.value = value;
+        }
+    }
+
+    // Submit buttons fire the submit event; form.submit() from script does not.
+    document.addEventListener('submit', function (event) {
+        tagForm(event.target);
+    }, true);
+    const submit = HTMLFormElement.prototype.submit;
+    HTMLFormElement.prototype.submit = function () {
+        tagForm(this);
+        return submit.apply(this, arguments);
+    };
+})();

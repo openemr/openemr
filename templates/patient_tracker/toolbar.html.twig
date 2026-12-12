@@ -1,16 +1,13 @@
 {# The Flow Board's toolbar, between the filters and the board: on the left, the button that
    shows or hides the filters (toggleSelectors(), red while they are hidden); in the middle, the
    date range menu (Today, This week, ...; menu_select.html.twig), which shows "Custom dates" when
-   the dates match none of its choices; on the right, icon buttons for Refresh, Print, Kiosk
-   and Settings. Settings opens a box over the page with where a patient opens (this tab, a new
-   tab or a new window), saved as soon as it changes; the box closes when the pointer leaves it.
-   library/js/flowBoard.js handles the buttons (data-flb-action) and the box. The toolbar is
+   the dates match none of its choices; on the right, icon buttons for Refresh, Print and Kiosk.
+   library/js/flowBoard.js handles the buttons (data-flb-action). A patient always opens in a
+   patient tab of its own (patient_tabs.js), so there is no choice of where. The toolbar is
    outside the board, so a redraw of the board doesn't replace it.
 
    Input: selectorsHidden (bool: the filters start hidden), dateRange (bool: the
-   ptkr_date_range setting; without it the date range menu is hidden), newWindowAllowed (bool:
-   the gbl_pt_open_new_window setting; false leaves out the New Window choice), openPatientIn
-   ('thisTab', 'newTab' or 'newWindow'; not 'newWindow' when newWindowAllowed is false)
+   ptkr_date_range setting; without it the date range menu is hidden)
 
    @package   OpenEMR
    @link      https://www.open-emr.org
@@ -48,19 +45,5 @@
         <button type="button" id="refreshme" class="btn btn-primary btn-sm flb-tool" data-flb-action="refresh" title="{{ 'Refresh'|xla }}" aria-label="{{ 'Refresh'|xla }}"><i class="fa fa-sync-alt" aria-hidden="true"></i></button>
         <button type="button" class="btn btn-primary btn-sm flb-tool" data-flb-action="print" title="{{ 'Print'|xla }}" aria-label="{{ 'Print'|xla }}"><i class="fa fa-print" aria-hidden="true"></i></button>
         <button type="button" class="btn btn-primary btn-sm flb-tool" data-flb-action="kiosk" title="{{ 'Kiosk'|xla }}" aria-label="{{ 'Kiosk'|xla }}"><i class="fa fa-tv" aria-hidden="true"></i></button>
-        <div class="flb-settings-host">
-            <button type="button" class="btn btn-primary btn-sm flb-tool" data-flb-action="settings" aria-expanded="false" aria-controls="flb_settings" title="{{ 'Settings'|xla }}" aria-label="{{ 'Settings'|xla }}"><i class="fa fa-cog" aria-hidden="true"></i></button>
-            <div id="flb_settings" class="flb-settings card shadow" hidden>
-                <div class="card-body p-2" role="radiogroup" aria-labelledby="flb_settings_title">
-                    <div id="flb_settings_title" class="flb-settings-title">{{ 'Open Patient in'|xlt }}</div>
-                    {% for value, label in {thisTab: 'This Tab'|xl, newTab: 'New Tab'|xl}|merge(newWindowAllowed ? {newWindow: 'New Window'|xl} : {}) %}
-                    <div class="form-check">
-                        <input type="radio" class="form-check-input" name="flb_open_patient" id="flb_open_{{ value|attr }}" value="{{ value|attr }}"{% if value == openPatientIn %} checked{% endif %} />
-                        <label class="form-check-label" for="flb_open_{{ value|attr }}">{{ label|text }}</label>
-                    </div>
-                    {% endfor %}
-                </div>
-            </div>
-        </div>
     </div>
 </div>

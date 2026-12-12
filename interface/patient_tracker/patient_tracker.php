@@ -218,13 +218,7 @@ if (!($_REQUEST['flb_table'] ?? null)) {
             </div>
         </div>
         <?php
-        // With opening in a new window turned off, a saved choice of New Window opens in this tab.
-        $newWindowAllowed = OEGlobalsBag::getInstance()->getBoolean('gbl_pt_open_new_window');
-        echo ServiceContainer::getTwig()->render('patient_tracker/toolbar.html.twig', ['selectorsHidden' => $selectorsHidden, 'dateRange' => OEGlobalsBag::getInstance()->getBoolean('ptkr_date_range'), 'newWindowAllowed' => $newWindowAllowed, 'openPatientIn' => match ('checked') {
-            UserSettingsService::getUserSetting($uspfx . 'setting_new_tab') => 'newTab',
-            $newWindowAllowed ? UserSettingsService::getUserSetting($uspfx . 'setting_new_window') : null => 'newWindow',
-            default => 'thisTab',
-        }]); ?>
+        echo ServiceContainer::getTwig()->render('patient_tracker/toolbar.html.twig', ['selectorsHidden' => $selectorsHidden, 'dateRange' => OEGlobalsBag::getInstance()->getBoolean('ptkr_date_range')]); ?>
     <div class="row-fluid">
         <div class="col-md-12 px-0">
             <div class="text-center row mx-auto divTable">
@@ -601,12 +595,6 @@ if (!($_REQUEST['flb_table'] ?? null)) { ?>
             </div>
         </div>
     </div><?php //end container ?>
-    <!-- form used to open a new top level window when a patient row is clicked -->
-    <form name='fnew' method='post' target='_blank' action='../main/main_screen.php?auth=login&site=<?php echo attr_url($session->get('site_id')); ?>'>
-        <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
-        <input type='hidden' name='patientID' value='0' />
-        <input type='hidden' name='encounterID' value='0' />
-    </form>
 
     <?php myLocalJS($session); ?>
     <?php echo ServiceContainer::getTwig()->render('patient_tracker/flow_board_script.html.twig', ['openPatientSettings' => ['newTab' => $uspfx . 'setting_new_tab', 'newWindow' => $uspfx . 'setting_new_window'], 'statuses' => ($flowBoardStore = new LegacyFlowBoardStore(new PatientTrackerService()))->activeOptions(FlowBoardChange::STATUS_LIST), 'rooms' => $flowBoardStore->activeOptions(FlowBoardChange::ROOM_LIST), 'categories' => $flowBoardStore->categories(), 'providers' => $flowBoardStore->providers(), 'dateFormat' => OEGlobalsBag::getInstance()->getInt('date_display_format'), 'today' => date('Y-m-d'), 'firstDayOfWeek' => OEGlobalsBag::getInstance()->getInt('first_day_week')]); ?>
@@ -778,37 +766,10 @@ function myLocalJS(SessionInterface $session): void
             return false;
         }
 
-        // used to display the patient demographic and encounter screens
-        // where it opens is the Settings choice in the toolbar (toolbar.html.twig)
+        // Opens the patient, and the encounter, in a patient tab of its own, or switches to
+        // the patient's tab when already open (patient_tabs.js).
         function topatient(newpid, enc) {
-            const openMode = $('input[name="flb_open_patient"]:checked').val();
-            if (openMode === 'newWindow') {
-                openNewTopWindow(newpid, enc);
-                return;
-            }
-            top.restoreSession();
-            const params = new URLSearchParams({set_pid: newpid});
-            if (enc > 0) {
-                params.set('set_encounterid', enc);
-            }
-            params.set('csrf_token_form', top.csrf_token_js);
-            const url = <?php echo js_escape(OEGlobalsBag::getInstance()->getWebRoot() . '/interface/patient_file/summary/demographics.php?'); ?> + params;
-            if (openMode === 'newTab' && typeof top.navigateTab === 'function') {
-                const name = 'flb_pat_' + newpid;
-                top.navigateTab(url, name, function () {
-                    top.activateTabByName(name, true);
-                });
-            } else {
-                top.RTop.location = url;
-            }
-        }
-
-        // opens the demographic and encounter screens in a new window
-        function openNewTopWindow(newpid, newencounterid) {
-            document.fnew.patientID.value = newpid;
-            document.fnew.encounterID.value = newencounterid;
-            top.restoreSession();
-            document.fnew.submit();
+            top.openPatientTab(newpid, enc);
         }
 
         //opens the two-way SMS phone app

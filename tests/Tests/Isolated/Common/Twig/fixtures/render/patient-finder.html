@@ -94,13 +94,7 @@
                                 Show inactive
                             </label>
                         </div>
-                                                <div class="form-check form-check-inline">
-                            <label for="form_new_window" class="form-check-label" id="form_new_window_label">
-                                <input type="checkbox" class="form-check-input" id="form_new_window" name="form_new_window" value="1" checked />
-                                Open in New Browser Tab
-                            </label>
-                        </div>
-                                                <div class="form-check form-check-inline">
+                        <div class="form-check form-check-inline">
                             <label for="setting_search_type" class="form-check-label" id="setting_search_type_label">
                                 <input type="checkbox" class="form-check-input" id="setting_search_type" name="setting_search_type" value="" />
                                 Search with exact method
@@ -123,11 +117,6 @@
             </div>
           </div>
         </div>
-        <!-- form used to open a new top level window when a patient row is clicked -->
-        <form name='fnew' method='post' target='_blank' action='../main_screen.php?auth=login&site=default'>
-            <input type="hidden" name="csrf_token_form" value="test-csrf-token">
-            <input type='hidden' name='patientID' value='0'/>
-        </form>
     </div> <!--End of Container div-->
 
 

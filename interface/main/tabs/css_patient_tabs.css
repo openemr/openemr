@@ -1,0 +1,87 @@
+/**
+ * Patient tabs: one colour and shape per open patient, carried by the patient
+ * tab, the patient bar, and the edge of the content area (patient_tabs.js).
+ *
+ * Prototype styling; it moves into the theme SCSS before merge.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+:root {
+  --patient-tab-0: #0b6bcb;
+  --patient-tab-1: #c2185b;
+  --patient-tab-2: #2e7d32;
+  --patient-tab-3: #6a1b9a;
+  --patient-tab-4: #b34700;
+  --patient-tab-5: #00838f;
+}
+
+.patient-tab-marker-0 { --patient-tab-color: var(--patient-tab-0); }
+.patient-tab-marker-1 { --patient-tab-color: var(--patient-tab-1); }
+.patient-tab-marker-2 { --patient-tab-color: var(--patient-tab-2); }
+.patient-tab-marker-3 { --patient-tab-color: var(--patient-tab-3); }
+.patient-tab-marker-4 { --patient-tab-color: var(--patient-tab-4); }
+.patient-tab-marker-5 { --patient-tab-color: var(--patient-tab-5); }
+
+.patient-tab {
+  border-top: 3px solid var(--patient-tab-color);
+  font-weight: 600;
+}
+
+.patient-tab .patient-tab-marker {
+  color: var(--patient-tab-color);
+}
+
+.patient-tab.patient-tab-active {
+  background-color: var(--patient-tab-color);
+  color: #fff;
+}
+
+.patient-tab.patient-tab-active .patient-tab-marker,
+.patient-tab.patient-tab-active .patient-tab-similar {
+  color: #fff;
+}
+
+.patient-tab-similar {
+  color: #b38600;
+}
+
+.patient-tabs-divider {
+  border-left: 2px solid currentColor;
+  margin: 0.25rem 0.5rem;
+  opacity: 0.4;
+}
+
+/* The patient shown: an edge in its colour on the patient bar and the content area. */
+#attendantData.patient-tab-edge,
+#mainFrames_div.patient-tab-edge {
+  border-left: 6px solid var(--patient-tab-color);
+}
+
+#attendantData.patient-tab-switched {
+  animation: patient-tab-switched 1.2s ease-out;
+}
+
+@keyframes patient-tab-switched {
+  from { box-shadow: inset 0 0 0 3px var(--patient-tab-color, #0b6bcb); }
+  to { box-shadow: inset 0 0 0 3px transparent; }
+}
+
+/* Another window of this login took over: this one is locked (window_lock.js). */
+#oe-window-lock {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  background: rgba(0, 0, 0, 0.75);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 1rem;
+}
