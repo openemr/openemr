@@ -32,6 +32,7 @@ use Mpdf\MpdfException;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Forms\FormReportRenderer;
+use OpenEMR\Common\Forms\PatientReportFormTitles;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -177,6 +178,7 @@ function getContent()
         <div id="report_custom w-100">  <!-- large outer DIV -->
             <?php
             $ar = count($_GET) > 0 ? $_GET : $_POST;
+            $formTitles = PatientReportFormTitles::fromRegistry();
 
             if ($printable) {
                 /*******************************************************************
@@ -256,7 +258,7 @@ function getContent()
                                 $arr = sqlStatement($query);
                                 echo "<select multiple size='4' class='form-control' id='forms_to_search' onchange='clear_last_visit();remove_mark_all();find_all();' >";
                                 while ($res_forms_ids = sqlFetchArray($arr)) {
-                                    echo "<option value='" . attr($res_forms_ids['formdir']) . "' selected>" . text($res_forms_ids['form_name']) . "</option>";
+                                    echo "<option value='" . attr($res_forms_ids['formdir']) . "' selected>" . text($formTitles->title($res_forms_ids['formdir'], $res_forms_ids['form_name'])) . "</option>";
                                 }
                                 echo "</select>";
                             }
@@ -732,13 +734,10 @@ function getContent()
                             $dateres = getEncounterDateByEncounter($form_encounter);
                             $formId = getFormIdByFormdirAndFormid($res[1], $form_id);
 
-                            if ($res[1] == 'newpatient') {
-                                echo "<div class='text encounter'>\n";
-                                echo "<h4>" . xlt($formres["form_name"]) . "</h4>";
-                            } else {
-                                echo "<div class='text encounter_form'>";
-                                echo "<h4>" . text(xl_form_title($formres["form_name"])) . "</h4>";
-                            }
+                            echo $res[1] == 'newpatient'
+                                ? "<div class='text encounter'>\n"
+                                : "<div class='text encounter_form'>";
+                            echo "<h4>" . text($formTitles->title($res[1], $formres["form_name"] ?? null)) . "</h4>";
                             if (!empty($dateres['date'])) {
                             // show the encounter's date
                                 echo "(" . text(oeFormatSDFT(strtotime((string) $dateres["date"]))) . ") ";
