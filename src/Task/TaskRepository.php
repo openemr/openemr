@@ -64,6 +64,7 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
             rt.id AS referral_id,
             ru.id AS requester_user_id,
             ru.username AS requester_username,
+            ru.active AS requester_active,
             ru.fname AS requester_fname,
             ru.lname AS requester_lname
         FROM task AS t
@@ -133,6 +134,17 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
             AND NOT (
                 COALESCE(t.priority, '') = 'stat'
                 AND (eq.option_id IS NULL OR eq.option_id = t.queue)
+            )
+            -- A referral's own task keeps its recipient: the referral names who does the work.
+            AND NOT (
+                t.owner_type IS NOT NULL
+                AND t.code = 'fulfill'
+                AND t.focus_type = 'ServiceRequest'
+                AND t.part_of_uuid IS NULL
+                AND EXISTS (
+                    SELECT 1 FROM transactions AS rt
+                    WHERE rt.uuid = t.focus_uuid
+                )
             )
         ORDER BY t.due_date, t.id
         SQL;
@@ -1101,8 +1113,9 @@ final class TaskRepository implements TaskList, TaskQueueAdmin, TaskSweepQueries
             focusIsReferral: $int('referral_id') !== null,
             isSubtask: $text('part_of_uuid') !== null,
             snoozedUntil: $date('snoozed_until'),
-            // Like an owner, a requester is one of the practice's users only when they sign in.
-            requesterUserId: $text('requester_username') !== null ? $int('requester_user_id') : null,
+            // Like an owner, a requester is one of the practice's users only when they sign in and are
+            // active; one who left keeps their name on the task, but nothing can go back to them.
+            requesterUserId: $text('requester_username') !== null && $int('requester_active') === 1 ? $int('requester_user_id') : null,
             requesterName: self::name($record['requester_fname'] ?? null, $record['requester_lname'] ?? null),
         );
     }

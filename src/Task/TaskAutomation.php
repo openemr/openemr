@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Task;
 
+use OpenEMR\Common\Database\SqlQueryException;
 use Psr\Log\LoggerInterface;
 
 final readonly class TaskAutomation
@@ -59,12 +60,21 @@ final readonly class TaskAutomation
             }
             // Tasks opened before a source was turned off still close when their work is done.
             foreach ($this->sources->resolvedSourceTasks($setup->kind, self::BATCH) as $resolved) {
-                $closed += $this->manager->closeFor($resolved['uuid'], $resolved['status'], $resolved['reason']) ? 1 : 0;
+                try {
+                    $closed += $this->manager->closeFor($resolved['uuid'], $resolved['status'], $resolved['reason']) ? 1 : 0;
+                } catch (SqlQueryException $e) {
+                    // Held past the lock wait, say: it stays open, so the next run tries again.
+                    $this->logger->warning('Tasks: a task whose work was done could not be closed', ['task' => $resolved['uuid'], 'exception' => $e]);
+                }
             }
         }
         $raised = 0;
         foreach ($this->sources->abnormalRoutineResultTasks(self::BATCH) as $uuid) {
-            $raised += $this->manager->raiseFor($uuid, TaskPriority::Urgent, TaskAutoReason::AbnormalResult) ? 1 : 0;
+            try {
+                $raised += $this->manager->raiseFor($uuid, TaskPriority::Urgent, TaskAutoReason::AbnormalResult) ? 1 : 0;
+            } catch (SqlQueryException $e) {
+                $this->logger->warning('Tasks: a result\'s task could not be made urgent', ['task' => $uuid, 'exception' => $e]);
+            }
         }
         return ['opened' => $opened, 'closed' => $closed, 'raised' => $raised];
     }

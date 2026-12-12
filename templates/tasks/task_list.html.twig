@@ -64,9 +64,8 @@
     </div>
 {% endif %}
 
-{# The new task form. A patient's task needs patients/med; a task for no patient, patients/notes; either at addonly or write. #}
-{% if canPatientTasks or canOfficeTasks %}
-{# Coverage: whose work is in this inbox besides the user's own, and who has the user's while they are away. #}
+{# Coverage: whose work is in this inbox besides the user's own, and who has the user's while they are
+   away. Shown to anyone who sees the list, whether or not they may add tasks. #}
 {% for cover in covering %}
     <div class="alert alert-info py-2" role="status">
         {{ 'You are covering for %s through %s: their tasks and queues are in your inbox.'|xlt|format(cover.userName|text, cover.endsOn|date('Y-m-d')|shortDate|text) }}
@@ -78,6 +77,8 @@
     </div>
 {% endif %}
 
+{# The new task form. A patient's task needs patients/med; a task for no patient, patients/notes; either at addonly or write. #}
+{% if canPatientTasks or canOfficeTasks %}
 <div class="collapse{% if openNew or (rows is empty and filter.patientId is not null) %} show{% endif %}" id="task-new">
     <form method="post" action="tasks.php?{{ selfQuery|attr }}" class="card card-body mb-3" data-task-form="create">
         <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}" />
@@ -181,7 +182,7 @@
         {% if count is not null %}
             <a class="btn btn-sm mb-1 mr-1 {{ (filter.queue is same as(id ~ '')) ? 'btn-secondary' : (count.overdue > 0 ? 'btn-outline-danger' : 'btn-outline-secondary') }}"
                 data-task-nav href="tasks.php?{{ {'scope': 'all', 'queue': id}|url_encode|attr }}"
-                title="{{ 'Waiting for someone to take: %s; overdue: %s'|xla|format(count.waiting, count.overdue) }}">
+                title="{{ 'All open tasks in this queue. Waiting for someone to take: %s; overdue: %s'|xla|format(count.waiting, count.overdue) }}">
                 {% if myQueues|filter(q => q is same as(id ~ ''))|length > 0 %}<i class="fa fa-user-check" aria-hidden="true"></i> {% endif %}{{ title|text }}
                 <span class="badge {{ count.overdue > 0 ? 'badge-danger' : 'badge-light' }}">{{ count.waiting|text }}</span>
             </a>

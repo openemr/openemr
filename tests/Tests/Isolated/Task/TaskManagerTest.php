@@ -175,6 +175,38 @@ final class TaskManagerTest extends TestCase
         self::assertEquals([new TaskChangedEvent(self::TASK, 7, 'requested', 'accepted', 1)], $this->events);
     }
 
+    /** Resuming a held task no one has makes it yours, or it would sit in progress with no one to take it. */
+    #[Test]
+    public function resumingATaskNoOneHasMakesItYours(): void
+    {
+        $this->list->method('task')->willReturn($this->stored(TaskStatus::OnHold));
+        $this->tasks->expects(self::once())->method('update')
+            ->with(self::TASK, [
+                'status' => 'in-progress',
+                'status_reason' => null,
+                'owner_type' => 'Practitioner',
+                'owner_uuid' => self::ME,
+            ], 1, 3, null, null, null)
+            ->willReturn(true);
+
+        self::assertSame(TaskWriteOutcome::Done, $this->manager->act(self::TASK, TaskAction::Resume, $this->me, self::everything(), 3, null));
+    }
+
+    /** A task that is part of another doesn't repeat on its own; it can still be rescheduled. */
+    #[Test]
+    public function aSubtaskDoesNotRepeat(): void
+    {
+        $this->list->method('task')->willReturn(new TaskSummary(
+            self::TASK, 'Fax the records', 'Fax them', TaskStatus::Accepted, TaskPriority::Routine, null, 7, 'Lovelace, Ada', 'T001',
+            'Practitioner', 1, null, 'nursing', 'Nursing', null, null, 'Admin', null, null, 3,
+            isSubtask: true,
+        ));
+        $this->tasks->expects(self::once())->method('update')->willReturn(true);
+
+        self::assertSame(TaskWriteOutcome::NotAllowed, $this->manager->schedule(self::TASK, TaskPriority::Routine, null, TaskRecurrence::Weekly, $this->me, self::everything(), 3));
+        self::assertSame(TaskWriteOutcome::Done, $this->manager->schedule(self::TASK, TaskPriority::Urgent, null, null, $this->me, self::everything(), 3));
+    }
+
     #[Test]
     public function startingSomeoneElsesTaskLeavesItTheirs(): void
     {

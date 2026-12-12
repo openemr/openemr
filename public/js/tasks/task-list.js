@@ -78,12 +78,56 @@ export function detailUrl(uuid, search) {
  * @param {string} uuid the task's uuid
  * @param {Window} win the page's window
  * @param {boolean} [quiet] for a refresh nobody asked for: the request doesn't count as activity
- *   that keeps the session from timing out
+ *   for the session timeout, and doesn't mark the task seen (peek); the panel is marked peeked, so
+ *   opening it later loads it again as seen
  * @returns {Promise<boolean>} whether the panel is in place, now or from before
  */
 export async function loadDetail(body, uuid, win, quiet = false) {
-    const url = detailUrl(uuid, win.location?.search || '') + (quiet ? '&' + QUIET + '=1' : '');
-    return loadFragment(body, url, win, 'This task could not be loaded.');
+    const fresh = body.dataset.loaded !== '1';
+    const url = detailUrl(uuid, win.location?.search || '') + (quiet ? '&' + QUIET + '=1&peek=1' : '');
+    const loaded = await loadFragment(body, url, win, 'This task could not be loaded.');
+    if (loaded && quiet && fresh) {
+        body.dataset.peeked = '1';
+    }
+    return loaded;
+}
+
+/**
+ * Opens a task's panel as the person asked: loads it, or loads it again when the list only
+ * peeked at it, so the server marks it seen; then takes the New mark off its row. A panel a
+ * redraw has since replaced is left alone.
+ *
+ * @param {HTMLElement} root #task-list
+ * @param {HTMLElement} body the panel's element
+ * @param {string} uuid the task's uuid
+ * @param {Window} win the page's window
+ * @returns {Promise<boolean>} whether the panel is in place and seen
+ */
+export async function openDetail(root, body, uuid, win) {
+    let loaded = await loadDetail(body, uuid, win);
+    if (loaded && body.dataset.peeked === '1') {
+        delete body.dataset.peeked;
+        delete body.dataset.loaded;
+        loaded = await loadDetail(body, uuid, win);
+    }
+    if (!loaded || !isCurrent(root, body, uuid)) {
+        return false;
+    }
+    enhanceSelects(body, win);
+    clearNew(root, uuid);
+    return true;
+}
+
+/**
+ * Whether a panel is still the one on the page for its task, not one a redraw replaced.
+ *
+ * @param {HTMLElement} root #task-list
+ * @param {HTMLElement} body the panel's element
+ * @param {string} uuid the task's uuid
+ * @returns {boolean}
+ */
+function isCurrent(root, body, uuid) {
+    return body.isConnected !== false && root.querySelector('[data-task-detail-body="' + uuid + '"]') === body;
 }
 
 /**
@@ -103,63 +147,104 @@ function clearNew(root, uuid) {
 }
 
 /**
- * What has been typed, chosen or checked and not sent, in every form but the one being sent, so
- * a redraw can put it back. A form is known by its action and task; a field by its name.
+ * The forms whose unsent typing a redraw keeps: the new task form, a task's note box, and the
+ * queues the person works. None carries a task's version, so nothing kept can land on a newer
+ * version of a task than the one it was typed against.
+ */
+const KEPT_FORMS = ['create', 'note', 'queues'];
+
+/**
+ * What has been typed, chosen or ticked and not sent in the forms a redraw keeps (all but the one
+ * being sent), and the tasks checked for a bulk change. The new task form's patient goes with it:
+ * its id is a hidden field and its name a read-only one.
  *
  * @param {HTMLElement} root #task-list
  * @param {HTMLFormElement|null} sent the form being sent, whose fields start over
- * @returns {{fields: Array<{form: string, name: string, value: string}>, checked: string[]}}
+ * @returns {{fields: Array<{form: string, name: string, value: string, checked?: boolean}>, checked: string[]}}
  */
 export function draftsOf(root, sent) {
     const fields = [];
     root.querySelectorAll('form').forEach((form) => {
-        if (form === sent) {
+        const action = hiddenValue(form, 'action');
+        if (form === sent || !KEPT_FORMS.includes(action)) {
             return;
         }
-        const key = formKey(form);
-        form.querySelectorAll('input[type="text"], input[type="search"], input[type="date"], input[type="number"], textarea, select').forEach((field) => {
-            if (field.name && field.type !== 'hidden' && changed(field)) {
+        const key = action + '|' + hiddenValue(form, 'uuid');
+        form.querySelectorAll('input, textarea, select').forEach((field) => {
+            if (!field.name || field.type === 'hidden') {
+                return;
+            }
+            if (field.type === 'checkbox') {
+                if (field.checked !== field.defaultChecked) {
+                    fields.push({ form: key, name: field.name, value: field.value, checked: field.checked });
+                }
+            } else if (changed(field)) {
                 fields.push({ form: key, name: field.name, value: field.value });
             }
         });
+        const pid = form.querySelector('#task-pid');
+        const name = form.querySelector('#task-patient-name');
+        if (pid && name && (pid.value !== pid.defaultValue || name.value !== name.defaultValue)) {
+            // "No patient" too: an empty id is a choice, not a field to fill from the page.
+            fields.push({ form: key, name: '#task-pid', value: pid.value }, { form: key, name: '#task-patient-name', value: name.value });
+        }
     });
-    // A checked task is known by its uuid: its version may have moved with the change being sent.
-    const checked = [...root.querySelectorAll('[data-task-check]:checked')].map((box) => String(box.value).split(':')[0]);
+    // A checked task is kept only at the version it was checked at; one changed meanwhile is left
+    // unchecked, so a bulk change can't reach a version the person never saw.
+    const checked = [...root.querySelectorAll('[data-task-check]:checked')].map((box) => String(box.value));
     return { fields, checked };
 }
 
 /**
- * Puts drafts back into the forms and checkboxes within an element that a redraw just filled.
+ * Puts drafts back into the forms a redraw just filled, and checks again the tasks still at the
+ * version they were checked at.
  *
  * @param {HTMLElement} container the element filled
- * @param {{fields: Array<{form: string, name: string, value: string}>, checked: string[]}} drafts
+ * @param {{fields: Array<{form: string, name: string, value: string, checked?: boolean}>, checked: string[]}} drafts
  */
 export function applyDrafts(container, drafts) {
     container.querySelectorAll('form').forEach((form) => {
-        const key = formKey(form);
+        const action = hiddenValue(form, 'action');
+        if (!KEPT_FORMS.includes(action)) {
+            return;
+        }
+        const key = action + '|' + hiddenValue(form, 'uuid');
         drafts.fields.filter((draft) => draft.form === key).forEach((draft) => {
-            const field = [...form.elements].find((element) => element.name === draft.name);
-            if (field) {
+            if (draft.name.startsWith('#')) {
+                const field = form.querySelector(draft.name);
+                if (field) {
+                    field.value = draft.value;
+                }
+                return;
+            }
+            const field = [...form.elements].find((element) => element.name === draft.name && element.type !== 'hidden'
+                && (draft.checked === undefined || element.value === draft.value));
+            if (!field) {
+                return;
+            }
+            if (draft.checked === undefined) {
                 field.value = draft.value;
+            } else {
+                field.checked = draft.checked;
             }
         });
     });
     container.querySelectorAll('[data-task-check]').forEach((box) => {
-        if (drafts.checked.includes(String(box.value).split(':')[0])) {
+        if (drafts.checked.includes(String(box.value))) {
             box.checked = true;
         }
     });
 }
 
 /**
- * A form's identity across redraws: what it does and to which task.
+ * A hidden field's value in a form, or '' without one.
  *
  * @param {HTMLFormElement} form
+ * @param {string} name
  * @returns {string}
  */
-function formKey(form) {
-    const value = (name) => form.querySelector('input[type="hidden"][name="' + name + '"]')?.value || '';
-    return value('action') + '|' + value('uuid');
+function hiddenValue(form, name) {
+    return form.querySelector('input[type="hidden"][name="' + name + '"]')?.value || '';
 }
 
 /**
@@ -277,6 +362,9 @@ const QUIET = 'skip_timeout_reset';
  */
 const MOMENTARY = ['notice', 'done', 'skipped', 'new', QUIET];
 
+/** The notices of a change the server turned down (TaskListController::change()). */
+const REFUSED = ['invalid', 'conflict', 'not-allowed', 'not-found'];
+
 /**
  * The query string of a view without its momentary parameters, so it can be kept and reloaded.
  *
@@ -391,8 +479,12 @@ export function swapIn(root, html, win, closing = [], options = {}) {
             const body = root.querySelector('[data-task-detail-body="' + uuid + '"]');
             if (body) {
                 loadDetail(body, uuid, win, options.quiet === true).then((loaded) => {
-                    if (loaded) {
-                        applyDrafts(body, drafts);
+                    if (!loaded || !isCurrent(root, body, uuid)) {
+                        return;
+                    }
+                    applyDrafts(body, drafts);
+                    // A panel the list reloaded on its own isn't seen, so its row stays New.
+                    if (options.quiet !== true) {
                         clearNew(root, uuid);
                     }
                     enhanceSelects(body, win);
@@ -506,7 +598,10 @@ async function refreshFrom(root, win, url, init, options = {}) {
     if (options.unlessBusy && isBusy(root, options.unlessBusy)) {
         return false;
     }
-    if (!swapIn(root, html, win, options.closing || [], { quiet: options.unlessBusy !== undefined, sent: options.sent || null })) {
+    // A change the server turned down keeps what was typed in its form, to correct and send again.
+    const notice = response.url ? new URL(response.url, win.location.href).searchParams.get('notice') : null;
+    const sent = REFUSED.includes(notice || '') ? null : options.sent || null;
+    if (!swapIn(root, html, win, options.closing || [], { quiet: options.unlessBusy !== undefined, sent })) {
         throw new Error('task list missing');
     }
     // The address shows the view, not the notice, so reloading doesn't repeat it.
@@ -558,6 +653,9 @@ export function initTaskList(doc, win) {
         return () => mine !== latest;
     };
 
+    // The forms on their way to the server: a second click on one sends nothing more.
+    const inFlight = new WeakSet();
+
     // Changes post in the background and the list redraws in place; without fetch, the form posts as usual.
     root.addEventListener('submit', (event) => {
         const form = event.target;
@@ -570,6 +668,10 @@ export function initTaskList(doc, win) {
             return;
         }
         event.preventDefault();
+        if (inFlight.has(form)) {
+            return;
+        }
+        inFlight.add(form);
         const FormDataClass = win.FormData || FormData;
         const body = new FormDataClass(form, event.submitter);
         // Marking tasks as new closes their panels: reopening one would see the task again.
@@ -585,6 +687,8 @@ export function initTaskList(doc, win) {
         refreshFrom(root, win, target, { method: 'POST', body }, { closing, stale: since(), sent: form })
             .finally(() => {
                 sending--;
+                // Settled either way, so a refused change can be corrected and sent again.
+                inFlight.delete(form);
             })
             .catch(() => {
                 // The change may have been saved before the failure, so it isn't posted again:
@@ -608,14 +712,8 @@ export function initTaskList(doc, win) {
             const uuid = opener.dataset.taskOpen;
             const body = root.querySelector('[data-task-detail-body="' + uuid + '"]');
             if (body) {
-                loadDetail(body, uuid, win).then((loaded) => {
-                    if (!loaded) {
-                        return;
-                    }
-                    enhanceSelects(body, win);
-                    // Opened is seen: the server marked it read as it sent the panel.
-                    clearNew(root, uuid);
-                });
+                // Opened is seen: the server marks it read as it sends the panel.
+                openDetail(root, body, uuid, win);
             }
             return;
         }

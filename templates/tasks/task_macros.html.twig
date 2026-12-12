@@ -278,8 +278,9 @@
                 <label class="sr-only" for="schedule-due-{{ row.uuid|attr }}">{{ 'Due'|xlt }}</label>
                 <input type="date" class="form-control form-control-sm mr-1 mb-1" name="due" id="schedule-due-{{ row.uuid|attr }}"
                     value="{{ row.due is not null ? row.due|date('Y-m-d')|attr : '' }}" />
-                {# A task without a description has nothing to copy, so it can't repeat. #}
-                {% if row.description is not null %}
+                {# A task without a description has nothing to copy, and one that is part of another task
+                   belongs to that task's work, so neither repeats. #}
+                {% if row.description is not null and not row.isSubtask %}
                 <label class="sr-only" for="schedule-recurrence-{{ row.uuid|attr }}">{{ 'Repeats'|xlt }}</label>
                 <select class="form-control form-control-sm mr-1 mb-1" name="recurrence" id="schedule-recurrence-{{ row.uuid|attr }}">
                     {{ _self.recurrenceOptions(row.recurrence is not null ? row.recurrence.value : '') }}

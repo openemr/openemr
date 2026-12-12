@@ -195,11 +195,11 @@ final readonly class TaskListController
             return 'created';
         }
         // A change the user made to a task is one they have seen, even one they had marked as new: the
-        // version their change made (one past the one they changed), so a change someone else makes
-        // straight after stays new to them. A change made without a version marks the current one.
+        // version they were shown. Their own change is never new to them, while a change someone else
+        // makes straight after stays new. A change sent without a version (a note) only clears a
+        // mark as new.
         if ($outcome === TaskWriteOutcome::Done && $uuid !== '' && !in_array($post->getString('action'), ['seen', 'unseen'], true)) {
-            $changed = self::positiveInt($post->getString('version'));
-            $this->list->markSeen($uuid, $actor->userId, $changed === null ? null : $changed + 1);
+            $this->list->markSeen($uuid, $actor->userId, self::positiveInt($post->getString('version')) ?? 0);
         }
         return match ($outcome) {
             TaskWriteOutcome::Done => 'saved',
@@ -258,10 +258,10 @@ final readonly class TaskListController
             };
             if ($outcome === TaskWriteOutcome::Done) {
                 $done++;
-                // A change the user made is one they've seen (the version it made); marking read or
-                // new already wrote it.
+                // A change the user made is one they've seen (the version the list showed); marking
+                // read or new already wrote it.
                 if (!in_array($post->getString('op'), ['seen', 'unseen'], true)) {
-                    $this->list->markSeen($uuid, $actor->userId, $version + 1);
+                    $this->list->markSeen($uuid, $actor->userId, $version);
                 }
             }
         }
@@ -328,17 +328,16 @@ final readonly class TaskListController
         if ($task === null || !$this->access->allows($task->patientId)) {
             return new Response('', Response::HTTP_NOT_FOUND);
         }
+        $html = $this->twig->render(self::HISTORY_TEMPLATE, ['task' => $task, 'entries' => $this->list->history($uuid)]);
+        // Seen once it is ready to show, not before: a history that failed to load wasn't seen.
         $this->list->markSeen($uuid, $actor->userId, $task->version);
-        return new Response(
-            $this->twig->render(self::HISTORY_TEMPLATE, ['task' => $task, 'entries' => $this->list->history($uuid)]),
-            Response::HTTP_OK,
-            ['Content-Type' => 'text/html; charset=utf-8']
-        );
+        return new Response($html, Response::HTTP_OK, ['Content-Type' => 'text/html; charset=utf-8']);
     }
 
     /**
      * The panel the list opens under a task: its history and the forms that change it, posting back
-     * to the list the request names. Opening it is seeing the task.
+     * to the list the request names. Opening it is seeing the task; a reload the list makes on its
+     * own isn't.
      */
     public function detail(Request $request, TaskActor $actor): Response
     {
@@ -347,23 +346,24 @@ final readonly class TaskListController
         if ($task === null || !$this->access->allows($task->patientId)) {
             return new Response('', Response::HTTP_NOT_FOUND);
         }
-        $this->list->markSeen($uuid, $actor->userId, $task->version);
         $now = $this->clock->now();
-        return new Response(
-            $this->twig->render(self::DETAIL_TEMPLATE, [
-                'row' => $task,
-                'entries' => $this->list->history($uuid),
-                'selfQuery' => http_build_query(TaskFilter::fromQuery($request->query)->toQuery()),
-                'owners' => $this->list->owners(),
-                'queues' => $this->list->queues(),
-                'access' => $this->access,
-                'today' => $now->format('Y-m-d'),
-                'tomorrow' => $now->modify('+1 day')->format('Y-m-d'),
-                'csrfToken' => CsrfUtils::collectCsrfToken($this->session),
-            ]),
-            Response::HTTP_OK,
-            ['Content-Type' => 'text/html; charset=utf-8']
-        );
+        $html = $this->twig->render(self::DETAIL_TEMPLATE, [
+            'row' => $task,
+            'entries' => $this->list->history($uuid),
+            'selfQuery' => http_build_query(TaskFilter::fromQuery($request->query)->toQuery()),
+            'owners' => $this->list->owners(),
+            'queues' => $this->list->queues(),
+            'access' => $this->access,
+            'today' => $now->format('Y-m-d'),
+            'tomorrow' => $now->modify('+1 day')->format('Y-m-d'),
+            'csrfToken' => CsrfUtils::collectCsrfToken($this->session),
+        ]);
+        // Seen once it is ready to show, not before. A panel the list reloads on its own (peek=1)
+        // isn't seen at all: the person hasn't looked; opening it marks it.
+        if (self::queryText($request, 'peek') !== '1') {
+            $this->list->markSeen($uuid, $actor->userId, $task->version);
+        }
+        return new Response($html, Response::HTTP_OK, ['Content-Type' => 'text/html; charset=utf-8']);
     }
 
     /**

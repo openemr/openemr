@@ -123,11 +123,11 @@ final class TaskListControllerTest extends TestCase
         return new TaskListController($this->list, $this->commands, $this->queueAdmin, $this->sources, $this->settings, $twig, $this->session, $clock, $access, $enabled);
     }
 
-    private static function task(?int $patientId = 3): TaskSummary
+    private static function task(?int $patientId = 3, int $version = 1): TaskSummary
     {
         return new TaskSummary(
             self::TASK, 'Call the patient', null, TaskStatus::Requested, TaskPriority::Routine, null, $patientId, null, null,
-            null, null, null, null, null, null, null, null, null, null, 1,
+            null, null, null, null, null, null, null, null, null, null, $version,
         );
     }
 
@@ -310,8 +310,9 @@ final class TaskListControllerTest extends TestCase
         $this->commands->expects(self::exactly(2))->method('act')
             ->willReturnCallback(static fn(string $uuid, TaskAction $action, TaskActor $actor, TaskAccess $access, int $version): TaskWriteOutcome
                 => $action === TaskAction::Complete && $version === 2 ? TaskWriteOutcome::Done : TaskWriteOutcome::Conflict);
-        // Seen at the version the change made, so a change someone makes straight after stays new.
-        $this->list->expects(self::once())->method('markSeen')->with(self::TASK, 7, 3);
+        // Seen at the version the list showed: the user's own change isn't new to them, and a change
+        // someone makes straight after stays new.
+        $this->list->expects(self::once())->method('markSeen')->with(self::TASK, 7, 2);
         $controller = $this->controller();
 
         self::assertSame(['done' => 1, 'skipped' => 1], $controller->bulk(new InputBag([
@@ -324,7 +325,8 @@ final class TaskListControllerTest extends TestCase
     #[Test]
     public function aBulkMarkAsReadRecordsTheVersionShown(): void
     {
-        $this->list->method('task')->willReturn(self::task(3));
+        // Changed to version 3 since the list showed version 2: version 3 stays new.
+        $this->list->method('task')->willReturn(self::task(3, 3));
         $this->list->expects(self::once())->method('markSeen')->with(self::TASK, 7, 2);
 
         self::assertSame(['done' => 1, 'skipped' => 0], $this->controller()->bulk(new InputBag(['op' => 'seen', 'tasks' => [self::TASK . ':2']]), $this->me));
@@ -341,6 +343,27 @@ final class TaskListControllerTest extends TestCase
         $this->commands->expects(self::exactly(TaskListController::BULK_MAX))->method('act')->willReturn(TaskWriteOutcome::Done);
 
         self::assertSame(['done' => TaskListController::BULK_MAX, 'skipped' => 1], $this->controller()->bulk(new InputBag(['op' => 'take', 'tasks' => $tasks]), $this->me));
+    }
+
+    /** A panel the list reloads on its own (peek) is shown without marking the task seen. */
+    #[Test]
+    public function aPanelTheListReloadsOnItsOwnIsNotSeen(): void
+    {
+        $this->list->method('task')->willReturn(self::task(3));
+        $this->list->expects(self::never())->method('markSeen');
+
+        $shown = $this->controller()->dispatchAction(Request::create('/interface/main/tasks/tasks.php?view=detail&peek=1&uuid=' . self::TASK));
+        self::assertSame(200, $shown->getStatusCode());
+    }
+
+    /** A note carries no version, so it only clears a mark as new: version 0, which never lowers one seen. */
+    #[Test]
+    public function aNoteOnlyClearsAMarkAsNew(): void
+    {
+        $this->commands->method('note')->willReturn(TaskWriteOutcome::Done);
+        $this->list->expects(self::once())->method('markSeen')->with(self::TASK, 7, 0);
+
+        self::assertSame('saved', $this->controller()->change(new InputBag(['action' => 'note', 'uuid' => self::TASK, 'text' => 'Called back']), $this->me));
     }
 
     /** A bulk snooze needs a date; one that isn't a date skips them all. */

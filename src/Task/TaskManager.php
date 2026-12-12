@@ -76,7 +76,9 @@ final readonly class TaskManager implements TaskCommands
             // FHIR Task.statusReason says why it is on hold or cancelled; carrying on clears it.
             'status_reason' => $action->needsReason() ? $reason : null,
         ];
-        if ($action->claims() && $task->ownerType === null) {
+        // Taking or starting a task makes it yours; so does resuming one no one has, or it would sit
+        // in progress with no one to take it.
+        if (($action->claims() || $action === TaskAction::Resume) && $task->ownerType === null) {
             $fields['owner_type'] = 'Practitioner';
             $fields['owner_uuid'] = $actor->uuid;
         }
@@ -341,8 +343,9 @@ final readonly class TaskManager implements TaskCommands
             !$access->mayChange($task->patientId)
             || !$task->isStaffTask()
             || !$task->status->isOpen()
-            // A task without a description (one an API client made) has nothing to copy.
-            || ($recurrence !== null && $task->description === null)
+            // A task without a description (one an API client made) has nothing to copy; one that is
+            // part of another task belongs to that task's work, so it doesn't repeat on its own.
+            || ($recurrence !== null && ($task->description === null || $task->isSubtask))
         ) {
             return TaskWriteOutcome::NotAllowed;
         }

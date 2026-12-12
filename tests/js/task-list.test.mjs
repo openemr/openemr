@@ -20,7 +20,7 @@
 
 import { jest } from '@jest/globals';
 import {
-    applyDrafts, applyTemplate, chartPath, dayAfter, detailUrl, draftsOf, historyUrl, initTaskList, isBusy, keepView, loadHistory, openChart, savedView, swapIn, updateBulk, viewQuery, VIEW_KEY,
+    applyDrafts, applyTemplate, chartPath, dayAfter, detailUrl, draftsOf, openDetail, historyUrl, initTaskList, isBusy, keepView, loadHistory, openChart, savedView, swapIn, updateBulk, viewQuery, VIEW_KEY,
 } from '../../public/js/tasks/task-list.js';
 import { initTasksCard, openTasksTab, TASKS_TAB } from '../../public/js/tasks/tasks-card.js';
 
@@ -322,27 +322,43 @@ describe('task list', () => {
         expect(swapIn(root, '<p>Signed out</p>', win)).toBe(false);
     });
 
-    test('a redraw keeps typing in other forms and the tasks checked, but not the form just sent', () => {
-        document.body.innerHTML = `<div id="task-list">
-            <form id="sent"><input type="hidden" name="action" value="note" /><input type="hidden" name="uuid" value="${UUID}" /><textarea name="note">sent text</textarea></form>
-            <form id="draft"><input type="hidden" name="action" value="create" /><input type="text" name="title" value="" /></form>
-            <input type="checkbox" data-task-check value="${UUID}:3" /></div>`;
+    test('a redraw keeps unsent typing in the new task form (with its patient), notes and queues, but not versioned forms or the form just sent', () => {
+        const forms = (version, note) => `
+            <form id="sent"><input type="hidden" name="action" value="note" /><input type="hidden" name="uuid" value="${UUID}" /><textarea name="note">${note}</textarea></form>
+            <form><input type="hidden" name="action" value="note" /><input type="hidden" name="uuid" value="other" /><textarea name="note"></textarea></form>
+            <form><input type="hidden" name="action" value="create" /><input type="text" name="title" value="" />
+                <input type="hidden" name="pid" id="task-pid" value="12" /><input type="text" id="task-patient-name" readonly value="Lovelace, Ada" /></form>
+            <form><input type="hidden" name="action" value="queues" /><input type="checkbox" name="queues[]" value="nursing" checked /><input type="checkbox" name="queues[]" value="lab" /></form>
+            <form><input type="hidden" name="action" value="describe" /><input type="hidden" name="uuid" value="${UUID}" /><input type="hidden" name="version" value="${version}" /><textarea name="description">old</textarea></form>
+            <input type="checkbox" data-task-check value="${UUID}:${version}" /><input type="checkbox" data-task-check value="other:2" />`;
+        document.body.innerHTML = `<div id="task-list">${forms(3, '')}</div>`;
         const root = document.getElementById('task-list');
-        root.querySelector('#draft [name="title"]').value = 'Call the lab';
-        root.querySelector('[data-task-check]').checked = true;
+        root.querySelector('#sent textarea').value = 'sent text';
+        root.querySelectorAll('textarea[name="note"]')[1].value = 'A note half written';
+        root.querySelector('[name="title"]').value = 'Call the lab';
+        root.querySelector('#task-pid').value = '';
+        root.querySelector('#task-patient-name').value = '';
+        root.querySelector('[value="nursing"]').checked = false;
+        root.querySelector('[name="description"]').value = 'my edit';
+        root.querySelectorAll('[data-task-check]').forEach((box) => { box.checked = true; });
 
         const drafts = draftsOf(root, root.querySelector('#sent'));
-        root.innerHTML = `<form><input type="hidden" name="action" value="note" /><input type="hidden" name="uuid" value="${UUID}" /><textarea name="note"></textarea></form>
-            <form><input type="hidden" name="action" value="create" /><input type="text" name="title" value="" /></form>
-            <input type="checkbox" data-task-check value="${UUID}:4" />`;
+        root.innerHTML = forms(4, '');
         applyDrafts(root, drafts);
 
+        expect(root.querySelector('#sent textarea').value).toBe('');
+        expect(root.querySelectorAll('textarea[name="note"]')[1].value).toBe('A note half written');
         expect(root.querySelector('[name="title"]').value).toBe('Call the lab');
-        expect(root.querySelector('[name="note"]').value).toBe('');
-        expect(root.querySelector('[data-task-check]').checked).toBe(true);
+        // "No patient" chosen stays chosen, not the patient the page opened with.
+        expect([root.querySelector('#task-pid').value, root.querySelector('#task-patient-name').value]).toEqual(['', '']);
+        expect(root.querySelector('[value="nursing"]').checked).toBe(false);
+        // The description carries a version: what was typed against version 3 isn't put into 4.
+        expect(root.querySelector('[name="description"]').value).toBe('old');
+        // A task checked at version 3 is now at 4: left unchecked; one unchanged stays checked.
+        expect([...root.querySelectorAll('[data-task-check]')].map((box) => box.checked)).toEqual([false, true]);
     });
 
-    test('a panel reopened by a redraw takes the New mark off its row once it loads', async () => {
+    test('a panel the list reloads on its own peeks: its row stays New until the person opens it', async () => {
         document.body.innerHTML = `<div id="task-list"><table><tbody><tr class="collapse show" data-task-detail="${UUID}"></tr></tbody></table></div>`;
         const root = document.getElementById('task-list');
         const win = fakeWindow();
@@ -356,9 +372,55 @@ describe('task list', () => {
         await new Promise((resolve) => setTimeout(resolve, 0));
 
         const row = root.querySelector('[data-task-row="' + UUID + '"]');
-        expect(row.hasAttribute('data-task-new')).toBe(false);
-        expect(row.querySelector('[data-task-new-badge]')).toBeNull();
         expect(win.fetch.mock.calls[0][0]).toContain('skip_timeout_reset=1');
+        expect(win.fetch.mock.calls[0][0]).toContain('peek=1');
+        expect(row.hasAttribute('data-task-new')).toBe(true);
+
+        const body = root.querySelector('[data-task-detail-body="' + UUID + '"]');
+        expect(await openDetail(root, body, UUID, win)).toBe(true);
+        expect(win.fetch.mock.calls[1][0]).not.toContain('peek=1');
+        expect(row.hasAttribute('data-task-new')).toBe(false);
+    });
+
+    test('a panel a redraw replaced while it loaded leaves the new row alone', async () => {
+        document.body.innerHTML = `<div id="task-list"><table><tbody>
+            <tr data-task-row="${UUID}" data-task-new><td></td></tr>
+            <tr><td><div data-task-detail-body="${UUID}" id="old"></div></td></tr></tbody></table></div>`;
+        const root = document.getElementById('task-list');
+        const win = fakeWindow();
+        let answer;
+        win.fetch.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+        const opening = openDetail(root, document.getElementById('old'), UUID, win);
+        root.innerHTML = `<table><tbody><tr data-task-row="${UUID}" data-task-new><td></td></tr>
+            <tr><td><div data-task-detail-body="${UUID}"></div></td></tr></tbody></table>`;
+        answer({ ok: true, text: () => Promise.resolve('<p>History</p>') });
+
+        expect(await opening).toBe(false);
+        expect(root.querySelector('[data-task-row]').hasAttribute('data-task-new')).toBe(true);
+    });
+
+    test('a second click sends a change once; a refused change keeps what was typed', async () => {
+        page();
+        const win = fakeWindow();
+        win.location.search = '';
+        win.location.href = 'http://x/tasks.php?scope=all';
+        win.scrollTo = jest.fn();
+        let answer;
+        win.fetch.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+        document.getElementById('task-list').insertAdjacentHTML('beforeend',
+            '<form method="post" action="tasks.php" id="f"><input type="hidden" name="action" value="create" /><input type="text" name="title" value="" /></form>');
+        initTaskList(document, win);
+        const form = document.getElementById('f');
+        form.querySelector('[name="title"]').value = 'Call the lab';
+
+        form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        expect(win.fetch).toHaveBeenCalledTimes(1);
+
+        answer({ ok: true, url: 'http://x/tasks.php?scope=all&notice=invalid', text: () => Promise.resolve(
+            '<div id="task-list"><form method="post" action="tasks.php" id="f"><input type="hidden" name="action" value="create" /><input type="text" name="title" value="" /></form></div>') });
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(document.querySelector('#f [name="title"]').value).toBe('Call the lab');
     });
 
     test("a task's panel is asked for with the list's view, so its forms post back to it", () => {
@@ -366,6 +428,8 @@ describe('task list', () => {
     });
 
     test('a template fills the new task form, its due date that many days from today', () => {
+        // One fixed moment for the template and the check, so midnight can't fall between them.
+        jest.useFakeTimers({ now: new Date(2026, 11, 30, 23, 59, 59) });
         document.body.innerHTML = `<select id="tpl"><option value="">Blank</option>
             <option value="3" data-description="Call with results" data-priority="urgent" data-queue="nursing" data-due-days="2" data-recurrence="weekly">Call</option></select>
             <textarea id="task-description"></textarea>
@@ -379,10 +443,11 @@ describe('task list', () => {
         expect(document.getElementById('task-priority').value).toBe('urgent');
         expect(document.getElementById('task-queue').value).toBe('nursing');
         expect(document.getElementById('task-recurrence').value).toBe('weekly');
-        expect(document.getElementById('task-due').value).toBe(dayAfter(new Date(), 2));
+        expect(document.getElementById('task-due').value).toBe('2027-01-01');
         picker.value = '';
         applyTemplate(picker, document);
         expect(document.getElementById('task-description').value).toBe('Call with results');
+        jest.useRealTimers();
     });
 
     test('a snooze shortcut counts days on in local time', () => {

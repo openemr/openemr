@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Task;
 
+use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Events\Task\TaskRequestedEvent;
 use OpenEMR\Events\Task\TaskResolvedEvent;
 use OpenEMR\Task\NewTask;
@@ -246,6 +247,22 @@ final class TaskAutomationTest extends TestCase
         $dispatcher->addSubscriber(new TaskRequestSubscriber(fn(): TaskAutomation => $this->automation, static fn(): bool => false));
 
         self::assertTrue($dispatcher->dispatch(new TaskResolvedEvent('weno:refill:8812'), TaskResolvedEvent::EVENT_NAME)->closed);
+    }
+
+    /** A task the run can't close or raise (held past the lock wait, say) is left for the next run; the rest goes on. */
+    #[Test]
+    public function aTaskThatCannotBeClosedOrRaisedDoesNotStopTheRun(): void
+    {
+        $this->sources->method('sourceSetups')->willReturn([new TaskSourceSetup(TaskSourceKind::Result, false, null)]);
+        $this->sources->method('resolvedSourceTasks')->willReturn([
+            ['uuid' => self::TASK, 'status' => TaskStatus::Completed, 'reason' => TaskAutoReason::ResultReviewed],
+        ]);
+        $this->sources->method('abnormalRoutineResultTasks')->willReturn([self::TASK]);
+        $this->list->method('task')->willReturn(self::open());
+        $this->tasks->expects(self::exactly(2))->method('update')
+            ->willThrowException(new SqlQueryException('UPDATE task', 'Lock wait timeout exceeded'));
+
+        self::assertSame(['opened' => 0, 'closed' => 0, 'raised' => 0], $this->automation->run());
     }
 
     /** A resolved task is a closed one. */
