@@ -48,6 +48,10 @@ final readonly class TaskSweep
     /** The background service's entry point: builds the sweep and runs it once. */
     public static function runBackgroundService(): void
     {
+        // Turned off in Administration > Config > Features > Disable Tasks: nothing to sweep.
+        if (!TaskFeature::isOn(OEGlobalsBag::getInstance())) {
+            return;
+        }
         $list = new TaskRepository();
         $store = new TaskService();
         $dispatcher = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();

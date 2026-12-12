@@ -205,6 +205,19 @@ final class TaskAutomationTest extends TestCase
         self::assertFalse($dispatcher->dispatch(new TaskResolvedEvent('weno:refill:0000'), TaskResolvedEvent::EVENT_NAME)->closed);
     }
 
+    /** Turned off in Features, a module's request opens nothing and says why. */
+    #[Test]
+    public function turnedOffAModulesRequestOpensNothing(): void
+    {
+        $this->tasks->expects(self::never())->method('insert');
+        $dispatcher = new EventDispatcher();
+        $dispatcher->addSubscriber(new TaskRequestSubscriber(fn(): TaskAutomation => $this->automation, static fn(): bool => false));
+
+        $refused = $dispatcher->dispatch(new TaskRequestedEvent('weno:refill:8812', new NewTask('Refill request', 7, queue: 'records')), TaskRequestedEvent::EVENT_NAME);
+        self::assertNull($refused->taskUuid);
+        self::assertSame('Tasks are turned off', $refused->refusal);
+    }
+
     /** A resolved task is a closed one. */
     #[Test]
     public function aResolvedTaskIsClosed(): void
