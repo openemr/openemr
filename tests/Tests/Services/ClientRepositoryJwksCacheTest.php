@@ -116,11 +116,17 @@ final class ClientRepositoryJwksCacheTest extends TestCase
         QueryUtils::sqlStatementThrowException(
             <<<'SQL'
             INSERT INTO oauth_clients (
-                client_id, client_name, is_confidential, is_enabled, client_role, jwks_uri
+                client_id,
+                client_name,
+                redirect_uri,
+                is_confidential,
+                is_enabled,
+                client_role,
+                jwks_uri
             )
-            VALUES (?, ?, 1, 1, 'users', ?)
+            VALUES (?, ?, ?, 1, 1, 'users', ?)
             SQL,
-            [$this->clientId, 'ClientRepository JWKS cache test', self::JWKS_URI]
+            [$this->clientId, 'ClientRepository JWKS cache test', 'https://client.example/callback', self::JWKS_URI]
         );
         $client = $repository->getClientEntity($this->clientId);
         self::assertInstanceOf(ClientEntity::class, $client);
