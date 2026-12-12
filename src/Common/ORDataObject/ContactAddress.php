@@ -121,7 +121,6 @@ class ContactAddress extends ORDataObject implements \JsonSerializable
         $this->priority = 0;
         $this->author = $session->get('authUser');
         $this->status = self::STATUS_ACTIVE;
-        $this->_use = self::DEFAULT_USE;
         $this->type = self::DEFAULT_TYPE;
         $this->isPrimary = false;
         $this->createdDate = new DateTime();
@@ -130,6 +129,8 @@ class ContactAddress extends ORDataObject implements \JsonSerializable
         if ($this->id != "") {
             $this->populate();
             $this->setIsObjectModified(false);
+        } else {
+            $this->_use = self::DEFAULT_USE;
         }
     }
 

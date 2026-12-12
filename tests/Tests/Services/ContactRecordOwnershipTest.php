@@ -209,6 +209,7 @@ final class ContactRecordOwnershipTest extends TestCase
         $this->assertSame('9 New St', $this->addressRow($update)['line1']);
         $this->assertSame('I', $this->addressRow($inactivate)['status']);
         $this->assertSame('2 Own St', $this->addressRow($inactivate)['line1']);
+        $this->assertNull($this->row('contact_address', $inactivate)['use'], 'inactivating keeps an empty use empty');
     }
 
     public function testOwnTelecomsCanBeUpdatedAndInactivated(): void
