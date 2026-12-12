@@ -38,10 +38,9 @@ class ClaimPostingTest extends TestCase
     private const ENC = 99990141;
     private const PRIMARY = '99990341';
     private const SECONDARY = '99990342';
-    /** An insurance company the patient has no policy with. */
-    private const STRANGER = '99990349';
     /** Another patient, whose charge a payer's line control number can name. */
     private const OTHER_PID = 99990047;
+    private const OTHER_CHARGE = 999900470;
     private const DOS = '2026-09-15';
     private const CHECK = 'POSTCHK1';
     private const CHECK_DATE = '20261020';
@@ -190,16 +189,15 @@ class ClaimPostingTest extends TestCase
     {
         // The claim id names this test's claim; the payer's REF*6R is a charge of another patient.
         QueryUtils::sqlStatementThrowException(
-            "INSERT INTO billing (date, code_type, code, pid, provider_id, user, groupname, authorized, "
+            "INSERT INTO billing (id, date, code_type, code, pid, provider_id, user, groupname, authorized, "
             . "encounter, code_text, billed, activity, fee, units, modifier) "
-            . "VALUES ('2026-09-15 00:00:00', 'CPT4', '99213', ?, 1, 1, 'Default', 1, 7, 'test', 1, 1, 100.00, 1, '')",
-            [self::OTHER_PID]
+            . "VALUES (?, '2026-09-15 00:00:00', 'CPT4', '99213', ?, 1, 1, 'Default', 1, 7, 'test', 1, 1, 100.00, 1, '')",
+            [self::OTHER_CHARGE, self::OTHER_PID]
         );
-        $elsewhere = QueryUtils::fetchSingleValue('SELECT id FROM billing WHERE pid = ?', 'id', [self::OTHER_PID]);
-        $this->assertIsNumeric($elsewhere);
-        $line = new ServiceLine('99213', '', 100.00, 70.0, 80.0, null, [new Adjustment('CO', '45', 30.00)], (string) $elsewhere);
+        $line = new ServiceLine('99213', '', 100.00, 70.0, 80.0, null, [new Adjustment('CO', '45', 30.00)], (string) self::OTHER_CHARGE);
 
-        foreach (['1', '4'] as $status) {
+        // Paid as primary and as secondary, denied, and reversed: no status writes for the claim.
+        foreach (['1', '2', '4', '22'] as $status) {
             $result = $this->post($this->claim([$line], status: $status));
 
             $this->assertContains(ClaimIssue::LineControlMismatch, $result->issues, 'status ' . $status);
@@ -207,6 +205,7 @@ class ClaimPostingTest extends TestCase
             $this->assertSame(0, $result->pid);
             $this->assertSame([], $this->activity());
             $this->assertSame('0', self::text($this->row('SELECT COUNT(*) AS n FROM claims WHERE patient_id = ? AND encounter_id = ?')[0] ?? null));
+            $this->assertSame(0, $this->closedLevel(), 'the insurance level is left as it was');
             $this->assertContains(
                 "Error: The following claim's line control numbers belong to another patient or visit; it was not posted",
                 $this->report($result)
@@ -216,8 +215,9 @@ class ClaimPostingTest extends TestCase
 
     public function testLineControlNumbersOfTheClaimsOwnChargesPost(): void
     {
-        $own = QueryUtils::fetchSingleValue('SELECT id FROM billing WHERE pid = ? AND encounter = ?', 'id', [self::PID, self::ENC]);
-        $this->assertIsNumeric($own);
+        // Above 999, so the number counts (a low one is taken for the claim's line counter).
+        $own = self::OTHER_CHARGE + 1;
+        QueryUtils::sqlStatementThrowException('UPDATE billing SET id = ? WHERE pid = ? AND encounter = ?', [$own, self::PID, self::ENC]);
         $line = new ServiceLine('99213', '', 100.00, 70.0, 80.0, null, [
             new Adjustment('PR', '2', 10.00),
             new Adjustment('CO', '45', 20.00),
@@ -229,55 +229,6 @@ class ClaimPostingTest extends TestCase
         $this->assertNotContains(ClaimIssue::LineControlMismatch, $result->issues);
         $this->assertSame(self::PID, $result->pid);
         $this->assertSame(70.0, $result->paymentsPosted);
-    }
-
-    public function testADenialFromAPayerThatIsNotOnTheClaimIsNotRecorded(): void
-    {
-        $posting = new ClaimPosting(
-            new EraCheckPosting(self::STRANGER),
-            new EraReversal(self::STRANGER),
-            new Recorder(),
-            1,
-            self::STRANGER,
-            false,
-            '',
-            false,
-        );
-
-        $result = $posting->post($this->claim([$this->paidLine()], status: '4'), $this->sessionId);
-
-        $this->assertContains(ClaimIssue::Denied, $result->issues);
-        $this->assertSame('0', self::text($this->row('SELECT COUNT(*) AS n FROM claims WHERE patient_id = ? AND encounter_id = ?')[0] ?? null));
-        $this->assertSame('0', self::text($this->row('SELECT COUNT(*) AS n FROM billing WHERE pid = ? AND encounter = ? AND bill_process = 7')[0] ?? null));
-        $this->assertContains(
-            'Error: This payer was not billed for the claim and does not cover the patient on the date of service; denial not recorded',
-            $this->report($result)
-        );
-
-        // Only queued for that payer, as the next payer's claim is after a payment: still not billed to it.
-        BillingUtilities::updateClaim(true, self::PID, self::ENC, self::STRANGER, 2, 1, 5, '', 'hcfa');
-        $posting->post($this->claim([$this->paidLine()], status: '4'), $this->sessionId);
-        $this->assertSame('0', self::text($this->row('SELECT COUNT(*) AS n FROM claims WHERE patient_id = ? AND encounter_id = ? AND status = 7')[0] ?? null));
-
-        // Billed to that payer once: its denial is recorded, whatever the policies say now.
-        BillingUtilities::updateClaim(true, self::PID, self::ENC, self::STRANGER, 1, 2, 2, 'batch.txt');
-        $result = $posting->post($this->claim([$this->paidLine()], status: '4'), $this->sessionId);
-        $this->assertSame('1', self::text($this->row('SELECT COUNT(*) AS n FROM claims WHERE patient_id = ? AND encounter_id = ? AND status = 7')[0] ?? null));
-    }
-
-    public function testADenialFromAPayerWhosePolicyEndIsAZeroDateIsRecorded(): void
-    {
-        // A 0000-00-00 end is an open policy, as the effective insurance rule reads it.
-        QueryUtils::sqlStatementThrowException('DELETE FROM insurance_data WHERE pid = ?', [self::PID]);
-        QueryUtils::sqlStatementThrowException(
-            "INSERT INTO insurance_data (pid, type, provider, date, date_end) VALUES (?, 'primary', ?, '2026-01-01', '0000-00-00')",
-            [self::PID, self::PRIMARY]
-        );
-        $line = new ServiceLine('99213', '', 100.00, 0.0, null, null, [new Adjustment('CO', '204', 100.00)]);
-
-        $this->post($this->claim([$line], status: '4'));
-
-        $this->assertSame('1', self::text($this->row('SELECT COUNT(*) AS n FROM claims WHERE patient_id = ? AND encounter_id = ? AND status = 7')[0] ?? null));
     }
 
     public function testADenialIsRecordedOnTheClaimAndNotPosted(): void

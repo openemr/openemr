@@ -20,16 +20,27 @@ use OpenEMR\Common\Database\QueryUtils;
 
 final class LineControlNumbers
 {
+    /** LX01, the 837's line counter, is at most three digits. */
+    private const HIGHEST_LINE_COUNTER = 999;
+
     /**
      * Whether any of the numbers is a charge of another patient or encounter than the one
      * the claim id named. Numbers that are not charges here decide nothing: a payer may
-     * return its own, and a claim sent before OpenEMR sent them has none.
+     * return its own. Neither do the numbers 1 to 999: for a claim sent without line control
+     * numbers (before OpenEMR sent them, or on paper) a payer may return the claim's line
+     * counter, LX01, which runs from 1 and is some early patient's billing.id.
      *
      * @param list<string> $lineControlNumbers
      */
     public static function nameAnotherClaim(array $lineControlNumbers, int $pid, int $encounter): bool
     {
-        $ids = array_values(array_unique(array_filter($lineControlNumbers, ctype_digit(...))));
+        $ids = [];
+        foreach ($lineControlNumbers as $number) {
+            if (ctype_digit($number) && (int) $number > self::HIGHEST_LINE_COUNTER) {
+                $ids[(int) $number] = true;
+            }
+        }
+        $ids = array_keys($ids);
         if ($ids === []) {
             return false;
         }

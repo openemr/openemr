@@ -24,6 +24,9 @@ class LineControlNumbersTest extends TestCase
     private const PID = 99990051;
     private const ENC = 99990151;
     private const OTHER_PID = 99990052;
+    private const FIRST_CHARGE = 999900510;
+
+    private int $charges = 0;
 
     protected function setUp(): void
     {
@@ -54,20 +57,43 @@ class LineControlNumbersTest extends TestCase
         $this->assertTrue(LineControlNumbers::nameAnotherClaim([(string) $own, (string) $otherEncounter], self::PID, self::ENC));
     }
 
+    public function testANumberFromOneTo999IsTakenForTheLineCounterAndDecidesNothing(): void
+    {
+        // Another patient's charge with a three-digit id: the one this site has, or one made for the test.
+        $low = QueryUtils::fetchSingleValue(
+            'SELECT id FROM billing WHERE id BETWEEN 1 AND 999 AND pid != ? ORDER BY id LIMIT 1',
+            'id',
+            [self::PID]
+        );
+        if (!is_numeric($low)) {
+            $low = $this->addCharge(self::OTHER_PID, self::ENC, true, 999);
+        }
+
+        $this->assertFalse(LineControlNumbers::nameAnotherClaim([(string) $low, '1', '2', '0999'], self::PID, self::ENC));
+
+        $high = $this->addCharge(self::OTHER_PID, self::ENC, true, 1000 + self::FIRST_CHARGE);
+        $this->assertTrue(LineControlNumbers::nameAnotherClaim([(string) $low, (string) $high], self::PID, self::ENC));
+    }
+
     public function testNumbersThatAreNotChargesDecideNothing(): void
     {
         $this->assertFalse(LineControlNumbers::nameAnotherClaim([], self::PID, self::ENC));
         $this->assertFalse(LineControlNumbers::nameAnotherClaim(['', 'A1B2', '12.5', '999999999999'], self::PID, self::ENC));
     }
 
-    private function addCharge(int $pid, int $encounter, bool $active): int
+    /**
+     * @param ?int $id billing.id; by default one above 999, as only those count
+     */
+    private function addCharge(int $pid, int $encounter, bool $active, ?int $id = null): int
     {
-        return QueryUtils::sqlInsert(
-            "INSERT INTO billing (date, code_type, code, pid, provider_id, user, groupname, authorized, "
+        $id ??= self::FIRST_CHARGE + $this->charges++;
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO billing (id, date, code_type, code, pid, provider_id, user, groupname, authorized, "
             . "encounter, code_text, billed, activity, fee, units, modifier) "
-            . "VALUES ('2026-09-15 00:00:00', 'CPT4', '99213', ?, 1, 1, 'Default', 1, ?, 'test', 1, ?, 100.00, 1, '')",
-            [$pid, $encounter, $active ? 1 : 0]
+            . "VALUES (?, '2026-09-15 00:00:00', 'CPT4', '99213', ?, 1, 1, 'Default', 1, ?, 'test', 1, ?, 100.00, 1, '')",
+            [$id, $pid, $encounter, $active ? 1 : 0]
         );
+        return $id;
     }
 
     private function cleanUp(): void

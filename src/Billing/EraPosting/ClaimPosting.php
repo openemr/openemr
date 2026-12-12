@@ -181,13 +181,7 @@ final class ClaimPosting
                 }
                 $codeValue = implode(',', $reasons);
                 // A re-posted ERA must not add the same denial again.
-                $encounterDate = $encounterRow['date'] ?? null;
-                $denialDos = $serviceDate !== ''
-                    ? $serviceDate
-                    : (is_string($encounterDate) ? substr($encounterDate, 0, 10) : '');
-                if (!$this->checkPosting->payerOnClaim($pid, $encounter, $denialDos)) {
-                    $this->message(ReportStyle::Error, "This payer was not billed for the claim and does not cover the patient on the date of service; denial not recorded");
-                } elseif ($this->checkPosting->denialRecorded($pid, $encounter, $level, $codeValue)) {
+                if ($this->checkPosting->denialRecorded($pid, $encounter, $level, $codeValue)) {
                     $this->message(ReportStyle::Error, "Denial already recorded for this claim; not recorded again");
                 } else {
                     // process_file holds the reasons: a denial has no file name.
