@@ -1,0 +1,97 @@
+<?php
+
+/**
+ * Creates the write-only database account that appends audit rows.
+ *
+ * The password is written under the site directory and is not included
+ * in the returned message. A failure leaves the application account in place.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Simon Quigley <squigley@altispeed.com>
+ * @copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Common\Logging\Audit;
+
+use OpenEMR\BC\DatabaseConnectionOptions;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Database\SqlQueryException;
+use OpenEMR\Core\OEGlobalsBag;
+
+final class AuditDatabaseAccountApplicator
+{
+    public static function ensure(): string
+    {
+        $locked = false;
+        try {
+            $row = QueryUtils::querySingleRow(
+                "SELECT GET_LOCK(CONCAT('openemr_audit_account', MD5(DATABASE())), 10) AS locked",
+                [],
+                false,
+            );
+            $got = is_array($row) ? ($row['locked'] ?? null) : null;
+            $locked = $got === 1 || $got === '1';
+            if (!$locked) {
+                return 'The audit database account was not changed.';
+            }
+
+            return self::apply();
+        } catch (SqlQueryException) {
+            return 'The audit database account was not changed.';
+        } finally {
+            if ($locked) {
+                try {
+                    QueryUtils::sqlStatementThrowException(
+                        "SELECT RELEASE_LOCK(CONCAT('openemr_audit_account', MD5(DATABASE())))",
+                        [],
+                        true,
+                    );
+                } catch (SqlQueryException) {
+                    // The upgrade already has its result.
+                }
+            }
+        }
+    }
+
+    private static function apply(): string
+    {
+        $siteDir = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
+        if ($siteDir === '' || AuditDatabaseCredential::read($siteDir) instanceof AuditDatabaseCredential) {
+            return 'The application account still appends audit rows.';
+        }
+
+        $options = DatabaseConnectionOptions::forSite($siteDir);
+        $current = QueryUtils::querySingleRow('SELECT CURRENT_USER() AS account', [], false);
+        $account = is_array($current) ? ($current['account'] ?? null) : null;
+        if (!is_string($account) || $account === '') {
+            return 'The application account still appends audit rows.';
+        }
+
+        $parsed = AuditLogGrantPlan::parseAccount($account);
+        $auditUser = 'oe_audit_' . substr(hash('sha256', $options->dbname), 0, 12);
+        $plan = new AuditLogGrantPlan(
+            database: $options->dbname,
+            applicationUser: $parsed['user'],
+            applicationHost: $parsed['host'],
+            auditUser: $auditUser,
+            auditHost: $parsed['host'],
+        );
+
+        $password = bin2hex(random_bytes(24));
+        foreach ($plan->accountStatements($password) as $statement) {
+            try {
+                QueryUtils::sqlStatementThrowException($statement, [], true);
+            } catch (SqlQueryException) {
+                return 'A separate audit database account was not created. The application account still appends audit rows.';
+            }
+        }
+
+        AuditDatabaseCredential::create($auditUser, $password)->write($siteDir);
+
+        return 'A separate audit database account now appends audit rows.';
+    }
+}
