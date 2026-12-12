@@ -83,18 +83,21 @@ doesn't depend on the publishing path.
   `test_suite.sh` calls plain `docker build CONTEXT` with no `--build-arg`.
   Bumping this in PR 1 wires the Functionality flex lane up to exercise the
   new Alpine immediately; omit it and that lane silently keeps testing the
-  old Alpine until a follow-up PR. `docker/release/Dockerfile` and
-  `docker/binary/Dockerfile` stay unchanged in PR 1 — for those, the ARG
-  default *is* authoritative for what ships, so bumping them is PR 2's
-  cutover.
+  old Alpine until a follow-up PR. Also update `ARG PHP_VERSION=` if the
+  new Alpine no longer packages the previous default — the Functionality
+  lane passes no `--build-arg` for PHP either, so a mismatch between the
+  default pair and Alpine's package set fails the lane at `apk add`.
+  `docker/release/Dockerfile` and `docker/binary/Dockerfile` stay unchanged
+  in PR 1 — for those, the ARG default *is* authoritative for what ships,
+  so bumping them is PR 2's cutover.
 
 - Flex PHP prerequisites — if `php_versions` includes a PHP minor flex
-  hasn't previously built, add both a `case "${PHP_VERSION}")` arm in
-  `docker/flex/Dockerfile`'s minimum-patch block (the `*)` branch exits 1)
-  and a `docker/flex/configs/php<X>/php.ini` file (the Dockerfile has a
-  per-PHP `COPY` for it; the build fails if the directory is missing).
-  Nightly flex builds stay red until both are in place. These flex-specific
-  prerequisites live here, not in the sidecar track that
+  hasn't previously built, add both a new arm in `docker/flex/Dockerfile`'s
+  minimum-patch `case` block (e.g. `8.6) php_min_version=8.6.0 ;;` — the
+  `*)` branch exits 1) and a `docker/flex/configs/php<X>/php.ini` file (the
+  Dockerfile has a per-PHP `COPY` for it; the build fails if the directory
+  is missing). Nightly flex builds stay red until both are in place. These
+  flex-specific prerequisites live here, not in the sidecar track that
   [php-version-support.md](php-version-support.md) covers.
 
 #### Between PRs — manual dispatch
@@ -110,11 +113,15 @@ can fail silently while others succeed, leaving the default alias
 expected=$(printf 'flex-3.<XX>-php-%s\n' <Y1> <Y2>; echo 'flex-3.<XX>')
 curl -fsSL "https://registry.hub.docker.com/v2/repositories/openemr/openemr/tags?name=flex-3.<XX>" \
   | jq -r '.results[].name' | sort > /tmp/got
-diff <(echo "${expected}" | sort) /tmp/got
+missing=$(comm -23 <(echo "${expected}" | sort) /tmp/got)
+[[ -z "$missing" ]] || { echo "Missing expected tags:"; echo "$missing"; }
 ```
 
-Non-empty diff means a leg failed — fix and re-dispatch, don't open PR 2
-yet.
+Any missing line means a leg failed — fix and re-dispatch, don't open PR 2
+yet. (Uses `comm -23` rather than symmetric `diff` so stale tags from an
+earlier dispatch — e.g. a PHP minor that's since been dropped from
+`php_versions` but still exists on Docker Hub — don't false-positive as
+failed legs.)
 
 Cadence between PR 1 and PR 2 is flexible — open PR 2 as soon as the new
 tags are all up, unless there's a reason to let additional `docker/flex/**`
@@ -131,13 +138,19 @@ PRs accumulate test runs against the new Alpine first.
   master-only flip.
 - Rotate `openemr/openemr:flex-3.<old>-php-<Y>@sha256:*` pins to the new
   Alpine's digests across every compose file that pins a version-specific
-  flex tag (`docker/development-insane/docker-compose.yml` and
-  `ci/apache_*/docker-compose.yml`). `grep -rln 'flex-3.<old>-php-' --include='*.yml'`
+  flex tag — but **only for `<Y>` in the new Alpine's `php_versions`**. For
+  PHP versions master still supports that the new Alpine doesn't package
+  (there's no `flex-3.<new>-php-<Y>` tag to rotate to), leave those pins
+  on the most-recent prior Alpine line that still builds them. Applies to
+  `docker/development-insane/docker-compose.yml` and
+  `ci/apache_*/docker-compose.yml`; `grep -rln 'flex-3.<old>-php-' --include='*.yml'`
   enumerates. The easy-dev stacks (`docker/development-easy*`) pin the bare
   `flex` tag digest-pinned; dependabot's `openemr-images` group + cooldown
   exemption rotates those automatically on the next scan — no manual action.
-- Update `CONTRIBUTING.md` PHP-swap examples. Add the new line to
-  `docker/README.md`'s flex tag enumeration.
+- Update `CONTRIBUTING.md` PHP-swap examples to reference the appropriate
+  newest Alpine per PHP version: the new Alpine for PHP versions it
+  packages, the most-recent prior Alpine for ones it doesn't. Add the new
+  line to `docker/README.md`'s flex tag enumeration.
 
 Fetch new digests for the rotation:
 
@@ -196,11 +209,24 @@ and the default PHP, not drift across a bot PR and a human PR.
 
 The "Not touched" principle from PHP drops applies symmetrically here: don't
 delete `docker-build-3<old>.yml` / `docker-test-flex-3<old>.yml` just because
-a newer Alpine is now default. The release branches (`rel-<NNN>`) build against
-whichever Alpine was current at their release, and those workflows are the
-authoritative source for their flex images. Alpine retirement is a separate,
-later decision tied to Alpine's own EOL schedule, not tied to adopting the
-next version.
+a newer Alpine is now default. Two groups of consumers still depend on the
+older Alpine lines:
+
+- **Release branches.** `rel-<NNN>` branches build against whichever Alpine
+  was current at their release, and those workflows are the authoritative
+  source for their flex images.
+- **Master's CI and dev stacks, for PHP minors the current Alpine doesn't
+  package.** When master still supports a PHP minor the current Alpine has
+  dropped, `ci/apache_<Y>_*`, the per-PHP services in
+  `docker/development-insane/`, and `CONTRIBUTING.md`'s PHP-swap guidance all
+  pin `flex-3.<prior>-php-<Y>` instead. Those pins have nowhere else to
+  resolve until master itself drops that PHP minor.
+
+Alpine retirement therefore waits on both groups: the rel-* branches must
+have moved on, and master's own consumers must have no PHP-minor pins
+grounded in that Alpine line. Alpine retirement is a separate, later
+decision tied to Alpine's own EOL schedule, not tied to adopting the next
+version.
 
 ### Caveat: Alpine `community` package shelf-life
 
