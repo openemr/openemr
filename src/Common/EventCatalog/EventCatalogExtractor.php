@@ -35,6 +35,9 @@ final class EventCatalogExtractor
 
     private readonly Parser $parser;
 
+    /**
+     * @param ?Parser $parser defaults to a parser for the running PHP version
+     */
     public function __construct(
         ?Parser $parser = null,
         private readonly Standard $printer = new Standard(),

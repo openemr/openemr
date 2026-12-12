@@ -35,6 +35,9 @@ final readonly class MarkdownCatalogRenderer
     ) {
     }
 
+    /**
+     * The whole catalog: header, index by event name, and one section per event class.
+     */
     public function render(EventCatalog $catalog, CatalogNotes $notes): string
     {
         $events = $catalog->events();
@@ -244,6 +247,9 @@ final readonly class MarkdownCatalogRenderer
         ));
     }
 
+    /**
+     * A Markdown link to a file and line, relative to the output file.
+     */
     private function link(CodeSite $site): string
     {
         return sprintf('[`%1$s:%2$d`](%3$s%1$s#L%2$d)', $site->file, $site->line, $this->linkPrefix);
@@ -257,6 +263,9 @@ final readonly class MarkdownCatalogRenderer
         return preg_replace('#^OpenEMR\\\\(Events\\\\)?#', '', $name) ?? $name;
     }
 
+    /**
+     * Drop `OpenEMR\` prefixes inside a signature for display.
+     */
     private function shortenNames(string $text): string
     {
         return preg_replace('#\\\\?OpenEMR\\\\(Events\\\\)?#', '', $text) ?? $text;

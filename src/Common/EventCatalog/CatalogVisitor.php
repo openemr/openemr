@@ -51,6 +51,9 @@ final class CatalogVisitor extends NodeVisitorAbstract
     /** @var list<array<string, string>> the variable maps of the enclosing scopes, innermost last */
     private array $outerVariables = [];
 
+    /**
+     * @param string $file project-relative path of the file being walked
+     */
     public function __construct(
         private readonly string $file,
         private readonly Standard $printer,
@@ -190,6 +193,9 @@ final class CatalogVisitor extends NodeVisitorAbstract
         return null;
     }
 
+    /**
+     * Describe an event-name argument, keeping the class and constant when it is `Foo::BAR`.
+     */
     private function nameRef(Expr $expr): EventNameRef
     {
         if (
@@ -204,11 +210,17 @@ final class CatalogVisitor extends NodeVisitorAbstract
         return new EventNameRef($this->printer->prettyPrintExpr($expr));
     }
 
+    /**
+     * The current file, the node's line, and the enclosing scope.
+     */
     private function site(Node $node): CodeSite
     {
         return new CodeSite($this->file, $node->getStartLine(), $this->scope());
     }
 
+    /**
+     * `Class::method`, `function()`, or `(file scope)` for the innermost enclosing scope.
+     */
     private function scope(): string
     {
         $class = $this->classStack === [] ? null : $this->classStack[array_key_last($this->classStack)];
@@ -219,6 +231,9 @@ final class CatalogVisitor extends NodeVisitorAbstract
         return $function !== null ? $function . '()' : self::FILE_SCOPE;
     }
 
+    /**
+     * Collect a class's constants, public methods, and public properties.
+     */
     private function classInfo(Stmt\Class_ $node): ClassInfo
     {
         $constants = [];
@@ -273,6 +288,9 @@ final class CatalogVisitor extends NodeVisitorAbstract
         );
     }
 
+    /**
+     * A parameter as source text: `Type $name = default`.
+     */
     private function paramText(Node\Param $param): string
     {
         $text = $this->typedName($param->type, $param->var, $param->variadic);
@@ -282,12 +300,18 @@ final class CatalogVisitor extends NodeVisitorAbstract
         return $text;
     }
 
+    /**
+     * `Type $name` for a parameter or promoted property.
+     */
     private function typedName(Node\Identifier|Node\Name|Node\ComplexType|null $type, Expr\Variable|Expr\Error $var, bool $variadic = false): string
     {
         $name = $var instanceof Expr\Variable && is_string($var->name) ? $var->name : '?';
         return trim($this->typeText($type) . ' ' . ($variadic ? '...' : '') . '$' . $name);
     }
 
+    /**
+     * A type declaration as source text, or '' when there is none.
+     */
     private function typeText(Node\Identifier|Node\Name|Node\ComplexType|null $type): string
     {
         return $type === null ? '' : $this->printer->prettyPrint([$type]);
