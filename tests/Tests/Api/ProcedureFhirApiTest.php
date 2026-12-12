@@ -44,10 +44,9 @@ use Symfony\Component\HttpFoundation\Response;
  * OpenEMR vs FHIR conventions (tests pin current server behavior, not the spec):
  * - Search bundles use type "collection" (FhirResourcesService::createBundle()), not FHIR's
  *   "searchset".
- * - A malformed `_id` on the search route is not a 400: FhirProcedureService::getAll() turns
- *   the SearchFieldException into validation messages, and FhirProcedureRestController::getAll()
- *   never checks them, so the request succeeds with an empty Bundle. The read-one route, which
- *   does check them, answers 400 for the same value.
+ * - A malformed `_id` on the search route is a syntax error: 400 with an OperationOutcome naming
+ *   the parameter, through FhirSearchSyntaxError and the controller's search-error check. The
+ *   read-one route answers 400 with validationErrors for the same value.
  * - Read-one errors return validationErrors (400) for a malformed uuid or an empty JSON array
  *   (404) for an unknown one, not OperationOutcome -- same shape as every other FHIR read-one
  *   route in this codebase.
@@ -202,20 +201,25 @@ class ProcedureFhirApiTest extends TestCase
     }
 
     /**
-     * A malformed _id on the search route does not surface as a 400: the controller never
-     * checks the ProcessingResult's validity for this route, so the request succeeds with an
-     * empty Bundle.
+     * A malformed _id on the search route is a syntax error: 400 with an OperationOutcome naming
+     * _id, even though the search has data it could return.
      */
-    public function testSearchWithMalformedIdReturnsEmptyBundle(): void
+    public function testSearchWithMalformedIdReturnsBadRequest(): void
     {
         $this->seedProcedures();
 
         $result = $this->testClient->get(self::ENDPOINT, ['_id' => 'not-a-uuid']);
-        $this->assertSame(Response::HTTP_OK, $result->getStatusCode());
+        $this->assertSame(Response::HTTP_BAD_REQUEST, $result->getStatusCode());
 
-        $bundle = $this->decodeJsonArray($result);
-        $this->assertSame([], $this->assertProcedureBundle($bundle));
-        $this->assertSame(0, $bundle['total'] ?? null);
+        $body = $this->decodeJsonArray($result);
+        $this->assertSame('OperationOutcome', $body['resourceType'] ?? null);
+        $issue = $this->firstElement($body, 'issue');
+        $this->assertSame('error', $issue['severity'] ?? null);
+        $this->assertSame('invalid', $issue['code'] ?? null);
+        $this->assertSame(
+            "Search parameter '_id' must be a UUID, such as 95e8d830-3068-48cf-930a-2fefb18c2bcf.",
+            $issue['diagnostics'] ?? null
+        );
     }
 
     // ---------------------------------------------------------------------
@@ -307,6 +311,9 @@ class ProcedureFhirApiTest extends TestCase
         $body = $this->decodeJsonArray($result);
         $this->assertArrayHasKey('validationErrors', $body);
         $this->assertNotEmpty($body['validationErrors']);
+        $this->assertIsArray($body['validationErrors']);
+        $this->assertArrayNotHasKey('_search_parameter_syntax_error', $body['validationErrors']);
+        $this->assertArrayNotHasKey('_search_parameter_syntax_error_message', $body['validationErrors']);
         $this->assertArrayNotHasKey('resourceType', $body, '400 body should not be a FHIR resource');
     }
 

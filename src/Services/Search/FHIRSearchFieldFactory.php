@@ -247,17 +247,33 @@ class FHIRSearchFieldFactory
     private function createTokenSearchField(string $fieldName, array $fhirSearchValues, ?string $modifier, bool $isUUID): TokenSearchField
     {
         // a :missing value is true or false, not a uuid
-        $token = new TokenSearchField($fieldName, $fhirSearchValues, $isUUID && $modifier !== SearchModifier::MISSING);
-        if (!empty($modifier)) {
-            $token->setModifier($modifier);
+        $uuid = $isUUID && $modifier !== SearchModifier::MISSING;
+        try {
+            $token = new TokenSearchField($fieldName, $fhirSearchValues, $uuid);
+            if (!empty($modifier)) {
+                $token->setModifier($modifier);
+            }
+            // TokenSearchField reads a string without FHIR escapes, so read system|code again with them
+            $token->setValues(array_map(
+                static fn(mixed $value): mixed => is_string($value)
+                    ? TokenSearchValue::buildFromEscapedFHIRString($value, $token->isUuid() === true)
+                    : $value,
+                $fhirSearchValues
+            ));
+        } catch (\InvalidArgumentException $exception) {
+            // A value for a uuid column that isn't a uuid can't be searched: it is a syntax error,
+            // not a search that matches nothing. Anything else stays the exception it was.
+            if (!$uuid || $exception instanceof SearchFieldException) {
+                throw $exception;
+            }
+            throw new SearchParameterSyntaxException(
+                $fieldName,
+                $exception->getMessage(),
+                $exception->getCode(),
+                $exception,
+                SearchParameterSyntaxException::UUID_CLIENT_MESSAGE,
+            );
         }
-        // TokenSearchField reads a string without FHIR escapes, so read system|code again with them
-        $token->setValues(array_map(
-            static fn(mixed $value): mixed => is_string($value)
-                ? TokenSearchValue::buildFromEscapedFHIRString($value, $token->isUuid() === true)
-                : $value,
-            $fhirSearchValues
-        ));
         return $token;
     }
 

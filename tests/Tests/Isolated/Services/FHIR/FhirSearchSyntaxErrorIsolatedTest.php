@@ -73,14 +73,20 @@ namespace OpenEMR\Tests\Isolated\Services\FHIR {
         }
 
         /**
-         * R4 search 3.1.1.3: an id that can't exist is a logical condition, answered with an empty set.
+         * R4 search 3.1.1.3: a value that can't be parsed is an error, not an empty set.
          */
-        public function testAnIdThatIsNotAUuidKeepsTheEmptyResult(): void
+        public function testAnIdThatIsNotAUuidIsASyntaxError(): void
         {
-            $result = (new SearchSyntaxTestService())->getAll(['_id' => 'not-a-uuid']);
+            $service = new SearchSyntaxTestService();
+            $result = $service->getAll(['_id' => 'not-a-uuid']);
 
+            $this->assertFalse($service->searchWasReached);
             $this->assertFalse($result->isValid());
-            $this->assertNull(FhirSearchSyntaxError::find($result));
+            $this->assertSame('_id', FhirSearchSyntaxError::find($result));
+            $this->assertSame(
+                SearchParameterSyntaxException::UUID_CLIENT_MESSAGE,
+                FhirSearchSyntaxError::clientMessage($result)
+            );
         }
 
         public function testAnUnknownParameterKeepsTheEmptyResult(): void
@@ -207,7 +213,7 @@ namespace OpenEMR\Tests\Isolated\Services\FHIR {
         public function testThereIsNoErrorResponseForAnyOtherResult(): void
         {
             $service = new SearchSyntaxTestService();
-            foreach ([['birthdate' => 'ge2020-01-01'], ['nosuchparam' => '1'], ['_id' => 'not-a-uuid']] as $search) {
+            foreach ([['birthdate' => 'ge2020-01-01'], ['nosuchparam' => '1']] as $search) {
                 $result = $service->getAll($search);
                 $this->assertNull(RestControllerHelper::getFhirSearchErrorResponse($result));
                 $this->assertNull(RestControllerHelper::getFhirSearchErrorPsrResponse($result));
@@ -224,6 +230,17 @@ namespace OpenEMR\Tests\Isolated\Services\FHIR {
                 $this->fail('A malformed date is rejected');
             } catch (SearchParameterSyntaxException $exception) {
                 $this->assertSame('birthdate', $exception->getField());
+            }
+        }
+
+        public function testTheSearchTraitKeepsAMalformedIdUnderTheIdParameterName(): void
+        {
+            try {
+                (new SearchSyntaxTestService())->searchFields(['_id' => 'not-a-uuid']);
+                $this->fail('A malformed uuid is rejected');
+            } catch (SearchParameterSyntaxException $exception) {
+                $this->assertSame('_id', $exception->getField());
+                $this->assertSame(SearchParameterSyntaxException::UUID_CLIENT_MESSAGE, $exception->getClientMessage());
             }
         }
 

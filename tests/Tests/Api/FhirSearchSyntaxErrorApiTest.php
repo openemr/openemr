@@ -2,8 +2,8 @@
 
 /**
  * A FHIR search whose parameter value doesn't parse answers 400 with an OperationOutcome naming the parameter,
- * through a resource's own controller (Patient) and through the generic one (Observation, a mapped resource),
- * while a valid search that matches nothing still answers 200 with an empty Bundle.
+ * through the resource controllers (Patient, Observation, Encounter, ServiceRequest, MedicationDispense,
+ * Condition, Provenance), while a valid search that matches nothing still answers 200 with an empty Bundle.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -73,6 +73,42 @@ class FhirSearchSyntaxErrorApiTest extends TestCase
         );
         // The parser's message, which the search trait wraps as "Inner message: ...", isn't sent to the client.
         $this->assertStringNotContainsString('Inner message', (string) $response->getBody());
+    }
+
+    /**
+     * @return array<string, array{string, array<string, string>, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function malformedUuidProvider(): array
+    {
+        return [
+            'Patient _id' => ['/apis/default/fhir/Patient', ['_id' => 'not-a-uuid'], '_id'],
+            'MedicationDispense _id (mapped resource)' => ['/apis/default/fhir/MedicationDispense', ['_id' => 'not-a-uuid'], '_id'],
+            'Observation _id (mapped resource)' => ['/apis/default/fhir/Observation', ['_id' => 'not-a-uuid'], '_id'],
+            'Condition _id (mapped resource)' => ['/apis/default/fhir/Condition', ['_id' => 'not-a-uuid'], '_id'],
+        ];
+    }
+
+    /**
+     * A uuid search parameter whose value can't be a uuid is a syntax error too, not a search
+     * that matches nothing.
+     *
+     * @param array<string, string> $search
+     */
+    #[DataProvider('malformedUuidProvider')]
+    public function testAMalformedUuidAnswers400WithAnOperationOutcome(string $endpoint, array $search, string $parameter): void
+    {
+        $response = $this->testClient->get($endpoint, $search);
+
+        $this->assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+        $issue = $this->singleIssue($response);
+        $this->assertSame('error', $issue['severity'] ?? null);
+        $this->assertSame('invalid', $issue['code'] ?? null);
+        $this->assertSame(
+            "Search parameter '" . $parameter . "' must be a UUID, such as 95e8d830-3068-48cf-930a-2fefb18c2bcf.",
+            $issue['diagnostics'] ?? null
+        );
     }
 
     public function testAValidSearchThatMatchesNothingStillAnswers200WithAnEmptyBundle(): void

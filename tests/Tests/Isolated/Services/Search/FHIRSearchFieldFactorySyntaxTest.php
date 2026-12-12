@@ -1,8 +1,8 @@
 <?php
 
 /**
- * The search field factory names a date it can't parse a SearchParameterSyntaxException, and leaves every other
- * rejected value an ordinary InvalidArgumentException, as FHIR R4 search 3.1.1.3 separates them.
+ * The search field factory names a date or a uuid it can't parse a SearchParameterSyntaxException, and leaves every
+ * other rejected value an ordinary InvalidArgumentException, as FHIR R4 search 3.1.1.3 separates them.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -23,6 +23,7 @@ use OpenEMR\Services\Search\FhirSearchParameterDefinition;
 use OpenEMR\Services\Search\SearchFieldType;
 use OpenEMR\Services\Search\SearchParameterSyntaxException;
 use OpenEMR\Services\Search\ServiceField;
+use OpenEMR\Services\Search\TokenSearchField;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -163,13 +164,41 @@ class FHIRSearchFieldFactorySyntaxTest extends TestCase
         }
     }
 
-    public function testAnIdThatIsNotAUuidIsNotASyntaxError(): void
+    public function testAnIdThatIsNotAUuidIsASyntaxError(): void
+    {
+        $this->expectException(SearchParameterSyntaxException::class);
+        $this->factory()->buildSearchField('_id', 'not-a-uuid');
+    }
+
+    public function testTheUuidSyntaxErrorNamesWhatTheClientShouldSend(): void
     {
         try {
             $this->factory()->buildSearchField('_id', 'not-a-uuid');
-            $this->fail('A uuid column still refuses a value that is not a uuid');
-        } catch (InvalidArgumentException $exception) {
-            $this->assertNotInstanceOf(SearchParameterSyntaxException::class, $exception);
+            $this->fail('A uuid column refuses a value that is not a uuid');
+        } catch (SearchParameterSyntaxException $exception) {
+            $this->assertSame(
+                'must be a UUID, such as 95e8d830-3068-48cf-930a-2fefb18c2bcf.',
+                $exception->getClientMessage()
+            );
         }
+    }
+
+    public function testAnIdThatIsAUuidStillBuildsATokenField(): void
+    {
+        $this->assertInstanceOf(
+            TokenSearchField::class,
+            $this->factory()->buildSearchField('_id', '95e8d830-3068-48cf-930a-2fefb18c2bcf')
+        );
+    }
+
+    /**
+     * A :missing value is true or false, not a uuid, so it isn't a syntax error.
+     */
+    public function testAUuidWithTheMissingModifierIsNotASyntaxError(): void
+    {
+        $this->assertInstanceOf(
+            TokenSearchField::class,
+            $this->factory()->buildSearchField('_id:missing', 'true')
+        );
     }
 }
