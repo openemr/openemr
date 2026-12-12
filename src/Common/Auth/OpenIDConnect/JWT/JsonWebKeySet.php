@@ -447,15 +447,19 @@ class JsonWebKeySet implements Key
             if ($directive === 'no-store' || $directive === 'no-cache') {
                 return 0;
             }
-            if (str_starts_with($directive, 'max-age=')) {
-                $value = trim(substr($directive, strlen('max-age=')), '"');
-                // RFC 9111 sections 1.2.2 and 4.2.1: a malformed or repeated max-age
-                // means the response is stale, and a later directive must not undo that.
-                if ($maxAge !== null || !ctype_digit($value)) {
-                    return 0;
-                }
-                $maxAge = (int) $value;
+            $parts = explode('=', $directive, 2);
+            if (rtrim($parts[0]) !== 'max-age') {
+                continue;
             }
+            // RFC 9111 sections 5.2 and 5.2.2.1: max-age takes delta-seconds, which may be quoted,
+            // with no whitespace around the equals sign.
+            // Sections 1.2.2 and 4.2.1: a missing, malformed or repeated max-age means
+            // the response is stale, and a later directive must not undo that.
+            $argument = $parts[1] ?? '';
+            if ($maxAge !== null || $parts[0] !== 'max-age' || preg_match('/^(?:\d+|"\d+")$/', $argument) !== 1) {
+                return 0;
+            }
+            $maxAge = (int) trim($argument, '"');
         }
         $lifetime = $maxAge ?? self::expiresLifetime($response);
         // RFC 9111 section 4.2.3: time a cache upstream already held the response counts
