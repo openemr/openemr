@@ -17,6 +17,7 @@
 {# Why a claim payment was left for review or skipped, as era_auto_post_claim.reasons stores it. #}
 {% macro reason(code) %}
     {%- if code == 'claim_not_found' -%}{{ 'Claim not found'|xlt }}
+    {%- elseif code == 'claim_id_ambiguous' -%}{{ 'Claim ID fits more than one patient'|xlt }}
     {%- elseif code == 'already_posted' -%}{{ 'Already posted from this check'|xlt }}
     {%- elseif code == 'denied' -%}{{ 'Denied'|xlt }}
     {%- elseif code == 'reversal' -%}{{ 'Reversal'|xlt }}

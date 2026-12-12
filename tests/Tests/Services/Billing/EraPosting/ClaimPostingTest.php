@@ -149,6 +149,39 @@ class ClaimPostingTest extends TestCase
         $this->assertSame('ANNE POSTING', $refused->patientName, "The patient's name from the ERA");
     }
 
+    public function testAClaimIdWithoutASeparatorThatFitsTwoPatientsPostsNothing(): void
+    {
+        // "99990213" is patient 999902 encounter 13 and patient 9999021 encounter 3, both Anne Posting.
+        foreach ([[999902, 13], [9999021, 3]] as [$pid, $encounter]) {
+            QueryUtils::sqlStatementThrowException(
+                "INSERT INTO patient_data (pid, uuid, fname, lname, `date`) VALUES (?, ?, 'Anne', 'Posting', NOW())",
+                [$pid, random_bytes(16)]
+            );
+            QueryUtils::sqlInsert(
+                "INSERT INTO form_encounter (pid, encounter, date) VALUES (?, ?, '2026-09-15 00:00:00')",
+                [$pid, $encounter]
+            );
+        }
+
+        try {
+            $result = $this->post($this->claim([$this->paidLine()], ourClaimId: '99990213'));
+        } finally {
+            foreach ([999902, 9999021] as $pid) {
+                QueryUtils::sqlStatementThrowException('DELETE FROM form_encounter WHERE pid = ?', [$pid]);
+                QueryUtils::sqlStatementThrowException('DELETE FROM patient_data WHERE pid = ?', [$pid]);
+            }
+        }
+
+        $this->assertSame([ClaimIssue::ClaimNotFound, ClaimIssue::ClaimIdAmbiguous], $result->issues);
+        $this->assertSame(0, $result->pid);
+        $this->assertSame(0.0, $result->paymentsPosted);
+        $this->assertContains(
+            "Error: The following claim's ID has no separator and fits more than one patient; it was not posted",
+            $this->report($result)
+        );
+        $this->assertNotContains('Error: The following claim is not in our database', $this->report($result));
+    }
+
     public function testADenialIsRecordedOnTheClaimAndNotPosted(): void
     {
         $line = new ServiceLine('99213', '', 100.00, 0.0, null, null, [new Adjustment('CO', '204', 100.00)]);
